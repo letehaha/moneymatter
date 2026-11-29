@@ -1,6 +1,6 @@
 import { type MinorUnits, asMinorUnits } from '@bt/shared/types';
 
-import { getBalanceHistoryRows } from './get-balance-history';
+import { getBalanceHistoryRows, getLoanDebtStartByAccount, toBalanceDateKey } from './get-balance-history';
 import { getCreditLimitAdjustment } from './get-credit-limit-adjustment';
 
 /**
@@ -35,7 +35,14 @@ export const getTotalBalance = async ({
       : Promise.resolve(0),
   ]);
 
-  const totalBalance = balancesForDate.reduce((acc, row) => acc + row.amount, 0);
+  const debtStartByAccount = await getLoanDebtStartByAccount({ rows: balancesForDate });
+  // Through Date because `date` may be unpadded, which would break the string comparison.
+  const dateKey = toBalanceDateKey(new Date(date));
+
+  const totalBalance = balancesForDate.reduce((acc, row) => {
+    const debtStart = debtStartByAccount.get(row.accountId);
+    return debtStart && dateKey < debtStart ? acc : acc + row.amount;
+  }, 0);
 
   return asMinorUnits(totalBalance - creditLimitSum);
 };

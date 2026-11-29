@@ -53,7 +53,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 - **Current outstanding balance** is your starting point. Payments you record from now on lower it. See [how the balance works](#how-the-balance-works).
 - **Interest rate (APR %)** is the yearly rate. It's used to estimate interest and the payoff date. It can be between 0 and 99.9999.
 - **Term (months)** can be between 1 and 1200 months.
-- **Start date** is for your records. It doesn't change the balance or the projection. It can't be in the future.
+- **Start date** is the day the debt begins to count in your net worth history. It doesn't change the current balance or the projection. It's today by default, so set it to the real date for a loan you took out earlier. It can't be in the future.
 - **Planned monthly payment** drives the [projection](#the-loan-page). Without it, MoneyMatter can't project a payoff date.
 - **Minimum monthly payment** shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
 
@@ -272,7 +272,7 @@ All three are in the **More** menu on the loan page.
 
 - **The payment counts as spending.** Unlike other transfers, the expense on your account counts in your spending and cash flow reports. Paying off debt is money leaving your pocket.
 - **The loan side doesn't count as income.** It only lowers what you owe.
-- **Loans are a liability in your net worth.** By default, the dashboard's **Net worth** and **Balance trend** widgets subtract what you owe on your loans. Turn **Loans** off in a widget's settings to leave them out. See [dashboard](/stats/dashboard/).
+- **Loans are a liability in your net worth.** By default, the dashboard's **Net worth** and **Balance trend** widgets subtract what you owe on your loans, starting from each loan's **Start date**. Turn **Loans** off in a widget's settings to leave them out. See [dashboard](/stats/dashboard/).
 - **Loans aren't part of Total balance** on the **Accounts** page. See [manage accounts](/accounts/manage-accounts/#what-total-balance-includes).
 
 ## Good to know

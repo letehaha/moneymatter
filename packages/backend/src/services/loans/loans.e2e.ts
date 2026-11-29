@@ -441,7 +441,7 @@ describe('Loans read API', () => {
     });
 
     it('does not mark a loan paid off when outstanding is below principal and the start date is years in the past', async () => {
-      // startDate is informational only: the balance anchor is always today, and
+      // startDate doesn't affect payoff state: the balance anchor is always today, and
       // paid-off is derived solely from the outstanding balance, not elapsed term.
       const loan = await helpers.createLoan({
         payload: helpers.buildCreateLoanPayload({

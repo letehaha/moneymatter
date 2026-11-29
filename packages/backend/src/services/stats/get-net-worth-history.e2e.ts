@@ -469,6 +469,24 @@ describe('[Stats] Net worth history', () => {
       expect(current!.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(0);
     });
 
+    it('leaves a loan out of buckets that end before its start date', async () => {
+      const from = formatDay(startOfMonth(subMonths(new Date(), 2)));
+      const to = formatDay(new Date());
+
+      await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY.code,
+          initialBalance: 200_000,
+          startDate: formatDay(endOfMonth(subMonths(new Date(), 1))),
+        }),
+        raw: true,
+      });
+
+      const result = await helpers.getNetWorthHistory({ from, to, granularity: 'monthly', raw: true });
+
+      expect(result.points.map((point) => point.liabilities[ACCOUNT_CATEGORIES.loan])).toEqual([0, -200_000, -200_000]);
+    });
+
     it('includes a vehicle at its purchase-anchored value in assets', async () => {
       const from = formatDay(startOfMonth(new Date()));
       const to = formatDay(new Date());
