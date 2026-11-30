@@ -498,7 +498,6 @@
       "lineTransactions": {
         "title": "Transactions",
         "empty": "No transactions in this period",
-        "more": "{count} more",
         "seeAll": "See all in Transactions"
       },
       "averages": {

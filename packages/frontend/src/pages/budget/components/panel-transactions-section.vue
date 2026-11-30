@@ -28,8 +28,6 @@ const props = defineProps<{
 const { formatBaseCurrency } = useFormatCurrency();
 const { formattedCategories } = storeToRefs(useCategoriesStore());
 
-const remaining = computed(() => (props.data ? props.data.total - props.data.transactions.length : 0));
-
 // The records filters only approximate the fold: they miss its transfer and refund rules.
 const seeAllLink = computed(() => ({
   name: ROUTES_NAMES.transactions,
@@ -45,7 +43,7 @@ const seeAllLink = computed(() => ({
 
 <template>
   <div v-if="isLoading" class="grid gap-2" aria-hidden="true">
-    <TransactionRecordSkeleton v-for="index in SKELETON_ROWS" :key="index" compact />
+    <TransactionRecordSkeleton v-for="index in SKELETON_ROWS" :key="index" />
   </div>
 
   <p v-else-if="!data?.total" class="text-muted-foreground text-sm">
@@ -62,18 +60,19 @@ const seeAllLink = computed(() => ({
       </span>
     </div>
 
-    <TransactionsList :transactions="data.transactions" :paginate="false" raw-list disable-grouping compact />
+    <TransactionsList
+      :transactions="data.transactions"
+      :paginate="false"
+      raw-list
+      disable-grouping
+      tags-variant="rails"
+    />
 
-    <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-      <span v-if="remaining > 0" class="text-muted-foreground">
-        {{ $t('budgetPlans.panel.lineTransactions.more', { count: remaining }) }}
-      </span>
-      <Button variant="link" size="sm" class="ml-auto px-0" as-child>
-        <RouterLink :to="seeAllLink">
-          {{ $t('budgetPlans.panel.lineTransactions.seeAll') }}
-          <ArrowRightIcon class="size-4" />
-        </RouterLink>
-      </Button>
-    </div>
+    <Button variant="link" size="sm" class="ml-auto px-0" as-child>
+      <RouterLink :to="seeAllLink">
+        {{ $t('budgetPlans.panel.lineTransactions.seeAll') }}
+        <ArrowRightIcon class="size-4" />
+      </RouterLink>
+    </Button>
   </div>
 </template>

@@ -21,6 +21,9 @@ import { Op } from 'sequelize';
 
 import { CombinedBalanceHistoryItem } from './get-combined-balance-history';
 
+/** `offset` days ago as yyyy-MM-dd. */
+const day = (offset: number) => format(subDays(new Date(), offset), 'yyyy-MM-dd');
+
 describe('[Stats] Combined balance history', () => {
   // `ExchangeRates` / `UserExchangeRates` survive test truncation (they are seed
   // data — see `SEED_DATA_TABLES`). Blocks below delete AED/EUR rows to force a
@@ -1104,6 +1107,70 @@ describe('[Stats] Combined balance history', () => {
       // payoff folds to 0, so yesterday retroactively reads 0.
       expect(loanOwedYesterdayBefore).toBe(-7_200);
       expect(loanOwedYesterdayAfter).toBe(loanOwedYesterdayBefore);
+    });
+
+    it.each([
+      { label: 'range ending on the balance anchor day', toOffset: 0 },
+      { label: 'range ending before the balance anchor day', toOffset: 1 },
+    ])('owes nothing before the loan start date: $label', async ({ toOffset }) => {
+      await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+      await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY_CODE,
+          initialBalance: 7_200,
+          originalPrincipal: 7_200,
+          startDate: day(10),
+        }),
+        raw: true,
+      });
+
+      const data = (await helpers.getCombinedBalanceHistory({
+        from: day(20),
+        to: day(toOffset),
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+      const loanOwed = (offset: number) => data.find((e) => e.date === day(offset))!.loansBalance;
+
+      expect(loanOwed(20)).toBe(0);
+      expect(loanOwed(11)).toBe(0);
+      expect(loanOwed(10)).toBe(-7_200);
+      expect(loanOwed(toOffset)).toBe(-7_200);
+
+      expect(data.find((e) => e.date === day(11))!.totalBalance).toBe(1000);
+
+      expect(await helpers.getTotalBalance({ date: day(11), raw: true })).toBe(1000);
+      expect(await helpers.getTotalBalance({ date: day(10), raw: true })).toBe(1000 - 7_200);
+    });
+
+    it('keeps stored balances when the start date is edited past the balance anchor', async () => {
+      const loan = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY_CODE,
+          initialBalance: 7_200,
+          originalPrincipal: 7_200,
+          startDate: day(10),
+        }),
+        raw: true,
+      });
+      await helpers.updateLoan({
+        id: loan.id,
+        payload: { currentBalance: 7_200, currentBalanceAsOf: day(6) },
+        raw: true,
+      });
+      await helpers.updateLoan({ id: loan.id, payload: { startDate: day(2) }, raw: true });
+
+      const data = (await helpers.getCombinedBalanceHistory({
+        from: day(10),
+        to: day(0),
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+      const loanOwed = (offset: number) => data.find((e) => e.date === day(offset))!.loansBalance;
+
+      expect(loanOwed(7)).toBe(0);
+      expect(loanOwed(6)).toBe(-7_200);
+      expect(loanOwed(3)).toBe(-7_200);
+
+      expect(await helpers.getTotalBalance({ date: day(3), raw: true })).toBe(-7_200);
     });
   });
 
