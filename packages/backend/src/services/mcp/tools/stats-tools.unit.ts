@@ -364,6 +364,7 @@ describe('get_net_worth_history', () => {
           assetsTotal: asMinorUnits(200),
           liabilities: { loan: asMinorUnits(50) },
           liabilitiesTotal: asMinorUnits(50),
+          loanSecuredBy: { realAssets: asMinorUnits(0), vehicles: asMinorUnits(0) },
           netWorth: asMinorUnits(150),
         },
       ],

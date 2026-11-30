@@ -333,6 +333,7 @@
     "loanNotFound": "Loan not found.",
     "createAccountFailed": "Failed to create loan account",
     "deleteBlockedByPayments": "This loan has recorded payments. Delete the payments before deleting the loan.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Some selected transactions can't be linked to this loan.",
     "linkPaymentsOverpayConfirmation": "These payments exceed the remaining balance. Confirming will pay the loan off; the extra won't be credited back.",
     "unlinkPaymentNotFound": "Loan payment not found.",

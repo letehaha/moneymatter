@@ -1,5 +1,6 @@
 import {
   ACCOUNT_CATEGORIES,
+  type LoanCollateralKind,
   type MinorUnits,
   NET_WORTH_ASSET_KINDS,
   NET_WORTH_LIABILITY_KINDS,
@@ -15,6 +16,8 @@ import type { NetWorthHistoryPointMinor } from './types';
 export interface AccountBalanceAtSnapshot {
   category?: string | null;
   minor: MinorUnits;
+  /** Set on a loan secured by an asset or a vehicle. */
+  securedBy?: LoanCollateralKind;
 }
 
 /**
@@ -62,7 +65,12 @@ export const assembleNetWorthPoint = ({
     [ACCOUNT_CATEGORIES.overdraft]: asMinorUnits(0),
   };
 
-  for (const { category, minor } of accountBalances) {
+  const loanSecuredBy: Record<LoanCollateralKind, MinorUnits> = {
+    realAssets: asMinorUnits(0),
+    vehicles: asMinorUnits(0),
+  };
+
+  for (const { category, minor, securedBy } of accountBalances) {
     const slot = classifyNetWorthBalance({ category, amount: minor });
     if (!slot) continue;
     if (slot.side === 'assets') {
@@ -70,6 +78,7 @@ export const assembleNetWorthPoint = ({
       assets[kind] = asMinorUnits(assets[kind] + minor);
     } else {
       liabilities[slot.kind] = asMinorUnits(liabilities[slot.kind] + minor);
+      if (securedBy) loanSecuredBy[securedBy] = asMinorUnits(loanSecuredBy[securedBy] + minor);
     }
   }
 
@@ -82,6 +91,7 @@ export const assembleNetWorthPoint = ({
     assetsTotal,
     liabilities,
     liabilitiesTotal,
+    loanSecuredBy,
     netWorth: asMinorUnits(assetsTotal + liabilitiesTotal),
   };
 };

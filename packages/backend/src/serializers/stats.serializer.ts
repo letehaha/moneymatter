@@ -453,6 +453,7 @@ export function serializeNetWorthHistory({
       assetsTotal: toDecimal(point.assetsTotal),
       liabilities: decimalizeMinorValues({ values: point.liabilities, decimals }),
       liabilitiesTotal: toDecimal(point.liabilitiesTotal),
+      loanSecuredBy: decimalizeMinorValues({ values: point.loanSecuredBy, decimals }),
       netWorth: toDecimal(point.netWorth),
     })),
     // Kept off the response entirely when the service reports nothing degraded: the

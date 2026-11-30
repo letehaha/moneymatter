@@ -294,6 +294,8 @@
       "currentBalanceLabel": "Поточний залишок боргу",
       "balanceAsOfLabel": "Залишок станом на",
       "balanceAsOfPlaceholder": "ДД.ММ.РРРР",
+      "securedByLabel": "Забезпечено",
+      "securedByPlaceholder": "Не прив'язано",
       "saveButton": "Зберегти зміни",
       "submitButton": "Створити кредит",
       "submitButtonLoading": "Створення…",

@@ -127,7 +127,16 @@
         "deleteConfirm": "Do you really want to delete this account?",
         "noTransactions": "You have zero transactions associated.",
         "accountNameLabel": "Account name (click to copy)",
-        "removePortfolioTransfers": "Also delete portfolio contribution records linked to this account"
+        "removePortfolioTransfers": "Also delete portfolio contribution records linked to this account",
+        "securedLoans": "{count} loan is secured by this. It stays, without the link. | {count} loans are secured by this. They stay, without the link.",
+        "securedLoansLoadError": "Couldn't check for loans secured by this. Any that exist will stay, without the link."
+      },
+      "linkedLoans": {
+        "title": "Linked loans",
+        "equity": "Equity",
+        "owed": "Owed",
+        "loanToValue": "Loan to value",
+        "loadError": "Couldn't load linked loans"
       },
       "archive": {
         "title": "Archive account",

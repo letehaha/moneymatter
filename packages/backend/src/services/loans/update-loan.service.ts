@@ -10,6 +10,7 @@ import { updateAccount } from '@services/accounts.service';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
+import { assertLinkableSecuredAsset } from '@services/loans/assert-linkable-secured-asset';
 import { projectLoanOverpay, sumPostAnchorPaymentLegs } from '@services/loans/project-loan-overpay';
 import { recomputeLoanBalance } from '@services/loans/recompute-loan-balance.service';
 
@@ -127,6 +128,12 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
+  if (detailFields.securedByAccountId !== undefined) {
+    if (detailFields.securedByAccountId !== null) {
+      await assertLinkableSecuredAsset({ userId, accountId: detailFields.securedByAccountId });
+    }
+    detailUpdates.securedByAccountId = detailFields.securedByAccountId;
+  }
 
   if (appendNote !== undefined) {
     newEvents.push({ type: 'note', at: now.toISOString(), text: appendNote });

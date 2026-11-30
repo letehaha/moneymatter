@@ -175,6 +175,14 @@ export const isRealAssetCategory = ({ category }: { category?: string | null }):
   return netWorth.mode === 'signSplit' && netWorth.positive === 'realAssets';
 };
 
+export type LoanCollateralKind = Extract<NetWorthAssetKind, 'realAssets' | 'vehicles'>;
+
+/** The net-worth kind a loan secured by an account of this category belongs to; `null` when it can't secure a loan. */
+export const getLoanCollateralKind = ({ category }: { category?: string | null }): LoanCollateralKind | null => {
+  if (category === ACCOUNT_CATEGORIES.vehicle) return 'vehicles';
+  return isRealAssetCategory({ category }) ? 'realAssets' : null;
+};
+
 const categoriesWithNetWorthMode = ({ mode }: { mode: AccountCategoryMeta['netWorth']['mode'] }) =>
   Object.values(ACCOUNT_CATEGORIES).filter((category) => ACCOUNT_CATEGORY_META[category].netWorth.mode === mode);
 

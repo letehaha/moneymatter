@@ -167,6 +167,8 @@ export interface LoanDetailsApiResponse {
   paymentDayOfMonth: number | null;
   lenderName: string | null;
   accountNumber: string | null;
+  /** Account id (never a vehicle id) of the asset or vehicle that secures the loan. */
+  securedByAccountId: RecordId | null;
   events: LoanEventApi[];
   createdAt: string;
   updatedAt: string;

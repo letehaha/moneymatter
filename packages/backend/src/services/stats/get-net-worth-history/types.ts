@@ -1,4 +1,10 @@
-import type { MinorUnits, NetWorthAssetKind, NetWorthHistoryDegraded, NetWorthLiabilityKind } from '@bt/shared/types';
+import type {
+  LoanCollateralKind,
+  MinorUnits,
+  NetWorthAssetKind,
+  NetWorthHistoryDegraded,
+  NetWorthLiabilityKind,
+} from '@bt/shared/types';
 
 /** One end-of-bucket snapshot, all money in base-currency minor units. */
 export interface NetWorthHistoryPointMinor {
@@ -22,6 +28,8 @@ export interface NetWorthHistoryPointMinor {
   liabilities: Record<NetWorthLiabilityKind, MinorUnits>;
   /** Sum of the `liabilities` values. */
   liabilitiesTotal: MinorUnits;
+  /** The part of `liabilities.loan` secured by assets and by vehicles, by today's links. Not added to any total. */
+  loanSecuredBy: Record<LoanCollateralKind, MinorUnits>;
   /** assetsTotal + liabilitiesTotal. */
   netWorth: MinorUnits;
 }

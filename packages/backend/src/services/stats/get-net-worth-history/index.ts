@@ -1,16 +1,19 @@
 import {
   ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE,
   MAX_NET_WORTH_HISTORY_BUCKETS,
+  type LoanCollateralKind,
   type NetWorthHistoryDegraded,
   type NetWorthHistoryGranularity,
   type NetWorthHistoryUnpricedSecurity,
   asMinorUnits,
   getAccountCategoryMeta,
+  getLoanCollateralKind,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
+import LoanDetails from '@models/loan-details.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
@@ -28,6 +31,29 @@ import type { NetWorthHistoryResultMinor } from './types';
 
 export type { NetWorthHistoryResultMinor } from './types';
 
+// Collateral excluded from stats isn't in the point's assets, so its loans stay unsecured.
+const getCollateralKindByLoan = async ({ userId }: { userId: number }): Promise<Map<string, LoanCollateralKind>> => {
+  const loans = await LoanDetails.findAll({
+    where: { userId, securedByAccountId: { [Op.ne]: null } },
+    attributes: ['accountId'],
+    include: [
+      {
+        model: Accounts,
+        as: 'securedByAccount',
+        attributes: ['accountCategory'],
+        where: { excludeFromStats: false },
+      },
+    ],
+  });
+
+  return new Map(
+    loans.flatMap(({ accountId, securedByAccount }) => {
+      const kind = getLoanCollateralKind({ category: securedByAccount?.accountCategory });
+      return kind ? [[accountId, kind] as const] : [];
+    }),
+  );
+};
+
 /**
  * Every account's balance at a snapshot date, netted against the account's credit
  * limit (absent when the setting is off, and never present for a loan). A missing
@@ -37,12 +63,14 @@ export type { NetWorthHistoryResultMinor } from './types';
 const readAccountBalances = ({
   series,
   categoryByAccount,
+  collateralKindByLoan,
   snapshotDate,
   userId,
   creditLimitMinorByAccount,
 }: {
   series: Record<string, Record<string, number>>;
   categoryByAccount: Map<string, string>;
+  collateralKindByLoan: Map<string, LoanCollateralKind>;
   snapshotDate: string;
   userId: number;
   creditLimitMinorByAccount: Map<string, number>;
@@ -65,6 +93,7 @@ const readAccountBalances = ({
     return {
       category: categoryByAccount.get(accountId),
       minor: asMinorUnits(rawMinor - (creditLimitMinorByAccount.get(accountId) ?? 0)),
+      securedBy: collateralKindByLoan.get(accountId),
     };
   });
 };
@@ -197,6 +226,7 @@ export const getNetWorthHistory = async ({
     portfolioValuation,
     ventureValuesByDate,
     creditLimitMinorByAccount,
+    collateralKindByLoan,
   ] = await withTransaction(async () => {
     // Shared by every sub-calculator that converts to base currency — fetch once.
     const userBaseCurrencyPromise = UsersCurrencies.findOne({
@@ -257,6 +287,7 @@ export const getNetWorthHistory = async ({
       includeCreditLimit
         ? getCreditLimitMinorByAccount({ userId, accountScope: 'owned', decimals })
         : new Map<string, number>(),
+      getCollateralKindByLoan({ userId }),
     ]);
   })();
 
@@ -270,6 +301,7 @@ export const getNetWorthHistory = async ({
       accountBalances: readAccountBalances({
         series: accountSeries,
         categoryByAccount,
+        collateralKindByLoan,
         snapshotDate: dateStr,
         userId,
         creditLimitMinorByAccount,

@@ -36,7 +36,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 6. Optionally enter the **Term (months)**. The arrow at the end of the field opens **Common terms**, like 30 years.
 7. Set the **Start date**, the day you took out the loan.
 8. Optionally enter the **Planned monthly payment** (what you actually pay) and the **Minimum monthly payment** (what your lender requires).
-9. Optionally add the **Payment day of month**, the **Lender** and the **Account / loan number**.
+9. Optionally add the **Payment day of month**, what the loan is [**Secured by**](#link-a-loan-to-what-it-paid-for), the **Lender** and the **Account / loan number**.
 10. Click **Create loan**.
 
 </Steps>
@@ -58,6 +58,22 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 - **Minimum monthly payment** shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
 
 If the current balance is higher than the original principal, you'll see a warning. That can be right, for example when unpaid interest was added to the loan, so it doesn't stop you from saving.
+
+### Link a loan to what it paid for
+
+If you track the house or the car the loan paid for, pick it under **Secured by**. You can do it when you add the loan or later with **Edit**. The field appears once you have an [asset](/accounts/real-estate-and-valuables/) or a [vehicle](/accounts/vehicles/) of your own. Several loans can share one asset.
+
+The asset or vehicle page then shows a **Linked loans** card, in your base currency:
+
+- **Equity**: its value minus what you still owe on the linked loans.
+- **Owed**: what you still owe on them in total.
+- **Loan to value**: what you owe as a share of the value. It isn't shown when the value is zero.
+
+Archived loans aren't counted in the card.
+
+Linking doesn't change your balances or your net worth. In the [FIRE planner](/stats/fire-planner/), a linked loan counts together with its asset or vehicle.
+
+To remove the link, clear **Secured by** with **Edit**. The link also goes away when you delete the asset or vehicle, or change an asset to another category. The loan stays.
 
 ## How the balance works
 
@@ -89,7 +105,7 @@ A payment can't take the balance below zero. If a payment is larger than what yo
 
 Click a loan to open it. At the top are **Record payment** (for active loans), **Edit** and **More**.
 
-- **Summary** card: the loan's name, lender and type, the **Current balance**, the **APR**, **Original principal**, **Term**, **Start date**, **Payment day**, **Balance as of** and the **Account number**, if you entered one.
+- **Summary** card: the loan's name, lender and type, the **Current balance**, the **APR**, **Original principal**, **Term**, **Start date**, **Payment day**, **Balance as of** and, if you entered them, the **Account number** and **Secured by**.
 - **Projection** card: how much you've **Paid** so far, your **Payoff date**, **Months remaining**, the **Total interest remaining**, and how your next payment splits into **Next month's interest** and **Next month's principal**. It's based on your **Planned payment**.
 - **Payoff projection** chart: see [below](#play-with-the-payoff-date).
 - **Recent payments**: the latest payments on the loan. Click **See all** for the full list, or click a payment to [edit it](#edit-unlink-or-delete-a-payment).

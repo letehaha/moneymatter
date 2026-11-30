@@ -69,6 +69,7 @@ const buildPoint = ({
     assetsTotal,
     liabilities: { 'credit-card': creditCard, loan, overdraft },
     liabilitiesTotal,
+    loanSecuredBy: { realAssets: 0, vehicles: 0 },
     netWorth: assetsTotal + liabilitiesTotal,
   };
 };

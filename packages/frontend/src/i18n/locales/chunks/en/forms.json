@@ -294,6 +294,8 @@
       "currentBalanceLabel": "Current outstanding balance",
       "balanceAsOfLabel": "Balance as of",
       "balanceAsOfPlaceholder": "DD/MM/YYYY",
+      "securedByLabel": "Secured by",
+      "securedByPlaceholder": "Not linked",
       "saveButton": "Save changes",
       "submitButton": "Create loan",
       "submitButtonLoading": "Creating…",

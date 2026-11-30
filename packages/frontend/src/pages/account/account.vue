@@ -81,6 +81,7 @@
             :currency-code="account.currencyCode"
             :current-value="account.currentBalance"
           />
+          <LinkedLoansCard :account="account" />
           <OverrideHistoryCard
             :account-id="account.id"
             :currency-code="account.currencyCode"
@@ -154,6 +155,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import AccountValueCard from './components/account-value-card.vue';
+import LinkedLoansCard from './components/linked-loans-card.vue';
 import AccountValueChart from './components/account-value-chart.vue';
 import Header from './components/header.vue';
 import { isGenuineVehicleOrphan } from './is-vehicle-orphan';

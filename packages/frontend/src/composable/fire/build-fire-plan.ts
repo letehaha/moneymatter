@@ -1,6 +1,8 @@
+import { roundToDecimals } from '@/js/helpers/currency-decimals';
 import {
   ACCOUNT_CATEGORIES,
   FIRE_TARGET_TYPES,
+  MAX_CURRENCY_DECIMALS,
   type FireTargetType,
   type NetWorthHistoryPoint,
   type GetNetWorthHistoryResponse,
@@ -59,7 +61,11 @@ export type FireChip = {
 
 type FireThresholdKey = 'pct25' | 'pct50' | 'pct75' | 'target' | FireTargetType | 'barista';
 
-type FireBuckets = Record<'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans', number>;
+/** `loans` holds only unsecured debt; a secured loan counts with the asset or vehicle it paid for. */
+type FireBuckets = Record<
+  'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'vehicleLoans' | 'realAssets' | 'realAssetLoans' | 'loans',
+  number
+>;
 
 type FireSeed = ReturnType<typeof deriveFireSeed>;
 
@@ -124,7 +130,9 @@ const ZERO_BUCKETS: FireBuckets = {
   portfolios: 0,
   ventures: 0,
   vehicles: 0,
+  vehicleLoans: 0,
   realAssets: 0,
+  realAssetLoans: 0,
   loans: 0,
 };
 
@@ -136,16 +144,21 @@ const toFireBuckets = ({ point }: { point: NetWorthHistoryPoint }): FireBuckets 
   portfolios: point.assets.investments,
   ventures: point.assets.ventures,
   vehicles: point.assets.vehicles,
+  vehicleLoans: point.loanSecuredBy.vehicles,
   realAssets: point.assets.realAssets,
-  loans: point.liabilities[ACCOUNT_CATEGORIES.loan],
+  realAssetLoans: point.loanSecuredBy.realAssets,
+  loans: roundToDecimals({
+    value: point.liabilities[ACCOUNT_CATEGORIES.loan] - point.loanSecuredBy.vehicles - point.loanSecuredBy.realAssets,
+    decimals: MAX_CURRENCY_DECIMALS,
+  }),
 });
 
 const includedValues = ({ buckets, settings }: { buckets: FireBuckets; settings: ResolvedFireSettings }) => [
   buckets.accounts,
   buckets.portfolios,
   ...(settings.includeVentures ? [buckets.ventures] : []),
-  ...(settings.includeVehicles ? [buckets.vehicles] : []),
-  ...(settings.includeRealAssets ? [buckets.realAssets] : []),
+  ...(settings.includeVehicles ? [buckets.vehicles, buckets.vehicleLoans] : []),
+  ...(settings.includeRealAssets ? [buckets.realAssets, buckets.realAssetLoans] : []),
   ...(settings.includeLoans ? [buckets.loans] : []),
 ];
 

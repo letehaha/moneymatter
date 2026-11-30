@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -10,8 +11,8 @@ import { useCurrencyName, useFormatCurrency } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
-import { useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
+import { useAccountsStore, useCurrenciesStore } from '@/stores';
+import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES, getLoanCollateralKind } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { InfoIcon } from '@lucide/vue';
@@ -75,6 +76,7 @@ interface FormState {
   paymentDayOfMonth: number | null;
   lenderName: string;
   accountNumber: string;
+  securedByAccountId: string | null;
 }
 
 const buildInitialState = (): FormState => {
@@ -95,6 +97,7 @@ const buildInitialState = (): FormState => {
       paymentDayOfMonth: loan.loanDetails.paymentDayOfMonth,
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
+      securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
     };
   }
   return {
@@ -112,10 +115,12 @@ const buildInitialState = (): FormState => {
     paymentDayOfMonth: null,
     lenderName: '',
     accountNumber: '',
+    securedByAccountId: null,
   };
 };
 
 const form = reactive<FormState>(buildInitialState());
+const initialSecuredByAccountId = form.securedByAccountId;
 
 const loanTypeOptions = computed(() =>
   SUPPORTED_LOAN_TYPES.map((value) => ({
@@ -125,6 +130,20 @@ const loanTypeOptions = computed(() =>
 );
 
 const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
+
+const { accounts } = storeToRefs(useAccountsStore());
+
+const collateralOptions = computed(() =>
+  (accounts.value ?? []).filter(
+    (account) =>
+      getLoanCollateralKind({ category: account.accountCategory }) !== null &&
+      (!account.share || account.share.isOwner === true),
+  ),
+);
+
+const selectedCollateral = computed(
+  () => collateralOptions.value.find((account) => account.id === form.securedByAccountId) ?? null,
+);
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
@@ -282,10 +301,13 @@ const submit = () => {
     paymentDayOfMonth: form.paymentDayOfMonth === null ? null : Number(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
+    securedByAccountId: form.securedByAccountId,
   };
 
   if (isEdit.value) {
     const payload: UpdateLoanPayload = { ...commonFields };
+    // The link can be changed or cleared outside this form; resending an untouched one would overwrite that.
+    if (form.securedByAccountId === initialSecuredByAccountId) delete payload.securedByAccountId;
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
     // only send it when actually changed. `currentBalanceAsOf` travels with it.
     const balance = Number(form.balance);
@@ -447,6 +469,16 @@ const submit = () => {
       :placeholder="$t('forms.loan.paymentDayPlaceholder')"
       :error-message="getFieldErrorMessage('form.paymentDayOfMonth')"
       @blur="touchField('form.paymentDayOfMonth')"
+    />
+
+    <AccountSelectField
+      v-if="collateralOptions.length > 0"
+      :model-value="selectedCollateral"
+      :accounts="collateralOptions"
+      clearable
+      :label="$t('forms.loan.securedByLabel')"
+      :placeholder="$t('forms.loan.securedByPlaceholder')"
+      @update:model-value="(account) => (form.securedByAccountId = account?.id ?? null)"
     />
 
     <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">

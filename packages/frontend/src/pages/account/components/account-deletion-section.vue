@@ -7,10 +7,11 @@ import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { useNotificationCenter } from '@/components/notification-center';
+import { useLoansSecuredBy } from '@/composable/use-loans-secured-by';
 import { isApiErrorWithCode } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
-import { AccountModel, API_ERROR_CODES } from '@bt/shared/types';
+import { AccountModel, API_ERROR_CODES, getLoanCollateralKind } from '@bt/shared/types';
 import { Trash2Icon } from '@lucide/vue';
 import { useQuery } from '@tanstack/vue-query';
 import { computed, ref, toRef } from 'vue';
@@ -34,6 +35,15 @@ const { data: transactionCountData, isLoading: isTransactionCountLoading } = use
   queryKey: [...VUE_QUERY_CACHE_KEYS.accountTransactionCount, accountId],
   queryFn: () => getAccountTransactionCount({ id: accountId.value }),
   enabled: wasDialogOpened,
+});
+
+const {
+  loans: securedLoans,
+  isLoading: areSecuredLoansLoading,
+  isLoadingError: isSecuredLoansError,
+} = useLoansSecuredBy({
+  accountId,
+  enabled: () => getLoanCollateralKind({ category: props.account.accountCategory }) !== null,
 });
 
 const transactionCount = computed(() => transactionCountData.value?.transactionCount);
@@ -77,7 +87,7 @@ const deleteAccount = async () => {
 
       <AlertDialog
         :title="t('pages.account.deletion.confirmTitle')"
-        :accept-disabled="confirmAccountName !== account.name || isTransactionCountLoading"
+        :accept-disabled="confirmAccountName !== account.name || isTransactionCountLoading || areSecuredLoansLoading"
         accept-variant="destructive"
         @accept="deleteAccount"
       >
@@ -101,6 +111,12 @@ const deleteAccount = async () => {
             {{ t('pages.account.deletion.cannotUndo') }} {{ t('pages.account.deletion.deleteConfirm') }}
             <strong> {{ t('pages.account.deletion.noTransactions') }} </strong>
           </template>
+          <strong v-if="securedLoans.length > 0" class="mt-2 block">
+            {{ t('pages.account.deletion.securedLoans', { count: securedLoans.length }, securedLoans.length) }}
+          </strong>
+          <span v-else-if="isSecuredLoansError" class="text-destructive-text mt-2 block">
+            {{ t('pages.account.deletion.securedLoansLoadError') }}
+          </span>
         </template>
         <template #content>
           <div class="mb-3">

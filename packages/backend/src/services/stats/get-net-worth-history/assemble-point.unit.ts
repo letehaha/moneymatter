@@ -26,6 +26,23 @@ const assemble = (overrides: Partial<Parameters<typeof assembleNetWorthPoint>[0]
   });
 
 describe('assembleNetWorthPoint', () => {
+  it('sums secured loans per collateral kind without touching the totals', () => {
+    const loans = [loan(-900), loan(-60), loan(-50), loan(-7)];
+    const plain = assemble({ accountBalances: loans });
+    const [house, houseTopUp, car, unsecured] = loans;
+    const point = assemble({
+      accountBalances: [
+        { ...house!, securedBy: 'realAssets' },
+        { ...houseTopUp!, securedBy: 'realAssets' },
+        { ...car!, securedBy: 'vehicles' },
+        unsecured!,
+      ],
+    });
+
+    expect(plain.loanSecuredBy).toEqual({ realAssets: 0, vehicles: 0 });
+    expect(point).toEqual({ ...plain, loanSecuredBy: { realAssets: -960, vehicles: -50 } });
+  });
+
   it('folds a positive deposit account into cash and leaves liabilities empty', () => {
     const point = assemble({ accountBalances: [deposit(1000)] });
 

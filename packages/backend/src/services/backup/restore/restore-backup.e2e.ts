@@ -229,8 +229,7 @@ async function seedRichData() {
   });
 
   // Loan + vehicle (each spins up its own backing account).
-  await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
-  await helpers.createVehicle({
+  const vehicle = await helpers.createVehicle({
     name: 'Daily Driver',
     currencyCode: global.BASE_CURRENCY.code,
     make: 'Toyota',
@@ -239,6 +238,10 @@ async function seedRichData() {
     vehicleClass: VEHICLE_CLASS.sedan,
     purchasePrice: 2000000,
     purchaseDate: '2022-01-01',
+    raw: true,
+  });
+  await helpers.createLoan({
+    payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId }),
     raw: true,
   });
 
@@ -461,6 +464,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((firstArchive.readData({ name: 'transaction-templates' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'transaction-template-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'category-tags' }) as unknown[]).length).toBeGreaterThan(0);
+      expect(
+        (firstArchive.readData({ name: 'loan-details' }) as Row[]).some((row) => row.securedByAccountId != null),
+      ).toBe(true);
       expect((firstArchive.readData({ name: 'tracker-lines' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'tracker-line-categories' }) as unknown[]).length).toBeGreaterThan(0);
 
@@ -721,6 +727,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           // the target's accounts MUST have been reminted — not one target id may equal
           // a source id. Verbatim reuse (the pre-fix behaviour) would share ids here.
           for (const id of targetAccountIds) expect(sourceAccountIds.has(id)).toBe(false);
+
+          const [targetLoan] = await helpers.getLoans({ raw: true });
+          expect(targetAccountIds.has(targetLoan!.loanDetails.securedByAccountId!)).toBe(true);
 
           const targetTagIds = new Set<string>((await helpers.getTags({ raw: true })).map((row) => row.id));
 
@@ -1503,10 +1512,15 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         },
         raw: true,
       });
+      const loan = await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
       const { victim, ids } = await seedVictimRow();
 
       const { buffer } = await exportArchive();
       const { files } = helpers.parseBackupArchive({ buffer });
+
+      const loanDetails = readArchiveJson({ files, path: 'data/loan-details.json' }) as Row[];
+      loanDetails.find((row) => row.accountId === loan.id)!.securedByAccountId = ids.accountId;
+      writeArchiveJson({ files, path: 'data/loan-details.json', value: loanDetails });
 
       // Aim one Balances row's required accountId at the victim's account. The DB FK
       // would accept it (the account exists), so only the ownership guard stops it.
@@ -1548,6 +1562,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       );
       expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'categories' })).toBe(true);
       expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'user' })).toBe(true);
+      expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'loan-details' })).toBe(true);
       expect(status.summary?.warnings).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'foreign_reference_dropped', table: 'balances', column: 'accountId' }),
@@ -1558,6 +1573,8 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       // The restore still succeeded and re-owned the restorer's own accounts.
       expect((await helpers.getAccounts()).some((a) => a.id === accountA.id)).toBe(true);
+
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).loanDetails.securedByAccountId).toBeNull();
 
       // The transaction was kept, but its foreign category link was cleared.
       const restoredTx = (await helpers.getTransactionById({ id: tx.id, raw: true })) as { categoryId: unknown } | null;

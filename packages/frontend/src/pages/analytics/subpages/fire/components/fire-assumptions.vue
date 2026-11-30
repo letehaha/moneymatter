@@ -456,13 +456,13 @@ const countRows = computed<{ key: string; label: string; amount: number; setting
     {
       key: 'vehicles',
       label: t('analytics.fire.assumptions.countsVehicles'),
-      amount: buckets.vehicles,
+      amount: buckets.vehicles + buckets.vehicleLoans,
       setting: 'includeVehicles',
     },
     {
       key: 'realAssets',
       label: t('analytics.fire.assumptions.countsRealAssets'),
-      amount: buckets.realAssets,
+      amount: buckets.realAssets + buckets.realAssetLoans,
       setting: 'includeRealAssets',
     },
     {

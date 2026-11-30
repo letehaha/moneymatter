@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '../accounts';
+import { ACCOUNT_CATEGORIES, type LoanCollateralKind } from '../accounts';
 import type { RecordId } from '../record-id';
 
 // Net Worth Drivers Analytics
@@ -158,6 +158,9 @@ export interface NetWorthHistoryPoint {
   liabilities: Record<NetWorthLiabilityKind, number>;
   // Sum of `liabilities` values. Signed, negative = owed.
   liabilitiesTotal: number;
+  // The part of `liabilities.loan` secured by `asset` accounts and by vehicles, signed
+  // like it. Every point uses today's links. Already inside `liabilitiesTotal`.
+  loanSecuredBy: Record<LoanCollateralKind, number>;
   // assetsTotal + liabilitiesTotal.
   netWorth: number;
 }

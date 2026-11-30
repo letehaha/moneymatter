@@ -92,6 +92,7 @@ export const createLoanBodyFields = {
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
+  securedByAccountId: recordId().nullable().optional(),
 };
 
 export const createLoanBodySchema = z
@@ -128,6 +129,7 @@ export const updateLoanBodyFields = {
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
+  securedByAccountId: recordId().nullable().optional(),
 };
 
 export const updateLoanBodySchema = z

@@ -25,6 +25,7 @@ const point = ({
   creditCard = 0,
   overdraft = 0,
   loan = 0,
+  loanSecuredBy = { realAssets: 0, vehicles: 0 },
 }: {
   date?: string;
   cash?: number;
@@ -35,6 +36,7 @@ const point = ({
   creditCard?: number;
   overdraft?: number;
   loan?: number;
+  loanSecuredBy?: NetWorthHistoryPoint['loanSecuredBy'];
 }): NetWorthHistoryPoint => ({
   date,
   assets: { cash, investments, vehicles, ventures, realAssets },
@@ -45,6 +47,7 @@ const point = ({
     [ACCOUNT_CATEGORIES.loan]: loan,
   },
   liabilitiesTotal: creditCard + overdraft + loan,
+  loanSecuredBy,
   netWorth: cash + investments + vehicles + ventures + realAssets + creditCard + overdraft + loan,
 });
 
@@ -389,6 +392,61 @@ describe('buildFirePlan loans as a threshold shift', () => {
     const plan = build({ fire: { ...fire, includeLoans: false }, points });
     expect(plan.inputs.balance).toBe(200_000);
     expect(plan.eta!.months).toBeLessThan(194);
+  });
+});
+
+describe('buildFirePlan secured loans', () => {
+  const points = [
+    point({
+      investments: 100_000,
+      realAssets: 300_000,
+      vehicles: 20_000,
+      loan: -226_000,
+      loanSecuredBy: { realAssets: -200_000, vehicles: -15_000 },
+    }),
+  ];
+  const balance = (fire: FireSettings) =>
+    build({
+      fire: { ...READY, includeRealAssets: false, includeVehicles: false, includeLoans: false, ...fire },
+      points,
+    }).inputs.balance;
+
+  it('counts each secured loan with its collateral and only the rest with the loans switch', () => {
+    expect(balance({})).toBe(100_000);
+    expect(balance({ includeRealAssets: true })).toBe(200_000);
+    expect(balance({ includeVehicles: true })).toBe(105_000);
+    expect(balance({ includeLoans: true })).toBe(89_000);
+    expect(balance({ includeRealAssets: true, includeVehicles: true, includeLoans: true })).toBe(194_000);
+  });
+
+  it('reads exactly zero other loans when every loan is secured', () => {
+    const { buckets } = build({
+      fire: READY,
+      points: [point({ loan: -160_727.89, loanSecuredBy: { realAssets: -150_824.18, vehicles: -9_903.71 } })],
+    }).inputs;
+    expect(buckets.loans).toBe(0);
+  });
+
+  it('projects a secured loan like the same loan unsecured: the debt is never netted before growth', () => {
+    const plan = ({
+      loanSecuredBy,
+      fire,
+    }: {
+      loanSecuredBy?: NetWorthHistoryPoint['loanSecuredBy'];
+      fire: FireSettings;
+    }) =>
+      build({
+        fire: { ...READY, includeRealAssets: true, includeVehicles: true, ...fire },
+        points: [point({ investments: 100_000, realAssets: 300_000, vehicles: 20_000, loan: -215_000, loanSecuredBy })],
+      });
+    const secured = plan({
+      loanSecuredBy: { realAssets: -200_000, vehicles: -15_000 },
+      fire: { includeLoans: false },
+    });
+    const unsecured = plan({ fire: { includeLoans: true } });
+
+    expect(secured.chart).toEqual(unsecured.chart);
+    expect(secured.eta).toEqual(unsecured.eta);
   });
 });
 

@@ -226,6 +226,8 @@
         </DetailsCard>
       </section>
 
+      <LinkedLoansCard v-if="linkedAccount" :account="{ ...linkedAccount, refCurrentBalance }" />
+
       <OverrideHistoryCard
         v-if="vehicle.account"
         :account-id="vehicle.account.id"
@@ -246,10 +248,19 @@
         v-model:open="isDeleteOpen"
         :confirm-label="$t('pages.vehicleDetails.deleteConfirm')"
         confirm-variant="destructive"
+        :confirm-disabled="areSecuredLoansLoading"
         @confirm="handleDelete"
       >
         <template #title>{{ $t('pages.vehicleDetails.deleteTitle') }}</template>
-        <template #description>{{ $t('pages.vehicleDetails.deleteDescription') }}</template>
+        <template #description>
+          {{ $t('pages.vehicleDetails.deleteDescription') }}
+          <strong v-if="securedLoans.length > 0">
+            {{ $t('pages.account.deletion.securedLoans', { count: securedLoans.length }, securedLoans.length) }}
+          </strong>
+          <span v-else-if="isSecuredLoansError" class="text-destructive-text">
+            {{ $t('pages.account.deletion.securedLoansLoadError') }}
+          </span>
+        </template>
       </ResponsiveAlertDialog>
     </div>
   </PageWrapper>
@@ -271,9 +282,11 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useFormatCurrency } from '@/composable';
 import { useAccountAccess } from '@/composable/use-account-access';
+import { useLoansSecuredBy } from '@/composable/use-loans-secured-by';
 import { captureException } from '@/lib/sentry';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import BalanceAdjustmentDialog from '@/pages/account/components/balance-adjustment-dialog.vue';
+import LinkedLoansCard from '@/pages/account/components/linked-loans-card.vue';
 import DepreciationChart from '@/pages/accounts/components/vehicle-details/depreciation-chart.vue';
 import DetailRow from '@/pages/accounts/components/vehicle-details/detail-row.vue';
 import DetailsCard from '@/pages/accounts/components/vehicle-details/details-card.vue';
@@ -314,6 +327,11 @@ const linkedAccount = computed(() => (vehicle.value ? accountsRecord.value[vehic
 const access = useAccountAccess(linkedAccount);
 // useAccountAccess treats a missing account as owned; hide owner actions until the account loads.
 const isOwner = computed(() => !!linkedAccount.value && access.isOwner.value);
+const {
+  loans: securedLoans,
+  isLoading: areSecuredLoansLoading,
+  isLoadingError: isSecuredLoansError,
+} = useLoansSecuredBy({ accountId: () => vehicle.value?.accountId, enabled: isOwner });
 
 // Empty string is a safe placeholder — the page body only renders inside a
 // `v-else` gated on `vehicle.account`, so this fallback never reaches the

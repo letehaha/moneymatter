@@ -4,10 +4,11 @@ import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { useLoansSecuredBy } from '@/composable/use-loans-secured-by';
 import { useAccountsStore } from '@/stores';
-import type { ACCOUNT_CATEGORIES, AccountModel } from '@bt/shared/types';
+import { type ACCOUNT_CATEGORIES, type AccountModel, getLoanCollateralKind } from '@bt/shared/types';
 import { PencilIcon } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
@@ -21,6 +22,14 @@ const { addSuccessNotification, addErrorNotification } = useNotificationCenter()
 const isOpen = ref(false);
 const isSaving = ref(false);
 const selected = ref<ACCOUNT_CATEGORIES>(props.account.accountCategory);
+
+const { loans: securedLoans } = useLoansSecuredBy({
+  accountId: () => props.account.id,
+  enabled: () => getLoanCollateralKind({ category: props.account.accountCategory }) !== null,
+});
+const losesLoanLinks = computed(
+  () => securedLoans.value.length > 0 && getLoanCollateralKind({ category: selected.value }) === null,
+);
 
 const updateCategory = async () => {
   if (selected.value === props.account.accountCategory) return;
@@ -58,6 +67,10 @@ watch([isOpen, () => props.account.id], () => {
         <template #title>{{ $t('pages.account.details.editAccountCategory') }}</template>
 
         <AccountCategoryPicker v-model="selected" :label="$t('pages.account.details.accountCategory')" />
+
+        <p v-if="losesLoanLinks" role="status" class="mt-3 text-sm font-semibold">
+          {{ $t('pages.account.deletion.securedLoans', { count: securedLoans.length }, securedLoans.length) }}
+        </p>
 
         <template #footer="{ close }">
           <Button variant="outline" @click="close">{{ $t('common.actions.cancel') }}</Button>

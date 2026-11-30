@@ -130,10 +130,27 @@ test.describe('Asset, mortgage and net worth', () => {
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 0 });
     });
 
-    // ponytail: the mortgage sits beside the flat; pick the collateral here once loans can link to an asset.
     await test.step('the mortgage subtracts from net worth', async () => {
       await createLoan({ request: page.request, name: MORTGAGE, currencyCode: CURRENCY, balance: 200_000 });
       await page.goto('/dashboard');
+      await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 200_000 });
+    });
+
+    await test.step('securing the mortgage by the flat shows its equity and leaves net worth alone', async () => {
+      await page.getByRole('link', { name: MORTGAGE }).first().click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      await pickDialogSelect({ page, nth: 0, optionName: FLAT });
+      await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: false }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator('main').getByText('Secured by', { exact: true }).locator('xpath=..')).toContainText(
+        FLAT,
+      );
+
+      await openFlat({ page });
+      const card = page.getByTestId('linked-loans-card');
+      await expect(card).toContainText(new RegExp(`Equity${amount({ value: 100_000 })}`));
+      await expect(card).toContainText(/Loan to value\s*66\.7%/);
+      await expect(card).toContainText(MORTGAGE);
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 200_000 });
     });
 
