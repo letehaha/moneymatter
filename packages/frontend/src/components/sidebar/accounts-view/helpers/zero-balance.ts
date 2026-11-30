@@ -10,6 +10,7 @@ interface ZeroBalanceAccount {
   refCurrentBalance: number;
   creditLimit: number;
   refCreditLimit: number;
+  accountCategory?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export const isZeroBalanceAccount = ({
     creditLimit: account.creditLimit,
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
+    accountCategory: account.accountCategory,
   }).displayBalance === 0;
 
 /**

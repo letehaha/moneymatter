@@ -12,6 +12,7 @@
     "accountNoExternalIdEnableBanking": "Account does not have external ID from Enable Banking",
     "accountNotFoundForTransaction": "Account not found for this transaction",
     "deleteBlockedByLoanPayments": "This account has loan payments. Delete or reassign them before deleting the account.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
     "deleteBlockedByTrashedLoanPayments": "This account has loan payments in Trash. Delete them permanently from Trash before deleting the account.",
     "loanBalanceUseUpdateLoan": "Change a loan's outstanding balance from its loan page, not from account settings.",
     "loanCategoryImmutable": "A loan account's category can't be changed.",
@@ -19,6 +20,9 @@
     "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
     "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request",
     "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
     "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
@@ -34,7 +38,8 @@
     "parentGroupCycle": "A group can't be placed inside itself or one of its own subgroups.",
     "parentGroupDoesNotExist": "Parent group does not exists.",
     "accountNotFound": "Account with such id is not found.",
-    "accountGroupNotFound": "Account group with such id is not found."
+    "accountGroupNotFound": "Account group with such id is not found.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Category with provided id does not exist.",
@@ -81,6 +86,8 @@
     "linkCannotFind": "Cannot find base or opposite transactions",
     "linkPlannedNotAllowed": "A planned transaction can't be linked as a transfer.",
     "linkSplitTransactionNotAllowed": "A transaction with splits can't be linked as a transfer.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "One or more tag IDs are invalid or do not belong to this user",
     "cannotEditPortfolioLinkedTransaction": "Cannot edit a transaction linked to a portfolio. Unlink it first.",
     "refFieldsRequiredForTransferToPortfolio": "Reference currency and reference amount must be set for portfolio-transfer transactions.",

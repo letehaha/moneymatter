@@ -172,10 +172,11 @@ export const getMonthlySpendingsByCategoriesByType = async ({
 
 export interface CombinedBalanceHistoryEntity {
   date: string;
-  accountsBalance: number;
+  cashBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
   vehiclesBalance: number;
+  realAssetsBalance: number;
   loansBalance: number;
   totalBalance: number;
 }
@@ -298,6 +299,7 @@ export const getNetWorthHistory = async ({
     from: formatDate(from),
     to: formatDate(to),
     granularity,
+    splitRealAssets: 'true',
   };
 
   return api.get('/stats/net-worth-history', params);

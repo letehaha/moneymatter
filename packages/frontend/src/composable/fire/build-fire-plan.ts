@@ -59,7 +59,7 @@ export type FireChip = {
 
 type FireThresholdKey = 'pct25' | 'pct50' | 'pct75' | 'target' | FireTargetType | 'barista';
 
-type FireBuckets = Record<'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'loans', number>;
+type FireBuckets = Record<'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans', number>;
 
 type FireSeed = ReturnType<typeof deriveFireSeed>;
 
@@ -124,6 +124,7 @@ const ZERO_BUCKETS: FireBuckets = {
   portfolios: 0,
   ventures: 0,
   vehicles: 0,
+  realAssets: 0,
   loans: 0,
 };
 
@@ -135,6 +136,7 @@ const toFireBuckets = ({ point }: { point: NetWorthHistoryPoint }): FireBuckets 
   portfolios: point.assets.investments,
   ventures: point.assets.ventures,
   vehicles: point.assets.vehicles,
+  realAssets: point.assets.realAssets,
   loans: point.liabilities[ACCOUNT_CATEGORIES.loan],
 });
 
@@ -143,6 +145,7 @@ const includedValues = ({ buckets, settings }: { buckets: FireBuckets; settings:
   buckets.portfolios,
   ...(settings.includeVentures ? [buckets.ventures] : []),
   ...(settings.includeVehicles ? [buckets.vehicles] : []),
+  ...(settings.includeRealAssets ? [buckets.realAssets] : []),
   ...(settings.includeLoans ? [buckets.loans] : []),
 ];
 

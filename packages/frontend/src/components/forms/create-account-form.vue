@@ -6,13 +6,15 @@ import {
   type NullablePaymentTypeOption,
   VUE_QUERY_GLOBAL_PREFIXES,
 } from '@/common/const';
-import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import { normalizeExternalUrl, validateOptionalExternalUrl } from '@/common/utils/external-url';
+import { toValuationDatePayload } from '@/common/utils/valuation-dates';
 import AccountLogo from '@/components/common/account-logo.vue';
 import DocsLink from '@/components/common/docs-link.vue';
 import { type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
+import AccountCategoryField from '@/components/fields/account-category-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
+import DateField from '@/components/fields/date-field.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -27,20 +29,24 @@ import * as validators from '@/js/helpers/validators';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { useCurrenciesStore } from '@/stores';
 import { useOnboardingStore } from '@/stores/onboarding';
-import { ACCOUNT_CATEGORIES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  getAccountCategoryMeta,
+  isCashCategory,
+  isDedicatedFlowAccountCategory,
+} from '@bt/shared/types';
 import { PlusIcon } from '@lucide/vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
 
 const AddCurrencyDialog = defineAsyncComponent(() => import('@/components/dialogs/add-currency-dialog.vue'));
 
+const props = defineProps<{ defaultCategory?: ACCOUNT_CATEGORIES }>();
 const emit = defineEmits(['created']);
 
 const { t } = useI18n();
-const route = useRoute();
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
@@ -52,9 +58,10 @@ const defaultCurrency = computed(
   () => systemCurrenciesVerbose.value.linked.find((i) => i.code === baseCurrency.value!.currencyCode)!.code || '',
 );
 
-const queryCategory = route.query.category as ACCOUNT_CATEGORIES | undefined;
 const defaultAccountCategory =
-  queryCategory && !isDedicatedFlowAccountCategory(queryCategory) ? queryCategory : ACCOUNT_CATEGORIES.general;
+  props.defaultCategory && !isDedicatedFlowAccountCategory(props.defaultCategory)
+    ? props.defaultCategory
+    : ACCOUNT_CATEGORIES.general;
 
 const form = reactive<{
   name: string;
@@ -63,6 +70,8 @@ const form = reactive<{
   defaultPaymentType: NullablePaymentTypeOption | null;
   initialBalance: number;
   creditLimit: number;
+  /** The day the opening value of a value-tracked account is valued at. */
+  valueAsOf: Date;
   externalUrl: string;
   /** Chosen brand or monogram. null = no logo; the account renders its account-type chip (accounts have no auto-resolution). */
   logo: LogoSelection | null;
@@ -73,9 +82,15 @@ const form = reactive<{
   defaultPaymentType: NO_PAYMENT_TYPE_OPTION,
   initialBalance: 0,
   creditLimit: 0,
+  valueAsOf: new Date(),
   externalUrl: '',
   logo: null,
 });
+
+const isCash = computed(() => isCashCategory({ category: form.accountCategory }));
+const isValueTracked = computed(() => getAccountCategoryMeta({ category: form.accountCategory }).valueTracked);
+// A valuation in the future would move today's value before that day.
+const valueAsOfOptions = { maxDate: new Date() };
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
@@ -103,12 +118,6 @@ const logoPlaceholderAccount = computed(() => ({
   accountCategory: form.accountCategory,
 }));
 
-const selectableAccountCategories = computed(() =>
-  Object.entries(ACCOUNT_CATEGORIES_TRANSLATION_KEYS).filter(
-    ([category]) => !isDedicatedFlowAccountCategory(category as ACCOUNT_CATEGORIES),
-  ),
-);
-
 const createAccountMutation = useMutation({ mutationFn: createAccount });
 const showExternalUrlError = ref(false);
 const isExternalUrlValid = computed(() => validateOptionalExternalUrl({ value: form.externalUrl }) === null);
@@ -124,9 +133,11 @@ const submit = async () => {
       currencyCode: form.currencyCode,
       name: form.name.trim(),
       accountCategory: form.accountCategory,
-      defaultPaymentType: form.defaultPaymentType?.value ?? null,
-      creditLimit: form.creditLimit,
+      // Hidden fields send their empty value, so input typed before a category switch never lands.
+      defaultPaymentType: isCash.value ? (form.defaultPaymentType?.value ?? null) : null,
+      creditLimit: isCash.value ? form.creditLimit : 0,
       initialBalance: form.initialBalance,
+      ...(isValueTracked.value ? { valueAsOf: toValuationDatePayload({ date: form.valueAsOf }) } : {}),
       ...(normalizedExternalUrl ? { externalUrl: normalizedExternalUrl } : {}),
       ...toOptionalLogoPayload({ selection: form.logo }),
     });
@@ -211,38 +222,41 @@ const submit = async () => {
       </FieldLabel>
     </div>
 
+    <AccountCategoryField v-model="form.accountCategory" :label="$t('forms.createAccount.accountCategoryLabel')" />
+
     <input-field
       v-model="form.initialBalance"
       type="number"
       :decimals="amountDecimals"
-      :label="$t('forms.createAccount.initialBalanceLabel')"
-      :placeholder="$t('forms.createAccount.initialBalancePlaceholder')"
+      :label="
+        isValueTracked ? $t('forms.createAccount.currentValueLabel') : $t('forms.createAccount.initialBalanceLabel')
+      "
+      :placeholder="
+        isValueTracked
+          ? $t('forms.createAccount.currentValuePlaceholder')
+          : $t('forms.createAccount.initialBalancePlaceholder')
+      "
       :error-message="getFieldErrorMessage('form.initialBalance')"
       @blur="touchField('form.initialBalance')"
     >
       <template #label-right>
-        <DocsLink path="/accounts/create-an-account/#choose-the-right-initial-balance" class="text-xs">
+        <DocsLink v-if="isValueTracked" path="/accounts/real-estate-and-valuables/" class="text-xs" />
+        <DocsLink v-else path="/accounts/create-an-account/#choose-the-right-initial-balance" class="text-xs">
           {{ $t('forms.createAccount.initialBalanceHelpLink') }}
         </DocsLink>
       </template>
     </input-field>
 
-    <FieldLabel :label="$t('forms.createAccount.accountCategoryLabel')">
-      <Select.Select v-model="form.accountCategory">
-        <Select.SelectTrigger>
-          <Select.SelectValue :placeholder="$t('forms.createAccount.accountCategoryPlaceholder')" />
-        </Select.SelectTrigger>
-        <Select.SelectContent>
-          <template v-for="[category, labelKey] in selectableAccountCategories" :key="category">
-            <Select.SelectItem :value="category">
-              {{ t(labelKey) }}
-            </Select.SelectItem>
-          </template>
-        </Select.SelectContent>
-      </Select.Select>
-    </FieldLabel>
+    <DateField
+      v-if="isValueTracked"
+      v-model="form.valueAsOf"
+      mode="date"
+      :label="$t('forms.createAccount.valueAsOfLabel')"
+      :calendar-options="valueAsOfOptions"
+    />
 
     <SelectField
+      v-if="isCash"
       v-model="form.defaultPaymentType"
       :values="NULLABLE_PAYMENT_TYPE_OPTIONS"
       :label-key="(item) => $t(item.label)"
@@ -250,6 +264,7 @@ const submit = async () => {
     />
 
     <input-field
+      v-if="isCash"
       v-model="form.creditLimit"
       type="number"
       :decimals="amountDecimals"

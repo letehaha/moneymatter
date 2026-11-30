@@ -1,3 +1,4 @@
+import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { computeAccountDisplayBalances, computeCreditUsed } from './account-balance';
@@ -82,5 +83,22 @@ describe('computeAccountDisplayBalances', () => {
     expect(
       computeAccountDisplayBalances({ ...account, currentBalance: 0, refCurrentBalance: 0, includeCreditLimit: true }),
     ).toEqual({ hasCreditLimitAdjustment: true, displayBalance: -500, displayRefBalance: -1000 });
+  });
+
+  it('nets the limit of a cash category and leaves a non-cash category at its raw balance', () => {
+    expect(
+      computeAccountDisplayBalances({
+        ...account,
+        includeCreditLimit: true,
+        accountCategory: ACCOUNT_CATEGORIES.general,
+      }),
+    ).toMatchObject({ hasCreditLimitAdjustment: true, displayBalance: -300 });
+    expect(
+      computeAccountDisplayBalances({
+        ...account,
+        includeCreditLimit: true,
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+      }),
+    ).toEqual({ hasCreditLimitAdjustment: false, displayBalance: 200, displayRefBalance: 400 });
   });
 });

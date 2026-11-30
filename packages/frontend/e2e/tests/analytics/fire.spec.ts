@@ -60,6 +60,7 @@ const BASE_FIRE = {
   includeVentures: false,
   includeVehicles: false,
   includeLoans: false,
+  includeRealAssets: false,
   returnIndicatorId: 'world-stock',
   customReturnPct: null,
   inflationPct: 3,

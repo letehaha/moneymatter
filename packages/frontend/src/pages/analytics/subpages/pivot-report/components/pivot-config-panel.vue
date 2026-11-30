@@ -96,7 +96,7 @@
       <div :class="pill ? 'min-w-0' : 'w-full'">
         <AccountMultiSelectField
           :model-value="accountIds"
-          exclude-dedicated-flow
+          cash-only
           :placeholder="pill ? $t('pivotReport.filters.accounts') : undefined"
           :trigger-class="pill ? filterPillClass({ active: accountIds.length > 0 }) : undefined"
           @update:model-value="accountIds = $event"

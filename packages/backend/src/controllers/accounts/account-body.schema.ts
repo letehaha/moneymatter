@@ -1,5 +1,5 @@
 import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, ACCOUNT_TYPES, PAYMENT_TYPES } from '@bt/shared/types';
-import { currencyCode, externalUrl } from '@common/lib/zod/custom-types';
+import { currencyCode, dateBound, externalUrl } from '@common/lib/zod/custom-types';
 import { logoFieldsShape, refineLogoFields, refineLogoFieldsOnCreate } from '@controllers/common/logo-fields.schema';
 import { z } from 'zod';
 
@@ -17,6 +17,8 @@ export const createAccountBodyFields = {
   name: z.string().trim().min(1),
   // Amount fields are decimals; callers convert them with `Money.fromDecimal`.
   initialBalance: z.number().optional().default(0),
+  // yyyy-MM-dd the opening value of a value-tracked account is valued at; defaults to today.
+  valueAsOf: dateBound().optional(),
   creditLimit: z.number().min(0).optional().default(0),
   externalUrl: externalUrl().nullish(),
   // Absent key → column stays null; a brand domain and monogram letters evict each other.

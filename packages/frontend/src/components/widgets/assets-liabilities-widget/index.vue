@@ -25,6 +25,7 @@ const BUCKETS: Record<BucketKey, { colorClass: string; labelKey: string }> = {
   cash: { colorClass: 'bg-app-income-color', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.cash' },
   ventures: { colorClass: 'bg-warning', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.ventures' },
   vehicles: { colorClass: 'bg-muted-foreground', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.vehicles' },
+  realAssets: { colorClass: 'bg-account-vehicle', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.realAssets' },
   loans: { colorClass: 'bg-app-expense-color', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.loans' },
   creditAndOverdrafts: {
     colorClass: 'bg-app-expense-color/55',
@@ -50,7 +51,7 @@ watch(error, (value) => {
   if (value) captureException({ error: value, context: { scope: 'assets-liabilities-widget:load' } });
 });
 
-// Archived accounts stay in: the server's accountsBalance counts them too.
+// Archived accounts stay in: the server's cashBalance counts them too.
 const summary = computed(() => {
   const point = data.value?.at(-1);
   if (!point) return null;

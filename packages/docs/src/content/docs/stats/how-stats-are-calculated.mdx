@@ -170,7 +170,8 @@ For example, you hold 1,000 USD and your base currency is EUR. If the dollar str
 ## Balances and net worth
 
 - The **Balance trend** and **Net worth** widgets add up your own accounts, plus portfolios and other assets you track, minus loans. Accounts with **Exclude from statistics** on are left out. Archived accounts are included.
-- **Net worth history** splits the same money into **Assets** (**Cash & accounts**, **Investments**, **Vehicles**, **Ventures**) and **Liabilities** (**Credit card**, **Loan**, **Overdraft**). Net worth is assets minus liabilities.
+- **Net worth history** splits the same money into **Assets** (**Cash & accounts**, **Investments**, **Vehicles**, **Ventures**, **Real assets**) and **Liabilities** (**Credit card**, **Loan**, **Overdraft**). Net worth is assets minus liabilities.
+  - [Asset accounts](/accounts/real-estate-and-valuables/) count as **Real assets**, not **Cash & accounts**. On the dashboard they're also kept out of the **Accounts** line of the **Balance trend** widget, and they're never netted against a credit limit.
   - A credit card or overdraft account with a positive balance counts as cash, not debt.
   - An ordinary account that's overdrawn counts as an **Overdraft** liability.
 
@@ -180,7 +181,7 @@ This setting is in [General settings](/settings/general-settings/#include-credit
 
 For example, a card with a 1,000 EUR limit where you've spent 200 EUR shows a balance of 800 EUR. With the setting on, it counts as −200 EUR, which is what you owe. With it off, it counts as 800 EUR.
 
-In the charts, the setting only affects accounts with a credit limit above zero that aren't excluded from statistics. It also changes the balance shown next to each account in the sidebar and in your account lists, for every account with a credit limit. It never changes income or expenses.
+In the charts, the setting only affects accounts with a credit limit above zero that aren't excluded from statistics. It also changes the balance shown next to each account in the sidebar and in your account lists, for every cash account with a credit limit (not assets, vehicles or loans). It never changes income or expenses.
 
 ## Periods
 

@@ -181,6 +181,8 @@ export interface TransactionsAttributes {
     receiptId?: string;
     /** Set on transactions created by the balance-adjustment flow. */
     balanceAdjustment?: boolean;
+    /** On a value-tracked account's adjustment: the value, in the account currency, the account holds at the end of the row's UTC date. */
+    balanceAdjustmentTarget?: number;
     /** Set when the row was created with `applyAutomations`; keeps it automation-eligible. */
     applyAutomations?: boolean;
     /**

@@ -208,6 +208,20 @@ describe('create_account', () => {
     expect(payload.creditLimit.toNumber()).toBe(0);
   });
 
+  it('passes an asset value and its valuation date to the service as REST does', async () => {
+    service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
+
+    await tool.handler(
+      { ...input, accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 250000, valueAsOf: '2026-03-15' },
+      WRITE,
+    );
+
+    const payload = service.createAccount.mock.calls[0]![0];
+    expect(payload).toMatchObject({ accountCategory: ACCOUNT_CATEGORIES.asset, valueAsOf: '2026-03-15' });
+    expect(payload.initialBalance.toNumber()).toBe(250000);
+    expect(schema.safeParse({ ...input, valueAsOf: '2026-02-30' }).success).toBe(false);
+  });
+
   it('is refused without the write scope, for read-only and for demo users', async () => {
     await expect(tool.handler(input, makeExtra({ scopes: ['finance:read'] }))).rejects.toThrow(
       /Missing required scope: finance:write/,

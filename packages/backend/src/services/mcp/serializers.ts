@@ -128,6 +128,7 @@ export function slimTransactionsForMcp({
       ...(tx.transactionGroups && { transactionGroups: tx.transactionGroups }),
       ...(tx.paymentParts && { paymentParts: tx.paymentParts }),
       ...(tx.paymentTotal !== undefined && { paymentTotal: tx.paymentTotal }),
+      ...(tx.valueSetTo !== null && { valueSetTo: tx.valueSetTo, valueDate: tx.valueDate }),
     };
   });
 }

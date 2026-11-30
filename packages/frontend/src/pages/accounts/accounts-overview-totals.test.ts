@@ -22,11 +22,12 @@ describe('computeAccountsOverview', () => {
     const result = computeAccountsOverview({
       moneyAccounts: [],
       vehicleAccounts: [],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
 
-    expect(result).toEqual({ total: 0, assets: 0, liabilities: 0, vehicles: 0, isApprox: false });
+    expect(result).toEqual({ total: 0, assets: 0, liabilities: 0, vehicles: 0, realAssets: 0, isApprox: false });
   });
 
   it('splits money accounts into assets and liabilities and nets them into the total', () => {
@@ -36,6 +37,7 @@ describe('computeAccountsOverview', () => {
         makeAccount({ refCurrentBalance: -120, currencyCode: 'USD' }),
       ],
       vehicleAccounts: [],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
@@ -53,6 +55,7 @@ describe('computeAccountsOverview', () => {
         makeAccount({ refCurrentBalance: 40, currencyCode: 'EUR' }),
       ],
       vehicleAccounts: [],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
@@ -64,6 +67,7 @@ describe('computeAccountsOverview', () => {
     const result = computeAccountsOverview({
       moneyAccounts: [makeAccount({ refCurrentBalance: 100, currencyCode: 'USD' })],
       vehicleAccounts: [makeAccount({ refCurrentBalance: 5000, currencyCode: 'EUR' })],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
@@ -75,6 +79,7 @@ describe('computeAccountsOverview', () => {
     const result = computeAccountsOverview({
       moneyAccounts: [makeAccount({ refCurrentBalance: 5, currencyCode: 'EUR' })],
       vehicleAccounts: [makeAccount({ refCurrentBalance: 5, currencyCode: 'PLN' })],
+      realAssetAccounts: [],
       baseCurrencyCode: undefined,
       includeCreditLimit: false,
     });
@@ -89,6 +94,7 @@ describe('computeAccountsOverview', () => {
         makeAccount({ refCurrentBalance: 15000, currencyCode: 'USD' }),
         makeAccount({ refCurrentBalance: 8000, currencyCode: 'USD' }),
       ],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
@@ -99,12 +105,45 @@ describe('computeAccountsOverview', () => {
     expect(result.total).toBe(200);
   });
 
+  it('sums asset accounts separately and keeps them out of total, assets and liabilities', () => {
+    const result = computeAccountsOverview({
+      moneyAccounts: [makeAccount({ refCurrentBalance: 200, currencyCode: 'USD' })],
+      vehicleAccounts: [makeAccount({ refCurrentBalance: 5000, currencyCode: 'USD' })],
+      realAssetAccounts: [
+        makeAccount({ refCurrentBalance: 250000, currencyCode: 'USD' }),
+        makeAccount({ refCurrentBalance: 9400, currencyCode: 'USD' }),
+      ],
+      baseCurrencyCode: 'USD',
+      includeCreditLimit: false,
+    });
+
+    expect(result.realAssets).toBe(259400);
+    expect(result.vehicles).toBe(5000);
+    expect(result.assets).toBe(200);
+    expect(result.liabilities).toBe(0);
+    expect(result.total).toBe(200);
+    expect(result.isApprox).toBe(false);
+  });
+
+  it('flags approximate when an asset account is in a non-base currency', () => {
+    const result = computeAccountsOverview({
+      moneyAccounts: [makeAccount({ refCurrentBalance: 100, currencyCode: 'USD' })],
+      vehicleAccounts: [],
+      realAssetAccounts: [makeAccount({ refCurrentBalance: 80000, currencyCode: 'EUR' })],
+      baseCurrencyCode: 'USD',
+      includeCreditLimit: false,
+    });
+
+    expect(result.isApprox).toBe(true);
+  });
+
   it('leaves the credit limit out of the balances unless the setting is enabled', () => {
     const account = makeAccount({ currentBalance: 200, refCurrentBalance: 200, creditLimit: 500, currencyCode: 'USD' });
 
     const result = computeAccountsOverview({
       moneyAccounts: [account],
       vehicleAccounts: [],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: false,
     });
@@ -126,6 +165,7 @@ describe('computeAccountsOverview', () => {
     const result = computeAccountsOverview({
       moneyAccounts: [account],
       vehicleAccounts: [],
+      realAssetAccounts: [],
       baseCurrencyCode: 'USD',
       includeCreditLimit: true,
     });

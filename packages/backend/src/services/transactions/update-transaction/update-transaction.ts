@@ -20,6 +20,7 @@ import {
   isPreSeamManualRow,
   SEAM_ACCOUNT_ATTRIBUTES,
 } from '@services/accounts/seam';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
@@ -102,6 +103,21 @@ const touchesRefundState = ({
     (payload.isPlanned !== undefined && payload.isPlanned !== prevData.isPlanned)
   );
 };
+
+const movesLedgerFields = ({
+  payload,
+  prevData,
+}: {
+  payload: UpdateTransactionParams;
+  prevData: Transactions.default;
+}) =>
+  (payload.amount !== undefined && !payload.amount.equals(prevData.amount)) ||
+  (payload.transactionType !== undefined && payload.transactionType !== prevData.transactionType) ||
+  (payload.accountId !== undefined && payload.accountId !== prevData.accountId) ||
+  (payload.transferNature !== undefined && payload.transferNature !== prevData.transferNature) ||
+  // Under a second apart counts as the stored time: clients that format ISO times without milliseconds resend it so.
+  (payload.time !== undefined && Math.abs(payload.time.getTime() - new Date(prevData.time).getTime()) >= 1000) ||
+  payload.isPlanned === true;
 
 export const EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS = ['amount', 'time', 'transactionType', 'accountId'];
 
@@ -752,6 +768,14 @@ export const updateTransaction = withTransaction(
       // A leg copies its main row, so an edit made here would be overwritten.
       if (prevData.paymentParentId) {
         throw new ValidationError({ message: t({ key: 'transactions.paymentLegEditThroughMain' }) });
+      }
+
+      // A valuation's amount is derived from its target, so only "Set value" may move it.
+      if (getValuationTarget({ transaction: prevData })) {
+        if (movesLedgerFields({ payload, prevData })) {
+          throw new ValidationError({ message: t({ key: 'transactions.valuationReadonlyFields' }) });
+        }
+        if (payload.time !== undefined) payload.time = prevData.time;
       }
 
       if (payload.isPlanned === true && !prevData.isPlanned) {

@@ -12,6 +12,7 @@ import TransactionSplits from '@models/transaction-splits.model';
 import { findTransactions, updateTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { withTransaction } from '@root/services/common/with-transaction';
+import { assertNotValuation } from '@services/accounts/valuation-row';
 import { assertTxWriteAccess } from '@services/sharing/auth/authorize-account-write.service';
 import { assertNotInPayment } from '@services/transactions/payment-legs';
 import { validateRefundLinks } from '@services/tx-refunds/validate-refund-links';
@@ -32,6 +33,8 @@ const validateTransactionLinking = ({
       message: t({ key: 'transactions.linkSelfNotAllowed' }),
     });
   }
+  assertNotValuation({ transaction: base });
+  assertNotValuation({ transaction: opposite });
   if (opposite.transactionType === base.transactionType) {
     throw new ValidationError({
       message: t({ key: 'transactions.linkSameTypeNotAllowed' }),

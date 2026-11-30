@@ -20,6 +20,7 @@ import { NON_CURRENCY_CODES } from '@models/currencies.model';
 import Subscriptions from '@models/subscriptions.model';
 import { calculateRefAmount } from '@root/services/calculate-ref-amount.service';
 import { withTransaction } from '@root/services/common/with-transaction';
+import { assertNotValueTrackedForBankLink } from '@services/accounts/derived-balance-guard';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
 import { restoreRelinkedTransactionsAccountType } from '@services/accounts/restore-relinked-transactions-account-type';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
@@ -210,6 +211,7 @@ const createAccountsForConnection = withTransaction(
               code: API_ERROR_CODES.notFound,
             });
           }
+          assertNotValueTrackedForBankLink({ category: locked.accountCategory });
           existingAccount = locked;
           await assertNoUnfinishedImport({ userId });
         }

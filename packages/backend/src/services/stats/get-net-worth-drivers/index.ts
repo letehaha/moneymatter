@@ -1,5 +1,5 @@
 import {
-  ACCOUNT_CATEGORIES,
+  NON_CASH_ACCOUNT_CATEGORIES,
   type MinorUnits,
   type NetWorthDriversDegraded,
   type NetWorthDriversGranularity,
@@ -547,15 +547,15 @@ export const getNetWorthDrivers = async ({
         portfolioIdsFilter: portfolioIds,
         decimals,
       }),
-      // Cash side of the composition. Vehicles and loans are excluded to match
-      // the net-worth chart's accounts partition; credit-card negatives stay in,
+      // Cash side of the composition: cash categories only, like the net-worth
+      // chart's cash kind; credit-card negatives stay in,
       // so the cash figure is a net position rather than a sum of what's liquid.
       getAggregatedBalanceHistory({
         userId,
         accountScope: 'owned',
         from: boundaryDates[0]!,
         to: boundaryDates[boundaryDates.length - 1]!,
-        categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.loan] },
+        categoryFilter: { exclude: NON_CASH_ACCOUNT_CATEGORIES },
         decimals,
       }),
     ]);

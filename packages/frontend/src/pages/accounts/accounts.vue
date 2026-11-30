@@ -82,6 +82,7 @@
             :overview="overview"
             :base-currency-code="baseCurrencyCode"
             :has-vehicles="!!vehiclesWithAccount.length"
+            :has-real-assets="!!assetAccounts.length"
             :planned="plannedTotals"
             :projected-total="projectedTotal"
           />
@@ -155,6 +156,34 @@
                 :subtitle="`${vehicle.year} ${vehicle.make} ${vehicle.model}`"
                 :category-override="ACCOUNT_CATEGORIES.vehicle"
               />
+            </div>
+          </AccountsSection>
+
+          <AccountsSection
+            v-if="assetAccounts.length"
+            :title="$t('accounts.sections.assets')"
+            :count="assetAccounts.length"
+          >
+            <template #action>
+              <div class="flex items-center gap-3">
+                <GroupTotal
+                  v-if="baseCurrencyCode"
+                  :amount="assetsBaseTotal.total"
+                  :currency-code="baseCurrencyCode"
+                  :is-approx="assetsBaseTotal.isApprox"
+                  emphasis
+                />
+                <CreateAccountDialog :default-category="ACCOUNT_CATEGORIES.asset">
+                  <UiButton size="sm" variant="outline">
+                    <PlusIcon class="size-4" />
+                    {{ $t('accounts.addAsset') }}
+                  </UiButton>
+                </CreateAccountDialog>
+              </div>
+            </template>
+
+            <div class="border-border/60 bg-card divide-border/60 divide-y overflow-hidden rounded-xl border">
+              <AccountListRow v-for="account in sortedAssets" :key="account.id" :account="account" />
             </div>
           </AccountsSection>
 
@@ -239,7 +268,13 @@ import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_STATUSES,
+  AccountModel,
+  isCashCategory,
+  isRealAssetCategory,
+} from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { CarIcon, ChevronDownIcon, EllipsisVerticalIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
@@ -335,19 +370,25 @@ const folderGroupNames = computed(() => mapFolderGroupNames({ groups: accountGro
 const vehicleAccountIds = computed(() => new Set((vehicles.value ?? []).map((v) => v.accountId)));
 
 // Manual, ungrouped, owned money accounts: everything not already under a group,
-// not a vehicle or loan (those have their own sections/pages), and not shared in.
+// not a non-cash category (those have their own sections/pages), and not shared in.
 const ungroupedAccounts = computed(() =>
   (activeAccounts.value ?? []).filter(
     (account) =>
       !accountsInGroups.value[account.id] &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.vehicle &&
+      isCashCategory({ category: account.accountCategory }) &&
       !vehicleAccountIds.value.has(account.id) &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.loan &&
       account.share?.isOwner !== false,
   ),
 );
 
 const sharedAccounts = computed(() => (accounts.value ?? []).filter((account) => account.share?.isOwner === false));
+
+// Owned, active real-asset accounts; shared-in ones render under "Shared with me".
+const assetAccounts = computed(() =>
+  (activeAccounts.value ?? []).filter(
+    (account) => isRealAssetCategory({ category: account.accountCategory }) && account.share?.isOwner !== false,
+  ),
+);
 
 const archivedAccounts = computed(() =>
   (accounts.value ?? []).filter(
@@ -363,8 +404,7 @@ const sharedAccountIds = computed(() => new Set(sharedAccounts.value.map((accoun
 const moneyAccounts = computed(() =>
   [...Object.values(accountsInGroups.value), ...ungroupedAccounts.value].filter(
     (account) =>
-      account.accountCategory !== ACCOUNT_CATEGORIES.vehicle &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.loan &&
+      isCashCategory({ category: account.accountCategory }) &&
       account.status !== ACCOUNT_STATUSES.archived &&
       !sharedAccountIds.value.has(account.id),
   ),
@@ -392,6 +432,7 @@ const manualLooseAccounts = computed(() => [
 const sortedConnectionRows = computed(() => sortConnectionRows(connectionRows.value));
 const manualItems = computed(() => sortManual(manualFolderGroups.value, manualLooseAccounts.value));
 const sortedVehicles = computed(() => sortVehicles(vehiclesWithAccount.value));
+const sortedAssets = computed(() => sortLeafAccounts(assetAccounts.value));
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));
 
@@ -401,6 +442,7 @@ const overview = computed(() =>
   computeAccountsOverview({
     moneyAccounts: moneyAccounts.value,
     vehicleAccounts: vehicleAccounts.value,
+    realAssetAccounts: assetAccounts.value,
     baseCurrencyCode: baseCurrencyCode.value,
     includeCreditLimit: includeCreditLimit.value,
   }),
@@ -425,6 +467,7 @@ const manualCount = computed(() => {
 });
 
 const vehiclesBaseTotal = computed(() => sumBaseBalance({ accounts: vehicleAccounts.value }));
+const assetsBaseTotal = computed(() => sumBaseBalance({ accounts: assetAccounts.value }));
 
 const isArchivedOpen = ref(false);
 

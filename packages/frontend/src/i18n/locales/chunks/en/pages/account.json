@@ -13,6 +13,11 @@
         "resetToast": "Logo removed",
         "error": "Failed to update account logo"
       },
+      "valueChart": {
+        "title": "Value over time",
+        "ariaLabel": "Chart of the account value over time",
+        "tooltipValue": "Value"
+      },
       "header": {
         "updateSuccess": "Account data changed successfully",
         "updateError": "An error occured while trying to update account",
@@ -25,6 +30,7 @@
         "accountActions": "Account actions",
         "renameAccount": "Rename account",
         "adjustBalance": "Adjust balance",
+        "setValue": "Set value",
         "adjustBalanceTooltip": "Only available for manually-managed accounts",
         "share": "Share account",
         "shareBadge": {
@@ -57,6 +63,30 @@
         "saving": "Saving...",
         "successNotification": "Balance adjusted successfully",
         "errorNotification": "Failed to adjust balance"
+      },
+      "setValueDialog": {
+        "title": "Set value",
+        "newBalance": "Value",
+        "enterTargetBalance": "Enter the value",
+        "effectiveDate": "As of",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you, and money moved in or out later still adds to it.",
+        "successNotification": "Value saved",
+        "errorNotification": "Couldn't save the value"
+      },
+      "valueCard": {
+        "title": "Current value",
+        "setValue": "Set value"
+      },
+      "valuationHistory": {
+        "title": "Value history",
+        "empty": "No values set yet",
+        "delete": "Delete value",
+        "deleteTitle": "Delete this value?",
+        "deleteDescription": "The account's value is worked out again from the values that remain.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Value deleted",
+        "deleteError": "Couldn't delete the value",
+        "loadError": "Couldn't load the value history."
       },
       "unlink": {
         "success": "Account {accountName} unlinked successfully",
@@ -366,7 +396,8 @@
         "deleteDescription": "Removing this override re-anchors the depreciation to the previous override (or original purchase if none). The associated transaction will be moved to Trash, where you can restore it for 30 days.",
         "deleteConfirm": "Delete",
         "deleteSuccess": "Override removed and its transaction moved to Trash",
-        "deleteError": "Failed to remove override"
+        "deleteError": "Failed to remove override",
+        "loadError": "Couldn't load the override history."
       },
       "sections": {
         "vehicle": "Vehicle",

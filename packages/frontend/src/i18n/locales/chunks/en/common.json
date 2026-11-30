@@ -96,7 +96,26 @@
       "mortgage": "Mortgage",
       "overdraft": "Overdraft",
       "crypto": "Crypto",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set the value by date, money moves by transfer only, and it shows as Real assets in your net worth."
+      }
     },
     "paymentTypes": {
       "creditCard": "Credit card",
@@ -164,6 +183,7 @@
         "error": "Failed to unlink transactions!"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "This transaction was attached to the tracker by {handle}",
         "addedByRule": "Added by the tracker's rules",
         "matchedByAi": "Matched by AI",

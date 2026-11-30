@@ -12,6 +12,7 @@ export interface BalanceAccount {
   creditLimit: number;
   refCreditLimit: number;
   currencyCode: string;
+  accountCategory?: string;
 }
 
 export interface GroupBaseTotal {
@@ -38,6 +39,7 @@ const accountBaseBalance = ({
     creditLimit: account.creditLimit,
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
+    accountCategory: account.accountCategory,
   }).displayRefBalance;
 
 /**

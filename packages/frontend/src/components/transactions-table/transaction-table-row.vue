@@ -75,6 +75,16 @@
             />
             <span class="truncate">{{ transferDestinationName }}</span>
           </template>
+          <i18n-t
+            v-else-if="isValuation({ transaction: tx })"
+            keypath="common.transactions.record.valueSetTo"
+            tag="span"
+            class="text-muted-foreground truncate"
+          >
+            <template #value>
+              <span class="text-foreground"><CurrencyAmount :amount="tx.valueSetTo!" :owner="tx" /></span>
+            </template>
+          </i18n-t>
           <template v-else-if="isOutOfWalletTransfer">
             <ArrowRightIcon :size="13" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
             <span class="text-muted-foreground">{{ $t('transactions.table.outOfWallet') }}</span>
@@ -280,6 +290,7 @@ import { useAccountAccess } from '@/composable/use-account-access';
 import { useFittingChips } from '@/composable/use-fitting-chips';
 import { formatUIAmount } from '@/js/helpers';
 import { isPlanMatchWindowExpired } from '@/common/utils/planned-transactions';
+import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCategoriesStore, useUserStore } from '@/stores';
 import {
@@ -407,9 +418,10 @@ const transferDestinationName = computed(
   () => transferDestinationAccount.value?.name ?? t('common.transactions.record.hiddenAccount'),
 );
 
-const formattedDate = computed(() => format(new Date(props.tx.time), 'd MMM y'));
+const formattedDate = computed(() => format(getTransactionRowDate({ transaction: props.tx }), 'd MMM y'));
 
 const amountColorClass = computed(() => {
+  if (isValuation({ transaction: props.tx })) return 'text-muted-foreground';
   if (isTwoLegTransferRow.value) return 'text-app-transfer-color';
   if (props.tx.transactionType === TRANSACTION_TYPES.income) return 'text-app-income-color';
   return 'text-app-expense-color';

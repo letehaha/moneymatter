@@ -19,7 +19,10 @@ import { namespace } from '@models/connection';
 import Subscriptions from '@models/subscriptions.model';
 import { updateAccount } from '@services/accounts.service';
 import { absorbLinkResidualWithRateFallback } from '@services/accounts/absorb-link-residual';
-import { assertNotDerivedBalanceAccount } from '@services/accounts/derived-balance-guard';
+import {
+  assertNotDerivedBalanceAccount,
+  assertNotValueTrackedForBankLink,
+} from '@services/accounts/derived-balance-guard';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
 import { restoreRelinkedTransactionsAccountType } from '@services/accounts/restore-relinked-transactions-account-type';
 import { stampSeamBalance } from '@services/balances/revalue-balance-history.service';
@@ -81,6 +84,7 @@ export const linkAccountToBankConnection = withTransaction(
     const account = assertLinkable({ account: await getAccountById({ id: accountId, userId }), accountId });
 
     assertNotDerivedBalanceAccount({ account, actionPhrase: 'be linked to a bank connection' });
+    assertNotValueTrackedForBankLink({ category: account.accountCategory });
 
     const bankConnection = await BankDataProviderConnections.findOne({
       where: {

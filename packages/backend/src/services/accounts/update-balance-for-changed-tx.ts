@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, TRANSACTION_TYPES, getAccountCategoryMeta } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils/logger';
 import Accounts from '@models/accounts.model';
@@ -126,6 +126,11 @@ async function updateAccountBalanceForChangedTxImpl({
   // transaction date), and `refInitialBalance` is stamped at the boundary's rate.
   const { restampRefInitialBalance } = await import('./restamp-ref-initial-balance');
   await restampRefInitialBalance({ accountId, excludeTransactionId: removedTransactionId });
+
+  if (getAccountCategoryMeta({ category: account.accountCategory }).valueTracked) {
+    const { recomputeValueTrackedAdjustments } = await import('./recompute-value-tracked-adjustments');
+    await recomputeValueTrackedAdjustments({ accountId, excludeTransactionId: removedTransactionId });
+  }
 }
 
 export const updateAccountBalanceForChangedTx = withTransaction(updateAccountBalanceForChangedTxImpl);

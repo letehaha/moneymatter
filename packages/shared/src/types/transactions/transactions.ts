@@ -141,6 +141,10 @@ export interface TransactionModel {
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: the bank has not booked this row yet. */
   isPending?: boolean;
+  /** Serializer-derived, on a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
+  valueSetTo?: number | null;
+  /** Serializer-derived, on a valuation: the yyyy-MM-dd UTC date it holds for. */
+  valueDate?: string | null;
   /** Metadata about how this transaction was categorized */
   categorizationMeta?: CategorizationMeta | null;
   /** Linked Payee. Null when no Payee resolved (raw merchant missing/unmatched). */

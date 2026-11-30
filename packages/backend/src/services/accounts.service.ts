@@ -7,6 +7,7 @@ import {
   BANK_PROVIDER_TYPE,
   BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
+  getAccountCategoryMeta,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
 import { roundMoneyValues, roundToCurrency } from '@common/lib/currency-precision';
@@ -48,10 +49,12 @@ import { unlinkPaymentLegsOfAccounts } from '@services/transactions/payment-legs
 import { Op } from 'sequelize';
 
 import { absorbBalanceAdjustment } from './accounts/absorb-balance-adjustment';
+import { applyValueTrackedCategoryChange } from './accounts/apply-value-tracked-category-change';
 import { archiveAccount as performArchiveSideEffects } from './accounts/archive-account';
 import { lockAccountRow } from './accounts/lock-account-row';
 import { removePortfolioTransfersForAccounts } from './accounts/remove-portfolio-transfers-for-accounts';
 import { restampRefInitialBalance } from './accounts/restamp-ref-initial-balance';
+import { setAccountValueAsOf } from './accounts/set-account-value-as-of';
 import { unlinkSubscriptionsFromAccount } from './accounts/unlink-subscriptions-from-account';
 import { unlinkTemplatesFromAccount } from './accounts/unlink-templates-from-account';
 import { withTransaction } from './common/with-transaction';
@@ -207,11 +210,16 @@ export const getAccountById = withTransaction(
 
 export const createAccount = withTransaction(
   async (
-    payload: Omit<Accounts.CreateAccountPayload, 'refCreditLimit' | 'refInitialBalance'>,
+    payload: Omit<Accounts.CreateAccountPayload, 'refCreditLimit' | 'refInitialBalance'> & {
+      /** yyyy-MM-dd of a value-tracked account's opening valuation; defaults to today. */
+      valueAsOf?: string;
+    },
   ): Promise<Accounts.default | null> => {
     try {
-      const { logoDomain, logoInitials, logoColor, logoIcon, ...rest } = payload;
+      const { logoDomain, logoInitials, logoColor, logoIcon, valueAsOf, ...rest } = payload;
       const { userId, accountCategory, currencyCode } = rest;
+      // Its opening value is a valuation, so a backdated valuation added later never overwrites it.
+      const isValueTracked = getAccountCategoryMeta({ category: accountCategory }).valueTracked;
 
       if (accountCategory && isDedicatedFlowAccountCategory(accountCategory)) {
         throw new ValidationError({
@@ -224,12 +232,13 @@ export const createAccount = withTransaction(
 
       // Rounded before the ref stamps are derived from them: a same-currency stamp is the native
       // value itself.
-      const { creditLimit, initialBalance } = await roundMoneyValues({
+      const { creditLimit, initialBalance: enteredBalance } = await roundMoneyValues({
         values: { creditLimit: rest.creditLimit, initialBalance: rest.initialBalance },
         userId,
         currencyCode,
         mode: 'half-up',
       });
+      const initialBalance = isValueTracked ? Money.zero() : enteredBalance;
 
       const refCreditLimit = await calculateRefAmount({
         userId: userId,
@@ -251,7 +260,7 @@ export const createAccount = withTransaction(
         date: new Date(),
       });
 
-      return await Accounts.createAccount({
+      const account = await Accounts.createAccount({
         ...rest,
         creditLimit,
         initialBalance,
@@ -259,6 +268,15 @@ export const createAccount = withTransaction(
         refInitialBalance,
         ...applyManualLogoPatch({ patch: { logoDomain, logoInitials, logoColor, logoIcon } }),
       });
+      if (!account || !isValueTracked) return account;
+
+      await setAccountValueAsOf({
+        userId,
+        accountId: account.id,
+        value: enteredBalance,
+        date: valueAsOf ? new Date(valueAsOf) : new Date(),
+      });
+      return await Accounts.getAccountById({ id: account.id, userId });
     } catch (e) {
       // A 4xx is the caller's mistake, not a failure of account creation, so it
       // must not be logged at error severity.
@@ -347,6 +365,13 @@ export const updateAccount = withTransaction(
       throw new ValidationError({
         message: t({ key: 'balanceAdjustment.vehicleUseOverride' }),
       });
+    }
+
+    if (
+      getAccountCategoryMeta({ category: accountData.accountCategory }).valueTracked &&
+      payload.currentBalance !== undefined
+    ) {
+      throw new ValidationError({ message: t({ key: 'accounts.valueTrackedUseSetValue' }) });
     }
 
     // A loan's balance must go through `updateLoan` (PATCH /loans/:id), which negates
@@ -515,6 +540,8 @@ export const updateAccount = withTransaction(
     if (revalueOwnsHistory) {
       await scheduleBalanceRevalue({ accountId: finalAccount.id });
     }
+
+    await applyValueTrackedCategoryChange({ account: finalAccount, prevCategory: accountData.accountCategory });
 
     return finalAccount;
   },

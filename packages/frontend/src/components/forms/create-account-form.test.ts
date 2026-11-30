@@ -1,5 +1,6 @@
 import * as api from '@/api';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import AccountCategoryPicker from '@/components/common/account-category-picker.vue';
 import type { LogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import * as Select from '@/components/lib/ui/select';
@@ -7,7 +8,8 @@ import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import * as dataMocks from '@tests/mocks';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import { format } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -34,7 +36,7 @@ const i18n = createI18n({
   messages: { en: {} },
 });
 
-const createTestRouter = ({ query = {} }: { query?: Record<string, string> } = {}) => {
+const createTestRouter = () => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -42,12 +44,12 @@ const createTestRouter = ({ query = {} }: { query?: Record<string, string> } = {
       { path: '/accounts/create', name: 'accounts-create', component: { template: '<div />' } },
     ],
   });
-  router.push({ path: '/accounts/create', query });
+  router.push({ path: '/accounts/create' });
   return router;
 };
 
-const mountComponent = async ({ routeQuery = {} }: { routeQuery?: Record<string, string> } = {}) => {
-  const router = createTestRouter({ query: routeQuery });
+const mountComponent = async ({ defaultCategory }: { defaultCategory?: ACCOUNT_CATEGORIES } = {}) => {
+  const router = createTestRouter();
   await router.isReady();
 
   const queryClient = new QueryClient({
@@ -55,6 +57,7 @@ const mountComponent = async ({ routeQuery = {} }: { routeQuery?: Record<string,
   });
 
   const wrapper = mount(CreateAccountForm, {
+    props: { defaultCategory },
     global: {
       plugins: [
         createTestingPinia({
@@ -232,8 +235,8 @@ describe('CreateAccountForm', () => {
     });
   });
 
-  describe('3. Route query "category" prefills the account category', () => {
-    it('defaults to "general" when no query param is set', async () => {
+  describe('3. The defaultCategory prop prefills the account category', () => {
+    it('defaults to "general" when no category is passed', async () => {
       const { wrapper } = await mountComponent();
 
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
@@ -245,10 +248,8 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
     });
 
-    it('prefills with "saving" when route query has category=saving', async () => {
-      const { wrapper } = await mountComponent({
-        routeQuery: { category: ACCOUNT_CATEGORIES.saving },
-      });
+    it('prefills with "saving" when defaultCategory is saving', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.saving });
 
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
       await nameInput.setValue('Savings Account');
@@ -259,10 +260,8 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.saving);
     });
 
-    it('prefills with "creditCard" when route query has category=creditCard', async () => {
-      const { wrapper } = await mountComponent({
-        routeQuery: { category: ACCOUNT_CATEGORIES.creditCard },
-      });
+    it('prefills with "creditCard" when defaultCategory is creditCard', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.creditCard });
 
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
       await nameInput.setValue('My Credit Card');
@@ -271,6 +270,16 @@ describe('CreateAccountForm', () => {
 
       const payload = createAccountMock.mock.calls[0]![0];
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.creditCard);
+    });
+
+    it('falls back to "general" for a category that has its own creation flow', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.vehicle });
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Car');
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0].accountCategory).toBe(ACCOUNT_CATEGORIES.general);
     });
   });
 
@@ -461,6 +470,63 @@ describe('CreateAccountForm', () => {
       await wrapper.vm.$nextTick();
 
       expect(createAccountMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('9. Value-tracked categories', () => {
+    it('sends the current value, the as-of day and no cash-only fields', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      expect(numberInputs).toHaveLength(1);
+      await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '120000' });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 120000,
+          creditLimit: 0,
+          defaultPaymentType: null,
+          valueAsOf: format(new Date(), 'yyyy-MM-dd'),
+        }),
+      );
+    });
+
+    it('drops a credit limit typed before switching to a value-tracked category', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '1000' });
+
+      const categoryField = wrapper.find('[data-testid="account-category-field"]');
+      await categoryField.trigger('click');
+      await flushPromises();
+      wrapper
+        .findComponent(AccountCategoryPicker)
+        .find(`[data-testid="account-category-${ACCOUNT_CATEGORIES.asset}"]`)
+        .element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await flushPromises();
+      expect(categoryField.attributes('aria-expanded')).toBe('false');
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({ accountCategory: ACCOUNT_CATEGORIES.asset, creditLimit: 0 }),
+      );
+    });
+
+    it('sends no valueAsOf for a cash category', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Checking');
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).not.toHaveProperty('valueAsOf');
     });
   });
 });

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   MAX_NET_WORTH_HISTORY_BUCKETS,
   type NetWorthAssetKind,
   type NetWorthLiabilityKind,
@@ -26,6 +27,7 @@ export const NET_WORTH_ASSET_KIND_COLORS: Record<NetWorthAssetKind, string> = {
   investments: 'rgb(59, 130, 246)', // blue
   vehicles: 'rgb(245, 158, 11)', // amber
   ventures: 'rgb(168, 85, 247)', // purple
+  realAssets: 'rgb(6, 182, 212)', // cyan
 };
 
 /** i18n label key per asset kind, shared by the filter, legend and tooltip. */
@@ -34,6 +36,7 @@ export const NET_WORTH_ASSET_KIND_LABEL_KEYS: Record<NetWorthAssetKind, string> 
   investments: 'netWorthHistory.assetKinds.investments',
   vehicles: 'netWorthHistory.assetKinds.vehicles',
   ventures: 'netWorthHistory.assetKinds.ventures',
+  realAssets: 'netWorthHistory.assetKinds.realAssets',
 };
 
 export interface NetWorthDisplayPoint {
@@ -60,15 +63,88 @@ export const assetKindsWithActivity = ({ points }: { points: NetWorthHistoryPoin
   NET_WORTH_ASSET_KINDS.filter((kind) => points.some((point) => (point.assets[kind] ?? 0) !== 0));
 
 /**
- * Empty selection is the "all kinds" sentinel. A stored kind that has no activity
- * in the loaded series is dropped; if nothing valid remains, fall back to all.
+ * Visible kinds are the available ones the user has not hidden. Hiding every
+ * available kind falls back to all, since the filter has no "no kinds" state.
  * Generic over the kind so the asset and liability filters share one resolver.
  */
-export const resolveSelectedKinds = <T extends string>({ stored, available }: { stored: T[]; available: T[] }): T[] => {
-  if (stored.length === 0) return available;
-  const availableSet = new Set(available);
-  const valid = stored.filter((kind) => availableSet.has(kind));
-  return valid.length > 0 ? valid : available;
+export const resolveVisibleKinds = <T extends string>({ hidden, available }: { hidden: T[]; available: T[] }): T[] => {
+  const hiddenSet = new Set(hidden);
+  const visible = available.filter((kind) => !hiddenSet.has(kind));
+  return visible.length > 0 ? visible : available;
+};
+
+/**
+ * Hidden kinds after toggling `toggled` among the `offered` ones. Kinds hidden in another
+ * range stay hidden. Unchecking the last offered kind shows them all again.
+ */
+export const nextHiddenKinds = <T extends string>({
+  hidden,
+  offered,
+  toggled,
+}: {
+  hidden: T[];
+  offered: T[];
+  toggled: T;
+}): T[] => {
+  const visible = new Set(resolveVisibleKinds({ hidden, available: offered }));
+  if (visible.has(toggled)) visible.delete(toggled);
+  else visible.add(toggled);
+
+  const hiddenElsewhere = hidden.filter((kind) => !offered.includes(kind));
+  const hiddenHere = visible.size === 0 ? [] : offered.filter((kind) => !visible.has(kind));
+  return [...hiddenElsewhere, ...hiddenHere];
+};
+
+// Frozen: the kinds that existed while the filters stored an allow-list. A kind
+// added later was never offered there, so it must not turn hidden on conversion.
+export const LEGACY_ALLOW_LIST_ASSET_KINDS: readonly NetWorthAssetKind[] = [
+  'cash',
+  'investments',
+  'vehicles',
+  'ventures',
+];
+export const LEGACY_ALLOW_LIST_LIABILITY_KINDS: readonly NetWorthLiabilityKind[] = [
+  ACCOUNT_CATEGORIES.creditCard,
+  ACCOUNT_CATEGORIES.loan,
+  ACCOUNT_CATEGORIES.overdraft,
+];
+
+/** Hidden kinds from a stored allow-list JSON, where an empty or unreadable list meant "all kinds". */
+export const hiddenKindsFromAllowList = <T extends string>({
+  rawAllowList,
+  legacyKinds,
+}: {
+  rawAllowList: string;
+  legacyKinds: readonly T[];
+}): T[] => {
+  let allowList: unknown;
+  try {
+    allowList = JSON.parse(rawAllowList);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(allowList) || allowList.length === 0) return [];
+  return legacyKinds.filter((kind) => !allowList.includes(kind));
+};
+
+/** Moves an allow-list under `legacyKey` to hidden kinds under `hiddenKey` once, then drops the legacy key. */
+export const convertLegacyKindFilter = <T extends string>({
+  storage,
+  legacyKey,
+  hiddenKey,
+  legacyKinds,
+}: {
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  legacyKey: string;
+  hiddenKey: string;
+  legacyKinds: readonly T[];
+}): void => {
+  const rawAllowList = storage.getItem(legacyKey);
+  if (rawAllowList === null) return;
+  if (storage.getItem(hiddenKey) === null) {
+    storage.setItem(hiddenKey, JSON.stringify(hiddenKindsFromAllowList({ rawAllowList, legacyKinds })));
+  }
+  storage.removeItem(legacyKey);
 };
 
 export const buildDisplayPoints = ({

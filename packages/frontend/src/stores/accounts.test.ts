@@ -161,6 +161,64 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
 
       expect(ids).toEqual(['acc-cash']);
     });
+
+    it('drops asset accounts, which are offered for transfers only', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+  });
+
+  describe('transfer pickers', () => {
+    const seed = async (accounts: AccountWithRelinkStatus[]) => {
+      mockLoadAccounts.mockResolvedValue(accounts);
+      mountStore();
+      await flushPromises();
+    };
+    const idsOf = (accounts: AccountWithRelinkStatus[]) => accounts.map((account) => account.id);
+
+    const buildFixture = () => [
+      buildAccount('acc-archived', { status: ACCOUNT_STATUSES.archived }),
+      buildAccount('acc-cash'),
+      buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+      buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      buildAccount('acc-read', {
+        share: { isOwner: false, permission: SHARE_PERMISSIONS.read } as AccountWithRelinkStatus['share'],
+      }),
+    ];
+
+    it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans', async () => {
+      await seed(buildFixture());
+
+      expect(idsOf(store.txTargetableAccountsActiveFirst)).toEqual([
+        'acc-cash',
+        'acc-loan',
+        'acc-read',
+        'acc-archived',
+      ]);
+    });
+
+    it('transferDestinationAccountsActiveFirst adds asset accounts, active first', async () => {
+      await seed(buildFixture());
+
+      expect(idsOf(store.transferDestinationAccountsActiveFirst)).toEqual([
+        'acc-cash',
+        'acc-house',
+        'acc-loan',
+        'acc-read',
+        'acc-archived',
+      ]);
+    });
+
+    it('transferSourceAccountsActiveFirst adds asset accounts and still drops loans and read-only shares', async () => {
+      await seed(buildFixture());
+
+      expect(idsOf(store.transferSourceAccountsActiveFirst)).toEqual(['acc-cash', 'acc-house', 'acc-archived']);
+    });
   });
 
   describe('plannedTargetableAccountsActiveFirst', () => {
@@ -182,6 +240,15 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
         buildAccount('acc-cash'),
         buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
         buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+
+    it('drops asset accounts, which are offered for transfers only', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
       ]);
 
       expect(ids).toEqual(['acc-cash']);
@@ -218,6 +285,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       { field: 'currentBalance', data: { currentBalance: 10 } },
       { field: 'creditLimit', data: { creditLimit: 500 } },
       { field: 'excludeFromStats', data: { excludeFromStats: true } },
+      { field: 'accountCategory', data: { accountCategory: ACCOUNT_CATEGORIES.asset } },
     ])('refreshes balance-derived stats after editing $field', async ({ data }) => {
       mockLoadAccounts.mockResolvedValue([buildAccount('acc-1')]);
       mountStore();
@@ -254,6 +322,17 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       await flushPromises();
 
       expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash', 'acc-seam']);
+    });
+
+    it('never offers asset accounts, which cannot be imported into', async () => {
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash']);
     });
   });
 });

@@ -52,7 +52,8 @@ export const balanceAdjustment = async ({
   id: string;
   targetBalance: number;
   note?: string;
-  time?: Date;
+  /** A `yyyy-MM-dd` string pins a calendar day; a `Date` is an instant. */
+  time?: Date | string;
 }): Promise<{
   transaction: TransactionModel | null;
   previousBalance: number;

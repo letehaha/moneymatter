@@ -4,6 +4,7 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import * as Transactions from '@models/transactions.model';
 import VentureEventLinks from '@models/venture/venture-event-links.model';
+import { assertNotValuation } from '@services/accounts/valuation-row';
 import {
   assertNotAlreadyLinked,
   restampForExistingTransaction,
@@ -58,6 +59,7 @@ const linkTxsToEventImpl = async ({ userId, eventId, transactionIds }: LinkTxsTo
 
   // Validate each tx is not already attached to a tracked entity
   for (const tx of txs) {
+    assertNotValuation({ transaction: tx });
     await assertNotAlreadyLinked({ tx });
   }
   await assertNotInPayment({ transactionIds });

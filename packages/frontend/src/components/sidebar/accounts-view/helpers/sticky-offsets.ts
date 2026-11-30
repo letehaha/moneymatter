@@ -9,8 +9,15 @@
  * at least as long as the number of sections; `computeStickyOffsets` throws rather than let a new
  * section silently clamp to the last step and overlap its neighbour.
  */
-export const TOP_OFFSET_CLASSES = ['top-0', 'top-9', 'top-18', 'top-27', 'top-36'] as const;
-export const BOTTOM_OFFSET_CLASSES = ['bottom-0', 'bottom-9', 'bottom-18', 'bottom-27', 'bottom-36'] as const;
+export const TOP_OFFSET_CLASSES = ['top-0', 'top-9', 'top-18', 'top-27', 'top-36', 'top-45'] as const;
+export const BOTTOM_OFFSET_CLASSES = [
+  'bottom-0',
+  'bottom-9',
+  'bottom-18',
+  'bottom-27',
+  'bottom-36',
+  'bottom-45',
+] as const;
 
 interface StickyOffset {
   top: string;

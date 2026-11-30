@@ -217,6 +217,38 @@ describe('[Stats] Net worth history', () => {
       expect(tooManyBuckets.statusCode).toBe(422);
     }, 60_000);
 
+    // Shipped iOS builds sum only the asset kinds they know, so without the param an asset stays in cash.
+    it('folds asset accounts into cash unless splitRealAssets is requested', async () => {
+      await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+      await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 500,
+          valueAsOf: formatDay(subMonths(new Date(), 3)),
+        }),
+        raw: true,
+      });
+      const range = {
+        from: formatDay(startOfMonth(new Date())),
+        to: formatDay(new Date()),
+        granularity: 'monthly',
+      } as const;
+
+      const legacy = await helpers.getNetWorthHistory({ ...range, raw: true });
+      const split = await helpers.getNetWorthHistory({ ...range, splitRealAssets: true, raw: true });
+
+      expect(legacy.points.at(-1)).toMatchObject({
+        assets: { cash: 1500, realAssets: 0 },
+        assetsTotal: 1500,
+        netWorth: 1500,
+      });
+      expect(split.points.at(-1)).toMatchObject({
+        assets: { cash: 1000, realAssets: 500 },
+        assetsTotal: 1500,
+        netWorth: 1500,
+      });
+    });
+
     it('excludes excludeFromStats credit-card accounts from liabilities', async () => {
       const from = formatDay(startOfMonth(new Date()));
       const to = formatDay(new Date());

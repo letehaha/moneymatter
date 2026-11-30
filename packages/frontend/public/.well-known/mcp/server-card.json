@@ -269,7 +269,7 @@
     {
       "name": "get_net_worth_history",
       "toolset": "core",
-      "description": "Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency."
+      "description": "Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures, realAssets), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency."
     },
     {
       "name": "get_payee",

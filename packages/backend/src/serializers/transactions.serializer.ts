@@ -16,10 +16,12 @@ import type {
   TransactionPaymentPart,
 } from '@bt/shared/types';
 import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
+import { toUtcDateString } from '@common/utils/date';
 import type Tags from '@models/tags.model';
 import type TransactionGroups from '@models/transaction-groups.model';
 import type TransactionSplits from '@models/transaction-splits.model';
 import type Transactions from '@models/transactions.model';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import {
   getRawTransactionStatus,
   isPreBookingStatus,
@@ -83,6 +85,10 @@ export interface TransactionApiResponse {
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
   isPending: boolean;
+  /** On a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
+  valueSetTo: number | null;
+  /** On a valuation: the yyyy-MM-dd UTC date it holds for. */
+  valueDate: string | null;
   payeeId: string | null;
   payeeLocked: boolean;
   /** How this tx's category was assigned (manual / ai / payee_rule / etc.). `null`
@@ -242,6 +248,13 @@ function extractPlannedMerge({ externalData }: { externalData: unknown }): { mer
   return typeof mergedAt === 'string' ? { mergedAt } : null;
 }
 
+function extractValuation({ transaction }: { transaction: Transactions }) {
+  const target = getValuationTarget({ transaction });
+  return target
+    ? { valueSetTo: target.toNumber(), valueDate: toUtcDateString(transaction.time) }
+    : { valueSetTo: null, valueDate: null };
+}
+
 /**
  * Serialize a transaction from DB format to API response
  */
@@ -294,6 +307,7 @@ export function serializeTransaction(
     excludeFromStats: tx.excludeFromStats ?? false,
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
+    ...extractValuation({ transaction: tx }),
     payeeId: tx.payeeId ?? null,
     payeeLocked: tx.payeeLocked ?? false,
     categorizationMeta: tx.categorizationMeta ?? null,

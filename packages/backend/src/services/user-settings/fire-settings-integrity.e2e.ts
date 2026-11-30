@@ -13,6 +13,7 @@ const SEEDED_FIRE: FireSettings = {
   includeVentures: true,
   includeVehicles: true,
   includeLoans: true,
+  includeRealAssets: true,
   returnIndicatorId: 'world-stock',
   customReturnPct: null,
   inflationPct: 2.5,

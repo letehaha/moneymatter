@@ -134,7 +134,7 @@ export type NetWorthLiabilityKind = (typeof NET_WORTH_LIABILITY_KINDS)[number];
 // `cash` folds every deposit account (regular/savings/cash, plus a positive-balance
 // card or overdraft) into one bucket. The client derives filtered views by toggling
 // kinds, so it never refetches.
-export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures'] as const;
+export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures', 'realAssets'] as const;
 export type NetWorthAssetKind = (typeof NET_WORTH_ASSET_KINDS)[number];
 
 // Every amount below is a decimal in the user's base currency.
@@ -145,7 +145,9 @@ export interface NetWorthHistoryPoint {
   // Balance per asset kind, keyed by `NET_WORTH_ASSET_KINDS`. `cash` is signed —
   // it folds every deposit account (an overdrawn one subtracts) plus any card or
   // overdraft holding a positive balance. `investments` is portfolios (holdings
-  // plus uninvested cash); `vehicles` and `ventures` are their valued balances.
+  // plus uninvested cash); `vehicles` and `ventures` are their valued balances;
+  // `realAssets` is the value of `asset` accounts; without the `splitRealAssets`
+  // query param they fold into `cash` and `realAssets` reads 0.
   assets: Record<NetWorthAssetKind, number>;
   // Sum of `assets` values.
   assetsTotal: number;

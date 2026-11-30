@@ -16,6 +16,7 @@ import { type InlineCellMode, getBankLockCopy, getInlineCellMode } from './inlin
 const manual = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
 const bank = { type: ACCOUNT_TYPES.monobank, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
 const vehicle = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.vehicle } as AccountModel;
+const asset = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.asset } as AccountModel;
 const sharedWithMe = { ...manual, share: { isOwner: false } } as AccountModel;
 const SEAM = '2026-11-01T00:00:00.000Z';
 const seamBank = { ...bank, bankSeamAt: SEAM } as AccountModel;
@@ -210,6 +211,27 @@ describe('getInlineCellMode', () => {
       'vehicle value adjustment',
       { tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet }), account: vehicle },
       'm m m m m m m',
+    ],
+    [
+      'valuation on a value-tracked account',
+      {
+        tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, valueSetTo: 1200 }),
+        account: asset,
+      },
+      'm m m m m m m',
+    ],
+    [
+      'valuation that sets a zero value',
+      {
+        tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, valueSetTo: 0 }),
+        account: asset,
+      },
+      'm m m m m m m',
+    ],
+    [
+      'transfer into a value-tracked account',
+      { tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }), account: asset },
+      'd d n n d e e',
     ],
     ['row on an account shared with the caller', { tx: buildTx(), account: sharedWithMe }, 'e n e e e e e'],
     ['row the caller cannot edit', { tx: buildTx(), account: manual, canEdit: false }, 'n n n n n n n'],

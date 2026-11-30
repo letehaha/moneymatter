@@ -13,6 +13,7 @@ import {
   isOnBankAccount,
 } from '@/common/utils/bank-row-permissions';
 import { isHttpUrl } from '@/common/utils/external-url';
+import { isValuation } from '@/common/utils/valuation-dates';
 import { roundCoordinate } from '@/common/utils/coordinates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { isMacPlatform } from '@/common/utils/platform';
@@ -43,7 +44,14 @@ import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-br
 import { formatUIAmount, getCurrencyDecimals, toLocalCurrencyNumber } from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
+import {
+  isTransferOnlyAccount,
+  useAccountsStore,
+  useCategoriesStore,
+  useCurrenciesStore,
+  useTagsStore,
+  useUserStore,
+} from '@/stores';
 import {
   isDedicatedFlowAccountCategory,
   isTwoLegTransfer,
@@ -87,7 +95,7 @@ import LinkTransactionSection from './components/link-transaction-section.vue';
 import PlannedToggle from './components/planned-toggle.vue';
 import PlannedUnlockHint from './components/planned-unlock-hint.vue';
 import PortfolioLinkedView from './components/portfolio-linked-view.vue';
-import VehicleLinkedView from './components/vehicle-linked-view.vue';
+import ManagedValueView from './components/managed-value-view.vue';
 import VentureLinkedView from './components/venture-linked-view.vue';
 import MarkAsRefundField from './components/mark-as-refund/mark-as-refund-field.vue';
 import AmountWithCurrencyField from './components/amount-with-currency-field.vue';
@@ -100,7 +108,7 @@ import TemplateFormDialog from './components/templates/template-form-dialog.vue'
 import TemplatesDrawer from './components/templates/templates-drawer.vue';
 import TemplatesPanel from './components/templates/templates-panel.vue';
 import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
-import { useAccountAccess } from '@/composable/use-account-access';
+import { hasAccountWriteAccess, useAccountAccess } from '@/composable/use-account-access';
 import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
 import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useLoans } from '@/composable/data-queries/loans';
@@ -108,6 +116,8 @@ import { usePortfolios } from '@/composable/data-queries/portfolios';
 
 import {
   getRefundInfo,
+  mustClearTransferOnlySource,
+  resolveSourceAccounts,
   useDeleteTransaction,
   useSubmitTransaction,
   useTransferFormLogic,
@@ -205,15 +215,19 @@ const {
   isAccountsFetched,
   txTargetableAccountsActiveFirst,
   txTargetableSourceAccountsActiveFirst,
+  transferSourceAccountsActiveFirst,
+  transferDestinationAccountsActiveFirst,
   plannedTargetableAccountsActiveFirst,
 } = storeToRefs(useAccountsStore());
 
 // Vehicle balance-adjustments are reused `transfer_out_wallet` rows on a
 // vehicle-category account. Editing them in this generic dialog would let the
 // user desync amount/date from Vehicle.valueAnchor (which the override service
-// keeps in sync). Lock the form and bounce them to the vehicle detail page.
-const isVehicleLinkedView = computed(() => {
+// keeps in sync). A valuation's amount is derived from its value the same way.
+// Lock the form and bounce them to the page that sets the value.
+const isManagedValueView = computed(() => {
   if (!props.transaction) return false;
+  if (isValuation({ transaction: props.transaction })) return true;
   if (props.transaction.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return false;
   const account = accountsRecord.value[props.transaction.accountId];
   return account?.accountCategory === ACCOUNT_CATEGORIES.vehicle;
@@ -650,6 +664,16 @@ const nonTransferSourceAccounts = computed(() =>
   form.value.isPlanned ? plannedTargetableAccountsActiveFirst.value : txTargetableSourceAccountsActiveFirst.value,
 );
 
+const accountFieldSourceAccounts = computed(() =>
+  resolveSourceAccounts({
+    isTransfer: isTransferTx.value,
+    destinationType: transferDestinationType.value,
+    nonTransferAccounts: nonTransferSourceAccounts.value,
+    transferSourceAccounts: transferSourceAccountsActiveFirst.value,
+    txTargetableSourceAccounts: txTargetableSourceAccountsActiveFirst.value,
+  }),
+);
+
 const hasConnectedAccountsToOffer = computed(() =>
   plannedTargetableAccountsActiveFirst.value.some((account) => account.type !== ACCOUNT_TYPES.system),
 );
@@ -815,6 +839,17 @@ const prefillLoanTargetAmount = () => {
 };
 
 watch(transferDestinationType, (type, prev) => {
+  if (
+    mustClearTransferOnlySource({
+      account: form.value.account,
+      isCreation: isFormCreation.value,
+      isTransfer: isTransferTx.value,
+      wasTransfer: isTransferTx.value,
+      destinationType: type,
+    })
+  ) {
+    form.value.account = null;
+  }
   if (type === 'portfolio') {
     form.value.toAccount = null;
     return;
@@ -876,6 +911,17 @@ watch(
           form.value.toAccount = null;
         }
       }
+    }
+    if (
+      mustClearTransferOnlySource({
+        account: form.value.account,
+        isCreation: isFormCreation.value,
+        isTransfer: txType === FORM_TYPES.transfer,
+        wasTransfer: prevTxType === FORM_TYPES.transfer,
+        destinationType: transferDestinationType.value,
+      })
+    ) {
+      form.value.account = null;
     }
   },
 );
@@ -1353,10 +1399,24 @@ const prepopulateIfReady = () => {
   if (!isAccountsFetched.value) return;
   if (!transaction.value) {
     const accounts = txTargetableSourceAccountsActiveFirst.value;
+    const isAccountPage = route.name === ROUTES_NAMES.account;
     // On an account page the open account wins over the favorite one.
-    const pageAccount =
-      route.name === ROUTES_NAMES.account ? accounts.find((account) => account.id === route.params.id) : undefined;
+    const pageAccount = isAccountPage ? accounts.find((account) => account.id === route.params.id) : undefined;
     form.value.account = pageAccount ?? resolveDefaultAccount({ accounts, useLastUsed: true });
+    // A transfer-only account's page opens a transfer into it.
+    const transferOnlyPageAccount =
+      isAccountPage && !initialPrefill
+        ? transferDestinationAccountsActiveFirst.value.find(
+            (account) =>
+              account.id === route.params.id &&
+              isTransferOnlyAccount({ account }) &&
+              hasAccountWriteAccess({ account }),
+          )
+        : undefined;
+    if (transferOnlyPageAccount) {
+      form.value.type = FORM_TYPES.transfer;
+      form.value.toAccount = transferOnlyPageAccount;
+    }
     Object.assign(form.value, initialPrefill);
     form.value.paymentType =
       initialPrefill?.paymentType ??
@@ -1474,7 +1534,7 @@ const isDuplicateVisible = computed(
       transferDestinationType: transferDestinationType.value,
       hasLockedLeg: !!linkedTransaction.value || isRecordOnBankAccount.value || isOppositeOnBankAccount.value,
       hasOppositeTransaction: !!oppositeTransaction.value,
-      sourceAccounts: txTargetableSourceAccountsActiveFirst.value,
+      sourceAccounts: accountFieldSourceAccounts.value,
       plannedAccounts: plannedTargetableAccountsActiveFirst.value,
       destinationAccounts: transferDestinationAccounts.value,
     }),
@@ -1814,7 +1874,7 @@ onUnmounted(() => {
 
   <PortfolioLinkedView v-if="isPortfolioLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <VentureLinkedView v-else-if="isVentureLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
-  <VehicleLinkedView v-else-if="isVehicleLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
+  <ManagedValueView v-else-if="isManagedValueView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <div
     v-else
     class="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] overflow-hidden rounded-t-xl"
@@ -1968,7 +2028,7 @@ onUnmounted(() => {
               :is-transfer-transaction="isTransferTx"
               :is-transaction-linking="!!linkedTransaction"
               :transaction-type="transaction?.transactionType || TRANSACTION_TYPES.expense"
-              :accounts="isTransferTx ? txTargetableSourceAccountsActiveFirst : nonTransferSourceAccounts"
+              :accounts="accountFieldSourceAccounts"
               :from-account-disabled="fromAccountFieldDisabled"
               :to-account-disabled="toAccountFieldDisabled"
               :destination-type-disabled="isDestinationTypeLocked"

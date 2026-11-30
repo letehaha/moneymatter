@@ -73,39 +73,56 @@
         </Card.CardContent>
       </Card.Card>
 
-      <Card.Card class="w-full max-w-150 pt-6">
-        <Card.CardContent>
-          <Tabs.Tabs default-value="records">
-            <div class="@container/account-tx flex items-center gap-2">
-              <Tabs.TabsList class="min-w-0 flex-1 justify-start">
-                <Tabs.TabsTrigger value="records">{{ t('pages.account.rightPanel.transactions') }}</Tabs.TabsTrigger>
-                <Tabs.TabsTrigger disabled value="analytics">{{
-                  t('pages.account.rightPanel.analyticsSoon')
-                }}</Tabs.TabsTrigger>
-              </Tabs.TabsList>
-              <Button as-child variant="outline" size="sm" :aria-label="t('pages.account.rightPanel.viewAll')">
-                <router-link :to="{ name: ROUTES_NAMES.transactions, query: { accountIds: account.id } }">
-                  <TableIcon class="size-4" />
-                  <span class="hidden @md/account-tx:inline">{{ t('pages.account.rightPanel.viewAll') }}</span>
-                </router-link>
-              </Button>
-            </div>
-            <Tabs.TabsContent value="records">
-              <template v-if="isFetched">
-                <ScrollArea :scroll-area-id="SCROLL_AREA_IDS.accountTransactions" class="h-screen max-h-150">
-                  <TransactionsList
-                    :hasNextPage="hasNextPage"
-                    :transactions="rawTransactionsList"
-                    :isFetchingNextPage="isFetchingNextPage"
-                    :scroll-area-id="SCROLL_AREA_IDS.accountTransactions"
-                    @fetch-next-page="fetchNextPage"
-                  />
-                </ScrollArea>
-              </template>
-            </Tabs.TabsContent>
-          </Tabs.Tabs>
-        </Card.CardContent>
-      </Card.Card>
+      <div class="flex w-full max-w-150 flex-col gap-4">
+        <template v-if="isValueTracked">
+          <AccountValueCard :account="account" />
+          <AccountValueChart
+            :account-id="account.id"
+            :currency-code="account.currencyCode"
+            :current-value="account.currentBalance"
+          />
+          <OverrideHistoryCard
+            :account-id="account.id"
+            :currency-code="account.currencyCode"
+            :readonly="!isOwner"
+            value-tracked
+          />
+        </template>
+
+        <Card.Card class="w-full pt-6">
+          <Card.CardContent>
+            <Tabs.Tabs default-value="records">
+              <div class="@container/account-tx flex items-center gap-2">
+                <Tabs.TabsList class="min-w-0 flex-1 justify-start">
+                  <Tabs.TabsTrigger value="records">{{ t('pages.account.rightPanel.transactions') }}</Tabs.TabsTrigger>
+                  <Tabs.TabsTrigger disabled value="analytics">{{
+                    t('pages.account.rightPanel.analyticsSoon')
+                  }}</Tabs.TabsTrigger>
+                </Tabs.TabsList>
+                <Button as-child variant="outline" size="sm" :aria-label="t('pages.account.rightPanel.viewAll')">
+                  <router-link :to="{ name: ROUTES_NAMES.transactions, query: { accountIds: account.id } }">
+                    <TableIcon class="size-4" />
+                    <span class="hidden @md/account-tx:inline">{{ t('pages.account.rightPanel.viewAll') }}</span>
+                  </router-link>
+                </Button>
+              </div>
+              <Tabs.TabsContent value="records">
+                <template v-if="isFetched">
+                  <ScrollArea :scroll-area-id="SCROLL_AREA_IDS.accountTransactions" class="h-screen max-h-150">
+                    <TransactionsList
+                      :hasNextPage="hasNextPage"
+                      :transactions="rawTransactionsList"
+                      :isFetchingNextPage="isFetchingNextPage"
+                      :scroll-area-id="SCROLL_AREA_IDS.accountTransactions"
+                      @fetch-next-page="fetchNextPage"
+                    />
+                  </ScrollArea>
+                </template>
+              </Tabs.TabsContent>
+            </Tabs.Tabs>
+          </Card.CardContent>
+        </Card.Card>
+      </div>
     </div>
   </div>
 </template>
@@ -126,7 +143,9 @@ import * as Tabs from '@/components/lib/ui/tabs';
 import TransactionsList from '@/components/transactions-list/transactions-list.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { useAccountAccess } from '@/composable/use-account-access';
+import OverrideHistoryCard from '@/pages/accounts/components/vehicle-details/override-history-card.vue';
+import { ACCOUNT_CATEGORIES, getAccountCategoryMeta } from '@bt/shared/types';
 import { TableIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -134,6 +153,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import AccountValueCard from './components/account-value-card.vue';
+import AccountValueChart from './components/account-value-chart.vue';
 import Header from './components/header.vue';
 import { isGenuineVehicleOrphan } from './is-vehicle-orphan';
 import BankConnectionView from './types/bank-connection/index.vue';
@@ -145,6 +166,10 @@ const router = useRouter();
 const accountsStore = useAccountsStore();
 const { accounts, accountsRecord, isAccountsFetched } = storeToRefs(accountsStore);
 const account = computed(() => accountsRecord.value[route.params.id as string] ?? null);
+const isValueTracked = computed(
+  () => !!account.value && getAccountCategoryMeta({ category: account.value.accountCategory }).valueTracked,
+);
+const { isOwner } = useAccountAccess(account);
 
 // The accounts store's query has staleTime: Infinity and is only refetched on
 // explicit refetchAccounts() calls (e.g. after connecting a bank). When the

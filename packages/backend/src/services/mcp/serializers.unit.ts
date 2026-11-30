@@ -79,6 +79,8 @@ const fullTransaction: TransactionApiResponse = {
   excludeFromStats: false,
   plannedMerge: null,
   isPending: false,
+  valueSetTo: null,
+  valueDate: null,
   payeeId: null,
   payeeLocked: false,
   categorizationMeta: null,
@@ -212,6 +214,16 @@ describe('MCP serializers', () => {
       const slim = slimTransactionsForMcp({ transactions: [fullTransaction], payeeNames: noPayees })[0]!;
       expect(slim.tags).toEqual([{ id: 'tag-1', name: 'food' }]);
       expect(slim.splits).toEqual([{ categoryId: 'cat-2', amount: 12.34, note: 'half' }]);
+    });
+
+    it('carries the set value and its date on a valuation row only', () => {
+      const [valuation, plain] = slimTransactionsForMcp({
+        transactions: [{ ...fullTransaction, valueSetTo: 250_000, valueDate: '2026-03-01' }, fullTransaction],
+        payeeNames: noPayees,
+      });
+      expect(valuation).toMatchObject({ valueSetTo: 250_000, valueDate: '2026-03-01' });
+      expect(plain).not.toHaveProperty('valueSetTo');
+      expect(plain).not.toHaveProperty('valueDate');
     });
 
     it('omits embedded collections when absent', () => {

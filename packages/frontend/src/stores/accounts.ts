@@ -14,7 +14,9 @@ import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
+  type AccountModel,
   AccountWithRelinkStatus,
+  getAccountCategoryMeta,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -23,7 +25,18 @@ import { computed, ref, watch } from 'vue';
 
 import { useUserStore } from './user';
 
-const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLimit', 'excludeFromStats'];
+// accountCategory: a change into or out of a value-tracked category rewrites the account's adjustment rows.
+const BALANCE_AFFECTING_FIELDS = [
+  'initialBalance',
+  'currentBalance',
+  'creditLimit',
+  'excludeFromStats',
+  'accountCategory',
+];
+
+/** Offered only as a transfer side: income, expense, plan, automation and import pickers leave it out. */
+export const isTransferOnlyAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>
+  getAccountCategoryMeta({ category: account.accountCategory }).valueTracked;
 
 export const useAccountsStore = defineStore('accounts', () => {
   const queryClient = useQueryClient();
@@ -70,22 +83,26 @@ export const useAccountsStore = defineStore('accounts', () => {
     ...systemAccounts.value.filter((item) => item.status === ACCOUNT_STATUSES.archived),
   ]);
 
-  // Vehicle accounts are assets whose balance is owned by the depreciation model
-  // and the override flow — the backend rejects any income/expense/transfer
-  // targeting them (only `transfer_out_wallet` overrides are allowed). Exclude
-  // them from transaction/transfer account pickers so users never select an
-  // account that would 422 on submit. Their value is edited from the vehicle page.
-  const txTargetableAccountsActiveFirst = computed(() =>
+  // The backend rejects any income/expense/transfer targeting a vehicle (its value comes from the
+  // depreciation model and overrides), so vehicles never appear in pickers. Transfer-only accounts
+  // stay here and are dropped from the income/expense lists below.
+  const transferDestinationAccountsActiveFirst = computed(() =>
     systemAccountsActiveFirst.value.filter((item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle),
+  );
+  const txTargetableAccountsActiveFirst = computed(() =>
+    transferDestinationAccountsActiveFirst.value.filter((item) => !isTransferOnlyAccount({ account: item })),
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
-  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for transfer destinations.
+  // Hide them from source pickers; they stay in the destination lists.
   // Read-only shares are dropped too: picking one disables the whole transaction form.
-  const txTargetableSourceAccountsActiveFirst = computed(() =>
-    txTargetableAccountsActiveFirst.value.filter(
+  const transferSourceAccountsActiveFirst = computed(() =>
+    transferDestinationAccountsActiveFirst.value.filter(
       (item) => item.accountCategory !== ACCOUNT_CATEGORIES.loan && hasAccountWriteAccess({ account: item }),
     ),
+  );
+  const txTargetableSourceAccountsActiveFirst = computed(() =>
+    transferSourceAccountsActiveFirst.value.filter((item) => !isTransferOnlyAccount({ account: item })),
   );
 
   // Loan and vehicle balances are replayed from their transactions, which would count a plan
@@ -93,7 +110,10 @@ export const useAccountsStore = defineStore('accounts', () => {
   // shared with the user.
   const plannedTargetableAccountsActiveFirst = computed(() => {
     const targetable = (accounts.value ?? []).filter(
-      (item) => !isDedicatedFlowAccountCategory(item.accountCategory) && (!item.share || item.share.isOwner === true),
+      (item) =>
+        !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isTransferOnlyAccount({ account: item }) &&
+        (!item.share || item.share.isOwner === true),
     );
 
     return [
@@ -109,6 +129,7 @@ export const useAccountsStore = defineStore('accounts', () => {
     (accounts.value ?? []).filter(
       (item) =>
         !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isTransferOnlyAccount({ account: item }) &&
         (!isBankAccount({ account: item }) || !!item.bankSeamAt),
     ),
   );
@@ -189,6 +210,8 @@ export const useAccountsStore = defineStore('accounts', () => {
     systemAccountsActiveFirst,
     txTargetableAccountsActiveFirst,
     txTargetableSourceAccountsActiveFirst,
+    transferSourceAccountsActiveFirst,
+    transferDestinationAccountsActiveFirst,
     plannedTargetableAccountsActiveFirst,
     importLinkableAccounts,
     accountsCurrencyCodes,

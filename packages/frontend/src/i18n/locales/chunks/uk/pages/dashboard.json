@@ -20,7 +20,8 @@
           "portfolios": "Портфелі",
           "ventures": "Венчури",
           "vehicles": "Транспорт",
-          "loans": "Кредити"
+          "loans": "Кредити",
+          "realAssets": "Реальні активи"
         },
         "tooltip": {
           "accounts": "Рахунки:",
@@ -28,7 +29,8 @@
           "total": "Загалом:",
           "ventures": "Венчури:",
           "vehicles": "Транспорт:",
-          "loans": "Кредити:"
+          "loans": "Кредити:",
+          "realAssets": "Реальні активи:"
         },
         "today": "Сьогодні",
         "vsPreviousPeriod": "до попереднього періоду",
@@ -214,6 +216,7 @@
           "ventures": "Венчури",
           "vehicles": "Транспорт",
           "loans": "Кредити",
+          "realAssets": "Реальні активи",
           "creditAndOverdrafts": "Кредитні картки та овердрафти"
         }
       },

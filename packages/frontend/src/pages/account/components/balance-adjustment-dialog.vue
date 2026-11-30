@@ -10,9 +10,10 @@ import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { useAccountDisplayBalance } from '@/composable/use-account-display-balance';
 import { getCurrencyDecimals, toLocalCurrencyNumber, trimAmountNoise } from '@/js/helpers';
 import * as validators from '@/js/helpers/validators';
+import { toValuationDatePayload } from '@/common/utils/valuation-dates';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { ACCOUNT_CATEGORIES, AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, AccountModel, getAccountCategoryMeta } from '@bt/shared/types';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -27,17 +28,27 @@ const { hasCreditLimitAdjustment, displayBalance } = useAccountDisplayBalance({
 const { t, te } = useI18n();
 
 const isVehicle = computed(() => props.account.accountCategory === ACCOUNT_CATEGORIES.vehicle);
+// The server derives the delta from the value as of the chosen day, so the dialog sends only that value.
+const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
+
+// A valuation in the future would move today's value before that day.
+const valueDateOptions = computed(() => (isValueTracked.value ? { maxDate: new Date() } : undefined));
+
+const copyNamespace = computed(() => {
+  if (isVehicle.value) return 'pages.vehicleDetails.valueOverrideDialog';
+  if (isValueTracked.value) return 'pages.account.setValueDialog';
+  return null;
+});
 
 /**
- * Look up a copy key, preferring the vehicle-override namespace when the
- * underlying account is a vehicle, falling back to the generic
- * balance-adjustment namespace otherwise (or when no vehicle-specific copy
- * exists for that key). `params` is forwarded to `$t` when present.
+ * Look up a copy key in the category's namespace (vehicle override, set value),
+ * falling back to the generic balance-adjustment namespace when the category has
+ * no copy of its own for that key. `params` is forwarded to `$t` when present.
  */
 const label = (key: string, params?: Record<string, string | number>): string => {
-  if (isVehicle.value) {
-    const vehicleKey = `pages.vehicleDetails.valueOverrideDialog.${key}`;
-    if (te(vehicleKey)) return params ? t(vehicleKey, params) : t(vehicleKey);
+  if (copyNamespace.value) {
+    const categoryKey = `${copyNamespace.value}.${key}`;
+    if (te(categoryKey)) return params ? t(categoryKey, params) : t(categoryKey);
   }
   const fallbackKey = `pages.account.balanceAdjustmentDialog.${key}`;
   return params ? t(fallbackKey, params) : t(fallbackKey);
@@ -75,6 +86,7 @@ const { isFormValid, getFieldErrorMessage, touchField, resetValidation } = useFo
 // Actual target balance for the API (always in real currentBalance terms)
 const computedTarget = computed<number | null>(() => {
   if (form.value.amount === null) return null;
+  if (isValueTracked.value) return form.value.amount;
   if (mode.value === 'set-to') {
     // User enters in display-balance terms; convert back to actual
     return hasCreditLimitAdjustment.value
@@ -101,7 +113,7 @@ const previewType = computed<'income' | 'expense' | null>(() => {
   return diff.value > 0 ? 'income' : 'expense';
 });
 
-const isValid = computed(() => diff.value !== null && diff.value !== 0);
+const isValid = computed(() => diff.value !== null && (isValueTracked.value || diff.value !== 0));
 
 const submit = async () => {
   if (!isFormValid('form') || !isValid.value || computedTarget.value === null) return;
@@ -111,7 +123,7 @@ const submit = async () => {
       id: props.account.id,
       targetBalance: computedTarget.value,
       note: form.value.note || undefined,
-      time: form.value.time,
+      time: isValueTracked.value ? toValuationDatePayload({ date: form.value.time }) : form.value.time,
     });
     addSuccessNotification(label('successNotification'));
     isOpen.value = false;
@@ -140,7 +152,7 @@ watch(mode, () => {
 
     <div class="grid gap-4 py-2">
       <!-- Mode toggle — styled tabs -->
-      <div class="border-border bg-muted/20 flex gap-1 rounded-lg border p-1">
+      <div v-if="!isValueTracked" class="border-border bg-muted/20 flex gap-1 rounded-lg border p-1">
         <button
           type="button"
           :class="
@@ -217,8 +229,13 @@ watch(mode, () => {
         </button>
       </div>
 
+      <p v-if="isValueTracked" class="text-muted-foreground text-sm">{{ label('valueHint') }}</p>
+
       <!-- Live preview panel — fixed min-height to prevent layout shift -->
-      <div class="border-border bg-muted/20 flex min-h-[calc(2lh+2rem)] flex-col justify-center rounded-lg border p-4">
+      <div
+        v-else
+        class="border-border bg-muted/20 flex min-h-[calc(2lh+2rem)] flex-col justify-center rounded-lg border p-4"
+      >
         <template v-if="diff === null">
           <p class="text-muted-foreground text-sm">{{ label('enterAmountAbove') }}</p>
         </template>
@@ -276,7 +293,12 @@ watch(mode, () => {
         </template>
       </div>
 
-      <DateField v-model="form.time" :label="label('effectiveDate')" />
+      <DateField
+        v-model="form.time"
+        :label="label('effectiveDate')"
+        :mode="isValueTracked ? 'date' : 'dateTime'"
+        :calendar-options="valueDateOptions"
+      />
 
       <InputField v-model="form.note" :label="label('transactionNote')" :placeholder="label('optionalNote')" />
     </div>

@@ -444,6 +444,12 @@
         "editHint": "To unlink it, delete its event from the venture deal's events timeline. The transaction goes back to an ordinary expense or income.",
         "openVenture": "Open venture"
       },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
+      },
       "vehicleLinked": {
         "title": "Vehicle adjustment",
         "description": "This transaction is the audit trail of a manual value override for {name}.",

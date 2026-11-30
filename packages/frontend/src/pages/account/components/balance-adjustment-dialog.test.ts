@@ -1,6 +1,8 @@
+import DateField from '@/components/fields/date-field.vue';
 import formsEn from '@/i18n/locales/chunks/en/forms.json';
 import accountEn from '@/i18n/locales/chunks/en/pages/account.json';
 import { registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
+import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { type VueWrapper, flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -347,6 +349,33 @@ describe('BalanceAdjustmentDialog', () => {
       // Amount cleared, confirm disabled again
       expect((amountInput(w).element as HTMLInputElement).value).toBe('');
       expect(confirmBtn(w).attributes('disabled')).toBeDefined();
+    });
+  });
+
+  describe('value-tracked account', () => {
+    const mountAsset = () => mountDialog({ accountCategory: ACCOUNT_CATEGORIES.asset });
+
+    it('offers no adjust-by mode', () => {
+      const w = mountAsset();
+      const tabLabel = t('pages.account.balanceAdjustmentDialog.adjustByAmount');
+
+      expect(w.findAll('button').some((b) => b.text().trim() === tabLabel)).toBe(false);
+    });
+
+    it('submits a value equal to the current balance with the picked past day as yyyy-MM-dd', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 29, 10));
+      try {
+        const w = mountAsset();
+        w.findComponent(DateField).vm.$emit('update:modelValue', new Date(2026, 0, 15));
+        await enterAmountAndSubmit(w, 1000);
+
+        expect(mockMutateAsync).toHaveBeenCalledWith(
+          expect.objectContaining({ targetBalance: 1000, time: '2026-01-15' }),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

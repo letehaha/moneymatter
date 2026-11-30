@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   ASSET_CLASS,
   EXCHANGE_RATE_PROVIDER_TYPE,
   INVESTMENT_TRANSACTION_CATEGORY,
@@ -132,13 +133,15 @@ describe('[Stats] Combined balance history', () => {
 
     const record = data[0]!;
     expect(record).toHaveProperty('accountsBalance');
+    expect(record).toHaveProperty('realAssetsBalance', 0);
     expect(record).toHaveProperty('portfoliosBalance', 0);
     expect(record).toHaveProperty('venturesBalance', 0);
     expect(record).toHaveProperty('vehiclesBalance', 0);
     expect(record).toHaveProperty('loansBalance', 0);
     expect(record).toHaveProperty('totalBalance');
     expect(record.totalBalance).toBe(
-      record.accountsBalance +
+      record.cashBalance +
+        record.realAssetsBalance +
         record.portfoliosBalance +
         record.venturesBalance +
         record.vehiclesBalance +
@@ -167,6 +170,29 @@ describe('[Stats] Combined balance history', () => {
   it('Returns empty array when no data exists', async () => {
     const data = await helpers.getCombinedBalanceHistory({ raw: true });
     expect(data).toEqual([]);
+  });
+
+  // Shipped iOS builds add accountsBalance to the other parts, so it must keep holding asset accounts.
+  it('keeps asset accounts in accountsBalance and leaves them out of cashBalance', async () => {
+    await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+    await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+      raw: true,
+    });
+
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const data = await helpers.getCombinedBalanceHistory({ from: today, to: today, raw: true });
+    const entry = data.find((item) => item.date === today)!;
+
+    expect(entry).toMatchObject({ accountsBalance: 1500, cashBalance: 1000, realAssetsBalance: 500 });
+    expect(entry.totalBalance).toBe(
+      entry.cashBalance +
+        entry.realAssetsBalance +
+        entry.portfoliosBalance +
+        entry.venturesBalance +
+        entry.vehiclesBalance +
+        entry.loansBalance,
+    );
   });
 
   it('Validates date parameters', async () => {
@@ -946,7 +972,8 @@ describe('[Stats] Combined balance history', () => {
 
       // totalBalance sums all buckets algebraically: 1000 + (-50_000) = -49_000.
       expect(today.totalBalance).toBe(
-        today.accountsBalance +
+        today.cashBalance +
+          today.realAssetsBalance +
           today.portfoliosBalance +
           today.venturesBalance +
           today.vehiclesBalance +

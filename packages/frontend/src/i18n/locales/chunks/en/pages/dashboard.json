@@ -20,7 +20,8 @@
           "portfolios": "Portfolios",
           "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "Loans"
+          "loans": "Loans",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Accounts:",
@@ -28,7 +29,8 @@
           "total": "Total:",
           "ventures": "Ventures:",
           "vehicles": "Vehicles:",
-          "loans": "Loans:"
+          "loans": "Loans:",
+          "realAssets": "Real assets:"
         },
         "today": "Today",
         "vsPreviousPeriod": "vs previous period",
@@ -214,6 +216,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehicles",
           "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },

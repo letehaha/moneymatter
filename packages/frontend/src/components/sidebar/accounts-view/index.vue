@@ -12,6 +12,7 @@ import {
   CarIcon,
   ChevronsUpDownIcon,
   HandCoinsIcon,
+  HouseIcon,
   LayersIcon,
   PlusIcon,
   RocketIcon,
@@ -40,16 +41,19 @@ const {
   isLoading,
   accountsWithoutGroups,
   vehicleAccounts,
+  assetAccounts,
   baseCurrencyCode,
   bankAccountsTotal,
   portfoliosTotal,
   isPortfoliosTotalLoading,
   venturesCount,
   carsTotal,
+  assetsTotal,
   loansTotal,
   showPortfolios,
   venturesVisible,
   carsVisible,
+  assetsVisible,
   loansVisible,
 } = useSidebarSectionTotals();
 
@@ -63,12 +67,13 @@ const isBankAccountsOpen = useLocalStorage('sidebar:accounts-bank-open', true);
 const isPortfoliosOpen = useLocalStorage('sidebar:accounts-portfolios-open', true);
 const isVenturesOpen = useLocalStorage('sidebar:accounts-ventures-open', true);
 const isCarsOpen = useLocalStorage('sidebar:accounts-cars-open', true);
+const isAssetsOpen = useLocalStorage('sidebar:accounts-assets-open', true);
 const isLoansOpen = useLocalStorage('sidebar:accounts-loans-open', true);
 
-type SidebarSection = 'bank' | 'portfolios' | 'ventures' | 'cars' | 'loans';
+type SidebarSection = 'bank' | 'portfolios' | 'ventures' | 'cars' | 'assets' | 'loans';
 
 // Ordered, top-to-bottom section list. `orderedVisibleSections` drops the ones hidden by user
-// prefs or emptiness (zero-count ventures/cars/loans auto-hide); `computeStickyOffsets` turns
+// prefs or emptiness (zero-count ventures/cars/assets/loans auto-hide); `computeStickyOffsets` turns
 // that order into per-section stacked sticky-header offsets. Bank is always first and rendered
 // with a plain `top-0` and no bottom, so its computed entry is only used to count sections above.
 const SIDEBAR_SECTIONS = [
@@ -76,6 +81,7 @@ const SIDEBAR_SECTIONS = [
   'portfolios',
   'ventures',
   'cars',
+  'assets',
   'loans',
 ] as const satisfies readonly SidebarSection[];
 
@@ -86,6 +92,7 @@ const orderedVisibleSections = computed<SidebarSection[]>(() =>
       { key: 'portfolios', visible: showPortfolios.value },
       { key: 'ventures', visible: venturesVisible.value },
       { key: 'cars', visible: carsVisible.value },
+      { key: 'assets', visible: assetsVisible.value },
       { key: 'loans', visible: loansVisible.value },
     ] as const
   )
@@ -282,6 +289,27 @@ const onSectionExpand = async ({ headerEl, wrapperEl }: { headerEl?: HTMLElement
             />
           </template>
           <AccountsList :accounts="vehicleAccounts" />
+        </SidebarCollapsibleSection>
+
+        <SidebarCollapsibleSection
+          v-if="assetsVisible"
+          v-model:open="isAssetsOpen"
+          :icon="HouseIcon"
+          :label="$t('sidebar.accountsView.assets')"
+          :top-class="stickyOffsets.assets.top"
+          :bottom-class="stickyOffsets.assets.bottom"
+          @expand="onSectionExpand"
+        >
+          <template v-if="baseCurrencyCode" #trailing>
+            <GroupTotal
+              tiny
+              :amount="assetsTotal.total"
+              :currency-code="baseCurrencyCode"
+              :is-approx="assetsTotal.isApprox"
+              emphasis
+            />
+          </template>
+          <AccountsList :accounts="assetAccounts" />
         </SidebarCollapsibleSection>
 
         <SidebarCollapsibleSection

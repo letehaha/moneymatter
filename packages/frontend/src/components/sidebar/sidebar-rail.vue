@@ -12,6 +12,7 @@ import {
   ChartColumnIcon,
   CreditCardIcon,
   HandCoinsIcon,
+  HouseIcon,
   LayersIcon,
   LayoutDashboardIcon,
   PanelLeftIcon,
@@ -53,16 +54,19 @@ const {
   isLoading,
   accountsWithoutGroups,
   vehicleAccounts,
+  assetAccounts,
   baseCurrencyCode,
   bankAccountsTotal,
   portfoliosTotal,
   isPortfoliosTotalLoading,
   venturesCount,
   carsTotal,
+  assetsTotal,
   loansTotal,
   showPortfolios,
   venturesVisible,
   carsVisible,
+  assetsVisible,
   loansVisible,
 } = useSidebarSectionTotals();
 
@@ -175,6 +179,15 @@ const sectionItems = computed<RailSectionItem[]>(() => {
       visible: carsVisible.value,
       loading: isLoading.value,
       total: carsTotal.value,
+    },
+    {
+      key: 'assets',
+      routeName: ROUTES_NAMES.accounts,
+      icon: HouseIcon,
+      label: t('sidebar.accountsView.assets'),
+      visible: assetsVisible.value,
+      loading: isLoading.value,
+      total: assetsTotal.value,
     },
     {
       key: 'loans',
@@ -316,6 +329,7 @@ const sectionItems = computed<RailSectionItem[]>(() => {
               <PortfoliosList v-else-if="section.key === 'portfolios'" />
               <VenturesList v-else-if="section.key === 'ventures'" />
               <AccountsList v-else-if="section.key === 'cars'" :accounts="vehicleAccounts" />
+              <AccountsList v-else-if="section.key === 'assets'" :accounts="assetAccounts" />
               <LoansList v-else-if="section.key === 'loans'" />
             </div>
           </template>

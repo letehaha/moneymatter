@@ -22,6 +22,8 @@ import Accounts from './accounts.model';
 import Transactions, { TransactionsAttributes } from './transactions.model';
 import { getBaseCurrency } from './users-currencies.model';
 
+export type TransactionChangePrevData = Pick<Transactions, 'accountId' | 'time' | 'transactionType' | 'refAmount'>;
+
 interface GetTotalBalanceHistoryPayload {
   startDate: Date;
   endDate: Date;
@@ -108,7 +110,7 @@ export default class Balances extends Model {
     isDelete = false,
   }: {
     data: Transactions;
-    prevData?: Transactions;
+    prevData?: TransactionChangePrevData;
     isDelete?: boolean;
   }) {
     const { accountId, time } = data;
@@ -153,30 +155,15 @@ export default class Balances extends Model {
 
         if (isDelete) {
           amount = amount.negate(); // Reverse the amount if it's a deletion
-        } else if (prevData) {
-          const originalDate = startOfDay(new Date(prevData.time));
+        } else if (prevData && !affectedAccounts.get(prevData.accountId)?.isRevalued) {
           const originalAmount =
             prevData.transactionType === TRANSACTION_TYPES.income ? prevData.refAmount : prevData.refAmount.negate();
 
-          if (
-            // If the account ID changed,
-            accountId !== prevData.accountId ||
-            // the date changed,
-            +date !== +originalDate ||
-            // the transaction type changed,
-            data.transactionType !== prevData.transactionType ||
-            // or the amount changed
-            !amount.isZero()
-            // THEN remove the original transaction
-          ) {
-            if (!affectedAccounts.get(prevData.accountId)?.isRevalued) {
-              await this.updateBalanceIncremental({
-                accountId: prevData.accountId,
-                date: originalDate,
-                amount: originalAmount.negate(),
-              });
-            }
-          }
+          await this.updateBalanceIncremental({
+            accountId: prevData.accountId,
+            date: startOfDay(new Date(prevData.time)),
+            amount: originalAmount.negate(),
+          });
         }
 
         // Update the balance for the current account and date

@@ -163,6 +163,21 @@
             </template>
           </div>
         </template>
+        <template v-else-if="isValuationRow">
+          <div :class="['flex items-center gap-1.5 text-sm tracking-wider', compact && 'min-w-0']">
+            <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
+            <span class="line-clamp-1">{{ transferFromLabel }}</span>
+            <i18n-t
+              keypath="common.transactions.record.valueSetTo"
+              tag="span"
+              class="text-muted-foreground line-clamp-1"
+            >
+              <template #value>
+                <span class="text-foreground"><CurrencyAmount :amount="transaction.valueSetTo!" :owner="tx" /></span>
+              </template>
+            </i18n-t>
+          </div>
+        </template>
         <template v-else-if="isTransferTransaction">
           <div :class="['flex items-center gap-1.5 text-sm tracking-wider', compact && 'min-w-0']">
             <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
@@ -270,7 +285,7 @@
       class="flex items-center justify-end gap-2 self-end @lg/tx-record:self-center"
     >
       <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
-        {{ formateDate(transaction.time) }}
+        {{ formattedRowDate }}
       </div>
       <div class="hidden items-center gap-1.5 text-sm whitespace-nowrap @lg/tx-record:flex">
         <span class="text-amount text-muted-foreground"
@@ -287,38 +302,26 @@
     </div>
     <div v-else-if="shouldShowGroupedTransfer || isLoadingGroupedTransfer" class="flex items-start pt-0.5">
       <div v-if="!hideDate" class="text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums">
-        {{ formateDate(transaction.time) }}
+        {{ formattedRowDate }}
       </div>
     </div>
     <div v-else-if="compact" class="flex items-baseline justify-end gap-2">
       <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
-        {{ formateDate(transaction.time) }}
+        {{ formattedRowDate }}
       </div>
-      <div
-        :class="[
-          'text-amount text-right text-sm whitespace-nowrap',
-          transaction.transactionType === TRANSACTION_TYPES.income && 'text-app-income-color',
-          transaction.transactionType === TRANSACTION_TYPES.expense && 'text-app-expense-color',
-        ]"
-      >
+      <div :class="['text-amount text-right text-sm whitespace-nowrap', amountColorClass]">
         <CurrencyAmount :amount="signedRowAmount" :owner="tx" />
       </div>
     </div>
     <div v-else>
-      <div
-        :class="[
-          'text-amount text-right',
-          transaction.transactionType === TRANSACTION_TYPES.income && 'text-app-income-color',
-          transaction.transactionType === TRANSACTION_TYPES.expense && 'text-app-expense-color',
-        ]"
-      >
+      <div :class="['text-amount text-right', amountColorClass]">
         <CurrencyAmount :amount="signedRowAmount" :owner="tx" />
       </div>
       <div v-if="formattedPaymentShare" class="text-muted-foreground text-amount text-right text-xs">
         ≈ {{ formattedPaymentShare }}
       </div>
       <div v-if="!hideDate" class="text-muted-foreground text-right text-xs">
-        {{ formateDate(transaction.time) }}
+        {{ formattedRowDate }}
       </div>
     </div>
   </div>
@@ -335,6 +338,7 @@ import LinkifiedText from '@/components/common/linkified-text.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { isHttpUrl } from '@/common/utils/external-url';
+import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { useOppositeTxRecord } from '@/composable/data-queries/opposite-tx-record';
 import type { BulkUnselectableReason } from '@/composable/transaction-selection';
@@ -455,6 +459,14 @@ const oppositeTransferTransaction = computed(() =>
   props.oppositeTx === undefined ? fetchedOppositeTx.value : props.oppositeTx,
 );
 
+const isValuationRow = computed(() => isValuation({ transaction: transaction.value }));
+const amountColorClass = computed(() => {
+  if (isValuationRow.value) return 'text-muted-foreground';
+  if (transaction.value.transactionType === TRANSACTION_TYPES.income) return 'text-app-income-color';
+  if (transaction.value.transactionType === TRANSACTION_TYPES.expense) return 'text-app-expense-color';
+  return undefined;
+});
+
 const isPortfolioLinked = computed(
   () => transaction.value.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio,
 );
@@ -554,7 +566,7 @@ const transferToLabel = computed(() => {
   return accountTo.value?.name ?? t('common.transactions.record.hiddenAccount');
 });
 
-const formateDate = (date: string | number | Date) => format(new Date(date), 'd MMM y');
+const formattedRowDate = computed(() => format(getTransactionRowDate({ transaction: transaction.value }), 'd MMM y'));
 
 const transactionEmit = () => {
   emit('record-click', [transaction.value, oppositeTransferTransaction.value ?? undefined]);
