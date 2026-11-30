@@ -98,7 +98,6 @@
         "showAll": "Tout afficher"
       },
       "subscriptions": {
-        "title": "Abonnements et factures",
         "titleSubscriptions": "Abonnements",
         "titleBills": "Factures",
         "titleAll": "Paiements récurrents",

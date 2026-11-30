@@ -352,6 +352,7 @@
     "empty": "Belum ada notifikasi",
     "containerAriaLabel": "Notifikasi",
     "closeToast": "Tutup notifikasi",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Lihat di GitHub",
     "newVersion": "Versi baru {version}",
     "newRelease": "Rilis baru",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Goal reached: {name}",
       "message": "You've saved {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"

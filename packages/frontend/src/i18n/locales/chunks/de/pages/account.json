@@ -31,7 +31,7 @@
           "read": "Nur anzeigen",
           "writeOwn": "Kann eigene Transaktionen bearbeiten",
           "writeAll": "Kann Transaktionen bearbeiten",
-          "manage": "Verwalter"
+          "manage": "Kann verwalten"
         },
         "projectedBalance": "Prognostizierter Saldo {amount} · {count} geplanter Eintrag bis {date} | Prognostizierter Saldo {amount} · {count} geplante Einträge bis {date}"
       },
@@ -221,7 +221,7 @@
       },
       "syncTransactions": {
         "title": "Neueste Transaktionen synchronisieren",
-        "autoSyncInfo": "Transaktionen werden alle 12 Stunden automatisch synchronisiert",
+        "autoSyncInfo": "Transaktionen werden automatisch gemäß deinem Bank-Sync-Zeitplan (Einstellungen → Allgemein) synchronisiert und beim Öffnen der App, wenn seit der letzten Synchronisierung 12 Stunden vergangen sind.",
         "syncing": "Synchronisierung läuft...",
         "syncButton": "Sync",
         "notLinked": "Dieses Konto ist nicht mit einer Bankverbindung verknüpft",
@@ -273,9 +273,9 @@
         "pendingHeading": "Ausstehende Einladungen",
         "loadError": "Freigabedetails konnten nicht geladen werden.",
         "permissions": {
-          "read": "Lesen",
-          "write": "Schreiben",
-          "manage": "Verwalten"
+          "read": "Nur anzeigen",
+          "write": "Kann bearbeiten",
+          "manage": "Kann verwalten"
         },
         "writeScope": {
           "all": "Alle Transaktionen",
@@ -288,7 +288,7 @@
           "ownerHint": "Vollzugriff",
           "revoke": "Zugriff entfernen",
           "revokeTitle": "Zugriff entfernen?",
-          "revokeDescription": "{user} verliert den Zugriff auf {account}. Die Person wird nicht benachrichtigt.",
+          "revokeDescription": "{user} verliert den Zugriff auf {account}. Wir informieren sie in der App und per E-Mail.",
           "revokeConfirm": "Entfernen",
           "updateSuccess": "Mitglied aktualisiert.",
           "updateError": "Mitglied konnte nicht aktualisiert werden.",

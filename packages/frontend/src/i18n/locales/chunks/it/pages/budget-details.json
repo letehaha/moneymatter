@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} transazione collegata a questo tracker | {count} transazioni collegate a questo tracker",
       "tabs": {
         "statistics": "Statistiche",
-        "transactions": "Transazioni",
-        "sharing": "Condivisione"
+        "transactions": "Transazioni"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categorie",
-          "timeline": "Cronologia"
-        },
         "errorTitle": "Impossibile caricare le statistiche",
         "errorDescription": "Qualcosa è andato storto durante il caricamento dei dati. Riprovare.",
         "noDataTitle": "Nessun dato di spesa",

@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sincronize transações de bancos da Nova Zelândia de graça com um app pessoal da Akahu"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -326,6 +330,14 @@
           "importFailed": "Não foi possível importar as contas"
         }
       },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
+      },
       "notifications": {
         "disconnectSuccess": "Integração desconectada",
         "disconnectFailed": "Não foi possível desconectar a integração",
@@ -402,7 +414,6 @@
           "accountsCount": "nenhuma conta | {count} conta | {count} contas",
           "lastSync": "Última sincronização",
           "consent": "Consentimento",
-          "every": "A cada {hours} h",
           "autoSyncOff": "Desativada",
           "connectedOf": "{connected} de {total}",
           "connectedSub": "conectadas",
@@ -486,7 +497,8 @@
         "lunchflow": "É só conectar seus bancos no Lunch Flow e depois criar e colar sua chave de API do Lunch Flow",
         "simplefin": "O SimpleFIN Bridge é um serviço pago. Você cria uma conta no Bridge, vincula seu banco e cola um token de configuração — sem precisar de configuração de desenvolvedor.",
         "walutomat": "Exige gerar um par de chaves RSA e enviar a chave pública para o painel do Walutomat",
-        "akahu": "De graça para suas próprias contas: crie um app pessoal da Akahu em my.akahu.nz, conecte lá seus bancos da Nova Zelândia e cole os dois tokens"
+        "akahu": "De graça para suas próprias contas: crie um app pessoal da Akahu em my.akahu.nz, conecte lá seus bancos da Nova Zelândia e cole os dois tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

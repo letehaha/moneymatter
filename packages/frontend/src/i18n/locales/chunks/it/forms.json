@@ -277,7 +277,7 @@
       "termMonthsPlaceholder": "es. 360 per un prestito di 30 anni",
       "startDateLabel": "Data di inizio",
       "startDatePlaceholder": "GG/MM/AAAA",
-      "startDateTooltip": "La data di accensione del prestito. È solo informativa e non modifica il debito residuo attuale né la proiezione di estinzione.",
+      "startDateTooltip": "La data di accensione del prestito. Lo storico del patrimonio netto conteggia il debito a partire da questo giorno. Non modifica il debito residuo attuale né la proiezione di estinzione.",
       "plannedPaymentLabel": "Rata mensile pianificata",
       "plannedPaymentPlaceholder": "Quanto si paga effettivamente",
       "minPaymentLabel": "Rata mensile minima",

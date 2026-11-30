@@ -3,7 +3,7 @@
     "aiIntegrations": {
       "mcpServer": {
         "title": "Server MCP",
-        "description": "Usare questo URL per collegare gli assistenti IA al profilo MoneyMatter. I dati sono condivisi in sola lettura.",
+        "description": "Usare questo URL per collegare gli assistenti IA al profilo MoneyMatter. Al momento del collegamento si sceglie cosa può fare l'assistente: leggere i dati, apportare modifiche e, se consentito, eliminare. L'accesso può essere revocato in qualsiasi momento.",
         "copyTooltip": "Copia URL",
         "copiedNotification": "URL del server MCP copiato negli appunti"
       },

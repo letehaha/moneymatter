@@ -441,7 +441,7 @@
       "ventureLinked": {
         "title": "Transazione collegata a venture capital",
         "description": "Questa transazione è collegata a un evento di venture capital.",
-        "editHint": "Modificarla o scollegarla dalla cronologia degli eventi dell'operazione di venture capital correlata.",
+        "editHint": "Per scollegarla, eliminare il relativo evento dalla cronologia degli eventi dell'operazione di venture capital. La transazione tornerà a essere una normale spesa o entrata.",
         "openVenture": "Apri operazione"
       },
       "vehicleLinked": {
@@ -709,9 +709,9 @@
       "emailPlaceholder": "nome{'@'}esempio.com",
       "permissionLabel": "Permesso",
       "permissions": {
-        "read": "Sola lettura",
-        "write": "Lettura e aggiunta di transazioni",
-        "manage": "Accesso completo"
+        "read": "Solo visualizzazione",
+        "write": "Può modificare",
+        "manage": "Può gestire"
       },
       "writeScopeLabel": "Ambito di modifica delle transazioni",
       "writeScope": {
@@ -722,13 +722,13 @@
       "householdLookupFailed": "Impossibile verificare l'appartenenza al Nucleo Familiare: si procede senza l'avviso di sostituzione.",
       "cancel": "Annulla",
       "send": "Invia invito",
-      "success": "Richiesta di invito inviata. Se un utente con questo indirizzo è registrato, riceverà un invito.",
+      "success": "Invito inviato. Il destinatario riceverà un'email con un link per accettare. Se non ha ancora un profilo, potrà registrarsi con quell'indirizzo.",
       "error": "Impossibile inviare l'invito. Riprovare.",
       "emailSendFailedWarning": "Invito salvato, ma non è stato possibile inviare l'email. Il destinatario potrebbe non aver ricevuto la notifica: riprovare più tardi."
     },
     "shareBudgetDialog": {
       "title": "Condividere il tracker",
-      "description": "Invitare qualcuno a visualizzare questo tracker e ad aggiungervi le proprie transazioni. {name}.",
+      "description": "Invitare qualcuno nel tracker \"{name}\". Con Solo visualizzazione può vederlo; con Associazione delle proprie transazioni può anche aggiungervi le proprie transazioni.",
       "emailLabel": "Email",
       "emailPlaceholder": "Email del destinatario",
       "permissionLabel": "Permesso",
@@ -766,9 +766,9 @@
       "permissionLabel": "Livello di accesso",
       "expiresLabel": "Scadenza",
       "permissions": {
-        "read": "Sola lettura",
-        "write": "Lettura + Scrittura",
-        "manage": "Gestione"
+        "read": "Solo visualizzazione",
+        "write": "Può modificare",
+        "manage": "Può gestire"
       },
       "unknownOwner": "Un utente MoneyMatter",
       "unknownResource": "una risorsa condivisa",
@@ -787,8 +787,8 @@
         "permissionLabel": "Permesso dell'altra persona",
         "writeScopeLabel": "Ambito",
         "permissions": {
-          "read": "Sola lettura",
-          "write": "Scrittura"
+          "read": "Solo visualizzazione",
+          "write": "Può modificare"
         },
         "writeScope": {
           "all": "Qualsiasi conto",
@@ -871,13 +871,13 @@
       "unlinkConfirmDescription": "La transazione verrà mantenuta come normale uscita, ma rimossa da questo prestito. Il saldo del prestito verrà ricalcolato.",
       "unlinkSuccess": "Pagamento scollegato",
       "unlinkError": "Impossibile scollegare il pagamento. Riprovare.",
-      "syncedAccountHint": "Pagamento da un conto sincronizzato? Usare invece «Collega pagamenti» per associare l'uscita importata.",
+      "syncedAccountHint": "Pagamento da un conto sincronizzato? Una volta importata la transazione bancaria, aprire questo prestito, scegliere Altro → Collega pagamenti precedenti e selezionarla.",
       "sourceInfo": {
         "trigger": "Maggiori dettagli",
         "title": "Perché solo questi conti?",
         "manualOnly": "Questo selettore elenca solo i conti gestiti manualmente.",
         "whySynced": "Le transazioni dei conti sincronizzati vengono importate direttamente dalla banca. Registrare qui un pagamento del prestito da uno di essi creerebbe un duplicato della transazione che la banca invierà.",
-        "howToLink": "Invece, quando compare la transazione bancaria, aprirla e scegliere «Collega pagamenti» per associarla a questo prestito. Così resta un'unica fonte di riferimento e il saldo del prestito si aggiorna correttamente."
+        "howToLink": "Invece, quando compare la transazione bancaria, aprire questo prestito, scegliere Altro → Collega pagamenti precedenti e selezionarla. Così resta un'unica fonte di riferimento e il saldo del prestito si aggiorna correttamente."
       }
     }
   }

@@ -352,6 +352,7 @@
     "empty": "Zatiaľ žiadne upozornenia",
     "containerAriaLabel": "Upozornenia",
     "closeToast": "Zavrieť upozornenie",
+    "dismiss": "Zavrieť oznámenie",
     "viewOnGitHub": "Zobraziť na GitHub",
     "newVersion": "Nová verzia {version}",
     "newRelease": "Nová verzia",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Cieľ dosiahnutý: {name}",
       "message": "Usporili ste {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} plánovaný záznam potvrdený | {count} plánované záznamy potvrdené | {count} plánovaných záznamov potvrdených"
     },
     "unrealizedLossAlert": {
       "title": "{{count}} pozícia prekročila vaše upozornenie na stratu | {{count}} pozície prekročili vaše upozornenie na stratu | {{count}} pozícií prekročilo vaše upozornenie na stratu"

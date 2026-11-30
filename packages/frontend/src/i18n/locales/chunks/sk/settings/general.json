@@ -102,7 +102,7 @@
       },
       "showUpcomingTransactions": {
         "label": "Zobraziť nadchádzajúce transakcie",
-        "description": "Pripnite na vrch zoznamu transakcií sekciu s omeškanými pravidelnými platbami a tými, ktoré sú splatné v nasledujúcich 3 dňoch.",
+        "description": "Pripnite na vrch zoznamu transakcií sekciu s čakajúcimi plánovanými transakciami a s naplánovanými platbami, ktoré sú po splatnosti alebo splatné v nasledujúcich 3 dňoch.",
         "successNotification": "Nastavenie nadchádzajúcich transakcií aktualizované",
         "errorNotification": "Nastavenie nadchádzajúcich transakcií sa nepodarilo aktualizovať"
       },

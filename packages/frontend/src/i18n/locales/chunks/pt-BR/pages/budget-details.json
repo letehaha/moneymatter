@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} transação vinculada a este acompanhamento | {count} transações vinculadas a este acompanhamento",
       "tabs": {
         "statistics": "Estatísticas",
-        "transactions": "Transações",
-        "sharing": "Compartilhamento"
+        "transactions": "Transações"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categorias",
-          "timeline": "Linha do tempo"
-        },
         "errorTitle": "Não foi possível carregar as estatísticas",
         "errorDescription": "Algo deu errado ao carregar os dados. Tente de novo mais tarde.",
         "noDataTitle": "Nenhum dado de gastos",

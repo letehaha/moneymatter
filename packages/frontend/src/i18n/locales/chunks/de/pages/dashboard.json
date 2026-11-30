@@ -98,7 +98,6 @@
         "showAll": "Alle anzeigen"
       },
       "subscriptions": {
-        "title": "Abos & Rechnungen",
         "titleSubscriptions": "Abonnements",
         "titleBills": "Rechnungen",
         "titleAll": "Wiederkehrende Zahlungen",
@@ -126,7 +125,7 @@
         }
       },
       "categoryTracker": {
-        "title": "Kategorien-Beobachtungsliste",
+        "title": "Kategorien-Watchlist",
         "addCategory": "Kategorie hinzufügen",
         "selectCategories": "Kategorien auswählen",
         "showTrend": "6-Monats-Trend anzeigen",
@@ -352,7 +351,7 @@
           "description": "Verfolge die Entwicklung deines Saldos im Zeitverlauf"
         },
         "categoryTracker": {
-          "name": "Kategorien-Beobachtungsliste",
+          "name": "Kategorien-Watchlist",
           "description": "Behalte Ausgaben und Einnahmen ausgewählter Kategorien im Blick"
         },
         "spendingCategories": {

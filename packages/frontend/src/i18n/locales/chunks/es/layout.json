@@ -44,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Ocultar saldos cero",
         "description": "Oculte cuentas y grupos con saldo cero"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {

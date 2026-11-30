@@ -352,6 +352,7 @@
     "empty": "Aucune notification pour le moment",
     "containerAriaLabel": "Notifications",
     "closeToast": "Fermer la notification",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Voir sur GitHub",
     "newVersion": "Nouvelle version {version}",
     "newRelease": "Nouvelle version",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Objectif atteint : {name}",
       "message": "Vous avez épargné {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"

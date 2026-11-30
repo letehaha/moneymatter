@@ -14,6 +14,9 @@
       "accountsLabel": "Conti nel budget",
       "accountsPlaceholder": "Selezionare i conti",
       "accountsRequired": "Mantenere almeno un conto",
+      "ignoredCategoriesLabel": "Categorie ignorate",
+      "ignoredCategoriesPlaceholder": "Selezionare le categorie",
+      "ignoredCategoriesHint": "Escluse dall'elenco delle spese fuori dalle voci. Con il fondo attivo, le loro spese riducono comunque l'importo da assegnare.",
       "autoAttachLabel": "Aggiunta automatica dei nuovi conti",
       "rolloverLabel": "Riporto predefinito",
       "rolloverNote": "Ogni voce può sovrascriverlo.",
@@ -343,7 +346,9 @@
       "toast": "Spostati {amount} da {from} a {to}"
     },
     "unbudgeted": {
-      "summary": "Spese fuori dalle voci: {amount} in {count} categoria | Spese fuori dalle voci: {amount} in {count} categorie"
+      "summary": "Spese fuori dalle voci: {amount} in {count} categoria | Spese fuori dalle voci: {amount} in {count} categorie",
+      "ignore": "Ignora",
+      "ignored": "Categoria ignorata. Gestire le categorie ignorate nelle impostazioni del budget."
     },
     "pool": {
       "readyToAssign": "Da assegnare",
@@ -493,7 +498,6 @@
       "lineTransactions": {
         "title": "Transazioni",
         "empty": "Nessuna transazione in questo periodo",
-        "more": "Altre {count}",
         "seeAll": "Vedi tutte in Transazioni"
       },
       "averages": {

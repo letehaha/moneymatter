@@ -352,6 +352,7 @@
     "empty": "Ancora nessuna notifica",
     "containerAriaLabel": "Notifiche",
     "closeToast": "Chiudi notifica",
+    "dismiss": "Chiudi notifica",
     "viewOnGitHub": "Visualizza su GitHub",
     "newVersion": "Nuova versione {version}",
     "newRelease": "Nuovo rilascio",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Obiettivo raggiunto: {name}",
       "message": "Risparmiati {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} voce pianificata confermata | {count} voci pianificate confermate"
     },
     "unrealizedLossAlert": {
       "title": "{count} posizione ha superato la soglia di perdita | {count} posizioni hanno superato la soglia di perdita"

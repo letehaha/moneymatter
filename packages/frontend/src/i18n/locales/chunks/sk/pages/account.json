@@ -31,7 +31,7 @@
           "read": "Len na zobrazenie",
           "writeOwn": "Môže upravovať svoje vlastné transakcie",
           "writeAll": "Môže upravovať transakcie",
-          "manage": "Správca"
+          "manage": "Môže spravovať"
         },
         "projectedBalance": "Predpokladaný zostatok {amount} · {count} plánovaný záznam do {date} | Predpokladaný zostatok {amount} · {count} plánované záznamy do {date} | Predpokladaný zostatok {amount} · {count} plánovaných záznamov do {date}"
       },
@@ -221,7 +221,7 @@
       },
       "syncTransactions": {
         "title": "Synchronizovať najnovšie transakcie",
-        "autoSyncInfo": "Transakcie sa synchronizujú automaticky každých 12 hodín",
+        "autoSyncInfo": "Transakcie sa synchronizujú automaticky podľa vášho plánu bankovej synchronizácie (Nastavenia → Všeobecné) a pri otvorení aplikácie, ak od poslednej synchronizácie uplynulo 12 hodín.",
         "syncing": "Synchronizácia...",
         "syncButton": "Synchronizovať",
         "notLinked": "Tento účet nie je prepojený s bankovým pripojením",
@@ -273,9 +273,9 @@
         "pendingHeading": "Čakajúce pozvánky",
         "loadError": "Údaje o zdieľaní sa nepodarilo načítať.",
         "permissions": {
-          "read": "Čítať",
-          "write": "Zapisovať",
-          "manage": "Spravovať"
+          "read": "Len na čítanie",
+          "write": "Môže upravovať",
+          "manage": "Môže spravovať"
         },
         "writeScope": {
           "all": "Všetky transakcie",
@@ -288,7 +288,7 @@
           "ownerHint": "Úplná kontrola",
           "revoke": "Odstrániť prístup",
           "revokeTitle": "Odstrániť prístup?",
-          "revokeDescription": "{user} stratí prístup k {account}. Nebude o tom informovaný.",
+          "revokeDescription": "{user} stratí prístup k {account}. Používateľa o tom upovedomíme v aplikácii a e-mailom.",
           "revokeConfirm": "Odstrániť",
           "updateSuccess": "Člen aktualizovaný.",
           "updateError": "Nepodarilo sa aktualizovať člena.",

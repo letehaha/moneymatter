@@ -122,7 +122,7 @@
         "notesPlaceholder": "Voliteľné poznámky k tomuto predplatnému",
         "update": "Aktualizovať",
         "create": "Vytvoriť",
-        "rulesCount": "Nastavené pravidlá priraďovania: {count}",
+        "rulesCount": "{count} nastavené párovacie pravidlo | {count} nastavené párovacie pravidlá | {count} nastavených párovacích pravidiel",
         "validationAmountCurrency": "Sumu aj menu treba zadať spolu.",
         "validationSubscriptionRequiresAmount": "Predplatné vyžaduje sumu a menu.",
         "typeInstallmentDesc": "Financovaný nákup splácaný v pevne určenom počte splátok",

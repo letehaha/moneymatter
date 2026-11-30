@@ -1,8 +1,8 @@
 {
   "settings": {
     "dataManagement": {
-      "title": "Daten importieren",
-      "description": "Importiere deine Finanzdaten aus verschiedenen Quellen",
+      "title": "Import und Export",
+      "description": "Importiere deine Finanzdaten aus verschiedenen Quellen oder exportiere sie",
       "tabs": {
         "import": "Import",
         "export": "Export"
@@ -75,9 +75,9 @@
           "selectAll": "Alle auswählen",
           "deselectAll": "Alle abwählen",
           "transactions": "Transaktionen & Konten",
-          "transactionsDescription": "Transaktionen, Konten, Kontostandshistorie, Kategorien, Tags, Fahrzeuge",
+          "transactionsDescription": "Transaktionen, Konten, Saldenverlauf, Kategorien, Tags, Zahlungsempfänger, Fahrzeuge und Buchungsvorlagen",
           "budgets": "Tracker",
-          "budgetsDescription": "Benutzerdefinierte Tracker mit verknüpften Kategorien und Ausgabensummen",
+          "budgetsDescription": "Tracker, Budgetpositionen und -zeiträume sowie Ziele",
           "subscriptions": "Abos & Erinnerungen",
           "subscriptionsDescription": "Wiederkehrende Abonnements und Zahlungserinnerungen",
           "investments": "Investments",

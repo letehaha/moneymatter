@@ -11,9 +11,9 @@
       "noMembers": "Chưa có ai tham gia hộ gia đình của bạn.",
       "loadMembersError": "Không tải được thành viên hộ gia đình. Hãy thử tải lại trang.",
       "permissions": {
-        "read": "Read",
-        "write": "Write",
-        "manage": "Manage"
+        "read": "View only",
+        "write": "Can edit",
+        "manage": "Can manage"
       },
       "writeScope": {
         "all": "Có thể chỉnh sửa bất kỳ giao dịch nào",

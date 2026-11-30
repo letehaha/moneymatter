@@ -31,7 +31,7 @@
           "read": "Sola lettura",
           "writeOwn": "Può modificare le proprie transazioni",
           "writeAll": "Può modificare le transazioni",
-          "manage": "Gestione"
+          "manage": "Può gestire"
         },
         "projectedBalance": "Saldo previsto {amount} · {count} voce pianificata fino al {date} | Saldo previsto {amount} · {count} voci pianificate fino al {date}"
       },
@@ -221,7 +221,7 @@
       },
       "syncTransactions": {
         "title": "Sincronizza le ultime transazioni",
-        "autoSyncInfo": "Le transazioni vengono sincronizzate automaticamente ogni 12 ore",
+        "autoSyncInfo": "Le transazioni vengono sincronizzate automaticamente secondo la pianificazione della sincronizzazione bancaria (Impostazioni → Generale) e all'apertura dell'app, se sono trascorse 12 ore dall'ultima sincronizzazione.",
         "syncing": "Sincronizzazione in corso...",
         "syncButton": "Sincronizza",
         "notLinked": "Questo conto non è collegato a una connessione bancaria",
@@ -273,9 +273,9 @@
         "pendingHeading": "Inviti in sospeso",
         "loadError": "Caricamento dei dettagli di condivisione non riuscito.",
         "permissions": {
-          "read": "Lettura",
-          "write": "Scrittura",
-          "manage": "Gestione"
+          "read": "Solo visualizzazione",
+          "write": "Può modificare",
+          "manage": "Può gestire"
         },
         "writeScope": {
           "all": "Tutte le transazioni",
@@ -288,7 +288,7 @@
           "ownerHint": "Controllo completo",
           "revoke": "Rimuovi accesso",
           "revokeTitle": "Rimuovere l'accesso?",
-          "revokeDescription": "{user} perderà l'accesso a {account}. Non riceverà alcuna notifica.",
+          "revokeDescription": "{user} perderà l'accesso a {account}. Riceverà una notifica nell'app e via email.",
           "revokeConfirm": "Rimuovi",
           "updateSuccess": "Membro aggiornato.",
           "updateError": "Impossibile aggiornare il membro.",

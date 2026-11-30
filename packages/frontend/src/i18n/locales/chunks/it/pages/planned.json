@@ -122,7 +122,7 @@
         "notesPlaceholder": "Note facoltative su questo abbonamento",
         "update": "Aggiorna",
         "create": "Crea",
-        "rulesCount": "{count} regole di abbinamento configurate",
+        "rulesCount": "{count} regola di abbinamento configurata | {count} regole di abbinamento configurate",
         "validationAmountCurrency": "Importo e valuta devono essere indicati insieme.",
         "validationSubscriptionRequiresAmount": "Gli abbonamenti richiedono un importo e una valuta.",
         "typeInstallmentDesc": "Acquisto finanziato pagato con un numero fisso di rate",

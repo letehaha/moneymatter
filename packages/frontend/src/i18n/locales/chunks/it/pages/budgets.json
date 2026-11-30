@@ -26,7 +26,7 @@
       "kinds": {
         "spending": {
           "label": "Spesa",
-          "hint": "Spendere al massimo questo importo. Avvisa quando la spesa procede più velocemente del tempo.",
+          "hint": "Spendere al massimo questo importo. L'indicatore diventa ambra oltre il 70% del limite, o oltre la quota di tempo trascorso se è maggiore, e rosso oltre il 90%, o 10 punti avanti rispetto al tempo trascorso, e sempre oltre il 100%.",
           "guide": "Per un acquisto o un evento: un viaggio, una ristrutturazione, un anno di spesa alimentare. Avvisa quando si spende più velocemente di quanto passi il tempo.",
           "amountLabel": "Limite"
         },
@@ -46,8 +46,6 @@
     },
     "list": {
       "loadError": "Impossibile caricare i tracker.",
-      "tabCategory": "Tracker per categoria",
-      "tabManual": "Tracker manuali",
       "edit": "Modifica",
       "delete": "Elimina",
       "deleteSuccess": "Tracker eliminato con successo!",
@@ -57,7 +55,7 @@
       "unlinkTransactionsSuccess": "Transazioni scollegate con successo!",
       "deleteDialog": {
         "title": "Eliminare questo tracker?",
-        "description": "Facendo clic su \"Accetta\", tutte le transazioni associate verranno scollegate dal tracker ma resteranno nel sistema."
+        "description": "Facendo clic su \"Elimina\", tutte le transazioni associate verranno scollegate dal tracker ma resteranno nel sistema."
       },
       "limitLabel": "Limite: {amount}",
       "transactionsCount": "{count} transazioni",
@@ -199,7 +197,7 @@
       },
       "edit": {
         "limitHint": "Svuotare il campo per monitorare senza limite.",
-        "datesHint": "La modifica delle date non aggiunge né rimuove le transazioni già collegate."
+        "datesHint": "Le transazioni aggiunte manualmente restano quando si modificano le date. Con Aggiungi automaticamente le transazioni corrispondenti attivo, vengono aggiunte le corrispondenze nelle nuove date; con Rimuovi le transazioni che non corrispondono più attivo, quelle aggiunte automaticamente al di fuori delle date vengono rimosse."
       }
     },
     "lines": {

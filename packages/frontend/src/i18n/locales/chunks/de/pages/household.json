@@ -2,7 +2,7 @@
   "pages": {
     "household": {
       "title": "Haushalt",
-      "description": "Lade vertraute Personen ein, um Zugriff auf alle deine Konten zu teilen. Mitglieder sehen deine Konten und können (mit Schreibzugriff) Transaktionen darauf erfassen.",
+      "description": "Lade vertrauenswürdige Personen ein, um den Zugriff auf alle deine eigenen Konten zu teilen. Mitglieder sehen deine Konten und können (falls sie bearbeiten dürfen) Transaktionen darin erfassen.",
       "myHousehold": {
         "title": "Mein Haushalt",
         "description": "Personen hier erhalten Zugriff auf jedes deiner Konten. Einzelne Freigaben pro Konto überschreiben stets den Haushaltszugriff."
@@ -11,9 +11,9 @@
       "noMembers": "Noch niemand ist deinem Haushalt beigetreten.",
       "loadMembersError": "Haushaltsmitglieder konnten nicht geladen werden. Versuche die Seite neu zu laden.",
       "permissions": {
-        "read": "Lesen",
-        "write": "Schreiben",
-        "manage": "Verwalten"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "writeScope": {
         "all": "Kann jede Transaktion bearbeiten",
@@ -38,8 +38,8 @@
         "error": "Dieses Mitglied konnte nicht entfernt werden."
       },
       "permissionChange": {
-        "setRead": "Auf Nur-Lesezugriff setzen",
-        "setWrite": "Schreibzugriff erlauben",
+        "setRead": "Auf \"Nur anzeigen\" setzen",
+        "setWrite": "Bearbeiten erlauben",
         "success": "Berechtigung aktualisiert.",
         "error": "Berechtigung konnte nicht aktualisiert werden."
       },

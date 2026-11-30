@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} transaksi terhubung ke anggaran ini | {count} transaksi terhubung ke anggaran ini",
       "tabs": {
         "statistics": "Statistik",
-        "transactions": "Transaksi",
-        "sharing": "Berbagi"
+        "transactions": "Transaksi"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Kategori",
-          "timeline": "Garis Waktu"
-        },
         "errorTitle": "Gagal memuat statistik",
         "errorDescription": "Terjadi kesalahan saat memuat data. Silakan coba lagi nanti.",
         "noDataTitle": "Tidak ada data pengeluaran",

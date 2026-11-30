@@ -26,7 +26,7 @@
       "kinds": {
         "spending": {
           "label": "Spending",
-          "hint": "Spend at most this much. Warns when spending runs ahead of time passing.",
+          "hint": "Spend at most this much. Turns amber above 70% of the limit, or above the share of time passed if that's higher, and red above 90%, or 10 points ahead of time passed, and always above 100%.",
           "guide": "For a thing or an event: a trip, a renovation, a year of groceries. Warns when you spend faster than time passes.",
           "amountLabel": "Limit"
         },
@@ -46,8 +46,6 @@
     },
     "list": {
       "loadError": "Impossible de charger les suivis.",
-      "tabCategory": "Suivis par catégorie",
-      "tabManual": "Suivis manuels",
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteSuccess": "Suivi supprimé avec succès !",

@@ -44,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Nascondi saldi a zero",
         "description": "Nascondi conti e gruppi con un saldo a zero"
+      },
+      "includeSharedInTotal": {
+        "label": "Includi i conti condivisi nel totale",
+        "description": "Conteggiare nel totale dei Conti bancari i conti condivisi da altri utenti"
       }
     },
     "accountsView": {
@@ -327,7 +331,7 @@
           },
           "share-account": {
             "title": "Condividere un conto",
-            "description": "Aprire un conto qualsiasi e usare il pulsante Condividi per concedere a un singolo utente i permessi di lettura o scrittura."
+            "description": "Aprire un conto qualsiasi e usare l'azione Condividi per concedere a un singolo utente l'accesso in visualizzazione o in modifica."
           }
         },
         "ui": {
