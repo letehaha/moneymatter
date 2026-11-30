@@ -352,6 +352,7 @@
     "empty": "Уведомлений пока нет",
     "containerAriaLabel": "Уведомления",
     "closeToast": "Закрыть уведомление",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Посмотреть на GitHub",
     "newVersion": "Новая версия {version}",
     "newRelease": "Новый выпуск",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Цель достигнута: {name}",
       "message": "You've saved {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"

@@ -1,8 +1,8 @@
 {
   "settings": {
     "dataManagement": {
-      "title": "Importa dati",
-      "description": "Importare i dati finanziari da varie fonti",
+      "title": "Importazione ed esportazione",
+      "description": "Importare i dati finanziari da varie fonti o esportarli",
       "tabs": {
         "import": "Importazione",
         "export": "Esportazione"
@@ -75,9 +75,9 @@
           "selectAll": "Seleziona tutto",
           "deselectAll": "Deseleziona tutto",
           "transactions": "Transazioni e conti",
-          "transactionsDescription": "Transazioni, conti, storico dei saldi, categorie, etichette, veicoli",
+          "transactionsDescription": "Transazioni, conti, storico dei saldi, categorie, etichette, beneficiari, veicoli e modelli di transazione",
           "budgets": "Tracker",
-          "budgetsDescription": "Tracker personalizzati con categorie collegate e totali di spesa",
+          "budgetsDescription": "Tracker, voci e periodi del budget e obiettivi",
           "subscriptions": "Abbonamenti e promemoria",
           "subscriptionsDescription": "Abbonamenti ricorrenti e promemoria delle bollette",
           "investments": "Investimenti",

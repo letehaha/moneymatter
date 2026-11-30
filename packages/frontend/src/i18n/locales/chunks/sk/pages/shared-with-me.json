@@ -16,13 +16,13 @@
       "viaHousehold": "Cez domácnosť {handle}",
       "unnamedResource": "Bez názvu",
       "permissions": {
-        "read": "Čítať",
-        "write": "Zapisovať",
-        "manage": "Spravovať"
+        "read": "Len na čítanie",
+        "write": "Môže upravovať",
+        "manage": "Môže spravovať"
       },
       "leave": "Odísť",
       "leaveTitle": "Odísť zo zdieľania?",
-      "leaveDescription": "Stratíte prístup k {resource}, ktorého vlastníkom je {owner}. Vlastník o tom nebude informovaný.",
+      "leaveDescription": "Stratíte prístup k {resource}, ktorého vlastníkom je {owner}. Vlastníka o tom upovedomíme v aplikácii a e-mailom.",
       "leaveConfirm": "Odísť",
       "leaveSuccess": "Odišli ste zo zdieľania.",
       "leaveError": "Nepodarilo sa opustiť zdieľanie.",

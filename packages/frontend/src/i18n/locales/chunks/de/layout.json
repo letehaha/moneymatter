@@ -44,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Null-Salden ausblenden",
         "description": "Konten und Gruppen mit einem Saldo von null ausblenden"
+      },
+      "includeSharedInTotal": {
+        "label": "Geteilte Konten in Summe einbeziehen",
+        "description": "Zählt Konten, die mit dir geteilt wurden, zur Summe der Bankkonten"
       }
     },
     "accountsView": {
@@ -327,7 +331,7 @@
           },
           "share-account": {
             "title": "Konto teilen",
-            "description": "Öffne ein beliebiges Konto und nutze die Teilen-Funktion, um einem einzelnen Benutzer Lese- oder Schreibzugriff zu gewähren."
+            "description": "Öffne ein beliebiges Konto und nutze die Aktion \"Teilen\", um einer einzelnen Person Lese- oder Bearbeitungszugriff zu gewähren."
           }
         },
         "ui": {

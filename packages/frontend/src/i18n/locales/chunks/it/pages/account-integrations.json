@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sincronizzare gratuitamente le transazioni delle banche neozelandesi tramite un'app personale Akahu"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Collegare le banche supportate tramite Plaid Link"
         }
       },
       "monobank": {
@@ -326,6 +330,14 @@
           "importFailed": "Importazione dei conti non riuscita"
         }
       },
+      "plaid": {
+        "connectDescription": "Accedere alla propria banca tramite Plaid. Poi scegliere quali conti MoneyMatter deve sincronizzare.",
+        "continueButton": "Continua con Plaid",
+        "flowFailed": "Impossibile completare la connessione con Plaid. Riprovare.",
+        "restoredDescription": "Questa connessione richiede una nuova autorizzazione Plaid. Disconnetterla senza eliminare i conti locali, quindi creare una nuova connessione Plaid senza importare conti duplicati. Nelle impostazioni Connessione dati di ciascun conto esistente, collegare il nuovo conto bancario corrispondente. Quando si ricollega un nuovo Item Plaid nello stesso giorno di transazioni già importate, Plaid potrebbe assegnare nuovi ID alle transazioni. Verificare la presenza di duplicati tra le registrazioni dello stesso giorno.",
+        "resuming": "Ripresa di Plaid Link in corso",
+        "resumeUnavailable": "Nessuna sessione Plaid da riprendere in questa scheda. Tornare a Conti e ricominciare."
+      },
       "notifications": {
         "disconnectSuccess": "Integrazione disconnessa con successo",
         "disconnectFailed": "Disconnessione dell'integrazione non riuscita",
@@ -402,7 +414,6 @@
           "accountsCount": "nessun conto | {count} conto | {count} conti",
           "lastSync": "Ultima sincronizzazione",
           "consent": "Consenso",
-          "every": "Ogni {hours} h",
           "autoSyncOff": "Disattivata",
           "connectedOf": "{connected} di {total}",
           "connectedSub": "collegati",
@@ -486,7 +497,8 @@
         "lunchflow": "Basta collegare le banche su LunchFlow, poi creare e incollare la chiave API di LunchFlow",
         "simplefin": "SimpleFIN Bridge è un servizio a pagamento. Si crea un profilo bridge, si collega la banca e si incolla un token di configurazione: non serve alcuna configurazione da sviluppatore.",
         "walutomat": "Richiede di generare una coppia di chiavi RSA e caricare la chiave pubblica nella dashboard di Walutomat",
-        "akahu": "Gratuito per i propri conti: creare un'app personale Akahu su my.akahu.nz, collegare lì le banche neozelandesi, poi incollare i due token"
+        "akahu": "Gratuito per i propri conti: creare un'app personale Akahu su my.akahu.nz, collegare lì le banche neozelandesi, poi incollare i due token",
+        "plaid": "Non serve alcuna chiave API né token di configurazione."
       }
     },
     "connectionName": {

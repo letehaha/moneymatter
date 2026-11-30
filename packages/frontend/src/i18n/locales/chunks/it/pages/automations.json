@@ -1,7 +1,7 @@
 {
   "automations": {
     "title": "Automazioni",
-    "subtitle": "Vengono eseguite sulle nuove transazioni da sincronizzazione bancaria e importazione di file. Vince la prima regola corrispondente: trascinare una regola per riordinarle.",
+    "subtitle": "Vengono eseguite sulle nuove transazioni provenienti da sincronizzazione bancaria, importazione di file e app API o MCP che lo richiedono. Vince la prima regola corrispondente: trascinare una regola per riordinarle.",
     "newAutomation": "Nuova automazione",
     "new": "Nuova",
     "dragHint": "Trascinare per riordinare",
@@ -67,7 +67,7 @@
     },
     "emptyState": {
       "title": "Ancora nessuna automazione",
-      "description": "Le automazioni classificano, etichettano e annotano le transazioni appena arrivano da una sincronizzazione bancaria o da un'importazione di file.",
+      "description": "Le automazioni classificano, etichettano e annotano le transazioni appena arrivano da una sincronizzazione bancaria, da un'importazione di file o da un'app API o MCP che lo richiede.",
       "cta": "Crea la prima automazione"
     },
     "delete": {

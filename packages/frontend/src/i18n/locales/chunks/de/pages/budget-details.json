@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} Transaktion mit diesem Tracker verknüpft | {count} Transaktionen mit diesem Tracker verknüpft",
       "tabs": {
         "statistics": "Statistiken",
-        "transactions": "Transaktionen",
-        "sharing": "Freigabe"
+        "transactions": "Transaktionen"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Kategorien",
-          "timeline": "Verlauf"
-        },
         "errorTitle": "Statistiken konnten nicht geladen werden",
         "errorDescription": "Beim Laden der Daten ist etwas schiefgelaufen. Bitte versuche es später erneut.",
         "noDataTitle": "Keine Ausgabendaten",

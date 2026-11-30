@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} transacción vinculada a este presupuesto | {count} transacciones vinculadas a este presupuesto",
       "tabs": {
         "statistics": "Estadísticas",
-        "transactions": "Transacciones",
-        "sharing": "Compartir"
+        "transactions": "Transacciones"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categorías",
-          "timeline": "Cronología"
-        },
         "errorTitle": "Error al cargar las estadísticas",
         "errorDescription": "Algo salió mal al cargar los datos. Por favor, inténtelo de nuevo más tarde.",
         "noDataTitle": "Sin datos de gasto",

@@ -42,14 +42,9 @@
       "transactionsLinked": "S týmto sledovačom je prepojená {count} transakcia | S týmto sledovačom sú prepojené {count} transakcie | S týmto sledovačom je prepojených {count} transakcií",
       "tabs": {
         "statistics": "Štatistiky",
-        "transactions": "Transakcie",
-        "sharing": "Zdieľanie"
+        "transactions": "Transakcie"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Kategórie",
-          "timeline": "Časová os"
-        },
         "errorTitle": "Štatistiky sa nepodarilo načítať",
         "errorDescription": "Pri načítavaní údajov sa niečo pokazilo. Skúste to znova neskôr, prosím.",
         "noDataTitle": "Žiadne údaje o výdavkoch",

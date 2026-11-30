@@ -161,6 +161,10 @@
       "ventureNotTrashable": "Desvincúlala de venture primero para borrarla.",
       "accountTypeChanged": "Esta transacción no puede ser restaurada porque su tipo de cuenta ha cambiado.",
       "loanPaymentLegMissing": "Este pago de préstamo no puede ser restaurado porque su otro lado fue eliminado."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} planned entry confirmed",
+      "title_other": "{{count}} planned entries confirmed"
     }
   },
   "budgets": {
@@ -912,7 +916,9 @@
       "passwordTooShort": "La contraseña es demasiado corta.",
       "passwordTooLong": "La contraseña es demasiado larga.",
       "reauthenticationRequired": "Por su seguridad, inicie sesión de nuevo para hacer este cambio.",
-      "signupsDisabled": "Los registros están deshabilitados por el administrador de esta instancia."
+      "signupsDisabled": "Los registros están deshabilitados por el administrador de esta instancia.",
+      "appleNonceInvalid": "Apple sign-in could not be verified. Please try again.",
+      "appleNonceServerMismatch": "Apple sign-in was refused: the address you connected to does not match this server's configured address (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -971,5 +977,15 @@
     "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
     "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
     "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "View only",
+      "write": "Can edit",
+      "manage": "Can manage"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Your access to {{household}} is now \"{{permission}}\""
+    }
   }
 }

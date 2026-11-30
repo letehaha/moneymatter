@@ -26,7 +26,7 @@
       "kinds": {
         "spending": {
           "label": "Výdavky",
-          "hint": "Minúť najviac toľko. Upozorní, keď výdavky predbiehajú plynutie času.",
+          "hint": "Minúť najviac toľko. Oranžová sa zobrazí pri výdavkoch nad 70 % limitu alebo nad podielom uplynutého času, ak je vyšší. Červená sa zobrazí nad 90 % alebo pri výdavkoch o 10 percentuálnych bodov pred uplynutým časom, vždy však nad 100 %.",
           "guide": "Pre konkrétnu vec alebo udalosť: výlet, rekonštrukciu, rok nákupov potravín. Upozorní, keď míňate rýchlejšie, než plynie čas.",
           "amountLabel": "Limit"
         },
@@ -46,8 +46,6 @@
     },
     "list": {
       "loadError": "Sledovače sa nepodarilo načítať.",
-      "tabCategory": "Sledovače podľa kategórií",
-      "tabManual": "Manuálne sledovače",
       "edit": "Upraviť",
       "delete": "Zmazať",
       "deleteSuccess": "Sledovač bol úspešne zmazaný!",
@@ -57,7 +55,7 @@
       "unlinkTransactionsSuccess": "Transakcie boli úspešne odpojené!",
       "deleteDialog": {
         "title": "Naozaj chcete zmazať tento sledovač?",
-        "description": "Kliknutím na „Potvrdiť\" sa všetky priradené transakcie od sledovača odpoja, no v systéme zostanú zachované."
+        "description": "Kliknutím na „Zmazať“ sa všetky priradené transakcie odpoja od sledovača, no v systéme zostanú."
       },
       "limitLabel": "Limit: {amount}",
       "transactionsCount": "Transakcie: {count}",
@@ -199,7 +197,7 @@
       },
       "edit": {
         "limitHint": "Vymažte ho, ak chcete sledovať bez limitu.",
-        "datesHint": "Zmena dátumov nepridá ani neodstráni už prepojené transakcie."
+        "datesHint": "Transakcie, ktoré ste pridali ručne, zostanú aj po zmene dátumov. Ak je zapnuté Automaticky pridávať zodpovedajúce transakcie, pridajú sa zhody v nových dátumoch. Ak je zapnuté Odstraňovať transakcie, ktoré prestanú zodpovedať, automaticky pridané transakcie mimo nových dátumov sa odstránia."
       }
     },
     "lines": {

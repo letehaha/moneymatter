@@ -441,7 +441,7 @@
       "ventureLinked": {
         "title": "Mit Beteiligung verknüpfte Transaktion",
         "description": "Diese Transaktion ist mit einem Ereignis einer Beteiligung verknüpft.",
-        "editHint": "Bearbeite oder trenne sie in der Ereignis-Timeline der zugehörigen Beteiligung.",
+        "editHint": "Um die Verknüpfung zu lösen, lösche das zugehörige Ereignis aus der Ereignis-Timeline des Venture-Deals. Die Transaktion wird wieder zu einer normalen Ausgabe oder Einnahme.",
         "openVenture": "Beteiligung öffnen"
       },
       "vehicleLinked": {
@@ -709,9 +709,9 @@
       "emailPlaceholder": "name{'@'}example.com",
       "permissionLabel": "Berechtigung",
       "permissions": {
-        "read": "Nur lesen",
-        "write": "Lesen & Transaktionen hinzufügen",
-        "manage": "Vollzugriff"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "writeScopeLabel": "Bearbeitungsumfang für Transaktionen",
       "writeScope": {
@@ -722,13 +722,13 @@
       "householdLookupFailed": "Haushaltsmitgliedschaft konnte nicht geprüft werden – Fortfahren ohne den Hinweis.",
       "cancel": "Abbrechen",
       "send": "Einladung senden",
-      "success": "Einladungsanfrage übermittelt. Falls ein Nutzer mit dieser Adresse registriert ist, erhält er eine Einladung.",
+      "success": "Einladung gesendet. Die Person erhält eine E-Mail mit einem Link zum Annehmen. Falls noch kein Konto vorhanden ist, kann sie sich mit dieser Adresse registrieren.",
       "error": "Einladung konnte nicht gesendet werden. Bitte versuche es erneut.",
       "emailSendFailedWarning": "Einladung gespeichert, aber die E-Mail konnte nicht gesendet werden. Der Empfänger hat möglicherweise keine Benachrichtigung erhalten — versuche es später erneut."
     },
     "shareBudgetDialog": {
       "title": "Tracker teilen",
-      "description": "Lade jemanden ein, diesen Tracker einzusehen und eigene Transaktionen dazu beizutragen. {name}.",
+      "description": "Lade jemanden zum Tracker \"{name}\" ein. Mit \"Nur ansehen\" kann die Person ihn einsehen; mit \"Eigene Transaktionen anhängen\" kann sie zusätzlich eigene Transaktionen hinzufügen.",
       "emailLabel": "E-Mail",
       "emailPlaceholder": "Empfänger E-Mail",
       "permissionLabel": "Berechtigung",
@@ -766,9 +766,9 @@
       "permissionLabel": "Berechtigungsstufe",
       "expiresLabel": "Läuft ab am",
       "permissions": {
-        "read": "Nur lesen",
-        "write": "Lesen + Schreiben",
-        "manage": "Verwalten"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "unknownOwner": "Ein MoneyMatter-Nutzer",
       "unknownResource": "eine geteilte Ressource",
@@ -787,8 +787,8 @@
         "permissionLabel": "Deren Berechtigung",
         "writeScopeLabel": "Bearbeitungsumfang",
         "permissions": {
-          "read": "Nur lesen",
-          "write": "Schreiben"
+          "read": "Nur anzeigen",
+          "write": "Kann bearbeiten"
         },
         "writeScope": {
           "all": "Jedes Konto",
@@ -871,13 +871,13 @@
       "unlinkConfirmDescription": "Die Transaktion bleibt als reguläre Ausgabe erhalten, wird aber von diesem Kredit entfernt. Der Kreditsaldo wird neu berechnet.",
       "unlinkSuccess": "Zahlung getrennt",
       "unlinkError": "Zahlung konnte nicht getrennt werden. Bitte versuche es erneut.",
-      "syncedAccountHint": "Zahlung von einem synchronisierten Konto? Verwende \"Zahlungen verknüpfen\", um stattdessen die importierte Ausgabe anzuhängen.",
+      "syncedAccountHint": "Zahlst du über ein synchronisiertes Konto? Sobald die Banktransaktion importiert wurde, öffne diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie stattdessen aus.",
       "sourceInfo": {
         "trigger": "Weitere Details",
         "title": "Warum nur diese Konten?",
         "manualOnly": "Diese Auswahl zeigt nur deine manuell verwalteten Konten.",
         "whySynced": "Transaktionen von synchronisierten Konten werden direkt von deiner Bank importiert. Das Erfassen einer Kreditrückzahlung an dieser Stelle würde ein Duplikat der von deiner Bank gesendeten Transaktion erzeugen.",
-        "howToLink": "Öffne stattdessen die Banktransaktion, sobald sie erscheint, und wähle \"Zahlungen verknüpfen\", um sie diesem Kredit zuzuweisen. Das bewahrt eine eindeutige Datenbasis und aktualisiert den Kreditsaldo korrekt."
+        "howToLink": "Sobald die Banktransaktion erscheint, öffne stattdessen diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie aus. So bleibt alles an einer Stelle konsistent und der Kreditsaldo wird korrekt aktualisiert."
       }
     }
   }

@@ -1,7 +1,7 @@
 {
   "automations": {
     "title": "Automatisierungen",
-    "subtitle": "Werden auf neue über Banksynchronisation oder Dateiimport erstellte Transaktionen angewendet. Die erste übereinstimmende Regel gewinnt — ziehe eine Regel, um sie neu zu ordnen.",
+    "subtitle": "Wird bei neuen Transaktionen aus Bank-Sync, Dateiimporten sowie API- oder MCP-Apps ausgeführt, die diese anfordern. Die erste passende Regel greift – zum Neuordnen eine Regel ziehen.",
     "newAutomation": "Neue Automatisierung",
     "new": "Neu",
     "dragHint": "Ziehen zum Neuordnen",
@@ -19,7 +19,7 @@
       "disabled": "Nur Deaktivierte",
       "empty": "Keine Automatisierungen entsprechen diesem Filter."
     },
-    "pausedMissingRef": "Pausiert — {refType} \"{label}\" wurde gelöscht",
+    "pausedMissingRef": "Pausiert – {refType} \"{label}\" wurde entfernt",
     "pausedMissingRefUnnamed": "Pausiert: Ein von dieser Regel referenziertes Objekt ({refType}) wurde gelöscht",
     "matchStats": "{count} Treffer · zuletzt {date} | {count} Treffer · zuletzt {date}",
     "matchStatsNever": "Noch kein Treffer",
@@ -67,7 +67,7 @@
     },
     "emptyState": {
       "title": "Noch keine Automatisierungen",
-      "description": "Automatisierungen kategorisieren, taggen und versehen Transaktionen mit Notizen, sobald sie aus einem Bank-Sync oder Datei-Import eingehen.",
+      "description": "Automatisierungen kategorisieren, verschlagworten und kommentieren Transaktionen in dem Moment, in dem sie über einen Bank-Sync, einen Dateiimport oder eine API- bzw. MCP-App eingehen, die diese anfordert.",
       "cta": "Erstelle deine erste Automatisierung"
     },
     "delete": {
