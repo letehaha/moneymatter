@@ -178,6 +178,7 @@ import {
 } from '@/composable/charts/use-spike-detection';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { currentTheme } from '@/common/utils/color-theme';
+import { localDayStart } from '@/common/utils/date';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
 import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
 import { ROUTES_NAMES } from '@/routes/constants';
@@ -585,7 +586,7 @@ const chartData = computed(() => {
   if (!balanceHistory.value) return [];
 
   return balanceHistory.value.map((point) => ({
-    date: startOfDay(new Date(point.date)).getTime(),
+    date: localDayStart({ day: point.date }).getTime(),
     value: getSelectedBalance({ point }),
     accountsBalance: point.accountsBalance,
     portfoliosBalance: point.portfoliosBalance,
@@ -704,8 +705,8 @@ const { data: spikeTransactions, isLoading: isSpikeTransactionsLoading } = useQu
   queryKey: ['spike-transactions', selectedSpikeDate],
   queryFn: async () => {
     if (!selectedSpikeDate.value) return [];
-    const dateStart = startOfDay(new Date(selectedSpikeDate.value));
-    const dateEnd = endOfDay(new Date(selectedSpikeDate.value));
+    const dateStart = localDayStart({ day: selectedSpikeDate.value });
+    const dateEnd = endOfDay(dateStart);
     const transactions = await loadTransactions({
       offset: 0,
       limit: 20,
