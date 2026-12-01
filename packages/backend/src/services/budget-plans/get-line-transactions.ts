@@ -22,6 +22,7 @@ export const getLineTransactions = async ({
   periodId,
   lineId,
   limit,
+  offset,
   timezone,
 }: {
   userId: number;
@@ -29,6 +30,7 @@ export const getLineTransactions = async ({
   periodId: RecordId;
   lineId: RecordId;
   limit: number;
+  offset: number;
   timezone: string;
 }): Promise<LineTransactions> => {
   const plan = await findPlan({ planId, userId });
@@ -60,10 +62,10 @@ export const getLineTransactions = async ({
     .toSorted(([idA, a], [idB, b]) => b.time.getTime() - a.time.getTime() || idB.localeCompare(idA))
     .map(([id]) => id);
 
-  const page = ids.slice(0, limit);
+  const page = ids.slice(offset, offset + limit);
   const fetched = new Map((await getTransactionsByIds({ userId, ids: page })).map((tx) => [tx.id, tx]));
   const transactions = page.flatMap((id) => fetched.get(id) ?? []);
 
-  // ponytail: only this page's dropped rows leave `total`; drops past it still count.
+  // ponytail: only this page's dropped rows leave `total`; drops on other pages still count.
   return { total: ids.length - (page.length - transactions.length), transactions };
 };

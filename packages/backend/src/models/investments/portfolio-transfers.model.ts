@@ -115,7 +115,8 @@ export default class PortfolioTransfers extends Model {
   /**
    * False when the portfolio's stored cash already included this money before
    * the transfer was recorded (backfilled transfer). Contribution reporting
-   * counts it; the cash balance and cash-history replay skip it.
+   * counts it; stored cash and the stats replays skip it. Portfolio value
+   * history dates the opening cash it came from to the row's date.
    */
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
   affectsCash!: boolean;

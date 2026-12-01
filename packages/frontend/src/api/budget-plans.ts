@@ -77,12 +77,15 @@ export const loadBudgetLineTransactions = async ({
   planId,
   periodId,
   lineId,
+  ...page
 }: {
   planId: string;
   periodId: string;
   lineId: string;
+  limit?: number;
+  offset?: number;
 }): Promise<BudgetPlanLineTransactions> =>
-  api.get(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`);
+  api.get(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`, page);
 
 export const createBudgetPlanLine = async ({
   planId,

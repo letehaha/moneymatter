@@ -277,7 +277,7 @@
       "termMonthsPlaceholder": "napr. 360 pre 30-ročnú pôžičku",
       "startDateLabel": "Dátum začiatku",
       "startDatePlaceholder": "DD/MM/YYYY",
-      "startDateTooltip": "Dátum vzniku pôžičky — kedy ste si ju zobrali. Slúži len na informáciu a nemení aktuálny nesplatený zostatok ani projekciu splatenia.",
+      "startDateTooltip": "Dátum, kedy ste si pôžičku zobrali. História vášho čistého majetku zohľadňuje dlh od tohto dňa. Nemení aktuálny nesplatený zostatok ani projekciu splatenia.",
       "plannedPaymentLabel": "Plánovaná mesačná splátka",
       "plannedPaymentPlaceholder": "Koľko skutočne platíte",
       "minPaymentLabel": "Minimálna mesačná splátka",

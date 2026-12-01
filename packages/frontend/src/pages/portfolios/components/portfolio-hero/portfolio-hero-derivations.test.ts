@@ -106,21 +106,89 @@ describe('buildChartPoints', () => {
 describe('getPeriodStats', () => {
   it('excludes deposits from the market gain', () => {
     const points = buildChartPoints({ points: HISTORY, period: '1W', today: TODAY });
-    const stats = getPeriodStats({ points });
+    const stats = getPeriodStats({ points, period: '1W' });
 
-    expect(stats!.marketGain).toBe(1815 - 1100 - 500);
-    expect(stats!.returnPct).toBeCloseTo(0.1);
+    expect(stats!.isTotal).toBe(false);
+    expect(stats!.gain).toBe(1815 - 1100 - 500);
+    expect(stats!.gainPct).toBeCloseTo(215 / 1600);
+    expect(stats!.timeWeightedPct).toBeCloseTo(0.1);
+  });
+
+  it('measures all-time against net deposits, with the opening value counted as gain', () => {
+    const points = buildChartPoints({
+      points: [
+        point({ date: '2026-11-15', totalValue: 50, netDeposits: 0, twr: 0 }),
+        point({ date: '2026-11-24', totalValue: 1200, netDeposits: 1000, twr: 0.5 }),
+      ],
+      period: 'ALL',
+      today: TODAY,
+    });
+
+    expect(getPeriodStats({ points, period: 'ALL' })).toEqual({
+      isTotal: true,
+      gain: 200,
+      gainPct: 0.2,
+      timeWeightedPct: 0.5,
+    });
+  });
+
+  it('reports an all-time loss', () => {
+    const points = buildChartPoints({
+      points: [
+        point({ date: '2026-11-15', totalValue: 1000, netDeposits: 1000, twr: 0 }),
+        point({ date: '2026-11-24', totalValue: 900, netDeposits: 1000, twr: -0.1 }),
+      ],
+      period: 'ALL',
+      today: TODAY,
+    });
+
+    expect(getPeriodStats({ points, period: 'ALL' })).toMatchObject({ isTotal: true, gain: -100, gainPct: -0.1 });
+  });
+
+  it('measures all-time from the first day without positive deposits', () => {
+    const points = buildChartPoints({
+      points: [
+        point({ date: '2026-11-15', totalValue: 100, netDeposits: 0, twr: 0 }),
+        point({ date: '2026-11-24', totalValue: 120, netDeposits: 0, twr: 0.2 }),
+      ],
+      period: 'ALL',
+      today: TODAY,
+    });
+
+    expect(getPeriodStats({ points, period: 'ALL' })).toMatchObject({ isTotal: false, gain: 20, gainPct: 0.2 });
+  });
+
+  it('keeps a withdrawal out of the percentage base and drops the percentage without capital', () => {
+    const at = (value: number, netDeposits: number) => ({
+      date: '2026-11-24',
+      value,
+      netDeposits,
+      costBasis: 0,
+      returnPct: 0,
+    });
+
+    expect(getPeriodStats({ points: [at(1000, 1000), at(200, 100)], period: '1M' })).toMatchObject({
+      gain: 100,
+      gainPct: 0.1,
+    });
+    expect(getPeriodStats({ points: [at(0, 0), at(10, 0)], period: '1M' })).toMatchObject({ gain: 10, gainPct: null });
+    expect(getPeriodStats({ points: [at(0.02, 0), at(10, 0)], period: '1M' })!.gainPct).toBeNull();
+    expect(getPeriodStats({ points: [at(-990, 0), at(20, 1000)], period: '1M' })!.gainPct).toBeNull();
   });
 
   it('returns null without points', () => {
-    expect(getPeriodStats({ points: [] })).toBeNull();
+    expect(getPeriodStats({ points: [], period: 'ALL' })).toBeNull();
   });
 
-  it('returns null for a single point', () => {
-    const points = buildChartPoints({ points: [HISTORY[0]!], period: 'ALL', today: TODAY });
+  it('has no period gain for a single point, but has the all-time total', () => {
+    const points = buildChartPoints({
+      points: [point({ date: '2026-11-24', totalValue: 1100, netDeposits: 1000, twr: 0 })],
+      period: 'ALL',
+      today: TODAY,
+    });
 
-    expect(points).toHaveLength(1);
-    expect(getPeriodStats({ points })).toBeNull();
+    expect(getPeriodStats({ points, period: '1M' })).toBeNull();
+    expect(getPeriodStats({ points, period: 'ALL' })).toMatchObject({ isTotal: true, gain: 100, gainPct: 0.1 });
   });
 });
 

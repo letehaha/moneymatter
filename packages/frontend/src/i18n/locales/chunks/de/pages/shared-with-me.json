@@ -16,13 +16,13 @@
       "viaHousehold": "Über {handle} Haushalt",
       "unnamedResource": "Ohne Titel",
       "permissions": {
-        "read": "Lesen",
-        "write": "Schreiben",
-        "manage": "Verwalten"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "leave": "Verlassen",
       "leaveTitle": "Freigabe verlassen?",
-      "leaveDescription": "Du verlierst den Zugriff auf {resource} von {owner}. Der Inhaber wird nicht benachrichtigt.",
+      "leaveDescription": "Du verlierst den Zugriff auf {resource} von {owner}. Wir informieren die Eigentümerin bzw. den Eigentümer in der App und per E-Mail.",
       "leaveConfirm": "Verlassen",
       "leaveSuccess": "Du hast die Freigabe verlassen.",
       "leaveError": "Freigabe konnte nicht verlassen werden.",

@@ -26,7 +26,7 @@
       "kinds": {
         "spending": {
           "label": "Ausgaben",
-          "hint": "Gib höchstens so viel aus. Warnt, wenn die Ausgaben dem Verstreichen der Zeit vorauslaufen.",
+          "hint": "Gib höchstens diesen Betrag aus. Färbt sich orange über 70% des Limits oder über dem Anteil der vergangenen Zeit, falls dieser höher ist, und rot über 90% oder 10 Punkte über der vergangenen Zeit sowie immer über 100%.",
           "guide": "Für eine Sache oder ein Ereignis: eine Reise, eine Renovierung, ein Jahr Lebensmittel. Warnt, wenn du schneller Geld ausgibst, als Zeit vergeht.",
           "amountLabel": "Limit"
         },
@@ -46,8 +46,6 @@
     },
     "list": {
       "loadError": "Tracker konnten nicht geladen werden.",
-      "tabCategory": "Kategorie-Tracker",
-      "tabManual": "Manuelle Tracker",
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "deleteSuccess": "Tracker erfolgreich gelöscht!",
@@ -57,7 +55,7 @@
       "unlinkTransactionsSuccess": "Verknüpfung der Transaktionen erfolgreich aufgehoben!",
       "deleteDialog": {
         "title": "Möchtest du diesen Tracker löschen?",
-        "description": "Wenn du auf \"Akzeptieren\" klickst, werden alle verknüpften Transaktionen vom Tracker getrennt, bleiben aber im System erhalten."
+        "description": "Wenn du auf \"Löschen\" klickst, wird die Verknüpfung aller zugehörigen Transaktionen mit dem Tracker aufgehoben, sie bleiben aber im System erhalten."
       },
       "limitLabel": "Limit: {amount}",
       "transactionsCount": "{count} Transaktionen",
@@ -199,7 +197,7 @@
       },
       "edit": {
         "limitHint": "Leeren, um ohne Limit zu erfassen.",
-        "datesHint": "Das Ändern der Daten fügt keine bereits verknüpften Transaktionen hinzu und entfernt diese auch nicht."
+        "datesHint": "Manuell hinzugefügte Transaktionen bleiben erhalten, wenn du das Datum änderst. Wenn \"Passende Transaktionen automatisch hinzufügen\" aktiviert ist, werden Treffer im neuen Zeitraum hinzugefügt, und wenn \"Transaktionen entfernen, die nicht mehr passen\" aktiviert ist, werden automatisch hinzugefügte Einträge außerhalb des Zeitraums entfernt."
       }
     },
     "lines": {

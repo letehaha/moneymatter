@@ -19,66 +19,66 @@
       "baseCurrencyEquivalent": "≈ {value} in {code}"
     },
     "hero": {
-      "loadError": "Couldn't load the portfolio summary",
-      "resizeHint": "Drag to resize · double-click to reset",
+      "loadError": "Portfolio-Zusammenfassung konnte nicht geladen werden",
+      "resizeHint": "Ziehen zum Ändern der Größe · Doppelklick zum Zurücksetzen",
       "modes": {
-        "value": "Value",
-        "return": "Return %"
+        "value": "Wert",
+        "return": "Rendite %"
       },
       "periods": {
         "1W": "1W",
         "1M": "1M",
         "3M": "3M",
         "ytd": "YTD",
-        "1Y": "1Y",
-        "all": "All"
+        "1Y": "1J",
+        "all": "Alle"
       },
       "series": {
-        "value": "Value",
-        "netDeposits": "Net deposits",
-        "costBasis": "Cost basis"
+        "value": "Wert",
+        "netDeposits": "Nettoeinzahlungen",
+        "costBasis": "Anschaffungskosten"
       },
       "depositsAxis": {
-        "label": "Deposits axis",
-        "shared": "Shared",
-        "own": "Own scale"
+        "label": "Einzahlungsachse",
+        "shared": "Gemeinsam",
+        "own": "Eigene Skala"
       },
       "settings": {
-        "lines": "Lines"
+        "lines": "Linien"
       },
       "chart": {
-        "empty": "No history yet. Add a deposit or a transaction to start the chart.",
-        "loadError": "Couldn't load the chart",
-        "return": "Return",
-        "gain": "Gain",
-        "returnCaption": "Return excludes deposits and withdrawals, so a deposit never shows as a jump."
+        "empty": "Noch kein Verlauf vorhanden. Füge eine Einzahlung oder eine Transaktion hinzu, um das Diagramm zu starten.",
+        "loadError": "Diagramm konnte nicht geladen werden",
+        "return": "Rendite",
+        "gain": "Gewinn",
+        "returnCaption": "Die Rendite schließt Einzahlungen und Auszahlungen aus, sodass eine Einzahlung nie als Sprung angezeigt wird."
       },
       "stats": {
-        "totalValue": "Total value",
-        "marketGain": "market gain · {period}",
-        "marketLoss": "market loss · {period}",
-        "netDeposits": "Net deposits",
-        "totalReturn": "Total return",
-        "unrealized": "Unrealized",
-        "realized": "Realized",
-        "costBasis": "Cost basis",
+        "totalValue": "Gesamtwert",
+        "marketGain": "Kursgewinn · {period}",
+        "marketLoss": "Kursverlust · {period}",
+        "netDeposits": "Nettoeinzahlungen",
+        "totalReturn": "Gesamtrendite",
+        "unrealized": "Nicht realisiert",
+        "realized": "Realisiert",
+        "costBasis": "Anschaffungskosten",
         "cash": "Cash"
       }
     },
     "menu": {
-      "chartLayout": "Chart layout",
-      "layoutFloating": "Floating card",
-      "layoutPanel": "Side panel",
-      "resetChartHeight": "Reset chart height"
+      "chartLayout": "Diagramm-Layout",
+      "layoutFloating": "Schwebende Karte",
+      "layoutPanel": "Seitenleiste",
+      "resetChartHeight": "Diagrammhöhe zurücksetzen"
     },
     "tabs": {
-      "holdings": "Holdings",
-      "analytics": "Analytics",
-      "activity": "Activity",
+      "holdings": "Bestände",
+      "analytics": "Analysen",
+      "activity": "Aktivitäten",
       "watchlist": "Watchlist",
       "plusBadge": "Plus",
-      "analyticsGateDescription": "Returns that ignore deposit timing, drawdowns, holding-by-holding performance and allocation for every portfolio.",
-      "watchlistGateDescription": "Track securities you don't own yet and get alerted when their price crosses your targets."
+      "analyticsGateDescription": "Renditen ohne Verzerrung durch den Zeitpunkt von Einzahlungen, Drawdowns, Performance einzelner Positionen und Allokation für jedes Portfolio.",
+      "watchlistGateDescription": "Verfolge Wertpapiere, die du noch nicht besitzt, und lass dich benachrichtigen, wenn ihr Kurs deine Zielwerte erreicht."
     },
     "cashBalances": {
       "emptyState": "Keine Cash-Bestände",
@@ -112,17 +112,17 @@
     },
     "activity": {
       "filters": {
-        "all": "All",
+        "all": "Alle",
         "trades": "Trades",
         "cash": "Cash",
-        "income": "Income"
+        "income": "Einnahmen"
       },
       "empty": {
-        "title": "No activity yet",
-        "description": "Trades, deposits, withdrawals and transfers will show up here.",
-        "filteredTitle": "Nothing to show for this filter"
+        "title": "Noch keine Aktivitäten",
+        "description": "Trades, Einzahlungen, Auszahlungen und Umbuchungen werden hier angezeigt.",
+        "filteredTitle": "Keine Einträge für diesen Filter"
       },
-      "loadError": "Couldn't load activity"
+      "loadError": "Aktivitäten konnten nicht geladen werden"
     },
     "cash": {
       "title": "Cash"
@@ -143,14 +143,14 @@
         "shares": "Anteile",
         "price": "Kurs",
         "marketValue": "Marktwert",
-        "weight": "Weight",
+        "weight": "Gewichtung",
         "unrealizedGain": "Unrealisierter Gewinn"
       },
       "actions": {
-        "addTransaction": "Add transaction",
-        "addTransactionFor": "Add transaction for {symbol}",
-        "openHolding": "Open holding",
-        "openHoldingFor": "Open {symbol}"
+        "addTransaction": "Transaktion hinzufügen",
+        "addTransactionFor": "Transaktion für {symbol} hinzufügen",
+        "openHolding": "Position öffnen",
+        "openHoldingFor": "{symbol} öffnen"
       },
       "transactions": {
         "loading": "Transaktionen werden geladen…",
@@ -215,264 +215,264 @@
       }
     },
     "analytics": {
-      "loadError": "Couldn't load analytics",
-      "refreshError": "Couldn't refresh analytics. Showing the last loaded data.",
+      "loadError": "Analysen konnten nicht geladen werden",
+      "refreshError": "Analysen konnten nicht aktualisiert werden. Es werden die zuletzt geladenen Daten angezeigt.",
       "empty": {
-        "title": "No analytics yet",
-        "description": "Add a holding or deposit cash to see returns, drawdowns and allocation."
+        "title": "Noch keine Analysen vorhanden",
+        "description": "Füge eine Position hinzu oder zahle Cash ein, um Renditen, Drawdowns und Allokation zu sehen."
       },
       "periods": {
         "6M": "6M"
       },
-      "periodShiftHint": "Shift-click to apply to all charts",
+      "periodShiftHint": "Umschalt-Klick, um auf alle Diagramme anzuwenden",
       "kpis": {
-        "timeWeightedLabel": "Time-weighted return",
-        "maxDrawdownLabel": "Max drawdown",
-        "moneyWeightedLabel": "Money-weighted return",
-        "annualizedSinceFirstDeposit": "annualized since the first deposit",
-        "moneyWeightedUnavailable": "Needs 6+ months of history",
-        "drawdownRecovered": "{peak} → {trough}, recovered {date}",
-        "drawdownNotRecovered": "{peak} → {trough}, not yet recovered",
-        "noDrawdown": "No drawdown in this period",
-        "feesPaidLabel": "Fees paid",
-        "feesShareOfBuys": "{share} of buys"
+        "timeWeightedLabel": "Zeitgewichtete Rendite",
+        "maxDrawdownLabel": "Maximaler Drawdown",
+        "moneyWeightedLabel": "Geldgewichtete Rendite",
+        "annualizedSinceFirstDeposit": "annualisiert seit der ersten Einzahlung",
+        "moneyWeightedUnavailable": "Erfordert mindestens 6 Monate Verlauf",
+        "drawdownRecovered": "{peak} → {trough}, erholt am {date}",
+        "drawdownNotRecovered": "{peak} → {trough}, noch nicht erholt",
+        "noDrawdown": "Kein Drawdown in diesem Zeitraum",
+        "feesPaidLabel": "Gezahlte Gebühren",
+        "feesShareOfBuys": "{share} der Käufe"
       },
       "table": {
         "title": "Performance",
-        "caption": "Price return per period, in each holding's currency",
-        "holding": "Holding",
-        "weight": "Weight",
-        "value": "Value",
-        "showAll": "Show all {count}",
-        "showLess": "Show less"
+        "caption": "Kursrendite pro Zeitraum in der jeweiligen Währung der Position",
+        "holding": "Position",
+        "weight": "Gewichtung",
+        "value": "Wert",
+        "showAll": "Alle {count} anzeigen",
+        "showLess": "Weniger anzeigen"
       },
       "relative": {
-        "title": "Holdings vs portfolio",
-        "caption": "Each line starts at 0% on the first day of the period. Holdings use their own currency.",
+        "title": "Positionen vs. Portfolio",
+        "caption": "Jede Linie startet am ersten Tag des Zeitraums bei 0%. Positionen verwenden ihre eigene Währung.",
         "portfolio": "Portfolio",
-        "addHolding": "Add more",
-        "searchPlaceholder": "Search holdings",
-        "noMatches": "No matching holdings",
-        "maxReached": "You can compare up to {count} holdings",
-        "remove": "Remove from comparison",
-        "removeNamed": "Remove {name} from comparison",
+        "addHolding": "Weitere hinzufügen",
+        "searchPlaceholder": "Positionen suchen",
+        "noMatches": "Keine passenden Positionen",
+        "maxReached": "Du kannst bis zu {count} Positionen vergleichen",
+        "remove": "Aus Vergleich entfernen",
+        "removeNamed": "{name} aus Vergleich entfernen",
         "benchmarkLabel": "Benchmark",
-        "noBenchmark": "No benchmark",
-        "benchmarkProxy": "via {symbol}",
-        "benchmarkUnavailable": "Benchmark prices are not available yet"
+        "noBenchmark": "Keine Benchmark",
+        "benchmarkProxy": "über {symbol}",
+        "benchmarkUnavailable": "Benchmark-Kurse sind noch nicht verfügbar"
       },
       "allocation": {
-        "title": "Allocation",
-        "byHolding": "Holding",
-        "byType": "Type",
-        "byCurrency": "Currency",
-        "empty": "Nothing to allocate yet",
-        "other": "Other ({count})"
+        "title": "Allokation",
+        "byHolding": "Position",
+        "byType": "Typ",
+        "byCurrency": "Währung",
+        "empty": "Noch nichts zum Aufteilen vorhanden",
+        "other": "Sonstige ({count})"
       },
       "securityTypes": {
-        "stock": "Stocks",
+        "stock": "Aktien",
         "etf": "ETFs",
-        "mutualFund": "Funds",
-        "bond": "Bonds",
-        "crypto": "Crypto",
-        "option": "Options",
+        "mutualFund": "Fonds",
+        "bond": "Anleihen",
+        "crypto": "Krypto",
+        "option": "Optionen",
         "cash": "Cash",
-        "other": "Other"
+        "other": "Sonstige"
       },
       "monthly": {
-        "title": "Market gain by month",
-        "caption": "Value change minus deposits · {period} total {total}",
-        "marketGain": "Market gain",
-        "best": "Best: {month} {amount}",
-        "worst": "Worst: {month} {amount}",
-        "empty": "No monthly data for this period"
+        "title": "Kursgewinn nach Monat",
+        "caption": "Wertänderung minus Einzahlungen · {period} gesamt {total}",
+        "marketGain": "Kursgewinn",
+        "best": "Bester: {month} {amount}",
+        "worst": "Schlechtester: {month} {amount}",
+        "empty": "Keine Monatsdaten für diesen Zeitraum"
       }
     },
     "watchlist": {
-      "buy": "Buy",
-      "buyError": "Couldn't open the buy dialog",
-      "placeholderCleanupError": "Couldn't clean up the {symbol} holding created for this purchase. If it has no transactions, delete it from Holdings.",
-      "heldBadge": "Held",
-      "inBuyZone": "In buy zone",
-      "toGo": "{percent} to go",
-      "rangeUnavailable": "Not enough history",
-      "notInSection": "Not in a section",
-      "filterPlaceholder": "Filter by symbol or name",
-      "collapseAll": "Collapse all",
-      "expandAll": "Expand all",
-      "noMatches": "No securities match your filter",
-      "loadError": "Couldn't load the watchlist",
-      "refreshError": "Couldn't refresh the watchlist. Showing the last loaded data.",
+      "buy": "Kaufen",
+      "buyError": "Kaufdialog konnte nicht geöffnet werden",
+      "placeholderCleanupError": "Die für diesen Kauf erstellte Position {symbol} konnte nicht bereinigt werden. Falls sie keine Transaktionen enthält, lösche sie unter Bestände.",
+      "heldBadge": "Im Bestand",
+      "inBuyZone": "In Kaufzone",
+      "toGo": "Noch {percent}",
+      "rangeUnavailable": "Nicht genügend Verlauf",
+      "notInSection": "In keinem Bereich",
+      "filterPlaceholder": "Nach Symbol oder Name filtern",
+      "collapseAll": "Alle einklappen",
+      "expandAll": "Alle ausklappen",
+      "noMatches": "Keine Wertpapiere entsprechen deinem Filter",
+      "loadError": "Watchlist konnte nicht geladen werden",
+      "refreshError": "Watchlist konnte nicht aktualisiert werden. Es werden die zuletzt geladenen Daten angezeigt.",
       "limits": {
-        "items": "You can watch up to {max} securities",
-        "sections": "You can have up to {max} sections",
-        "alerts": "You can set up to {max} alerts per security"
+        "items": "Du kannst bis zu {max} Wertpapiere beobachten",
+        "sections": "Du kannst bis zu {max} Bereiche anlegen",
+        "alerts": "Du kannst bis zu {max} Alarme pro Wertpapier festlegen"
       },
-      "pricesFootnote": "Prices are daily closes, updated once a day after markets close. Alerts are checked right after that update.",
-      "alertsActive": "{count} active alert | {count} active alerts",
-      "alertsNone": "No alerts",
-      "alertsFor": "Alerts for {symbol}",
-      "moreFor": "More actions for {symbol}",
+      "pricesFootnote": "Kurse sind Schlusskurse und werden einmal täglich nach Börsenschluss aktualisiert. Alarme werden direkt nach dieser Aktualisierung geprüft.",
+      "alertsActive": "{count} aktiver Alarm | {count} aktive Alarme",
+      "alertsNone": "Keine Alarme",
+      "alertsFor": "Alarme für {symbol}",
+      "moreFor": "Weitere Aktionen für {symbol}",
       "empty": {
-        "title": "Your watchlist is empty",
-        "description": "Track securities you're thinking of buying, set a buy-below price and get alerted when they move."
+        "title": "Deine Watchlist ist leer",
+        "description": "Verfolge Wertpapiere, die du kaufen möchtest, lege einen Zielkurs für den Kauf fest und lass dich benachrichtigen, wenn sie sich bewegen."
       },
       "columns": {
-        "security": "Security",
-        "lastClose": "Last close",
-        "dailyChange": "1D",
-        "range52w": "52-week range",
-        "buyBelow": "Buy below",
-        "note": "Note",
-        "actions": "Actions"
+        "security": "Wertpapier",
+        "lastClose": "Letzter Schlusskurs",
+        "dailyChange": "1T",
+        "range52w": "52-Wochen-Spanne",
+        "buyBelow": "Kaufen unter",
+        "note": "Notiz",
+        "actions": "Aktionen"
       },
       "sectionSummary": {
-        "inBuyZone": "{count} in buy zone",
-        "alerts": "{count} alert | {count} alerts"
+        "inBuyZone": "{count} in Kaufzone",
+        "alerts": "{count} Alarm | {count} Alarme"
       },
       "add": {
-        "open": "Add security",
-        "title": "Add to watchlist",
-        "description": "Search for a stock, ETF or coin to watch.",
-        "securityLabel": "Security",
-        "securityPlaceholder": "Search a stock, ETF or coin",
-        "sectionLabel": "Section",
-        "targetLabelOptional": "Buy below, {currency} (optional)",
-        "targetLabelOptionalNoCurrency": "Buy below (optional)",
-        "submit": "Add to watchlist"
+        "open": "Wertpapier hinzufügen",
+        "title": "Zur Watchlist hinzufügen",
+        "description": "Suche nach einer Aktie, einem ETF oder einem Coin zum Beobachten.",
+        "securityLabel": "Wertpapier",
+        "securityPlaceholder": "Aktie, ETF oder Coin suchen",
+        "sectionLabel": "Bereich",
+        "targetLabelOptional": "Kaufen unter, {currency} (optional)",
+        "targetLabelOptionalNoCurrency": "Kaufen unter (optional)",
+        "submit": "Zur Watchlist hinzufügen"
       },
       "items": {
-        "editTitle": "Edit watchlist item",
-        "editAction": "Edit note and target",
-        "moveTo": "Move to section",
-        "remove": "Remove",
-        "removeTitle": "Remove {symbol} from the watchlist?",
-        "removeDescription": "Its note, buy-below price and alerts are deleted too.",
-        "targetLabel": "Buy below ({currency})",
-        "targetPlaceholder": "Enter a price",
-        "noteLabel": "Note",
-        "notePlaceholder": "Why are you watching it?",
-        "added": "Added to watchlist",
-        "updated": "Watchlist item updated",
-        "removed": "Removed from watchlist",
-        "addError": "Couldn't add to the watchlist",
-        "saveError": "Couldn't save the watchlist item",
-        "removeError": "Couldn't remove the watchlist item"
+        "editTitle": "Watchlist-Eintrag bearbeiten",
+        "editAction": "Notiz und Zielkurs bearbeiten",
+        "moveTo": "In Bereich verschieben",
+        "remove": "Entfernen",
+        "removeTitle": "{symbol} von der Watchlist entfernen?",
+        "removeDescription": "Notiz, Zielkurs für den Kauf und Alarme werden ebenfalls gelöscht.",
+        "targetLabel": "Kaufen unter ({currency})",
+        "targetPlaceholder": "Kurs eingeben",
+        "noteLabel": "Notiz",
+        "notePlaceholder": "Warum beobachtest du es?",
+        "added": "Zur Watchlist hinzugefügt",
+        "updated": "Watchlist-Eintrag aktualisiert",
+        "removed": "Von der Watchlist entfernt",
+        "addError": "Konnte nicht zur Watchlist hinzugefügt werden",
+        "saveError": "Watchlist-Eintrag konnte nicht gespeichert werden",
+        "removeError": "Watchlist-Eintrag konnte nicht entfernt werden"
       },
       "sections": {
-        "new": "New section",
-        "newTitle": "New section",
-        "renameTitle": "Rename section",
-        "rename": "Rename",
-        "delete": "Delete section",
-        "menuFor": "Actions for {name}",
+        "new": "Neuer Bereich",
+        "newTitle": "Neuer Bereich",
+        "renameTitle": "Bereich umbenennen",
+        "rename": "Umbenennen",
+        "delete": "Bereich löschen",
+        "menuFor": "Aktionen für {name}",
         "nameLabel": "Name",
-        "namePlaceholder": "e.g. Buy candidates",
-        "empty": "No securities in this section",
-        "deleteTitle": "Delete \"{name}\"?",
-        "deleteDescription": "Its securities stay on the watchlist and move to Not in a section.",
-        "created": "Section created",
-        "renamed": "Section renamed",
-        "deleted": "Section deleted",
-        "saveError": "Couldn't save the section",
-        "deleteError": "Couldn't delete the section"
+        "namePlaceholder": "z.B. Kaufkandidaten",
+        "empty": "Keine Wertpapiere in diesem Bereich",
+        "deleteTitle": "\"{name}\" löschen?",
+        "deleteDescription": "Die enthaltenen Wertpapiere bleiben auf der Watchlist und werden in \"In keinem Bereich\" verschoben.",
+        "created": "Bereich erstellt",
+        "renamed": "Bereich umbenannt",
+        "deleted": "Bereich gelöscht",
+        "saveError": "Bereich konnte nicht gespeichert werden",
+        "deleteError": "Bereich konnte nicht gelöscht werden"
       },
       "layout": {
-        "open": "Manage layout",
-        "title": "Manage layout",
-        "description": "Drag sections to reorder them. Drag securities between sections.",
-        "saved": "Layout saved",
-        "saveError": "Couldn't save the layout"
+        "open": "Layout verwalten",
+        "title": "Layout verwalten",
+        "description": "Ziehe Bereiche, um sie neu anzuordnen. Ziehe Wertpapiere zwischen Bereichen.",
+        "saved": "Layout gespeichert",
+        "saveError": "Layout konnte nicht gespeichert werden"
       },
       "alerts": {
-        "title": "Alerts · {symbol}",
-        "lastClose": "Last close {price} · {date}",
-        "lastCloseUndated": "Last close {price}",
-        "listTitle": "Alerts",
-        "newTitle": "New alert",
-        "editTitle": "Edit alert",
-        "kindPrice": "Price target",
-        "kindMove": "Daily move",
-        "directionLabel": "When the close is",
-        "directionPlaceholder": "Select a direction",
-        "above": "Above",
-        "below": "Below",
-        "priceLabel": "Price ({currency})",
-        "pricePlaceholder": "Enter a price",
-        "percentLabel": "Move of at least (%)",
-        "percentPlaceholder": "e.g. 5",
-        "percentRange": "Enter a value from {min}% to {max}%",
-        "once": "Once",
-        "onceHint": "Turns off after it fires",
-        "everyTime": "Every time",
-        "everyTimeHint": "Re-arms once the price crosses back",
-        "channelsLabel": "Notify me via",
-        "channelInApp": "In-app",
-        "channelEmail": "Email",
-        "channelPushSoon": "iOS push · soon",
-        "channelRequired": "Pick at least one channel",
-        "checkHint": "Checked once a day against the closing price. A close that jumps past your price still counts.",
-        "describeAbove": "Closes above {price}",
-        "describeBelow": "Closes below {price}",
-        "describeMove": "Moves {percent}% or more in a day",
-        "lastFired": "last fired {date}",
-        "toggleLabel": "Alert on",
-        "addAlert": "Add alert",
-        "saveAlert": "Save alert",
-        "deleteTitle": "Delete this alert?",
-        "created": "Alert created",
-        "updated": "Alert updated",
-        "deleted": "Alert deleted",
-        "saveError": "Couldn't save the alert",
-        "deleteError": "Couldn't delete the alert"
+        "title": "Alarme · {symbol}",
+        "lastClose": "Letzter Schlusskurs {price} · {date}",
+        "lastCloseUndated": "Letzter Schlusskurs {price}",
+        "listTitle": "Alarme",
+        "newTitle": "Neuer Alarm",
+        "editTitle": "Alarm bearbeiten",
+        "kindPrice": "Kursziel",
+        "kindMove": "Tagesbewegung",
+        "directionLabel": "Wenn der Schlusskurs",
+        "directionPlaceholder": "Richtung auswählen",
+        "above": "Darüber liegt",
+        "below": "Darunter liegt",
+        "priceLabel": "Kurs ({currency})",
+        "pricePlaceholder": "Kurs eingeben",
+        "percentLabel": "Bewegung von mindestens (%)",
+        "percentPlaceholder": "z.B. 5",
+        "percentRange": "Gib einen Wert von {min}% bis {max}% ein",
+        "once": "Einmalig",
+        "onceHint": "Deaktiviert sich nach dem Auslösen",
+        "everyTime": "Jedes Mal",
+        "everyTimeHint": "Wird erneut scharfgeschaltet, sobald der Kurs zurückkehrt",
+        "channelsLabel": "Benachrichtige mich über",
+        "channelInApp": "In-App",
+        "channelEmail": "E-Mail",
+        "channelPushSoon": "iOS-Push · demnächst",
+        "channelRequired": "Wähle mindestens einen Kanal aus",
+        "checkHint": "Wird einmal täglich mit dem Schlusskurs geprüft. Ein Schlusskurs, der über deinen Zielkurs hinausschießt, gilt ebenfalls.",
+        "describeAbove": "Schließt über {price}",
+        "describeBelow": "Schließt unter {price}",
+        "describeMove": "Bewegt sich an einem Tag um {percent}% oder mehr",
+        "lastFired": "zuletzt ausgelöst am {date}",
+        "toggleLabel": "Alarm aktiv",
+        "addAlert": "Alarm hinzufügen",
+        "saveAlert": "Alarm speichern",
+        "deleteTitle": "Diesen Alarm löschen?",
+        "created": "Alarm erstellt",
+        "updated": "Alarm aktualisiert",
+        "deleted": "Alarm gelöscht",
+        "saveError": "Alarm konnte nicht gespeichert werden",
+        "deleteError": "Alarm konnte nicht gelöscht werden"
       }
     }
   },
   "portfolioHolding": {
-    "notFoundTitle": "Holding not found",
-    "notFoundDescription": "This holding isn't in the portfolio or was deleted.",
-    "backToPortfolio": "Back to portfolio",
-    "loadError": "Couldn't load this holding.",
+    "notFoundTitle": "Position nicht gefunden",
+    "notFoundDescription": "Diese Position befindet sich nicht im Portfolio oder wurde gelöscht.",
+    "backToPortfolio": "Zurück zum Portfolio",
+    "loadError": "Diese Position konnte nicht geladen werden.",
     "sections": {
-      "transactions": "Transactions",
-      "openLots": "Open lots"
+      "transactions": "Transaktionen",
+      "openLots": "Offene Lots"
     },
     "chart": {
-      "buys": "Buys",
-      "sells": "Sells",
-      "bought": "Bought",
-      "sold": "Sold",
-      "buy": "Buy",
-      "sell": "Sell",
-      "tradeAmount": "Amount",
-      "close": "Close",
-      "averageCostLabel": "Avg cost {price}",
-      "unrealizedCaption": "unrealized",
-      "loadError": "Couldn't load price history",
-      "tradesError": "Couldn't load trades, so buy and sell markers are hidden.",
-      "empty": "No price history for this period"
+      "buys": "Käufe",
+      "sells": "Verkäufe",
+      "bought": "Gekauft",
+      "sold": "Verkauft",
+      "buy": "Kaufen",
+      "sell": "Verkaufen",
+      "tradeAmount": "Anzahl",
+      "close": "Schlusskurs",
+      "averageCostLabel": "Einstandspreis {price}",
+      "unrealizedCaption": "nicht realisiert",
+      "loadError": "Kursverlauf konnte nicht geladen werden",
+      "tradesError": "Trades konnten nicht geladen werden, daher werden Kauf- und Verkaufsmarkierungen ausgeblendet.",
+      "empty": "Kein Kursverlauf für diesen Zeitraum"
     },
     "stats": {
-      "averageCost": "Avg cost",
-      "dividends": "Dividends",
-      "firstPurchase": "First purchase",
-      "openLotsCount": "No open lots | {count} open lot | {count} open lots",
-      "weightOf": "of {portfolio}"
+      "averageCost": "Einstandspreis",
+      "dividends": "Dividenden",
+      "firstPurchase": "Erster Kauf",
+      "openLotsCount": "Keine offenen Lots | {count} offenes Lot | {count} offene Lots",
+      "weightOf": "von {portfolio}"
     },
     "timing": {
-      "title": "Your timing",
-      "below": "Your average buy price {averageBuyPrice} is {difference} below the average daily close since your first buy on {firstBuyDate} ({averageClose}).",
-      "above": "Your average buy price {averageBuyPrice} is {difference} above the average daily close since your first buy on {firstBuyDate} ({averageClose})."
+      "title": "Dein Timing",
+      "below": "Dein durchschnittlicher Kaufpreis {averageBuyPrice} liegt {difference} unter dem durchschnittlichen Tagesschlusskurs seit deinem ersten Kauf am {firstBuyDate} ({averageClose}).",
+      "above": "Dein durchschnittlicher Kaufpreis {averageBuyPrice} liegt {difference} über dem durchschnittlichen Tagesschlusskurs seit deinem ersten Kauf am {firstBuyDate} ({averageClose})."
     },
     "lots": {
-      "empty": "No open lots",
-      "emptyDescription": "Lots appear here after you record a buy.",
-      "loadError": "Couldn't load the open lots.",
-      "date": "Purchased",
-      "costPerShare": "Cost per share",
-      "currentValue": "Current value",
-      "gain": "Gain",
-      "fifoHint": "First in, first out. Cost basis above uses your average cost, so totals can differ after a sale."
+      "empty": "Keine offenen Lots",
+      "emptyDescription": "Lots erscheinen hier, nachdem du einen Kauf erfasst hast.",
+      "loadError": "Offene Lots konnten nicht geladen werden.",
+      "date": "Gekauft",
+      "costPerShare": "Kosten pro Anteil",
+      "currentValue": "Aktueller Wert",
+      "gain": "Gewinn",
+      "fifoHint": "First-in, First-out. Die Kostenbasis oben nutzt deinen durchschnittlichen Einstandspreis, daher können Summen nach einem Verkauf abweichen."
     }
   }
 }

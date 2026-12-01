@@ -195,6 +195,10 @@
           "critical": "Менше 1 міс.: дуже малий запас",
           "low": "1–3 міс.: нижче рекомендованого",
           "good": "3+ міс.: рекомендований рівень"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Приховані рахунки",
+          "hiddenAccountsPlaceholder": "Немає прихованих рахунків"
         }
       },
       "assetsLiabilities": {

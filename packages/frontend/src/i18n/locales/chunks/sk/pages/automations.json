@@ -1,7 +1,7 @@
 {
   "automations": {
     "title": "Automatizácie",
-    "subtitle": "Spúšťajú sa pri nových transakciách z bankovej synchronizácie aj importu súborov. Platí prvé pravidlo, ktoré sa zhoduje — poradie zmeníte presunutím.",
+    "subtitle": "Spúšťajú sa pri nových transakciách z bankovej synchronizácie, importu súborov a aplikácií API alebo MCP, ktoré o ne požiadajú. Platí prvé zodpovedajúce pravidlo — poradie zmeníte presunutím pravidla.",
     "newAutomation": "Nová automatizácia",
     "new": "Nová",
     "dragHint": "Presunutím zmeníte poradie",
@@ -19,8 +19,8 @@
       "disabled": "Len vypnuté",
       "empty": "Tomuto filtru nezodpovedá žiadna automatizácia."
     },
-    "pausedMissingRef": "Pozastavené — {refType} „{label}\" bolo zmazané",
-    "pausedMissingRefUnnamed": "Pozastavené: {refType}, na ktorý sa toto pravidlo odkazovalo, bol zmazaný",
+    "pausedMissingRef": "Pozastavené — odstránené: {refType} „{label}“",
+    "pausedMissingRefUnnamed": "Pozastavené: položka ({refType}), na ktorú sa toto pravidlo odkazovalo, bola odstránená",
     "matchStats": "{count} zhoda · naposledy {date} | {count} zhody · naposledy {date} | {count} zhôd · naposledy {date}",
     "matchStatsNever": "Zatiaľ sa nezhodlo",
     "loadError": "Automatizácie sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.",
@@ -67,7 +67,7 @@
     },
     "emptyState": {
       "title": "Zatiaľ žiadne automatizácie",
-      "description": "Automatizácie zaraďujú transakcie do kategórií, priraďujú im značky a poznámky hneď, ako prídu z bankovej synchronizácie alebo importu súboru.",
+      "description": "Automatizácie zaraďujú transakcie do kategórií, priraďujú im značky a poznámky hneď po ich príchode z bankovej synchronizácie, importu súboru alebo aplikácie API či MCP, ktorá o to požiada.",
       "cta": "Vytvorte prvú automatizáciu"
     },
     "delete": {

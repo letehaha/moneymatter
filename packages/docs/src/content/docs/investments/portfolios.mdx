@@ -73,14 +73,15 @@ In **Return %** mode, the chart shows how much the portfolio grew from the first
 Next to the chart, a stats card shows:
 
 - **Total value**, and its value in your base currency if the portfolio uses another currency.
-- The return and the market gain or loss over the chosen period. Market gain is the change in value minus the deposits you made in that period, so new money never counts as profit.
-- **Net deposits**, **Total return** (value minus net deposits) and **Unrealized** gain.
+- What you gained or lost over the chosen period, in money and as a percentage. With **All** this is your **Total return**: value minus net deposits, as a percentage of net deposits. For shorter periods it's the market gain: the change in value minus the deposits you made in that period, as a percentage of the starting value plus those deposits. If the portfolio has no positive net deposits, **All** shows the market gain too.
+- **Time-weighted**: the time-weighted return over the period, or how much the investments grew, however much money was in them. It can differ a lot from the first percentage. See [Portfolio analytics](/investments/portfolio-analytics/#time-weighted-and-money-weighted-return).
+- **Net deposits** and **Unrealized** gain.
 
 ### Chart settings
 
 Click **Settings** above the chart:
 
-- **Chart layout**: **Floating card** shows the stats card on top of the chart. It fades while you hover the chart. **Side panel** puts the stats in a panel beside the chart, with extra rows for **Cost basis**, **Realized** gain and **Cash**. On a narrow screen, the stats always sit above the chart.
+- **Chart layout**: **Floating card** shows the stats card on top of the chart. It fades while you hover the chart. **Side panel** puts the stats in a panel beside the chart, with extra rows for **Cost basis**, **Realized** gain, **Cash** and **Total return**. On a narrow screen, the stats always sit above the chart.
 - **Lines**: turn **Value**, **Net deposits** and **Cost basis** on or off. **Cost basis** is off at first. At least one line stays on.
 - **Deposits axis**: **Shared** draws net deposits on the same scale as the value. **Own scale** gives them their own axis on the right, which helps when deposits are much smaller than the value. This only shows while the **Net deposits** line is on.
 - **Reset chart height**: puts the chart back to its default height.
@@ -97,7 +98,7 @@ Your period, layout, lines and height are remembered in this browser.
 
 <Screenshot
   src="/screenshots/investments/value-chart-side-panel.png"
-  alt="The value chart in the Side panel layout, with Total value, period return and market gain, Net deposits, Cost basis, Unrealized, Realized, Cash and Total return in a panel to the left of the chart."
+  alt="The value chart in the Side panel layout, with Total value, period return and market gain, Net deposits, Cost basis, Unrealized, Realized, Cash, Total return and Time-weighted in a panel to the left of the chart."
   hint="On the same portfolio, choose Chart layout → Side panel in the chart settings, period 1Y, Value mode. Use a wide window so the panel sits beside the chart. Crop to the panel and the chart card."
 />
 

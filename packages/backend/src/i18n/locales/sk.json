@@ -161,6 +161,10 @@
       "ventureNotTrashable": "Najprv ju odpojte od venture, aby ju bolo možné odstrániť.",
       "accountTypeChanged": "Túto transakciu nemožno obnoviť, pretože sa zmenil typ jej účtu.",
       "loanPaymentLegMissing": "Túto splátku úveru nemožno obnoviť, pretože jej druhá strana bola odstránená."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} plánovaný záznam potvrdený",
+      "title_other": "{{count}} plánovaných záznamov potvrdených"
     }
   },
   "budgets": {
@@ -325,8 +329,8 @@
     "linkPaymentsOverpayConfirmation": "Tieto platby prevyšujú zostávajúci zostatok. Potvrdením sa pôžička splatí; rozdiel sa nevráti späť.",
     "unlinkPaymentNotFound": "Splátka pôžičky sa nenašla.",
     "unlinkPaymentInvalidSelection": "Táto transakcia nie je splátkou tejto pôžičky.",
-    "correctionAsOfBeforeStartDate": "currentBalanceAsOf nemôže byť skorší než dátum vzniku pôžičky",
-    "correctionOverpay": "Upravený zostatok by preplatil pôžičku o {{overpayAmount}}: platby v celkovej výške {{paymentsTotal}} sú datované na/po {{asOfDate}}"
+    "correctionAsOfBeforeStartDate": "Dátum „Zostatok k dňu“ nemôže byť skorší ako dátum vzniku pôžičky.",
+    "correctionOverpay": "Tento zostatok je príliš nízky: platby v celkovej výške {{paymentsTotal}} s dátumom {{asOfDate}} alebo neskorším sú už zaznamenané a pôžičku by preplatili o {{overpayAmount}}. Zadajte vyšší zostatok alebo neskorší dátum."
   },
   "errors": {
     "connectionNotFound": "Pripojenie sa nenašlo",
@@ -912,7 +916,9 @@
       "passwordTooShort": "Heslo je príliš krátke.",
       "passwordTooLong": "Heslo je príliš dlhé.",
       "reauthenticationRequired": "Z bezpečnostných dôvodov sa na vykonanie tejto zmeny prihláste znova.",
-      "signupsDisabled": "Registrácie sú vypnuté správcom."
+      "signupsDisabled": "Registrácie sú vypnuté správcom.",
+      "appleNonceInvalid": "Prihlásenie cez Apple sa nepodarilo overiť. Skúste to znova, prosím.",
+      "appleNonceServerMismatch": "Prihlásenie cez Apple bolo zamietnuté: adresa, ku ktorej ste sa pripojili, sa nezhoduje s nakonfigurovanou adresou tohto servera (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -971,5 +977,15 @@
     "coveredByLifetime": "Váš doživotný plán už obsahuje všetko, čo je v tomto darčeku. Kód môžete odovzdať niekomu inému.",
     "cancelAppStoreFirst": "Vaše predplatné sa obnovuje cez App Store. Vypnite automatické obnovovanie v nastaveniach Apple ID a potom uplatnite darček. Začne platiť po skončení vášho zaplateného obdobia.",
     "checkoutBlocked": "Máte darčekové predplatné do {{date}}. Predplatiť si môžete po jeho skončení."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "Len na zobrazenie",
+      "write": "Môže upravovať",
+      "manage": "Môže spravovať"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Váš prístup k {{household}} je teraz „{{permission}}“"
+    }
   }
 }

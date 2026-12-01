@@ -102,7 +102,7 @@
       },
       "showUpcomingTransactions": {
         "label": "Mostra transazioni in scadenza",
-        "description": "Fissare in cima all'elenco delle transazioni una sezione con i pagamenti pianificati scaduti e quelli in scadenza nei prossimi 3 giorni.",
+        "description": "Fissare in cima all'elenco delle transazioni una sezione con le transazioni pianificate in attesa e con i pagamenti pianificati scaduti o in scadenza nei prossimi 3 giorni.",
         "successNotification": "Impostazione delle transazioni in scadenza aggiornata",
         "errorNotification": "Impossibile aggiornare l'impostazione delle transazioni in scadenza"
       },

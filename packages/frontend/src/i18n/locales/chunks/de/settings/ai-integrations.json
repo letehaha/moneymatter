@@ -3,7 +3,7 @@
     "aiIntegrations": {
       "mcpServer": {
         "title": "MCP-Server",
-        "description": "Verwende diese URL, um KI-Assistenten mit deinem MoneyMatter-Konto zu verbinden. Deine Daten werden schreibgeschützt geteilt.",
+        "description": "Nutze diese URL, um KI-Assistenten mit deinem MoneyMatter-Konto zu verbinden. Beim Verbinden legst du fest, was sie dürfen: Daten lesen, Änderungen vornehmen und, falls du es erlaubst, löschen. Du kannst den Zugriff jederzeit widerrufen.",
         "copyTooltip": "URL kopieren",
         "copiedNotification": "MCP-Server-URL in die Zwischenablage kopiert"
       },

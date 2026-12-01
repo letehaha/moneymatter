@@ -352,6 +352,7 @@
     "empty": "Noch keine Benachrichtigungen",
     "containerAriaLabel": "Benachrichtigungen",
     "closeToast": "Benachrichtigung schließen",
+    "dismiss": "Benachrichtigung verwerfen",
     "viewOnGitHub": "Auf GitHub ansehen",
     "newVersion": "Neue Version {version}",
     "newRelease": "Neues Release",
@@ -372,6 +373,9 @@
     "goalReached": {
       "title": "Ziel erreicht: {name}",
       "message": "Du hast {amount} gespart."
+    },
+    "plannedConfirmed": {
+      "title": "{count} geplanter Eintrag bestätigt | {count} geplante Einträge bestätigt"
     },
     "unrealizedLossAlert": {
       "title": "{count} Position hat deinen Verlust-Warnschwellenwert überschritten | {count} Positionen haben deinen Verlust-Warnschwellenwert überschritten"
@@ -477,10 +481,10 @@
       "hint": "Dein aktueller Tarif enthält diese Funktion nicht. Führe ein Upgrade durch, um sie freizuschalten."
     },
     "featureTrialGate": {
-      "title": "Try it free for {days} days",
-      "startTrial": "Start {days}-day free trial",
-      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
-      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
+      "title": "{days} Tage kostenlos testen",
+      "startTrial": "Kostenlosen {days}-Tage-Testzeitraum starten",
+      "trialEnded": "Dein kostenloser Testzeitraum ist beendet. Führe ein Upgrade auf Plus durch, um die Funktion weiter zu nutzen.",
+      "daysLeft": "Dein kostenloser Testzeitraum endet in {n} Tag | Dein kostenloser Testzeitraum endet in {n} Tagen"
     },
     "banner": {
       "trial": "Noch {count} Tag in deinem Testzeitraum · {link} | Noch {count} Tage in deinem Testzeitraum · {link}",

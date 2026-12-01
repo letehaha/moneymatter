@@ -1,3 +1,4 @@
+import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
 import { type AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import {
@@ -17,6 +18,39 @@ export const isCashAccount = ({
 }: {
   account: Pick<AccountModel, 'excludeFromStats' | 'accountCategory'>;
 }): boolean => !account.excludeFromStats && !isDedicatedFlowAccountCategory(account.accountCategory);
+
+export const readHiddenAccountIds = ({
+  widgetConfig,
+}: {
+  widgetConfig: DashboardWidgetConfig | null | undefined;
+}): string[] => {
+  const ids = widgetConfig?.config?.hiddenAccountIds;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+};
+
+/** Keeps stored ids the picker doesn't offer (e.g. archived accounts), so they stay hidden once they are back. */
+export const mergeHiddenAccountIds = ({
+  storedIds,
+  offeredIds,
+  selectedIds,
+}: {
+  storedIds: string[];
+  offeredIds: Set<string>;
+  selectedIds: string[];
+}): string[] => [...storedIds.filter((id) => !offeredIds.has(id)), ...selectedIds];
+
+export const filterVisibleCashAccounts = <
+  T extends Pick<AccountModel, 'excludeFromStats' | 'accountCategory'> & { id: string },
+>({
+  accounts,
+  hiddenIds,
+}: {
+  accounts: T[];
+  hiddenIds: string[];
+}): T[] => {
+  const hidden = new Set(hiddenIds);
+  return accounts.filter((account) => isCashAccount({ account }) && !hidden.has(account.id));
+};
 
 /**
  * The last {@link RUNWAY_WINDOW_MONTHS} full calendar months, shortened to the user's history.

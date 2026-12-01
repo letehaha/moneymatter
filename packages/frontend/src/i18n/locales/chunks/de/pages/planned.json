@@ -122,7 +122,7 @@
         "notesPlaceholder": "Optionale Notizen zu diesem Abonnement",
         "update": "Aktualisieren",
         "create": "Erstellen",
-        "rulesCount": "{count} Zuordnungsregeln konfiguriert",
+        "rulesCount": "{count} Zuordnungsregel konfiguriert | {count} Zuordnungsregeln konfiguriert",
         "validationAmountCurrency": "Sowohl Betrag als auch Währung müssen zusammen angegeben werden.",
         "validationSubscriptionRequiresAmount": "Abonnements erfordern einen Betrag und eine Währung.",
         "typeInstallmentDesc": "Finanzierter Kauf, der über eine feste Anzahl von Zahlungen beglichen wird",

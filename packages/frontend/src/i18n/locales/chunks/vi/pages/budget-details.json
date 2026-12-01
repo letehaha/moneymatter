@@ -42,14 +42,9 @@
       "transactionsLinked": "{count} giao dịch được liên kết với ngân sách này | {count} giao dịch được liên kết với ngân sách này",
       "tabs": {
         "statistics": "Statistics",
-        "transactions": "Giao dịch",
-        "sharing": "Chia sẻ"
+        "transactions": "Giao dịch"
       },
       "statistics": {
-        "tabs": {
-          "categories": "Categories",
-          "timeline": "Dòng thời gian"
-        },
         "errorTitle": "Không thể tải số liệu thống kê.",
         "errorDescription": "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại sau.",
         "noDataTitle": "Chưa có dữ liệu chi tiêu",

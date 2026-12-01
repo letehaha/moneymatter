@@ -14,6 +14,9 @@
       "accountsLabel": "Im Budget enthaltene Konten",
       "accountsPlaceholder": "Konten auswählen",
       "accountsRequired": "Behalte mindestens ein Konto",
+      "ignoredCategoriesLabel": "Ignorierte Kategorien",
+      "ignoredCategoriesPlaceholder": "Kategorien auswählen",
+      "ignoredCategoriesHint": "Wird aus der Liste der Ausgaben außerhalb deiner Zeilen ausgeschlossen. Bei aktiviertem Pool senken ihre Ausgaben jedoch weiterhin den Betrag unter Noch zu verteilen.",
       "autoAttachLabel": "Neue Konten automatisch hinzufügen",
       "rolloverLabel": "Standard für Übertrag",
       "rolloverNote": "Jede Zeile kann dies überschreiben.",
@@ -343,7 +346,9 @@
       "toast": "{amount} von {from} nach {to} verschoben"
     },
     "unbudgeted": {
-      "summary": "Ausgaben außerhalb deiner Zeilen: {amount} in {count} Kategorie | Ausgaben außerhalb deiner Zeilen: {amount} in {count} Kategorien"
+      "summary": "Ausgaben außerhalb deiner Zeilen: {amount} in {count} Kategorie | Ausgaben außerhalb deiner Zeilen: {amount} in {count} Kategorien",
+      "ignore": "Ignorieren",
+      "ignored": "Kategorie ignoriert. Verwalte ignorierte Kategorien in den Budget-Einstellungen."
     },
     "pool": {
       "readyToAssign": "Noch zu verteilen",
@@ -493,7 +498,6 @@
       "lineTransactions": {
         "title": "Transaktionen",
         "empty": "Keine Transaktionen in diesem Zeitraum",
-        "more": "{count} weitere",
         "seeAll": "Alle in Transaktionen anzeigen"
       },
       "averages": {

@@ -161,6 +161,10 @@
       "ventureNotTrashable": "Trenne zuerst die Verknüpfung zur Beteiligung, um es zu löschen.",
       "accountTypeChanged": "Diese Transaktion kann nicht wiederhergestellt werden, da sich ihr Kontotyp geändert hat.",
       "loanPaymentLegMissing": "Diese Kreditrückzahlung kann nicht wiederhergestellt werden, da ihre andere Seite gelöscht wurde."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} geplanter Eintrag bestätigt",
+      "title_other": "{{count}} geplante Einträge bestätigt"
     }
   },
   "budgets": {
@@ -289,29 +293,29 @@
     "unrealizedLossAlert": {
       "title_one": "{{count}} Position hat deinen Verlust-Warnschwellenwert überschritten",
       "title_other": "{{count}} Positionen haben deinen Verlust-Warnschwellenwert überschritten",
-      "emailCta": "Open investments",
-      "emailFooter": "You get this email because you turned on email for unrealized loss alerts in Settings."
+      "emailCta": "Investments öffnen",
+      "emailFooter": "Du erhältst diese E-Mail, weil du in den Einstellungen E-Mails für Benachrichtigungen zu nicht realisierten Verlusten aktiviert hast."
     },
     "watchlist": {
-      "itemNotFound": "Watchlist item not found",
-      "sectionNotFound": "Watchlist section not found",
-      "alertNotFound": "Watchlist alert not found",
-      "securityAlreadyWatched": "This security is already on the watchlist",
-      "layoutInvalid": "The layout must list every section once and each item at most once",
-      "alertThresholdInvalid": "A price alert needs a price and a daily move alert needs a percentage",
-      "alertChannelRequired": "Choose at least one way to be notified",
-      "tooManyItems": "A watchlist can hold at most {{max}} securities",
-      "tooManySections": "A watchlist can have at most {{max}} sections",
-      "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
+      "itemNotFound": "Watchlist-Eintrag nicht gefunden",
+      "sectionNotFound": "Watchlist-Bereich nicht gefunden",
+      "alertNotFound": "Watchlist-Benachrichtigung nicht gefunden",
+      "securityAlreadyWatched": "Dieses Wertpapier befindet sich bereits auf der Watchlist",
+      "layoutInvalid": "Das Layout muss jeden Bereich genau einmal und jedes Element höchstens einmal aufführen",
+      "alertThresholdInvalid": "Eine Preisbenachrichtigung benötigt einen Preis und eine Benachrichtigung für tägliche Kursbewegungen benötigt einen Prozentwert",
+      "alertChannelRequired": "Wähle mindestens einen Benachrichtigungsweg aus",
+      "tooManyItems": "Eine Watchlist kann höchstens {{max}} Wertpapiere enthalten",
+      "tooManySections": "Eine Watchlist kann höchstens {{max}} Bereiche haben",
+      "tooManyAlerts": "Ein Wertpapier auf der Watchlist kann höchstens {{max}} Benachrichtigungen haben"
     },
     "watchlistAlert": {
-      "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
-      "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",
-      "dailyMove": "{{symbol}} moved {{change}}% in a day",
-      "message": "Close on {{date}}: {{close}} {{currency}}",
-      "emailCta": "Open watchlist",
-      "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
-      "digestSubject": "{{count}} watchlist alerts fired"
+      "closeAbove": "{{symbol}} schloss über {{price}} {{currency}}",
+      "closeBelow": "{{symbol}} schloss unter {{price}} {{currency}}",
+      "dailyMove": "{{symbol}} bewegte sich an einem Tag um {{change}}%",
+      "message": "Schlusskurs am {{date}}: {{close}} {{currency}}",
+      "emailCta": "Watchlist öffnen",
+      "emailFooter": "Du erhältst diese E-Mail, weil du E-Mails für diese Watchlist-Benachrichtigungen aktiviert hast.",
+      "digestSubject": "{{count}} Watchlist-Benachrichtigungen ausgelöst"
     }
   },
   "landingFaq": {
@@ -325,8 +329,8 @@
     "linkPaymentsOverpayConfirmation": "Diese Zahlungen übersteigen den Restbetrag. Eine Bestätigung tilgt den Kredit vollständig; der Überschuss wird nicht gutgeschrieben.",
     "unlinkPaymentNotFound": "Kreditrückzahlung nicht gefunden.",
     "unlinkPaymentInvalidSelection": "Diese Transaktion ist keine Tilgung für diesen Kredit.",
-    "correctionAsOfBeforeStartDate": "currentBalanceAsOf darf nicht vor dem Startdatum des Kredits liegen",
-    "correctionOverpay": "Der korrigierte Saldo würde zu einer Überzahlung des Kredits um {{overpayAmount}} führen: Zahlungen in Höhe von insgesamt {{paymentsTotal}} datieren auf oder nach {{asOfDate}}"
+    "correctionAsOfBeforeStartDate": "Das Datum für \"Saldo zum\" darf nicht vor dem Startdatum des Kredits liegen.",
+    "correctionOverpay": "Dieser Saldo ist zu niedrig: Du hast ab dem {{asOfDate}} bereits Zahlungen in Höhe von {{paymentsTotal}} erfasst, wodurch der Kredit um {{overpayAmount}} überzahlt wäre. Gib einen höheren Saldo oder ein späteres Datum ein."
   },
   "errors": {
     "connectionNotFound": "Verbindung nicht gefunden",
@@ -912,7 +916,9 @@
       "passwordTooShort": "Das Passwort ist zu kurz.",
       "passwordTooLong": "Das Passwort ist zu lang.",
       "reauthenticationRequired": "Melde dich aus Sicherheitsgründen erneut an, um diese Änderung vorzunehmen.",
-      "signupsDisabled": "Registrierungen wurden vom Administrator deaktiviert."
+      "signupsDisabled": "Registrierungen wurden vom Administrator deaktiviert.",
+      "appleNonceInvalid": "Die Apple-Anmeldung konnte nicht überprüft werden. Bitte versuche es erneut.",
+      "appleNonceServerMismatch": "Die Apple-Anmeldung wurde abgelehnt: Die Adresse, mit der du dich verbunden hast, stimmt nicht mit der auf diesem Server konfigurierten Adresse (BETTER_AUTH_URL) überein."
     }
   },
   "backup": {
@@ -965,11 +971,21 @@
     "notFound": "Diese Aufgabe läuft nicht mehr – der Server wurde möglicherweise neu gestartet. Bitte versuche es erneut."
   },
   "gifts": {
-    "invalidCode": "This gift code isn't valid. Check it for typos.",
-    "alreadyRedeemed": "This gift code has already been redeemed.",
-    "expired": "This gift code has expired.",
-    "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
-    "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
-    "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+    "invalidCode": "Dieser Geschenkgutschein ist nicht gültig. Prüfe ihn auf Tippfehler.",
+    "alreadyRedeemed": "Dieser Geschenkgutschein wurde bereits eingelöst.",
+    "expired": "Dieser Geschenkgutschein ist abgelaufen.",
+    "coveredByLifetime": "Dein Lifetime-Tarif enthält bereits alles, was in diesem Geschenk enthalten ist. Du kannst den Code an jemand anderen weitergeben.",
+    "cancelAppStoreFirst": "Dein Abo verlängert sich über den App Store. Deaktiviere die automatische Verlängerung in deinen Apple-ID-Einstellungen und löse dann das Geschenk ein. Es startet, wenn dein bezahlter Zeitraum endet.",
+    "checkoutBlocked": "Du hast bis zum {{date}} ein Geschenk-Abo. Du kannst ein Abo abschließen, sobald es endet."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "Nur anzeigen",
+      "write": "Kann bearbeiten",
+      "manage": "Kann verwalten"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Dein Zugriff auf {{household}} lautet jetzt \"{{permission}}\""
+    }
   }
 }

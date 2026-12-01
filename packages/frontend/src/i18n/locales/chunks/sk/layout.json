@@ -44,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Skryť nulové zostatky",
         "description": "Skryť účty a skupiny s nulovým zostatkom"
+      },
+      "includeSharedInTotal": {
+        "label": "Zahrnúť zdieľané účty do súčtu",
+        "description": "Započítať účty zdieľané s vami do súčtu Bankových účtov"
       }
     },
     "accountsView": {
@@ -327,7 +331,7 @@
           },
           "share-account": {
             "title": "Zdieľajte účet",
-            "description": "Otvorte ktorýkoľvek účet a pomocou akcie Zdieľať udeľte jednému používateľovi prístup na čítanie alebo zápis."
+            "description": "Otvorte ktorýkoľvek účet a pomocou akcie Zdieľať udeľte jednému používateľovi prístup na čítanie alebo úpravy."
           }
         },
         "ui": {

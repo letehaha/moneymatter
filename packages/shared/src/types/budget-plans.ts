@@ -309,9 +309,9 @@ export interface BudgetPlanScheduled {
 
 /** GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions */
 export interface BudgetPlanLineTransactions<TTransaction = TransactionModel> {
-  /** Transactions with a non-zero net on the line in the period, across all pages; counts only what the endpoint can return. */
+  /** Transactions with a non-zero net on the line in the period, across all pages. Leaves out rows this page could not return; other pages' still count. */
   total: number;
-  /** Newest first, at most `limit`. */
+  /** Newest first, at most `limit` from `offset`. */
   transactions: TTransaction[];
 }
 

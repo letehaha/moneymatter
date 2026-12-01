@@ -93,6 +93,36 @@ describe('GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions
     const all = await helpers.getBudgetLineTransactions({ planId, periodId: period.id, lineId: line.id, raw: true });
     expect(all.transactions.map((tx) => tx.id)).toEqual([newest.id, middle.id, oldest.id]);
     expect(all.transactions[0]!.amount).toBe(30);
+
+    const middlePage = await helpers.getBudgetLineTransactions({
+      planId,
+      periodId: period.id,
+      lineId: line.id,
+      limit: 1,
+      offset: 1,
+      raw: true,
+    });
+    expect(middlePage.transactions.map((tx) => tx.id)).toEqual([middle.id]);
+
+    const lastPage = await helpers.getBudgetLineTransactions({
+      planId,
+      periodId: period.id,
+      lineId: line.id,
+      limit: 2,
+      offset: 2,
+      raw: true,
+    });
+    expect(lastPage.total).toBe(3);
+    expect(lastPage.transactions.map((tx) => tx.id)).toEqual([oldest.id]);
+
+    const pastEnd = await helpers.getBudgetLineTransactions({
+      planId,
+      periodId: period.id,
+      lineId: line.id,
+      offset: 3,
+      raw: true,
+    });
+    expect(pastEnd).toEqual({ total: 3, transactions: [] });
   });
 
   it('returns nothing for a line without activity in the period', async () => {
@@ -230,6 +260,20 @@ describe('GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions
 
     for (const limit of [0, 51, 'abc']) {
       const response = await helpers.getBudgetLineTransactions({ planId, periodId: period.id, lineId: line.id, limit });
+      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+    }
+  });
+
+  it('rejects a negative or non-numeric offset', async () => {
+    const { planId, period, line } = await setup();
+
+    for (const offset of [-1, 'abc']) {
+      const response = await helpers.getBudgetLineTransactions({
+        planId,
+        periodId: period.id,
+        lineId: line.id,
+        offset,
+      });
       expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
     }
   });

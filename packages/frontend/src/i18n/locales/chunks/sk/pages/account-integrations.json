@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Bezplatne synchronizujte transakcie z novozélandských bánk pomocou osobnej aplikácie Akahu"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Pripojte podporované banky cez Plaid Link"
         }
       },
       "monobank": {
@@ -326,6 +330,14 @@
           "importFailed": "Účty sa nepodarilo importovať"
         }
       },
+      "plaid": {
+        "connectDescription": "Prihláste sa do banky cez Plaid. Potom vyberte, ktoré účty má MoneyMatter synchronizovať.",
+        "continueButton": "Pokračovať cez Plaid",
+        "flowFailed": "Pripojenie cez Plaid sa nepodarilo dokončiť. Skúste to znova.",
+        "restoredDescription": "Toto pripojenie vyžaduje opätovnú autorizáciu cez Plaid. Odpojte ho bez zmazania svojich lokálnych účtov a potom vytvorte nové pripojenie cez Plaid bez importu duplicitných účtov. V nastaveniach dátového pripojenia každého existujúceho účtu prepojte zodpovedajúci nový bankový účet. Pri opätovnom prepojení nového Plaid Item v ten istý deň, v ktorom už máte importované transakcie, môže Plaid prideliť nové ID transakcií. Skontrolujte, či zaúčtovania z toho istého dňa neobsahujú duplicity.",
+        "resuming": "Obnovuje sa Plaid Link",
+        "resumeUnavailable": "V tejto karte nie je žiadna relácia Plaid na obnovenie. Vráťte sa do Účtov a začnite znova."
+      },
       "notifications": {
         "disconnectSuccess": "Integrácia bola úspešne odpojená",
         "disconnectFailed": "Integráciu sa nepodarilo odpojiť",
@@ -402,7 +414,6 @@
           "accountsCount": "{count} účet | {count} účty | {count} účtov",
           "lastSync": "Posledná synchronizácia",
           "consent": "Súhlas",
-          "every": "Každých {hours} h",
           "autoSyncOff": "Vyp.",
           "connectedOf": "{connected} z {total}",
           "connectedSub": "pripojené",
@@ -486,7 +497,8 @@
         "lunchflow": "Stačí pripojiť svoje banky na strane LunchFlow, potom vytvoriť a vložiť svoj API kľúč pre LunchFlow",
         "simplefin": "SimpleFIN Bridge je platená služba. Vytvoríte si bridge účet, pripojíte banku a vložíte setup token — bez potreby vývojárskeho nastavenia.",
         "walutomat": "Vyžaduje vygenerovanie páru kľúčov RSA a nahratie verejného kľúča na panel Walutomatu",
-        "akahu": "Bezplatné pre vaše vlastné účty: vytvorte si osobnú aplikáciu Akahu na my.akahu.nz, pripojte tam svoje novozélandské banky a potom vložte oba tokeny"
+        "akahu": "Bezplatné pre vaše vlastné účty: vytvorte si osobnú aplikáciu Akahu na my.akahu.nz, pripojte tam svoje novozélandské banky a potom vložte oba tokeny",
+        "plaid": "Nie je potrebný kľúč API ani token na nastavenie."
       }
     },
     "connectionName": {

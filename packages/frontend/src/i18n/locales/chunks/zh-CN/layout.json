@@ -44,6 +44,10 @@
       "hideZeroBalances": {
         "label": "隐藏零余额",
         "description": "隐藏零余额的账户和账户组"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {

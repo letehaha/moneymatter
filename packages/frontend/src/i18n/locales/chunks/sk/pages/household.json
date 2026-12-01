@@ -2,7 +2,7 @@
   "pages": {
     "household": {
       "title": "Domácnosť",
-      "description": "Pozvite dôveryhodné osoby a zdieľajte s nimi prístup ku všetkým svojim účtom. Členovia vidia vaše účty a (s právom na zápis) môžu na nich zaznamenávať transakcie.",
+      "description": "Pozvite dôveryhodné osoby, aby mali prístup ku všetkým vašim účtom. Členovia vidia vaše účty a (ak môžu upravovať) môžu na nich zaznamenávať transakcie.",
       "myHousehold": {
         "title": "Moja domácnosť",
         "description": "Osoby tu uvedené získajú prístup ku všetkým vašim účtom. Zdieľanie na úrovni jednotlivého účtu má vždy prednosť pred prístupom cez domácnosť."
@@ -11,9 +11,9 @@
       "noMembers": "Do vašej domácnosti sa zatiaľ nikto nepridal.",
       "loadMembersError": "Členov domácnosti sa nepodarilo načítať. Skúste stránku obnoviť.",
       "permissions": {
-        "read": "Čítať",
-        "write": "Zapisovať",
-        "manage": "Spravovať"
+        "read": "Len na čítanie",
+        "write": "Môže upravovať",
+        "manage": "Môže spravovať"
       },
       "writeScope": {
         "all": "Môže upravovať akúkoľvek transakciu",
@@ -39,7 +39,7 @@
       },
       "permissionChange": {
         "setRead": "Nastaviť len na čítanie",
-        "setWrite": "Povoliť zápis",
+        "setWrite": "Povoliť úpravy",
         "success": "Oprávnenie aktualizované.",
         "error": "Oprávnenie sa nepodarilo aktualizovať."
       },

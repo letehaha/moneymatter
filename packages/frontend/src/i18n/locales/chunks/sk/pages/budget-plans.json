@@ -14,6 +14,9 @@
       "accountsLabel": "Účty v rozpočte",
       "accountsPlaceholder": "Vyberte účty",
       "accountsRequired": "Ponechajte aspoň jeden účet",
+      "ignoredCategoriesLabel": "Ignorované kategórie",
+      "ignoredCategoriesPlaceholder": "Vyberte kategórie",
+      "ignoredCategoriesHint": "Vynechané zo zoznamu výdavkov mimo vašich riadkov. Pri zapnutom fonde ich výdavky stále znižujú Pripravené na priradenie.",
       "autoAttachLabel": "Pridávať nové účty automaticky",
       "rolloverLabel": "Predvolený prenos",
       "rolloverNote": "Každý riadok to môže prepísať.",
@@ -343,7 +346,9 @@
       "toast": "Presunuté {amount} z {from} do {to}"
     },
     "unbudgeted": {
-      "summary": "Výdavky mimo vašich riadkov: {amount} v {count} kategórii | Výdavky mimo vašich riadkov: {amount} v {count} kategóriách | Výdavky mimo vašich riadkov: {amount} v {count} kategóriách"
+      "summary": "Výdavky mimo vašich riadkov: {amount} v {count} kategórii | Výdavky mimo vašich riadkov: {amount} v {count} kategóriách | Výdavky mimo vašich riadkov: {amount} v {count} kategóriách",
+      "ignore": "Ignorovať",
+      "ignored": "Kategória ignorovaná. Ignorované kategórie môžete spravovať v nastaveniach rozpočtu."
     },
     "pool": {
       "readyToAssign": "Pripravené na priradenie",
@@ -493,7 +498,6 @@
       "lineTransactions": {
         "title": "Transakcie",
         "empty": "V tomto období nie sú žiadne transakcie",
-        "more": "ešte {count}",
         "seeAll": "Zobraziť všetky v Transakciách"
       },
       "averages": {

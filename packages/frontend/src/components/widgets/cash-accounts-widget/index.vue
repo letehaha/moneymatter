@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getBalanceHistory, getExpensesAmountForPeriod } from '@/api';
+import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
 import AccountLogo from '@/components/common/account-logo.vue';
@@ -20,14 +21,21 @@ import { useQuery } from '@tanstack/vue-query';
 import { useElementVisibility, useScroll } from '@vueuse/core';
 import { format, subMonths } from 'date-fns';
 import { storeToRefs } from 'pinia';
-import { computed, useTemplateRef, watch } from 'vue';
+import { type Ref, computed, inject, useTemplateRef, watch } from 'vue';
 
 import { formatBalanceDeltaPercent } from '../balance-trend-delta';
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
-import { computeRunwayMonths, computeRunwayWindow, isCashAccount, sumBalancesOnDate } from './helpers';
+import CashAccountsSettingsPopover from './cash-accounts-settings-popover.vue';
+import {
+  computeRunwayMonths,
+  computeRunwayWindow,
+  filterVisibleCashAccounts,
+  readHiddenAccountIds,
+  sumBalancesOnDate,
+} from './helpers';
 
 const RUNWAY_TIERS = [
   { minMonths: 0, className: 'text-app-expense-color', labelKey: 'dashboard.widgets.cashAccounts.runwayHint.critical' },
@@ -41,7 +49,14 @@ const { activeAccounts, isAccountsFetched, isAccountsError } = storeToRefs(accou
 const { baseCurrencyCode, includeCreditLimit, sumBaseBalance } = useBaseBalanceTotals();
 const { formatBaseCurrency, formatAccountAmount, formatCompactAmount } = useFormatCurrency();
 
-const cashAccounts = computed(() => activeAccounts.value.filter((account) => isCashAccount({ account })));
+const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
+
+const cashAccounts = computed(() =>
+  filterVisibleCashAccounts({
+    accounts: activeAccounts.value,
+    hiddenIds: readHiddenAccountIds({ widgetConfig: widgetConfigRef?.value }),
+  }),
+);
 
 const rows = computed(() =>
   cashAccounts.value
@@ -96,6 +111,7 @@ watch(earliestDateError, (value) => {
 
 const runwayWindow = computed(() => computeRunwayWindow({ now: new Date(), earliestDate: earliestDate.value }));
 
+// Never limit these expenses to the visible accounts: savings accounts have no spending, so runway would be blank.
 const {
   data: windowExpenses,
   isFetching: isExpensesFetching,
@@ -160,6 +176,8 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         <ShieldCheckIcon v-if="runwayMonths !== null" :class="cn('size-4 shrink-0', runwayTier?.className)" />
         {{ compactTotal }}
       </span>
+
+      <CashAccountsSettingsPopover v-if="widgetConfigRef && isAccountsFetched && !isAccountsError" />
 
       <DesktopOnlyTooltip :content="$t('common.actions.viewAll')">
         <span class="inline-flex">

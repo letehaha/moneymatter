@@ -46,8 +46,6 @@
     },
     "list": {
       "loadError": "No se han podido cargar los rastreadores.",
-      "tabCategory": "Rastreadores de categorías",
-      "tabManual": "Rastreadores manuales",
       "edit": "Editar",
       "delete": "Eliminar",
       "deleteSuccess": "¡Rastreador eliminado correctamente!",

@@ -16,13 +16,13 @@
       "viaHousehold": "Tramite il nucleo familiare di {handle}",
       "unnamedResource": "Senza titolo",
       "permissions": {
-        "read": "Lettura",
-        "write": "Scrittura",
-        "manage": "Gestione"
+        "read": "Solo visualizzazione",
+        "write": "Può modificare",
+        "manage": "Può gestire"
       },
       "leave": "Abbandona",
       "leaveTitle": "Abbandonare la condivisione?",
-      "leaveDescription": "L'accesso a {resource} di {owner} verrà revocato. Il proprietario non riceverà alcuna notifica.",
+      "leaveDescription": "L'accesso a {resource} di {owner} verrà revocato. Il proprietario riceverà una notifica nell'app e via email.",
       "leaveConfirm": "Abbandona",
       "leaveSuccess": "Condivisione abbandonata.",
       "leaveError": "Impossibile abbandonare la condivisione.",

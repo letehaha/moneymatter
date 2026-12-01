@@ -14,6 +14,9 @@
       "accountsLabel": "Contas no orçamento",
       "accountsPlaceholder": "Escolha as contas",
       "accountsRequired": "Mantenha pelo menos uma conta",
+      "ignoredCategoriesLabel": "Ignored categories",
+      "ignoredCategoriesPlaceholder": "Select categories",
+      "ignoredCategoriesHint": "Left out of the spending outside your lines list. With the pool on, their spending still lowers ready to assign.",
       "autoAttachLabel": "Adicionar novas contas automaticamente",
       "rolloverLabel": "Repasse padrão",
       "rolloverNote": "Cada linha pode ter uma regra própria.",
@@ -343,7 +346,9 @@
       "toast": "Moved {amount} from {from} to {to}"
     },
     "unbudgeted": {
-      "summary": "Gastos fora das suas linhas: {amount} em {count} categoria | Gastos fora das suas linhas: {amount} em {count} categorias"
+      "summary": "Gastos fora das suas linhas: {amount} em {count} categoria | Gastos fora das suas linhas: {amount} em {count} categorias",
+      "ignore": "Ignore",
+      "ignored": "Category ignored. Manage ignored categories in budget settings."
     },
     "pool": {
       "readyToAssign": "A atribuir",
@@ -493,7 +498,6 @@
       "lineTransactions": {
         "title": "Transactions",
         "empty": "No transactions in this period",
-        "more": "{count} more",
         "seeAll": "See all in Transactions"
       },
       "averages": {

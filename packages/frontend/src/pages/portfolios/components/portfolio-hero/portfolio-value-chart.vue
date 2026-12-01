@@ -322,19 +322,15 @@ watch(
 </script>
 
 <template>
-  <div
-    ref="containerRef"
-    class="relative w-full"
-    :style="{ height: `${chartHeight}px` }"
-    @mouseenter="isHovering = true"
-    @mouseleave="isHovering = false"
-  >
-    <svg ref="svgRef" class="h-full w-full" />
+  <div ref="containerRef" class="relative w-full" :style="{ height: `${chartHeight}px` }">
+    <svg ref="svgRef" class="h-full w-full" @mouseenter="isHovering = true" @mouseleave="isHovering = false" />
 
     <div
       v-if="floatingCard"
       ref="cardRef"
-      :class="cn('pointer-events-none absolute top-0 z-1 transition-opacity duration-200', isHovering && 'opacity-0')"
+      :class="
+        cn('absolute top-0 z-1 transition-opacity duration-200', isHovering && 'opacity-0 focus-within:opacity-100')
+      "
       :style="{
         left: `${plotInset.left}px`,
         width: `min(24rem, calc(100% - ${plotInset.left + plotInset.right}px))`,

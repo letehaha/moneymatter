@@ -2,7 +2,15 @@ import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { computeRunwayMonths, computeRunwayWindow, isCashAccount, sumBalancesOnDate } from './helpers';
+import {
+  computeRunwayMonths,
+  computeRunwayWindow,
+  filterVisibleCashAccounts,
+  isCashAccount,
+  mergeHiddenAccountIds,
+  readHiddenAccountIds,
+  sumBalancesOnDate,
+} from './helpers';
 
 const day = ({ date }: { date: Date }) => format(date, 'yyyy-MM-dd');
 
@@ -19,6 +27,58 @@ describe('isCashAccount', () => {
     expect(
       isCashAccount({ account: { ...base, excludeFromStats: true, accountCategory: ACCOUNT_CATEGORIES.general } }),
     ).toBe(false);
+  });
+});
+
+describe('readHiddenAccountIds', () => {
+  const widget = { widgetId: 'cash-accounts', colSpan: 1, rowSpan: 1 };
+
+  it('hides nothing when the config is missing or malformed', () => {
+    expect(readHiddenAccountIds({ widgetConfig: null })).toEqual([]);
+    expect(readHiddenAccountIds({ widgetConfig: undefined })).toEqual([]);
+    expect(readHiddenAccountIds({ widgetConfig: widget })).toEqual([]);
+    expect(readHiddenAccountIds({ widgetConfig: { ...widget, config: { hiddenAccountIds: 'a' } } })).toEqual([]);
+  });
+
+  it('keeps only string ids', () => {
+    expect(readHiddenAccountIds({ widgetConfig: { ...widget, config: { hiddenAccountIds: ['a', 1, 'b'] } } })).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+});
+
+describe('mergeHiddenAccountIds', () => {
+  it('keeps stored ids that are not offered and replaces the offered ones', () => {
+    expect(
+      mergeHiddenAccountIds({
+        storedIds: ['archived', 'a'],
+        offeredIds: new Set(['a', 'b']),
+        selectedIds: ['b'],
+      }),
+    ).toEqual(['archived', 'b']);
+  });
+
+  it('clears only the offered ids', () => {
+    expect(
+      mergeHiddenAccountIds({ storedIds: ['archived', 'a'], offeredIds: new Set(['a']), selectedIds: [] }),
+    ).toEqual(['archived']);
+  });
+});
+
+describe('filterVisibleCashAccounts', () => {
+  const cash = { id: 'cash', excludeFromStats: false, accountCategory: ACCOUNT_CATEGORIES.general };
+  const savings = { ...cash, id: 'savings' };
+  const loan = { ...cash, id: 'loan', accountCategory: ACCOUNT_CATEGORIES.loan };
+
+  it('drops hidden and non-cash accounts and ignores unknown ids', () => {
+    expect(filterVisibleCashAccounts({ accounts: [cash, savings, loan], hiddenIds: ['savings', 'unknown'] })).toEqual([
+      cash,
+    ]);
+  });
+
+  it('keeps every cash account when nothing is hidden', () => {
+    expect(filterVisibleCashAccounts({ accounts: [cash, savings, loan], hiddenIds: [] })).toEqual([cash, savings]);
   });
 });
 

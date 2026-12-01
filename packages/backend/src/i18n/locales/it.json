@@ -161,6 +161,10 @@
       "ventureNotTrashable": "Scollegarla dal venture capital prima di eliminarla.",
       "accountTypeChanged": "Impossibile ripristinare questa transazione perché il tipo di conto è cambiato.",
       "loanPaymentLegMissing": "Impossibile ripristinare questo pagamento del prestito perché l'altro lato è stato eliminato."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} voce pianificata confermata",
+      "title_other": "{{count}} voci pianificate confermate"
     }
   },
   "budgets": {
@@ -325,8 +329,8 @@
     "linkPaymentsOverpayConfirmation": "Questi pagamenti superano il saldo residuo. Confermando, il prestito verrà estinto; l'eccedenza non verrà riaccreditata.",
     "unlinkPaymentNotFound": "Pagamento del prestito non trovato.",
     "unlinkPaymentInvalidSelection": "Questa transazione non è un pagamento di questo prestito.",
-    "correctionAsOfBeforeStartDate": "currentBalanceAsOf non può essere precedente alla data di inizio del prestito",
-    "correctionOverpay": "Il saldo corretto estinguerebbe il prestito con un'eccedenza di {{overpayAmount}}: risultano pagamenti per un totale di {{paymentsTotal}} in data uguale o successiva al {{asOfDate}}"
+    "correctionAsOfBeforeStartDate": "La data \"Saldo al\" non può essere precedente alla data di inizio del prestito.",
+    "correctionOverpay": "Questo saldo è troppo basso: risultano già pagamenti per {{paymentsTotal}} in data uguale o successiva al {{asOfDate}}, che estinguerebbero il prestito con un'eccedenza di {{overpayAmount}}. Inserire un saldo più alto o una data successiva."
   },
   "errors": {
     "connectionNotFound": "Connessione non trovata",
@@ -912,7 +916,9 @@
       "passwordTooShort": "La password è troppo corta.",
       "passwordTooLong": "La password è troppo lunga.",
       "reauthenticationRequired": "Per motivi di sicurezza, accedere di nuovo per effettuare questa modifica.",
-      "signupsDisabled": "Le registrazioni sono state disabilitate dall'amministratore."
+      "signupsDisabled": "Le registrazioni sono state disabilitate dall'amministratore.",
+      "appleNonceInvalid": "Impossibile verificare l'accesso con Apple. Riprovare.",
+      "appleNonceServerMismatch": "Accesso con Apple rifiutato: l'indirizzo a cui ci si è connessi non corrisponde all'indirizzo configurato per questo server (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -971,5 +977,15 @@
     "coveredByLifetime": "Il piano lifetime include già tutto ciò che offre questo regalo. È possibile passare il codice a qualcun altro.",
     "cancelAppStoreFirst": "L'abbonamento si rinnova tramite l'App Store. Disattivare il rinnovo automatico nelle impostazioni dell'ID Apple, poi riscattare il regalo. Inizierà al termine del periodo già pagato.",
     "checkoutBlocked": "È attivo un abbonamento in regalo fino al {{date}}. Sarà possibile abbonarsi al suo termine."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "Solo visualizzazione",
+      "write": "Può modificare",
+      "manage": "Può gestire"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Il livello di accesso a {{household}} è ora \"{{permission}}\""
+    }
   }
 }

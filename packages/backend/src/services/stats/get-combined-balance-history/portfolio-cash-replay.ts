@@ -75,6 +75,37 @@ export const accumulateCashDeltas = ({
   return cashDeltaByCurrencyDay;
 };
 
+/** Native-currency cash no dated row accounts for, per currency: stored minus the sum of all deltas. */
+export const computeOpeningCash = ({
+  cashDeltaByCurrencyDay,
+  currentBalances,
+}: {
+  cashDeltaByCurrencyDay: Map<string, Map<string, number>>;
+  currentBalances: CurrentBalanceRow[];
+}): Map<string, number> => {
+  const storedCashByCurrency = new Map<string, number>();
+  for (const b of currentBalances) {
+    storedCashByCurrency.set(b.currencyCode, (storedCashByCurrency.get(b.currencyCode) ?? 0) + b.totalCash.toNumber());
+  }
+
+  const totalDeltaByCurrency = new Map<string, number>();
+  for (const [cashCurrency, byDay] of cashDeltaByCurrencyDay) {
+    let total = 0;
+    for (const delta of byDay.values()) total += delta;
+    totalDeltaByCurrency.set(cashCurrency, total);
+  }
+
+  // Iterate the union of currencies seen in deltas and stored balances so a
+  // currency that only exists via direct write (no tx/transfer row) still emits cash.
+  const cashCurrencies = new Set<string>([...cashDeltaByCurrencyDay.keys(), ...storedCashByCurrency.keys()]);
+  return new Map(
+    Array.from(cashCurrencies, (code) => [
+      code,
+      (storedCashByCurrency.get(code) ?? 0) - (totalDeltaByCurrency.get(code) ?? 0),
+    ]),
+  );
+};
+
 /**
  * Replay per-currency cash balances across the chart window, converting each
  * day's running balance to user base via `getExchangeRate` (day-of FX).
@@ -104,29 +135,13 @@ export const computePortfolioCashByDate = ({
   /** Override for tests; defaults to the system clock. */
   todayKey?: string;
 }): Map<string, number> => {
-  const storedCashByCurrency = new Map<string, number>();
-  for (const b of currentBalances) {
-    storedCashByCurrency.set(b.currencyCode, (storedCashByCurrency.get(b.currencyCode) ?? 0) + b.totalCash.toNumber());
-  }
-
-  const totalDeltaByCurrency = new Map<string, number>();
-  for (const [cashCurrency, byDay] of cashDeltaByCurrencyDay) {
-    let total = 0;
-    for (const delta of byDay.values()) total += delta;
-    totalDeltaByCurrency.set(cashCurrency, total);
-  }
-
   const cashInBaseByDate = new Map<string, number>();
   if (uniqueDates.length === 0) return cashInBaseByDate;
 
-  // Iterate the union of currencies seen in deltas and stored balances so a
-  // currency that only exists via direct write (no tx/transfer row) still emits cash.
   const firstDate = uniqueDates[0]!;
-  const cashCurrencies = new Set<string>([...cashDeltaByCurrencyDay.keys(), ...storedCashByCurrency.keys()]);
 
-  for (const cashCurrency of cashCurrencies) {
+  for (const [cashCurrency, seed] of computeOpeningCash({ cashDeltaByCurrencyDay, currentBalances })) {
     const byDay = cashDeltaByCurrencyDay.get(cashCurrency);
-    const seed = (storedCashByCurrency.get(cashCurrency) ?? 0) - (totalDeltaByCurrency.get(cashCurrency) ?? 0);
     let running = seed;
     if (byDay) {
       for (const [dateStr, delta] of byDay) {

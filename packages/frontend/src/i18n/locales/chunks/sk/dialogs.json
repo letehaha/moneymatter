@@ -441,7 +441,7 @@
       "ventureLinked": {
         "title": "Transakcia prepojená s rizikovým kapitálom",
         "description": "Táto transakcia je prepojená s udalosťou v rizikovom kapitáli.",
-        "editHint": "Upravte ju alebo zrušte prepojenie na časovej osi udalostí súvisiaceho obchodu.",
+        "editHint": "Ak chcete zrušiť prepojenie, zmažte jej udalosť na časovej osi udalostí obchodu. Transakcia sa potom vráti na bežný výdavok alebo príjem.",
         "openVenture": "Otvoriť Rizikový kapitál"
       },
       "vehicleLinked": {
@@ -710,8 +710,8 @@
       "permissionLabel": "Oprávnenia",
       "permissions": {
         "read": "Len na čítanie",
-        "write": "Čítanie a pridávanie transakcií",
-        "manage": "Plný prístup"
+        "write": "Môže upravovať",
+        "manage": "Môže spravovať"
       },
       "writeScopeLabel": "Rozsah úprav transakcií",
       "writeScope": {
@@ -722,13 +722,13 @@
       "householdLookupFailed": "Členstvo v domácnosti sa nepodarilo overiť — pokračuje sa bez upozornenia na prekrytie.",
       "cancel": "Zrušiť",
       "send": "Odoslať pozvánku",
-      "success": "Žiadosť o pozvanie bola odoslaná. Ak je s touto adresou zaregistrovaný nejaký používateľ, dostane pozvánku.",
+      "success": "Pozvánka bola odoslaná. Pozvaná osoba dostane e-mail s odkazom na prijatie. Ak ešte nemá účet, môže sa zaregistrovať s touto adresou.",
       "error": "Pozvánku sa nepodarilo odoslať. Skúste to znova, prosím.",
       "emailSendFailedWarning": "Pozvánka bola uložená, email sa však nepodarilo odoslať. Príjemca nemusel dostať upozornenie — skúste to znova neskôr."
     },
     "shareBudgetDialog": {
       "title": "Zdieľať sledovač",
-      "description": "Pozvite niekoho, aby si mohol prezerať tento sledovač a prispievať doň vlastnými transakciami. {name}.",
+      "description": "Pozvite niekoho do sledovača „{name}“. S oprávnením Len na čítanie ho môže len zobraziť, s oprávnením Pripájať vlastné transakcie k nemu môže pridávať aj vlastné transakcie.",
       "emailLabel": "Email",
       "emailPlaceholder": "Email príjemcu",
       "permissionLabel": "Oprávnenia",
@@ -767,8 +767,8 @@
       "expiresLabel": "Vyprší",
       "permissions": {
         "read": "Len na čítanie",
-        "write": "Čítanie a zápis",
-        "manage": "Spravovať"
+        "write": "Môže upravovať",
+        "manage": "Môže spravovať"
       },
       "unknownOwner": "Používateľ MoneyMatter",
       "unknownResource": "zdieľaný zdroj",
@@ -788,7 +788,7 @@
         "writeScopeLabel": "Rozsah práva na zápis",
         "permissions": {
           "read": "Len na čítanie",
-          "write": "Zapisovať"
+          "write": "Môže upravovať"
         },
         "writeScope": {
           "all": "Akýkoľvek účet",
@@ -871,13 +871,13 @@
       "unlinkConfirmDescription": "Transakcia zostane zachovaná ako bežný výdavok, no odstráni sa z tejto pôžičky. Zostatok pôžičky sa prepočíta.",
       "unlinkSuccess": "Platba odpojená",
       "unlinkError": "Platbu sa nepodarilo odpojiť. Skúste to znova, prosím.",
-      "syncedAccountHint": "Platíte zo synchronizovaného účtu? Namiesto toho použite Prepojiť platby a priložte importovaný výdavok.",
+      "syncedAccountHint": "Platíte zo synchronizovaného účtu? Po importe bankovej transakcie otvorte túto pôžičku, zvoľte Viac → Prepojiť predchádzajúce platby a vyberte ju namiesto toho.",
       "sourceInfo": {
         "trigger": "Viac podrobností",
         "title": "Prečo len tieto účty?",
         "manualOnly": "Tento výber zobrazuje len vaše ručne spravované účty.",
         "whySynced": "Transakcie na bankovo synchronizovaných účtoch sa importujú priamo z banky. Zaznamenanie splátky pôžičky odtiaľto by vytvorilo duplicitu transakcie, ktorú vám banka pošle.",
-        "howToLink": "Namiesto toho, keď sa banková transakcia objaví, otvorte ju a zvoľte Prepojiť platby, aby ste ju priradili k tejto pôžičke. Tak sa zachová jediný zdroj pravdy a zostatok pôžičky sa správne aktualizuje."
+        "howToLink": "Namiesto toho po zobrazení bankovej transakcie otvorte túto pôžičku, zvoľte Viac → Prepojiť predchádzajúce platby a vyberte ju. Takto sa zachová jediný zdroj pravdy a zostatok pôžičky sa správne aktualizuje."
       }
     }
   }

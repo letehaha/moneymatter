@@ -102,7 +102,7 @@
       },
       "showUpcomingTransactions": {
         "label": "Anstehende Transaktionen anzeigen",
-        "description": "Hefte einen Abschnitt mit überfälligen geplanten Zahlungen und solchen, die in den nächsten 3 Tagen fällig sind, oben in der Transaktionsliste an.",
+        "description": "Hefte einen Bereich mit deinen ausstehenden geplanten Transaktionen sowie überfälligen oder in den nächsten 3 Tagen fälligen Zahlungen oben an die Transaktionsliste an.",
         "successNotification": "Einstellung für anstehende Transaktionen aktualisiert",
         "errorNotification": "Einstellung für anstehende Transaktionen konnte nicht aktualisiert werden"
       },
@@ -143,26 +143,26 @@
       }
     },
     "notifications": {
-      "title": "Notifications",
-      "description": "Choose which alerts reach you, and where.",
-      "successNotification": "Notification settings saved",
+      "title": "Benachrichtigungen",
+      "description": "Wähle aus, welche Alarme dich erreichen und wo.",
+      "successNotification": "Benachrichtigungseinstellungen gespeichert",
       "channels": {
-        "inApp": "In-app",
-        "push": "Push (iOS app)",
-        "email": "Email"
+        "inApp": "In-App",
+        "push": "Push (iOS-App)",
+        "email": "E-Mail"
       },
       "categories": {
         "watchlistAlerts": {
-          "label": "Watchlist alerts",
-          "description": "Price alerts on securities in your portfolio watchlists. Each alert can also turn its own channels off."
+          "label": "Watchlist-Alarme",
+          "description": "Kursalarme für Wertpapiere auf deinen Portfolio-Watchlists. Jeder Alarm kann eigene Kanäle auch deaktivieren."
         },
         "subscriptionReminders": {
-          "label": "Payment reminders",
-          "description": "Reminders before a recurring payment is due. Email also needs the email option on the payment itself."
+          "label": "Zahlungserinnerungen",
+          "description": "Erinnerungen vor Fälligkeit einer wiederkehrenden Zahlung. Für E-Mail muss außerdem die E-Mail-Option bei der Zahlung selbst aktiviert sein."
         },
         "invitations": {
-          "label": "Invitations",
-          "description": "When someone shares an account, tracker or household with you."
+          "label": "Einladungen",
+          "description": "Wenn jemand ein Konto, einen Tracker oder einen Haushalt mit dir teilt."
         }
       }
     }

@@ -766,7 +766,7 @@
       "permissionLabel": "权限范围",
       "expiresLabel": "有效期",
       "permissions": {
-        "read": "Read-only",
+        "read": "View only",
         "write": "读取 + 写入",
         "manage": "管理"
       },
