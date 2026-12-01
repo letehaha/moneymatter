@@ -25,8 +25,14 @@ export function assertNotDerivedBalanceAccount({
   }
 }
 
-export function assertNotValueTrackedForBankLink({ category }: { category: ACCOUNT_CATEGORIES }): void {
+export function assertNotValueTracked({
+  category,
+  errorKey,
+}: {
+  category: ACCOUNT_CATEGORIES;
+  errorKey: 'accounts.valueTrackedBankLinkNotAllowed' | 'transactions.assetAccountReadonly';
+}): void {
   if (getAccountCategoryMeta({ category }).valueTracked) {
-    throw new ValidationError({ message: t({ key: 'accounts.valueTrackedBankLinkNotAllowed' }) });
+    throw new ValidationError({ message: t({ key: errorKey }) });
   }
 }

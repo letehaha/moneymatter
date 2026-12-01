@@ -341,24 +341,5 @@ describe('Account group membership', () => {
       expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
       expect(await helpers.getAccountsInGroup({ groupId: group.id, raw: true })).toEqual([]);
     });
-
-    it('drops an account from its groups when it becomes an asset and keeps it out after converting back', async () => {
-      await helpers.addAccountToGroup({ accountId: account.id, groupId: group.id });
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
-      expect(await helpers.getAccountsInGroup({ groupId: group.id, raw: true })).toEqual([]);
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.general },
-        raw: true,
-      });
-      expect(await helpers.getAccountsInGroup({ groupId: group.id, raw: true })).toEqual([]);
-      expect((await helpers.addAccountToGroup({ accountId: account.id, groupId: group.id })).statusCode).toBe(200);
-    });
   });
 });

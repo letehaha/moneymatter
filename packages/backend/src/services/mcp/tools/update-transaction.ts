@@ -71,6 +71,9 @@ export const updateTransactionTool = defineTool({
     excludeFromStats: shape.excludeFromStats.describe(
       'true keeps the transaction out of every spending/income report; balances and the transaction list are unaffected',
     ),
+    linkedAssetId: shape.linkedAssetId.describe(
+      'ID of your asset or vehicle account this income or expense is about (vehicles by account ID). Informational: never changes its value. Not allowed on transfers; turning the row into a transfer removes it. Pass null to unlink',
+    ),
   },
   run: async ({ userId, args }) => {
     const { id, ...fields } = args;
@@ -111,6 +114,7 @@ export const updateTransactionTool = defineTool({
       excludeFromStats: body.excludeFromStats,
       // null clears the link, so only an omitted payeeId is left out
       ...(body.payeeId !== undefined ? { payeeId: body.payeeId } : {}),
+      ...(body.linkedAssetId !== undefined ? { linkedAssetId: body.linkedAssetId } : {}),
     });
 
     return serializeTransactionTuple(result);

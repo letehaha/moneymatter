@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Посилання на замовлення, бронювання або чек",
         "externalReferenceLabel": "Зовнішній номер",
         "externalReferencePlaceholder": "Номер замовлення, номер інвойсу, код бронювання",
+        "linkedAssetLabel": "Актив або транспортний засіб",
+        "linkedAssetPlaceholder": "Оберіть, чого стосується ця транзакція",
         "location": {
           "label": "Місцезнаходження",
           "useCurrent": "Використати моє місцезнаходження",

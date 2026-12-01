@@ -44,9 +44,11 @@ const isOpen = ref(false);
 
 const currencyCode = useAccountCurrencyCode({ account: toRef(() => props.account) });
 const { isOwner } = useAccountAccess(toRef(() => props.account));
-// Loan and vehicle categories are locked to their dedicated flows on the backend.
+// A value-tracked account stores its opening value as a valuation, so its initial balance is always 0.
+const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
+// The backend never moves an account in or out of the loan, vehicle and value-tracked categories.
 const isCategoryEditable = computed(
-  () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
+  () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory) && !isValueTracked.value,
 );
 const defaultPaymentTypeLabelKey = computed(
   () =>
@@ -57,10 +59,8 @@ const defaultPaymentTypeLabelKey = computed(
 );
 // Credit limits and payment types are cash concepts; other categories get their value from their own flow.
 const isCash = computed(() => isCashCategory({ category: props.account.accountCategory }));
-// A value-tracked account stores its opening value as a valuation, so its initial balance is always 0.
-const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
 const isInitialBalanceEditable = computed(
-  () => isCategoryEditable.value && isCash.value && props.account.type === ACCOUNT_TYPES.system,
+  () => isCategoryEditable.value && props.account.type === ACCOUNT_TYPES.system,
 );
 const externalUrlHref = computed(() => safeExternalUrl({ value: props.account.externalUrl }));
 const externalUrlLabel = computed(() =>

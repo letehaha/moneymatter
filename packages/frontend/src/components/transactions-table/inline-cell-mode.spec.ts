@@ -228,11 +228,6 @@ describe('getInlineCellMode', () => {
       },
       'm m m m m m m',
     ],
-    [
-      'transfer into a value-tracked account',
-      { tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }), account: asset },
-      'd d n n d e e',
-    ],
     ['row on an account shared with the caller', { tx: buildTx(), account: sharedWithMe }, 'e n e e e e e'],
     ['row the caller cannot edit', { tx: buildTx(), account: manual, canEdit: false }, 'n n n n n n n'],
     ['row whose account is not loaded', { tx: buildTx(), account: undefined }, 'n n n n n n n'],

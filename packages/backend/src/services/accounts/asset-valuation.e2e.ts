@@ -11,6 +11,7 @@ import { t } from '@i18n/index';
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
+import * as mcpHelpers from '@tests/helpers/mcp';
 import { addDays, format, startOfDay, subDays } from 'date-fns';
 
 const TODAY = startOfDay(new Date());
@@ -91,14 +92,17 @@ const transfer = async ({
   return { from: from!, to: to! };
 };
 
-/** Every row of the account, by id, with the fields a category change must leave alone. */
+/** Every row of the account, by id. */
 const rowsOf = async ({ accountId }: { accountId: string }) => {
   const rows = (await helpers.getTransactions({ accountIds: [accountId], raw: true })) as unknown as TransactionModel[];
   return rows
-    .map(({ id, amount, transactionType, valueSetTo, valueDate }) => ({
+    .map(({ id, amount, time, transactionType, transferNature, transferId, valueSetTo, valueDate }) => ({
       id,
       amount,
+      time,
       transactionType,
+      transferNature,
+      transferId,
       valueSetTo,
       valueDate,
     }))
@@ -355,126 +359,7 @@ describe('Asset valuations', () => {
     ]);
   });
 
-  describe('rows around valuations', () => {
-    it('re-derives a later valuation around a transfer and flips its sign when it is set lower', async () => {
-      const cash = await createCash();
-      const asset = await createAsset({ value: 120, valueAsOf: MAR });
-      await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
-
-      await transfer({ fromId: cash.id, toId: asset.id, amount: 20, time: at({ date: FEB, hour: 10 }) });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100, transactionType: TRANSACTION_TYPES.income },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 0 },
-      ]);
-      expect(
-        await historyOn({ accountId: asset.id, dates: [...around(JAN), ...around(FEB), ...around(MAR), TODAY] }),
-      ).toEqual([
-        [day(subDays(JAN, 1)), 0],
-        [day(JAN), 100],
-        [day(addDays(JAN, 1)), 100],
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 120],
-        [day(addDays(FEB, 1)), 120],
-        [day(subDays(MAR, 1)), 120],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(TODAY), 120],
-      ]);
-
-      await setValue({ accountId: asset.id, value: 100, time: day(MAR) });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(100);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 100, amount: 20, transactionType: TRANSACTION_TYPES.expense },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), ...around(MAR), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 120],
-        [day(addDays(FEB, 1)), 120],
-        [day(subDays(MAR, 1)), 120],
-        [day(MAR), 100],
-        [day(addDays(MAR, 1)), 100],
-        [day(TODAY), 100],
-      ]);
-    });
-
-    it('keeps the typed value over a transfer later that date and adds a transfer on the next date', async () => {
-      const cash = await createCash();
-      const asset = await createAsset({ value: 300, valueAsOf: FEB });
-
-      await transfer({ fromId: cash.id, toId: asset.id, amount: 50, time: at({ date: FEB, hour: 15 }) });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(300);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(FEB), valueSetTo: 300, amount: 250 },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 0],
-        [day(FEB), 300],
-        [day(addDays(FEB, 1)), 300],
-        [day(TODAY), 300],
-      ]);
-
-      await transfer({ fromId: cash.id, toId: asset.id, amount: 40, time: at({ date: addDays(FEB, 1), hour: 10 }) });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(340);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(FEB), valueSetTo: 300, amount: 250 },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 0],
-        [day(FEB), 300],
-        [day(addDays(FEB, 1)), 340],
-        [day(TODAY), 340],
-      ]);
-    });
-
-    it('re-derives the later valuation when a transfer before it is trashed and restored', async () => {
-      const cash = await createCash();
-      const asset = await createAsset({ value: 120, valueAsOf: MAR });
-      await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
-      const { to } = await transfer({ fromId: cash.id, toId: asset.id, amount: 20, time: at({ date: FEB, hour: 10 }) });
-
-      expect((await helpers.deleteTransaction({ id: to.id })).statusCode).toBe(200);
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await currentBalanceOf({ accountId: cash.id })).toBe(1000);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 20, transactionType: TRANSACTION_TYPES.income },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), ...around(MAR), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 100],
-        [day(addDays(FEB, 1)), 100],
-        [day(subDays(MAR, 1)), 100],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(TODAY), 120],
-      ]);
-
-      await helpers.restoreTrash({ transactionIds: [to.id], raw: true });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await currentBalanceOf({ accountId: cash.id })).toBe(980);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 0 },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), ...around(MAR), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 120],
-        [day(addDays(FEB, 1)), 120],
-        [day(subDays(MAR, 1)), 120],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(TODAY), 120],
-      ]);
-    });
-
+  describe('trashed and restored valuations', () => {
     it('re-derives the later valuation when a valuation is trashed and restored', async () => {
       const asset = await createAsset({ value: 120, valueAsOf: MAR });
       await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
@@ -535,7 +420,7 @@ describe('Asset valuations', () => {
       await setValue({ accountId: asset.id, value: 350, time: day(FEB) });
       await helpers.restoreTrash({ transactionIds: [first!.id], raw: true });
 
-      // Both rows keep their target until the next set; the newer one is the effective value.
+      // Until the next set both rows are live; the newer one is the effective value.
       expect(await febValuations()).toHaveLength(2);
       expect(await currentBalanceOf({ accountId: asset.id })).toBe(500);
       expect(await febHistory()).toEqual([
@@ -550,131 +435,23 @@ describe('Asset valuations', () => {
 
       expect(await currentBalanceOf({ accountId: asset.id })).toBe(500);
       expect(await febValuations()).toEqual([expect.objectContaining({ valueSetTo: 400 })]);
-      expect(await febHistory()).toEqual([
+      const liveRows = await rowsOf({ accountId: asset.id });
+      expect(liveRows.map((row) => row.valueSetTo).toSorted()).toEqual([400, 500]);
+      expect(liveRows.map((row) => row.id)).not.toContain(first!.id);
+      expect((await helpers.getTrash({ raw: true })).map((entry) => entry.id)).toEqual([first!.id]);
+      const historyAfterThirdSet = [
         [day(subDays(FEB, 1)), 0],
         [day(FEB), 400],
         [day(addDays(FEB, 1)), 400],
         [day(YESTERDAY), 400],
         [day(TODAY), 500],
-      ]);
-    });
+      ];
+      expect(await febHistory()).toEqual(historyAfterThirdSet);
 
-    it('re-derives the later valuation when an ordinary row changes amount, moves past it, or leaves the asset', async () => {
-      const cash = await createCash();
-      const asset = await createAsset({ value: 120, valueAsOf: MAR });
-      await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
-      const [income] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: asset.id,
-          amount: 20,
-          transactionType: TRANSACTION_TYPES.income,
-          time: at({ date: FEB, hour: 10 }),
-        }),
-        raw: true,
-      });
-      const MAR_LATER = addDays(MAR, 5);
-      const historyDates = [...around(FEB), ...around(MAR), ...around(MAR_LATER), TODAY];
-
-      await helpers.updateTransaction({ id: income.id, payload: { amount: 50 }, raw: true });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 30, transactionType: TRANSACTION_TYPES.expense },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: historyDates })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 150],
-        [day(addDays(FEB, 1)), 150],
-        [day(subDays(MAR, 1)), 150],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(subDays(MAR_LATER, 1)), 120],
-        [day(MAR_LATER), 120],
-        [day(addDays(MAR_LATER, 1)), 120],
-        [day(TODAY), 120],
-      ]);
-
-      await helpers.updateTransaction({
-        id: income.id,
-        payload: { time: at({ date: MAR_LATER, hour: 10 }) },
-        raw: true,
-      });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(170);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 20, transactionType: TRANSACTION_TYPES.income },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: historyDates })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 100],
-        [day(addDays(FEB, 1)), 100],
-        [day(subDays(MAR, 1)), 100],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(subDays(MAR_LATER, 1)), 120],
-        [day(MAR_LATER), 170],
-        [day(addDays(MAR_LATER, 1)), 170],
-        [day(TODAY), 170],
-      ]);
-
-      await helpers.updateTransaction({ id: income.id, payload: { accountId: cash.id }, raw: true });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await currentBalanceOf({ accountId: cash.id })).toBe(1050);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 20, transactionType: TRANSACTION_TYPES.income },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: historyDates })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 100],
-        [day(addDays(FEB, 1)), 100],
-        [day(subDays(MAR, 1)), 100],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(subDays(MAR_LATER, 1)), 120],
-        [day(MAR_LATER), 120],
-        [day(addDays(MAR_LATER, 1)), 120],
-        [day(TODAY), 120],
-      ]);
-    });
-
-    it('re-derives the later valuation when a planned row before it becomes real', async () => {
-      const asset = await createAsset({ value: 120, valueAsOf: MAR });
-      await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
-      const [planned] = await helpers.createPlannedTransaction({
-        payload: {
-          accountId: asset.id,
-          amount: 20,
-          transactionType: TRANSACTION_TYPES.income,
-          time: at({ date: FEB, hour: 10 }),
-        },
-        raw: true,
-      });
-
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), amount: 100 },
-        { valueDate: day(MAR), amount: 20 },
-      ]);
-
-      await helpers.updateTransaction({ id: planned.id, payload: { isPlanned: false }, raw: true });
-
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
-      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 100, amount: 100 },
-        { valueDate: day(MAR), valueSetTo: 120, amount: 0 },
-      ]);
-      expect(await historyOn({ accountId: asset.id, dates: [...around(FEB), ...around(MAR), TODAY] })).toEqual([
-        [day(subDays(FEB, 1)), 100],
-        [day(FEB), 120],
-        [day(addDays(FEB, 1)), 120],
-        [day(subDays(MAR, 1)), 120],
-        [day(MAR), 120],
-        [day(addDays(MAR, 1)), 120],
-        [day(TODAY), 120],
-      ]);
+      expect((await helpers.restoreTrash({ transactionIds: [first!.id] })).statusCode).toBe(200);
+      expect((await rowsOf({ accountId: asset.id })).map((row) => row.id)).toContain(first!.id);
+      expect(await currentBalanceOf({ accountId: asset.id })).toBe(500);
+      expect(await febHistory()).toEqual(historyAfterThirdSet);
     });
   });
 
@@ -738,44 +515,6 @@ describe('Asset valuations', () => {
       ]);
     });
 
-    it('accepts a note edit that resends the stored time without milliseconds and still refuses a date change', async () => {
-      const account = await createCash();
-      const storedTime = `${day(JAN)}T10:00:30.123Z`;
-      const { transaction: adjustment } = await setValue({ accountId: account.id, value: 1500, time: storedTime });
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
-      const storedTimeOf = async () => {
-        const rows = (await helpers.getTransactions({
-          accountIds: [account.id],
-          raw: true,
-        })) as unknown as TransactionModel[];
-        return new Date(rows.find((row) => row.id === adjustment!.id)!.time).toISOString();
-      };
-      expect(await storedTimeOf()).toBe(storedTime);
-      const valuations = await valuationsOf({ accountId: account.id });
-
-      const noteEdit = await helpers.updateTransaction({
-        id: adjustment!.id,
-        payload: { note: 'Appraisal', time: `${day(JAN)}T10:00:30Z` },
-      });
-      expect(noteEdit.statusCode).toBe(200);
-      expect(await storedTimeOf()).toBe(storedTime);
-      expect(await valuationsOf({ accountId: account.id })).toEqual(valuations);
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1500);
-
-      const dateChange = await helpers.updateTransaction({
-        id: adjustment!.id,
-        payload: { note: 'Appraisal', time: at({ date: FEB, hour: 10 }) },
-      });
-      expect([dateChange.statusCode, errorMessageOf(dateChange)]).toEqual([
-        ERROR_CODES.ValidationError,
-        t({ key: 'transactions.valuationReadonlyFields' }),
-      ]);
-    });
-
     it('rejects linking a valuation to a portfolio or a venture event and keeps it pinned', async () => {
       const cash = await createCash();
       const asset = await createAsset({ value: 500, valueAsOf: JAN });
@@ -825,188 +564,216 @@ describe('Asset valuations', () => {
       });
       expect(controlVentureLink.statusCode).toBe(200);
 
-      await transfer({ fromId: cash.id, toId: asset.id, amount: 20, time: at({ date: subDays(FEB, 10), hour: 12 }) });
-
       expect(await currentBalanceOf({ accountId: asset.id })).toBe(300);
       expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
         { valueDate: day(JAN), valueSetTo: 500 },
-        { valueDate: day(FEB), valueSetTo: 300, amount: 220, transactionType: TRANSACTION_TYPES.expense },
+        { valueDate: day(FEB), valueSetTo: 300, amount: 200, transactionType: TRANSACTION_TYPES.expense },
       ]);
+    });
+  });
+
+  describe('ordinary rows on an asset', () => {
+    const setup = async () => {
+      const cash = await createCash();
+      const otherCash = await createCash();
+      const asset = await createAsset({ value: 500, valueAsOf: FEB });
+      const [row] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: cash.id,
+          amount: 100,
+          time: at({ date: MAR, hour: 10 }),
+        }),
+        raw: true,
+      });
+      const { transaction: adjustment } = await setValue({ accountId: cash.id, value: 1500, time: day(JAN) });
+      const { from: transferOut } = await transfer({
+        fromId: cash.id,
+        toId: otherCash.id,
+        amount: 50,
+        time: at({ date: MAR, hour: 11 }),
+      });
+      const portfolio = await helpers.createPortfolio({ raw: true });
+      await helpers.accountToPortfolioTransfer({
+        portfolioId: portfolio.id,
+        payload: { accountId: cash.id, amount: '200', date: day(MAR) },
+        raw: true,
+      });
+
+      return { cash, otherCash, asset, row, adjustment: adjustment!, transferOut, portfolio };
+    };
+    type Context = Awaited<ReturnType<typeof setup>>;
+
+    const stateOf = async ({ accountIds }: { accountIds: RecordId[] }) => {
+      const states: unknown[] = [];
+      for (const accountId of accountIds) {
+        const history = await helpers.getBalanceHistory({ accountId, raw: true });
+        states.push({
+          balance: await currentBalanceOf({ accountId }),
+          rows: await rowsOf({ accountId }),
+          history: history.map((entry) => [helpers.dateKey({ date: entry.date }), entry.amount]),
+        });
+      }
+      return states;
+    };
+
+    const rowPayload = ({ accountId, ...overrides }: Parameters<typeof helpers.buildTransactionPayload>[0]) =>
+      helpers.buildTransactionPayload({ accountId, amount: 20, time: at({ date: MAR, hour: 12 }), ...overrides });
+
+    const transferTo = ({ accountId }: { accountId: RecordId }) => ({
+      transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      destinationAmount: 20,
+      destinationAccountId: accountId,
+    });
+
+    const cases: { name: string; write: (ctx: Context) => Promise<{ statusCode: number }> }[] = [
+      ...Object.values(TRANSACTION_TYPES).flatMap((transactionType) => [
+        {
+          name: `an ${transactionType}`,
+          write: ({ asset }: Context) =>
+            helpers.createTransaction({ payload: rowPayload({ accountId: asset.id, transactionType }) }),
+        },
+        {
+          name: `an out-of-wallet ${transactionType}`,
+          write: ({ asset }: Context) =>
+            helpers.createTransaction({
+              payload: rowPayload({
+                accountId: asset.id,
+                transactionType,
+                transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+              }),
+            }),
+        },
+      ]),
+      {
+        name: 'a transfer in',
+        write: ({ cash, asset }) =>
+          helpers.createTransaction({
+            payload: rowPayload({ accountId: cash.id, ...transferTo({ accountId: asset.id }) }),
+          }),
+      },
+      {
+        name: 'a transfer out',
+        write: ({ cash, asset }) =>
+          helpers.createTransaction({
+            payload: rowPayload({ accountId: asset.id, ...transferTo({ accountId: cash.id }) }),
+          }),
+      },
+      {
+        name: 'a planned row',
+        write: ({ asset }) => helpers.createPlannedTransaction({ payload: rowPayload({ accountId: asset.id }) }),
+      },
+      {
+        name: 'a part of a multi-account payment',
+        write: ({ cash, asset }) =>
+          helpers.createTransaction({
+            payload: rowPayload({ accountId: cash.id, paymentLegs: [{ accountId: asset.id, amount: 5 }] }),
+          }),
+      },
+      {
+        name: 'an expense moved onto it',
+        write: ({ row, asset }) => helpers.updateTransaction({ id: row.id, payload: { accountId: asset.id } }),
+      },
+      {
+        name: 'an Adjust balance row moved onto it',
+        write: ({ adjustment, asset }) =>
+          helpers.updateTransaction({ id: adjustment.id, payload: { accountId: asset.id } }),
+      },
+      {
+        name: 'an expense turned into a transfer to it',
+        write: ({ row, asset }) =>
+          helpers.updateTransaction({ id: row.id, payload: transferTo({ accountId: asset.id }) }),
+      },
+      {
+        name: 'a transfer re-pointed to it',
+        write: ({ transferOut, asset }) =>
+          helpers.updateTransaction({ id: transferOut.id, payload: { destinationAccountId: asset.id } }),
+      },
+      {
+        name: 'a transfer from it to a portfolio',
+        write: ({ portfolio, asset }) =>
+          helpers.accountToPortfolioTransfer({
+            portfolioId: portfolio.id,
+            payload: { accountId: asset.id, amount: '20', date: day(MAR) },
+          }),
+      },
+      {
+        name: 'a transfer from a portfolio to it',
+        write: ({ portfolio, asset }) =>
+          helpers.portfolioToAccountTransfer({
+            portfolioId: portfolio.id,
+            payload: { accountId: asset.id, amount: '20', currencyCode: global.BASE_CURRENCY.code, date: day(MAR) },
+          }),
+      },
+    ];
+
+    it.each(cases)('rejects $name and leaves every account untouched', async ({ write }) => {
+      const ctx = await setup();
+      const accountIds = [ctx.asset.id, ctx.cash.id, ctx.otherCash.id];
+      const before = await stateOf({ accountIds });
+
+      const res = await write(ctx);
+
+      expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(errorMessageOf(res)).toBe(t({ key: 'transactions.assetAccountReadonly' }));
+      expect(await stateOf({ accountIds })).toEqual(before);
     });
   });
 
   describe('category change', () => {
-    it('turns the adjustments of a converted account into valuations and keeps them through a round trip', async () => {
-      const account = await createCash();
+    afterEach(async () => {
+      await mcpHelpers.cleanupTestOAuthData();
+    });
+
+    it.each([
+      { name: 'to an asset', from: ACCOUNT_CATEGORIES.general, to: ACCOUNT_CATEGORIES.asset },
+      { name: 'from an asset', from: ACCOUNT_CATEGORIES.asset, to: ACCOUNT_CATEGORIES.general },
+    ])('rejects a change $name through REST and MCP and changes nothing', async ({ from, to }) => {
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: from, initialBalance: 1000, name: 'Flat' }),
+        raw: true,
+      });
       await setValue({ accountId: account.id, value: 1500, time: day(JAN) });
-      await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: account.id,
-          amount: 100,
-          time: at({ date: FEB, hour: 10 }),
-        }),
-        raw: true,
-      });
-      await setValue({ accountId: account.id, value: 1200, time: day(MAR) });
-      const FEB_LATER = addDays(FEB, 5);
-      const historyDates = [...around(JAN), ...around(FEB), ...around(FEB_LATER), ...around(MAR), TODAY];
+      const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['finance:read', 'finance:write'] });
+      const updateThroughMcp = async (body: { accountCategory: ACCOUNT_CATEGORIES; name: string }) => {
+        const res = await mcpHelpers.callMcpTool({
+          token,
+          name: 'update_account',
+          args: { accountId: account.id, ...body },
+        });
+        const { result } = mcpHelpers.readMcpMessage({ res });
+        const [content] = result!.content as { text: string }[];
+        return { isError: result!.isError === true, text: content!.text };
+      };
+      const state = async () => {
+        const { accountCategory, name, currentBalance, initialBalance } = await helpers.getAccount({
+          id: account.id,
+          raw: true,
+        });
+        return {
+          accountCategory,
+          name,
+          currentBalance,
+          initialBalance,
+          rows: await rowsOf({ accountId: account.id }),
+          history: await historyOn({ accountId: account.id, dates: [...around(JAN), YESTERDAY, TODAY] }),
+        };
+      };
+      const before = await state();
+      const message = t({ key: 'accounts.assetCategoryImmutable' });
 
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
+      const rest = await helpers.updateAccount({ id: account.id, payload: { accountCategory: to, name: 'Renamed' } });
+      expect([rest.statusCode, errorMessageOf(rest)]).toEqual([ERROR_CODES.ValidationError, message]);
+      expect(await state()).toEqual(before);
 
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1200);
-      expect(await valuationsOf({ accountId: account.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 1500, amount: 500 },
-        { valueDate: day(MAR), valueSetTo: 1200, amount: 200, transactionType: TRANSACTION_TYPES.expense },
-        { valueDate: day(TODAY), valueSetTo: 1200, amount: 0 },
-      ]);
+      const mcp = await updateThroughMcp({ accountCategory: to, name: 'Renamed' });
+      expect(mcp).toEqual({ isError: true, text: expect.stringContaining(message) });
+      expect(await state()).toEqual(before);
 
-      await setValue({ accountId: account.id, value: 2000, time: day(FEB_LATER) });
+      await helpers.updateAccount({ id: account.id, payload: { accountCategory: from, name: 'Renamed' }, raw: true });
+      expect(await state()).toEqual({ ...before, name: 'Renamed' });
 
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1200);
-      expect(await valuationsOf({ accountId: account.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 1500, amount: 500 },
-        { valueDate: day(FEB_LATER), valueSetTo: 2000, amount: 600, transactionType: TRANSACTION_TYPES.income },
-        { valueDate: day(MAR), valueSetTo: 1200, amount: 800, transactionType: TRANSACTION_TYPES.expense },
-        { valueDate: day(TODAY), valueSetTo: 1200, amount: 0 },
-      ]);
-      const history = await historyOn({ accountId: account.id, dates: historyDates });
-      expect(history).toEqual([
-        [day(subDays(JAN, 1)), 1000],
-        [day(JAN), 1500],
-        [day(addDays(JAN, 1)), 1500],
-        [day(subDays(FEB, 1)), 1500],
-        [day(FEB), 1400],
-        [day(addDays(FEB, 1)), 1400],
-        [day(subDays(FEB_LATER, 1)), 1400],
-        [day(FEB_LATER), 2000],
-        [day(addDays(FEB_LATER, 1)), 2000],
-        [day(subDays(MAR, 1)), 2000],
-        [day(MAR), 1200],
-        [day(addDays(MAR, 1)), 1200],
-        [day(TODAY), 1200],
-      ]);
-
-      const asAsset = await rowsOf({ accountId: account.id });
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.general },
-        raw: true,
-      });
-
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1200);
-      expect(await rowsOf({ accountId: account.id })).toEqual(
-        asAsset.map((row) => ({ ...row, valueSetTo: null, valueDate: null })),
-      );
-      expect(await historyOn({ accountId: account.id, dates: historyDates })).toEqual(history);
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
-
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1200);
-      expect(await rowsOf({ accountId: account.id })).toEqual(asAsset);
-      expect(await historyOn({ accountId: account.id, dates: historyDates })).toEqual(history);
-    });
-
-    it('values a converted date only at its last adjustment and keeps the earlier one fixed', async () => {
-      const cash = await createCash();
-      const account = await createCash();
-      const first = await setValue({ accountId: account.id, value: 1500, time: at({ date: JAN, hour: 10 }) });
-      const last = await setValue({ accountId: account.id, value: 1520, time: at({ date: JAN, hour: 14 }) });
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
-
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1520);
-      expect(await valuationsOf({ accountId: account.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 1520, amount: 20, transactionType: TRANSACTION_TYPES.income },
-        { valueDate: day(TODAY), valueSetTo: 1520, amount: 0 },
-      ]);
-      const rows = await rowsOf({ accountId: account.id });
-      expect(rows.find((row) => row.id === first.transaction!.id)).toMatchObject({
-        amount: 500,
-        valueSetTo: null,
-      });
-      expect(rows.find((row) => row.id === last.transaction!.id)).toMatchObject({ amount: 20, valueSetTo: 1520 });
-
-      await transfer({ fromId: cash.id, toId: account.id, amount: 10, time: at({ date: JAN, hour: 8 }) });
-
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(1520);
-      expect(await valuationsOf({ accountId: account.id })).toMatchObject([
-        { valueDate: day(JAN), valueSetTo: 1520, amount: 10, transactionType: TRANSACTION_TYPES.income },
-        { valueDate: day(TODAY), valueSetTo: 1520, amount: 0 },
-      ]);
-      expect((await rowsOf({ accountId: account.id })).find((row) => row.id === first.transaction!.id)).toMatchObject({
-        amount: 500,
-        valueSetTo: null,
-      });
-    });
-  });
-
-  describe('category change edge cases', () => {
-    it('clears the target of a trashed valuation on conversion, so it restores as a plain adjustment', async () => {
-      const asset = await createAsset({ value: 500 });
-      const { transaction: feb } = await setValue({ accountId: asset.id, value: 300, time: day(FEB) });
-      expect((await helpers.deleteTransaction({ id: feb!.id })).statusCode).toBe(200);
-
-      await helpers.updateAccount({
-        id: asset.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.general },
-        raw: true,
-      });
-      await helpers.restoreTrash({ transactionIds: [feb!.id], raw: true });
-
-      expect((await rowsOf({ accountId: asset.id })).find((row) => row.id === feb!.id)).toMatchObject({
-        amount: 300,
-        valueSetTo: null,
-        valueDate: null,
-      });
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(800);
-
-      const edit = await helpers.updateTransaction({ id: feb!.id, payload: { amount: 250 } });
-
-      expect(edit.statusCode).toBe(200);
-      expect(await currentBalanceOf({ accountId: asset.id })).toBe(750);
-    });
-
-    it('values a converted account through today and keeps a future-dated row after that valuation', async () => {
-      const account = await createCash();
-      const FUTURE = addDays(TODAY, 10);
-      await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: account.id,
-          amount: 100,
-          time: at({ date: FUTURE, hour: 12 }),
-        }),
-        raw: true,
-      });
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(900);
-
-      await helpers.updateAccount({
-        id: account.id,
-        payload: { accountCategory: ACCOUNT_CATEGORIES.asset },
-        raw: true,
-      });
-
-      expect(await currentBalanceOf({ accountId: account.id })).toBe(900);
-      expect(await valuationsOf({ accountId: account.id })).toMatchObject([
-        { valueDate: day(TODAY), valueSetTo: 1000, amount: 0 },
-      ]);
-      expect(await historyOn({ accountId: account.id, dates: [TODAY, subDays(FUTURE, 1), FUTURE] })).toEqual([
-        [day(TODAY), 1000],
-        [day(subDays(FUTURE, 1)), 1000],
-        [day(FUTURE), 900],
-      ]);
+      expect((await updateThroughMcp({ accountCategory: from, name: 'Renamed again' })).isError).toBe(false);
+      expect(await state()).toEqual({ ...before, name: 'Renamed again' });
     });
   });
 

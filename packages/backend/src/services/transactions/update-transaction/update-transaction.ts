@@ -36,6 +36,7 @@ import * as refundsService from '@services/tx-refunds';
 import { validateRefundLinks } from '@services/tx-refunds/validate-refund-links';
 
 import { withTransaction } from '../../common/with-transaction';
+import { assertLinkedAssetAllowed } from '../assert-linked-asset-allowed';
 import { calcTransferTransactionRefAmount, createOppositeTransaction } from '../create-transaction';
 import { getWritableTransactionById } from '../get-by-id';
 import { buildManualCategorizationMeta } from '../manual-categorization-meta';
@@ -115,8 +116,7 @@ const movesLedgerFields = ({
   (payload.transactionType !== undefined && payload.transactionType !== prevData.transactionType) ||
   (payload.accountId !== undefined && payload.accountId !== prevData.accountId) ||
   (payload.transferNature !== undefined && payload.transferNature !== prevData.transferNature) ||
-  // Under a second apart counts as the stored time: clients that format ISO times without milliseconds resend it so.
-  (payload.time !== undefined && Math.abs(payload.time.getTime() - new Date(prevData.time).getTime()) >= 1000) ||
+  (payload.time !== undefined && payload.time.getTime() !== new Date(prevData.time).getTime()) ||
   payload.isPlanned === true;
 
 export const EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS = ['amount', 'time', 'transactionType', 'accountId'];
@@ -284,6 +284,7 @@ const makeBasicBaseTxUpdation = async (
     refundLinked: prevData.refundLinked,
     isPlanned: newData.isPlanned,
     excludeFromStats: newData.excludeFromStats,
+    linkedAssetId: newData.linkedAssetId,
     originalAmount: newData.originalAmount,
     originalCurrencyCode: newData.originalCurrencyCode,
   };
@@ -775,7 +776,6 @@ export const updateTransaction = withTransaction(
         if (movesLedgerFields({ payload, prevData })) {
           throw new ValidationError({ message: t({ key: 'transactions.valuationReadonlyFields' }) });
         }
-        if (payload.time !== undefined) payload.time = prevData.time;
       }
 
       if (payload.isPlanned === true && !prevData.isPlanned) {
@@ -808,6 +808,13 @@ export const updateTransaction = withTransaction(
         involvesTransfer: isCreatingTransfer(payload, prevData) || isDiscardingTransfer(payload, prevData),
         involvesRefund: payload.refundedByTxIds !== undefined || payload.refundsTargets !== undefined,
         changesAccountId: payload.accountId !== undefined && payload.accountId !== prevData.accountId,
+      });
+      await assertLinkedAssetAllowed({
+        userId: payload.userId,
+        isAccountOwner: authCtx.isOwner,
+        linkedAssetId: payload.linkedAssetId,
+        prevLinkedAssetId: prevData.linkedAssetId,
+        transferNature: payload.transferNature ?? prevData.transferNature,
       });
 
       // Recipients editing a shared-account tx whose currency they haven't connected

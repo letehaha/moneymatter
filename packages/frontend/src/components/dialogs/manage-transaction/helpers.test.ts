@@ -446,6 +446,19 @@ describe('components/modals/modify-record/helpers', () => {
       expect(result!.excludeFromStats).toBe(true);
     });
 
+    it('hydrates linkedAssetId from the transaction', () => {
+      const result = prepopulateForm({
+        transaction: buildSystemExpenseTransaction({ linkedAssetId: 'flat' as RecordId }),
+        oppositeTransaction: undefined,
+        accounts: accountsRecord,
+        categories: categoriesRecord,
+        formattedCategories: USER_CATEGORIES,
+        systemCurrencies: SYSTEM_CURRENCIES,
+      });
+
+      expect(result!.linkedAssetId).toBe('flat');
+    });
+
     it('defaults excludeFromStats to false', () => {
       const result = prepopulateForm({
         transaction: buildSystemExpenseTransaction(),

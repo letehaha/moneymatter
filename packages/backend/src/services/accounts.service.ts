@@ -8,7 +8,6 @@ import {
   BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
   getAccountCategoryMeta,
-  getLoanCollateralKind,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
 import { roundMoneyValues, roundToCurrency } from '@common/lib/currency-precision';
@@ -22,7 +21,6 @@ import * as Accounts from '@models/accounts.model';
 import Balances from '@models/balances.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import BudgetPlanAccounts from '@models/budget-plan-accounts.model';
-import LoanDetails from '@models/loan-details.model';
 import { countTransactions } from '@models/transactions-query';
 import { trashedWhere } from '@models/transactions-query/deletion-where';
 import { getBaseCurrency } from '@models/users-currencies.model';
@@ -51,7 +49,6 @@ import { unlinkPaymentLegsOfAccounts } from '@services/transactions/payment-legs
 import { Op } from 'sequelize';
 
 import { absorbBalanceAdjustment } from './accounts/absorb-balance-adjustment';
-import { applyValueTrackedCategoryChange } from './accounts/apply-value-tracked-category-change';
 import { archiveAccount as performArchiveSideEffects } from './accounts/archive-account';
 import { lockAccountRow } from './accounts/lock-account-row';
 import { removePortfolioTransfersForAccounts } from './accounts/remove-portfolio-transfers-for-accounts';
@@ -362,6 +359,14 @@ export const updateAccount = withTransaction(
       });
     }
 
+    if (
+      payload.accountCategory !== undefined &&
+      getAccountCategoryMeta({ category: payload.accountCategory }).valueTracked !==
+        getAccountCategoryMeta({ category: accountData.accountCategory }).valueTracked
+    ) {
+      throw new ValidationError({ message: t({ key: 'accounts.assetCategoryImmutable' }) });
+    }
+
     // Vehicle value changes only via balance adjustment, which re-anchors depreciation
     if (accountData.accountCategory === ACCOUNT_CATEGORIES.vehicle && payload.currentBalance !== undefined) {
       throw new ValidationError({
@@ -417,9 +422,6 @@ export const updateAccount = withTransaction(
         userId: accountData.userId,
         accountCategory: payload.accountCategory,
       });
-      if (!getLoanCollateralKind({ category: payload.accountCategory })) {
-        await LoanDetails.update({ securedByAccountId: null }, { where: { securedByAccountId: accountData.id } });
-      }
     }
 
     // Rounded to the account currency's decimals before the change checks and the ref stamps.
@@ -545,8 +547,6 @@ export const updateAccount = withTransaction(
     if (revalueOwnsHistory) {
       await scheduleBalanceRevalue({ accountId: finalAccount.id });
     }
-
-    await applyValueTrackedCategoryChange({ account: finalAccount, prevCategory: accountData.accountCategory });
 
     return finalAccount;
   },

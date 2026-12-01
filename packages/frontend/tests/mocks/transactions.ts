@@ -49,6 +49,7 @@ const buildCommonTxBody = (overrides: Partial<TransactionModel> = {}): Transacti
     refundLinked: false,
     isPlanned: false,
     excludeFromStats: false,
+    linkedAssetId: null,
     creatorSnapshot: null,
     createdAt: new Date(),
     updatedAt: new Date(),

@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Link to the order, booking or receipt page",
         "externalReferenceLabel": "External reference",
         "externalReferencePlaceholder": "Order number, invoice number, booking reference",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Location",
           "useCurrent": "Use my location",

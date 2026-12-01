@@ -118,6 +118,7 @@ describe('create_transaction', () => {
         payeeLocked: true,
         applyAutomations: true,
         excludeFromStats: true,
+        linkedAssetId: ID,
       },
       WRITE,
     );
@@ -129,6 +130,7 @@ describe('create_transaction', () => {
         payeeLocked: true,
         applyAutomations: true,
         excludeFromStats: true,
+        linkedAssetId: ID,
       }),
     );
   });
@@ -148,6 +150,7 @@ describe('update_transaction', () => {
         payeeLocked: false,
         isPlanned: true,
         excludeFromStats: true,
+        linkedAssetId: ID,
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ id: ID, externalUrl: null, externalReference: null, location: null }).success).toBe(true);
@@ -187,6 +190,7 @@ describe('update_transaction', () => {
         payeeLocked: true,
         isPlanned: false,
         excludeFromStats: true,
+        linkedAssetId: ID,
       },
       WRITE,
     );
@@ -199,6 +203,7 @@ describe('update_transaction', () => {
         payeeLocked: true,
         isPlanned: false,
         excludeFromStats: true,
+        linkedAssetId: ID,
       }),
     );
   });

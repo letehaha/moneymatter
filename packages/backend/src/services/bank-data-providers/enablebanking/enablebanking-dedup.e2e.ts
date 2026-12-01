@@ -1,5 +1,6 @@
 import type { RecordId } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   BANK_PROVIDER_TYPE,
   PAYMENT_TYPES,
@@ -1416,7 +1417,29 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       expect(remainingIds).toContain(cancelled.id);
     });
 
-    it('reconcile skips a pending duplicate that carries dependent data', async () => {
+    it.each([
+      {
+        name: 'a tag',
+        attach: async ({ id }: { id: RecordId }) => {
+          const tag = await helpers.createTag({
+            payload: { name: `pending-protect-${Date.now()}`, color: '#3b82f6' },
+            raw: true,
+          });
+          await helpers.addTransactionsToTag({ tagId: tag.id, transactionIds: [id] });
+        },
+      },
+      {
+        name: 'a linked asset',
+        attach: async ({ id }: { id: RecordId }) => {
+          const asset = await helpers.createAccount({
+            payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+            raw: true,
+          });
+          const [linked] = await helpers.updateTransaction({ id, payload: { linkedAssetId: asset.id }, raw: true });
+          expect(linked.linkedAssetId).toBe(asset.id);
+        },
+      },
+    ])('reconcile skips a pending duplicate that carries $name', async ({ attach }) => {
       helpers.enablebanking.setFixedTransactions([
         {
           ...CARD_BOOKED,
@@ -1439,18 +1462,14 @@ describe('Enable Banking dedup improvements (E2E)', () => {
         remittanceInformation: ['TAGGED PURCHASE PENDING'],
       });
 
-      const tag = await helpers.createTag({
-        payload: { name: `pending-protect-${Date.now()}`, color: '#3b82f6' },
-        raw: true,
-      });
-      await helpers.addTransactionsToTag({ tagId: tag.id, transactionIds: [orphan.id] });
+      await attach({ id: orphan.id });
 
       const result = await helpers.bankDataProviders.reconcileDuplicates({ connectionId, accountId, raw: true });
       expect(result.mergedCount).toBe(0);
       expect(result.skippedCount).toBe(1);
 
-      const finalTxs = await listTransactions({ accountId });
-      expect(finalTxs.length).toBe(2);
+      const finalIds = (await listTransactions({ accountId })).map((tx) => tx.id).toSorted();
+      expect(finalIds).toEqual([canonical.id, orphan.id].toSorted());
     });
 
     it('flips a stored pending row to booked even when the fallback hash is unchanged', async () => {

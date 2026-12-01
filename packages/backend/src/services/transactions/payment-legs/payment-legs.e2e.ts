@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   PAYMENT_TYPES,
   type PaymentLegInput,
   type RecordId,
@@ -358,7 +359,13 @@ const createRow = async ({
 const rowOf = async ({ accountId, id }: { accountId: RecordId; id: RecordId }) =>
   (await helpers.getTransactions({ accountIds: [accountId], raw: true }))!.find((tx) => tx.id === id)!;
 
-const setupLinkedPayment = async () => {
+const createAsset = () =>
+  helpers.createAccount({
+    payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+    raw: true,
+  });
+
+const setupLinkedPayment = async ({ linkedAssetId }: { linkedAssetId?: RecordId } = {}) => {
   const [card, cash, voucher] = await createManualAccounts({ count: 3 });
   const ownCategory = await helpers.addCustomCategory({ name: 'Cafe', color: '#00ff00', raw: true });
   const sharedCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#ff0000', raw: true });
@@ -372,6 +379,7 @@ const setupLinkedPayment = async () => {
     categoryId: ownCategory.id,
     payeeId: ownPayee.id,
     tagIds: [ownTag.id],
+    linkedAssetId,
     time: new Date('2026-01-05T10:00:00.000Z').toISOString(),
   });
   const [main] = await helpers.createTransaction({
@@ -510,8 +518,13 @@ describe('Multi-account payments v2', () => {
   });
 
   it('unlinks a transaction left out of the legs, restoring its own details', async () => {
-    const { cash, voucher, standalone, main, ownCategory, ownPayee, ownTag } = await setupLinkedPayment();
+    const asset = await createAsset();
+    const { cash, voucher, standalone, main, ownCategory, ownPayee, ownTag } = await setupLinkedPayment({
+      linkedAssetId: asset.id,
+    });
     const [createdLeg] = await legsOf({ accountId: voucher.id });
+    expect(standalone.linkedAssetId).toBe(asset.id);
+    expect((await rowOf({ accountId: cash.id, id: standalone.id })).linkedAssetId).toBeNull();
 
     await helpers.updateTransaction({
       id: main.id,
@@ -525,6 +538,7 @@ describe('Multi-account payments v2', () => {
       categoryId: ownCategory.id,
       payeeId: ownPayee.id,
       note: 'Coffee',
+      linkedAssetId: asset.id,
     });
     expect(restored.tags!.map((tag) => tag.id)).toEqual([ownTag.id]);
     expect(restored.paymentParts).toBeUndefined();
@@ -540,6 +554,22 @@ describe('Multi-account payments v2', () => {
     const restored = await rowOf({ accountId: cash.id, id: standalone.id });
     expect(restored).toMatchObject({ payeeId: null, categoryId: ownCategory.id, note: 'Coffee' });
     expect(restored.tags!.map((tag) => tag.id)).toEqual([ownTag.id]);
+  });
+
+  it('unlinks to no asset when the linked asset was deleted meanwhile', async () => {
+    const asset = await createAsset();
+    const { cash, standalone, main, ownCategory } = await setupLinkedPayment({ linkedAssetId: asset.id });
+    await helpers.deleteAccount({ id: asset.id, raw: true });
+
+    const response = await helpers.updateTransaction({ id: main.id, payload: { paymentLegs: null } });
+
+    expect(response.statusCode).toBe(200);
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      paymentParentId: null,
+      linkedAssetId: null,
+      categoryId: ownCategory.id,
+      note: 'Coffee',
+    });
   });
 
   it('rejects deleting a main row holding created and linked legs, leaving the payment whole', async () => {

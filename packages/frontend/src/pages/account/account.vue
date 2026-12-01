@@ -82,6 +82,7 @@
             :current-value="account.currentBalance"
           />
           <LinkedLoansCard :account="account" />
+          <LinkedTransactionsCard v-if="isOwner" :account-id="account.id" />
           <OverrideHistoryCard
             :account-id="account.id"
             :currency-code="account.currencyCode"
@@ -90,7 +91,7 @@
           />
         </template>
 
-        <Card.Card class="w-full pt-6">
+        <Card.Card v-else class="w-full pt-6">
           <Card.CardContent>
             <Tabs.Tabs default-value="records">
               <div class="@container/account-tx flex items-center gap-2">
@@ -156,6 +157,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import AccountValueCard from './components/account-value-card.vue';
 import LinkedLoansCard from './components/linked-loans-card.vue';
+import LinkedTransactionsCard from './components/linked-transactions-card.vue';
 import AccountValueChart from './components/account-value-chart.vue';
 import Header from './components/header.vue';
 import { isGenuineVehicleOrphan } from './is-vehicle-orphan';
@@ -291,7 +293,7 @@ const {
     // returns the number of pages fetched so far as the next page param
     return pages.length;
   },
-  enabled: computed(() => isAccountsFetched.value && !!account.value),
+  enabled: computed(() => isAccountsFetched.value && !!account.value && !isValueTracked.value),
   staleTime: Infinity,
 });
 

@@ -94,6 +94,7 @@ interface UpdateParams {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: string | null;
   /** `null` clears the stored metadata; both fields move together. */
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;

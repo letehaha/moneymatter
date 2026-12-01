@@ -184,26 +184,6 @@ describe('Loan collateral', () => {
     expect(await securedBy({ loanId: loan.id })).toBeNull();
   });
 
-  it('drops the link only when the category changes away from an asset', async () => {
-    const asset = await createAsset();
-    const otherAsset = await createAsset();
-    const loan = await createLoan({ securedByAccountId: asset.id });
-    const secondLoan = await createLoan({ securedByAccountId: asset.id });
-    const otherLoan = await createLoan({ securedByAccountId: otherAsset.id });
-
-    await helpers.updateAccount({ id: asset.id, payload: { name: 'Renamed flat' }, raw: true });
-    expect(await securedBy({ loanId: loan.id })).toBe(asset.id);
-
-    await helpers.updateAccount({
-      id: asset.id,
-      payload: { accountCategory: ACCOUNT_CATEGORIES.general },
-      raw: true,
-    });
-    expect(await securedBy({ loanId: loan.id })).toBeNull();
-    expect(await securedBy({ loanId: secondLoan.id })).toBeNull();
-    expect(await securedBy({ loanId: otherLoan.id })).toBe(otherAsset.id);
-  });
-
   describe('net-worth history', () => {
     const lastPoint = async () => {
       const { points } = await helpers.getNetWorthHistory({

@@ -9,7 +9,7 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
-import { isTransferOnlyAccount, useAccountsStore } from '@/stores';
+import { isValueTrackedAccount, useAccountsStore } from '@/stores';
 import { type AccountModel, type SubscriptionMatchingRule, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
 import { HandCoinsIcon, SearchCheckIcon, ZapIcon } from '@lucide/vue';
@@ -83,7 +83,7 @@ const accountOptions = computed(() =>
   isRecordMode.value
     ? accountsStore.txTargetableSourceAccountsActiveFirst
     : (accountsStore.accounts ?? []).filter(
-        (account) => !isDedicatedFlowAccountCategory(account.accountCategory) && !isTransferOnlyAccount({ account }),
+        (account) => !isDedicatedFlowAccountCategory(account.accountCategory) && !isValueTrackedAccount({ account }),
       ),
 );
 

@@ -137,6 +137,8 @@ export interface TransactionModel {
   isPlanned: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats: boolean;
+  /** Asset or vehicle account this income or expense is about. Informational: never changes its value. */
+  linkedAssetId: RecordId | null;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: the bank has not booked this row yet. */
@@ -302,6 +304,7 @@ export interface CreateTransactionBody {
   isPlanned?: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
   /** Run the user's automations on a manual-account row; off by default. For API integrations. */
   applyAutomations?: boolean;
   /** Files the row under the day's import batch of this source; ignored for a planned row. */
@@ -347,6 +350,8 @@ export interface UpdateTransactionBody {
   isPlanned?: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
+  /** `null` unlinks, undefined leaves the link untouched. */
+  linkedAssetId?: RecordId | null;
   /** Send both fields as `null` to clear the pair. */
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;

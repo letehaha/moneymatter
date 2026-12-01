@@ -31,6 +31,9 @@ export const transactionTimeSchema = () =>
 // A Payee link on a write: explicit `null` clears it, `undefined` leaves it untouched.
 export const payeeIdSchema = () => recordId().nullable().optional();
 
+// The asset or vehicle account the row is about: explicit `null` unlinks, `undefined` leaves it untouched.
+const linkedAssetIdSchema = () => recordId().nullable().optional();
+
 const splitSchema = z.object({
   categoryId: recordId(),
   amount: positiveAmountSchema(),
@@ -90,6 +93,7 @@ export const createTransactionBodyShape = {
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional().default(false),
   excludeFromStats: z.boolean().optional().default(false),
+  linkedAssetId: linkedAssetIdSchema(),
   applyAutomations: z.boolean().optional().default(false),
   // Any other value is dropped, not refused: a newer client must still be able to create the row.
   importSource: z.literal(ImportSource.messageImport).optional().catch(undefined),
@@ -243,6 +247,7 @@ export const updateTransactionBodyShape = {
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional(),
   excludeFromStats: z.boolean().optional(),
+  linkedAssetId: linkedAssetIdSchema(),
   originalAmount: nonNegativeAmountSchema().nullable().optional(),
   originalCurrencyCode: currencyCode().nullable().optional(),
   paymentLegs: paymentLegsSchema.nullish(),

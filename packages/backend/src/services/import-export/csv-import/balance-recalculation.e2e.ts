@@ -5,6 +5,7 @@ import type {
   ColumnMappingConfig,
 } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   AccountOptionValue,
   CategoryOptionValue,
@@ -12,6 +13,7 @@ import {
   TransactionTypeOptionValue,
   VEHICLE_CLASS,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
@@ -755,6 +757,54 @@ describe('CSV import balance recalculation', () => {
       expect(Number(after.currentBalance)).toBe(balanceBefore);
     }, 60_000);
   });
+
+  it('fails the import for every way of resolving an asset account as the target and creates nothing', async () => {
+    const currency = global.BASE_CURRENCY_CODE;
+    const asset = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+      raw: true,
+    });
+    const rowsBefore = await helpers.getTransactions({ raw: true });
+
+    const linkExistingProgress = await runImport({
+      fileContent: buildCsv([
+        ...threeRows({ account: 'New CSV', currency }),
+        ...threeRows({ account: 'Flat CSV', currency }),
+      ]),
+      accountMapping: {
+        'New CSV': { action: 'create-new', currentBalance: 0 },
+        'Flat CSV': { action: 'link-existing', accountId: asset.id },
+      },
+      recalculateBalance: true,
+    });
+
+    const { jobId } = await helpers.executeImport({
+      payload: {
+        fileContent: buildCsv([{ date: '2024-01-15', amount: '100.50', description: 'Groceries', type: 'expense' }]),
+        delimiter: ',',
+        columnMapping: {
+          ...buildColumnMapping(),
+          account: { option: AccountOptionValue.existingAccount, accountId: asset.id },
+          currency: { option: CurrencyOptionValue.existingCurrency, currencyCode: currency },
+        },
+        accountMapping: {},
+        categoryMapping: {},
+        skipDuplicateIndices: [],
+        recalculateBalance: true,
+      },
+      raw: true,
+    });
+    const defaultAccountProgress = await waitForCsvImportCompletion({ jobId });
+
+    for (const progress of [linkExistingProgress, defaultAccountProgress]) {
+      expect(progress.status).toBe('failed');
+      if (progress.status !== 'failed') throw new Error('unreachable');
+      expect(progress.error).toContain(t({ key: 'transactions.assetAccountReadonly' }));
+    }
+    expect((await helpers.getAccounts()).map(({ id }) => id)).toEqual([asset.id]);
+    expect(await helpers.getTransactions({ raw: true })).toHaveLength(rowsBefore.length);
+    expect((await helpers.getAccount({ id: asset.id, raw: true })).currentBalance).toBe(500);
+  }, 60_000);
 
   describe('non-base currency (FX)', () => {
     it('recalc OFF: a non-base-currency linked account keeps its base-currency balance exactly', async () => {

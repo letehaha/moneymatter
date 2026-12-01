@@ -4,7 +4,7 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import type Transactions from '@models/transactions.model';
 
-export const isBalanceAdjustmentRow = ({ transaction }: { transaction: Transactions }) =>
+const isBalanceAdjustmentRow = ({ transaction }: { transaction: Transactions }) =>
   transaction.externalData?.balanceAdjustment === true &&
   transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet;
 
@@ -22,14 +22,6 @@ export const setValuationTarget = ({
   externalData: Transactions['externalData'] | null | undefined;
   target: Money;
 }): Transactions['externalData'] => ({ ...externalData, balanceAdjustmentTarget: target.toNumber() });
-
-/** Turns a valuation back into a fixed adjustment; its amount stays. */
-export const clearValuationTarget = async ({ transaction }: { transaction: Transactions }) => {
-  const externalData = { ...transaction.externalData };
-  delete externalData.balanceAdjustmentTarget;
-  transaction.externalData = externalData;
-  await transaction.save({ hooks: false });
-};
 
 export const assertNotValuation = ({ transaction }: { transaction: Transactions }) => {
   if (getValuationTarget({ transaction })) {

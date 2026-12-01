@@ -228,6 +228,8 @@
 
       <LinkedLoansCard v-if="linkedAccount" :account="{ ...linkedAccount, refCurrentBalance }" />
 
+      <LinkedTransactionsCard v-if="isOwner" :account-id="vehicle.accountId" />
+
       <OverrideHistoryCard
         v-if="vehicle.account"
         :account-id="vehicle.account.id"
@@ -287,6 +289,7 @@ import { captureException } from '@/lib/sentry';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import BalanceAdjustmentDialog from '@/pages/account/components/balance-adjustment-dialog.vue';
 import LinkedLoansCard from '@/pages/account/components/linked-loans-card.vue';
+import LinkedTransactionsCard from '@/pages/account/components/linked-transactions-card.vue';
 import DepreciationChart from '@/pages/accounts/components/vehicle-details/depreciation-chart.vue';
 import DetailRow from '@/pages/accounts/components/vehicle-details/detail-row.vue';
 import DetailsCard from '@/pages/accounts/components/vehicle-details/details-card.vue';

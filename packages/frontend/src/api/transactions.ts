@@ -77,6 +77,8 @@ export const loadTransactions = async ({
   categorizedAt?: string;
   /** Exact `externalData.importDetails.batchId` stamp — filters to one import batch. */
   batchId?: string;
+  /** Only rows linked to this asset or vehicle account. Empty for anyone but its owner. */
+  linkedAssetId?: string;
   order?: SORT_DIRECTIONS;
   sortBy?: TRANSACTION_SORT_FIELD;
   excludeTransfer?: boolean;

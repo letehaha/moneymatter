@@ -12,7 +12,6 @@ const FLAT = 'Flat on Main St';
 const MORTGAGE = 'Flat mortgage';
 const creds = buildTestCredentials({ prefix: 'asset-nw' });
 
-// Noon, and days apart: a value absorbs every transfer on its own UTC day.
 const daysAgo = ({ days }: { days: number }) =>
   set(subDays(new Date(), days), { hours: 12, minutes: 0, seconds: 0, milliseconds: 0 });
 const dateInput = ({ days }: { days: number }) => format(daysAgo({ days }), 'yyyy-MM-dd');
@@ -59,33 +58,37 @@ async function setValue({ page, value, days }: { page: Page; value: number; days
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
 }
 
-async function submitTransfer({ page, value, days }: { page: Page; value: number; days: number }) {
-  const dialog = page.getByRole('dialog');
-  await dialog.locator('input[type="number"]').first().fill(String(value));
-  await dialog.locator('input[type="datetime-local"]').fill(dateTimeInput({ days }));
-  await dialog.getByRole('button', { name: /create transaction/i }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
-}
-
-async function transferIn({ page, value, days }: { page: Page; value: number; days: number }) {
+async function addLinkedTransaction({
+  page,
+  type,
+  value,
+  days,
+  excludeFromStats,
+}: {
+  page: Page;
+  type: 'income' | 'expense';
+  value: number;
+  days: number;
+  excludeFromStats: boolean;
+}) {
   await openFlat({ page });
   await page.getByRole('button', { name: /add transaction|new transaction/i }).click();
-  await expect(page.getByRole('dialog').locator('button[role="combobox"]').nth(1)).toContainText(FLAT);
-  await pickDialogSelect({ page, nth: 0, optionName: CHECKING });
-  await submitTransfer({ page, value, days });
-}
-
-async function transferOut({ page, value, days }: { page: Page; value: number; days: number }) {
-  await page.getByRole('link', { name: 'Dashboard' }).first().click();
-  await page.getByRole('button', { name: /add transaction|new transaction/i }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: /select transfer/i }).click();
-  await pickDialogSelect({ page, nth: 0, optionName: FLAT });
-  await dialog.locator('button[role="combobox"]').nth(1).click();
-  await expect(page.getByRole('option', { name: CHECKING })).toBeVisible();
-  await expect(page.getByRole('option', { name: MORTGAGE })).toHaveCount(0);
-  await page.getByRole('option', { name: CHECKING }).click();
-  await submitTransfer({ page, value, days });
+  await dialog.getByRole('button', { name: new RegExp(`select ${type}`, 'i') }).click();
+  await dialog.locator('input[type="number"]').first().fill(String(value));
+  await dialog.locator('input[type="datetime-local"]').fill(dateTimeInput({ days }));
+
+  await dialog.getByRole('button', { name: 'Asset or vehicle' }).click();
+  await dialog.locator('[data-optional-field="linkedAsset"] button[role="combobox"]').click();
+  await page.getByRole('option', { name: FLAT }).click();
+
+  const excludeSwitch = dialog.locator('[data-optional-field="excludeFromStats"]').getByRole('switch');
+  await expect(excludeSwitch).not.toBeChecked();
+  if (excludeFromStats) await excludeSwitch.click();
+
+  await dialog.getByRole('button', { name: /create transaction/i }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByTestId('linked-transactions-card')).toContainText(value.toLocaleString('en-US'));
 }
 
 test.describe('Asset, mortgage and net worth', () => {
@@ -109,6 +112,13 @@ test.describe('Asset, mortgage and net worth', () => {
     await test.step('creating the flat adds its value to net worth, outside the total balance', async () => {
       await page.goto('/dashboard');
       await expectNetWorth({ page, cash: 100_000, realAssets: 0, loans: 0 });
+
+      await page.getByRole('button', { name: /add transaction|new transaction/i }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.locator('button[role="combobox"]').first()).toContainText(CHECKING);
+      await expect(dialog.getByRole('button', { name: 'Asset or vehicle' })).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
 
       await page.getByRole('button', { name: 'Accounts', exact: true }).first().click();
       await page.getByRole('link', { name: 'All accounts' }).click();
@@ -154,9 +164,30 @@ test.describe('Asset, mortgage and net worth', () => {
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 200_000 });
     });
 
-    await test.step('a transfer in only moves cash into the flat', async () => {
-      await transferIn({ page, value: 15_000, days: 30 });
-      await expectNetWorth({ page, cash: 85_000, realAssets: 315_000, loans: 200_000 });
+    await test.step('the flat is not offered as an account of a transaction or a transfer', async () => {
+      await openFlat({ page });
+      await page.getByRole('button', { name: /add transaction|new transaction/i }).click();
+      const dialog = page.getByRole('dialog');
+      const expectFlatNotOffered = async ({ nth, offered }: { nth: number; offered: string }) => {
+        await dialog.locator('button[role="combobox"]').nth(nth).click();
+        await expect(page.getByRole('option', { name: offered })).toBeVisible();
+        await expect(page.getByRole('option', { name: FLAT })).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('option')).toHaveCount(0);
+      };
+      await expectFlatNotOffered({ nth: 0, offered: CHECKING });
+      await expect(dialog.getByRole('button', { name: 'Asset or vehicle' })).toBeVisible();
+      await dialog.getByRole('button', { name: /select transfer/i }).click();
+      await expect(dialog.getByRole('button', { name: 'Asset or vehicle' })).toHaveCount(0);
+      await expectFlatNotOffered({ nth: 0, offered: CHECKING });
+      await expectFlatNotOffered({ nth: 1, offered: MORTGAGE });
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+
+    await test.step('a down payment linked to the flat only lowers cash', async () => {
+      await addLinkedTransaction({ page, type: 'expense', value: 15_000, days: 30, excludeFromStats: true });
+      await expectNetWorth({ page, cash: 85_000, realAssets: 300_000, loans: 200_000 });
     });
 
     await test.step('a loan payment only moves cash into the debt', async () => {
@@ -167,7 +198,7 @@ test.describe('Asset, mortgage and net worth', () => {
       await dialog.locator('input[type="number"]').fill('5000');
       await dialog.getByRole('button', { name: 'Record', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
-      await expectNetWorth({ page, cash: 80_000, realAssets: 315_000, loans: 195_000 });
+      await expectNetWorth({ page, cash: 80_000, realAssets: 300_000, loans: 195_000 });
     });
 
     await test.step('a new value moves net worth by the change in value', async () => {
@@ -175,17 +206,12 @@ test.describe('Asset, mortgage and net worth', () => {
       await expectNetWorth({ page, cash: 80_000, realAssets: 330_000, loans: 195_000 });
     });
 
-    await test.step('a transfer dated before the value is absorbed by it', async () => {
-      await transferIn({ page, value: 2_000, days: 40 });
-      await expectNetWorth({ page, cash: 78_000, realAssets: 330_000, loans: 195_000 });
+    await test.step('rent linked to the flat only raises cash', async () => {
+      await addLinkedTransaction({ page, type: 'income', value: 2_000, days: 10, excludeFromStats: false });
+      await expectNetWorth({ page, cash: 82_000, realAssets: 330_000, loans: 195_000 });
     });
 
-    await test.step('a transfer out after the value lowers the flat and raises cash', async () => {
-      await transferOut({ page, value: 10_000, days: 10 });
-      await expectNetWorth({ page, cash: 88_000, realAssets: 320_000, loans: 195_000 });
-    });
-
-    await test.step('deleting the value re-derives the flat from what remains', async () => {
+    await test.step('deleting the value brings back the previous one', async () => {
       await openFlat({ page });
       await page
         .locator('div:has(> div > h3:text-is("Value history"))')
@@ -195,13 +221,13 @@ test.describe('Asset, mortgage and net worth', () => {
         .click();
       await page.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(page.getByText('Value deleted')).toBeVisible();
-      await expectNetWorth({ page, cash: 88_000, realAssets: 307_000, loans: 195_000 });
+      await expectNetWorth({ page, cash: 82_000, realAssets: 300_000, loans: 195_000 });
     });
 
     await test.step('selling the flat leaves cash and debt only', async () => {
-      await transferOut({ page, value: 310_000, days: 3 });
+      await addLinkedTransaction({ page, type: 'income', value: 310_000, days: 3, excludeFromStats: true });
       await setValue({ page, value: 0, days: 3 });
-      await expectNetWorth({ page, cash: 398_000, realAssets: 0, loans: 195_000 });
+      await expectNetWorth({ page, cash: 392_000, realAssets: 0, loans: 195_000 });
     });
   });
 });

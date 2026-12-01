@@ -5,14 +5,14 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { findTransactions } from '@models/transactions-query';
-import type Transactions from '@models/transactions.model';
+import * as Transactions from '@models/transactions.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { Op } from 'sequelize';
 
 import { createBalanceAdjustmentTransaction } from './balance-adjustment';
 import { lockAccountRow } from './lock-account-row';
 import { recomputeValueTrackedAdjustments } from './recompute-value-tracked-adjustments';
-import { clearValuationTarget, getValuationTarget, setValuationTarget } from './valuation-row';
+import { getValuationTarget, setValuationTarget } from './valuation-row';
 
 const MIN_VALUATION_DAY = '2000-01-01';
 
@@ -34,7 +34,7 @@ export const setAccountValueAsOf = withTransaction(
     value: Money;
     date: Date;
     note?: string;
-  }): Promise<{ transaction: Transactions; currentBalance: Money }> => {
+  }): Promise<{ transaction: Transactions.default; currentBalance: Money }> => {
     const account = await findOrThrowNotFound({
       query: lockAccountRow({ accountId, userId }),
       message: t({ key: 'accounts.accountNotFound' }),
@@ -67,11 +67,12 @@ export const setAccountValueAsOf = withTransaction(
         ['id', 'ASC'],
       ],
     });
-    const sameDayValuations = dayRows.filter((row) => getValuationTarget({ transaction: row }));
-    let valuation = sameDayValuations.pop();
+    const valuations = dayRows.filter((row) => getValuationTarget({ transaction: row }));
+    let valuation = valuations.pop();
 
-    for (const row of sameDayValuations) {
-      await clearValuationTarget({ transaction: row });
+    // A restored valuation can share its date with a newer one; the date keeps only the row being set.
+    for (const row of valuations) {
+      await Transactions.deleteTransactionById({ id: row.id, userId: row.userId, trash: true });
     }
 
     if (valuation) {

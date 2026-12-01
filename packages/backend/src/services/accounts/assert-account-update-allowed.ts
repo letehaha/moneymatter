@@ -3,8 +3,6 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 
-import { assertNotValueTrackedForBankLink } from './derived-balance-guard';
-
 /**
  * The checks a user-facing account update (the REST route and the MCP tool) makes before it
  * calls `updateAccount`. They live outside `updateAccount` itself because internal callers
@@ -48,7 +46,6 @@ export const assertAccountUpdateAllowed = async ({
         message: `Changing accountCategory into or out of '${ACCOUNT_CATEGORIES.vehicle}' is not supported. Delete and recreate via /vehicles.`,
       });
     }
-    if (account.type !== ACCOUNT_TYPES.system) assertNotValueTrackedForBankLink({ category: accountCategory });
   }
 
   return account;

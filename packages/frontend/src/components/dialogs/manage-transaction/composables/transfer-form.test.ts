@@ -1,21 +1,18 @@
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, type AccountModel } from '@bt/shared/types';
+import type { AccountModel } from '@bt/shared/types';
 import { buildSystemTransferExpenseTransaction, buildSystemTransferOppositeTransaction } from '@tests/mocks';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 
 import { FORM_TYPES, type UI_FORM_STRUCT } from '../types';
-import { mustClearTransferOnlySource, resolveSourceAccounts, useTransferFormLogic } from './transfer-form';
+import { useTransferFormLogic } from './transfer-form';
 
 vi.mock('@/stores', async () => {
   const { defineStore } = await import('pinia');
   const { ref: vueRef } = await import('vue');
-  const { getAccountCategoryMeta } = await import('@bt/shared/types');
   return {
-    isTransferOnlyAccount: ({ account }: { account: { accountCategory: string } }) =>
-      getAccountCategoryMeta({ category: account.accountCategory }).valueTracked,
-    useAccountsStore: defineStore('accounts', () => ({ transferDestinationAccountsActiveFirst: vueRef([]) })),
+    useAccountsStore: defineStore('accounts', () => ({ txTargetableAccountsActiveFirst: vueRef([]) })),
     useCurrenciesStore: defineStore('currencies', () => ({ currenciesMap: vueRef({}) })),
   };
 });
@@ -140,14 +137,13 @@ describe('useTransferFormLogic isAmountFieldDisabled', () => {
 });
 
 describe('useTransferFormLogic transferDestinationAccounts', () => {
-  const house = { id: 'house', accountCategory: ACCOUNT_CATEGORIES.asset } as AccountModel;
-  const cash = { id: 'cash', accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
-  const mortgage = { id: 'mortgage', accountCategory: ACCOUNT_CATEGORIES.loan } as AccountModel;
+  const cash = { id: 'cash' } as AccountModel;
+  const mortgage = { id: 'mortgage' } as AccountModel;
 
   const setupWithSource = ({ account, toAccount }: { account: AccountModel; toAccount?: AccountModel }) => {
     setActivePinia(createPinia());
-    const store = useAccountsStore() as unknown as { transferDestinationAccountsActiveFirst: AccountModel[] };
-    store.transferDestinationAccountsActiveFirst = [house, cash, mortgage];
+    const store = useAccountsStore() as unknown as { txTargetableAccountsActiveFirst: AccountModel[] };
+    store.txTargetableAccountsActiveFirst = [cash, mortgage];
     const form = ref({ type: FORM_TYPES.transfer, account, toAccount } as UI_FORM_STRUCT);
     const logic = useTransferFormLogic({
       form,
@@ -164,95 +160,18 @@ describe('useTransferFormLogic transferDestinationAccounts', () => {
     return { form, ...logic };
   };
 
-  it('leaves loan accounts out when the source is a transfer-only account', () => {
-    const { transferDestinationAccounts } = setupWithSource({ account: house });
-
-    expect(transferDestinationAccounts.value.map((account) => account.id)).toEqual(['cash']);
-  });
-
-  it('keeps loan accounts for a cash source', () => {
+  it('offers every account except the source', () => {
     const { transferDestinationAccounts } = setupWithSource({ account: cash });
 
-    expect(transferDestinationAccounts.value.map((account) => account.id)).toEqual(['house', 'mortgage']);
+    expect(transferDestinationAccounts.value.map((account) => account.id)).toEqual(['mortgage']);
   });
 
-  it('clears a loan destination once a transfer-only source is picked', async () => {
+  it('clears the destination once the same account is picked as the source', async () => {
     const { form } = setupWithSource({ account: cash, toAccount: mortgage });
 
-    form.value.account = house;
+    form.value.account = mortgage;
     await nextTick();
 
     expect(form.value.toAccount).toBeUndefined();
-  });
-});
-
-describe('mustClearTransferOnlySource', () => {
-  const house = { accountCategory: ACCOUNT_CATEGORIES.asset };
-  const cash = { accountCategory: ACCOUNT_CATEGORIES.general };
-  const base = { isCreation: true, isTransfer: true, wasTransfer: true, destinationType: 'account' as const };
-
-  it('clears a transfer-only source when a new transfer targets a loan or a portfolio', () => {
-    expect(mustClearTransferOnlySource({ ...base, account: house, destinationType: 'loan' })).toBe(true);
-    expect(mustClearTransferOnlySource({ ...base, account: house, destinationType: 'portfolio' })).toBe(true);
-  });
-
-  it('keeps the source of an edited transfer when the destination pill changes', () => {
-    expect(mustClearTransferOnlySource({ ...base, account: house, isCreation: false, destinationType: 'loan' })).toBe(
-      false,
-    );
-  });
-
-  it('keeps a transfer-only source for a transfer into an account', () => {
-    expect(mustClearTransferOnlySource({ ...base, account: house })).toBe(false);
-  });
-
-  it('clears a transfer-only source when the form leaves transfer, in creation and in edit', () => {
-    expect(mustClearTransferOnlySource({ ...base, account: house, isTransfer: false })).toBe(true);
-    expect(mustClearTransferOnlySource({ ...base, account: house, isTransfer: false, isCreation: false })).toBe(true);
-  });
-
-  it('keeps a transfer-only source on a non-transfer form that was never a transfer', () => {
-    expect(
-      mustClearTransferOnlySource({
-        ...base,
-        account: house,
-        isTransfer: false,
-        wasTransfer: false,
-        isCreation: false,
-      }),
-    ).toBe(false);
-  });
-
-  it('never clears a cash source or an empty one', () => {
-    expect(mustClearTransferOnlySource({ ...base, account: cash, destinationType: 'loan' })).toBe(false);
-    expect(mustClearTransferOnlySource({ ...base, account: cash, isTransfer: false })).toBe(false);
-    expect(mustClearTransferOnlySource({ ...base, account: null, isTransfer: false })).toBe(false);
-  });
-});
-
-describe('resolveSourceAccounts', () => {
-  const lists = {
-    nonTransferAccounts: ['non-transfer'],
-    transferSourceAccounts: ['transfer-source'],
-    txTargetableSourceAccounts: ['tx-targetable'],
-  };
-
-  it('offers the transfer sources, transfer-only accounts included, for a transfer into an account', () => {
-    expect(resolveSourceAccounts({ ...lists, isTransfer: true, destinationType: 'account' })).toEqual([
-      'transfer-source',
-    ]);
-  });
-
-  it('leaves transfer-only accounts out of loan payments and portfolio transfers', () => {
-    expect(resolveSourceAccounts({ ...lists, isTransfer: true, destinationType: 'loan' })).toEqual(['tx-targetable']);
-    expect(resolveSourceAccounts({ ...lists, isTransfer: true, destinationType: 'portfolio' })).toEqual([
-      'tx-targetable',
-    ]);
-  });
-
-  it('offers the non-transfer list outside a transfer', () => {
-    expect(resolveSourceAccounts({ ...lists, isTransfer: false, destinationType: 'account' })).toEqual([
-      'non-transfer',
-    ]);
   });
 });

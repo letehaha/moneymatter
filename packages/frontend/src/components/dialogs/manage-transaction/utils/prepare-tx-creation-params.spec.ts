@@ -494,6 +494,44 @@ describe('prepareTxCreationParams', () => {
     });
   });
 
+  describe('linkedAssetId', () => {
+    const FLAT = '00000000-0000-0000-0000-0000000000a1' as RecordId;
+
+    it('sends the asset of an income or expense', () => {
+      const result = prepareTxCreationParams({
+        form: createBaseForm({ linkedAssetId: FLAT }),
+        isTransferTx: false,
+        isCurrenciesDifferent: false,
+      });
+
+      expect(result.linkedAssetId).toBe(FLAT);
+    });
+
+    it('omits an empty one', () => {
+      const result = prepareTxCreationParams({
+        form: createBaseForm({ linkedAssetId: null }),
+        isTransferTx: false,
+        isCurrenciesDifferent: false,
+      });
+
+      expect(result).not.toHaveProperty('linkedAssetId');
+    });
+
+    it('omits it from a transfer', () => {
+      const result = prepareTxCreationParams({
+        form: createBaseForm({
+          type: FORM_TYPES.transfer,
+          toAccount: createMockAccount({ id: '00000000-0000-0000-0000-000000000002' as RecordId }),
+          linkedAssetId: FLAT,
+        }),
+        isTransferTx: true,
+        isCurrenciesDifferent: false,
+      });
+
+      expect(result).not.toHaveProperty('linkedAssetId');
+    });
+  });
+
   describe('excludeFromStats', () => {
     it('sends the flag when it is on', () => {
       const result = prepareTxCreationParams({

@@ -114,7 +114,7 @@
       },
       "owned": {
         "title": "Things you own",
-        "description": "This one works differently. You set the value by date, money moves by transfer only, and it shows as Real assets in your net worth."
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth."
       }
     },
     "paymentTypes": {

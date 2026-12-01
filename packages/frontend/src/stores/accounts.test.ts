@@ -162,7 +162,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       expect(ids).toEqual(['acc-cash']);
     });
 
-    it('drops asset accounts, which are offered for transfers only', async () => {
+    it('drops asset accounts, whose value is only set by hand', async () => {
       const ids = await seed([
         buildAccount('acc-cash'),
         buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
@@ -172,7 +172,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
     });
   });
 
-  describe('transfer pickers', () => {
+  describe('transaction pickers', () => {
     const seed = async (accounts: AccountWithRelinkStatus[]) => {
       mockLoadAccounts.mockResolvedValue(accounts);
       mountStore();
@@ -202,22 +202,37 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       ]);
     });
 
-    it('transferDestinationAccountsActiveFirst adds asset accounts, active first', async () => {
+    it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares', async () => {
       await seed(buildFixture());
 
-      expect(idsOf(store.transferDestinationAccountsActiveFirst)).toEqual([
-        'acc-cash',
-        'acc-house',
-        'acc-loan',
-        'acc-read',
-        'acc-archived',
-      ]);
+      expect(idsOf(store.txTargetableSourceAccountsActiveFirst)).toEqual(['acc-cash', 'acc-archived']);
     });
+  });
 
-    it('transferSourceAccountsActiveFirst adds asset accounts and still drops loans and read-only shares', async () => {
-      await seed(buildFixture());
+  describe('ownAssetAndVehicleAccounts', () => {
+    it('keeps own assets and vehicles, archived ones included, and drops the rest', async () => {
+      const asset = { accountCategory: ACCOUNT_CATEGORIES.asset };
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+        buildAccount('acc-house', asset),
+        buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+        buildAccount('acc-sold-house', { ...asset, status: ACCOUNT_STATUSES.archived }),
+        buildAccount('acc-own-share', { ...asset, share: { isOwner: true } as AccountWithRelinkStatus['share'] }),
+        buildAccount('acc-their-house', {
+          ...asset,
+          share: { isOwner: false, permission: SHARE_PERMISSIONS.manage } as AccountWithRelinkStatus['share'],
+        }),
+      ]);
+      mountStore();
+      await flushPromises();
 
-      expect(idsOf(store.transferSourceAccountsActiveFirst)).toEqual(['acc-cash', 'acc-house', 'acc-archived']);
+      expect(store.ownAssetAndVehicleAccounts.map((account) => account.id)).toEqual([
+        'acc-house',
+        'acc-car',
+        'acc-sold-house',
+        'acc-own-share',
+      ]);
     });
   });
 
@@ -245,7 +260,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       expect(ids).toEqual(['acc-cash']);
     });
 
-    it('drops asset accounts, which are offered for transfers only', async () => {
+    it('drops asset accounts, whose value is only set by hand', async () => {
       const ids = await seed([
         buildAccount('acc-cash'),
         buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
@@ -285,7 +300,6 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       { field: 'currentBalance', data: { currentBalance: 10 } },
       { field: 'creditLimit', data: { creditLimit: 500 } },
       { field: 'excludeFromStats', data: { excludeFromStats: true } },
-      { field: 'accountCategory', data: { accountCategory: ACCOUNT_CATEGORIES.asset } },
     ])('refreshes balance-derived stats after editing $field', async ({ data }) => {
       mockLoadAccounts.mockResolvedValue([buildAccount('acc-1')]);
       mountStore();

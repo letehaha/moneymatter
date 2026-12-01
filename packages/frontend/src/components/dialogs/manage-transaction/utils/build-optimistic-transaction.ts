@@ -45,6 +45,7 @@ export const buildOptimisticTransaction = ({
     paymentType: form.paymentType!.value,
     isPlanned: resolveFormIsPlanned({ form }),
     excludeFromStats: Boolean(form.excludeFromStats),
+    linkedAssetId: form.type === FORM_TYPES.transfer ? null : (form.linkedAssetId ?? null),
     updatedAt: new Date(),
   };
 

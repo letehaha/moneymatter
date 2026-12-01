@@ -81,6 +81,7 @@ export interface TransactionApiResponse {
   currencyMeta?: CurrencyMeta;
   isPlanned: boolean;
   excludeFromStats: boolean;
+  linkedAssetId: string | null;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -163,6 +164,7 @@ interface CreateTransactionRequest {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: number; // decimal from API
@@ -205,6 +207,7 @@ interface CreateTransactionInternal {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: Money;
@@ -305,6 +308,7 @@ export function serializeTransaction(
     ...(tx.refundedAmount && { refundedAmount: moneyToApiDecimal(tx.refundedAmount) }),
     isPlanned: tx.isPlanned ?? false,
     excludeFromStats: tx.excludeFromStats ?? false,
+    linkedAssetId: tx.linkedAssetId ?? null,
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
     ...extractValuation({ transaction: tx }),
@@ -430,6 +434,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     payeeLocked: req.payeeLocked,
     isPlanned: req.isPlanned,
     excludeFromStats: req.excludeFromStats,
+    linkedAssetId: req.linkedAssetId,
     applyAutomations: req.applyAutomations,
     importSource: req.importSource,
     originalAmount: req.originalAmount !== undefined ? Money.fromDecimal(req.originalAmount) : undefined,

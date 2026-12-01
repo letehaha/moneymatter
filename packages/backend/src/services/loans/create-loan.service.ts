@@ -5,10 +5,10 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import Accounts, { createAccount as createAccountInDb } from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
+import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
-import { assertLinkableSecuredAsset } from '@services/loans/assert-linkable-secured-asset';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 
 import type { CreateLoanBody } from './zod-schemas';
@@ -32,7 +32,13 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     securedByAccountId = null,
   } = params;
 
-  if (securedByAccountId !== null) await assertLinkableSecuredAsset({ userId, accountId: securedByAccountId });
+  if (securedByAccountId !== null) {
+    await assertOwnAssetOrVehicle({
+      userId,
+      accountId: securedByAccountId,
+      errorKey: 'loans.securedByInvalidAccount',
+    });
+  }
   await ensureUserCurrencyConnected({ userId, currencyCode });
 
   // Every amount of the loan is held at the decimals of its currency.

@@ -1,52 +1,12 @@
 import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
-import { isTransferOnlyAccount, useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, type AccountModel, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { useAccountsStore, useCurrenciesStore } from '@/stores';
+import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { Ref, computed, watch } from 'vue';
 
 import { UI_FORM_STRUCT } from '../types';
 
 export type TransferDestinationType = 'account' | 'portfolio' | 'loan';
-
-/**
- * A transfer-only account may only be the source of a transfer into an account. An edit keeps
- * its source when the destination pill changes, so only a new transaction drops it there.
- */
-export const mustClearTransferOnlySource = ({
-  account,
-  isCreation,
-  isTransfer,
-  wasTransfer,
-  destinationType,
-}: {
-  account: Pick<AccountModel, 'accountCategory'> | null | undefined;
-  isCreation: boolean;
-  isTransfer: boolean;
-  wasTransfer: boolean;
-  destinationType: TransferDestinationType;
-}): boolean => {
-  if (!account || !isTransferOnlyAccount({ account })) return false;
-  if (!isTransfer) return wasTransfer;
-  return isCreation && destinationType !== 'account';
-};
-
-/** The account field's source list. Loan payments and portfolio transfers never come out of a transfer-only account. */
-export const resolveSourceAccounts = <T>({
-  isTransfer,
-  destinationType,
-  nonTransferAccounts,
-  transferSourceAccounts,
-  txTargetableSourceAccounts,
-}: {
-  isTransfer: boolean;
-  destinationType: TransferDestinationType;
-  nonTransferAccounts: T[];
-  transferSourceAccounts: T[];
-  txTargetableSourceAccounts: T[];
-}): T[] => {
-  if (!isTransfer) return nonTransferAccounts;
-  return destinationType === 'account' ? transferSourceAccounts : txTargetableSourceAccounts;
-};
 
 export const useTransferFormLogic = ({
   form,
@@ -74,7 +34,7 @@ export const useTransferFormLogic = ({
   transferDestinationType: Ref<TransferDestinationType>;
 }) => {
   const { currenciesMap } = storeToRefs(useCurrenciesStore());
-  const { transferDestinationAccountsActiveFirst } = storeToRefs(useAccountsStore());
+  const { txTargetableAccountsActiveFirst } = storeToRefs(useAccountsStore());
 
   const toAccount = computed(() => form.value.toAccount);
 
@@ -144,23 +104,15 @@ export const useTransferFormLogic = ({
     return false;
   });
 
-  // A loan payment never comes out of a transfer-only account.
-  const isOfferedDestination = ({ account }: { account: AccountModel }) =>
-    account.id !== form.value.account?.id &&
-    !(
-      account.accountCategory === ACCOUNT_CATEGORIES.loan &&
-      form.value.account &&
-      isTransferOnlyAccount({ account: form.value.account })
-    );
-
   const transferDestinationAccounts = computed(() =>
-    transferDestinationAccountsActiveFirst.value.filter((account) => isOfferedDestination({ account })),
+    txTargetableAccountsActiveFirst.value.filter((item) => item.id !== form.value.account?.id),
   );
 
   watch(
     () => form.value.account,
-    () => {
-      if (form.value.toAccount && !isOfferedDestination({ account: form.value.toAccount })) {
+    (value) => {
+      // If fromAccount is the same as toAccount, make toAccount empty
+      if (form.value.toAccount?.id === value?.id) {
         // eslint-disable-next-line no-param-reassign
         form.value.toAccount = undefined;
       }

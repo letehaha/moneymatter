@@ -252,6 +252,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,
   vehicleDetail: [transactionChange, 'vehicle-detail'] as const,
+  linkedAssetTransactions: [transactionChange, 'linked-asset-transactions'] as const,
   vehicleOverrideHistory: [transactionChange, 'vehicle-override-history'] as const,
 
   // value-tracked accounts

@@ -25,6 +25,7 @@ import FieldLabel from '@/components/fields/components/field-label.vue';
 import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
@@ -44,14 +45,7 @@ import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-br
 import { formatUIAmount, getCurrencyDecimals, toLocalCurrencyNumber } from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
 import { ROUTES_NAMES } from '@/routes/constants';
-import {
-  isTransferOnlyAccount,
-  useAccountsStore,
-  useCategoriesStore,
-  useCurrenciesStore,
-  useTagsStore,
-  useUserStore,
-} from '@/stores';
+import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
 import {
   isDedicatedFlowAccountCategory,
   isTwoLegTransfer,
@@ -108,7 +102,7 @@ import TemplateFormDialog from './components/templates/template-form-dialog.vue'
 import TemplatesDrawer from './components/templates/templates-drawer.vue';
 import TemplatesPanel from './components/templates/templates-panel.vue';
 import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
-import { hasAccountWriteAccess, useAccountAccess } from '@/composable/use-account-access';
+import { useAccountAccess } from '@/composable/use-account-access';
 import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
 import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useLoans } from '@/composable/data-queries/loans';
@@ -116,8 +110,6 @@ import { usePortfolios } from '@/composable/data-queries/portfolios';
 
 import {
   getRefundInfo,
-  mustClearTransferOnlySource,
-  resolveSourceAccounts,
   useDeleteTransaction,
   useSubmitTransaction,
   useTransferFormLogic,
@@ -215,8 +207,7 @@ const {
   isAccountsFetched,
   txTargetableAccountsActiveFirst,
   txTargetableSourceAccountsActiveFirst,
-  transferSourceAccountsActiveFirst,
-  transferDestinationAccountsActiveFirst,
+  ownAssetAndVehicleAccounts,
   plannedTargetableAccountsActiveFirst,
 } = storeToRefs(useAccountsStore());
 
@@ -267,6 +258,7 @@ const form = ref<UI_FORM_STRUCT>({
   categoryUserTouched: false,
   isPlanned: false,
   excludeFromStats: false,
+  linkedAssetId: null,
   originalAmount: null,
   originalCurrency: null,
 });
@@ -664,16 +656,6 @@ const nonTransferSourceAccounts = computed(() =>
   form.value.isPlanned ? plannedTargetableAccountsActiveFirst.value : txTargetableSourceAccountsActiveFirst.value,
 );
 
-const accountFieldSourceAccounts = computed(() =>
-  resolveSourceAccounts({
-    isTransfer: isTransferTx.value,
-    destinationType: transferDestinationType.value,
-    nonTransferAccounts: nonTransferSourceAccounts.value,
-    transferSourceAccounts: transferSourceAccountsActiveFirst.value,
-    txTargetableSourceAccounts: txTargetableSourceAccountsActiveFirst.value,
-  }),
-);
-
 const hasConnectedAccountsToOffer = computed(() =>
   plannedTargetableAccountsActiveFirst.value.some((account) => account.type !== ACCOUNT_TYPES.system),
 );
@@ -839,17 +821,6 @@ const prefillLoanTargetAmount = () => {
 };
 
 watch(transferDestinationType, (type, prev) => {
-  if (
-    mustClearTransferOnlySource({
-      account: form.value.account,
-      isCreation: isFormCreation.value,
-      isTransfer: isTransferTx.value,
-      wasTransfer: isTransferTx.value,
-      destinationType: type,
-    })
-  ) {
-    form.value.account = null;
-  }
   if (type === 'portfolio') {
     form.value.toAccount = null;
     return;
@@ -911,17 +882,6 @@ watch(
           form.value.toAccount = null;
         }
       }
-    }
-    if (
-      mustClearTransferOnlySource({
-        account: form.value.account,
-        isCreation: isFormCreation.value,
-        isTransfer: txType === FORM_TYPES.transfer,
-        wasTransfer: prevTxType === FORM_TYPES.transfer,
-        destinationType: transferDestinationType.value,
-      })
-    ) {
-      form.value.account = null;
     }
   },
 );
@@ -1297,6 +1257,22 @@ const isLocationFilled = computed(() => form.value.latitude != null || form.valu
 const isRefundAvailable = computed(
   () => !isTransferTx.value && !isAccountSharedWithCaller.value && !isMultiAccount.value && !form.value.isPlanned,
 );
+// Only the owner of both the transaction's account and the asset can link them.
+const isLinkedAssetAvailable = computed(
+  () =>
+    !isTransferTx.value &&
+    !isAccountSharedWithCaller.value &&
+    isAccountLocallyKnown.value &&
+    ownAssetAndVehicleAccounts.value.length > 0,
+);
+const linkedAsset = computed(
+  () => ownAssetAndVehicleAccounts.value.find((account) => account.id === form.value.linkedAssetId) ?? null,
+);
+// The picker is hidden for a shared account, so a kept link would be submitted unseen and rejected.
+watch(isAccountSharedWithCaller, (isShared) => {
+  if (isFormCreation.value && isShared) form.value.linkedAssetId = null;
+});
+
 const isRefundLinked = computed(() => !!(form.value.refundsTx?.length || form.value.refundedByTxs?.length));
 // The field is hidden then, so a kept link would be submitted unseen and its errors could not be shown.
 watch(isRefundAvailable, (isAvailable) => {
@@ -1319,6 +1295,7 @@ const { shown: shownFields, chips: addFieldChips } = useFieldReveal({
   isAttachmentsAvailable,
   isRefundAvailable: () => isRefundAvailable.value && !isRefundsLoadFailed.value,
   isRefundLinked,
+  isLinkedAssetAvailable,
   isOptionalFieldEnabled,
   onLinkRefund: () => refundFieldRef.value!.open(),
   onReveal: async ({ field }) => {
@@ -1399,24 +1376,10 @@ const prepopulateIfReady = () => {
   if (!isAccountsFetched.value) return;
   if (!transaction.value) {
     const accounts = txTargetableSourceAccountsActiveFirst.value;
-    const isAccountPage = route.name === ROUTES_NAMES.account;
     // On an account page the open account wins over the favorite one.
-    const pageAccount = isAccountPage ? accounts.find((account) => account.id === route.params.id) : undefined;
+    const pageAccount =
+      route.name === ROUTES_NAMES.account ? accounts.find((account) => account.id === route.params.id) : undefined;
     form.value.account = pageAccount ?? resolveDefaultAccount({ accounts, useLastUsed: true });
-    // A transfer-only account's page opens a transfer into it.
-    const transferOnlyPageAccount =
-      isAccountPage && !initialPrefill
-        ? transferDestinationAccountsActiveFirst.value.find(
-            (account) =>
-              account.id === route.params.id &&
-              isTransferOnlyAccount({ account }) &&
-              hasAccountWriteAccess({ account }),
-          )
-        : undefined;
-    if (transferOnlyPageAccount) {
-      form.value.type = FORM_TYPES.transfer;
-      form.value.toAccount = transferOnlyPageAccount;
-    }
     Object.assign(form.value, initialPrefill);
     form.value.paymentType =
       initialPrefill?.paymentType ??
@@ -1534,7 +1497,7 @@ const isDuplicateVisible = computed(
       transferDestinationType: transferDestinationType.value,
       hasLockedLeg: !!linkedTransaction.value || isRecordOnBankAccount.value || isOppositeOnBankAccount.value,
       hasOppositeTransaction: !!oppositeTransaction.value,
-      sourceAccounts: accountFieldSourceAccounts.value,
+      sourceAccounts: txTargetableSourceAccountsActiveFirst.value,
       plannedAccounts: plannedTargetableAccountsActiveFirst.value,
       destinationAccounts: transferDestinationAccounts.value,
     }),
@@ -1811,6 +1774,18 @@ onUnmounted(() => {
           @blur="touchField('form.originalAmount')"
         />
       </FormRow>
+      <FormRow v-if="isLinkedAssetAvailable && shownFields.linkedAsset" data-optional-field="linkedAsset">
+        <AccountSelectField
+          :model-value="linkedAsset"
+          :accounts="ownAssetAndVehicleAccounts"
+          include-archived
+          clearable
+          :label="$t('dialogs.manageTransaction.form.linkedAssetLabel')"
+          :placeholder="$t('dialogs.manageTransaction.form.linkedAssetPlaceholder')"
+          :disabled="isFormFieldsDisabled"
+          @update:model-value="(account) => (form.linkedAssetId = account?.id ?? null)"
+        />
+      </FormRow>
       <FormRow v-if="shownFields.excludeFromStats" data-optional-field="excludeFromStats">
         <div class="flex items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-1.5">
@@ -2028,7 +2003,7 @@ onUnmounted(() => {
               :is-transfer-transaction="isTransferTx"
               :is-transaction-linking="!!linkedTransaction"
               :transaction-type="transaction?.transactionType || TRANSACTION_TYPES.expense"
-              :accounts="accountFieldSourceAccounts"
+              :accounts="isTransferTx ? txTargetableSourceAccountsActiveFirst : nonTransferSourceAccounts"
               :from-account-disabled="fromAccountFieldDisabled"
               :to-account-disabled="toAccountFieldDisabled"
               :destination-type-disabled="isDestinationTypeLocked"

@@ -56,7 +56,7 @@ const EXPECTED_GUARDED_COLUMNS: Record<string, string[]> = {
   'transaction-tags': ['tagId', 'transactionId'],
   'transaction-template-tags': ['tagId', 'templateId'],
   'transaction-templates': ['accountId', 'categoryId', 'payeeId'],
-  transactions: ['accountId', 'categoryId', 'mergedIntoId', 'payeeId', 'paymentParentId'],
+  transactions: ['accountId', 'categoryId', 'linkedAssetId', 'mergedIntoId', 'payeeId', 'paymentParentId'],
   'transfer-suggestion-dismissals': ['expenseTransactionId', 'incomeTransactionId'],
   vehicles: ['accountId'],
   'watchlist-alerts': ['itemId'],

@@ -196,7 +196,11 @@ const linkLeg = async ({
     id: row.id,
     userId: row.userId,
     paymentParentId: main.id,
-    paymentLinkSnapshot: { ...pickLinkFields({ row }), tagIds: await getTagIds({ transactionId: row.id }) },
+    paymentLinkSnapshot: {
+      ...pickLinkFields({ row }),
+      tagIds: await getTagIds({ transactionId: row.id }),
+      linkedAssetId: row.linkedAssetId,
+    },
   });
 };
 

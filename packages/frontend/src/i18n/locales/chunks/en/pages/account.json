@@ -69,7 +69,7 @@
         "newBalance": "Value",
         "enterTargetBalance": "Enter the value",
         "effectiveDate": "As of",
-        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you, and money moved in or out later still adds to it.",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
         "successNotification": "Value saved",
         "errorNotification": "Couldn't save the value"
       },
@@ -137,6 +137,12 @@
         "owed": "Owed",
         "loanToValue": "Loan to value",
         "loadError": "Couldn't load linked loans"
+      },
+      "linkedTransactions": {
+        "title": "Linked transactions",
+        "empty": "No linked transactions yet. To link one, open an income or expense and fill in “Asset or vehicle”.",
+        "loadError": "Couldn't load linked transactions",
+        "loadMore": "Load more"
       },
       "archive": {
         "title": "Archive account",

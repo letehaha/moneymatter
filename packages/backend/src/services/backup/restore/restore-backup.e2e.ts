@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   AI_FEATURE,
   AI_PROVIDER,
   API_ERROR_CODES,
@@ -244,6 +245,7 @@ async function seedRichData() {
     payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId }),
     raw: true,
   });
+  await helpers.updateTransaction({ id: expense!.id, payload: { linkedAssetId: vehicle.accountId }, raw: true });
 
   // Investments: portfolio + security + holding + a buy.
   const portfolio = await helpers.createPortfolio({ payload: { name: 'Brokerage' }, raw: true });
@@ -467,6 +469,10 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect(
         (firstArchive.readData({ name: 'loan-details' }) as Row[]).some((row) => row.securedByAccountId != null),
       ).toBe(true);
+      const linkedAssetIdOf = async () =>
+        (await helpers.getTransactionById({ id: expense.id, raw: true }))!.linkedAssetId;
+      const linkedAssetId = await linkedAssetIdOf();
+      expect(linkedAssetId).toEqual(expect.any(String));
       expect((firstArchive.readData({ name: 'tracker-lines' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'tracker-line-categories' }) as unknown[]).length).toBeGreaterThan(0);
 
@@ -520,6 +526,8 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       // The non-default setting round-trips through the Zod re-parse.
       const settingsAfter = (secondArchive.readData({ name: 'user-settings' }) as Row[])[0]!;
       expect((settingsAfter.settings as { locale?: string }).locale).toBe('uk');
+
+      expect(await linkedAssetIdOf()).toBe(linkedAssetId);
 
       const restoredTag = (await helpers.getTags({ raw: true })).find((row) => row.name === 'reimbursable');
       const restoredCategory = (await helpers.getCategoriesList()).find((row) => row.name === 'Living');
@@ -756,6 +764,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           expect(targetTx.length).toBe(sourceTx.length);
           for (const t of targetTx) expect(targetAccountIds.has(t.accountId)).toBe(true);
 
+          const linkedAssetIds = targetTx.map((tx) => tx.linkedAssetId).filter((id) => id !== null);
+          expect(linkedAssetIds).toEqual([targetLoan!.loanDetails.securedByAccountId]);
+
           // The seeded transfer pair is visible under the target, queried by the SOURCE's
           // transferId: `transferId` is a shared token copied verbatim (no PK constraint,
           // so nothing to remap), so both legs still resolve under it and still agree.
@@ -826,6 +837,14 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const ownCategory = await helpers.addCustomCategory({ name: 'Snapshot category', color: '#00ff00', raw: true });
       const ownPayee = await helpers.createPayee({ payload: { name: 'Snapshot payee' }, raw: true });
       const ownTag = await helpers.createTag({ payload: { name: 'snapshot-tag', color: '#000000' }, raw: true });
+      const ownAsset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          name: 'Snapshot asset',
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 500,
+        }),
+        raw: true,
+      });
       const [standalone] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: voucher.id,
@@ -833,6 +852,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           categoryId: ownCategory.id,
           payeeId: ownPayee.id,
           tagIds: [ownTag.id],
+          linkedAssetId: ownAsset.id,
         }),
         raw: true,
       });
@@ -872,16 +892,18 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
             raw: true,
           });
 
-          const [categories, payees, tags] = await Promise.all([
+          const [categories, payees, tags, accounts] = await Promise.all([
             helpers.getCategoriesList(),
             helpers.listPayees({ raw: true }),
             helpers.getTags({ raw: true }),
+            helpers.getAccounts(),
           ]);
           const unlinked = (await helpers.getTransactions({ raw: true }))!.find((tx) => tx.id === linkedId)!;
           expect(unlinked).toMatchObject({
             paymentParentId: null,
             categoryId: categories.find((category) => category.name === 'Snapshot category')!.id,
             payeeId: payees.find((payee) => payee.name === 'Snapshot payee')!.id,
+            linkedAssetId: accounts.find((account) => account.name === 'Snapshot asset')!.id,
           });
           expect(unlinked.tags!.map((tag) => tag.id)).toEqual([tags.find((tag) => tag.name === 'snapshot-tag')!.id]);
         },
@@ -1513,6 +1535,21 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         raw: true,
       });
       const loan = await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
+      const vehicle = await helpers.createVehicle({
+        name: 'Daily Driver',
+        currencyCode: global.BASE_CURRENCY.code,
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        vehicleClass: VEHICLE_CLASS.sedan,
+        purchasePrice: 20_000,
+        purchaseDate: '2022-01-01',
+        raw: true,
+      });
+      const [linkedTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: accountA.id, linkedAssetId: vehicle.accountId }),
+        raw: true,
+      });
       const { victim, ids } = await seedVictimRow();
 
       const { buffer } = await exportArchive();
@@ -1531,6 +1568,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const transactions = readArchiveJson({ files, path: 'data/transactions.json' }) as Row[];
       (transactions.find((t) => t.id === tx.id) ?? transactions[0]!).categoryId = ids.categoryId;
+      const linkedRow = transactions.find((t) => t.id === linkedTx!.id)!;
+      expect(linkedRow.linkedAssetId).toBe(vehicle.accountId);
+      linkedRow.linkedAssetId = ids.accountId;
       writeArchiveJson({ files, path: 'data/transactions.json', value: transactions });
 
       const templates = readArchiveJson({ files, path: 'data/transaction-templates.json' }) as Row[];
@@ -1575,6 +1615,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((await helpers.getAccounts()).some((a) => a.id === accountA.id)).toBe(true);
 
       expect((await helpers.getLoanById({ id: loan.id, raw: true })).loanDetails.securedByAccountId).toBeNull();
+      expect((await helpers.getTransactionById({ id: linkedTx!.id, raw: true }))!.linkedAssetId).toBeNull();
 
       // The transaction was kept, but its foreign category link was cleared.
       const restoredTx = (await helpers.getTransactionById({ id: tx.id, raw: true })) as { categoryId: unknown } | null;

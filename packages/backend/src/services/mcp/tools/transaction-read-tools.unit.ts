@@ -153,6 +153,15 @@ describe('search_transactions', () => {
     );
   });
 
+  it('passes linkedAssetId to the transactions query and rejects one that is not an id', async () => {
+    searchService.mockResolvedValue([] as never);
+
+    await call({ tool, args: { linkedAssetId: ACCOUNT_ID } });
+
+    expect(searchService).toHaveBeenCalledWith(expect.objectContaining({ userId: 42, linkedAssetId: ACCOUNT_ID }));
+    expect(schema.safeParse({ linkedAssetId: 'flat' }).success).toBe(false);
+  });
+
   it('leaves isPlanned and payeeIds out of the query when they are not given', async () => {
     searchService.mockResolvedValue([] as never);
 

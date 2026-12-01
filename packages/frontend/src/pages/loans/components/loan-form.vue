@@ -12,7 +12,7 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES, getLoanCollateralKind } from '@bt/shared/types';
+import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { InfoIcon } from '@lucide/vue';
@@ -131,15 +131,7 @@ const loanTypeOptions = computed(() =>
 
 const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
 
-const { accounts } = storeToRefs(useAccountsStore());
-
-const collateralOptions = computed(() =>
-  (accounts.value ?? []).filter(
-    (account) =>
-      getLoanCollateralKind({ category: account.accountCategory }) !== null &&
-      (!account.share || account.share.isOwner === true),
-  ),
-);
+const { ownAssetAndVehicleAccounts: collateralOptions } = storeToRefs(useAccountsStore());
 
 const selectedCollateral = computed(
   () => collateralOptions.value.find((account) => account.id === form.securedByAccountId) ?? null,

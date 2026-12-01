@@ -7,10 +7,10 @@ import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
 import { updateAccount } from '@services/accounts.service';
+import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
-import { assertLinkableSecuredAsset } from '@services/loans/assert-linkable-secured-asset';
 import { projectLoanOverpay, sumPostAnchorPaymentLegs } from '@services/loans/project-loan-overpay';
 import { recomputeLoanBalance } from '@services/loans/recompute-loan-balance.service';
 
@@ -130,7 +130,11 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
   if (detailFields.securedByAccountId !== undefined) {
     if (detailFields.securedByAccountId !== null) {
-      await assertLinkableSecuredAsset({ userId, accountId: detailFields.securedByAccountId });
+      await assertOwnAssetOrVehicle({
+        userId,
+        accountId: detailFields.securedByAccountId,
+        errorKey: 'loans.securedByInvalidAccount',
+      });
     }
     detailUpdates.securedByAccountId = detailFields.securedByAccountId;
   }

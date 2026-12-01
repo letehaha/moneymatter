@@ -1,4 +1,5 @@
 import { BLANK_FILTER_VALUE } from '@bt/shared/types';
+import Accounts from '@models/accounts.model';
 import TrackerTransactions, {
   type TrackerTransactionMetadata,
   isRuleLinkMetadata,
@@ -79,6 +80,9 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     isRaw = false,
     ...rest
   } = params;
+
+  // Only the asset's owner sees its list, even where the linked rows sit on a shared account.
+  if (rest.linkedAssetId && !(await Accounts.count({ where: { id: rest.linkedAssetId, userId } }))) return [];
 
   // Tracker-share path: when the caller asks for transactions in specific trackers, we
   // scope visibility through tracker-share (in addition to any account-share lookup,

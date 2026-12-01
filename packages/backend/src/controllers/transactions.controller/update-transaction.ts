@@ -45,6 +45,7 @@ export default createController(schema, async ({ user, params, body }) => {
     payeeLocked,
     isPlanned,
     excludeFromStats,
+    linkedAssetId,
     originalAmount,
     originalCurrencyCode,
     paymentLegs,
@@ -105,6 +106,7 @@ export default createController(schema, async ({ user, params, body }) => {
     }),
     // payeeId can be null to clear the link, so don't strip undefined here.
     ...(payeeId !== undefined ? { payeeId } : {}),
+    ...(linkedAssetId !== undefined ? { linkedAssetId } : {}),
     // Both original-currency fields can be null to clear the metadata, so keep them out of
     // removeUndefinedKeys too.
     ...(originalAmount !== undefined

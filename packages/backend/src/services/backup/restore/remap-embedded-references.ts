@@ -202,7 +202,8 @@ export async function remapEmbeddedReferences({
     mutate: mutateCategorizationMeta,
   });
 
-  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, tagIds[], categorizationMeta.
+  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, linkedAssetId, tagIds[],
+  //     categorizationMeta.
   //     Rows whose payment was not restored had the snapshot cleared, so they are skipped.
   await rewriteColumn({
     model: Transactions,
@@ -219,6 +220,8 @@ export async function remapEmbeddedReferences({
         snapshot.categoryId = remapId({ insertedIds, targetTable: tables.categories, oldId: snapshot.categoryId });
       if (typeof snapshot.payeeId === 'string')
         snapshot.payeeId = remapId({ insertedIds, targetTable: tables.payees, oldId: snapshot.payeeId });
+      if (typeof snapshot.linkedAssetId === 'string')
+        snapshot.linkedAssetId = remapId({ insertedIds, targetTable: tables.accounts, oldId: snapshot.linkedAssetId });
       remapIdArrayInPlace({ arr: snapshot.tagIds, targetTable: tables.tags, insertedIds });
       mutateCategorizationMeta({ draft: snapshot.categorizationMeta });
     },

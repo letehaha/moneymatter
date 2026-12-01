@@ -3,13 +3,27 @@ import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-cate
 import { ACCOUNT_CATEGORY_SECTIONS } from '@/common/const/account-category-sections';
 import { cn } from '@/lib/utils';
 import { getAccountTypeIcon, getAccountTypeTintedChipClass } from '@/pages/accounts/account-type-presentation';
-import type { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { type ACCOUNT_CATEGORIES, getAccountCategoryMeta } from '@bt/shared/types';
 import { CheckIcon } from '@lucide/vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
+import { computed } from 'vue';
 
 const model = defineModel<ACCOUNT_CATEGORIES>({ required: true });
 
-defineProps<{ label: string }>();
+const props = defineProps<{
+  label: string;
+  /** For an existing account: it can't become a value-tracked one. */
+  hideValueTracked?: boolean;
+}>();
+const sections = computed(() =>
+  ACCOUNT_CATEGORY_SECTIONS.map((section) => ({
+    ...section,
+    categories: section.categories.filter(
+      (category) => !props.hideValueTracked || !getAccountCategoryMeta({ category }).valueTracked,
+    ),
+  })).filter((section) => section.categories.length > 0),
+);
+
 const emit = defineEmits<{ pick: [] }>();
 
 // Arrow keys select through a programmatic click (`detail` 0), which must not count as a final pick.
@@ -20,7 +34,7 @@ const onTileClick = (event: MouseEvent) => {
 
 <template>
   <RadioGroupRoot v-model="model" :aria-label="label" class="@container/category-picker grid gap-3">
-    <section v-for="section in ACCOUNT_CATEGORY_SECTIONS" :key="section.id" class="bg-muted/30 rounded-xl border p-3">
+    <section v-for="section in sections" :key="section.id" class="bg-muted/30 rounded-xl border p-3">
       <h3 class="text-sm font-semibold">{{ $t(section.titleKey) }}</h3>
       <p class="text-muted-foreground mt-0.5 text-sm">{{ $t(section.descriptionKey) }}</p>
 
