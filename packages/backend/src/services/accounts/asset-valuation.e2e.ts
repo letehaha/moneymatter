@@ -185,6 +185,26 @@ describe('Asset valuations', () => {
     ]);
   });
 
+  it('values a sold asset at zero and keeps its earlier values', async () => {
+    const asset = await createAsset({ value: 500, valueAsOf: JAN });
+    await setValue({ accountId: asset.id, value: 0, time: day(FEB) });
+
+    expect(await currentBalanceOf({ accountId: asset.id })).toBe(0);
+    expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
+      { valueDate: day(JAN), valueSetTo: 500, amount: 500, transactionType: TRANSACTION_TYPES.income },
+      { valueDate: day(FEB), valueSetTo: 0, amount: 500, transactionType: TRANSACTION_TYPES.expense },
+    ]);
+    expect(await historyOn({ accountId: asset.id, dates: [...around(JAN), ...around(FEB), TODAY] })).toEqual([
+      [day(subDays(JAN, 1)), 0],
+      [day(JAN), 500],
+      [day(addDays(JAN, 1)), 500],
+      [day(subDays(FEB, 1)), 500],
+      [day(FEB), 0],
+      [day(addDays(FEB, 1)), 0],
+      [day(TODAY), 0],
+    ]);
+  });
+
   it('replaces the valuation of a date when the same UTC date is valued again', async () => {
     const asset = await createAsset({ value: 500 });
     await setValue({ accountId: asset.id, value: 300, time: `${day(FEB)}T08:00:00.000Z` });
