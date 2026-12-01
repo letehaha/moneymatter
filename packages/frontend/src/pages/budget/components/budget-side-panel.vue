@@ -224,7 +224,7 @@ const sections = computed(() => {
         data: lineTransactionsQuery.data.value,
         isLoading: lineTransactionsQuery.isPending.value,
       },
-      hidden: !line.value || lineTransactionsQuery.isError.value,
+      hidden: !line.value || lineTransactionsQuery.isLoadingError.value,
     },
     {
       key: 'coverage',

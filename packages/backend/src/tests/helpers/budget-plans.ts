@@ -357,6 +357,7 @@ export function getBudgetLineTransactions<R extends boolean | undefined = false>
   periodId,
   lineId,
   limit,
+  offset,
   headers,
   raw,
 }: {
@@ -364,13 +365,17 @@ export function getBudgetLineTransactions<R extends boolean | undefined = false>
   periodId: string;
   lineId: string;
   limit?: number | string;
+  offset?: number | string;
   headers?: object;
   raw?: R;
 }) {
   return makeRequest<Awaited<ReturnType<typeof _getLineTransactions>>, R>({
     method: 'get',
     url: `/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`,
-    payload: limit !== undefined ? { limit: String(limit) } : undefined,
+    payload: {
+      ...(limit !== undefined && { limit: String(limit) }),
+      ...(offset !== undefined && { offset: String(offset) }),
+    },
     headers,
     raw,
   });
