@@ -101,37 +101,37 @@ const resolveFirstEventDate = async ({ portfolioId }: { portfolioId: string }): 
 
 /**
  * Signed base-currency flows across the portfolio's boundary, by day. Adjustments are performance, not
- * deposits. An `affectsCash: false` row is a deposit whose money the replayed cash already holds, so it
- * stays out of the TWR flows.
+ * deposits. `depositsByDate` counts every row, `backfilledByDate` only the `affectsCash: false` ones, whose
+ * money the cash replay never adds on the row's date.
  */
 const loadExternalFlows = async ({
   userId,
   portfolioId,
-  endDate,
+  maxDate,
 }: {
   userId: number;
   portfolioId: string;
-  endDate: string;
+  maxDate: string;
 }) => {
   const transfers = await PortfolioTransfers.findAll({
     where: {
       userId,
       isAdjustment: false,
-      date: { [Op.lte]: endDate },
+      date: { [Op.lte]: maxDate },
       [Op.or]: [{ fromPortfolioId: portfolioId }, { toPortfolioId: portfolioId }],
     },
     attributes: ['fromPortfolioId', 'toPortfolioId', 'refAmount', 'date', 'affectsCash'],
   });
 
   const depositsByDate = new Map<string, number>();
-  const twrFlowsByDate = new Map<string, number>();
+  const backfilledByDate = new Map<string, number>();
   for (const { fromPortfolioId, toPortfolioId, refAmount, date, affectsCash } of transfers) {
     if (fromPortfolioId === toPortfolioId) continue;
     const signed = toPortfolioId === portfolioId ? refAmount.toNumber() : -refAmount.toNumber();
     depositsByDate.set(date, (depositsByDate.get(date) ?? 0) + signed);
-    if (affectsCash) twrFlowsByDate.set(date, (twrFlowsByDate.get(date) ?? 0) + signed);
+    if (!affectsCash) backfilledByDate.set(date, (backfilledByDate.get(date) ?? 0) + signed);
   }
-  return { depositsByDate, twrFlowsByDate };
+  return { depositsByDate, backfilledByDate };
 };
 
 /**
@@ -205,7 +205,14 @@ export const buildPortfolioValueHistory = async ({
     };
   }
 
-  const { transactions, securitiesById, holdingsValueByDate, cashInBaseByDate, getExchangeRate } = valuation;
+  const {
+    transactions,
+    securitiesById,
+    holdingsValueByDate,
+    cashInBaseByDate,
+    openingCashByCurrency,
+    getExchangeRate,
+  } = valuation;
 
   // A currency lands in `missingRateCurrencies` only when no rate is stored for it at all, so probing a
   // single day decides the whole series. A probe un-records only what it added, so a 1:1 fallback the
@@ -227,10 +234,34 @@ export const buildPortfolioValueHistory = async ({
   const foreignToDisplayRate = ({ currencyCode: foreignCode, date }: { currencyCode: string; date: string }) =>
     ratedExtraCurrencies.has(foreignCode) ? getExchangeRate(foreignCode, date) * toDisplayRate({ date }) : null;
 
-  const { depositsByDate, twrFlowsByDate } = await loadExternalFlows({ userId, portfolioId, endDate });
+  // Through today even when the window ends earlier: a later backfilled deposit still comes out of the cash.
+  const { depositsByDate, backfilledByDate } = await loadExternalFlows({ userId, portfolioId, maxDate: todayKey });
   let netDeposits = 0;
   for (const [date, flow] of depositsByDate) {
     if (date < dates[0]!) netDeposits += flow * toDisplayRate({ date });
+  }
+
+  const openingCash = ({ date }: { date: string }) => {
+    let total = 0;
+    for (const [code, amount] of openingCashByCurrency) {
+      if (amount !== 0) total += amount * getExchangeRate(code, date);
+    }
+    return total;
+  };
+  // Backfilled money is held out of the opening cash until its date. Shares, because the opening cash is revalued
+  // daily. Scaled to take out at most all of it: the rest of the money sits in dated rows the replay already dates.
+  const backfillShareByDate = new Map<string, number>();
+  let totalShare = 0;
+  for (const [date, flow] of backfilledByDate) {
+    const opening = openingCash({ date });
+    const share = opening === 0 ? 0 : flow / opening;
+    backfillShareByDate.set(date, share);
+    totalShare += share;
+  }
+  const heldOutFactor = totalShare <= 0 ? 0 : Math.min(1, 1 / totalShare);
+  let pendingShare = 0;
+  for (const [date, share] of backfillShareByDate) {
+    if (date >= dates[0]!) pendingShare += share * heldOutFactor;
   }
   const timelines = buildSecurityTimelines({ transactions, securitiesById });
   const cursors = timelines.map(() => -1);
@@ -251,7 +282,9 @@ export const buildPortfolioValueHistory = async ({
 
     const displayRate = toDisplayRate({ date });
     const holdingsValue = toMoneyString({ amount: (holdingsValueByDate.get(date) ?? 0) * displayRate });
-    const cashValue = toMoneyString({ amount: (cashInBaseByDate.get(date) ?? 0) * displayRate });
+    pendingShare -= (backfillShareByDate.get(date) ?? 0) * heldOutFactor;
+    const heldOut = pendingShare * openingCash({ date });
+    const cashValue = toMoneyString({ amount: ((cashInBaseByDate.get(date) ?? 0) - heldOut) * displayRate });
 
     netDeposits += (depositsByDate.get(date) ?? 0) * displayRate;
 
@@ -270,7 +303,9 @@ export const buildPortfolioValueHistory = async ({
     days: days.map(({ date, holdingsValue, cashValue }) => ({
       holdingsValue: Number(holdingsValue),
       cashValue: Number(cashValue),
-      flow: (twrFlowsByDate.get(date) ?? 0) * toDisplayRate({ date }),
+      flow:
+        ((depositsByDate.get(date) ?? 0) - (backfilledByDate.get(date) ?? 0) * (1 - heldOutFactor)) *
+        toDisplayRate({ date }),
     })),
   });
   const points = days.map((point, index) => ({

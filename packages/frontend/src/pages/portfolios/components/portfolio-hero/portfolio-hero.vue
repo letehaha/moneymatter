@@ -107,7 +107,7 @@ const points = computed(() =>
   history.value ? buildChartPoints({ points: history.value.points, period: period.value, today: new Date() }) : [],
 );
 const hasChart = computed(() => points.value.length >= 2);
-const periodStats = computed(() => getPeriodStats({ points: points.value }));
+const periodStats = computed(() => getPeriodStats({ points: points.value, period: period.value }));
 const latestNetDeposits = computed(() => points.value.at(-1)?.netDeposits ?? null);
 
 const layoutItems = computed(() => [

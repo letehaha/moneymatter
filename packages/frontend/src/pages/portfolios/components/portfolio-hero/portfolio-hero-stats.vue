@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
+import { Button } from '@/components/lib/ui/button';
 import { getGainColorClass } from '@/composable/gain-color';
 import { cn } from '@/lib/utils';
 import type { PortfolioSummaryModel } from '@bt/shared/types/investments/portfolio-summary.model';
+import { createReusableTemplate } from '@vueuse/core';
 import { computed } from 'vue';
 
-import { getTotalReturn } from './portfolio-hero-derivations';
+import { type getPeriodStats, getTotalReturn } from './portfolio-hero-derivations';
 import { useHeroFormat } from './use-hero-format';
 
 const props = defineProps<{
@@ -12,7 +15,7 @@ const props = defineProps<{
   summary: PortfolioSummaryModel;
   periodLabel: string;
   /** Derived from the value history, so its money is in `historyCurrencyCode`. */
-  periodStats: { marketGain: number; returnPct: number } | null;
+  periodStats: ReturnType<typeof getPeriodStats>;
   /** Latest cumulative net deposits in `historyCurrencyCode`; null while the history is unavailable. */
   netDeposits: number | null;
   /** The history falls back to the base currency when the display rate is missing, so it can differ from the summary's. */
@@ -43,7 +46,9 @@ const showBaseEquivalent = computed(
   () => props.summary.baseCurrencyCode && props.summary.currencyCode !== props.summary.baseCurrencyCode,
 );
 
-const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide uppercase';
+const labelClass = 'text-muted-foreground text-sm wrap-break-word hyphens-auto';
+
+const [DefineTimeWeightedLabel, TimeWeightedLabel] = createReusableTemplate();
 </script>
 
 <template>
@@ -57,6 +62,25 @@ const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide up
       )
     "
   >
+    <DefineTimeWeightedLabel>
+      <ResponsiveTooltip content-class-name="max-w-80 whitespace-normal">
+        <template #content>
+          <div class="flex flex-col gap-2 text-sm">
+            <p class="font-semibold">{{ $t('portfolioDetail.hero.stats.timeWeightedHint.title') }}</p>
+            <p>{{ $t('portfolioDetail.hero.stats.timeWeightedHint.growth') }}</p>
+            <p>{{ $t('portfolioDetail.hero.stats.timeWeightedHint.notMoney') }}</p>
+            <p>{{ $t('portfolioDetail.hero.stats.timeWeightedHint.compare') }}</p>
+          </div>
+        </template>
+        <Button
+          variant="link"
+          class="text-muted-foreground inline h-auto cursor-help p-0 text-left font-normal whitespace-normal underline decoration-dotted underline-offset-4"
+        >
+          {{ $t('portfolioDetail.hero.stats.timeWeighted') }}
+        </Button>
+      </ResponsiveTooltip>
+    </DefineTimeWeightedLabel>
+
     <div>
       <p :class="labelClass">{{ $t('portfolioDetail.hero.stats.totalValue') }}</p>
       <p class="text-3xl leading-tight font-bold tracking-tight tabular-nums">
@@ -75,37 +99,32 @@ const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide up
         </template>
         <template #code>{{ summary.baseCurrencyCode }}</template>
       </i18n-t>
-      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <div class="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
         <span
-          v-if="periodStats"
           :class="
             cn(
-              'rounded-full px-2 py-0.5 font-semibold tabular-nums',
-              periodStats.returnPct >= 0 ? 'bg-success/10' : 'bg-destructive/10',
-              getGainColorClass({ gainValue: periodStats.returnPct }),
+              'text-base font-semibold tabular-nums',
+              periodStats && getGainColorClass({ gainValue: periodStats.gain }),
             )
           "
         >
-          {{ formatPercent({ fraction: periodStats.returnPct }) }}
-        </span>
-        <span
-          :class="
-            cn('font-semibold tabular-nums', periodStats && getGainColorClass({ gainValue: periodStats.marketGain }))
-          "
-        >
-          {{ formatSignedHistoryMoney({ amount: periodStats?.marketGain ?? null }) }}
+          {{ formatSignedHistoryMoney({ amount: periodStats?.gain ?? null }) }}
+          <template v-if="periodStats && periodStats.gainPct !== null">
+            ({{ formatPercent({ fraction: periodStats.gainPct }) }})
+          </template>
         </span>
         <span class="text-muted-foreground">
-          {{
-            $t(
-              (periodStats?.marketGain ?? 0) >= 0
-                ? 'portfolioDetail.hero.stats.marketGain'
-                : 'portfolioDetail.hero.stats.marketLoss',
-              {
-                period: periodLabel,
-              },
-            )
-          }}
+          <template v-if="periodStats?.isTotal">{{ $t('portfolioDetail.hero.stats.totalReturn') }}</template>
+          <template v-else>
+            {{
+              $t(
+                (periodStats?.gain ?? 0) >= 0
+                  ? 'portfolioDetail.hero.stats.marketGain'
+                  : 'portfolioDetail.hero.stats.marketLoss',
+                { period: periodLabel },
+              )
+            }}
+          </template>
         </span>
       </div>
     </div>
@@ -121,22 +140,22 @@ const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide up
         </p>
       </div>
       <div class="flex min-w-0 items-baseline justify-between gap-4 py-1.5 @xs/stats:block @xs/stats:py-0">
-        <p :class="labelClass">{{ $t('portfolioDetail.hero.stats.totalReturn') }}</p>
+        <p :class="labelClass">{{ $t('portfolioDetail.hero.stats.unrealized') }}</p>
+        <p :class="cn('truncate font-semibold @xs/stats:mt-0.5', getGainColorClass({ gainValue: unrealized }))">
+          {{ formatSignedMoney({ amount: unrealized }) }}
+        </p>
+      </div>
+      <div class="flex min-w-0 items-baseline justify-between gap-4 py-1.5 @xs/stats:block @xs/stats:py-0">
+        <p :class="labelClass"><TimeWeightedLabel /></p>
         <p
           :class="
             cn(
               'truncate font-semibold @xs/stats:mt-0.5',
-              totalReturn !== null && getGainColorClass({ gainValue: totalReturn }),
+              periodStats && getGainColorClass({ gainValue: periodStats.timeWeightedPct }),
             )
           "
         >
-          {{ totalReturn === null ? '—' : formatSignedMoney({ amount: totalReturn }) }}
-        </p>
-      </div>
-      <div class="flex min-w-0 items-baseline justify-between gap-4 py-1.5 @xs/stats:block @xs/stats:py-0">
-        <p :class="labelClass">{{ $t('portfolioDetail.hero.stats.unrealized') }}</p>
-        <p :class="cn('truncate font-semibold @xs/stats:mt-0.5', getGainColorClass({ gainValue: unrealized }))">
-          {{ formatSignedMoney({ amount: unrealized }) }}
+          {{ periodStats ? formatPercent({ fraction: periodStats.timeWeightedPct }) : '—' }}
         </p>
       </div>
     </div>
@@ -167,7 +186,7 @@ const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide up
         <dt class="text-muted-foreground">{{ $t('portfolioDetail.hero.stats.cash') }}</dt>
         <dd class="font-semibold">{{ formatMoney({ amount: Number(summary.totalCashInBaseCurrency) }) }}</dd>
       </div>
-      <div class="flex items-baseline justify-between gap-4 py-2">
+      <div v-if="!periodStats?.isTotal" class="flex items-baseline justify-between gap-4 py-2">
         <dt class="font-semibold">{{ $t('portfolioDetail.hero.stats.totalReturn') }}</dt>
         <dd :class="cn('text-right font-bold', totalReturn !== null && getGainColorClass({ gainValue: totalReturn }))">
           <template v-if="totalReturn === null">—</template>
@@ -175,6 +194,12 @@ const labelClass = 'text-muted-foreground text-xs font-semibold tracking-wide up
             {{ formatSignedMoney({ amount: totalReturn }) }}
             <template v-if="totalReturnPct !== null"> · {{ formatPercent({ fraction: totalReturnPct }) }}</template>
           </template>
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-4 py-2">
+        <dt class="text-muted-foreground"><TimeWeightedLabel /> · {{ periodLabel }}</dt>
+        <dd :class="cn('font-semibold', periodStats && getGainColorClass({ gainValue: periodStats.timeWeightedPct }))">
+          {{ periodStats ? formatPercent({ fraction: periodStats.timeWeightedPct }) : '—' }}
         </dd>
       </div>
     </dl>

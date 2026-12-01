@@ -26,6 +26,7 @@ import {
 import { computeHoldingsValueByDate } from '../get-combined-balance-history/holdings-replay';
 import {
   accumulateCashDeltas,
+  computeOpeningCash,
   computePortfolioCashByDate,
 } from '../get-combined-balance-history/portfolio-cash-replay';
 import {
@@ -81,6 +82,8 @@ interface PortfolioValuationReplay {
   holdingsValueByDate: Map<string, number>;
   /** Base-currency decimals (not cents) per dense date. */
   cashInBaseByDate: Map<string, number>;
+  /** Native-currency decimals. */
+  openingCashByCurrency: Map<string, number>;
   /** Converts 1 unit of a currency into base; reports fallbacks into the two rate sets below. */
   getExchangeRate: (currencyCode: string, dateStr: string) => number;
   unpricedSecurityIds: Set<string>;
@@ -296,12 +299,13 @@ export const replayPortfolioValuation = async ({
     },
   });
 
+  const cashDeltaByCurrencyDay = accumulateCashDeltas({
+    transactions,
+    portfolioTransfers,
+    portfolioIdSet: new Set(portfolioIds),
+  });
   const cashInBaseByDate = computePortfolioCashByDate({
-    cashDeltaByCurrencyDay: accumulateCashDeltas({
-      transactions,
-      portfolioTransfers,
-      portfolioIdSet: new Set(portfolioIds),
-    }),
+    cashDeltaByCurrencyDay,
     currentBalances,
     uniqueDates: denseDates,
     maxDate,
@@ -316,6 +320,7 @@ export const replayPortfolioValuation = async ({
     securityLabelById,
     holdingsValueByDate,
     cashInBaseByDate,
+    openingCashByCurrency: computeOpeningCash({ cashDeltaByCurrencyDay, currentBalances }),
     getExchangeRate,
     unpricedSecurityIds,
     unpricedDates,

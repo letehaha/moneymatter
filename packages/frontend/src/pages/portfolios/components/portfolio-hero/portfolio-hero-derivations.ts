@@ -82,15 +82,32 @@ export const buildChartPoints = ({
   }));
 };
 
-/** Market gain strips deposits out of the value change, so money moved in never reads as profit. */
-export const getPeriodStats = ({ points }: { points: ChartPoint[] }) => {
+// Below one unit of the currency the capital is residue, and dividing by it reads as a huge return.
+const MIN_CAPITAL = 1;
+
+/**
+ * Gain strips deposits out of the value change, so money moved in never reads as profit. All-time is the
+ * total return on net deposits; without positive deposits it's measured from the first day, like any period.
+ */
+export const getPeriodStats = ({ points, period }: { points: ChartPoint[]; period: ChartPeriod }) => {
   const first = points[0];
   const last = points.at(-1);
-  if (points.length < 2 || !first || !last) return null;
+  if (!first || !last) return null;
+
+  const isTotal = period === 'ALL' && last.netDeposits > 0;
+  if (points.length < 2 && !isTotal) return null;
+
+  const start = isTotal ? { value: 0, netDeposits: 0 } : first;
+  const deposited = last.netDeposits - start.netDeposits;
+  const gain = last.value - start.value - deposited;
+  // ponytail: ignores when in the period money arrived; use Modified Dietz if that skews short periods
+  const capital = start.value + Math.max(deposited, 0);
 
   return {
-    marketGain: last.value - first.value - (last.netDeposits - first.netDeposits),
-    returnPct: last.returnPct,
+    isTotal,
+    gain,
+    gainPct: start.value >= 0 && capital >= MIN_CAPITAL ? gain / capital : null,
+    timeWeightedPct: last.returnPct,
   };
 };
 
