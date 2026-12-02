@@ -4,7 +4,7 @@ import { matchingRulesSchema } from '@controllers/subscriptions/shared-schemas';
 import { z } from 'zod';
 
 const MATCHING_RULES_DESCRIPTION = [
-  'Rules that auto-link imported or new transactions to this subscription: { rules: [...] }. { "rules": [] } turns auto-matching off (link by hand). A transaction is linked when EVERY rule passes (AND), the subscription is active, its transactionType matches and, if it has an accountId, the account matches. Rules also drive the 12-month historical suggestions. They cannot be combined with autoRecord=true.',
+  'Rules that auto-link imported or new transactions to this recurring payment: { rules: [...] }. { "rules": [] } turns auto-matching off (link by hand). A transaction is linked when EVERY rule passes (AND), the recurring payment is active, its transactionType matches and, if it has an accountId, the account matches. Rules also drive the 12-month historical suggestions. They cannot be combined with autoRecord=true.',
   'Rule shapes:',
   '- { "field": "note", "operator": "contains_any", "value": ["netflix", "nflx"] }: the note contains any keyword (case-insensitive), 1+ non-empty keywords.',
   '- { "field": "amount", "operator": "between", "value": { "min": 9, "max": 11 }, "currencyCode": "USD" }: absolute amount within the decimal bounds, inclusive. Without currencyCode amounts are compared in each transaction currency; with it other currencies are converted first and get 5% tolerance.',
@@ -12,16 +12,16 @@ const MATCHING_RULES_DESCRIPTION = [
   '- { "field": "accountId", "operator": "equals", "value": "<account uuid>" }',
 ].join('\n');
 
-export const subscriptionMatchingRulesInput = matchingRulesSchema.optional().describe(MATCHING_RULES_DESCRIPTION);
+export const recurringPaymentMatchingRulesInput = matchingRulesSchema.optional().describe(MATCHING_RULES_DESCRIPTION);
 
-export const subscriptionMatchingRulesUpdateInput = matchingRulesSchema
+export const recurringPaymentMatchingRulesUpdateInput = matchingRulesSchema
   .optional()
   .describe(`Replaces ALL matching rules (send the full list; omit to keep them).\n${MATCHING_RULES_DESCRIPTION}`);
 
 const remindBeforePresets = Object.values(REMIND_BEFORE_PRESETS) as [RemindBeforePreset, ...RemindBeforePreset[]];
 
-/** Fields create_subscription and update_subscription share beyond the core schedule: payee, tags, reminders, auto-record. */
-export const subscriptionExtraInputs = {
+/** Fields create_recurring_payment and update_recurring_payment share beyond the core schedule: payee, tags, reminders, auto-record. */
+export const recurringPaymentExtraInputs = {
   payeeId: recordId()
     .nullable()
     .optional()

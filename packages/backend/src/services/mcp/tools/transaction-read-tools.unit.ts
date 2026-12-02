@@ -502,10 +502,10 @@ describe('confirm_planned_transaction', () => {
     expect(updateService).not.toHaveBeenCalled();
   });
 
-  it('says in its description that bank plans are confirmed by sync and that a linked subscription period settles', () => {
+  it('says in its description that bank plans are confirmed by sync and that a linked recurring payment period settles', () => {
     expect(tool.config.description).toMatch(/bank/i);
     expect(tool.config.description).toMatch(/sync/i);
-    expect(tool.config.description).toMatch(/subscription/i);
+    expect(tool.config.description).toMatch(/recurring payment/i);
   });
 });
 

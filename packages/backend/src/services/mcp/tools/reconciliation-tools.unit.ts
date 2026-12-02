@@ -363,7 +363,7 @@ describe('remove_duplicate_transactions description', () => {
 
   it('says removed rows can be restored and that their links are dropped', () => {
     expect(tool.config.description).toMatch(/restore_removed_transactions/);
-    expect(tool.config.description).toMatch(/tracker|group|subscription/i);
+    expect(tool.config.description).toMatch(/tracker|group|recurring payment/i);
   });
 });
 
@@ -462,7 +462,7 @@ describe('merge_duplicate_transactions', () => {
     expect(description).toMatch(/restore_removed_transactions/);
     expect(description).toMatch(/tracker/i);
     expect(description).toMatch(/group/i);
-    expect(description).toMatch(/subscription/i);
+    expect(description).toMatch(/recurring payment/i);
     expect(description).toMatch(/survivor/i);
   });
 });

@@ -2,7 +2,7 @@ import { MCP_CORE_TOOLSET, MCP_OPTIONAL_TOOLSETS, type McpOptionalToolset, type 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 import { registerDefinedTool, type ToolDef } from './define-tool';
-import { acceptSubscriptionCandidateTool } from './tools/accept-subscription-candidate';
+import { acceptRecurringPaymentCandidateTool } from './tools/accept-recurring-payment-candidate';
 import { acceptTrackerSuggestionsTool } from './tools/accept-tracker-suggestions';
 import { addLoanNoteTool } from './tools/add-loan-note';
 import { addSuggestedBudgetPlanLinesTool } from './tools/add-suggested-budget-plan-lines';
@@ -35,7 +35,7 @@ import { createPayeeTool } from './tools/create-payee';
 import { createPayeeAliasTool } from './tools/create-payee-alias';
 import { createPortfolioTool } from './tools/create-portfolio';
 import { createPortfolioCashTransactionTool } from './tools/create-portfolio-cash-transaction';
-import { createSubscriptionTool } from './tools/create-subscription';
+import { createRecurringPaymentTool } from './tools/create-recurring-payment';
 import { createTagTool } from './tools/create-tag';
 import { createTagReminderTool } from './tools/create-tag-reminder';
 import { createTrackerTool } from './tools/create-tracker';
@@ -66,8 +66,8 @@ import { deletePayeeTool } from './tools/delete-payee';
 import { deletePayeeAliasTool } from './tools/delete-payee-alias';
 import { deletePortfolioTool } from './tools/delete-portfolio';
 import { deletePortfolioTransferTool } from './tools/delete-portfolio-transfer';
+import { deleteRecurringPaymentTool } from './tools/delete-recurring-payment';
 import { deleteSplitTool } from './tools/delete-split';
-import { deleteSubscriptionTool } from './tools/delete-subscription';
 import { deleteTagTool } from './tools/delete-tag';
 import { deleteTagReminderTool } from './tools/delete-tag-reminder';
 import { deleteTrackerTool } from './tools/delete-tracker';
@@ -82,8 +82,8 @@ import { deleteVentureDealTool } from './tools/delete-venture-deal';
 import { deleteVentureEventTool } from './tools/delete-venture-event';
 import { deleteVentureEventLinkTool } from './tools/delete-venture-event-link';
 import { deleteVenturePlatformTool } from './tools/delete-venture-platform';
-import { detectSubscriptionCandidatesTool } from './tools/detect-subscription-candidates';
-import { dismissSubscriptionCandidateTool } from './tools/dismiss-subscription-candidate';
+import { detectRecurringPaymentCandidatesTool } from './tools/detect-recurring-payment-candidates';
+import { dismissRecurringPaymentCandidateTool } from './tools/dismiss-recurring-payment-candidate';
 import { dismissTransferSuggestionTool } from './tools/dismiss-transfer-suggestion';
 import { exchangePortfolioCurrencyTool } from './tools/exchange-portfolio-currency';
 import { getAccountTool } from './tools/get-account';
@@ -123,15 +123,15 @@ import { getPortfolioValueHistoryTool } from './tools/get-portfolio-value-histor
 import { getPortfoliosTool } from './tools/get-portfolios';
 import { getPortfoliosOverviewTool } from './tools/get-portfolios-overview';
 import { getReconciliationHistoryTool } from './tools/get-reconciliation-history';
+import { getRecurringPaymentByIdTool } from './tools/get-recurring-payment-by-id';
+import { getRecurringPaymentPeriodsTool } from './tools/get-recurring-payment-periods';
+import { getRecurringPaymentsTool } from './tools/get-recurring-payments';
+import { getRecurringPaymentsSummaryTool } from './tools/get-recurring-payments-summary';
 import { getRefundLinksTool } from './tools/get-refund-links';
 import { getRefundRecommendationsTool } from './tools/get-refund-recommendations';
 import { getRefundsTool } from './tools/get-refunds';
 import { getSecurityPricesTool } from './tools/get-security-prices';
 import { getSpendingByCategoriesTool } from './tools/get-spending-by-categories';
-import { getSubscriptionByIdTool } from './tools/get-subscription-by-id';
-import { getSubscriptionPeriodsTool } from './tools/get-subscription-periods';
-import { getSubscriptionsTool } from './tools/get-subscriptions';
-import { getSubscriptionsSummaryTool } from './tools/get-subscriptions-summary';
 import { getTagRemindersTool } from './tools/get-tag-reminders';
 import { getTagsTool } from './tools/get-tags';
 import { getTotalBalanceTool } from './tools/get-total-balance';
@@ -145,7 +145,7 @@ import { getTransactionTemplatesTool } from './tools/get-transaction-templates';
 import { getTransactionsByIdTool } from './tools/get-transactions-by-id';
 import { getTransactionsSummaryTool } from './tools/get-transactions-summary';
 import { getTransferRecommendationsTool } from './tools/get-transfer-recommendations';
-import { getUpcomingSubscriptionPaymentsTool } from './tools/get-upcoming-subscription-payments';
+import { getUpcomingRecurringPaymentsTool } from './tools/get-upcoming-recurring-payments';
 import { getUserCurrenciesTool } from './tools/get-user-currencies';
 import { getUserProfileTool } from './tools/get-user-profile';
 import { getVehiclesTool } from './tools/get-vehicles';
@@ -159,7 +159,7 @@ import { keepPendingAsBookedTool } from './tools/keep-pending-as-booked';
 import { linkLoanPaymentsTool } from './tools/link-loan-payments';
 import { linkRefundTool } from './tools/link-refund';
 import { linkTransactionToPortfolioTool } from './tools/link-transaction-to-portfolio';
-import { linkTransactionsToSubscriptionTool } from './tools/link-transactions-to-subscription';
+import { linkTransactionsToRecurringPaymentTool } from './tools/link-transactions-to-recurring-payment';
 import { linkTransactionsToVentureEventTool } from './tools/link-transactions-to-venture-event';
 import { linkTransferTool } from './tools/link-transfer';
 import { listBankConnectionsTool } from './tools/list-bank-connections';
@@ -168,12 +168,12 @@ import { listBudgetPlansTool } from './tools/list-budget-plans';
 import { listCustomCurrenciesTool } from './tools/list-custom-currencies';
 import { listImportBatchesTool } from './tools/list-import-batches';
 import { listPortfolioTransfersTool } from './tools/list-portfolio-transfers';
+import { listRecurringPaymentCandidatesTool } from './tools/list-recurring-payment-candidates';
+import { listRecurringPaymentMatchSuggestionsTool } from './tools/list-recurring-payment-match-suggestions';
 import { listShareInvitationsTool } from './tools/list-share-invitations';
 import { listShareMembersTool } from './tools/list-share-members';
 import { listSharedWithMeTool } from './tools/list-shared-with-me';
 import { listStuckPendingTransactionsTool } from './tools/list-stuck-pending-transactions';
-import { listSubscriptionCandidatesTool } from './tools/list-subscription-candidates';
-import { listSubscriptionMatchSuggestionsTool } from './tools/list-subscription-match-suggestions';
 import { listSupportedCurrenciesTool } from './tools/list-supported-currencies';
 import { listTrackerSuggestionsTool } from './tools/list-tracker-suggestions';
 import { listTransactionAttachmentsTool } from './tools/list-transaction-attachments';
@@ -183,8 +183,8 @@ import { listVentureEventsTool } from './tools/list-venture-events';
 import { listVenturePlatformsTool } from './tools/list-venture-platforms';
 import { mergeDuplicateTransactionsTool } from './tools/merge-duplicate-transactions';
 import { mergePayeesTool } from './tools/merge-payees';
-import { paySubscriptionPeriodTool } from './tools/pay-subscription-period';
-import { previewSubscriptionPaymentTool } from './tools/preview-subscription-payment';
+import { payRecurringPaymentPeriodTool } from './tools/pay-recurring-payment-period';
+import { previewRecurringPaymentTool } from './tools/preview-recurring-payment';
 import { previewTransactionAutomationTool } from './tools/preview-transaction-automation';
 import { rejectTrackerSuggestionsTool } from './tools/reject-tracker-suggestions';
 import { removeDuplicateTransactionsTool } from './tools/remove-duplicate-transactions';
@@ -196,7 +196,7 @@ import { replaceVentureEventLinksTool } from './tools/replace-venture-event-link
 import { restoreBudgetPlanTool } from './tools/restore-budget-plan';
 import { restorePortfolioTool } from './tools/restore-portfolio';
 import { restoreRemovedTransactionsTool } from './tools/restore-removed-transactions';
-import { revertSubscriptionPeriodTool } from './tools/revert-subscription-period';
+import { revertRecurringPaymentPeriodTool } from './tools/revert-recurring-payment-period';
 import { searchCoingeckoCoinsTool } from './tools/search-coingecko-coins';
 import { searchSecuritiesTool } from './tools/search-securities';
 import { searchTransactionsTool } from './tools/search-transactions';
@@ -206,21 +206,21 @@ import { setBudgetPlanLineGoalTool } from './tools/set-budget-plan-line-goal';
 import { setCurrencyRateSourceTool } from './tools/set-currency-rate-source';
 import { setExchangeRatesTool } from './tools/set-exchange-rates';
 import { setPortfolioTransferAdjustmentTool } from './tools/set-portfolio-transfer-adjustment';
-import { skipSubscriptionPeriodTool } from './tools/skip-subscription-period';
+import { skipRecurringPaymentPeriodTool } from './tools/skip-recurring-payment-period';
 import { snoozeBudgetPlanLineGoalTool } from './tools/snooze-budget-plan-line-goal';
 import { splitTransactionTool } from './tools/split-transaction';
 import { testCurrencyRateSourceTool } from './tools/test-currency-rate-source';
-import { toggleSubscriptionActiveTool } from './tools/toggle-subscription-active';
+import { toggleRecurringPaymentActiveTool } from './tools/toggle-recurring-payment-active';
 import { transferAccountToPortfolioTool } from './tools/transfer-account-to-portfolio';
 import { transferBetweenPortfoliosTool } from './tools/transfer-between-portfolios';
 import { transferPortfolioToAccountTool } from './tools/transfer-portfolio-to-account';
 import { unignorePayeeNameTool } from './tools/unignore-payee-name';
 import { unlinkAccountFromBankConnectionTool } from './tools/unlink-account-from-bank-connection';
 import { unlinkLoanPaymentTool } from './tools/unlink-loan-payment';
+import { unlinkRecurringPaymentPeriodTransactionTool } from './tools/unlink-recurring-payment-period-transaction';
 import { unlinkRefundTool } from './tools/unlink-refund';
-import { unlinkSubscriptionPeriodTransactionTool } from './tools/unlink-subscription-period-transaction';
 import { unlinkTransactionFromPortfolioTool } from './tools/unlink-transaction-from-portfolio';
-import { unlinkTransactionsFromSubscriptionTool } from './tools/unlink-transactions-from-subscription';
+import { unlinkTransactionsFromRecurringPaymentTool } from './tools/unlink-transactions-from-recurring-payment';
 import { unlinkTransferTool } from './tools/unlink-transfer';
 import { updateAccountTool } from './tools/update-account';
 import { updateBudgetPlanTool } from './tools/update-budget-plan';
@@ -233,7 +233,7 @@ import { updateInvestmentTransactionTool } from './tools/update-investment-trans
 import { updateLoanTool } from './tools/update-loan';
 import { updatePayeeTool } from './tools/update-payee';
 import { updatePortfolioTool } from './tools/update-portfolio';
-import { updateSubscriptionTool } from './tools/update-subscription';
+import { updateRecurringPaymentTool } from './tools/update-recurring-payment';
 import { updateTagTool } from './tools/update-tag';
 import { updateTagReminderTool } from './tools/update-tag-reminder';
 import { updateTrackerTool } from './tools/update-tracker';
@@ -256,7 +256,7 @@ import { updateVenturePlatformTool } from './tools/update-venture-platform';
  * server card and the connect-moneymatter skill.
  */
 export const ALL_TOOLS: readonly ToolDef[] = [
-  acceptSubscriptionCandidateTool,
+  acceptRecurringPaymentCandidateTool,
   acceptTrackerSuggestionsTool,
   addLoanNoteTool,
   addSuggestedBudgetPlanLinesTool,
@@ -289,7 +289,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   createPayeeTool,
   createPortfolioCashTransactionTool,
   createPortfolioTool,
-  createSubscriptionTool,
+  createRecurringPaymentTool,
   createTagReminderTool,
   createTagTool,
   createTrackerLineTool,
@@ -320,8 +320,8 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   deletePayeeTool,
   deletePortfolioTransferTool,
   deletePortfolioTool,
+  deleteRecurringPaymentTool,
   deleteSplitTool,
-  deleteSubscriptionTool,
   deleteTagReminderTool,
   deleteTagTool,
   deleteTrackerLineTool,
@@ -336,8 +336,8 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   deleteVentureEventLinkTool,
   deleteVentureEventTool,
   deleteVenturePlatformTool,
-  detectSubscriptionCandidatesTool,
-  dismissSubscriptionCandidateTool,
+  detectRecurringPaymentCandidatesTool,
+  dismissRecurringPaymentCandidateTool,
   dismissTransferSuggestionTool,
   exchangePortfolioCurrencyTool,
   getAccountTool,
@@ -377,15 +377,15 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   getPortfoliosOverviewTool,
   getPortfoliosTool,
   getReconciliationHistoryTool,
+  getRecurringPaymentByIdTool,
+  getRecurringPaymentPeriodsTool,
+  getRecurringPaymentsSummaryTool,
+  getRecurringPaymentsTool,
   getRefundLinksTool,
   getRefundRecommendationsTool,
   getRefundsTool,
   getSecurityPricesTool,
   getSpendingByCategoriesTool,
-  getSubscriptionByIdTool,
-  getSubscriptionPeriodsTool,
-  getSubscriptionsSummaryTool,
-  getSubscriptionsTool,
   getTagRemindersTool,
   getTagsTool,
   getTotalBalanceTool,
@@ -399,7 +399,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   getTransactionsByIdTool,
   getTransactionsSummaryTool,
   getTransferRecommendationsTool,
-  getUpcomingSubscriptionPaymentsTool,
+  getUpcomingRecurringPaymentsTool,
   getUserCurrenciesTool,
   getUserProfileTool,
   getVehiclesTool,
@@ -413,7 +413,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   linkLoanPaymentsTool,
   linkRefundTool,
   linkTransactionToPortfolioTool,
-  linkTransactionsToSubscriptionTool,
+  linkTransactionsToRecurringPaymentTool,
   linkTransactionsToVentureEventTool,
   linkTransferTool,
   listBankConnectionsTool,
@@ -422,12 +422,12 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   listCustomCurrenciesTool,
   listImportBatchesTool,
   listPortfolioTransfersTool,
+  listRecurringPaymentCandidatesTool,
+  listRecurringPaymentMatchSuggestionsTool,
   listShareInvitationsTool,
   listShareMembersTool,
   listSharedWithMeTool,
   listStuckPendingTransactionsTool,
-  listSubscriptionCandidatesTool,
-  listSubscriptionMatchSuggestionsTool,
   listSupportedCurrenciesTool,
   listTrackerSuggestionsTool,
   listTransactionAttachmentsTool,
@@ -437,8 +437,8 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   listVenturePlatformsTool,
   mergeDuplicateTransactionsTool,
   mergePayeesTool,
-  paySubscriptionPeriodTool,
-  previewSubscriptionPaymentTool,
+  payRecurringPaymentPeriodTool,
+  previewRecurringPaymentTool,
   previewTransactionAutomationTool,
   rejectTrackerSuggestionsTool,
   removeDuplicateTransactionsTool,
@@ -450,7 +450,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   restoreBudgetPlanTool,
   restorePortfolioTool,
   restoreRemovedTransactionsTool,
-  revertSubscriptionPeriodTool,
+  revertRecurringPaymentPeriodTool,
   searchCoingeckoCoinsTool,
   searchSecuritiesTool,
   searchTransactionsTool,
@@ -460,21 +460,21 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   setCurrencyRateSourceTool,
   setExchangeRatesTool,
   setPortfolioTransferAdjustmentTool,
-  skipSubscriptionPeriodTool,
+  skipRecurringPaymentPeriodTool,
   snoozeBudgetPlanLineGoalTool,
   splitTransactionTool,
   testCurrencyRateSourceTool,
-  toggleSubscriptionActiveTool,
+  toggleRecurringPaymentActiveTool,
   transferAccountToPortfolioTool,
   transferBetweenPortfoliosTool,
   transferPortfolioToAccountTool,
   unignorePayeeNameTool,
   unlinkAccountFromBankConnectionTool,
   unlinkLoanPaymentTool,
+  unlinkRecurringPaymentPeriodTransactionTool,
   unlinkRefundTool,
-  unlinkSubscriptionPeriodTransactionTool,
   unlinkTransactionFromPortfolioTool,
-  unlinkTransactionsFromSubscriptionTool,
+  unlinkTransactionsFromRecurringPaymentTool,
   unlinkTransferTool,
   updateAccountTool,
   updateBudgetPlanGroupTool,
@@ -487,7 +487,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
   updateLoanTool,
   updatePayeeTool,
   updatePortfolioTool,
-  updateSubscriptionTool,
+  updateRecurringPaymentTool,
   updateTagReminderTool,
   updateTagTool,
   updateTrackerLineTool,

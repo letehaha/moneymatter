@@ -3,14 +3,14 @@ import { getSubscriptionPayPreview } from '@services/subscriptions/get-pay-previ
 
 import { defineTool } from '../define-tool';
 
-export const previewSubscriptionPaymentTool = defineTool({
-  name: 'preview_subscription_payment',
+export const previewRecurringPaymentTool = defineTool({
+  name: 'preview_recurring_payment',
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'Preview what paying a subscription period would book: the amount in the account’s currency (converted at today’s rate when the subscription is billed in another currency), and, with periodId, the transactions already linked to the subscription that fall inside the period and could be linked instead of creating a new one. Changes nothing. Pay with pay_subscription_period.',
+    'Preview what paying a recurring payment period would book: the amount in the account’s currency (converted at today’s rate when the recurring payment is billed in another currency), and, with periodId, the transactions already linked to the recurring payment that fall inside the period and could be linked instead of creating a new one. Changes nothing. Pay with pay_recurring_payment_period.',
   input: {
-    subscriptionId: recordId().describe('ID of the subscription'),
+    subscriptionId: recordId().describe('ID of the recurring payment'),
     periodId: recordId()
       .optional()
       .describe(

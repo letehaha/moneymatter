@@ -4,15 +4,15 @@ import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
 
-export const unlinkTransactionsFromSubscriptionTool = defineTool({
-  name: 'unlink_transactions_from_subscription',
+export const unlinkTransactionsFromRecurringPaymentTool = defineTool({
+  name: 'unlink_transactions_from_recurring_payment',
   toolset: 'subscriptions',
   access: 'write',
   description:
-    'Unlink transactions from a subscription without deleting them. The link record is marked as unlinked and excluded from subscription history.',
+    'Unlink transactions from a recurring payment without deleting them. The link record is marked as unlinked and excluded from recurring payment history.',
   input: {
-    subscriptionId: z.string().describe('UUID of the subscription'),
-    transactionIds: z.array(recordId()).describe('IDs of transactions to unlink from the subscription'),
+    subscriptionId: z.string().describe('UUID of the recurring payment'),
+    transactionIds: z.array(recordId()).describe('IDs of transactions to unlink from the recurring payment'),
   },
   run: ({ userId, args }) =>
     unlinkTransactionsFromSubscription({

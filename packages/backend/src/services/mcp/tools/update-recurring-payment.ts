@@ -6,16 +6,16 @@ import { updateSubscription } from '@services/subscriptions';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
-import { subscriptionExtraInputs, subscriptionMatchingRulesUpdateInput } from './subscription-inputs';
+import { recurringPaymentExtraInputs, recurringPaymentMatchingRulesUpdateInput } from './recurring-payment-inputs';
 
-export const updateSubscriptionTool = defineTool({
-  name: 'update_subscription',
+export const updateRecurringPaymentTool = defineTool({
+  name: 'update_recurring_payment',
   toolset: 'subscriptions',
   access: 'write',
   description:
-    'Update fields on an existing subscription or bill. Only provided fields are changed; matchingRules, tagIds and remindBefore replace the stored list. To toggle active state use toggle_subscription_active instead.',
+    'Update fields on an existing recurring payment. Only provided fields are changed; matchingRules, tagIds and remindBefore replace the stored list. To toggle active state use toggle_recurring_payment_active instead.',
   input: {
-    id: z.string().describe('UUID of the subscription to update'),
+    id: z.string().describe('UUID of the recurring payment to update'),
     name: shape.name.describe('New display name'),
     frequency: shape.frequency.describe(
       'New billing frequency: weekly, biweekly, monthly, quarterly, semi_annual, annual, or custom (needs intervalUnit and intervalCount unless already custom)',
@@ -38,9 +38,9 @@ export const updateSubscriptionTool = defineTool({
     accountId: shape.accountId.describe('New account ID, or null to clear'),
     categoryId: shape.categoryId.describe('New category ID, or null to clear'),
     notes: shape.notes.describe('New notes, or null to clear'),
-    matchingRules: subscriptionMatchingRulesUpdateInput,
-    ...subscriptionExtraInputs,
-    isActive: shape.isActive.describe('Active state (prefer toggle_subscription_active instead)'),
+    matchingRules: recurringPaymentMatchingRulesUpdateInput,
+    ...recurringPaymentExtraInputs,
+    isActive: shape.isActive.describe('Active state (prefer toggle_recurring_payment_active instead)'),
   },
   run: ({ userId, args }) => {
     const { id, ...fields } = args;
