@@ -44,12 +44,21 @@ const restoreAfter = ({
   return [
     {
       periodId,
-      row: { overrideAmount: null, carryPolicy: null, ...existing, baselineAmount: walked.get(periodId)!.baseline },
+      row: {
+        overrideAmount: null,
+        carryPolicy: null,
+        autoCover: null,
+        ...existing,
+        baselineAmount: walked.get(periodId)!.baseline,
+      },
     },
   ];
 };
 
-/** Sum of assigned per period is unchanged; sum of available is not, since a carry policy is dropped. */
+/**
+ * Sum of assigned per period is unchanged; sum of available is not, since the source's carry policy
+ * and auto-cover setting are dropped.
+ */
 export const mergeLineAmounts = ({
   source,
   target,
@@ -78,6 +87,7 @@ export const mergeLineAmounts = ({
         baselineAmount: rebased ? sourceWalk.get(periodId)!.baseline + targetWalk.get(periodId)!.baseline : null,
         overrideAmount: overridden ? sourceWalk.get(periodId)!.assigned + targetWalk.get(periodId)!.assigned : null,
         carryPolicy: into?.carryPolicy ?? null,
+        autoCover: into?.autoCover ?? null,
       },
     };
   });
@@ -87,7 +97,7 @@ export const mergeLineAmounts = ({
 
   const sourceWrites = sharedPeriodIds.flatMap((periodId): MergeWrite[] => {
     if (periodId === firstShared && incoming !== 0) {
-      return [{ periodId, row: { baselineAmount: 0, overrideAmount: null, carryPolicy: null } }];
+      return [{ periodId, row: { baselineAmount: 0, overrideAmount: null, carryPolicy: null, autoCover: null } }];
     }
     return source.rows.has(periodId) ? [{ periodId, row: null }] : [];
   });

@@ -15,9 +15,9 @@ jest.mock('@services/currencies/base-currency-lock', () => ({ isBaseCurrencyChan
 
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 
-import { createSubscriptionTool } from './create-subscription';
-import { getSubscriptionsTool } from './get-subscriptions';
-import { updateSubscriptionTool } from './update-subscription';
+import { createRecurringPaymentTool } from './create-recurring-payment';
+import { getRecurringPaymentsTool } from './get-recurring-payments';
+import { updateRecurringPaymentTool } from './update-recurring-payment';
 
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
@@ -48,11 +48,11 @@ beforeEach(() => {
 
 describe.each([
   {
-    name: 'create_subscription',
-    register: createSubscriptionTool,
+    name: 'create_recurring_payment',
+    register: createRecurringPaymentTool,
     base: { name: 'Netflix', frequency: 'monthly', startDate: '2026-01-01' },
   },
-  { name: 'update_subscription', register: updateSubscriptionTool, base: { id: SUB_ID } },
+  { name: 'update_recurring_payment', register: updateRecurringPaymentTool, base: { id: SUB_ID } },
 ])('$name', ({ name, register, base }) => {
   const tool = captureTools({ register })[0]!;
   const schema = tool.config.inputSchema!;
@@ -124,8 +124,8 @@ describe.each([
   });
 });
 
-describe('create_subscription handler', () => {
-  const tool = captureTools({ register: createSubscriptionTool })[0]!;
+describe('create_recurring_payment handler', () => {
+  const tool = captureTools({ register: createRecurringPaymentTool })[0]!;
 
   it('passes the matching rules, payee, tags, reminders and auto-record to the service', async () => {
     create.mockResolvedValue({ id: SUB_ID } as never);
@@ -164,8 +164,8 @@ describe('create_subscription handler', () => {
   });
 });
 
-describe('create_subscription REST validation', () => {
-  const tool = captureTools({ register: createSubscriptionTool })[0]!;
+describe('create_recurring_payment REST validation', () => {
+  const tool = captureTools({ register: createRecurringPaymentTool })[0]!;
   const schema = tool.config.inputSchema!;
   const noAmount = { name: 'Netflix', frequency: 'monthly', startDate: '2026-01-01' };
   const base = { ...noAmount, expectedAmount: 9.99, expectedCurrencyCode: 'USD' };
@@ -227,8 +227,8 @@ describe('create_subscription REST validation', () => {
   });
 });
 
-describe('update_subscription REST validation', () => {
-  const tool = captureTools({ register: updateSubscriptionTool })[0]!;
+describe('update_recurring_payment REST validation', () => {
+  const tool = captureTools({ register: updateRecurringPaymentTool })[0]!;
 
   it('refuses the combinations the REST body refuses, with the service not called', async () => {
     for (const args of [
@@ -247,8 +247,8 @@ describe('update_subscription REST validation', () => {
   });
 });
 
-describe('update_subscription handler', () => {
-  const tool = captureTools({ register: updateSubscriptionTool })[0]!;
+describe('update_recurring_payment handler', () => {
+  const tool = captureTools({ register: updateRecurringPaymentTool })[0]!;
 
   it('passes only the fields that were sent, matching rules included', async () => {
     update.mockResolvedValue({ id: SUB_ID } as never);
@@ -265,8 +265,8 @@ describe('update_subscription handler', () => {
   });
 });
 
-describe('update_subscription custom step', () => {
-  const tool = captureTools({ register: updateSubscriptionTool })[0]!;
+describe('update_recurring_payment custom step', () => {
+  const tool = captureTools({ register: updateRecurringPaymentTool })[0]!;
 
   it('passes only the count when that is all that changed', async () => {
     update.mockResolvedValue({ id: SUB_ID } as never);
@@ -277,10 +277,10 @@ describe('update_subscription custom step', () => {
   });
 });
 
-describe('get_subscriptions', () => {
-  const tool = captureTools({ register: getSubscriptionsTool })[0]!;
+describe('get_recurring_payments', () => {
+  const tool = captureTools({ register: getRecurringPaymentsTool })[0]!;
 
-  it('returns the custom step of each subscription', async () => {
+  it('returns the custom step of each recurring payment', async () => {
     list.mockResolvedValue([
       { id: SUB_ID, name: 'Magti', frequency: 'custom', intervalUnit: 'day', intervalCount: 30 },
       { id: PAYEE_ID, name: 'Netflix', frequency: 'monthly', intervalUnit: null, intervalCount: null },

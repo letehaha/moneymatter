@@ -146,13 +146,19 @@ export interface BudgetPlanPeriodViewLine {
   sortOrder: number;
   groupId: string | null;
   categoryIds: string[];
+  /** What the user typed; the auto-cover amount is `autoAssigned`. */
   assigned: number;
+  /** Added on top of `assigned` to bring an overspent line back to 0. Counted in `available` and `header.totalAssigned`. */
+  autoAssigned: number;
+  /** Whether overspending is covered automatically in this period. */
+  autoCover: boolean;
   /** The part of `assigned` that Ready to Assign counts: 0 for a recurring baseline in a future period. */
   poolAssigned: number;
   assignedSource: 'override' | 'baseline' | 'none';
   /** Signed: expenses are negative. */
   activity: number;
   carriedIn: number;
+  /** `carriedIn + assigned + autoAssigned + activity`. */
   available: number;
   carryPolicy: BudgetPlanCarryPolicy;
   goal: BudgetPlanPeriodViewLineGoal | null;
@@ -254,6 +260,7 @@ export interface BudgetPlanPool {
 
 export interface BudgetPlanPeriodView {
   period: BudgetPlanPeriod;
+  /** `totalAssigned` includes the lines' `autoAssigned`. */
   header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
   /** Sorted by `sortOrder`. */
   groups: BudgetPlanLineGroup[];
@@ -272,6 +279,7 @@ export interface BudgetPlanTrendPeriod {
   startDate: string;
   /** Exclusive. */
   endDate: string;
+  /** Typed amounts only, here and on `lines`; `available` still includes any auto-cover amount. */
   assigned: number;
   activity: number;
   carriedIn: number;
@@ -330,6 +338,8 @@ export interface SetBudgetPlanAssignmentPayload {
   /** `undefined` leaves the column untouched, `null` clears it. */
   amount?: number | null;
   carryPolicy?: BudgetPlanCarryPolicy | null;
+  /** Applies from this period on. */
+  autoCover?: boolean;
 }
 
 /** This-period overrides for several lines, saved together; `null` clears a line's override. */

@@ -42,7 +42,7 @@ export const getTrends = async ({
       periodId: period.id,
       startDate: period.startDate,
       endDate: period.endDate,
-      assigned: minorUnitsToApiDecimal({ value: header.totalAssigned, decimals }),
+      assigned: minorUnitsToApiDecimal({ value: lines.reduce((sum, line) => sum + line.assigned, 0), decimals }),
       activity: minorUnitsToApiDecimal({ value: header.totalActivity, decimals }),
       carriedIn: minorUnitsToApiDecimal({ value: header.totalCarriedIn, decimals }),
       available: minorUnitsToApiDecimal({ value: header.totalAvailable, decimals }),

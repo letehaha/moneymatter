@@ -31,14 +31,14 @@ jest.mock('@services/currencies/base-currency-lock', () => ({ isBaseCurrencyChan
 
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 
-import { acceptSubscriptionCandidateTool } from './accept-subscription-candidate';
-import { getSubscriptionPeriodsTool } from './get-subscription-periods';
-import { listSubscriptionMatchSuggestionsTool } from './list-subscription-match-suggestions';
-import { paySubscriptionPeriodTool } from './pay-subscription-period';
-import { previewSubscriptionPaymentTool } from './preview-subscription-payment';
-import { revertSubscriptionPeriodTool } from './revert-subscription-period';
-import { skipSubscriptionPeriodTool } from './skip-subscription-period';
-import { unlinkSubscriptionPeriodTransactionTool } from './unlink-subscription-period-transaction';
+import { acceptRecurringPaymentCandidateTool } from './accept-recurring-payment-candidate';
+import { getRecurringPaymentPeriodsTool } from './get-recurring-payment-periods';
+import { listRecurringPaymentMatchSuggestionsTool } from './list-recurring-payment-match-suggestions';
+import { payRecurringPaymentPeriodTool } from './pay-recurring-payment-period';
+import { previewRecurringPaymentTool } from './preview-recurring-payment';
+import { revertRecurringPaymentPeriodTool } from './revert-recurring-payment-period';
+import { skipRecurringPaymentPeriodTool } from './skip-recurring-payment-period';
+import { unlinkRecurringPaymentPeriodTransactionTool } from './unlink-recurring-payment-period-transaction';
 
 const READ_ONLY = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
@@ -80,12 +80,12 @@ beforeEach(() => {
   payeeNames.mockResolvedValue(new Map());
 });
 
-describe('accept_subscription_candidate', () => {
-  const tool = captureTools({ register: acceptSubscriptionCandidateTool })[0]!;
+describe('accept_recurring_payment_candidate', () => {
+  const tool = captureTools({ register: acceptRecurringPaymentCandidateTool })[0]!;
   const schema = tool.config.inputSchema!;
 
   it('registers under its name', () => {
-    expect(tool.name).toBe('accept_subscription_candidate');
+    expect(tool.name).toBe('accept_recurring_payment_candidate');
   });
 
   it('declares the candidate id plus the fields of the REST body schema', () => {
@@ -99,7 +99,7 @@ describe('accept_subscription_candidate', () => {
     expect(schema.safeParse({ candidateId: CANDIDATE_ID, subscriptionId: 'nope' }).success).toBe(false);
   });
 
-  it('accepts the candidate, attaching it to the subscription when one is named', async () => {
+  it('accepts the candidate, attaching it to the recurring payment when one is named', async () => {
     resolve.mockResolvedValue({ id: CANDIDATE_ID, status: 'accepted' } as never);
 
     const data = await call({ tool, args: { candidateId: CANDIDATE_ID, subscriptionId: SUB_ID }, extra: WRITE });
@@ -108,7 +108,7 @@ describe('accept_subscription_candidate', () => {
     expect(data).toEqual({ id: CANDIDATE_ID, status: 'accepted' });
   });
 
-  it('passes no subscription when none is named', async () => {
+  it('passes no recurring payment when none is named', async () => {
     resolve.mockResolvedValue({ id: CANDIDATE_ID, status: 'accepted' } as never);
 
     await call({ tool, args: { candidateId: CANDIDATE_ID }, extra: WRITE });
@@ -130,8 +130,8 @@ describe('accept_subscription_candidate', () => {
   });
 });
 
-describe('list_subscription_match_suggestions', () => {
-  const tool = captureTools({ register: listSubscriptionMatchSuggestionsTool })[0]!;
+describe('list_recurring_payment_match_suggestions', () => {
+  const tool = captureTools({ register: listRecurringPaymentMatchSuggestionsTool })[0]!;
   const schema = tool.config.inputSchema!;
 
   const makeTx = (patch: Record<string, unknown> = {}) => ({
@@ -152,8 +152,8 @@ describe('list_subscription_match_suggestions', () => {
     ...patch,
   });
 
-  it('registers under its name and takes the subscription id', () => {
-    expect(tool.name).toBe('list_subscription_match_suggestions');
+  it('registers under its name and takes the recurring payment id', () => {
+    expect(tool.name).toBe('list_recurring_payment_match_suggestions');
     expect(schema.safeParse({ subscriptionId: SUB_ID }).success).toBe(true);
     expect(schema.safeParse({}).success).toBe(false);
   });
@@ -173,7 +173,7 @@ describe('list_subscription_match_suggestions', () => {
     expect(data.suggestions[0]).not.toHaveProperty('userId');
   });
 
-  it('returns an empty list when the subscription has no matching rules', async () => {
+  it('returns an empty list when the recurring payment has no matching rules', async () => {
     suggest.mockResolvedValue([]);
 
     expect(await call({ tool, args: { subscriptionId: SUB_ID } })).toEqual({ suggestions: [], total: 0 });
@@ -190,12 +190,12 @@ describe('list_subscription_match_suggestions', () => {
   });
 });
 
-describe('get_subscription_periods', () => {
-  const tool = captureTools({ register: getSubscriptionPeriodsTool })[0]!;
+describe('get_recurring_payment_periods', () => {
+  const tool = captureTools({ register: getRecurringPaymentPeriodsTool })[0]!;
   const schema = tool.config.inputSchema!;
 
   it('registers under its name and declares the id plus the fields of the REST query schema', () => {
-    expect(tool.name).toBe('get_subscription_periods');
+    expect(tool.name).toBe('get_recurring_payment_periods');
     expect(Object.keys(tool.config.inputSchema!.shape).toSorted()).toEqual(
       ['subscriptionId', ...Object.keys(getPeriodsQuerySchema.shape)].toSorted(),
     );
@@ -237,12 +237,12 @@ describe('get_subscription_periods', () => {
   });
 });
 
-describe('preview_subscription_payment', () => {
-  const tool = captureTools({ register: previewSubscriptionPaymentTool })[0]!;
+describe('preview_recurring_payment', () => {
+  const tool = captureTools({ register: previewRecurringPaymentTool })[0]!;
   const schema = tool.config.inputSchema!;
 
   it('registers under its name; the period is optional', () => {
-    expect(tool.name).toBe('preview_subscription_payment');
+    expect(tool.name).toBe('preview_recurring_payment');
     expect(schema.safeParse({ subscriptionId: SUB_ID }).success).toBe(true);
     expect(schema.safeParse({ subscriptionId: SUB_ID, periodId: PERIOD_ID }).success).toBe(true);
     expect(schema.safeParse({ periodId: PERIOD_ID }).success).toBe(false);
@@ -261,13 +261,13 @@ describe('preview_subscription_payment', () => {
   });
 });
 
-describe('pay_subscription_period', () => {
-  const tool = captureTools({ register: paySubscriptionPeriodTool })[0]!;
+describe('pay_recurring_payment_period', () => {
+  const tool = captureTools({ register: payRecurringPaymentPeriodTool })[0]!;
   const schema = tool.config.inputSchema!;
   const base = { subscriptionId: SUB_ID, periodId: PERIOD_ID };
 
   it('registers under its name and declares the ids plus the fields of the REST body schema', () => {
-    expect(tool.name).toBe('pay_subscription_period');
+    expect(tool.name).toBe('pay_recurring_payment_period');
     expect(Object.keys(tool.config.inputSchema!.shape).toSorted()).toEqual(
       ['subscriptionId', 'periodId', ...Object.keys(markPeriodPaidBodySchema.shape)].toSorted(),
     );
@@ -369,10 +369,10 @@ describe('pay_subscription_period', () => {
 });
 
 describe.each([
-  { name: 'skip_subscription_period', register: skipSubscriptionPeriodTool, service: skip },
+  { name: 'skip_recurring_payment_period', register: skipRecurringPaymentPeriodTool, service: skip },
   {
-    name: 'unlink_subscription_period_transaction',
-    register: unlinkSubscriptionPeriodTransactionTool,
+    name: 'unlink_recurring_payment_period_transaction',
+    register: unlinkRecurringPaymentPeriodTransactionTool,
     service: unlink,
   },
 ])('$name', ({ name, register, service }) => {
@@ -406,8 +406,8 @@ describe.each([
   });
 });
 
-describe('revert_subscription_period', () => {
-  const tool = captureTools({ register: revertSubscriptionPeriodTool })[0]!;
+describe('revert_recurring_payment_period', () => {
+  const tool = captureTools({ register: revertRecurringPaymentPeriodTool })[0]!;
   const schema = tool.config.inputSchema!;
   const args = { subscriptionId: SUB_ID, periodId: PERIOD_ID };
   const WRITE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:write'] });
@@ -430,7 +430,7 @@ describe('revert_subscription_period', () => {
   };
 
   it('registers under its name, takes both ids and warns that the transaction can be deleted', () => {
-    expect(tool.name).toBe('revert_subscription_period');
+    expect(tool.name).toBe('revert_recurring_payment_period');
     expect(schema.safeParse(args).success).toBe(true);
     expect(schema.safeParse({ subscriptionId: SUB_ID }).success).toBe(false);
     expect(tool.config.description).toMatch(/delete/i);

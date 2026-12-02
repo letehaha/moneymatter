@@ -17,7 +17,7 @@ const setup = async ({ monthsAgo = 2 }: { monthsAgo?: number } = {}) => {
     raw: true,
   });
 
-  return { food, planId: plan.id, periods, line };
+  return { food, planId: plan.id, periods, line, current: periods.findIndex((period) => period.isCurrent) };
 };
 
 /** Read-only peek at the sparse rows: no endpoint exposes them. */
@@ -230,6 +230,115 @@ describe('Budget plan assignment writes', () => {
     expect(result.lines[0]).toMatchObject({ assigned: 0, assignedSource: 'none', carryPolicy: 'floor' });
   });
 
+  it('switches auto-cover on without an amount and keeps the row when its amount is cleared', async () => {
+    const { planId, periods, line, current } = await setup();
+    const target = { planId, periodId: periods[current]!.id, lineId: line.id };
+
+    const result = await helpers.setBudgetAssignment({
+      ...target,
+      payload: { scope: 'from_here', autoCover: true },
+      raw: true,
+    });
+    expect(result.lines[0]).toMatchObject({ assigned: 0, autoAssigned: 0, autoCover: true, available: 0 });
+
+    await helpers.setBudgetAssignment({ ...target, payload: { scope: 'this_period', amount: 100 }, raw: true });
+    const cleared = await helpers.setBudgetAssignment({
+      ...target,
+      payload: { scope: 'this_period', amount: null },
+      raw: true,
+    });
+
+    expect(cleared.lines[0]).toMatchObject({ assigned: 0, autoCover: true });
+    expect(await storedRows({ lineId: line.id })).toHaveLength(1);
+  });
+
+  it('applies auto-cover from the period it is switched on or off', async () => {
+    const { planId, periods, line, current } = await setup();
+    const next = periods[current + 1]!;
+
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: periods[current]!.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: true },
+      raw: true,
+    });
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: next.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: false },
+      raw: true,
+    });
+
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: next.id,
+      lineId: line.id,
+      payload: { scope: 'this_period', amount: 40 },
+      raw: true,
+    });
+
+    const states = await Promise.all(
+      periods
+        .slice(current - 1, current + 2)
+        .map(async (period) => (await assignedIn({ planId, periodId: period.id })).autoCover),
+    );
+    expect(states).toEqual([false, true, false]);
+  });
+
+  it.each([{ autoCover: true }, { autoCover: false }, { autoCover: true, amount: 100 }])(
+    'refuses %j in a period that has ended, and writes nothing',
+    async (change) => {
+      const { planId, periods, line, current } = await setup();
+
+      const response = await helpers.setBudgetAssignment({
+        planId,
+        periodId: periods[current - 1]!.id,
+        lineId: line.id,
+        payload: { scope: 'from_here', ...change },
+      });
+
+      expect(response.statusCode).toBe(ERROR_CODES.ConflictError);
+      expect(await storedRows({ lineId: line.id })).toHaveLength(0);
+    },
+  );
+
+  it('counts a period as ended from its end date, on the day of the request timezone', async () => {
+    const { planId, periods, line, current } = await setup();
+    const switchOn = ({ headers }: { headers?: object } = {}) =>
+      helpers.setBudgetAssignment({
+        planId,
+        periodId: periods[current - 1]!.id,
+        lineId: line.id,
+        payload: { scope: 'from_here', autoCover: true },
+        headers,
+      });
+
+    await helpers.atBudgetMonthsAgo({
+      monthsAgo: 0,
+      at: '01T05:00:00.000Z',
+      fn: async () => {
+        expect((await switchOn()).statusCode).toBe(ERROR_CODES.ConflictError);
+        expect((await switchOn({ headers: { 'X-Timezone': 'America/Los_Angeles' } })).statusCode).toBe(200);
+      },
+    });
+  });
+
+  it('still takes an amount and a carry policy in a period that has ended', async () => {
+    const { planId, periods, line, current } = await setup();
+
+    const result = await helpers.setBudgetAssignment({
+      planId,
+      periodId: periods[current - 1]!.id,
+      lineId: line.id,
+      payload: { scope: 'this_period', amount: 100, carryPolicy: 'none' },
+      raw: true,
+    });
+
+    expect(result.lines[0]).toMatchObject({ assigned: 100, carryPolicy: 'none' });
+  });
+
   it('assigns to a future period and runs a current baseline on through the future ones', async () => {
     const { planId, periods, line } = await setup();
     const [current, next, future] = periods.slice(periods.findIndex((period) => period.isCurrent));
@@ -301,6 +410,19 @@ describe('Budget plan assignment guards', () => {
     expect((await helpers.setBudgetAssignment({ ...target, payload: { scope: 'from_here' } })).statusCode).toBe(
       ERROR_CODES.ValidationError,
     );
+  });
+
+  it('rejects an auto-cover value that is not a boolean', async () => {
+    const { planId, periods, line } = await setup();
+
+    const response = await helpers.setBudgetAssignment({
+      planId,
+      periodId: periods[0]!.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: null as unknown as boolean },
+    });
+
+    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
   });
 
   it('rejects an amount above 1e13', async () => {

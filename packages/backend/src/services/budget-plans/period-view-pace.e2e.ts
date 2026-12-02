@@ -259,6 +259,25 @@ describe('Budget plan period view: line pace', () => {
     expect(view.lines.every((entry) => entry.pace === null)).toBe(true);
   });
 
+  it('gives no pace to a line whose overspending is covered automatically', async () => {
+    const { account, planId, periods, current, addLine, fund } = await setup();
+    const { category, line } = await addLine({ name: 'Travel', sortOrder: 0, activeFrom: periods[0]!.startDate });
+    await fund({ lineId: line.id, period: current, amount: 50 });
+    await spendOnFirstDay({ accountId: account.id, categoryId: category.id, period: current, amount: 80 });
+
+    expect(await paceOf({ planId, period: current, lineId: line.id })).not.toBeNull();
+
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: current.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: true },
+      raw: true,
+    });
+
+    expect(await paceOf({ planId, period: current, lineId: line.id })).toBeNull();
+  });
+
   it('gives no pace to an unfunded line in the current period', async () => {
     const { planId, periods, current, addLine, fund } = await setup();
     const funded = await addLine({ name: 'Books', sortOrder: 0, activeFrom: periods[0]!.startDate });

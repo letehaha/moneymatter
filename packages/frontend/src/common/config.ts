@@ -18,6 +18,7 @@ interface AppRuntimeConfig {
   API_HTTP?: string;
   API_VER?: string;
   IS_SELF_HOST?: string;
+  DISABLE_BANK_LINKING?: string;
   MCP_BASE_URL?: string;
   DOCS_URL?: string;
   POSTHOG_KEY?: string;
@@ -49,6 +50,9 @@ export const config = {
    */
   get isSelfHost(): boolean {
     return runtime().IS_SELF_HOST === 'true';
+  },
+  get isBankLinkingDisabled(): boolean {
+    return runtime().DISABLE_BANK_LINKING === 'true';
   },
   get mcpBaseUrl(): string | undefined {
     return runtime().MCP_BASE_URL ?? import.meta.env.VITE_MCP_BASE_URL;

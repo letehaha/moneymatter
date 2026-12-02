@@ -18,6 +18,7 @@ import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
 import { z } from 'zod';
 
 import { AccountUnlinkedDuringSyncError, BaseBankDataProvider } from '../base-provider';
+import { isProviderAvailableForUser } from '../provider-availability';
 import type { AuthTrackingMetadata, ProviderAccount, ProviderMetadata } from '../types';
 import { encryptCredentials } from '../utils/credential-encryption';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
@@ -200,6 +201,9 @@ export class PlaidProvider extends BaseBankDataProvider {
   }
 
   async createLinkToken({ userId }: { userId: number }): Promise<PlaidLinkTokenResponse> {
+    if (!(await isProviderAvailableForUser({ userId, providerType: BANK_PROVIDER_TYPE.PLAID }))) {
+      throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
+    }
     const client = requirePlaid();
     const linkToken = await requestPlaid({ request: () => client.createLinkToken({ userId }) });
     return { linkToken };

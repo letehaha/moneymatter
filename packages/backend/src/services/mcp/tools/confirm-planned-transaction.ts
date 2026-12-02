@@ -14,7 +14,7 @@ export const confirmPlannedTransactionTool = defineTool({
   toolset: 'subscriptions',
   access: 'write',
   description:
-    'Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance. A plan still dated in the future is moved to now unless time is given. Confirming settles the linked subscription period, if any. Plans on bank-connected accounts cannot be confirmed here: the bank sync confirms them. Find plans with search_transactions (isPlanned true) or get_planned_summary.',
+    'Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance. A plan still dated in the future is moved to now unless time is given. Confirming settles the linked recurring payment period, if any. Plans on bank-connected accounts cannot be confirmed here: the bank sync confirms them. Find plans with search_transactions (isPlanned true) or get_planned_summary.',
   input: {
     transactionId: recordId().describe('ID of the planned transaction to confirm'),
     time: transactionTimeSchema()

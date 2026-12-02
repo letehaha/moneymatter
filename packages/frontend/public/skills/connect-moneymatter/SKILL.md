@@ -4,7 +4,7 @@ MoneyMatter exposes a remote Model Context Protocol (MCP) server. Connecting an
 agent to this server gives the agent OAuth-secured access to the user's
 financial data: accounts, transactions (including planned
 ones, refunds, transfers, splits and attachments), categories, tags, tag
-reminders, payees, trackers, budget plans, savings goals, subscriptions,
+reminders, payees, trackers, budget plans, savings goals, recurring payments,
 transaction automations and templates, loans, vehicles, currencies and exchange rates,
 investment portfolios, holdings, investment
 transactions, venture deals, and duplicate cleanup. Bank connections can
@@ -25,13 +25,13 @@ ChatGPT to MoneyMatter", "let my AI see my finances", or similar.
 
 ## OAuth scopes
 
-| Scope            | Purpose                                                          |
-| ---------------- | ---------------------------------------------------------------- |
-| `finance:read`   | Read accounts, transactions, trackers, budget plans, analytics   |
-| `finance:write`  | Create and edit transactions, trackers, subscriptions, and more  |
-| `finance:delete` | Permanently delete records (transactions, trackers, portfolios…) |
-| `profile:read`   | Read the user's profile (name, email, base currency)             |
-| `offline_access` | Receive a refresh token so sessions survive expiration           |
+| Scope            | Purpose                                                              |
+| ---------------- | -------------------------------------------------------------------- |
+| `finance:read`   | Read accounts, transactions, trackers, budget plans, analytics       |
+| `finance:write`  | Create and edit transactions, trackers, recurring payments, and more |
+| `finance:delete` | Permanently delete records (transactions, trackers, portfolios…)     |
+| `profile:read`   | Read the user's profile (name, email, base currency)                 |
+| `offline_access` | Receive a refresh token so sessions survive expiration               |
 
 The MoneyMatter consent screen lets the user grant or deny `finance:write` and
 `finance:delete` independently. Always request the narrowest set of scopes
@@ -51,7 +51,7 @@ user didn't grant its toolset; ask them to reconnect the app and tick it.
 | Toolset            | Scope                      | Covers                                                                                                   |
 | ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `core`             | none, always on            | Profile, accounts, transactions, transfers and refunds, attachments, categories, tags, payees, analytics |
-| `subscriptions`    | `toolset:subscriptions`    | Subscriptions, their periods and candidates, planned transactions                                        |
+| `subscriptions`    | `toolset:subscriptions`    | Recurring payments, their periods and candidates, planned transactions                                   |
 | `budget-plans`     | `toolset:budget-plans`     | Budget plans, their groups, lines and line goals, savings goals                                          |
 | `trackers`         | `toolset:trackers`         | Trackers, their lines and suggestions                                                                    |
 | `automations`      | `toolset:automations`      | Transaction automations, payee aliases, ignored payee names, tag reminders                               |
@@ -151,31 +151,31 @@ Accounts, transactions, transfers and refunds, attachments, categories, tags, pa
 
 Recurring payments, their periods and candidates, and planned transactions.
 
-| Tool                                     | Purpose                                                                                                                                                                                                                                                                                                                           |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accept_subscription_candidate`          | Accept a pending subscription candidate (`finance:write`)                                                                                                                                                                                                                                                                         |
-| `confirm_planned_transaction`            | Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance (`finance:write`)                                                                                                                                                                          |
-| `create_subscription`                    | Create a new subscription, recurring bill, or installment plan (`finance:write`)                                                                                                                                                                                                                                                  |
-| `delete_subscription`                    | Permanently delete a subscription or recurring bill (`finance:delete`)                                                                                                                                                                                                                                                            |
-| `detect_subscription_candidates`         | Scan the past 12 months of transactions to detect recurring payment patterns and generate subscription candidates (`finance:write`)                                                                                                                                                                                               |
-| `dismiss_subscription_candidate`         | Dismiss a pending subscription candidate so it no longer appears in the candidate list (`finance:write`)                                                                                                                                                                                                                          |
-| `get_planned_summary`                    | Totals of the planned (upcoming, not yet confirmed) transactions per account and currency: plannedDelta in the account currency, refPlannedDelta in the base currency, the number of plans and the latest plan date                                                                                                               |
-| `get_subscription_by_id`                 | Retrieve a single subscription by its ID including all linked transactions (with match source and date) and the computed next expected payment date                                                                                                                                                                               |
-| `get_subscription_periods`               | List a subscription’s billing periods, newest due date first, with the status of each (upcoming, overdue, paid, skipped) and the transaction behind a paid one                                                                                                                                                                    |
-| `get_subscriptions_summary`              | Aggregate summary across all active subscriptions with an expected amount, split by direction                                                                                                                                                                                                                                     |
-| `get_subscriptions`                      | List all subscriptions and recurring bills for the user                                                                                                                                                                                                                                                                           |
-| `get_upcoming_subscription_payments`     | List upcoming subscription payments sorted by next expected payment date (soonest first)                                                                                                                                                                                                                                          |
-| `link_transactions_to_subscription`      | Link one or more transactions to a subscription to mark them as payment instances (`finance:write`)                                                                                                                                                                                                                               |
-| `list_subscription_candidates`           | List auto-detected subscription candidates sorted by confidence score                                                                                                                                                                                                                                                             |
-| `list_subscription_match_suggestions`    | List past transactions (the last 12 months, at most 100, newest first) that a subscription’s matching rules would match but that are not linked to it yet                                                                                                                                                                         |
-| `pay_subscription_period`                | Mark a subscription period as paid and open the next one (`finance:write`)                                                                                                                                                                                                                                                        |
-| `preview_subscription_payment`           | Preview what paying a subscription period would book: the amount in the account’s currency (converted at today’s rate when the subscription is billed in another currency), and, with periodId, the transactions already linked to the subscription that fall inside the period and could be linked instead of creating a new one |
-| `revert_subscription_period`             | Undo a paid or skipped period: it becomes upcoming (or overdue when its due date has passed) again, and the open period the app generated after it is removed unless a later period was already paid or skipped (`finance:write` + `finance:delete` when it deletes the transaction the app created)                              |
-| `skip_subscription_period`               | Skip a subscription period, for a billing cycle that is not paid, and open the next one (`finance:write`)                                                                                                                                                                                                                         |
-| `toggle_subscription_active`             | Activate or deactivate a subscription (`finance:write`)                                                                                                                                                                                                                                                                           |
-| `unlink_subscription_period_transaction` | Detach the transaction a period points at: the transaction is kept (even one the app created for the period) and the period keeps its paid status, but it no longer points at any payment, so a later revert deletes nothing (`finance:write`)                                                                                    |
-| `unlink_transactions_from_subscription`  | Unlink transactions from a subscription without deleting them (`finance:write`)                                                                                                                                                                                                                                                   |
-| `update_subscription`                    | Update fields on an existing subscription or bill (`finance:write`)                                                                                                                                                                                                                                                               |
+| Tool                                          | Purpose                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accept_recurring_payment_candidate`          | Accept a pending recurring payment candidate (`finance:write`)                                                                                                                                                                                                                                                                                   |
+| `confirm_planned_transaction`                 | Confirm a planned (upcoming) transaction once the money has moved: it becomes a real transaction and counts toward the account balance (`finance:write`)                                                                                                                                                                                         |
+| `create_recurring_payment`                    | Create a new recurring payment: a subscription, bill, installment plan or recurring income (`finance:write`)                                                                                                                                                                                                                                     |
+| `delete_recurring_payment`                    | Permanently delete a recurring payment (`finance:delete`)                                                                                                                                                                                                                                                                                        |
+| `detect_recurring_payment_candidates`         | Scan the past 12 months of transactions to detect recurring patterns and generate recurring payment candidates (`finance:write`)                                                                                                                                                                                                                 |
+| `dismiss_recurring_payment_candidate`         | Dismiss a pending recurring payment candidate so it no longer appears in the candidate list (`finance:write`)                                                                                                                                                                                                                                    |
+| `get_planned_summary`                         | Totals of the planned (upcoming, not yet confirmed) transactions per account and currency: plannedDelta in the account currency, refPlannedDelta in the base currency, the number of plans and the latest plan date                                                                                                                              |
+| `get_recurring_payment_by_id`                 | Retrieve a single recurring payment by its ID including all linked transactions (with match source and date) and the computed next expected payment date                                                                                                                                                                                         |
+| `get_recurring_payment_periods`               | List a recurring payment’s billing periods, newest due date first, with the status of each (upcoming, overdue, paid, skipped) and the transaction behind a paid one                                                                                                                                                                              |
+| `get_recurring_payments_summary`              | Aggregate summary across all active recurring payments with an expected amount, split by direction                                                                                                                                                                                                                                               |
+| `get_recurring_payments`                      | List all recurring payments of the user: subscriptions, bills (rent, utilities, taxes), installment plans and recurring income                                                                                                                                                                                                                   |
+| `get_upcoming_recurring_payments`             | List upcoming recurring payments sorted by next expected payment date (soonest first)                                                                                                                                                                                                                                                            |
+| `link_transactions_to_recurring_payment`      | Link one or more transactions to a recurring payment to mark them as payment instances (`finance:write`)                                                                                                                                                                                                                                         |
+| `list_recurring_payment_candidates`           | List auto-detected recurring payment candidates sorted by confidence score                                                                                                                                                                                                                                                                       |
+| `list_recurring_payment_match_suggestions`    | List past transactions (the last 12 months, at most 100, newest first) that a recurring payment’s matching rules would match but that are not linked to it yet                                                                                                                                                                                   |
+| `pay_recurring_payment_period`                | Mark a recurring payment period as paid and open the next one (`finance:write`)                                                                                                                                                                                                                                                                  |
+| `preview_recurring_payment`                   | Preview what paying a recurring payment period would book: the amount in the account’s currency (converted at today’s rate when the recurring payment is billed in another currency), and, with periodId, the transactions already linked to the recurring payment that fall inside the period and could be linked instead of creating a new one |
+| `revert_recurring_payment_period`             | Undo a paid or skipped period: it becomes upcoming (or overdue when its due date has passed) again, and the open period the app generated after it is removed unless a later period was already paid or skipped (`finance:write` + `finance:delete` when it deletes the transaction the app created)                                             |
+| `skip_recurring_payment_period`               | Skip a recurring payment period, for a billing cycle that is not paid, and open the next one (`finance:write`)                                                                                                                                                                                                                                   |
+| `toggle_recurring_payment_active`             | Activate or deactivate a recurring payment (`finance:write`)                                                                                                                                                                                                                                                                                     |
+| `unlink_recurring_payment_period_transaction` | Detach the transaction a period points at: the transaction is kept (even one the app created for the period) and the period keeps its paid status, but it no longer points at any payment, so a later revert deletes nothing (`finance:write`)                                                                                                   |
+| `unlink_transactions_from_recurring_payment`  | Unlink transactions from a recurring payment without deleting them (`finance:write`)                                                                                                                                                                                                                                                             |
+| `update_recurring_payment`                    | Update fields on an existing recurring payment (`finance:write`)                                                                                                                                                                                                                                                                                 |
 
 ### `budget-plans`
 
@@ -195,7 +195,7 @@ Budget plans with their groups, lines and line goals, and savings goals.
 | `delete_budget_plan`                 | Delete a budget plan (`finance:delete`)                                                                                                                                                                          |
 | `delete_goal`                        | Permanently delete a savings goal and free its account shares (`finance:delete`, Goals feature)                                                                                                                  |
 | `get_budget_plan_period`             | Read one period of a budget plan: the figures behind the Budget screen                                                                                                                                           |
-| `get_budget_plan_scheduled`          | List what is still scheduled in a period of a budget plan, from today on: subscription payments and planned transactions dated in the period                                                                     |
+| `get_budget_plan_scheduled`          | List what is still scheduled in a period of a budget plan, from today on: recurring payments and planned transactions dated in the period                                                                        |
 | `get_budget_plan_suggestion_context` | Read what a new budget plan could start from, before creating one: the top spending categories of the given accounts over the last three full months                                                             |
 | `get_budget_plan_trends`             | Compare the last periods of a budget plan: for each, in order from oldest to newest, what was assigned, the activity (spending is negative), the amount carried in and what was available, in total and per line |
 | `get_goals`                          | List savings goals (active, paused, archived) in the user's order                                                                                                                                                |
@@ -203,7 +203,7 @@ Budget plans with their groups, lines and line goals, and savings goals.
 | `list_budget_plans`                  | List the budget plans (the "Budget" in the app: period envelopes where money is assigned to lines, not the trackers behind get_trackers), or read one with planId                                                |
 | `restore_budget_plan`                | Bring a budget plan back from the trash (`finance:write`, Budget plan feature)                                                                                                                                   |
 | `set_budget_plan_accounts`           | Replace the set of accounts a budget plan counts activity from (`finance:write`, Budget plan feature)                                                                                                            |
-| `set_budget_plan_assignment`         | Assign money to a budget plan line in a period, or change its carry policy there (`finance:write`, Budget plan feature)                                                                                          |
+| `set_budget_plan_assignment`         | Assign money to a budget plan line in a period, or change its carry policy or auto-cover setting there (`finance:write`, Budget plan feature)                                                                    |
 | `set_budget_plan_line_goal`          | Set the goal of a budget plan line: how much it should hold or receive and when (`finance:write`, Budget plan feature)                                                                                           |
 | `snooze_budget_plan_line_goal`       | Snooze the goal of a budget plan line for one period, so it asks for nothing from that period (`finance:write`, Budget plan feature)                                                                             |
 | `update_budget_plan_group`           | Rename a group of a budget plan (`finance:write`, Budget plan feature)                                                                                                                                           |
@@ -270,7 +270,7 @@ Refund and transfer matches, duplicate cleanup and stuck pending transactions.
 | `keep_pending_as_booked`          | Confirm that bank-synced pending transactions are real and booked, so they stop showing as stuck (`finance:write`)                                                                                                                                                                                                                          |
 | `list_stuck_pending_transactions` | List bank-synced transactions that have been pending for more than 7 days, so the bank probably booked them under a different row                                                                                                                                                                                                           |
 | `list_transfer_suggestions`       | Scan a period for expenses that look like one leg of a transfer between the caller's accounts                                                                                                                                                                                                                                               |
-| `merge_duplicate_transactions`    | Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and subscription links move to the survivor, which keeps its own data (`finance:write`)                                                                                                                                    |
+| `merge_duplicate_transactions`    | Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and recurring payment links move to the survivor, which keeps its own data (`finance:write`)                                                                                                                               |
 | `remove_duplicate_transactions`   | Remove duplicate transactions from the books: they disappear from lists, trackers and reports, and the account balance is left as it is (`finance:delete`)                                                                                                                                                                                  |
 | `restore_removed_transactions`    | Bring back transactions that remove_duplicate_transactions or merge_duplicate_transactions took out of the books (`finance:write`)                                                                                                                                                                                                          |
 
@@ -438,7 +438,7 @@ multi-currency data.
 - Duplicate cleanup is reversible. `remove_duplicate_transactions` and
   `merge_duplicate_transactions` soft-delete rows, `get_reconciliation_history` lists
   them and `restore_removed_transactions` brings them back, but a restored row does not
-  get back the tracker, group and subscription links it lost. Bank rows pending for over
+  get back the tracker, group and recurring payment links it lost. Bank rows pending for over
   a week show up in `list_stuck_pending_transactions` with the booked row that likely
   replaced each.
 - Deleting a transaction is reversible for 30 days. `delete_transaction` and
@@ -446,16 +446,18 @@ multi-currency data.
   (there is no restore tool); after 30 days they are deleted for good. Rows in a payment,
   a portfolio or a venture cannot be trashed: `delete_transaction` rejects them and the bulk
   tool skips them, returning their ids in `skippedIds`.
-- A subscription's `matchingRules` (`create_subscription`, `update_subscription`) link imported
+- A recurring payment is a subscription, bill, installment plan or recurring income.
+  `get_recurring_payments_summary` totals every type unless `type` narrows it.
+- A recurring payment's `matchingRules` (`create_recurring_payment`, `update_recurring_payment`) link imported
   transactions to it automatically: `{ rules: [...] }`, every rule must pass. A rule is a note
   keyword list (`contains_any`), an amount range (`between`, optional `currencyCode` to match
   other currencies within 5%), a transaction type or an account (`equals`). An update replaces
   the whole list, `{ rules: [] }` turns matching off, and rules cannot be combined with
-  `autoRecord`. `list_subscription_match_suggestions` shows what a rule set would match.
-- A subscription period is one billing cycle. `get_subscription_periods` lists them,
-  `preview_subscription_payment` shows what a payment would book, and
-  `pay_subscription_period` either links an existing transaction or books a new one.
-  `revert_subscription_period` undoes a payment and also deletes a transaction the app
+  `autoRecord`. `list_recurring_payment_match_suggestions` shows what a rule set would match.
+- A recurring payment period is one billing cycle. `get_recurring_payment_periods` lists them,
+  `preview_recurring_payment` shows what a payment would book, and
+  `pay_recurring_payment_period` either links an existing transaction or books a new one.
+  `revert_recurring_payment_period` undoes a payment and also deletes a transaction the app
   booked for it, so it needs `finance:delete` in that case; a transaction you linked
   yourself is kept.
 - File bytes never travel through MCP tool arguments. To attach a receipt, call
@@ -562,7 +564,7 @@ multi-currency data.
   explicit `transactionIds` or at least one narrowing filter and refuses an
   empty filter (the REST API would trash everything); preview the count with
   `get_transactions_summary` first. Tools that delete only on one path
-  (`ignore_payee_name` with `force`, `revert_subscription_period` when the
+  (`ignore_payee_name` with `force`, `revert_recurring_payment_period` when the
   app booked the transaction) need `finance:write`, plus `finance:delete` on
   that path.
 - Bank connections, sharing writes, file imports and downloads, account groups,

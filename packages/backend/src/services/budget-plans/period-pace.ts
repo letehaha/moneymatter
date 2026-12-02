@@ -133,6 +133,8 @@ export const periodPaces = async ({
   const paces = new Map<string, BudgetPlanLinePace>();
   const funded = new Map(
     view.lines
+      // An auto-covered line is fully spent by definition, so a pace would always read as ahead.
+      .filter((line) => line.autoAssigned === 0)
       .map((line) => [line.lineId, Math.max(0, line.carriedIn) + Math.max(0, line.assigned)] as const)
       .filter(([, amount]) => amount > 0),
   );

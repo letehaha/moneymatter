@@ -2,6 +2,7 @@ import {
   getOnboardingState as fetchOnboardingStateApi,
   updateOnboardingState as updateOnboardingStateApi,
 } from '@/api/onboarding';
+import { config } from '@/common/config';
 import { i18n } from '@/i18n';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { defineStore, storeToRefs } from 'pinia';
@@ -27,8 +28,8 @@ export interface OnboardingCategory {
 interface RawTask {
   id: string;
   route?: string;
-  /** If true, this task is hidden for demo users */
-  demoHidden?: boolean;
+  /** Hidden when bank linking is unavailable: demo users and instances with it disabled */
+  needsBankLinking?: boolean;
   /** i18n key segment under `tasks.*` when it differs from `id` */
   i18nKey?: string;
 }
@@ -76,7 +77,7 @@ const RAW_CATEGORIES: RawCategory[] = [
     id: 'bank-import',
     icon: 'link',
     tasks: [
-      { id: 'connect-bank', route: ROUTES_NAMES.accounts, demoHidden: true },
+      { id: 'connect-bank', route: ROUTES_NAMES.accounts, needsBankLinking: true },
       { id: 'import-csv', route: ROUTES_NAMES.settingsDataManagement },
     ],
   },
@@ -106,13 +107,17 @@ const RAW_CATEGORIES: RawCategory[] = [
   },
 ];
 
-// Helper to get translated category (with optional demo filtering)
-const translateCategory = ({ raw, isDemo }: { raw: RawCategory; isDemo: boolean }): OnboardingCategory => {
+const translateCategory = ({
+  raw,
+  hideBankLinking,
+}: {
+  raw: RawCategory;
+  hideBankLinking: boolean;
+}): OnboardingCategory => {
   const t = i18n.global.t;
   const prefix = 'dashboard.onboarding.quickStart';
 
-  // Filter out demo-hidden tasks when in demo mode
-  const filteredTasks = isDemo ? raw.tasks.filter((task) => !task.demoHidden) : raw.tasks;
+  const filteredTasks = hideBankLinking ? raw.tasks.filter((task) => !task.needsBankLinking) : raw.tasks;
 
   return {
     id: raw.id,
@@ -141,16 +146,17 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const isLoading = ref(false);
   const isInitialized = ref(false);
 
-  // Helper to get filtered categories (excludes demo-hidden tasks in demo mode)
+  const shouldHideBankLinking = () => isDemo.value || config.isBankLinkingDisabled;
+
   const getFilteredCategories = () =>
-    RAW_CATEGORIES.map((raw) => translateCategory({ raw, isDemo: isDemo.value })).filter(
+    RAW_CATEGORIES.map((raw) => translateCategory({ raw, hideBankLinking: shouldHideBankLinking() })).filter(
       (category) => category.tasks.length > 0,
     );
 
   // Helper to get filtered raw tasks (for counting)
   const getFilteredRawTasks = () => {
     const tasks = RAW_CATEGORIES.flatMap((c) => c.tasks);
-    return isDemo.value ? tasks.filter((t) => !t.demoHidden) : tasks;
+    return shouldHideBankLinking() ? tasks.filter((t) => !t.needsBankLinking) : tasks;
   };
 
   // Getters
@@ -175,7 +181,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const isTaskCompleted = (taskId: string): boolean => completedTasks.value.includes(taskId);
 
   const getCategoryProgress = (categoryId: string): { completed: number; total: number } => {
-    const category = RAW_CATEGORIES.find((c) => c.id === categoryId);
+    const category = categories.value.find((c) => c.id === categoryId);
     if (!category) return { completed: 0, total: 0 };
     const completed = category.tasks.filter((t) => isTaskCompleted(t.id)).length;
     return { completed, total: category.tasks.length };
@@ -201,11 +207,11 @@ export const useOnboardingStore = defineStore('onboarding', () => {
       // Auto-open panel on first visit if not dismissed and not all complete.
       // Demo users land on a data-rich dashboard — starting collapsed avoids
       // shrinking the page content on first impression.
-      if (!data.isDismissed && completedTasks.value.length < allTasks.value.length && !isDemo.value) {
+      if (!data.isDismissed && completedCount.value < totalTasks.value && !isDemo.value) {
         isPanelOpen.value = true;
 
         // Expand the first category that has incomplete tasks
-        const firstIncompleteCategory = RAW_CATEGORIES.find((category) => {
+        const firstIncompleteCategory = categories.value.find((category) => {
           const hasIncompleteTasks = category.tasks.some((task) => !completedTasks.value.includes(task.id));
           return hasIncompleteTasks;
         });

@@ -86,8 +86,12 @@
             :projected-total="projectedTotal"
           />
 
-          <AccountsSection :title="$t('accounts.sections.bankConnections')" :count="bankConnectionsCount">
-            <template #action>
+          <AccountsSection
+            v-if="!config.isBankLinkingDisabled || connectionRows.length"
+            :title="$t('accounts.sections.bankConnections')"
+            :count="bankConnectionsCount"
+          >
+            <template v-if="!config.isBankLinkingDisabled" #action>
               <UiButton size="sm" @click="openAddIntegrationDialog">
                 <LinkIcon class="size-4" />
                 <span class="@[30rem]/accounts-page:hidden">{{ $t('accounts.connect') }}</span>
@@ -191,7 +195,7 @@
           </p>
 
           <div class="mx-auto flex max-w-sm flex-col gap-3">
-            <UiButton size="lg" @click="openAddIntegrationDialog">
+            <UiButton v-if="!config.isBankLinkingDisabled" size="lg" @click="openAddIntegrationDialog">
               <LinkIcon class="size-5" />
               {{ $t('accounts.empty.connectBank') }}
             </UiButton>
@@ -207,6 +211,7 @@
       </template>
 
       <AddIntegrationDialog
+        v-if="!config.isBankLinkingDisabled"
         v-model:open="isDialogOpen"
         :providers="providers || []"
         @integration-added="handleIntegrationAdded"
@@ -218,6 +223,7 @@
 <script setup lang="ts">
 import { type BankConnection, type BankProvider, listConnections, listProviders } from '@/api/bank-data-providers';
 import { getVehicles } from '@/api/vehicles';
+import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
@@ -272,6 +278,7 @@ const { data: vehicles } = useQuery({
 const { data: providers } = useQuery({
   queryKey: VUE_QUERY_CACHE_KEYS.bankProviders,
   queryFn: listProviders,
+  enabled: !config.isBankLinkingDisabled,
   staleTime: Infinity,
   placeholderData: [] as BankProvider[],
 });

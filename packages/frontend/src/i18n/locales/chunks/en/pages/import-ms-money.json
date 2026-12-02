@@ -38,7 +38,7 @@
             "currentBalancePlaceholder": "Leave blank to use the imported total",
             "willCreateHint": "Will be created in {currency}.",
             "currencyNotInFile": "Not in file",
-            "skippedNote": "{count} account(s) will be skipped. Their transactions — and any transfers to or from them — will not be imported."
+            "skippedNote": "{count} account will be skipped. Its transactions — and any transfers to or from it — will not be imported. | {count} accounts will be skipped. Their transactions — and any transfers to or from them — will not be imported."
           },
           "categories": {
             "sectionTitle": "Categories"
@@ -69,22 +69,22 @@
           "warningsTitle": "Some things were left out",
           "warningsHint": "These rows are not part of the import.",
           "warnings": {
-            "accountTypeUnsupported": "{count} account(s) skipped",
-            "orphanRowSkipped": "{count} transaction(s) skipped",
-            "transferCounterpartNotImported": "{count} transfer leg(s) imported as out-of-wallet",
-            "rowLimitReached": "{count} transaction(s) over the limit were dropped",
-            "accountCurrencyMissing": "{count} account(s) had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
-            "rowMissingDate": "{count} transaction(s) with no readable date were skipped",
-            "accountNameMissing": "{count} account(s) had no name",
-            "accountNameDuplicated": "{count} account(s) shared a name",
-            "rowAmountUnreadable": "{count} transaction(s) with no readable amount were skipped",
-            "fileSchemaUnexpected": "{count} unexpected file structure issue(s) found"
+            "accountTypeUnsupported": "{count} account skipped | {count} accounts skipped",
+            "orphanRowSkipped": "{count} transaction skipped | {count} transactions skipped",
+            "transferCounterpartNotImported": "{count} transfer leg imported as out-of-wallet | {count} transfer legs imported as out-of-wallet",
+            "rowLimitReached": "{count} transaction over the limit was dropped | {count} transactions over the limit were dropped",
+            "accountCurrencyMissing": "{count} account had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong | {count} accounts had no currency in the file, so your base currency was used — change it on the accounts step if that is wrong",
+            "rowMissingDate": "{count} transaction with no readable date was skipped | {count} transactions with no readable date were skipped",
+            "accountNameMissing": "{count} account had no name | {count} accounts had no name",
+            "accountNameDuplicated": "{count} account shared a name | {count} accounts shared a name",
+            "rowAmountUnreadable": "{count} transaction with no readable amount was skipped | {count} transactions with no readable amount were skipped",
+            "fileSchemaUnexpected": "{count} unexpected file structure issue found | {count} unexpected file structure issues found"
           },
           "includeVoided": {
-            "label": "Import {count} voided transaction(s)",
+            "label": "Import {count} voided transaction | Import {count} voided transactions",
             "hint": "Microsoft Money keeps voided entries in the register but never applies them to your balance, so they're imported at zero and tagged \"Void\" — keeping their date, payee, category, memo and cheque number."
           },
-          "duplicatesTitle": "{count} possible duplicate(s)",
+          "duplicatesTitle": "{count} possible duplicate | {count} possible duplicates",
           "duplicatesHint": "These already look like transactions you have. Check a row to import it anyway; unchecked duplicates are skipped.",
           "back": "Back",
           "importing": "Starting import…",
@@ -103,7 +103,7 @@
         "done": {
           "successTitle": "Import finished",
           "successDescription": "Everything from your Money file is now in your account.",
-          "partialTitle": "Imported with {count} issue(s)",
+          "partialTitle": "Imported with {count} issue | Imported with {count} issues",
           "partialDescription": "Most rows landed. The list below shows what didn't.",
           "emptyTitle": "Nothing new to import",
           "emptyDescription": "Every row was either skipped or already in your ledger, so no transactions were created.",
@@ -122,7 +122,7 @@
           "mergedIntoPlanned": "Merged into planned",
           "balanceWarningTitle": "Some balances may be off",
           "balanceWarningBody": "We couldn't set the final balance on every account. Check them and adjust if needed.",
-          "errorsTitle": "{count} row(s) could not be imported",
+          "errorsTitle": "{count} row could not be imported | {count} rows could not be imported",
           "errorsOverflow": "…and {count} more",
           "rowPrefix": "Row {rowIndex}:",
           "errors": {

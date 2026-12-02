@@ -106,6 +106,10 @@ const periodPool = async ({
 
 type LineGoal = GoalSpec & { lineId: RecordId };
 
+/** A goal counts an auto-cover amount like any other assigned money. */
+const goalAssigned = ({ line }: { line: Pick<FoldedPeriodView['lines'][number], 'assigned' | 'autoAssigned'> }) =>
+  line.assigned + line.autoAssigned;
+
 const goalHistories = ({
   views,
   goals,
@@ -116,7 +120,7 @@ const goalHistories = ({
   const histories = new Map<string, GoalPeriodAssigned[]>([...goals.keys()].map((lineId) => [lineId, []]));
   for (const view of views) {
     for (const line of view.lines) {
-      histories.get(line.lineId)?.push({ start: view.period.startDate, assigned: line.assigned });
+      histories.get(line.lineId)?.push({ start: view.period.startDate, assigned: goalAssigned({ line }) });
     }
   }
   return histories;
@@ -142,7 +146,10 @@ const evaluateGoals = ({
   for (const line of view.lines) {
     const goal = goals.get(line.lineId);
     if (!goal) continue;
-    const figures = assignedSetAside ? line : { ...line, assigned: 0, available: line.available - line.assigned };
+    const assigned = goalAssigned({ line });
+    const figures = assignedSetAside
+      ? { ...line, assigned }
+      : { ...line, assigned: 0, available: line.available - assigned };
     results.set(line.lineId, evaluateGoal({ goal, line: figures, period, history: histories.get(line.lineId)!, plan }));
   }
   return results;
@@ -302,6 +309,8 @@ const toApi = ({
       groupId: groupIds.get(line.lineId) ?? null,
       categoryIds: line.categoryIds,
       assigned: minorUnitsToApiDecimal({ value: line.assigned, decimals }),
+      autoAssigned: minorUnitsToApiDecimal({ value: line.autoAssigned, decimals }),
+      autoCover: line.autoCover,
       poolAssigned: minorUnitsToApiDecimal({ value: poolAssigned?.get(line.lineId) ?? line.assigned, decimals }),
       assignedSource: line.assignedSource,
       activity: minorUnitsToApiDecimal({ value: line.activity, decimals }),

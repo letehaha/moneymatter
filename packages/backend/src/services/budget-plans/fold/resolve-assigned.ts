@@ -6,10 +6,12 @@ export interface AssignmentAmounts {
   baselineAmount: number | null;
   overrideAmount: number | null;
   carryPolicy: BudgetPlanCarryPolicy | null;
+  /** `false` switches it off from the row's period on, so it is not the same as `null`. */
+  autoCover: boolean | null;
 }
 
 export const assignmentMinorUnits = ({
-  row: { baselineAmount, overrideAmount, carryPolicy },
+  row: { baselineAmount, overrideAmount, carryPolicy, autoCover },
   decimals,
 }: {
   row: Pick<BudgetAssignments, keyof AssignmentAmounts>;
@@ -18,6 +20,7 @@ export const assignmentMinorUnits = ({
   baselineAmount: baselineAmount?.toMinorUnits({ decimals }) ?? null,
   overrideAmount: overrideAmount?.toMinorUnits({ decimals }) ?? null,
   carryPolicy,
+  autoCover,
 });
 
 /** The row CHECK rejects an all-null assignment, so an empty one is deleted, never written. */
@@ -25,8 +28,9 @@ export const isEmptyAssignment = ({
   baselineAmount,
   overrideAmount,
   carryPolicy,
+  autoCover,
 }: Record<keyof AssignmentAmounts, unknown>): boolean =>
-  baselineAmount === null && overrideAmount === null && carryPolicy === null;
+  baselineAmount === null && overrideAmount === null && carryPolicy === null && autoCover === null;
 
 /**
  * One step of the sparse-row walk, in integer minor units: a baseline recurs until

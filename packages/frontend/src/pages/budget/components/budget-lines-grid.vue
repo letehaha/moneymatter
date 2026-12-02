@@ -136,6 +136,11 @@ const [DefineGoalButton, GoalButton] = createReusableTemplate<{
 }>({ inheritAttrs: false });
 const [DefineLineName, LineName] = createReusableTemplate<{
   line: BudgetPlanPeriodViewLine;
+  /** The narrow card shows the auto-cover badge in its caption row, where it cannot squeeze the name. */
+  card?: boolean;
+}>({ inheritAttrs: false });
+const [DefineAutoCoverBadge, AutoCoverBadge] = createReusableTemplate<{
+  line: BudgetPlanPeriodViewLine;
 }>({ inheritAttrs: false });
 const [DefineMobileCaption, MobileCaption] = createReusableTemplate<{
   line: BudgetPlanPeriodViewLine;
@@ -365,7 +370,7 @@ const archiveSelected = () => {
 <template>
   <div class="fields-plain">
     <DefineAssignTrigger v-slot="{ line, compact }">
-      <AssignPopover :plan-id="planId" :period-id="view.period.id" :line="line">
+      <AssignPopover :plan-id="planId" :period="view.period" :has-pool="!!view.pool" :line="line">
         <Button
           variant="field"
           :size="compact ? 'xs' : 'sm'"
@@ -441,14 +446,27 @@ const archiveSelected = () => {
       <BudgetLinePaceHint v-if="paceHint" :line="line" :days-left="daysLeft" />
     </DefineNameCell>
 
+    <DefineAutoCoverBadge v-slot="{ line }">
+      <span class="text-muted-foreground bg-muted shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums">
+        {{
+          line.autoAssigned > 0
+            ? $t('budgetPlans.grid.autoCoverAmountBadge', {
+                amount: formatShortBaseCurrency({ amount: line.autoAssigned }),
+              })
+            : $t('budgetPlans.grid.autoCoverBadge')
+        }}
+      </span>
+    </DefineAutoCoverBadge>
+
     <DefineMobileCaption v-slot="{ line, display }">
       <span class="text-muted-foreground mt-1 flex min-w-0 items-center justify-between gap-2 text-xs leading-4">
         <BudgetLineSpentText :line="line" class="truncate" />
+        <AutoCoverBadge v-if="line.autoCover" :line="line" />
         <GoalStatus v-if="display" :display="display" />
       </span>
     </DefineMobileCaption>
 
-    <DefineLineName v-slot="{ line }">
+    <DefineLineName v-slot="{ line, card }">
       <span class="flex items-center gap-2 leading-5">
         <span class="min-w-0 truncate text-sm font-semibold">{{ line.name }}</span>
         <DesktopOnlyTooltip v-if="line.note" content-class-name="max-w-xs break-words whitespace-pre-wrap">
@@ -469,6 +487,7 @@ const archiveSelected = () => {
         >
           {{ $t(`budgetPlans.grid.carryBadge.${line.carryPolicy}`) }}
         </span>
+        <AutoCoverBadge v-if="line.autoCover && !card" :line="line" />
         <span
           v-if="archivedLineIds.has(line.lineId)"
           class="text-muted-foreground bg-muted rounded-full px-1.5 py-0.5 text-[10px] font-medium"
@@ -664,7 +683,7 @@ const archiveSelected = () => {
         />
         <SelectTrigger :line="line" :toggle="selectMode">
           <span class="flex min-w-0 items-center gap-3">
-            <span class="min-w-0 flex-1"><LineName :line="line" /></span>
+            <span class="min-w-0 flex-1"><LineName :line="line" card /></span>
             <span :class="cn(MOBILE_ASSIGNED_CLASS, 'text-muted-foreground text-sm')">
               {{ formatShortBaseCurrency({ amount: line.assigned }) }}
             </span>
@@ -815,7 +834,7 @@ const archiveSelected = () => {
             />
             <GroupControls :group="section.group" />
             <span class="text-right tabular-nums">{{
-              formatShortBaseCurrency({ amount: section.totals.assigned })
+              formatShortBaseCurrency({ amount: section.totals.assigned + section.totals.autoAssigned })
             }}</span>
             <span class="text-muted-foreground text-right tabular-nums">{{
               formatShortBaseCurrency({ amount: section.totals.activity })
@@ -894,7 +913,9 @@ const archiveSelected = () => {
               <span class="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
                 {{ $t('budgetPlans.grid.assigned') }}
               </span>
-              <span>{{ formatShortBaseCurrency({ amount: section.totals.assigned }) }}</span>
+              <span>{{
+                formatShortBaseCurrency({ amount: section.totals.assigned + section.totals.autoAssigned })
+              }}</span>
             </span>
             <span :class="cn(MOBILE_AVAILABLE_CLASS, 'flex flex-col')">
               <span class="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">

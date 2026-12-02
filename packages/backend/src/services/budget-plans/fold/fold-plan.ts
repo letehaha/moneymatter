@@ -156,6 +156,7 @@ interface LineState {
   baseline: number;
   baselineSet: boolean;
   policy: BudgetPlanCarryPolicy;
+  autoCover: boolean;
   previousAvailable: number;
 }
 
@@ -234,6 +235,7 @@ export const foldPlan = ({
         baseline: 0,
         baselineSet: false,
         policy: plan.carryPolicy,
+        autoCover: false,
         previousAvailable: 0,
       };
       const row = rowByKey.get(`${period.id}:${item.id}`);
@@ -245,6 +247,7 @@ export const foldPlan = ({
       state.baseline = baseline;
       if (baselineSet) state.baselineSet = true;
       if (row?.carryPolicy != null) state.policy = row.carryPolicy;
+      if (row?.autoCover != null) state.autoCover = row.autoCover;
 
       const activity = lineActivity.get(item.id) ?? 0;
       const carriedIn = carriedInto({
@@ -252,7 +255,10 @@ export const foldPlan = ({
         previous: state.previousAvailable,
         reset: period.carryReset,
       });
-      const available = carriedIn + assigned + activity;
+      const beforeCover = carriedIn + assigned + activity;
+      // A period that has not started gets no cover: its spending is not final and would lower today's pool.
+      const autoAssigned = state.autoCover && start <= today ? Math.max(0, -beforeCover) : 0;
+      const available = beforeCover + autoAssigned;
 
       state.previousAvailable = available;
       states.set(item.id, state);
@@ -263,6 +269,8 @@ export const foldPlan = ({
         sortOrder: item.sortOrder,
         categoryIds: membership.filter((entry) => entry.lineId === item.id).map((entry) => entry.categoryId),
         assigned,
+        autoAssigned,
+        autoCover: state.autoCover,
         assignedSource: override !== null ? 'override' : state.baselineSet ? 'baseline' : 'none',
         activity,
         carriedIn,
@@ -275,7 +283,7 @@ export const foldPlan = ({
       period,
       header: viewLines.reduce(
         (totals, line) => ({
-          totalAssigned: totals.totalAssigned + line.assigned,
+          totalAssigned: totals.totalAssigned + line.assigned + line.autoAssigned,
           totalActivity: totals.totalActivity + line.activity,
           totalAvailable: totals.totalAvailable + line.available,
           totalCarriedIn: totals.totalCarriedIn + line.carriedIn,

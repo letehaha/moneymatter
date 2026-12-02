@@ -2,7 +2,7 @@ import { EARLY_ADOPTER_BUDGET_TRIAL_DAYS, PLANS, TRANSACTION_TYPES } from '@bt/s
 import type { RecordId } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { toUtcDateString } from '@common/utils/date';
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BudgetAssignments from '@models/budget-assignments.model';
 import BudgetLineCategories from '@models/budget-line-categories.model';
@@ -661,20 +661,6 @@ describe('Budget plan line archive', () => {
   });
 });
 
-/** Mid-period instant `monthsAgo`; timers stay real so requests and the DB keep working. */
-const atMonthsAgo = async <T>({ monthsAgo, fn }: { monthsAgo: number; fn: () => Promise<T> }): Promise<T> => {
-  jest.useFakeTimers({
-    now: new Date(`${helpers.budgetPeriodStart({ monthsAgo }).slice(0, 8)}15T12:00:00.000Z`),
-    doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick', 'performance'],
-  });
-
-  try {
-    return await fn();
-  } finally {
-    jest.useRealTimers();
-  }
-};
-
 const lineInPeriods = ({ planId, lineId, periods }: { planId: string; lineId: string; periods: { id: string }[] }) =>
   Promise.all(
     periods.map(async (period) => {
@@ -789,7 +775,7 @@ describe('Budget plan line restore', () => {
 
   it('resumes from the current period after a gap, with the archived periods at 0 and uncovered', async () => {
     const { planId, food, line, periods } = await setupLine();
-    const archived = await atMonthsAgo({
+    const archived = await helpers.atBudgetMonthsAgo({
       monthsAgo: 2,
       fn: () => helpers.archiveBudgetPlanLine({ planId, lineId: line.id }),
     });
@@ -813,7 +799,7 @@ describe('Budget plan line restore', () => {
 
   it('resumes after a gap with the baseline set in the archive period, without its one-off', async () => {
     const { planId, food, line, periods } = await setupLine();
-    await atMonthsAgo({
+    await helpers.atBudgetMonthsAgo({
       monthsAgo: 2,
       fn: async () => {
         for (const payload of [
@@ -845,7 +831,7 @@ describe('Budget plan line restore', () => {
       raw: true,
     });
     const periods = await helpers.listBudgetPlanPeriods({ planId, raw: true });
-    await atMonthsAgo({
+    await helpers.atBudgetMonthsAgo({
       monthsAgo: 2,
       fn: async () => {
         await helpers.setBudgetAssignment({
@@ -868,7 +854,10 @@ describe('Budget plan line restore', () => {
 
   it('undoes a same-period archive of a line resumed in that period', async () => {
     const { planId, food, line, periods } = await setupLine();
-    await atMonthsAgo({ monthsAgo: 2, fn: () => helpers.archiveBudgetPlanLine({ planId, lineId: line.id }) });
+    await helpers.atBudgetMonthsAgo({
+      monthsAgo: 2,
+      fn: () => helpers.archiveBudgetPlanLine({ planId, lineId: line.id }),
+    });
     await helpers.restoreBudgetPlanLine({ planId, lineId: line.id, raw: true });
     await helpers.archiveBudgetPlanLine({ planId, lineId: line.id });
 
@@ -926,7 +915,7 @@ describe('Budget plan line restore', () => {
 
   it('restarts a line archived in its first period from the current period', async () => {
     const { planId, food } = await setup({ monthsAgo: 2 });
-    const line = await atMonthsAgo({
+    const line = await helpers.atBudgetMonthsAgo({
       monthsAgo: 2,
       fn: async () => {
         const created = await helpers.createBudgetPlanLine({
@@ -956,7 +945,7 @@ describe('Budget plan line restore', () => {
   it('moves the baseline of a line archived in its first period to the period it is restored in', async () => {
     const { planId, food } = await setup({ monthsAgo: 2 });
     const periods = await helpers.listBudgetPlanPeriods({ planId, raw: true });
-    const line = await atMonthsAgo({
+    const line = await helpers.atBudgetMonthsAgo({
       monthsAgo: 2,
       fn: async () => {
         const created = await helpers.createBudgetPlanLine({
@@ -986,6 +975,35 @@ describe('Budget plan line restore', () => {
       { assigned: 510, categoryIds: [food.id] },
       { assigned: 510, categoryIds: [food.id] },
     ]);
+  });
+
+  it('moves an auto-cover setting stored without an amount to the period the line is restored in', async () => {
+    const { planId, food } = await setup({ monthsAgo: 2 });
+    const periods = await helpers.listBudgetPlanPeriods({ planId, raw: true });
+    const line = await helpers.atBudgetMonthsAgo({
+      monthsAgo: 2,
+      fn: async () => {
+        const created = await helpers.createBudgetPlanLine({
+          planId,
+          payload: { name: 'Food', categoryIds: [food.id] },
+          raw: true,
+        });
+        await helpers.setBudgetAssignment({
+          planId,
+          periodId: periods[0]!.id,
+          lineId: created.id,
+          payload: { scope: 'from_here', autoCover: true },
+          raw: true,
+        });
+        await helpers.archiveBudgetPlanLine({ planId, lineId: created.id });
+        return created;
+      },
+    });
+
+    await helpers.restoreBudgetPlanLine({ planId, lineId: line.id, raw: true });
+
+    const view = await helpers.getBudgetPlanPeriodView({ planId, periodId: periods[2]!.id, raw: true });
+    expect(view.lines.find((entry) => entry.lineId === line.id)).toMatchObject({ assigned: 0, autoCover: true });
   });
 
   it('refuses when another line took one of its categories after the archive, and changes nothing', async () => {

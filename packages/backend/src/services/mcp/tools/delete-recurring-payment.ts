@@ -3,14 +3,14 @@ import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
 
-export const deleteSubscriptionTool = defineTool({
-  name: 'delete_subscription',
+export const deleteRecurringPaymentTool = defineTool({
+  name: 'delete_recurring_payment',
   toolset: 'subscriptions',
   access: 'delete',
   description:
-    'Permanently delete a subscription or recurring bill. Linked transaction associations are also removed. This action cannot be undone.',
+    'Permanently delete a recurring payment. Linked transaction associations are also removed. This action cannot be undone.',
   input: {
-    id: z.string().describe('UUID of the subscription to delete'),
+    id: z.string().describe('UUID of the recurring payment to delete'),
   },
   run: ({ userId, args }) => deleteSubscription({ id: args.id, userId }),
 });

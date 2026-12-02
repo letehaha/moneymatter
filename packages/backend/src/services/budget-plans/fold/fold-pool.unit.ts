@@ -123,6 +123,7 @@ describe('foldPool', () => {
       baselineAmount: 100,
       overrideAmount: null,
       carryPolicy: null,
+      autoCover: null,
     };
 
     const [recurring] = foldPool({

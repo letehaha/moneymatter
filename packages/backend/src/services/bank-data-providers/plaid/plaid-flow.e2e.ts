@@ -42,6 +42,18 @@ const mapChecking = async ({ connectionId }: { connectionId: string }) => {
 };
 
 describe('Plaid Link endpoints', () => {
+  it('refuses a Link token when bank linking is disabled', async () => {
+    const upstream = mockProvider();
+    process.env.DISABLE_BANK_LINKING = 'true';
+    try {
+      const res = await helpers.plaid.createLinkToken();
+      expect(res.statusCode).toBe(ERROR_CODES.NotAllowed);
+      expect(upstream.links).toEqual([]);
+    } finally {
+      delete process.env.DISABLE_BANK_LINKING;
+    }
+  });
+
   it('creates a new Link token for the signed-in user with no existing connections', async () => {
     const upstream = mockProvider();
     const { connections } = await api.listUserConnections({ raw: true });

@@ -11,8 +11,10 @@
         <Separator />
         <CreditLimitRow />
         <Separator />
-        <BankSyncRows />
-        <Separator />
+        <template v-if="!config.isBankLinkingDisabled">
+          <BankSyncRows />
+          <Separator />
+        </template>
         <CategoryRows />
         <Separator />
         <AccountDropdownRows />
@@ -48,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { config } from '@/common/config';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Separator } from '@/components/lib/ui/separator';
 

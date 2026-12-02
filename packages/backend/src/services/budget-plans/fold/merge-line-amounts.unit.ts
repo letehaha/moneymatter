@@ -9,6 +9,7 @@ const row = (values: Partial<AssignmentAmounts> = {}): AssignmentAmounts => ({
   baselineAmount: null,
   overrideAmount: null,
   carryPolicy: null,
+  autoCover: null,
   ...values,
 });
 
@@ -76,6 +77,15 @@ describe('mergeLineAmounts', () => {
       ['p3', null],
       ['p4', null],
     ]);
+  });
+
+  it('keeps the target auto-cover setting, a stored false included', () => {
+    const source = line({ rows: { p0: { baselineAmount: 100, autoCover: true } } });
+    const target = line({ rows: { p0: { baselineAmount: 200, autoCover: true }, p1: { autoCover: false } } });
+
+    const writes = mergeLineAmounts({ source, target, sharedPeriodIds: PERIODS });
+
+    expect(writes.target.map((write) => write.row?.autoCover)).toEqual([true, false, null, null, null]);
   });
 
   it('keeps the target carry policy and never writes one of its own', () => {

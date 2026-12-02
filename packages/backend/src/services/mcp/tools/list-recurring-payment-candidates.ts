@@ -4,12 +4,12 @@ import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
 
-export const listSubscriptionCandidatesTool = defineTool({
-  name: 'list_subscription_candidates',
+export const listRecurringPaymentCandidatesTool = defineTool({
+  name: 'list_recurring_payment_candidates',
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'List auto-detected subscription candidates sorted by confidence score. Call detect_subscription_candidates first to generate fresh candidates. Use status filter to see only pending, accepted, or dismissed candidates.',
+    'List auto-detected recurring payment candidates sorted by confidence score. Call detect_recurring_payment_candidates first to generate fresh candidates. Use status filter to see only pending, accepted, or dismissed candidates.',
   input: {
     status: z
       .enum([

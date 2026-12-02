@@ -17,7 +17,7 @@ const DESTRUCTIVE_TOOLS = [
 // Tools whose delete path is optional: they require `finance:write` always and `finance:delete`
 // only on the path that deletes. Kept by hand, so a tool that sometimes deletes cannot ship
 // with the write scope alone.
-const CONDITIONAL_DELETE_TOOLS = ['ignore_payee_name', 'revert_subscription_period'];
+const CONDITIONAL_DELETE_TOOLS = ['ignore_payee_name', 'revert_recurring_payment_period'];
 
 // Budget plan writes sit behind `requireFeature(FEATURES.budget_plan)` in REST. The one exception:
 // `DELETE /budget-plans/:planId` is ungated, because an active plan blocks base-currency changes

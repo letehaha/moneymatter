@@ -334,32 +334,50 @@ export const buildAssignmentPayload = ({
   amount,
   scope,
   carryPolicy,
+  autoCover = line.autoCover,
 }: {
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy' | 'autoCover'>;
   amount: number | null;
   scope: BudgetAssignmentScope;
   carryPolicy: BudgetPlanCarryPolicy;
+  autoCover?: boolean;
 }): SetBudgetPlanAssignmentPayload | null => {
   // null would clear the column rather than assign 0.
   const nextAmount = amount ?? 0;
   // Sending the amount with from_here rewrites the baseline, so an unchanged amount goes out only to promote an override.
   const sendAmount = nextAmount !== line.assigned || (line.assignedSource === 'override' && scope === 'from_here');
   const carryChanged = carryPolicy !== line.carryPolicy;
-  if (!sendAmount && !carryChanged) return null;
+  const autoCoverChanged = autoCover !== line.autoCover;
+  if (!sendAmount && !carryChanged && !autoCoverChanged) return null;
   return {
     scope,
     ...(sendAmount && { amount: nextAmount }),
     ...(carryChanged && { carryPolicy }),
+    ...(autoCoverChanged && { autoCover }),
   };
 };
 
-/** Adds `amount` on top of the line's assigned for this period only; `null` for a non-positive amount. */
+/**
+ * The typed amount that leaves a line with `amount` more available. An auto-cover amount is taken over as typed
+ * money: added to `assigned` alone, the first part of `amount` would only replace the cover.
+ */
+const assignedAfterAdding = ({
+  line,
+  amount,
+  decimals,
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned'>;
+  amount: number;
+  decimals: number;
+}) => trimAmountNoise({ value: line.assigned + line.autoAssigned + amount, decimals });
+
+/** Adds `amount` on top of what the line holds for this period only; `null` for a non-positive amount. */
 export const buildPoolAssignPayload = ({
   line,
   amount,
   decimals,
 }: {
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned' | 'assignedSource' | 'carryPolicy' | 'autoCover'>;
   amount: number | null;
   /** Decimals of the plan's base currency. */
   decimals: number;
@@ -367,27 +385,39 @@ export const buildPoolAssignPayload = ({
   if (!amount || amount <= 0) return null;
   return buildAssignmentPayload({
     line,
-    amount: trimAmountNoise({ value: line.assigned + amount, decimals }),
+    amount: assignedAfterAdding({ line, amount, decimals }),
     scope: 'this_period',
     carryPolicy: line.carryPolicy,
   });
 };
 
+export const takeBackRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned'> }) =>
+  Math.min(line.poolAssigned, Math.max(line.available, 0));
+
+/**
+ * The most that can be taken back from a line. With auto-cover on it stops at what the line has left:
+ * anything past that comes back as cover and never reaches Ready to Assign.
+ */
+export const takeBackLimit = ({
+  line,
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned' | 'autoCover'>;
+}) => (line.autoCover ? takeBackRoom({ line }) : line.poolAssigned);
+
 /** Lines holding money Ready to Assign counts, so taking it back raises Ready to Assign by the amount. */
-export const takeBackCandidates = <T extends Pick<BudgetPlanPeriodViewLine, 'poolAssigned'>>({
+export const takeBackCandidates = <
+  T extends Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned' | 'autoCover'>,
+>({
   lines,
 }: {
   lines: T[];
-}): T[] => lines.filter((line) => line.poolAssigned > 0);
-
-export const takeBackRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned'> }) =>
-  Math.min(line.poolAssigned, Math.max(line.available, 0));
+}): T[] => lines.filter((line) => takeBackLimit({ line }) > 0);
 
 /** The most a line can give to another line without going overspent or getting a negative override. */
 export const moveRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'assigned'> }) =>
   Math.max(Math.min(line.assigned, line.available), 0);
 
-type MoveLine = Pick<BudgetPlanPeriodViewLine, 'lineId' | 'available' | 'assigned'>;
+type MoveLine = Pick<BudgetPlanPeriodViewLine, 'lineId' | 'available' | 'assigned' | 'autoAssigned'>;
 
 export const movableLines = <T extends Pick<BudgetPlanPeriodViewLine, 'lineId'>>({
   lines,
@@ -438,7 +468,7 @@ export const moveAssignmentsPayload = ({
   return {
     assignments: [
       { lineId: fromId, amount: trimAmountNoise({ value: from.assigned - amount, decimals }) },
-      { lineId: toId, amount: trimAmountNoise({ value: to.assigned + amount, decimals }) },
+      { lineId: toId, amount: assignedAfterAdding({ line: to, amount, decimals }) },
     ],
   };
 };
@@ -534,7 +564,10 @@ export const overspendingItems = ({ view }: { view: PoolView }): PoolItem[] =>
     .filter((line) => overspentBy({ line }) !== null)
     .map((line) => ({ lineId: line.lineId, amount: overspentBy({ line })! }));
 
-/** Tops lines up to what they got in `previous`; lines that got as much or more now are skipped. */
+/**
+ * Tops lines up to what they got in `previous`; lines that hold as much or more now are skipped.
+ * An auto-cover amount counts as held: assigning takes it over as typed money.
+ */
 export const repeatLastMonthItems = ({
   view,
   previous,
@@ -548,7 +581,7 @@ export const repeatLastMonthItems = ({
   return linesInGridOrder({ view }).flatMap((line) => {
     const before = previousById.get(line.lineId);
     if (before === undefined) return [];
-    const amount = trimAmountNoise({ value: before - line.assigned, decimals });
+    const amount = trimAmountNoise({ value: before - line.assigned - line.autoAssigned, decimals });
     return amount > 0 ? [{ lineId: line.lineId, amount }] : [];
   });
 };
@@ -591,14 +624,15 @@ export const toAssignmentsPayload = ({
   decimals: number;
 }): SetBudgetPlanAssignmentsPayload => {
   const linesById = new Map(view.lines.map((line) => [line.lineId, line]));
-  const sign = direction === 'assign' ? 1 : -1;
   return {
     assignments: items.flatMap((item) => {
       const line = linesById.get(item.lineId);
       if (!line || item.amount <= 0) return [];
-      return [
-        { lineId: item.lineId, amount: trimAmountNoise({ value: line.assigned + sign * item.amount, decimals }) },
-      ];
+      const amount =
+        direction === 'assign'
+          ? assignedAfterAdding({ line, amount: item.amount, decimals })
+          : trimAmountNoise({ value: line.assigned - item.amount, decimals });
+      return [{ lineId: item.lineId, amount }];
     }),
   };
 };
@@ -629,10 +663,19 @@ const clampedPercent = ({ part, whole }: { part: number; whole: number }) => {
 };
 
 /** A negative carry-in funds nothing, so it counts as 0. */
-const fundedOf = ({ carriedIn, assigned }: { carriedIn: number; assigned: number }) =>
-  Math.max(0, carriedIn) + Math.max(0, assigned);
+const fundedOf = ({
+  carriedIn,
+  assigned,
+  autoAssigned = 0,
+}: {
+  carriedIn: number;
+  assigned: number;
+  autoAssigned?: number;
+}) => Math.max(0, carriedIn) + Math.max(0, assigned) + autoAssigned;
 
-export type LineAmounts = Pick<BudgetPlanPeriodViewLine, 'carriedIn' | 'assigned' | 'activity' | 'available'>;
+/** `autoAssigned` is optional for the sample rows of the empty state, which never have a cover. */
+export type LineAmounts = Pick<BudgetPlanPeriodViewLine, 'carriedIn' | 'assigned' | 'activity' | 'available'> &
+  Partial<Pick<BudgetPlanPeriodViewLine, 'autoAssigned'>>;
 
 export type LineWithPace = LineAmounts & Pick<BudgetPlanPeriodViewLine, 'pace'>;
 
@@ -667,10 +710,10 @@ export const spentSummaryOf = ({ line }: { line: LineAmounts }) => {
 /** Percents are of the funded amount, except `overspentFundedPercent`: funded as a share of funded plus overspend. */
 export const lineBarsOf = ({ line }: { line: LineAmounts }) => {
   const carried = Math.max(0, line.carriedIn);
-  const assigned = Math.max(0, line.assigned);
+  const funded = fundedOf(line);
+  const assigned = funded - carried;
   const spent = spentOf({ line });
   const used = usedOf({ line });
-  const funded = fundedOf(line);
   const overspend = overspendOf({ line });
   const deficitPercent = clampedPercent({ part: Math.min(-Math.min(0, line.carriedIn), used), whole: funded });
   return {
@@ -721,6 +764,7 @@ export const spendingPace = ({
   activity,
   carriedIn,
   assigned,
+  autoAssigned,
   startDate,
   endDate,
   now = new Date(),
@@ -728,12 +772,13 @@ export const spendingPace = ({
   activity: number;
   carriedIn: number;
   assigned: number;
+  autoAssigned?: number;
   startDate: string;
   endDate: string;
   now?: Date;
 }) => {
   const spent = spentOf({ line: { activity } });
-  const total = fundedOf({ carriedIn, assigned });
+  const total = fundedOf({ carriedIn, assigned, autoAssigned });
   const spentPercent = total > 0 ? (spent / total) * 100 : clampedPercent({ part: spent, whole: total });
   const { day, totalDays, daysLeft } = periodProgress({
     startDate,
@@ -790,7 +835,7 @@ export const paceStateOf = ({
 export const aggregatePace = ({
   lines,
 }: {
-  lines: (Pick<LineAmounts, 'carriedIn' | 'assigned'> & { pace?: BudgetPlanLinePace | null })[];
+  lines: (Pick<LineAmounts, 'carriedIn' | 'assigned' | 'autoAssigned'> & { pace?: BudgetPlanLinePace | null })[];
 }): { expectedPercent: number; basisLabel: PaceBasisLabel } | null => {
   let expected = 0;
   let funded = 0;
@@ -977,6 +1022,33 @@ export type LineAverages = NonNullable<ReturnType<typeof lineAverages>>;
 
 export const isPastPeriod = ({ period, now = new Date() }: { period: Pick<BudgetPlanPeriod, 'endDate'>; now?: Date }) =>
   period.endDate <= format(now, 'yyyy-MM-dd');
+
+/**
+ * A line's available once its typed amount is `assigned` and its auto-cover setting is `autoCover`.
+ * The cover lifts a negative result to 0, except in a period that has not started.
+ */
+export const availableAfterAssign = ({
+  line,
+  assigned,
+  autoCover,
+  period,
+  decimals,
+  now = new Date(),
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned' | 'available'>;
+  assigned: number;
+  autoCover: boolean;
+  period: Pick<BudgetPlanPeriod, 'startDate'>;
+  decimals: number;
+  now?: Date;
+}) => {
+  const uncovered = trimAmountNoise({
+    value: line.available - line.autoAssigned + assigned - line.assigned,
+    decimals,
+  });
+  const started = period.startDate <= format(now, 'yyyy-MM-dd');
+  return autoCover && started ? Math.max(0, uncovered) : uncovered;
+};
 
 export const scheduledForLines = ({
   scheduled,
@@ -1208,7 +1280,7 @@ export const goalPeekStats = ({
   unit,
 }: {
   goal: Pick<BudgetPlanPeriodViewLineGoal, 'behavior' | 'progress' | 'target' | 'periodTarget' | 'ask'>;
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned'>;
   unit: GoalPeriodUnit;
 }): { labelKey: string; amount: number }[] => {
   const need = {
@@ -1236,7 +1308,7 @@ export const goalPeekStats = ({
   return [
     {
       labelKey: `budgetPlans.goals.unit.${unit}.budgeted`,
-      amount: line.assigned,
+      amount: line.assigned + line.autoAssigned,
     },
     {
       labelKey: `budgetPlans.goals.unit.${unit}.target`,
@@ -1483,13 +1555,14 @@ export const groupLines = <T extends { groupId: string | null }, G extends { id:
 
 export const sumLineTotals = ({ lines, decimals }: { lines: LineAmounts[]; decimals: number }) => {
   // Trims float residue; `|| 0` turns -0 into 0, which would format as "−$0.00".
-  const sum = ({ key }: { key: keyof LineAmounts }) =>
-    trimAmountNoise({ value: lines.reduce((total, line) => total + line[key], 0), decimals }) || 0;
+  const sum = ({ of }: { of: (line: LineAmounts) => number }) =>
+    trimAmountNoise({ value: lines.reduce((total, line) => total + of(line), 0), decimals }) || 0;
   return {
-    carriedIn: sum({ key: 'carriedIn' }),
-    assigned: sum({ key: 'assigned' }),
-    activity: sum({ key: 'activity' }),
-    available: sum({ key: 'available' }),
+    carriedIn: sum({ of: (line) => line.carriedIn }),
+    assigned: sum({ of: (line) => line.assigned }),
+    autoAssigned: sum({ of: (line) => line.autoAssigned ?? 0 }),
+    activity: sum({ of: (line) => line.activity }),
+    available: sum({ of: (line) => line.available }),
   };
 };
 

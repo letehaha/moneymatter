@@ -4,14 +4,14 @@ import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
 
-export const getSubscriptionsTool = defineTool({
-  name: 'get_subscriptions',
+export const getRecurringPaymentsTool = defineTool({
+  name: 'get_recurring_payments',
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'List all subscriptions and recurring bills for the user. Returns name, frequency (with intervalUnit and intervalCount for a custom one), expected amount, linked account/category, active state, and linked transaction count. Use isActive to filter active-only.',
+    'List all recurring payments of the user: subscriptions, bills (rent, utilities, taxes), installment plans and recurring income. Returns name, frequency (with intervalUnit and intervalCount for a custom one), expected amount, linked account/category, active state, and linked transaction count. Use isActive to filter active-only.',
   input: {
-    isActive: z.boolean().optional().describe('Filter by active state. Omit to return all subscriptions'),
+    isActive: z.boolean().optional().describe('Filter by active state. Omit to return all recurring payments'),
     type: z
       .enum([SUBSCRIPTION_TYPES.subscription, SUBSCRIPTION_TYPES.bill, SUBSCRIPTION_TYPES.installment])
       .optional()

@@ -508,6 +508,46 @@ describe('Budget plan pool: flow', () => {
     expect(third.balance).toEqual({ cash: 850, inLines: 0, drift: 0 });
   });
 
+  it('takes an auto-covered overspend from the pool in the overspent period', async () => {
+    const { planId, periods, line, account, food } = await setup({
+      carryPolicy: 'floor',
+    });
+
+    await assign({ planId, period: periods[0]!, lineId: line.id, amount: 100 });
+    await helpers.atBudgetMonthsAgo({
+      monthsAgo: 2,
+      fn: () =>
+        helpers.setBudgetAssignment({
+          planId,
+          periodId: periods[0]!.id,
+          lineId: line.id,
+          payload: { scope: 'from_here', autoCover: true },
+          raw: true,
+        }),
+    });
+    await tx({
+      accountId: account.id,
+      categoryId: food.id,
+      amount: 150,
+      time: at({ period: periods[0]! }),
+      transactionType: TRANSACTION_TYPES.expense,
+    });
+
+    const view = await helpers.getBudgetPlanPeriodView({ planId, periodId: periods[0]!.id, raw: true });
+    expect(view.lines[0]).toMatchObject({ assigned: 100, autoAssigned: 50, autoCover: true, available: 0 });
+    expect(view.header.totalAssigned).toBe(150);
+
+    const first = await pool({ planId, period: periods[0]! });
+    expect(first.flow.assigned).toBe(150);
+    expect(first.readyToAssign).toBe(850);
+    expect(first.balance).toEqual({ cash: 850, inLines: 0, drift: 0 });
+
+    const second = await pool({ planId, period: periods[1]! });
+    expect(second.flow.fromLines).toBe(0);
+    expect(second.readyToAssign).toBe(850);
+    expect(second.balance).toEqual({ cash: 850, inLines: 0, drift: 0 });
+  });
+
   it('returns a line leftover to the pool under the none carry policy', async () => {
     const { planId, periods, line, account, food } = await setup({
       carryPolicy: 'none',

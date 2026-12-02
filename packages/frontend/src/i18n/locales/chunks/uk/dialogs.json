@@ -18,7 +18,7 @@
       "reassignButton": "Перепризначити та видалити",
       "reassignButtonLoading": "Перепризначення...",
       "notifications": {
-        "success": "{count} транзакцій перепризначено до {newCategoryName}",
+        "success": "{count} транзакцію перепризначено до {newCategoryName} | {count} транзакції перепризначено до {newCategoryName} | {count} транзакцій перепризначено до {newCategoryName}",
         "error": "Не вдалося перепризначити транзакції"
       }
     },
