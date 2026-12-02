@@ -77,7 +77,8 @@ MoneyMatter shows you where your money is and where it goes. Add accounts by han
 4. [Documentation](#documentation)
 5. [Tech stack](#tech-stack)
 6. [Contributing](#contributing)
-7. [License](#license)
+7. [Sponsors](#sponsors)
+8. [License](#license)
 
 ## Features
 
@@ -136,6 +137,12 @@ Vue 3, Vite, TypeScript and Tailwind CSS on the frontend. Node.js, Express, Sequ
 Bug reports, fixes and features are welcome. Open an issue first for anything non-trivial, then follow [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the one-time CLA.
 
 Translations live on [Crowdin](https://crowdin.com/project/moneymatter). Corrections and new languages are welcome there.
+
+## Sponsors
+
+Thanks to everyone who supports MoneyMatter through [GitHub Sponsors](https://github.com/sponsors/letehaha).
+
+<!-- sponsors --><a href="https://github.com/brutkows-github"><img src="https://github.com/brutkows-github.png" width="60px" alt="brutkows-github" /></a>&nbsp;&nbsp;<!-- sponsors -->
 
 ## License
 
