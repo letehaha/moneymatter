@@ -169,3 +169,29 @@ export interface BackupRestoreSseProgress {
   summary?: BackupRestoreSummary;
   error?: string;
 }
+
+/** `daily` comes from the nightly job; `pre-restore` is taken right before a restore from the list. */
+export type StoredBackupKind = 'daily' | 'pre-restore';
+
+/** How many stored backups of each kind are kept; the oldest beyond it are deleted. */
+export const STORED_BACKUP_RETENTION: Record<StoredBackupKind, number> = { daily: 7, 'pre-restore': 3 };
+
+export interface StoredBackup {
+  id: string;
+  kind: StoredBackupKind;
+  createdAt: string;
+  sizeBytes: number;
+}
+
+/** Tables the restore preview compares; the rest of the backup is restored without a preview. */
+export const BACKUP_PREVIEW_TABLES = ['transactions', 'accounts', 'payees', 'tags'] as const;
+export type BackupPreviewTable = (typeof BACKUP_PREVIEW_TABLES)[number];
+
+/** Current data measured against the backup, i.e. what a restore would undo. */
+export interface BackupPreviewTableDiff {
+  addedSinceBackup: number;
+  removedSinceBackup: number;
+  changedSinceBackup: number;
+}
+
+export type StoredBackupRestorePreview = Record<BackupPreviewTable, BackupPreviewTableDiff>;

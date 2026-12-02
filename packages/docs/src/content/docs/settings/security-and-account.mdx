@@ -148,6 +148,21 @@ Backups are included in the Essential and Plus plans. During the free trial you 
 
 Your browser saves a file named like `backup-yourname-2026-03-15.zip`. Keep it somewhere safe. If nothing downloads, your browser may have blocked it: check your download settings and try again.
 
+### Automatic backups
+
+MoneyMatter also saves a backup for you every night after a day you used the app. The latest 7 are kept and listed under **Automatic backups** on the **Backup & restore** tab. When you haven't used the app for a couple of days, no new backups are made, so a break doesn't push your older backups out of the list.
+
+Open the menu on a backup's row to:
+
+- **Download** it as a zip, the same kind of file as a backup you download yourself.
+- **Restore** it. See [restore an automatic backup](#restore-an-automatic-backup).
+
+Automatic backups follow the same rules as any backup: they need the Essential or Plus plan (the free trial included), and they leave out [the same things](#what-a-backup-leaves-out). They are kept with your account on MoneyMatter's servers, so they protect you from a mistake in your own data, such as a bad import or an accidental delete. For a copy that lives outside MoneyMatter, download a backup and keep the file yourself.
+
+If your plan ends, no new backups are made, but the ones already stored stay in the list and you can still download them. They are deleted within about two days of deleting your account.
+
+Self-hosted servers don't make automatic backups. See the [self-hosting guide](/getting-started/self-hosting/) for backing up your own server.
+
 ### What a backup leaves out
 
 Nearly everything is included: accounts, transactions, categories, tags, payees, your settings and all the rest. A few things can't be included:
@@ -183,6 +198,23 @@ After restoring, reconnect your banks and enter your AI keys again if you use th
 - The restore happens all at once. If it fails, you'll see **Restore failed**.
 - While the restore runs, the rest of the app is locked, the same way it is during a [base currency change](/settings/base-currency-and-currencies/#change-your-base-currency).
 - If other people have access to your accounts, trackers or household, the restore removes that access and they're notified. MoneyMatter asks you to confirm this before it starts.
+
+### Restore an automatic backup
+
+<Steps>
+
+1. Open the **Backup & restore** tab.
+2. Under **Automatic backups**, open the menu on the backup you want and click **Restore**.
+3. Read **What restoring changes**. It compares the backup with your current transactions, accounts, payees and tags, and shows how many were added, deleted or changed since the backup was made.
+4. Click **Restore** and wait while **Restoring your data** runs. Keep the window open.
+5. When you see **Restore complete**, click **Done**.
+
+</Steps>
+
+- **The preview covers four kinds of data.** Everything else, such as budgets, categories and settings, also goes back to the backup's state, even when the preview says your transactions, accounts, payees and tags match.
+- **You can go back to your data.** Before restoring, MoneyMatter saves your current data as a backup marked **Before restore**. It appears in the same list, and the latest 3 are kept. Restore it to return to the data you had.
+- **Some things don't come back.** A restore deletes the files attached to your transactions, disconnects your banks, clears your AI keys and removes other people's access. None of these are in any backup, the **Before restore** one included.
+- **Restore isn't part of the free trial,** the same as restoring from a file.
 
 ### Backup or export?
 
@@ -260,9 +292,9 @@ Once your account is deleted, you're signed out and taken to the sign-in page. A
 ## Good to know
 
 - **Download a backup before wiping or deleting.** Neither can be undone.
-- **In read-only mode** you can still delete your account, but you can't wipe your data or download or restore a backup. Use **Import/Export** to take a copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
+- **In read-only mode** you can still delete your account and download the automatic backups already stored, but you can't wipe your data, make a new backup or restore one. Use **Import/Export** to take a current copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
 - **You can't delete your account while a base currency change or a restore is running.** Wait until it finishes.
-- **Backups are limited to 5 downloads and 5 restores every 15 minutes.**
+- **Backups are limited to 5 downloads and 5 restores every 15 minutes.** Downloading an automatic backup doesn't count towards the download limit.
 
 ## Related
 

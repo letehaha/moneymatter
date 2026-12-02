@@ -1,6 +1,11 @@
 import { api } from '@/api/_api';
 import { fetchBinaryDownload } from '@/api/_binary-download';
-import type { BackupRestoreActiveStatus, BackupRestoreStatusResponse } from '@bt/shared/types';
+import type {
+  BackupRestoreActiveStatus,
+  BackupRestoreStatusResponse,
+  StoredBackup,
+  StoredBackupRestorePreview,
+} from '@bt/shared/types';
 
 const DEFAULT_FILENAME = 'moneymatter-backup.zip';
 
@@ -11,12 +16,11 @@ interface DownloadBackupResult {
 
 /** Trigger a full-data backup and return the resulting zip as a Blob. */
 export async function downloadBackup(): Promise<DownloadBackupResult> {
-  const { blob, filename } = await fetchBinaryDownload({
+  return fetchBinaryDownload({
     path: '/user/backup',
     feature: 'data-backup',
     defaultFilename: DEFAULT_FILENAME,
   });
-  return { blob, filename };
 }
 
 /**
@@ -38,6 +42,33 @@ export async function restoreBackup({
     fileContent,
     ...(acknowledgeSharing !== undefined ? { acknowledgeSharing } : {}),
   });
+}
+
+export async function getStoredBackups(): Promise<StoredBackup[]> {
+  return api.get('/user/backup/stored');
+}
+
+export async function downloadStoredBackup({ id }: { id: string }): Promise<DownloadBackupResult> {
+  return fetchBinaryDownload({
+    path: `/user/backup/stored/${id}`,
+    method: 'GET',
+    feature: 'data-backup',
+    defaultFilename: DEFAULT_FILENAME,
+  });
+}
+
+export async function getStoredBackupRestorePreview({ id }: { id: string }): Promise<StoredBackupRestorePreview> {
+  return api.get(`/user/backup/stored/${id}/restore-preview`);
+}
+
+export async function restoreStoredBackup({
+  id,
+  acknowledgeSharing,
+}: {
+  id: string;
+  acknowledgeSharing?: boolean;
+}): Promise<{ jobId: string }> {
+  return api.post(`/user/backup/stored/${id}/restore`, { acknowledgeSharing });
 }
 
 /** Poll the status of a queued restore job. */

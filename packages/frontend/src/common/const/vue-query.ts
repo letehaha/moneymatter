@@ -319,6 +319,9 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // append the restore jobId when using
   backupRestoreStatus: ['backup-restore-status'] as const,
+  storedBackups: ['stored-backups'] as const,
+  // append the stored backup id when using
+  storedBackupRestorePreview: ['stored-backup-restore-preview'] as const,
 
   // venture
   venturePlatformsList: [ventureChange, 'venture-platforms-list'] as const,

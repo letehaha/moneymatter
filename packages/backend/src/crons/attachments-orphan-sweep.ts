@@ -6,7 +6,9 @@ import Subscriptions from '@models/subscriptions.model';
 import Trackers from '@models/trackers.model';
 import TransactionAttachments from '@models/transaction-attachments.model';
 import UsersCurrencies from '@models/users-currencies.model';
+import Users from '@models/users.model';
 import { STORAGE_KEY_PATTERN, deleteObject, listObjects, storageKey } from '@services/attachments/storage';
+import { STORED_BACKUP_KEY_PATTERN } from '@services/backup/stored-backup-keys';
 import { LOGO_IMAGE_KEY_PATTERN } from '@services/logo-images/logo-images.service';
 import { type Model, type ModelStatic, Op } from 'sequelize';
 
@@ -66,8 +68,40 @@ const findOrphanLogoKeys = async ({ keys }: { keys: string[] }): Promise<string[
   return orphans;
 };
 
+/** A stored backup has no row of its own: it is orphaned once its user is gone. */
+const findOrphanBackupKeys = async ({ keys }: { keys: string[] }): Promise<string[]> => {
+  const orphans: string[] = [];
+  for (let i = 0; i < keys.length; i += LOOKUP_BATCH) {
+    const batch = keys.slice(i, i + LOOKUP_BATCH);
+    const userIds = batch.map((key) => Number(STORED_BACKUP_KEY_PATTERN.exec(key)![1]));
+
+    const rows = (await Users.findAll({
+      where: { id: { [Op.in]: userIds } },
+      attributes: ['id'],
+      raw: true,
+    })) as unknown as { id: number }[];
+    const existing = new Set(rows.map((row) => row.id));
+
+    orphans.push(...batch.filter((_, index) => !existing.has(userIds[index]!)));
+  }
+  return orphans;
+};
+
 /**
- * Daily sweep that removes attachment and logo image blobs with no matching row. This is
+ * A bucket pointed at the wrong database makes every blob look orphaned, and deletes
+ * are unrecoverable, so a sweep that would remove most of what it scanned is refused.
+ */
+const assertNotMassDelete = ({ orphans, scanned }: { orphans: number; scanned: number }) => {
+  if (scanned > MASS_DELETE_MIN_SCANNED && orphans > scanned / 2) {
+    throw new Error(
+      `Attachments orphan sweep aborted: ${orphans} of ${scanned} blobs have no row. Verify the bucket matches this database.`,
+    );
+  }
+};
+
+/**
+ * Daily sweep that removes attachment and logo image blobs with no matching row, and the
+ * stored backups of deleted users. This is
  * the single cleanup mechanism behind every cascade path — transaction delete, account
  * delete, wipe, restore, user delete, demo cleanup — none of which touch storage themselves.
  *
@@ -81,27 +115,28 @@ const sweepOrphanBlobs = async ({ minAgeMs = MIN_AGE_MS }: { minAgeMs?: number }
   const cutoff = Date.now() - minAgeMs;
   // A key outside the generated shapes was not written by us: it is never an orphan, and
   // its id segment must not reach the `Op.in` on a UUID column.
-  const fresh = (await listObjects()).filter((object) => object.lastModified.getTime() <= cutoff);
-  const attachmentKeys = fresh.map((object) => object.key).filter((key) => STORAGE_KEY_PATTERN.test(key));
-  const logoKeys = fresh.map((object) => object.key).filter((key) => LOGO_IMAGE_KEY_PATTERN.test(key));
-  const candidates = [...attachmentKeys, ...logoKeys];
+  const keys = (await listObjects())
+    .filter((object) => object.lastModified.getTime() <= cutoff)
+    .map((object) => object.key);
+  const attachmentKeys = keys.filter((key) => STORAGE_KEY_PATTERN.test(key));
+  const logoKeys = keys.filter((key) => LOGO_IMAGE_KEY_PATTERN.test(key));
+  const backupKeys = keys.filter((key) => STORED_BACKUP_KEY_PATTERN.test(key));
 
-  const orphans = [
+  const rowOrphans = [
     ...(await findOrphanAttachmentKeys({ keys: attachmentKeys })),
     ...(await findOrphanLogoKeys({ keys: logoKeys })),
   ];
+  const backupOrphans = await findOrphanBackupKeys({ keys: backupKeys });
 
-  // A bucket pointed at the wrong database makes every blob look orphaned, and deletes
-  // are unrecoverable — refuse a sweep that would remove most of the bucket.
-  if (candidates.length > MASS_DELETE_MIN_SCANNED && orphans.length > candidates.length / 2) {
-    throw new Error(
-      `Attachments orphan sweep aborted: ${orphans.length} of ${candidates.length} blobs have no row. Verify the bucket matches this database.`,
-    );
-  }
+  // Checked apart: a backup is matched by user id, which another database usually has too,
+  // so backups counted with the rest would look alive and hide a wrong-database sweep.
+  assertNotMassDelete({ orphans: rowOrphans.length, scanned: attachmentKeys.length + logoKeys.length });
+  assertNotMassDelete({ orphans: backupOrphans.length, scanned: backupKeys.length });
 
+  const orphans = [...rowOrphans, ...backupOrphans];
   for (const key of orphans) await deleteObject({ key });
 
-  return { deleted: orphans.length, scanned: candidates.length };
+  return { deleted: orphans.length, scanned: attachmentKeys.length + logoKeys.length + backupKeys.length };
 };
 
 export const attachmentsOrphanSweepCron = createScheduledSync({

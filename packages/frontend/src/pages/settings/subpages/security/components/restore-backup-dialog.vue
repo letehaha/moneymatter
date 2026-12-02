@@ -4,7 +4,9 @@ import { RESTORE_PHASE_LABEL_KEYS } from '@/components/common/restore-phase-labe
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Checkbox } from '@/components/lib/ui/checkbox';
-import { useRestoreBackup, useRestoreStatus } from '@/composable/data-queries/backup';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { type RestoreSource, useRestoreBackup, useRestoreStatus } from '@/composable/data-queries/backup';
+import { useDateLocale } from '@/composable/use-date-locale';
 import { useRestoreJobStatus, restoreDialogPresenting } from '@/composable/use-restore-job-status';
 import { useStallTimer } from '@/composable/use-stall-timer';
 import { ApiErrorResponseError, isApiErrorWithCode } from '@/js/errors';
@@ -17,17 +19,22 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getRestoreWarningMessage } from './restore-warning-message';
+import StoredBackupRestorePreview from './stored-backup-restore-preview.vue';
 
 const props = defineProps<{
   open: boolean;
-  fileName: string;
-  fileContent: string;
+  source: RestoreSource | null;
 }>();
 
 const emit = defineEmits<{ 'update:open': [boolean] }>();
 
 const { t } = useI18n();
 const queryClient = useQueryClient();
+const { format } = useDateLocale();
+
+const storedBackupDate = computed(() =>
+  props.source?.kind === 'stored' ? format(props.source.backup.createdAt, 'PPp') : '',
+);
 
 type Step = 'confirm' | 'acknowledge' | 'progress' | 'summary' | 'failed';
 
@@ -143,6 +150,7 @@ watch(statusData, (status) => {
     // nothing to reload).
     if (jobId.value) useRestoreJobStatus().markHandled({ jobId: jobId.value });
     useRestoreJobStatus().stop();
+    void queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.storedBackups });
   } else {
     // Still working. The stall timer re-arms only when this signature actually
     // advances (new phase or more rows), so a long single-table insert can't reset
@@ -162,8 +170,10 @@ watch(isStatusError, (errored) => {
 });
 
 const submit = ({ acknowledgeSharing }: { acknowledgeSharing?: boolean }) => {
+  const { source } = props;
+  if (!source) return;
   restore(
-    { fileContent: props.fileContent, acknowledgeSharing },
+    { source, acknowledgeSharing },
     {
       onSuccess: ({ jobId: id }) => {
         jobId.value = id;
@@ -188,6 +198,7 @@ const submit = ({ acknowledgeSharing }: { acknowledgeSharing?: boolean }) => {
           step.value = 'acknowledge';
           return;
         }
+        void queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.storedBackups });
         // Validation (bad zip / incompatible version / checksum) and everything else:
         // surface the server-provided reason. Only capture the truly unexpected ones.
         const isValidation = e instanceof ApiErrorResponseError && e.data?.code === API_ERROR_CODES.validationError;
@@ -264,8 +275,18 @@ const handleClose = () => setOpen(false);
           <li>{{ $t('settings.security.backup.restore.confirm.reconnectAiKeys') }}</li>
         </ul>
       </Callout>
-      <p class="text-muted-foreground truncate text-sm">
-        {{ $t('settings.security.backup.restore.confirm.selectedFile', { name: fileName }) }}
+      <p class="text-destructive-text text-sm">
+        {{ $t('settings.security.backup.restore.confirm.attachmentsLost') }}
+      </p>
+      <template v-if="source?.kind === 'stored'">
+        <div class="flex flex-col gap-1 text-sm">
+          <p>{{ $t('settings.security.backup.restore.confirm.selectedBackup', { date: storedBackupDate }) }}</p>
+          <p class="text-muted-foreground">{{ $t('settings.security.backup.restore.confirm.safetyNet') }}</p>
+        </div>
+        <StoredBackupRestorePreview :backup-id="source.backup.id" />
+      </template>
+      <p v-else-if="source?.kind === 'file'" class="text-muted-foreground truncate text-sm">
+        {{ $t('settings.security.backup.restore.confirm.selectedFile', { name: source.name }) }}
       </p>
     </div>
 
