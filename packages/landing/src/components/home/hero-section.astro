@@ -5,12 +5,14 @@ import { buildIso } from '@/lib/iso-scene.js';
 import { widgetTexts, type Widgets } from '@/lib/mount-widgets';
 import { TX } from '@/lib/wall-transactions';
 import DemoStartButton from '@/components/demo-start-button.astro';
+import Snow from '@/components/snow.astro';
 import { useI18n } from '@/i18n';
+import { WINTER } from '@/lib/season';
 
 const { t, clientStrings } = useI18n(Astro);
 
 const FIRST_ISLAND = 'accounts';
-const isoSvg = buildIso({ active: FIRST_ISLAND, t }).svg;
+const isoSvg = buildIso({ active: FIRST_ISLAND, t, winter: WINTER }).svg;
 
 const wall: Widgets = JSON.parse(readFileSync('public/img/landing/home/widgets.json', 'utf8'));
 const wallStrings = clientStrings({
@@ -56,6 +58,7 @@ const ISLANDS = [
 
 <section class="hero">
   <div class="wall" id="wall" aria-hidden="true"><div class="wall-inner" id="wall-inner"></div></div>
+  {WINTER && <Snow />}
   <div class="wrap">
     <p class="eyebrow"><a href="#open-source">{t('Open-source personal finance tracker')}</a></p>
     <h1 set:html={t('All your money,<br>organized automatically.')} />

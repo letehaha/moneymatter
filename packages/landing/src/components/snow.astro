@@ -1,0 +1,17 @@
+---
+const FLAKES = Array.from({ length: 56 }, () => {
+  const depth = Math.random();
+  const duration = 34 - depth * 16 + Math.random() * 4;
+  return [
+    `--x:${(Math.random() * 100).toFixed(1)}%`,
+    `--y:${(Math.random() * 100).toFixed(1)}%`,
+    `--s:${(2 + depth * 4).toFixed(1)}px`,
+    `--o:${(0.3 + depth * 0.6).toFixed(2)}`,
+    `--d:${duration.toFixed(1)}s`,
+    `--w:-${(Math.random() * duration).toFixed(1)}s`,
+    `--sway:${Math.round((Math.random() - 0.5) * 70)}px`,
+  ].join(';');
+});
+---
+
+<div class="snow" aria-hidden="true">{FLAKES.map((style) => <i style={style} />)}</div>

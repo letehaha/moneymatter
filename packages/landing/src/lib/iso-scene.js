@@ -7,6 +7,8 @@ const poly = (a, cls) => `<polygon class="${cls}" points="${pts(a)}"/>`;
 
 const BASE = 16;
 const TOP = BASE + 8;
+const HAT =
+  '<g class="iso-hat" transform="translate(-37 -190) rotate(-8 37 50) scale(1.15)"><use href="#mm-hat" width="64" height="56"/></g>';
 
 const box = ({ x, y, z = 0, w, d, h, tone = '' }) => {
   const t = tone ? ` ${tone}` : '';
@@ -34,10 +36,10 @@ export const sparkYs = ({ worth }) => {
 export const sparkLine = ({ ys }) => ys.map((y, i) => `${i ? 'L' : 'M'}${SPARK_X[i]} ${y.toFixed(1)}`).join('');
 
 /**
- * @param {{ active?: string, t?: (text: string) => string }} [args]
+ * @param {{ active?: string, t?: (text: string) => string, winter?: boolean }} [args]
  * @returns {{ svg: string, finale: string }}
  */
-export const buildIso = ({ active, t = (text) => text } = {}) => {
+export const buildIso = ({ active, t = (text) => text, winter = false } = {}) => {
   const ground = ({ x = 0, y = 0, z = 0, inner }) => {
     const [px, py] = P(x, y, z);
     return `<g transform="matrix(${C} ${S} ${-C} ${S} ${f(px)} ${f(py)})">${inner}</g>`;
@@ -474,7 +476,7 @@ export const buildIso = ({ active, t = (text) => text } = {}) => {
     ISLANDS.filter((it) => !it.soon)
       .map(island)
       .join('') +
-    `<g class="core">${board()}</g>` +
+    `<g class="core">${board()}${winter ? HAT : ''}</g>` +
     ISLANDS.filter((it) => it.soon)
       .map(island)
       .join('') +

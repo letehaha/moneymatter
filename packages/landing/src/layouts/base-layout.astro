@@ -17,8 +17,10 @@ import '@/styles/site/header.css';
 import '@/styles/site/footer.css';
 import '@/styles/site/faq.css';
 import '@/styles/site/final.css';
+import winterCss from '@/styles/site/winter.css?inline';
 import SiteSprites from '@/components/site-sprites.astro';
 import { useI18n } from '@/i18n';
+import { WINTER, WINTER_END } from '@/lib/season';
 
 interface Props {
   title: string;
@@ -42,7 +44,7 @@ const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} data-season={WINTER ? 'winter' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -67,6 +69,18 @@ const fullOgImage = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}
         media.addEventListener('change', apply);
       })();
     </script>
+
+    {
+      WINTER && (
+        <>
+          <style is:inline set:html={winterCss} />
+          <script
+            is:inline
+            set:html={`if (Date.now() >= ${WINTER_END}) document.documentElement.removeAttribute('data-season');`}
+          />
+        </>
+      )
+    }
 
     <title>{title}</title>
     <meta name="description" content={description} />
