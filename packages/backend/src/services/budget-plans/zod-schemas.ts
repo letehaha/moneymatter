@@ -127,6 +127,7 @@ export const setAssignmentBodyFields = {
   scope: z.enum(BUDGET_ASSIGNMENT_SCOPES),
   amount: boundedDecimalAmount().nullable().optional(),
   carryPolicy: z.enum(BUDGET_PLAN_CARRY_POLICIES).nullable().optional(),
+  autoCover: z.boolean().optional(),
 };
 
 /** Body of `PUT /budget-plans/:planId/periods/:periodId/assignments`: this-period overrides, `null` clears one. */
@@ -142,6 +143,6 @@ export const setAssignmentsBodySchema = z.strictObject({
 
 export const setAssignmentBodySchema = z
   .strictObject(setAssignmentBodyFields)
-  .refine((body) => body.amount !== undefined || body.carryPolicy !== undefined, {
-    message: 'Provide amount, carryPolicy, or both.',
+  .refine((body) => body.amount !== undefined || body.carryPolicy !== undefined || body.autoCover !== undefined, {
+    message: 'Provide amount, carryPolicy or autoCover.',
   });

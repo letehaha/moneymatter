@@ -41,6 +41,10 @@ export default class BudgetAssignments extends Model {
   @Column({ type: DataType.STRING(20), allowNull: true })
   carryPolicy!: BudgetPlanCarryPolicy | null;
 
+  /** Cover overspending in this period and later; NULL = inherit the earlier setting. */
+  @Column({ type: DataType.BOOLEAN, allowNull: true })
+  autoCover!: boolean | null;
+
   declare createdAt: Date;
   declare updatedAt: Date;
 

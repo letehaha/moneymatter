@@ -4,6 +4,7 @@ import type {
   SetBudgetPlanLayoutPayload,
 } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
+import { jest } from '@jest/globals';
 import { createLine as _createLine } from '@services/budget-plans/create-line';
 import { createPlan as _createPlan } from '@services/budget-plans/create-plan';
 import { getLineTransactions as _getLineTransactions } from '@services/budget-plans/get-line-transactions';
@@ -38,6 +39,28 @@ type CreateBudgetPlanPayload = Omit<Parameters<typeof _createPlan>[0], 'userId'>
 export const budgetPeriodStart = ({ monthsAgo = 0 }: { monthsAgo?: number } = {}): string => {
   const now = new Date();
   return toUtcDateString(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1)));
+};
+
+/** Runs `fn` at the UTC day and time `at` of the month `monthsAgo`; timers stay real so requests and the DB keep working. */
+export const atBudgetMonthsAgo = async <T>({
+  monthsAgo,
+  at = '15T12:00:00.000Z',
+  fn,
+}: {
+  monthsAgo: number;
+  at?: string;
+  fn: () => Promise<T>;
+}): Promise<T> => {
+  jest.useFakeTimers({
+    now: new Date(`${budgetPeriodStart({ monthsAgo }).slice(0, 8)}${at}`),
+    doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick', 'performance'],
+  });
+
+  try {
+    return await fn();
+  } finally {
+    jest.useRealTimers();
+  }
 };
 
 /** Monthly on the 1st, so every boundary in a test is `yyyy-MM-01`. */
@@ -391,18 +414,21 @@ export function setBudgetAssignment<R extends boolean | undefined = false>({
   periodId,
   lineId,
   payload,
+  headers,
   raw,
 }: {
   planId: string;
   periodId: string;
   lineId: string;
   payload: SetBudgetAssignmentPayload;
+  headers?: object;
   raw?: R;
 }) {
   return makeRequest<Awaited<ReturnType<typeof _setAssignment>>, R>({
     method: 'put',
     url: `/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/assignment`,
     payload,
+    headers,
     raw,
   });
 }

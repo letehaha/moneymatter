@@ -1,6 +1,6 @@
 ---
 title: Assigning and rollover
-description: Give each line its amount for one period or from now on, go back to a line's usual amount, move money between lines, choose what happens to leftovers and overspending when a period ends, and reset rollover to start a period fresh.
+description: Give each line its amount for one period or from now on, go back to a line's usual amount, move money between lines, choose what happens to leftovers and overspending when a period ends, cover overspending automatically, and reset rollover to start a period fresh.
 sidebar:
   order: 3
 ---
@@ -139,6 +139,27 @@ A period's rule decides what it takes over from the period before. For example, 
 Money that isn't carried simply isn't counted any more. The next period starts from the new **Assigned** amount.
 
 If your budget uses [Ready to assign](/budgeting/ready-to-assign/), leftovers that don't roll over go back to it, and overspending that doesn't roll over comes out of it.
+
+## Cover overspending automatically
+
+Some lines have no steady amount. Travel is a typical one: most months you spend nothing, then a flight comes in. Instead of assigning the exact cost by hand each time, let the line cover itself from [Ready to assign](/budgeting/ready-to-assign/). The option is there only when your budget uses Ready to assign.
+
+<Steps>
+1. Click the line's **Assigned** amount in the period where it should start.
+2. Check **Cover overspending automatically**.
+3. Click **Save**.
+</Steps>
+
+From that period on, whenever the line would end a period below zero, the missing amount is assigned to it from **Ready to assign** automatically. The line shows a badge with the amount, such as **+200 auto**, and its **Available** stays at 0 instead of going red.
+
+- **Your own amount doesn't change.** With 300 assigned and 500 spent, the line gets 200 on top for that period. The next period starts from 300 again. The one exception: when you add money to a covered line yourself, with **Move money**, the **Assign** menu or **Budget X** on a goal, the automatic amount becomes part of what you assigned for that period, so the line's **Available** goes up by the full amount you added.
+- **Money already in the line is used first.** Leftovers carried over from earlier periods and the amount you assigned pay for the spending. Only what's still missing is added.
+- **The amount follows your spending.** If a purchase is refunded or moved to another category, the automatic amount shrinks or disappears.
+- **Future periods aren't covered yet.** A purchase dated in a later period is covered once that period starts.
+
+The automatic amount comes out of **Ready to assign** in the same period. When there isn't enough, **Ready to assign** turns red, the same as when you assign too much yourself. See [Over-assigned](/budgeting/ready-to-assign/#over-assigned).
+
+To stop, open the **Assigned** window in the period where it should end and uncheck the box. Earlier periods keep what was covered. The setting can't be changed while you're viewing a past period.
 
 ## Reset rollover
 

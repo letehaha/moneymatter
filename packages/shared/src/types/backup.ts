@@ -19,8 +19,9 @@
  * - 4: money columns are exact decimal strings (DECIMAL storage) and the money
  *   fields inside JSON columns are decimals. A version 1, 2 or 3 archive is
  *   converted to this shape on restore.
+ * - 5: budget assignments carry `autoCover`, and a row may hold nothing else.
  */
-export const BACKUP_FORMAT_VERSION = 4;
+export const BACKUP_FORMAT_VERSION = 5;
 
 /**
  * Global-catalog subset embedded under `reference/`. Only the security

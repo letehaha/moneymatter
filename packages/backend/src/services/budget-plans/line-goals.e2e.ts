@@ -580,7 +580,7 @@ describe('Budget line goals: ask and status in the period view', () => {
     expect(goalOf({ result, lineId: capped.id })).toMatchObject({ ask: 120, target: 500, fundingCap: 120 });
   });
 
-  it('adds an overspend to the Budget amount of an every-period goal', async () => {
+  it('adds an overspend to the Budget amount of an every-period goal, and counts an auto-cover amount as assigned', async () => {
     const { planId, accountId, periods, addLine } = await setup();
     const line = await addLine({ name: 'Food' });
     const period = periods[CURRENT]!;
@@ -607,6 +607,18 @@ describe('Budget line goals: ask and status in the period view', () => {
 
     expect(result.lines[0]!.available).toBe(-50);
     expect(result.lines[0]!.goal).toMatchObject({ ask: 70, budgetAmount: 120, status: 'underfunded' });
+
+    await helpers.setBudgetAssignment({
+      planId,
+      periodId: period.id,
+      lineId: line.id,
+      payload: { scope: 'from_here', autoCover: true },
+      raw: true,
+    });
+    const covered = await view({ planId, period });
+
+    expect(covered.lines[0]).toMatchObject({ assigned: 30, autoAssigned: 50, available: 0 });
+    expect(covered.lines[0]!.goal).toMatchObject({ ask: 20, budgetAmount: 20, status: 'underfunded' });
   });
 });
 

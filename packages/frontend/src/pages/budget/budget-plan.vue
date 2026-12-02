@@ -914,7 +914,7 @@ const openLineDialog = ({
                   </dl>
                 </template>
                 <template v-if="selectedLine" #actions>
-                  <AssignPopover :plan-id="planId" :period-id="view.period.id" :line="selectedLine">
+                  <AssignPopover :plan-id="planId" :period="view.period" :has-pool="!!view.pool" :line="selectedLine">
                     <Button size="sm">{{ $t('budgetPlans.pool.assign') }}</Button>
                   </AssignPopover>
                   <LineActionsMenu

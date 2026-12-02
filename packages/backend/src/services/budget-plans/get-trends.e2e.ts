@@ -44,6 +44,28 @@ const setup = async () => {
 };
 
 describe('GET /budget-plans/:planId/trends', () => {
+  it('reports typed amounts only for an auto-covered period', async () => {
+    const { planId, periods, line } = await setup();
+    await helpers.atBudgetMonthsAgo({
+      monthsAgo: 2,
+      fn: () =>
+        helpers.setBudgetAssignment({
+          planId,
+          periodId: periods[1]!.id,
+          lineId: line.id,
+          payload: { scope: 'from_here', autoCover: true },
+          raw: true,
+        }),
+    });
+
+    const { periods: trend } = await helpers.getBudgetPlanTrends({ planId, raw: true });
+    const view = await helpers.getBudgetPlanPeriodView({ planId, periodId: periods[1]!.id, raw: true });
+
+    expect(view.header.totalAssigned).toBe(130);
+    expect(trend[1]).toMatchObject({ assigned: 100, available: 0 });
+    expect(trend[1]!.lines[0]).toMatchObject({ assigned: 100, available: 0 });
+  });
+
   it('returns the periods through the current one, clipped at the first, matching the period view', async () => {
     const { planId, periods, line, current } = await setup();
 

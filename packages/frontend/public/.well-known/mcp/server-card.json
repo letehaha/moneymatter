@@ -619,7 +619,7 @@
     {
       "name": "set_budget_plan_assignment",
       "toolset": "budget-plans",
-      "description": "Assign money to a budget plan line in a period, or change its carry policy there. Requires finance:write scope."
+      "description": "Assign money to a budget plan line in a period, or change its carry policy or auto-cover setting there. Requires finance:write scope."
     },
     {
       "name": "set_budget_plan_line_goal",

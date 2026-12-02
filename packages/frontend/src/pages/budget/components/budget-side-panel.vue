@@ -98,9 +98,10 @@ const line = computed(() => (props.lines.length === 1 ? props.lines[0] : undefin
 const lineIds = computed(() => props.lines.map((entry) => entry.lineId));
 const figures = computed(() => {
   if (line.value) return line.value;
-  if (props.lines.length) return sumLineTotals({ lines: props.lines, decimals: baseCurrencyDecimals.value });
-  const { totalCarriedIn, totalAssigned, totalActivity, totalAvailable } = props.view.header;
-  return { carriedIn: totalCarriedIn, assigned: totalAssigned, activity: totalActivity, available: totalAvailable };
+  return sumLineTotals({
+    lines: props.lines.length ? props.lines : props.view.lines,
+    decimals: baseCurrencyDecimals.value,
+  });
 });
 
 const periodLabel = computed(() => formatPeriodLabel({ ...props.view.period, locale: locale.value }));

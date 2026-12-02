@@ -11,6 +11,9 @@ const { formatBaseCurrency } = useFormatCurrency();
 const rows = computed(() => [
   { operator: '→', labelKey: 'budgetPlans.panel.carriedOver', amount: props.context.figures.carriedIn },
   { operator: '+', labelKey: 'budgetPlans.grid.assigned', amount: props.context.figures.assigned },
+  ...(props.context.figures.autoAssigned
+    ? [{ operator: '+', labelKey: 'budgetPlans.panel.autoCovered', amount: props.context.figures.autoAssigned }]
+    : []),
   { operator: '+', labelKey: 'budgetPlans.grid.activity', amount: props.context.figures.activity },
 ]);
 </script>

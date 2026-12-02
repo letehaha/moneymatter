@@ -3,25 +3,39 @@ import ResponsivePopover from '@/components/common/responsive-popover.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
+import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Label } from '@/components/lib/ui/label';
 import { useFormatCurrency } from '@/composable/formatters';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
-import { trimAmountNoise } from '@/js/helpers/currency-decimals';
 import {
   type BudgetAssignmentScope,
   type BudgetPlanCarryPolicy,
+  type BudgetPlanPeriod,
   type BudgetPlanPeriodViewLine,
   type SetBudgetPlanAssignmentPayload,
 } from '@bt/shared/types';
 import { ArrowRightIcon } from '@lucide/vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSetAssignment } from '../composables/use-set-assignment';
-import { CARRY_POLICY_OPTIONS, amountToneClass, buildAssignmentPayload, defaultAssignmentScope } from '../helpers';
+import {
+  CARRY_POLICY_OPTIONS,
+  amountToneClass,
+  availableAfterAssign,
+  buildAssignmentPayload,
+  defaultAssignmentScope,
+  isPastPeriod,
+} from '../helpers';
 
-const props = defineProps<{ planId: string; periodId: string; line: BudgetPlanPeriodViewLine }>();
+const props = defineProps<{
+  planId: string;
+  period: BudgetPlanPeriod;
+  line: BudgetPlanPeriodViewLine;
+  /** Auto-cover takes its money from Ready to Assign, so it is offered only with a pool. */
+  hasPool: boolean;
+}>();
 
 const { t } = useI18n();
 const { baseCurrencyDecimals, formatBaseCurrency } = useFormatCurrency();
@@ -32,6 +46,11 @@ const contentRef = ref<HTMLElement | null>(null);
 const amount = ref<number | null>(null);
 const scope = ref<BudgetAssignmentScope>('from_here');
 const carryPolicy = ref<BudgetPlanCarryPolicy>('floor');
+const autoCover = ref(false);
+const autoCoverHintId = useId();
+
+// The setting applies from the viewed period on, so a change made in a past period would rewrite closed periods.
+const isPast = computed(() => isPastPeriod({ period: props.period }));
 
 const scopeItems = computed(() => [
   { value: 'this_period', label: t('budgetPlans.assign.scopeThisPeriod') },
@@ -43,18 +62,22 @@ watch(isOpen, async (open) => {
   amount.value = props.line.assigned;
   scope.value = defaultAssignmentScope({ line: props.line });
   carryPolicy.value = props.line.carryPolicy;
+  autoCover.value = props.line.autoCover;
   await nextTick();
   contentRef.value?.querySelector('input')?.focus();
 });
 
-const availableAfter = computed(() =>
-  amount.value === null || amount.value === props.line.assigned
-    ? null
-    : trimAmountNoise({
-        value: props.line.available + amount.value - props.line.assigned,
-        decimals: baseCurrencyDecimals.value,
-      }),
-);
+const availableAfter = computed(() => {
+  if (amount.value === null) return null;
+  if (amount.value === props.line.assigned && autoCover.value === props.line.autoCover) return null;
+  return availableAfterAssign({
+    line: props.line,
+    assigned: amount.value,
+    autoCover: autoCover.value,
+    period: props.period,
+    decimals: baseCurrencyDecimals.value,
+  });
+});
 
 const { isPending, mutate } = useSetAssignment({
   onSuccess: () => {
@@ -68,7 +91,7 @@ const submit = ({ payload }: { payload: SetBudgetPlanAssignmentPayload | null })
     isOpen.value = false;
     return;
   }
-  mutate({ planId: props.planId, periodId: props.periodId, lineId: props.line.lineId, payload });
+  mutate({ planId: props.planId, periodId: props.period.id, lineId: props.line.lineId, payload });
 };
 
 const save = () =>
@@ -78,6 +101,7 @@ const save = () =>
       amount: amount.value,
       scope: scope.value,
       carryPolicy: carryPolicy.value,
+      autoCover: autoCover.value,
     }),
   });
 
@@ -90,7 +114,7 @@ const resetToBaseline = () => submit({ payload: { scope: 'this_period', amount: 
       <slot />
     </template>
 
-    <div ref="contentRef" class="grid gap-3">
+    <div ref="contentRef" class="grid grid-cols-1 gap-3">
       <FormattedAmountField
         :decimals="baseCurrencyDecimals"
         :model-value="amount"
@@ -144,6 +168,16 @@ const resetToBaseline = () => submit({ payload: { scope: 'this_period', amount: 
           @update:model-value="(option) => option && (carryPolicy = option.value)"
         />
         <p class="text-muted-foreground text-xs">{{ $t('budgetPlans.assign.rolloverHint') }}</p>
+      </div>
+
+      <div v-if="hasPool || line.autoCover" class="grid gap-1.5">
+        <label class="flex items-center gap-2 text-sm">
+          <Checkbox v-model="autoCover" :disabled="isPast" :aria-describedby="autoCoverHintId" />
+          {{ $t('budgetPlans.assign.autoCoverLabel') }}
+        </label>
+        <p :id="autoCoverHintId" class="text-muted-foreground text-xs">
+          {{ $t(isPast ? 'budgetPlans.assign.autoCoverPastHint' : 'budgetPlans.assign.autoCoverHint') }}
+        </p>
       </div>
 
       <div class="flex items-center justify-between gap-2 pt-1">

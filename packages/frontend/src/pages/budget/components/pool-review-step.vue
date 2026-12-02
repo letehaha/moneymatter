@@ -18,6 +18,7 @@ import {
   fillInOrder,
   poolCost,
   sumPoolItems,
+  takeBackLimit,
 } from '../helpers';
 
 const props = defineProps<{
@@ -79,8 +80,11 @@ type Row = (typeof rows.value)[number];
 
 const rowError = ({ row }: { row: Row }) => {
   const line = linesById.value.get(row.lineId);
-  if (!isTakeBack || !row.checked || !line || (row.amount ?? 0) <= line.poolAssigned) return undefined;
-  return t('budgetPlans.pool.review.tooMuch', { amount: formatBaseCurrency(line.poolAssigned) });
+  if (!isTakeBack || !row.checked || !line) return undefined;
+  const limit = takeBackLimit({ line });
+  return (row.amount ?? 0) > limit
+    ? t('budgetPlans.pool.review.tooMuch', { amount: formatBaseCurrency(limit) })
+    : undefined;
 };
 
 const rowDetail = ({ row }: { row: Row }) => {
@@ -97,7 +101,10 @@ const rowDetail = ({ row }: { row: Row }) => {
     case 'overspending':
       return { text: t('budgetPlans.pool.review.overBy', { amount: need }), warning: false };
     case 'repeat': {
-      const lastMonth = trimAmountNoise({ value: (line?.assigned ?? 0) + row.need, decimals: decimals.value });
+      const lastMonth = trimAmountNoise({
+        value: (line?.assigned ?? 0) + (line?.autoAssigned ?? 0) + row.need,
+        decimals: decimals.value,
+      });
       return {
         text: t('budgetPlans.pool.review.lastMonth', { amount: formatBaseCurrency(lastMonth) }),
         warning: false,

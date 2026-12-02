@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   aggregatePace,
+  availableAfterAssign,
   availablePillClass,
   buildAssignmentPayload,
   buildCreatePlanPayload,
@@ -76,6 +77,7 @@ import {
   sumLineTotals,
   sumOverspent,
   takeBackCandidates,
+  takeBackLimit,
   validateGoalEditor,
 } from './helpers';
 
@@ -422,8 +424,26 @@ describe('sumOverspent', () => {
 });
 
 describe('buildAssignmentPayload', () => {
-  const baseline = { assigned: 100, assignedSource: 'baseline' as const, carryPolicy: 'floor' as const };
+  const baseline = {
+    assigned: 100,
+    assignedSource: 'baseline' as const,
+    carryPolicy: 'floor' as const,
+    autoCover: false,
+  };
   const override = { ...baseline, assignedSource: 'override' as const };
+
+  it('sends auto-cover alone when only it changed, in either direction, and nothing when it did not', () => {
+    const unchanged = { line: baseline, amount: 100, scope: 'from_here' as const, carryPolicy: 'floor' as const };
+    const switchedOn = { ...unchanged, line: { ...baseline, autoCover: true } };
+
+    expect(buildAssignmentPayload({ ...unchanged, autoCover: true })).toEqual({ scope: 'from_here', autoCover: true });
+    expect(buildAssignmentPayload({ ...unchanged, autoCover: false })).toBeNull();
+    expect(buildAssignmentPayload({ ...switchedOn, autoCover: false })).toEqual({
+      scope: 'from_here',
+      autoCover: false,
+    });
+    expect(buildAssignmentPayload(switchedOn)).toBeNull();
+  });
 
   it('returns null when nothing changed', () => {
     expect(
@@ -486,6 +506,12 @@ describe('lineBarsOf', () => {
       assignedSpentPercent: 0,
       isOverspent: false,
     });
+  });
+
+  it('counts an auto-cover amount in the assigned part of the bar', () => {
+    const covered = { carriedIn: 100, assigned: 300, autoAssigned: 200, activity: -600, available: 0 };
+
+    expect(lineBarsOf({ line: covered })).toMatchObject({ carried: 100, assigned: 500, isOverspent: false });
   });
 
   it('splits an overspent bar into its funded share and the excess', () => {
@@ -568,6 +594,12 @@ describe('spentSummaryOf', () => {
     assigned,
     activity,
     available: carriedIn + assigned + activity,
+  });
+
+  it('counts an auto-cover amount as funded', () => {
+    const covered = { carriedIn: 0, assigned: 300, autoAssigned: 200, activity: -500, available: 0 };
+
+    expect(spentSummaryOf({ line: covered })).toEqual({ kind: 'used', used: 500, funded: 500, percent: '100' });
   });
 
   it('reports the used share of the funded amount', () => {
@@ -659,7 +691,22 @@ describe('lineIdsWithHistory', () => {
 });
 
 describe('buildPoolAssignPayload', () => {
-  const baseline = { assigned: 100.1, assignedSource: 'baseline' as const, carryPolicy: 'floor' as const };
+  const baseline = {
+    assigned: 100.1,
+    autoAssigned: 0,
+    assignedSource: 'baseline' as const,
+    carryPolicy: 'floor' as const,
+    autoCover: false,
+  };
+
+  it('takes an auto-cover amount over as typed money, so available rises by the whole amount', () => {
+    const covered = { ...baseline, assigned: 100, autoAssigned: 50, autoCover: true };
+
+    expect(buildPoolAssignPayload({ line: covered, amount: 20, decimals: 2 })).toEqual({
+      scope: 'this_period',
+      amount: 170,
+    });
+  });
 
   it.each(['baseline', 'override'] as const)('adds the amount to a %s line for this period only', (assignedSource) => {
     expect(buildPoolAssignPayload({ line: { ...baseline, assignedSource }, amount: 0.2, decimals: 2 })).toEqual({
@@ -709,18 +756,36 @@ describe('pickTakeBackLine', () => {
 
 describe('takeBackCandidates', () => {
   it('keeps the lines whose assigned the pool counts', () => {
+    const line = { available: 0, autoCover: false };
     const lines = [
-      { lineId: 'unassigned', assigned: 0, poolAssigned: 0, assignedSource: 'none' as const },
-      { lineId: 'baseline-set-here', assigned: 100, poolAssigned: 100, assignedSource: 'baseline' as const },
-      { lineId: 'override', assigned: 50, poolAssigned: 50, assignedSource: 'override' as const },
-      { lineId: 'recurring-future', assigned: 100, poolAssigned: 0, assignedSource: 'baseline' as const },
-      { lineId: 'zero-override', assigned: 0, poolAssigned: 0, assignedSource: 'override' as const },
+      { ...line, lineId: 'unassigned', poolAssigned: 0 },
+      { ...line, lineId: 'baseline-set-here', poolAssigned: 100 },
+      { ...line, lineId: 'override', poolAssigned: 50, available: -10 },
+      { ...line, lineId: 'recurring-future', poolAssigned: 0 },
+      { ...line, lineId: 'auto-covered', poolAssigned: 100, autoCover: true },
+      { ...line, lineId: 'auto-cover-with-money-left', poolAssigned: 100, available: 40, autoCover: true },
     ];
-    expect(takeBackCandidates({ lines }).map((line) => line.lineId)).toEqual(['baseline-set-here', 'override']);
+    expect(takeBackCandidates({ lines }).map((entry) => entry.lineId)).toEqual([
+      'baseline-set-here',
+      'override',
+      'auto-cover-with-money-left',
+    ]);
   });
 
   it('returns nothing when the pool counts no assigned money', () => {
-    expect(takeBackCandidates({ lines: [{ poolAssigned: 0 }] })).toEqual([]);
+    expect(takeBackCandidates({ lines: [{ poolAssigned: 0, available: 50, autoCover: false }] })).toEqual([]);
+  });
+});
+
+describe('takeBackLimit', () => {
+  it('is everything the pool counts on a line without auto-cover', () => {
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 40, autoCover: false } })).toBe(100);
+  });
+
+  it('stops at what an auto-covered line has left', () => {
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 40, autoCover: true } })).toBe(40);
+    expect(takeBackLimit({ line: { poolAssigned: 30, available: 40, autoCover: true } })).toBe(30);
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 0, autoCover: true } })).toBe(0);
   });
 });
 
@@ -747,6 +812,12 @@ describe('spendingPace', () => {
     });
     expect(pace).toMatchObject({ spent: 300, total: 1000, spentPercent: 30, daysLeft: 7 });
     expect(pace.elapsedPercent).toBeCloseTo((23 / 30) * 100);
+  });
+
+  it('counts an auto-cover amount as funded', () => {
+    const pace = spendingPace({ ...period, activity: -500, carriedIn: 0, assigned: 300, autoAssigned: 200 });
+
+    expect(pace).toMatchObject({ total: 500, spentPercent: 100 });
   });
 
   it('ignores income when counting spent', () => {
@@ -1086,6 +1157,31 @@ describe('scheduledCoverage', () => {
   });
 });
 
+describe('availableAfterAssign', () => {
+  const period = { startDate: '2026-09-01' };
+  const now = new Date(2026, 8, 15);
+  const covered = { assigned: 300, autoAssigned: 200, available: 0 };
+  const after = (input: { assigned: number; autoCover: boolean; now?: Date }) =>
+    availableAfterAssign({ line: covered, period, decimals: 2, now, ...input });
+
+  it('shrinks the cover before it raises available', () => {
+    expect(after({ assigned: 400, autoCover: true })).toBe(0);
+    expect(after({ assigned: 550, autoCover: true })).toBe(50);
+  });
+
+  it('shows the overspend again once auto-cover is switched off', () => {
+    expect(after({ assigned: 300, autoCover: false })).toBe(-200);
+  });
+
+  it('covers nothing in a period that has not started', () => {
+    const line = { assigned: 100, autoAssigned: 0, available: -80 };
+    const input = { line, assigned: 100, autoCover: true, period, decimals: 2 };
+
+    expect(availableAfterAssign({ ...input, now: new Date(2026, 7, 31) })).toBe(-80);
+    expect(availableAfterAssign({ ...input, now: new Date(2026, 8, 1) })).toBe(0);
+  });
+});
+
 describe('isPastPeriod', () => {
   const period = { endDate: '2026-10-01' };
 
@@ -1352,7 +1448,7 @@ describe('goalCaption', () => {
 
 describe('goalPeekStats', () => {
   const goal = { progress: 40, target: 100, periodTarget: 100, ask: 60 };
-  const line = { assigned: 40 };
+  const line = { assigned: 40, autoAssigned: 0 };
   const labels = (stats: { labelKey: string }[]) => stats.map((stat) => stat.labelKey.split('.').pop());
 
   it('shows saved, target, left to save and need for a balance goal', () => {
@@ -1364,6 +1460,13 @@ describe('goalPeekStats', () => {
   it('shows balance and refill target for refill up to', () => {
     const stats = goalPeekStats({ goal: { ...goal, behavior: 'refill_up_to' }, line, unit: 'month' });
     expect(labels(stats)).toEqual(['balance', 'refillTo', 'needLabel']);
+  });
+
+  it('counts an auto-cover amount as budgeted', () => {
+    const covered = { assigned: 40, autoAssigned: 25 };
+    const stats = goalPeekStats({ goal: { ...goal, behavior: 'budget_another' }, line: covered, unit: 'period' });
+
+    expect(stats[0]).toEqual({ labelKey: 'budgetPlans.goals.unit.period.budgeted', amount: 65 });
   });
 
   it('shows budgeted and this period target for budget another', () => {
@@ -1714,11 +1817,29 @@ describe('sumLineTotals', () => {
         ],
         decimals: 2,
       }),
-    ).toEqual({ carriedIn: 10, assigned: 150, activity: -120, available: 30 });
+    ).toEqual({ carriedIn: 10, assigned: 150, autoAssigned: 0, activity: -120, available: 30 });
+  });
+
+  it('sums the auto-cover amounts apart from the typed ones', () => {
+    const totals = sumLineTotals({
+      lines: [
+        { carriedIn: 0, assigned: 100, autoAssigned: 30, activity: -130, available: 0 },
+        { carriedIn: 0, assigned: 50, autoAssigned: 0, activity: -20, available: 30 },
+      ],
+      decimals: 2,
+    });
+
+    expect(totals).toMatchObject({ assigned: 150, autoAssigned: 30 });
   });
 
   it('returns zeros for no lines', () => {
-    expect(sumLineTotals({ lines: [], decimals: 2 })).toEqual({ carriedIn: 0, assigned: 0, activity: 0, available: 0 });
+    expect(sumLineTotals({ lines: [], decimals: 2 })).toEqual({
+      carriedIn: 0,
+      assigned: 0,
+      autoAssigned: 0,
+      activity: 0,
+      available: 0,
+    });
   });
 
   it('rounds float residue to a positive zero', () => {
@@ -1975,6 +2096,7 @@ describe('pool suggestions', () => {
       name: lineId,
       groupId,
       assigned,
+      autoAssigned: 0,
       poolAssigned,
       available,
       assignedSource,
@@ -2057,6 +2179,18 @@ describe('pool suggestions', () => {
   });
 
   describe('repeatLastMonthItems', () => {
+    it('nets an auto-cover amount out, so the line ends at last period amount', () => {
+      const covered = { ...line({ lineId: 'covered', assigned: 300 }), autoAssigned: 100 };
+      const previous = [{ lineId: 'covered', assigned: 500 }];
+
+      const items = repeatLastMonthItems({ view: view({ lines: [covered] }), previous, decimals: 2 });
+
+      expect(items).toEqual([{ lineId: 'covered', amount: 100 }]);
+      expect(
+        toAssignmentsPayload({ view: view({ lines: [covered] }), items, direction: 'assign', decimals: 2 }),
+      ).toEqual({ assignments: [{ lineId: 'covered', amount: 500 }] });
+    });
+
     it('tops up lines that got more last period, skipping the rest', () => {
       const lines = [
         line({ lineId: 'less', assigned: 100.1 }),
@@ -2124,6 +2258,19 @@ describe('pool suggestions', () => {
 
   describe('toAssignmentsPayload', () => {
     const lines = [line({ lineId: 'a', assigned: 100.1 }), line({ lineId: 'b', assigned: 0.3 })];
+
+    it('takes over an auto-cover amount when assigning', () => {
+      const covered = { ...line({ lineId: 'c', assigned: 100 }), autoAssigned: 50 };
+
+      expect(
+        toAssignmentsPayload({
+          view: view({ lines: [covered] }),
+          items: [{ lineId: 'c', amount: 20 }],
+          direction: 'assign',
+          decimals: 2,
+        }),
+      ).toEqual({ assignments: [{ lineId: 'c', amount: 170 }] });
+    });
 
     it('turns assign deltas into absolute amounts', () => {
       expect(
@@ -2215,11 +2362,17 @@ describe('pool suggestions', () => {
 });
 
 describe('move money', () => {
-  const ml = ({ lineId, assigned = 0, available = 0 }: { lineId: string; assigned?: number; available?: number }) => ({
+  const ml = ({
     lineId,
-    assigned,
-    available,
-  });
+    assigned = 0,
+    autoAssigned = 0,
+    available = 0,
+  }: {
+    lineId: string;
+    assigned?: number;
+    autoAssigned?: number;
+    available?: number;
+  }) => ({ lineId, assigned, autoAssigned, available });
 
   it('moveRoom gives what is left, capped by what was assigned, never below 0', () => {
     expect(moveRoom({ line: { assigned: 270, available: 148.61 } })).toBe(148.61);
@@ -2276,6 +2429,14 @@ describe('move money', () => {
           { lineId: 'to', amount: 333.9 },
         ],
       });
+    });
+
+    it('takes over the auto-cover amount of the line the money moves to', () => {
+      const covered = { lines: [view.lines[0]!, ml({ lineId: 'to', assigned: 300, autoAssigned: 40 })] };
+
+      expect(
+        moveAssignmentsPayload({ view: covered, fromId: 'from', toId: 'to', amount: 10, decimals: 2 })?.assignments[1],
+      ).toEqual({ lineId: 'to', amount: 350 });
     });
 
     it('writes nothing when a line is missing, both are the same, or the amount is not positive', () => {

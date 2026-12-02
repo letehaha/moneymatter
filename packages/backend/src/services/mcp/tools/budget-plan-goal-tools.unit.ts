@@ -379,7 +379,7 @@ describe('set_budget_plan_assignment', () => {
     expect(Object.keys(tool.config.inputSchema!.shape).toSorted()).toEqual(
       ['lineId', 'periodId', 'planId', ...Object.keys(setAssignmentBodyFields)].toSorted(),
     );
-    expect(Object.keys(setAssignmentBodyFields).toSorted()).toEqual(['amount', 'carryPolicy', 'scope']);
+    expect(Object.keys(setAssignmentBodyFields).toSorted()).toEqual(['amount', 'autoCover', 'carryPolicy', 'scope']);
   });
 
   it('applies the REST validation', () => {
@@ -460,8 +460,8 @@ describe('set_budget_plan_assignment', () => {
     });
   });
 
-  it('rejects a call with neither amount nor carryPolicy in the handler, with the service not called', async () => {
-    await expect(call({ tool, args: base })).rejects.toThrow(/Provide amount, carryPolicy, or both/);
+  it('rejects a call with no amount, carryPolicy or autoCover in the handler, with the service not called', async () => {
+    await expect(call({ tool, args: base })).rejects.toThrow(/Provide amount, carryPolicy or autoCover/);
     expect(setAssignmentService).not.toHaveBeenCalled();
   });
 

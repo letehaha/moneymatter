@@ -182,11 +182,11 @@ const mergePlanLines = async ({
       }
 
       const values = {
+        ...row,
         baselineAmount:
           row.baselineAmount === null ? null : Money.fromMinorUnits({ value: row.baselineAmount, decimals }),
         overrideAmount:
           row.overrideAmount === null ? null : Money.fromMinorUnits({ value: row.overrideAmount, decimals }),
-        carryPolicy: row.carryPolicy,
       };
       if (existing) await existing.update(values);
       else instances.set(key, await BudgetAssignments.create({ periodId, lineId, ...values }));

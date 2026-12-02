@@ -2,7 +2,7 @@ import { RecordId } from '@bt/shared/types';
 import { SetBudgetPlanAssignmentPayload } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
-import { toUtcDateString } from '@common/utils/date';
+import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { ConflictError, NotFoundError } from '@js/errors';
 import BudgetAssignments from '@models/budget-assignments.model';
@@ -43,6 +43,7 @@ export const writeAssignment = async ({
   scope,
   amount,
   carryPolicy,
+  autoCover,
 }: WriteAssignmentParams) => {
   const money =
     amount == null
@@ -69,6 +70,7 @@ export const writeAssignment = async ({
     baselineAmount: existing?.baselineAmount ?? null,
     overrideAmount: existing?.overrideAmount ?? null,
     carryPolicy: existing?.carryPolicy ?? null,
+    autoCover: existing?.autoCover ?? null,
   };
 
   if (money !== undefined) {
@@ -83,6 +85,7 @@ export const writeAssignment = async ({
   }
 
   if (carryPolicy !== undefined) next.carryPolicy = carryPolicy;
+  if (autoCover !== undefined) next.autoCover = autoCover;
 
   // The row CHECK is not deferrable, so the final state decides between a
   // delete and an upsert; "upsert, then delete" would fail.
@@ -96,6 +99,13 @@ export const writeAssignment = async ({
 const setAssignmentImpl = async ({ userId, planId, periodId, timezone, ...rest }: SetAssignmentParams) => {
   const plan = await findPlan({ planId, userId, lock: true });
   const { periods } = await ensureCurrentPeriods({ plan });
+
+  // The setting runs on from the period it is written in, so a write to an ended period would rewrite closed periods.
+  const period = periods.find((entry) => entry.id === periodId);
+  const today = toZonedDateString({ date: new Date(), timezone });
+  if (rest.autoCover !== undefined && period && toUtcDateString(period.endDate) <= today) {
+    throw new ConflictError({ message: t({ key: 'budgetPlans.autoCoverPastPeriod' }) });
+  }
 
   await writeAssignment({ userId, plan, periods, periodId, ...rest });
 

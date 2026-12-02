@@ -20,6 +20,7 @@ import {
   pickTakeBackLine,
   poolCost,
   takeBackCandidates,
+  takeBackLimit,
   takeBackRoom,
 } from '../helpers';
 
@@ -91,10 +92,10 @@ const overBy = computed(() =>
     : trimAmountNoise({ value: costOf({ total: value.value }) - readyToAssign.value, decimals: decimals.value }),
 );
 const error = computed(() =>
-  isTakeBack && line.value && value.value > line.value.poolAssigned
+  isTakeBack && line.value && value.value > takeBackLimit({ line: line.value })
     ? t('budgetPlans.pool.line.tooMuch', {
         line: line.value.name,
-        amount: formatBaseCurrency(line.value.poolAssigned),
+        amount: formatBaseCurrency(takeBackLimit({ line: line.value })),
       })
     : undefined,
 );
