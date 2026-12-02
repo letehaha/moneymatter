@@ -96,7 +96,7 @@
     >
       <Building2 class="size-10 opacity-50" />
       <span>{{ $t('syncStatusTooltip.noBankAccounts') }}</span>
-      <Button as-child size="sm" class="mt-4 w-full">
+      <Button v-if="!config.isBankLinkingDisabled" as-child size="sm" class="mt-4 w-full">
         <RouterLink :to="{ name: ROUTES_NAMES.accounts, query: { connect: 'bank' } }">{{
           $t('syncStatusTooltip.connectButton')
         }}</RouterLink>
@@ -216,6 +216,7 @@
 
 <script setup lang="ts">
 import { type AccountSyncStatus, type ConnectionNeedingReauth, SyncStatus } from '@/api/bank-data-providers';
+import { config } from '@/common/config';
 import { METAINFO_FROM_TYPE } from '@/common/const/bank-providers';
 import AiUsageBadge from '@/components/common/ai-usage/ai-usage-badge.vue';
 import Button from '@/components/lib/ui/button/Button.vue';

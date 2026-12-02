@@ -22,6 +22,8 @@ Bank connections are part of the Plus plan, and they're included in your free tr
 
 MoneyMatter connects through the providers below. Some talk to one bank directly, others connect you to thousands of banks. Plaid is available only on configured self-hosted instances.
 
+On a self-hosted instance, an administrator can turn bank linking off with `DISABLE_BANK_LINKING=true` in the self-hosting `.env`. MoneyMatter then hides the options to connect a bank, and bank connections you already have keep syncing.
+
 | Provider | Where | Cost | Setup | What you need |
 |---|---|---|---|---|
 | **Lunch Flow** | USA, EU, UK, Canada, Australia, New Zealand. 20,000+ banks. | **Paid** | **Easy to setup** | A Lunch Flow account with your banks connected, and its **API key** (in Lunch Flow: Settings → API Destinations). |

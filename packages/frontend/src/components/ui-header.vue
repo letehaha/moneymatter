@@ -120,7 +120,9 @@
         <template v-if="accountsNeedingRelink.length > 0">
           <AccountsRelinkWarning />
         </template>
-        <template v-else>
+        <template
+          v-else-if="!config.isBankLinkingDisabled || hasConnections || categorizationStatus.isCategorizing.value"
+        >
           <Popover.Popover v-model:open="isPopoverOpen">
             <Popover.PopoverTrigger as-child>
               <Button variant="secondary" size="icon" :aria-label="syncButtonLabel">
@@ -177,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import { config } from '@/common/config';
 import AccountsRelinkWarning from '@/components/accounts-relink-warning.vue';
 import TrialBanner from '@/components/billing/trial-banner.vue';
 import FeedbackIcon from '@/components/common/icons/feedback-icon.vue';

@@ -1,6 +1,6 @@
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { t } from '@i18n/index';
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import { FRONTEND_BASE_URL } from '@root/config';
 import * as helpers from '@tests/helpers';
@@ -15,6 +15,12 @@ const connectEnableBanking = () =>
   helpers.bankDataProviders.connectProvider({
     providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
     credentials: helpers.enablebanking.mockCredentials(),
+  });
+
+const connectMonobank = () =>
+  helpers.bankDataProviders.connectProvider({
+    providerType: BANK_PROVIDER_TYPE.MONOBANK,
+    credentials: { apiToken: VALID_MONOBANK_TOKEN },
   });
 
 describe('Bank Data Providers controller', () => {
@@ -103,10 +109,7 @@ describe('Bank Data Providers controller', () => {
     });
 
     it('still lets cloud users connect other providers', async () => {
-      const response = await helpers.bankDataProviders.connectProvider({
-        providerType: BANK_PROVIDER_TYPE.MONOBANK,
-        credentials: { apiToken: VALID_MONOBANK_TOKEN },
-      });
+      const response = await connectMonobank();
 
       expect(response.statusCode).toBe(200);
     });
@@ -123,6 +126,32 @@ describe('Bank Data Providers controller', () => {
 
       expect(await listProviderTypes()).toContain(BANK_PROVIDER_TYPE.ENABLE_BANKING);
       expect((await connectEnableBanking()).statusCode).toBe(200);
+    });
+  });
+
+  describe('DISABLE_BANK_LINKING', () => {
+    afterEach(() => {
+      delete process.env.DISABLE_BANK_LINKING;
+    });
+
+    it('lists no providers and refuses new connections, keeping existing ones', async () => {
+      expect((await connectMonobank()).statusCode).toBe(200);
+      process.env.DISABLE_BANK_LINKING = 'true';
+
+      expect(await helpers.withSelfHost(listProviderTypes)).toEqual([]);
+
+      const response = await connectMonobank();
+      expect(response.statusCode).toBe(ERROR_CODES.NotAllowed);
+      expect(JSON.stringify(response.body)).toContain(t({ key: 'bankDataProviders.providerNotAvailable' }));
+
+      const { connections } = await helpers.bankDataProviders.listUserConnections({ raw: true });
+      expect(connections).toHaveLength(1);
+    });
+
+    it('ignores any value other than "true"', async () => {
+      process.env.DISABLE_BANK_LINKING = 'false';
+
+      expect(await listProviderTypes()).toContain(BANK_PROVIDER_TYPE.MONOBANK);
     });
   });
 });

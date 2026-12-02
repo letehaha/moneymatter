@@ -7,7 +7,7 @@
     </div>
 
     <!-- Primary Options -->
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid gap-3" :class="{ 'sm:grid-cols-2': !config.isBankLinkingDisabled }">
       <CreateAccountDialog>
         <button
           class="border-border hover:border-foreground/25 hover:bg-hover group flex w-full items-start gap-4 rounded-lg border bg-transparent p-5 text-left transition-all"
@@ -25,6 +25,7 @@
       </CreateAccountDialog>
 
       <button
+        v-if="!config.isBankLinkingDisabled"
         class="border-border hover:border-foreground/25 hover:bg-hover group flex w-full items-start gap-4 rounded-lg border bg-transparent p-5 text-left transition-all"
         @click="navigateToIntegrations"
       >
@@ -68,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { config } from '@/common/config';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { ArrowRightIcon, FileUpIcon, LandmarkIcon, WalletIcon } from '@lucide/vue';

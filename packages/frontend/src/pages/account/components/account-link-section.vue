@@ -6,6 +6,7 @@ import {
   getAvailableAccounts,
   listConnections,
 } from '@/api/bank-data-providers';
+import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import BankConnectionLogo from '@/components/common/bank-connection-logo.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
@@ -41,7 +42,9 @@ const isAccountLinkedToBank = computed(() => !!props.account.bankDataProviderCon
 const isSystemAccount = computed(() => props.account.type === 'system');
 
 // Only show for system accounts that are not yet linked
-const showLinkOption = computed(() => isSystemAccount.value && !isAccountLinkedToBank.value);
+const showLinkOption = computed(
+  () => isSystemAccount.value && !isAccountLinkedToBank.value && !config.isBankLinkingDisabled,
+);
 
 // Dialog state
 const isDialogOpen = ref(false);
