@@ -83,7 +83,7 @@
         "fee_payment": "Fee payment"
       },
       "cashFlowModes": {
-        "linked": "Link to existing transaction(s)",
+        "linked": "Link to existing transactions",
         "out_of_wallet": "Out of wallet (no tx)",
         "none": "No cash flow"
       },
@@ -107,7 +107,7 @@
         "pickTransaction": "Pick a transaction",
         "pickAnotherTransaction": "Add another transaction",
         "removeLinkedTransaction": "Remove linked transaction",
-        "linkedSummary": "Linked {total} across {count} transaction(s)",
+        "linkedSummary": "Linked {total} across {count} transaction | Linked {total} across {count} transactions",
         "cancel": "Cancel",
         "create": "Create",
         "saving": "Saving…"
@@ -115,7 +115,7 @@
       "deleteTitle": "Delete event?",
       "deleteDescription": "This event will be permanently removed. Linked transactions stay in your records by default.",
       "deleteConfirm": "Delete event",
-      "deleteLinkedTransactionsLabel": "Also delete the linked transaction(s)"
+      "deleteLinkedTransactionsLabel": "Also delete the linked transactions"
     },
     "deals": {
       "createButton": "Add deal",

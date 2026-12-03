@@ -62,7 +62,14 @@
         "unrealized": "Nicht realisiert",
         "realized": "Realisiert",
         "costBasis": "Anschaffungskosten",
-        "cash": "Cash"
+        "cash": "Cash",
+        "timeWeighted": "Time-weighted",
+        "timeWeightedHint": {
+          "title": "How profitable your picks were",
+          "growth": "The compounded growth of your investments over the period, with deposits and withdrawals taken out.",
+          "notMoney": "It's not the return on your money, which is the gain under Total value. +50% on $100 counts the same as +50% on $100,000, so the two can differ a lot.",
+          "compare": "Use it to compare your picks with a market index or another portfolio."
+        }
       }
     },
     "menu": {

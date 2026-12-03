@@ -31,7 +31,7 @@
           "transfers": "Trasferimenti",
           "dateRange": "Intervallo: {from} → {to}",
           "accountsHelper": "Confermare la valuta per ogni conto YNAB.",
-          "skippedNote": "{count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati.",
+          "skippedNote": "{count} conto verrà saltato. Le sue transazioni, e i trasferimenti da o verso di esso, non verranno importati. | {count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati.",
           "warningsTitle": "Avvisi",
           "rowPrefix": "Riga {rowIndex}:",
           "startOver": "Ricomincia",

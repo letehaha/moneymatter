@@ -195,6 +195,10 @@
           "critical": "Unter 1 Monat: sehr wenig Puffer",
           "low": "1–3 Monate: unter der Empfehlung",
           "good": "3+ Monate: empfohlener Bereich"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {

@@ -12,9 +12,9 @@
           "last3Months": "Последние 3 месяца",
           "last6Months": "Последние 6 месяцев",
           "last12Months": "Последние 12 месяцев",
-          "lastMonth": "Last month",
-          "thisYear": "This year",
-          "lastYear": "Last year"
+          "lastMonth": "Последний месяц",
+          "thisYear": "Этот год",
+          "lastYear": "Прошлый год"
         }
       },
       "transactionType": {
@@ -41,7 +41,7 @@
         "label": "Запланированные"
       },
       "attachments": {
-        "label": "Attachments"
+        "label": "Вложения"
       },
       "filterOperation": {
         "all": "Все",
@@ -185,8 +185,8 @@
           "label": "Sort groups",
           "dateDesc": "Newest first",
           "dateAsc": "Oldest first",
-          "nameAsc": "Name A–Z",
-          "nameDesc": "Name Z–A",
+          "nameAsc": "Название · А–Я",
+          "nameDesc": "Название Я–А",
           "amountDesc": "Net: high to low",
           "amountAsc": "Net: low to high"
         }
@@ -234,7 +234,7 @@
       },
       "outOfWallet": "Вне кошелька",
       "hint": "Нажмите строку для просмотра. Выберите строки для массового редактирования.",
-      "plannedRows": "{count} planned transactions",
+      "plannedRows": "{count} planned transaction | {count} planned transactions",
       "emptyTitle": "Нет транзакций, соответствующих фильтрам",
       "emptyDescription": "Измените или сбросьте фильтры.",
       "columnConfig": {

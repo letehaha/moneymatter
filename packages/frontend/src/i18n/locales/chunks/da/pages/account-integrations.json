@@ -55,8 +55,8 @@
         "loadingAccounts": "Loading accounts...",
         "selectAccountsHint": "Select the accounts you want to sync with MoneyMatter",
         "syncingButton": "Syncing...",
-        "syncButton": "Sync {count} account(s)",
-        "syncSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "syncButton": "Sync {count} account | Sync {count} accounts",
+        "syncSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "errors": {
           "connectFailed": "Failed to connect provider",
           "syncFailed": "Failed to sync accounts"
@@ -100,7 +100,7 @@
           "loadAccountsFailed": "Failed to load accounts",
           "syncFailed": "Failed to sync accounts"
         },
-        "syncSuccess": "Connected {count} account(s). Transactions are syncing in the background."
+        "syncSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background."
       },
       "instructionsDialog": {
         "title": "How to obtain Enable Banking credentials",
@@ -204,10 +204,10 @@
         "connectingButton": "Connecting...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Skip",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
@@ -273,9 +273,9 @@
         "loadingWallets": "Loading wallets...",
         "selectWalletsHint": "Select which currency wallets to sync ({count} available)",
         "selectAll": "Select all",
-        "importButton": "Import {count} wallet(s)",
+        "importButton": "Import {count} wallet | Import {count} wallets",
         "importingButton": "Importing...",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "errors": {
           "connectFailed": "Failed to connect to Walutomat. Check your credentials.",
           "importFailed": "Failed to import wallets."
@@ -319,10 +319,10 @@
         "connectingButton": "Connecting...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Skip",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {

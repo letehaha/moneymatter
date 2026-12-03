@@ -34,7 +34,7 @@
             "currentBalancePlaceholder": "Leave blank to use the sum of imported transactions",
             "ledgerBalanceHint": "Statement balance: {balance} on {date}",
             "transactionCount": "{count} transaction | {count} transactions",
-            "skippedNote": "{count} account(s) will be skipped. Its transactions will not be imported. | {count} accounts will be skipped. Their transactions will not be imported.",
+            "skippedNote": "{count} account will be skipped. Its transactions will not be imported. | {count} accounts will be skipped. Their transactions will not be imported.",
             "statementType": {
               "bank": "Bank account",
               "credit-card": "Credit card"

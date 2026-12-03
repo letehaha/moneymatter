@@ -195,6 +195,10 @@
           "critical": "Menej než 1 mesiac: veľmi malá rezerva",
           "low": "1 – 3 mesiace: pod odporúčanou hranicou",
           "good": "3+ mesiace: odporúčaný rozsah"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Skryté účty",
+          "hiddenAccountsPlaceholder": "Žiadne skryté účty"
         }
       },
       "assetsLiabilities": {

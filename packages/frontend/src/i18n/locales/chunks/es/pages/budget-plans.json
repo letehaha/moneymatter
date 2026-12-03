@@ -249,6 +249,8 @@
       "activity": "Actividad",
       "available": "Disponible",
       "overrideBadge": "reemplazo",
+      "autoCoverBadge": "auto-cover",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "superávit",
         "signed": "superávit y déficit",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Rollover",
       "rolloverPlaceholder": "Selecciona una regla de rollover",
       "rolloverHint": "Aplica desde este período",
+      "autoCoverLabel": "Cover overspending automatically",
+      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
+      "autoCoverPastHint": "Can't be changed in a past period.",
       "enterHint": "Ingresar para guardar",
       "useBaseline": "Usar línea base",
       "saved": "Asignación guardada",
@@ -470,6 +475,7 @@
       "collapse": "Contraer paneles laterales",
       "breakdown": "Desglosar",
       "carriedOver": "Transferidos",
+      "autoCovered": "Auto-covered",
       "pace": "Ritmo de gasto",
       "spent": "Gastado",
       "elapsed": "Período transcurrido",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transactions",
         "empty": "No transactions in this period",
-        "seeAll": "See all in Transactions"
+        "viewAll": "See all",
+        "openTransactions": "Go to Transactions to filter"
       },
       "averages": {
         "title": "Averages",

@@ -249,6 +249,8 @@
       "activity": "Activité",
       "available": "Disponible",
       "overrideBadge": "ajusté",
+      "autoCoverBadge": "auto-cover",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "carries surplus",
         "signed": "carries surplus & deficit",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Report",
       "rolloverPlaceholder": "Sélectionner une règle de report",
       "rolloverHint": "S'applique à partir de cette période",
+      "autoCoverLabel": "Cover overspending automatically",
+      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
+      "autoCoverPastHint": "Can't be changed in a past period.",
       "enterHint": "Entrée pour enregistrer",
       "useBaseline": "Utiliser la référence",
       "saved": "Attribution enregistrée",
@@ -470,6 +475,7 @@
       "collapse": "Réduire le volet latéral",
       "breakdown": "Répartition",
       "carriedOver": "Reporté",
+      "autoCovered": "Auto-covered",
       "pace": "Rythme des dépenses",
       "spent": "Dépensé",
       "elapsed": "Temps écoulé",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transactions",
         "empty": "No transactions in this period",
-        "seeAll": "See all in Transactions"
+        "viewAll": "See all",
+        "openTransactions": "Go to Transactions to filter"
       },
       "averages": {
         "title": "Averages",

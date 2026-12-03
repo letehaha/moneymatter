@@ -32,7 +32,7 @@
         "passkeys": {
           "title": "Passkey",
           "noPasskeys": "Nessuna passkey registrata",
-          "passkeyCount": "{count} passkey registrate",
+          "passkeyCount": "{count} passkey registrata | {count} passkey registrate",
           "addButton": "Aggiungi passkey",
           "passkeyName": "Passkey",
           "added": "Aggiunta il {date}",

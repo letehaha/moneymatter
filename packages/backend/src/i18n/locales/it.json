@@ -206,6 +206,7 @@
     "lineCategoriesOverlap": "Un'altra voce di questo piano copre già una di queste categorie in quel periodo.",
     "periodNotFound": "Periodo di budget non trovato.",
     "periodOutsideLifetime": "Questo periodo non rientra nella durata della voce di budget.",
+    "autoCoverPastPeriod": "La copertura automatica non può essere modificata in un periodo concluso. Modificarla nel periodo corrente o in uno successivo.",
     "groupNotFound": "Gruppo di voci non trovato.",
     "groupNotEmpty": "Spostare o archiviare le voci di questo gruppo prima di eliminarlo.",
     "layoutInvalid": "Il layout deve elencare ogni gruppo del piano una sola volta e ogni voce del piano al massimo una volta.",
@@ -237,7 +238,7 @@
       },
       "existenceCheck": {
         "title": "Riepilogo attività dell'etichetta",
-        "message": "Transazioni con l'etichetta \"{{tagName}}\": {{count}}"
+        "message": "Ci sono transazioni con l'etichetta \"{{tagName}}\""
       }
     }
   },

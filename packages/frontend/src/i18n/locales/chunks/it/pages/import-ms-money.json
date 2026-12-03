@@ -38,7 +38,7 @@
             "currentBalancePlaceholder": "Lascia vuoto per usare il totale importato",
             "willCreateHint": "Verrà creato in {currency}.",
             "currencyNotInFile": "Non presente nel file",
-            "skippedNote": "{count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati."
+            "skippedNote": "{count} conto verrà saltato. Le sue transazioni, e i trasferimenti da o verso di esso, non verranno importati. | {count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati."
           },
           "categories": {
             "sectionTitle": "Categorie"
@@ -69,22 +69,22 @@
           "warningsTitle": "Alcuni elementi sono stati esclusi",
           "warningsHint": "Queste righe non fanno parte dell'importazione.",
           "warnings": {
-            "accountTypeUnsupported": "{count} conti saltati",
-            "orphanRowSkipped": "{count} transazioni saltate",
-            "transferCounterpartNotImported": "{count} lati di trasferimento importati come fuori dai conti",
-            "rowLimitReached": "{count} transazioni oltre il limite sono state scartate",
-            "accountCurrencyMissing": "{count} conti non avevano una valuta nel file, quindi è stata usata la valuta di base: modificarla nel passaggio dei conti se errata",
-            "rowMissingDate": "{count} transazioni senza data leggibile sono state saltate",
-            "accountNameMissing": "{count} conti erano senza nome",
-            "accountNameDuplicated": "{count} conti avevano lo stesso nome",
-            "rowAmountUnreadable": "{count} transazioni senza importo leggibile sono state saltate",
-            "fileSchemaUnexpected": "Trovati {count} problemi imprevisti nella struttura del file"
+            "accountTypeUnsupported": "{count} conto saltato | {count} conti saltati",
+            "orphanRowSkipped": "{count} transazione saltata | {count} transazioni saltate",
+            "transferCounterpartNotImported": "{count} lato di trasferimento importato come fuori dai conti | {count} lati di trasferimento importati come fuori dai conti",
+            "rowLimitReached": "{count} transazione oltre il limite è stata scartata | {count} transazioni oltre il limite sono state scartate",
+            "accountCurrencyMissing": "{count} conto non aveva una valuta nel file, quindi è stata usata la valuta di base: modificarla nel passaggio dei conti se errata | {count} conti non avevano una valuta nel file, quindi è stata usata la valuta di base: modificarla nel passaggio dei conti se errata",
+            "rowMissingDate": "{count} transazione senza data leggibile è stata saltata | {count} transazioni senza data leggibile sono state saltate",
+            "accountNameMissing": "{count} conto era senza nome | {count} conti erano senza nome",
+            "accountNameDuplicated": "{count} conto aveva un nome duplicato | {count} conti avevano un nome duplicato",
+            "rowAmountUnreadable": "{count} transazione senza importo leggibile è stata saltata | {count} transazioni senza importo leggibile sono state saltate",
+            "fileSchemaUnexpected": "Trovato {count} problema imprevisto nella struttura del file | Trovati {count} problemi imprevisti nella struttura del file"
           },
           "includeVoided": {
-            "label": "Importa {count} transazioni annullate",
+            "label": "Importa {count} transazione annullata | Importa {count} transazioni annullate",
             "hint": "Microsoft Money conserva le voci annullate nel registro ma non le applica mai al saldo, quindi vengono importate a zero con l'etichetta \"Void\", mantenendo data, beneficiario, categoria, memo e numero di assegno."
           },
-          "duplicatesTitle": "{count} possibili duplicati",
+          "duplicatesTitle": "{count} possibile duplicato | {count} possibili duplicati",
           "duplicatesHint": "Queste sembrano transazioni già presenti. Selezionare una riga per importarla comunque; i duplicati non selezionati vengono saltati.",
           "back": "Indietro",
           "importing": "Avvio dell'importazione…",
@@ -103,7 +103,7 @@
         "done": {
           "successTitle": "Importazione terminata",
           "successDescription": "Tutto il contenuto del file di Money è ora nel profilo.",
-          "partialTitle": "Importazione con {count} problemi",
+          "partialTitle": "Importazione con {count} problema | Importazione con {count} problemi",
           "partialDescription": "La maggior parte delle righe è stata importata. L'elenco qui sotto mostra quelle non riuscite.",
           "emptyTitle": "Nulla di nuovo da importare",
           "emptyDescription": "Ogni riga è stata saltata o era già nel registro, quindi non è stata creata alcuna transazione.",
@@ -122,7 +122,7 @@
           "mergedIntoPlanned": "Unite alle pianificate",
           "balanceWarningTitle": "Alcuni saldi potrebbero non essere corretti",
           "balanceWarningBody": "Impossibile impostare il saldo finale su tutti i conti. Controllarli e rettificarli se necessario.",
-          "errorsTitle": "Impossibile importare {count} righe",
+          "errorsTitle": "Impossibile importare {count} riga | Impossibile importare {count} righe",
           "errorsOverflow": "…e altre {count}",
           "rowPrefix": "Riga {rowIndex}:",
           "errors": {
