@@ -57,7 +57,7 @@
         "done": {
           "successTitle": "Importazione completata",
           "successDescription": "I dati di Wallet sono stati importati con successo.",
-          "partialTitle": "Importazione con {count} errori",
+          "partialTitle": "Importazione con {count} errore | Importazione con {count} errori",
           "partialDescription": "Alcune righe sono state importate con successo, ma altre hanno riscontrato errori.",
           "allFailedTitle": "Importazione non riuscita",
           "allFailedDescription": "Nessuna riga è stata importata. Rivedere gli errori qui sotto e riprovare.",
@@ -71,7 +71,7 @@
           "outOfWalletImported": "Fuori dai conti importati",
           "mergedIntoPlanned": "Unite alle pianificate",
           "duplicatesSkipped": "Duplicati saltati",
-          "errorsTitle": "{count} righe non riuscite | {count} riga non riuscita | {count} righe non riuscite",
+          "errorsTitle": "{count} riga non riuscita | {count} righe non riuscite",
           "errorsOverflow": "+{count} altre",
           "errors": {
             "rowImportFailed": "Impossibile importare questa riga.",
@@ -98,7 +98,7 @@
             "currentBalanceLabel": "Saldo attuale (facoltativo)",
             "currentBalancePlaceholder": "Lascia vuoto per usare il totale importato",
             "willCreateHint": "Verrà creato un nuovo conto in {currency}",
-            "skippedNote": "{count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati."
+            "skippedNote": "{count} conto verrà saltato. Le sue transazioni, e i trasferimenti da o verso di esso, non verranno importati. | {count} conti verranno saltati. Le relative transazioni, e i trasferimenti da o verso di essi, non verranno importati."
           },
           "categories": {
             "sectionTitle": "Categorie"
@@ -125,9 +125,9 @@
           "outOfWallet": "Fuori dai conti",
           "duplicatesSkipped": "Duplicati saltati",
           "willImport": "Da importare",
-          "warningsTitle": "{count} avvisi",
+          "warningsTitle": "{count} avviso | {count} avvisi",
           "rowPrefix": "Riga {rowIndex}:",
-          "duplicatesTitle": "{count} possibili duplicati",
+          "duplicatesTitle": "{count} possibile duplicato | {count} possibili duplicati",
           "duplicatesHint": "Le righe selezionate verranno importate comunque; i duplicati non selezionati vengono saltati.",
           "back": "Indietro",
           "importButton": "Importa {count} transazioni",

@@ -62,7 +62,14 @@
         "unrealized": "Non realizzato",
         "realized": "Realizzato",
         "costBasis": "Costo di carico",
-        "cash": "Liquidità"
+        "cash": "Liquidità",
+        "timeWeighted": "Ponderato nel tempo",
+        "timeWeightedHint": {
+          "title": "Quanto hanno reso i titoli scelti",
+          "growth": "La crescita composta degli investimenti nel periodo, al netto di versamenti e prelievi.",
+          "notMoney": "Non è il rendimento del denaro investito, che corrisponde al guadagno indicato sotto Valore totale. +50% su 100 $ conta quanto +50% su 100.000 $, quindi i due valori possono differire molto.",
+          "compare": "Utilizzarlo per confrontare i titoli scelti con un indice di mercato o con un altro portafoglio."
+        }
       }
     },
     "menu": {

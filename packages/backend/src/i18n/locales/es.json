@@ -206,6 +206,7 @@
     "lineCategoriesOverlap": "Otra línea de este plan ya cubre una de estas categorías en ese período.",
     "periodNotFound": "Período presupuestario no encontrado.",
     "periodOutsideLifetime": "Este período está fuera de la vida útil de la línea presupuestaria.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Grupo de línea no encontrado.",
     "groupNotEmpty": "Mover o archivar las líneas de este grupo antes de eliminarlas.",
     "layoutInvalid": "El diseño debe listar cada grupo del plan una vez, y cada una de las líneas del plan como máximo.",

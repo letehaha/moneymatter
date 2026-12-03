@@ -249,6 +249,8 @@
       "activity": "Movimentação",
       "available": "Disponível",
       "overrideBadge": "personalizado",
+      "autoCoverBadge": "auto-cover",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "repassa sobra",
         "signed": "repassa sobra e déficit",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Repasse",
       "rolloverPlaceholder": "Escolha uma regra de repasse",
       "rolloverHint": "Vale a partir deste período",
+      "autoCoverLabel": "Cover overspending automatically",
+      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
+      "autoCoverPastHint": "Can't be changed in a past period.",
       "enterHint": "Enter para salvar",
       "useBaseline": "Usar valor de referência",
       "saved": "Atribuição salva",
@@ -470,6 +475,7 @@
       "collapse": "Recolher painel lateral",
       "breakdown": "Detalhamento",
       "carriedOver": "Repassado",
+      "autoCovered": "Auto-covered",
       "pace": "Ritmo de gastos",
       "spent": "Gasto",
       "elapsed": "Período decorrido",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transactions",
         "empty": "No transactions in this period",
-        "seeAll": "See all in Transactions"
+        "viewAll": "See all",
+        "openTransactions": "Go to Transactions to filter"
       },
       "averages": {
         "title": "Averages",

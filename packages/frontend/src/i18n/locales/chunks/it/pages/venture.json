@@ -107,7 +107,7 @@
         "pickTransaction": "Scegli una transazione",
         "pickAnotherTransaction": "Aggiungi un'altra transazione",
         "removeLinkedTransaction": "Rimuovi transazione collegata",
-        "linkedSummary": "Collegati {total} su {count} transazioni",
+        "linkedSummary": "Collegati {total} su {count} transazione | Collegati {total} su {count} transazioni",
         "cancel": "Annulla",
         "create": "Crea",
         "saving": "Salvataggio…"

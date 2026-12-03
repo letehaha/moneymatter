@@ -84,7 +84,7 @@
       "synchronizing": "Sincronizzazione in corso...",
       "syncedTime": "Sincronizzato in {time}",
       "connectBank": "Collega banca",
-      "syncingAccounts": "Sincronizzazione del conto {count}",
+      "syncingAccounts": "Sincronizzazione di {count} conto | Sincronizzazione di {count} conti",
       "stuck": "Sincronizzazione bloccata",
       "failed": "Sincronizzazione non riuscita: alcuni conti richiedono attenzione"
     },

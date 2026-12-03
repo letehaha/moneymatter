@@ -234,7 +234,7 @@
       },
       "outOfWallet": "Fuori dai conti",
       "hint": "Fare clic su una cella per modificarla, oppure su ↗ per aprire la transazione completa. Selezionare le righe per la modifica multipla.",
-      "plannedRows": "{count} transazioni pianificate",
+      "plannedRows": "{count} transazione pianificata | {count} transazioni pianificate",
       "emptyTitle": "Nessuna transazione corrisponde a questi filtri",
       "emptyDescription": "Provare a modificare o reimpostare i filtri.",
       "columnConfig": {

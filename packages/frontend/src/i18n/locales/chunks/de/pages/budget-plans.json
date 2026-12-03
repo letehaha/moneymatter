@@ -249,6 +249,8 @@
       "activity": "Aktivität",
       "available": "Verfügbar",
       "overrideBadge": "Manuell",
+      "autoCoverBadge": "auto-cover",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "Übernimmt Überschuss",
         "signed": "Übernimmt Überschuss und Defizit",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Übertrag",
       "rolloverPlaceholder": "Übertragsregel auswählen",
       "rolloverHint": "Gilt ab diesem Zeitraum",
+      "autoCoverLabel": "Cover overspending automatically",
+      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
+      "autoCoverPastHint": "Can't be changed in a past period.",
       "enterHint": "Zum Speichern Enter drücken",
       "useBaseline": "Baseline verwenden",
       "saved": "Zuweisung gespeichert",
@@ -470,6 +475,7 @@
       "collapse": "Seitenpanel einklappen",
       "breakdown": "Aufschlüsselung",
       "carriedOver": "Übertragen",
+      "autoCovered": "Auto-covered",
       "pace": "Ausgabentempo",
       "spent": "Ausgegeben",
       "elapsed": "Vergangene Zeit",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transaktionen",
         "empty": "Keine Transaktionen in diesem Zeitraum",
-        "seeAll": "Alle in Transaktionen anzeigen"
+        "viewAll": "See all",
+        "openTransactions": "Go to Transactions to filter"
       },
       "averages": {
         "title": "Durchschnitte",

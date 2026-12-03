@@ -55,8 +55,8 @@
         "loadingAccounts": "Caricamento conti...",
         "selectAccountsHint": "Selezionare i conti da sincronizzare con MoneyMatter",
         "syncingButton": "Sincronizzazione in corso...",
-        "syncButton": "Conti sincronizzati: {count}",
-        "syncSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "syncButton": "Sincronizza {count} conto | Sincronizza {count} conti",
+        "syncSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "errors": {
           "connectFailed": "Impossibile connettersi al provider",
           "syncFailed": "Sincronizzazione conti non riuscita"
@@ -100,7 +100,7 @@
           "loadAccountsFailed": "Caricamento dei conti non riuscito",
           "syncFailed": "Sincronizzazione conti non riuscita"
         },
-        "syncSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background."
+        "syncSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background."
       },
       "instructionsDialog": {
         "title": "Come ottenere le credenziali Enable Banking",
@@ -204,10 +204,10 @@
         "connectingButton": "Connessione...",
         "connectButton": "Connetti",
         "loadingAccounts": "Caricamento conti...",
-        "accountsPreviewHint": "Trovati {count} conti. Verranno importati tutti.",
+        "accountsPreviewHint": "Trovato {count} conto. Verrà importato. | Trovati {count} conti. Verranno importati tutti.",
         "importingButton": "Importazione...",
-        "importButton": "Importa {count} conti",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importButton": "Importa {count} conto | Importa {count} conti",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "skipButton": "Salta",
         "skipTooltip": "Saltare l'importazione per collegare in seguito solo conti specifici o per ricollegare conti esistenti dalle relative impostazioni.",
         "errors": {
@@ -273,9 +273,9 @@
         "loadingWallets": "Caricamento portafogli...",
         "selectWalletsHint": "Selezionare i portafogli valutari da sincronizzare ({count} disponibili)",
         "selectAll": "Seleziona tutto",
-        "importButton": "Importa {count} portafogli",
+        "importButton": "Importa {count} portafoglio | Importa {count} portafogli",
         "importingButton": "Importazione...",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "errors": {
           "connectFailed": "Connessione a Walutomat non riuscita. Verificare le credenziali.",
           "importFailed": "Importazione dei portafogli non riuscita."
@@ -319,10 +319,10 @@
         "connectingButton": "Connessione...",
         "connectButton": "Connetti",
         "loadingAccounts": "Caricamento conti...",
-        "accountsPreviewHint": "Trovati {count} conti. Verranno importati tutti.",
+        "accountsPreviewHint": "Trovato {count} conto. Verrà importato. | Trovati {count} conti. Verranno importati tutti.",
         "importingButton": "Importazione...",
-        "importButton": "Importa {count} conti",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importButton": "Importa {count} conto | Importa {count} conti",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "skipButton": "Salta",
         "skipTooltip": "Saltare l'importazione per collegare in seguito solo conti specifici o per ricollegare conti esistenti dalle relative impostazioni.",
         "errors": {

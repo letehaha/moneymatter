@@ -249,6 +249,8 @@
       "activity": "Movimenti",
       "available": "Disponibile",
       "overrideBadge": "personalizzato",
+      "autoCoverBadge": "copertura auto",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "riporta l'avanzo",
         "signed": "riporta avanzo e sforamento",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Riporto",
       "rolloverPlaceholder": "Selezionare una regola di riporto",
       "rolloverHint": "Si applica da questo periodo in poi",
+      "autoCoverLabel": "Coprire automaticamente gli sforamenti",
+      "autoCoverHint": "Quando questa voce sfora, l'importo mancante le viene assegnato da «Da assegnare». Si applica da questo periodo in poi.",
+      "autoCoverPastHint": "Non modificabile in un periodo passato.",
       "enterHint": "Invio per salvare",
       "useBaseline": "Usa la base",
       "saved": "Assegnazione salvata",
@@ -470,6 +475,7 @@
       "collapse": "Comprimi pannello laterale",
       "breakdown": "Dettaglio",
       "carriedOver": "Riportato",
+      "autoCovered": "Coperto automaticamente",
       "pace": "Ritmo di spesa",
       "spent": "Speso",
       "elapsed": "Periodo trascorso",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transazioni",
         "empty": "Nessuna transazione in questo periodo",
-        "seeAll": "Vedi tutte in Transazioni"
+        "viewAll": "Vedi tutte",
+        "openTransactions": "Andare a Transazioni per filtrare"
       },
       "averages": {
         "title": "Medie",

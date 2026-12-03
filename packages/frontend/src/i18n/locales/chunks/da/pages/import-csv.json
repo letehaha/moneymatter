@@ -97,7 +97,7 @@
           "backToMapping": "Back to mapping",
           "importing": "Importing...",
           "importButton": "Import {count} transactions",
-          "unpriceableTitle": "{count} row(s) cannot be priced — no exchange rate found",
+          "unpriceableTitle": "{count} row cannot be priced — no exchange rate found | {count} rows cannot be priced — no exchange rate found",
           "unpriceableDescription": "These rows use a currency that has no stored exchange rate and cannot be converted to your base currency. You must skip them or cancel the import.",
           "unpriceableWillBeSkipped": "unpriceable will be skipped",
           "currency": "Currency",
@@ -259,7 +259,7 @@
           "currentBalanceLabel": "Current balance",
           "currentBalancePlaceholder": "0.00",
           "currentBalanceHint": "The balance this account holds right now — the import will set the account to exactly this value. Leave blank to use the sum of imported transactions.",
-          "skippedNote": "{count} account(s) will be skipped. Their transactions will not be imported."
+          "skippedNote": "{count} account will be skipped. Its transactions will not be imported. | {count} accounts will be skipped. Their transactions will not be imported."
         },
         "categories": {
           "sectionTitle": "Category mapping",

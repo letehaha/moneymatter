@@ -195,6 +195,10 @@
           "critical": "Meno di 1 mese: riserva molto ridotta",
           "low": "1–3 mesi: sotto il consigliato",
           "good": "3+ mesi: intervallo consigliato"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Conti nascosti",
+          "hiddenAccountsPlaceholder": "Nessun conto nascosto"
         }
       },
       "assetsLiabilities": {

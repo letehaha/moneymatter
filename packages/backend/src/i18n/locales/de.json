@@ -206,6 +206,7 @@
     "lineCategoriesOverlap": "Eine andere Zeile dieses Plans deckt eine dieser Kategorien in diesem Zeitraum bereits ab.",
     "periodNotFound": "Budgetzeitraum nicht gefunden.",
     "periodOutsideLifetime": "Dieser Zeitraum liegt außerhalb der Laufzeit der Budgetzeile.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Zeilengruppe nicht gefunden.",
     "groupNotEmpty": "Verschiebe oder archiviere die Zeilen in dieser Gruppe, bevor du sie löschst.",
     "layoutInvalid": "Das Layout muss jede Gruppe des Plans einmal und jede Zeile des Plans höchstens einmal aufführen.",
