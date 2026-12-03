@@ -10,10 +10,13 @@ import type { Readable } from 'node:stream';
 interface StoredObject {
   key: string;
   lastModified: Date;
+  size: number;
 }
 
+export const storagePrefix = ({ userId }: { userId: number }) => `${userId}/`;
+
 /** Blob path for an attachment row; the orphan sweep matches stored keys against this shape. */
-export const storageKey = ({ userId, id }: { userId: number; id: string }) => `${userId}/${id}`;
+export const storageKey = ({ userId, id }: { userId: number; id: string }) => `${storagePrefix({ userId })}${id}`;
 
 export const STORAGE_KEY_PATTERN = /^\d+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -114,7 +117,7 @@ export const deleteObject = async ({ key }: { key: string }): Promise<void> => {
   await fsp.rm(localPath({ key }), { force: true });
 };
 
-export const listObjects = async (): Promise<StoredObject[]> => {
+export const listObjects = async ({ prefix }: { prefix?: string } = {}): Promise<StoredObject[]> => {
   const Bucket = bucket();
   const objects: StoredObject[] = [];
 
@@ -122,16 +125,20 @@ export const listObjects = async (): Promise<StoredObject[]> => {
     const { sdk, client } = await s3();
     let token: string | undefined;
     do {
-      const page = await client.send(new sdk.ListObjectsV2Command({ Bucket, ContinuationToken: token }));
+      const page = await client.send(
+        new sdk.ListObjectsV2Command({ Bucket, Prefix: prefix, ContinuationToken: token }),
+      );
       for (const item of page.Contents ?? []) {
-        if (item.Key) objects.push({ key: item.Key, lastModified: item.LastModified ?? new Date(0) });
+        if (item.Key) {
+          objects.push({ key: item.Key, lastModified: item.LastModified ?? new Date(0), size: item.Size ?? 0 });
+        }
       }
       token = page.NextContinuationToken;
     } while (token);
     return objects;
   }
 
-  // Keys are always `${userId}/${id}`, so a two-level walk covers the whole root.
+  // Every key has exactly two path levels, so a two-level walk covers the whole root.
   const root = localRoot();
   const userDirs = await fsp.readdir(root, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return [];
@@ -143,7 +150,9 @@ export const listObjects = async (): Promise<StoredObject[]> => {
     for (const file of files) {
       if (!file.isFile()) continue;
       const stat = await fsp.stat(path.join(root, userDir.name, file.name));
-      objects.push({ key: `${userDir.name}/${file.name}`, lastModified: stat.mtime });
+      const key = `${userDir.name}/${file.name}`;
+      if (prefix && !key.startsWith(prefix)) continue;
+      objects.push({ key, lastModified: stat.mtime, size: stat.size });
     }
   }
   return objects;

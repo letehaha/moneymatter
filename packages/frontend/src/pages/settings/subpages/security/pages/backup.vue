@@ -110,6 +110,8 @@
       </div>
     </div>
 
+    <AutomaticBackups v-if="!config.isSelfHost" @restore="openStoredRestore" />
+
     <p class="text-muted-foreground text-xs">
       {{ $t('settings.security.backup.attachmentsNotIncluded') }}
       <DocsLink path="/settings/security-and-account/#backup-and-restore" />
@@ -117,11 +119,7 @@
 
     <input ref="fileInput" type="file" accept=".zip,application/zip" class="hidden" @change="handleFileSelected" />
 
-    <RestoreBackupDialog
-      v-model:open="isRestoreOpen"
-      :file-name="selectedFileName"
-      :file-content="selectedFileContent"
-    />
+    <RestoreBackupDialog v-model:open="isRestoreOpen" :source="restoreSource" />
   </div>
 </template>
 
@@ -132,16 +130,18 @@ import DemoRestricted from '@/components/demo/demo-restricted.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { useNotificationCenter } from '@/components/notification-center';
+import { config } from '@/common/config';
 import { fileToBase64 } from '@/common/utils/file-to-base64';
-import { BackupDownloadFailedError, useBackupDownload } from '@/composable/data-queries/backup';
+import { BackupDownloadFailedError, type RestoreSource, useBackupDownload } from '@/composable/data-queries/backup';
 import { ApiErrorResponseError, isApiErrorWithCode } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { useUserStore } from '@/stores';
-import { API_ERROR_CODES, FEATURES } from '@bt/shared/types';
+import { API_ERROR_CODES, FEATURES, type StoredBackup } from '@bt/shared/types';
 import { AlertTriangleIcon, DownloadIcon, KeyRoundIcon, LandmarkIcon, LoaderCircleIcon, UploadIcon } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import AutomaticBackups from '../components/automatic-backups.vue';
 import RestoreBackupDialog from '../components/restore-backup-dialog.vue';
 
 defineOptions({
@@ -160,8 +160,7 @@ const MAX_BACKUP_FILE_BYTES = MAX_BACKUP_FILE_MB * 1024 * 1024;
 const fileInput = ref<HTMLInputElement | null>(null);
 const isReading = ref(false);
 const isRestoreOpen = ref(false);
-const selectedFileName = ref('');
-const selectedFileContent = ref('');
+const restoreSource = ref<RestoreSource | null>(null);
 
 const { mutate: download, isPending: isDownloading } = useBackupDownload();
 
@@ -193,6 +192,11 @@ const handleDownload = () => {
   });
 };
 
+const openStoredRestore = ({ backup }: { backup: StoredBackup }) => {
+  restoreSource.value = { kind: 'stored', backup };
+  isRestoreOpen.value = true;
+};
+
 const openFilePicker = () => {
   fileInput.value?.click();
 };
@@ -217,8 +221,7 @@ const handleFileSelected = async (event: Event) => {
 
   isReading.value = true;
   try {
-    selectedFileContent.value = await fileToBase64({ file });
-    selectedFileName.value = file.name;
+    restoreSource.value = { kind: 'file', name: file.name, content: await fileToBase64({ file }) };
     isRestoreOpen.value = true;
   } catch (e) {
     addErrorNotification(t('settings.security.backup.restore.readFailed'));

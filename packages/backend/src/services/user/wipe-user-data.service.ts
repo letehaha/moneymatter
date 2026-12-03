@@ -75,10 +75,15 @@ export const getOwnedSharedResourceSummary = async ({
 export const hasSharedResources = (summary: WipeDataSharedResources) =>
   summary.accounts.length > 0 || summary.trackers.length > 0 || summary.households.length > 0;
 
-// Transactions, splits and refunds carry the CREATOR's userId, so on a shared
-// account they are the owner's data, not the wiper's. The Accounts cascade
+// Transactions, splits, refunds and attachments carry the CREATOR's userId, so on a
+// shared account they are the owner's data, not the wiper's. The Accounts cascade
 // removes the ones on owned accounts; rows on other users' accounts stay.
-const CREATOR_SCOPED_TABLES = new Set<BackupFileName>(['transactions', 'transaction-splits', 'refund-transactions']);
+const CREATOR_SCOPED_TABLES = new Set<BackupFileName>([
+  'transactions',
+  'transaction-splits',
+  'refund-transactions',
+  'transaction-attachments',
+]);
 
 // Reverse of the restore insert order, so FK parents (Accounts, Categories, …) go after their dependants.
 const WIPE_ORDER = BACKUP_TABLES.toReversed();

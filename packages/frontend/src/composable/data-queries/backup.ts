@@ -1,10 +1,18 @@
-import { downloadBackup, getRestoreStatus, restoreBackup } from '@/api/backup';
+import {
+  downloadBackup,
+  downloadStoredBackup,
+  getRestoreStatus,
+  getStoredBackupRestorePreview,
+  getStoredBackups,
+  restoreBackup,
+  restoreStoredBackup,
+} from '@/api/backup';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { downloadBlob } from '@/common/utils/download-file';
 import { ApiErrorResponseError } from '@/js/errors';
-import type { BackupRestoreStatusResponse } from '@bt/shared/types';
+import type { BackupRestoreStatusResponse, StoredBackup, StoredBackupRestorePreview } from '@bt/shared/types';
 import { useMutation, useQuery } from '@tanstack/vue-query';
-import { computed, type Ref } from 'vue';
+import { computed, type MaybeRefOrGetter, type Ref, toValue } from 'vue';
 
 const RESTORE_POLL_INTERVAL_MS = 1500;
 
@@ -25,10 +33,10 @@ type DownloadResult = Awaited<ReturnType<typeof downloadBackup>>;
  * swallows exceptions thrown in `onSuccess`, which would leave a success toast
  * with no file.
  */
-export function useBackupDownload() {
-  return useMutation<DownloadResult, BackupDownloadError, void>({
-    mutationFn: async () => {
-      const result = await downloadBackup();
+function useBlobDownload<TVariables>({ fetcher }: { fetcher: (variables: TVariables) => Promise<DownloadResult> }) {
+  return useMutation<DownloadResult, BackupDownloadError, TVariables>({
+    mutationFn: async (variables) => {
+      const result = await fetcher(variables);
       try {
         downloadBlob({ blob: result.blob, filename: result.filename });
       } catch (downloadErr) {
@@ -39,10 +47,36 @@ export function useBackupDownload() {
   });
 }
 
-/** Queue a restore from a base64-encoded backup zip. */
+export const useBackupDownload = () => useBlobDownload<void>({ fetcher: () => downloadBackup() });
+
+export const useStoredBackupDownload = () => useBlobDownload({ fetcher: downloadStoredBackup });
+
+export function useStoredBackups() {
+  return useQuery<StoredBackup[]>({
+    queryKey: VUE_QUERY_CACHE_KEYS.storedBackups,
+    queryFn: getStoredBackups,
+  });
+}
+
+export function useStoredBackupRestorePreview({ id }: { id: MaybeRefOrGetter<string> }) {
+  return useQuery<StoredBackupRestorePreview>({
+    queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.storedBackupRestorePreview, toValue(id)]),
+    queryFn: () => getStoredBackupRestorePreview({ id: toValue(id) }),
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+}
+
+export type RestoreSource = { kind: 'file'; name: string; content: string } | { kind: 'stored'; backup: StoredBackup };
+
+/** Queue a restore from either a base64-encoded backup zip or a stored backup. */
 export function useRestoreBackup() {
-  return useMutation<{ jobId: string }, Error, { fileContent: string; acknowledgeSharing?: boolean }>({
-    mutationFn: (payload) => restoreBackup(payload),
+  return useMutation<{ jobId: string }, Error, { source: RestoreSource; acknowledgeSharing?: boolean }>({
+    mutationFn: ({ source, acknowledgeSharing }) =>
+      source.kind === 'stored'
+        ? restoreStoredBackup({ id: source.backup.id, acknowledgeSharing })
+        : restoreBackup({ fileContent: source.content, acknowledgeSharing }),
   });
 }
 

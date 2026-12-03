@@ -22,7 +22,7 @@ import { addDays } from 'date-fns';
 
 import { getFeatureTrials, getTrialUsage, isFeatureTrialActive } from './feature-trial.service';
 
-type EntitlementUser = Pick<Users, 'id' | 'role' | 'plan' | 'trialEndsAt' | 'firstBudgetPlanAt'>;
+export type EntitlementUser = Pick<Users, 'id' | 'role' | 'plan' | 'trialEndsAt' | 'firstBudgetPlanAt'>;
 
 const ALL_FEATURES: readonly Feature[] = Object.values(FEATURES);
 const SELF_HOST_SEATS = 10;

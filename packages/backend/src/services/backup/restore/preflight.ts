@@ -22,13 +22,16 @@ export async function preflightRestore({
   userId,
   fileContent,
   acknowledgeSharing,
+  skipOwnerCheck,
 }: {
   userId: number;
   fileContent: string;
   acknowledgeSharing?: boolean;
+  /** For an archive read from the user's own stored backups, which no upload can reach. */
+  skipOwnerCheck?: boolean;
 }): Promise<void> {
   const { archive } = await loadValidatedArchive({ fileContent });
-  if (!isSelfHost()) await assertArchiveOwner({ userId, manifestUser: archive.manifest.user });
+  if (!isSelfHost() && !skipOwnerCheck) await assertArchiveOwner({ userId, manifestUser: archive.manifest.user });
 
   if (!acknowledgeSharing) {
     const summary = await getOwnedSharedResourceSummary({ userId });

@@ -91,6 +91,12 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Paste a bank statement or an email and AI turns it into transactions.
 - Export everything to CSV or Excel: transactions, accounts, categories, tags, payees, budgets,
   subscriptions, templates and investments. Full backup export and restore too.
+- Automatic backups (cloud only): a backup is saved every night after a day the account was used,
+  and the latest 7 are kept under Settings > Security > Backup & restore, where each can be
+  downloaded or restored. Before a restore from that list, the current data is saved as a
+  "Before restore" backup. Restoring needs a paid plan; when a plan ends no new backups are made,
+  but the stored ones stay downloadable. Attachments are not in backups. Self-hosted servers do
+  not make automatic backups: the operator schedules pg_dump and the attachments copy.
 
 ## Budgets
 
