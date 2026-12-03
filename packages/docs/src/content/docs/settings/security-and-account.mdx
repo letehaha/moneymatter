@@ -169,7 +169,7 @@ Nearly everything is included: accounts, transactions, categories, tags, payees,
 
 - **Bank connections.** You'll reconnect each bank after restoring.
 - **Your own AI keys.** You'll enter them again after restoring.
-- **Transaction attachments,** such as receipts and invoices. They're not in the backup and aren't restored.
+- **The files of transaction attachments,** such as receipts and invoices. The backup lists your attachments but doesn't hold the files. A restore brings back every attachment whose file is still stored in your account. One you deleted since the backup was made can't be brought back.
 - **The request headers of an HTTP rate source.** Your [custom currencies](/settings/custom-currencies/#backups) and their rates are included, but the header values (usually an API key) are secrets and aren't in the backup. Enter the headers again after restoring.
 
 ### Restore from a backup

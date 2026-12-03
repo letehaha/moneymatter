@@ -275,7 +275,7 @@ const handleClose = () => setOpen(false);
           <li>{{ $t('settings.security.backup.restore.confirm.reconnectAiKeys') }}</li>
         </ul>
       </Callout>
-      <p class="text-destructive-text text-sm">
+      <p class="text-muted-foreground text-sm">
         {{ $t('settings.security.backup.restore.confirm.attachmentsLost') }}
       </p>
       <template v-if="source?.kind === 'stored'">

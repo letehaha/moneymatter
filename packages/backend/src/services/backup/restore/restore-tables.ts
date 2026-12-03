@@ -1,6 +1,7 @@
 import type { BackupRestoreWarning } from '@bt/shared/types';
 import { DEACTIVATION_REASON } from '@bt/shared/types';
 import { CURRENCY_CODE_COLUMNS } from '@common/lib/currency-code-columns';
+import { listObjects, storageKey, storagePrefix } from '@services/attachments/storage';
 import { encryptCredentials } from '@services/bank-data-providers/utils/credential-encryption';
 import { LOGO_FIELD_KEYS } from '@services/brand-logos/apply-manual-logo-patch';
 import { copyLogoImageIfPresent } from '@services/logo-images/logo-images.service';
@@ -198,6 +199,15 @@ async function insertTable({
   }
   const refundTxIdsWithDroppedLinks = new Set<string>();
 
+  // Only the restoring user's own prefix is consulted, so an archive naming another
+  // user's attachment id can never link that user's file.
+  let storedAttachmentSizes: Map<string, number> | null = null;
+  if (def.fileName === 'transaction-attachments') {
+    const objects = await listObjects({ prefix: storagePrefix({ userId: ctx.targetUserId }) });
+    storedAttachmentSizes = new Map(objects.map((object) => [object.key, object.size]));
+  }
+  let droppedMissingFileCount = 0;
+
   for (const row of rows) {
     const overrides = buildRowOverrides({ def, plan, row, ctx });
 
@@ -232,6 +242,18 @@ async function insertTable({
     }
     Object.assign(overrides, guard.overrides);
 
+    // The file is keyed by the row id, so a reminted id would point at nothing. The stored
+    // size replaces the archive's: it feeds the quota and the download Content-Length.
+    if (storedAttachmentSizes) {
+      const id = String(row.id);
+      const size = storedAttachmentSizes.get(storageKey({ userId: ctx.targetUserId, id }));
+      if (taken.has(id) || size === undefined) {
+        droppedMissingFileCount += 1;
+        continue;
+      }
+      overrides.size = size;
+    }
+
     // A logo blob has one owner row, which deletes it on edit or delete, so every
     // restored row gets its own copy. Rollback orphans are left to the orphan sweep.
     if (hasColumn({ plan, field: 'logoImageId' }) && row.logoImageId != null && overrides.logoImageId !== null) {
@@ -264,6 +286,9 @@ async function insertTable({
       table: def.fileName,
       count: droppedCurrencyCount,
     });
+  }
+  if (droppedMissingFileCount > 0) {
+    ctx.warnings.push({ code: 'attachment_file_missing', table: def.fileName, count: droppedMissingFileCount });
   }
   if (droppedInvalidCount > 0) {
     ctx.warnings.push({

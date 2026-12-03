@@ -25,6 +25,7 @@ import TransactionTemplateTags from '@models/transaction-template-tags.model';
 import Transactions from '@models/transactions.model';
 import Users from '@models/users.model';
 import { BACKUP_TABLES, type BackupFileName } from '@services/backup/registry';
+import { PNG_1X1_BYTES } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 import { randomUUID } from 'crypto';
 
@@ -319,9 +320,11 @@ describe('User data wipe (POST /user/wipe-data)', () => {
           }),
           raw: true,
         });
+        const upload = await helpers.uploadAttachment({ transactionId: created!.id, file: PNG_1X1_BYTES });
+        expect(upload.statusCode).toBe(201);
         const wipeRes = await helpers.wipeUserData();
         expect(wipeRes.statusCode).toBe(200);
-        return created!;
+        return { ...created!, attachmentId: upload.response!.id };
       },
     });
 
@@ -330,6 +333,11 @@ describe('User data wipe (POST /user/wipe-data)', () => {
     expect(txAfter).not.toBeNull();
     expect(txAfter!.accountId).toBe(primaryAccount.id);
     expect(txAfter!.userId).toBe(secondaryUser.id);
+
+    expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+      expect.objectContaining({ id: tx.attachmentId }),
+    ]);
+    expect((await helpers.downloadAttachment({ id: tx.attachmentId })).statusCode).toBe(200);
   });
 
   it('returns 409 when user owns shared resources and acknowledgeSharing is false', async () => {

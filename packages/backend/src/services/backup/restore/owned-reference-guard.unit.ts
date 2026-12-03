@@ -50,6 +50,7 @@ const EXPECTED_GUARDED_COLUMNS: Record<string, string[]> = {
   'tracker-suggestions': ['trackerId', 'transactionId'],
   'tracker-tags': ['tagId', 'trackerId'],
   'tracker-transactions': ['trackerId', 'transactionId'],
+  'transaction-attachments': ['transactionId'],
   'transaction-group-items': ['groupId', 'transactionId'],
   'transaction-splits': ['categoryId', 'transactionId'],
   'transaction-tags': ['tagId', 'transactionId'],

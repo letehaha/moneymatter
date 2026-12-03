@@ -258,7 +258,7 @@
             "selectedFile": "Selected file: {name}",
             "selectedBackup": "Backup from {date}",
             "safetyNet": "Your current data is saved as a \"Before restore\" backup first, so you can go back to it.",
-            "attachmentsLost": "Files attached to your transactions, such as receipts, are deleted by a restore and can't be brought back.",
+            "attachmentsLost": "Attachments deleted since this backup was made can't be brought back, because their files are gone.",
             "confirmLabel": "Restore",
             "reconnectTitle": "After restoring, set these up again",
             "reconnectBankConnections": "Reconnect your bank connections",
@@ -304,6 +304,7 @@
             "invalidRowDropped": "Dropped {count} \"{table}\" row that failed validation. | Dropped {count} \"{table}\" rows that failed validation.",
             "foreignReferenceNulled": "Cleared \"{column}\" on {count} row in \"{table}\" that referenced data outside this backup. | Cleared \"{column}\" on {count} rows in \"{table}\" that referenced data outside this backup.",
             "rateSourceHeadersDropped": "An HTTP rate source was restored without its request headers, which never travel in a backup. Enter them again in that currency's rate source settings, or its rates stop updating. | {count} HTTP rate sources were restored without their request headers, which never travel in a backup. Enter them again in each currency's rate source settings, or their rates stop updating.",
+            "attachmentFileMissing": "{count} attachment wasn't restored because its file is no longer stored. | {count} attachments weren't restored because their files are no longer stored.",
             "unknown": "Some data in the backup was skipped or adjusted during the restore."
           },
           "failed": {
@@ -325,7 +326,7 @@
             "dismiss": "Dismiss"
           }
         },
-        "attachmentsNotIncluded": "Transaction attachments (receipts, invoices and other files) are not included in backups and are not restored."
+        "attachmentsNotIncluded": "Attachment files (receipts, invoices and other documents) aren't stored in backups. A restore brings back every attachment whose file is still stored in your account."
       }
     }
   }

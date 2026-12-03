@@ -87,7 +87,11 @@ export type BackupRestoreWarningCode =
   // was reset to null and the row kept.
   | 'foreign_reference_nulled'
   // An HTTP rate source restored without its request headers; the user enters them again.
-  | 'rate_source_headers_dropped';
+  | 'rate_source_headers_dropped'
+  // An attachment row whose file is no longer stored under the restoring user (deleted
+  // since the backup, or the backup came from another account or server), or whose id
+  // another row already holds; the row was dropped.
+  | 'attachment_file_missing';
 
 /**
  * Built inside the restore worker, which has no request locale, so it carries

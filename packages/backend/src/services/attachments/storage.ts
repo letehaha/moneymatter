@@ -13,8 +13,10 @@ interface StoredObject {
   size: number;
 }
 
+export const storagePrefix = ({ userId }: { userId: number }) => `${userId}/`;
+
 /** Blob path for an attachment row; the orphan sweep matches stored keys against this shape. */
-export const storageKey = ({ userId, id }: { userId: number; id: string }) => `${userId}/${id}`;
+export const storageKey = ({ userId, id }: { userId: number; id: string }) => `${storagePrefix({ userId })}${id}`;
 
 export const STORAGE_KEY_PATTERN = /^\d+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

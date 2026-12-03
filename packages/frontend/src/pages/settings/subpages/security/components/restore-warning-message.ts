@@ -13,6 +13,7 @@ const WARNING_KEYS = {
   invalid_row_dropped: 'settings.security.backup.restore.warnings.invalidRowDropped',
   foreign_reference_nulled: 'settings.security.backup.restore.warnings.foreignReferenceNulled',
   rate_source_headers_dropped: 'settings.security.backup.restore.warnings.rateSourceHeadersDropped',
+  attachment_file_missing: 'settings.security.backup.restore.warnings.attachmentFileMissing',
 } satisfies Record<BackupRestoreWarningCode, string>;
 
 const UNKNOWN_WARNING_KEY = 'settings.security.backup.restore.warnings.unknown';

@@ -1,4 +1,4 @@
-import type { BackupReferenceFileName } from '@bt/shared/types';
+import { ATTACHMENT_MIME_TYPES, type BackupReferenceFileName } from '@bt/shared/types';
 import { connection } from '@models/index';
 import { isRestorablePlanRow } from '@services/budget-plans/validate-cadence';
 import { Model, type ModelStatic } from 'sequelize';
@@ -442,6 +442,15 @@ const TABLE_DEFS = [
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'insert',
   },
+  // Rows only: the files stay in attachment storage.
+  {
+    fileName: 'transaction-attachments',
+    model: models.TransactionAttachments,
+    tier: 5,
+    scope: { strategy: 'userColumn', column: 'userId' },
+    restoreMode: 'insert',
+    isValidRow: ({ row }) => (ATTACHMENT_MIME_TYPES as readonly unknown[]).includes(row.mimeType),
+  },
   {
     fileName: 'transaction-tags',
     model: models.TransactionTags,
@@ -667,11 +676,6 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
   {
     model: models.FeatureUsages,
     reason: 'Feature-trial counters. Restoring them would hand back spent tries on every restore.',
-  },
-  {
-    model: models.TransactionAttachments,
-    reason:
-      'Rows point at files in attachment storage, which the backup archive does not carry — restoring rows alone would list attachments that cannot be opened. Attachments are not part of backup/restore.',
   },
 ];
 
