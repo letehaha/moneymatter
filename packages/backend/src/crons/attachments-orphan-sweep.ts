@@ -1,3 +1,4 @@
+import { FEATURES, STORED_BACKUP_MAX_AGE_DAYS } from '@bt/shared/types';
 import AccountGroups from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
 import Goals from '@models/goals.model';
@@ -8,8 +9,11 @@ import TransactionAttachments from '@models/transaction-attachments.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import Users from '@models/users.model';
 import { STORAGE_KEY_PATTERN, deleteObject, listObjects, storageKey } from '@services/attachments/storage';
-import { STORED_BACKUP_KEY_PATTERN } from '@services/backup/stored-backup-keys';
+import { STORED_BACKUP_KEY_PATTERN, parseStoredBackupKey } from '@services/backup/stored-backup-keys';
+import { hasFeature } from '@services/entitlements/feature-trial.service';
+import { resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
 import { LOGO_IMAGE_KEY_PATTERN } from '@services/logo-images/logo-images.service';
+import { subDays } from 'date-fns';
 import { type Model, type ModelStatic, Op } from 'sequelize';
 
 import { createScheduledSync } from './lib/create-scheduled-sync';
@@ -87,6 +91,25 @@ const findOrphanBackupKeys = async ({ keys }: { keys: string[] }): Promise<strin
   return orphans;
 };
 
+const backupUserIdOf = (key: string) => Number(STORED_BACKUP_KEY_PATTERN.exec(key)![1]);
+
+const findExpiredBackupKeys = async ({ keys, now }: { keys: string[]; now: Date }): Promise<string[]> => {
+  const cutoff = subDays(now, STORED_BACKUP_MAX_AGE_DAYS);
+  const old = keys.filter((key) => parseStoredBackupKey({ key })!.createdAt < cutoff);
+  if (!old.length) return [];
+
+  const users = await Users.findAll({
+    where: { id: { [Op.in]: [...new Set(old.map(backupUserIdOf))] } },
+    attributes: ['id', 'role', 'plan', 'trialEndsAt', 'firstBudgetPlanAt'],
+  });
+  const lapsed = new Set<number>();
+  for (const user of users) {
+    const entitlements = await resolveEntitlements({ user });
+    if (!hasFeature({ entitlements, feature: FEATURES.backup_export })) lapsed.add(user.id);
+  }
+  return old.filter((key) => lapsed.has(backupUserIdOf(key)));
+};
+
 /**
  * A bucket pointed at the wrong database makes every blob look orphaned, and deletes
  * are unrecoverable, so a sweep that would remove most of what it scanned is refused.
@@ -100,15 +123,18 @@ const assertNotMassDelete = ({ orphans, scanned }: { orphans: number; scanned: n
 };
 
 /**
- * Daily sweep that removes attachment and logo image blobs with no matching row, and the
- * stored backups of deleted users. This is
+ * Daily sweep that removes attachment and logo image blobs with no matching row, the
+ * stored backups of deleted users, and old backups of users whose plan lost backups. This is
  * the single cleanup mechanism behind every cascade path — transaction delete, account
  * delete, wipe, restore, user delete, demo cleanup — none of which touch storage themselves.
  *
  * ponytail: lists the whole bucket each run; switch to per-user prefix deletes on those
  * paths once object count makes a full listing slow.
  */
-const sweepOrphanBlobs = async ({ minAgeMs = MIN_AGE_MS }: { minAgeMs?: number } = {}): Promise<{
+const sweepOrphanBlobs = async ({
+  minAgeMs = MIN_AGE_MS,
+  now = new Date(),
+}: { minAgeMs?: number; now?: Date } = {}): Promise<{
   deleted: number;
   scanned: number;
 }> => {
@@ -133,7 +159,10 @@ const sweepOrphanBlobs = async ({ minAgeMs = MIN_AGE_MS }: { minAgeMs?: number }
   assertNotMassDelete({ orphans: rowOrphans.length, scanned: attachmentKeys.length + logoKeys.length });
   assertNotMassDelete({ orphans: backupOrphans.length, scanned: backupKeys.length });
 
-  const orphans = [...rowOrphans, ...backupOrphans];
+  // Picked by age and a live user's plan, not by a missing row, so the mass-delete guard does not apply.
+  const expiredBackups = await findExpiredBackupKeys({ keys: backupKeys, now });
+
+  const orphans = [...rowOrphans, ...backupOrphans, ...expiredBackups];
   for (const key of orphans) await deleteObject({ key });
 
   return { deleted: orphans.length, scanned: attachmentKeys.length + logoKeys.length + backupKeys.length };

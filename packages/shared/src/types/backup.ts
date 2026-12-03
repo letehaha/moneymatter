@@ -180,6 +180,9 @@ export type StoredBackupKind = 'daily' | 'pre-restore';
 /** How many stored backups of each kind are kept; the oldest beyond it are deleted. */
 export const STORED_BACKUP_RETENTION: Record<StoredBackupKind, number> = { daily: 7, 'pre-restore': 3 };
 
+/** A stored backup this old is deleted while its user's plan does not include backups. */
+export const STORED_BACKUP_MAX_AGE_DAYS = 30;
+
 export interface StoredBackup {
   id: string;
   kind: StoredBackupKind;

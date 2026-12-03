@@ -1,6 +1,7 @@
-import { API_ERROR_CODES, RESOURCE_TYPES, type RecordId, SHARE_PERMISSIONS } from '@bt/shared/types';
+import { API_ERROR_CODES, RESOURCE_TYPES, type RecordId, SHARE_PERMISSIONS, USER_ROLES } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import Users from '@models/users.model';
 import { attachmentsOrphanSweepCron } from '@root/crons/attachments-orphan-sweep';
 import { runAutomaticBackups } from '@root/crons/automatic-backups';
 import { redisClient } from '@root/redis-client';
@@ -24,6 +25,10 @@ const seedStoredBackup = async ({ userId, id, body }: { userId: number; id: stri
   storage.putObject({ key: backupKey({ userId, id }), body, contentType: 'application/zip' });
 
 const runCron = ({ now = NOW }: { now?: Date } = {}) => runAutomaticBackups({ now });
+
+/** 36 days after `NOW` and 10 after `daily-20250205T022000Z`. */
+const sweep = () =>
+  attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0, now: new Date('2025-02-15T03:45:00.000Z') });
 
 const downloadParsed = async ({ id }: { id: string }) => {
   const response = await helpers.downloadStoredBackup({ id });
@@ -155,6 +160,13 @@ describe('Stored backups', () => {
       expect((await downloadParsed({ id: DAILY_ID })).manifest.user.username).toBe('test1');
       expect((await helpers.previewStoredBackupRestore({ id: DAILY_ID })).statusCode).toBe(402);
       expect((await helpers.restoreStoredBackup({ id: DAILY_ID })).statusCode).toBe(402);
+    });
+
+    it('skips a demo user', async () => {
+      await Users.update({ role: USER_ROLES.demo }, { where: { id: await helpers.getTestUserId() } });
+
+      expect(await runCron()).toMatchObject({ usersDue: 1, usersBackedUp: 0, usersSkipped: 1 });
+      expect(await storage.listObjects()).toEqual([]);
     });
 
     it('skips a user while a base-currency change holds the lock', async () => {
@@ -434,6 +446,19 @@ describe('Stored backups', () => {
 
       expect(await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 })).toEqual({ deleted: 1, scanned: 2 });
       expect((await storage.listObjects()).map((object) => object.key)).toEqual([ownKey]);
+    });
+
+    it('deletes backups older than 30 days only once the user has no plan with backups', async () => {
+      const userId = await helpers.getTestUserId();
+      const recentId = 'daily-20250205T022000Z';
+      await runCron();
+      await seedStoredBackup({ userId, id: recentId, body: Buffer.from('recent') });
+
+      expect((await sweep()).deleted).toBe(0);
+
+      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - DAY_MS) });
+      expect((await sweep()).deleted).toBe(1);
+      expect((await storage.listObjects()).map((object) => object.key)).toEqual([backupKey({ userId, id: recentId })]);
     });
 
     it('refuses a sweep that would delete most stored backups and deletes nothing', async () => {
