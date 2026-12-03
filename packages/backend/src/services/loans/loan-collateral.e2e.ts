@@ -71,12 +71,15 @@ describe('Loan collateral', () => {
     );
   });
 
-  it('links on PATCH, keeps the link on an unrelated PATCH, and unlinks with null', async () => {
-    const asset = await createAsset();
+  it('links on PATCH, moves to another asset, keeps the link on an unrelated PATCH, and unlinks with null', async () => {
+    const [first, asset] = [await createAsset(), await createAsset()];
     const loan = await createLoan();
 
-    const linked = await helpers.updateLoan({ id: loan.id, payload: { securedByAccountId: asset.id }, raw: true });
-    expect(linked.loanDetails.securedByAccountId).toBe(asset.id);
+    const linked = await helpers.updateLoan({ id: loan.id, payload: { securedByAccountId: first.id }, raw: true });
+    expect(linked.loanDetails.securedByAccountId).toBe(first.id);
+
+    const moved = await helpers.updateLoan({ id: loan.id, payload: { securedByAccountId: asset.id }, raw: true });
+    expect(moved.loanDetails.securedByAccountId).toBe(asset.id);
 
     await helpers.updateLoan({ id: loan.id, payload: { lenderName: 'Other bank' }, raw: true });
     expect(await securedBy({ loanId: loan.id })).toBe(asset.id);

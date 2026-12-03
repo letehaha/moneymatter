@@ -1,4 +1,4 @@
-import { RESOURCE_TYPES, SHARE_PERMISSIONS, getAccountCategoryMeta } from '@bt/shared/types';
+import { RESOURCE_TYPES, SHARE_PERMISSIONS, isValueTrackedCategory } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -40,7 +40,7 @@ export const addAccountToGroup = withTransaction(
     });
 
     const account = await Accounts.findByPk(accountId, { attributes: ['accountCategory'] });
-    if (account && getAccountCategoryMeta({ category: account.accountCategory }).valueTracked) {
+    if (account && isValueTrackedCategory({ category: account.accountCategory })) {
       throw new ValidationError({ message: t({ key: 'accountGroups.valueTrackedAccountNotAllowed' }) });
     }
 

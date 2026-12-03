@@ -16,7 +16,7 @@ import {
   TransactionDeletionReason,
   TransactionLocation,
   TransactionModel,
-  getAccountCategoryMeta,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { roundTransactionMoney } from '@common/lib/round-transaction-money';
@@ -205,6 +205,8 @@ export interface TransactionsAttributes {
   excludeFromStats: boolean;
   /** Asset or vehicle account this income or expense is about. Informational: no balance reads it. */
   linkedAssetId: string | null;
+  /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
+  excludeFromAssetTotals: boolean;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -231,11 +233,12 @@ export const PAYMENT_LINK_FIELDS = [
 
 export type PaymentLinkFields = Pick<TransactionsAttributes, (typeof PAYMENT_LINK_FIELDS)[number]>;
 
-/** `excludeFromStats` and `linkedAssetId` are absent on snapshots stored before their columns existed. */
+/** `excludeFromStats`, `linkedAssetId` and `excludeFromAssetTotals` are absent on snapshots stored before their columns existed. */
 export type PaymentLinkSnapshot = Omit<PaymentLinkFields, 'excludeFromStats'> & {
   excludeFromStats?: boolean;
   tagIds: string[];
   linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
 };
 
 @Table({
@@ -431,6 +434,9 @@ export default class Transactions extends Model {
   })
   linkedAssetId!: RecordId | null;
 
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: false })
+  declare excludeFromAssetTotals: boolean;
+
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
     type: DataType.JSONB,
@@ -562,21 +568,24 @@ export default class Transactions extends Model {
     }
 
     if (
-      getAccountCategoryMeta({ category: account.accountCategory }).valueTracked &&
+      isValueTrackedCategory({ category: account.accountCategory }) &&
       !getValuationTarget({ transaction: instance })
     ) {
       throw new ValidationError({ message: t({ key: 'transactions.assetAccountReadonly' }) });
     }
   }
 
-  /** Only a standalone income or expense can be about an asset. Bulk updates skip this hook and must null the link themselves. */
+  /** Only a standalone income or expense can be about an asset. Bulk updates skip this hook and must null the link and the flag themselves. */
   @BeforeCreate
   @BeforeUpdate
   static clearLinkedAsset(instance: Transactions) {
-    if (instance.linkedAssetId === null || instance.linkedAssetId === undefined) return;
-    if (instance.transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer && !instance.paymentParentId) return;
-
-    instance.linkedAssetId = null;
+    if (
+      instance.linkedAssetId &&
+      (instance.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || instance.paymentParentId)
+    ) {
+      instance.linkedAssetId = null;
+    }
+    if (instance.linkedAssetId === null && instance.excludeFromAssetTotals) instance.excludeFromAssetTotals = false;
   }
 
   /**
@@ -1729,6 +1738,7 @@ export interface UpdateTransactionByIdParams {
   isPlanned?: boolean;
   excludeFromStats?: boolean;
   linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];

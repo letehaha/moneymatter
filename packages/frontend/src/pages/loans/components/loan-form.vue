@@ -131,10 +131,26 @@ const loanTypeOptions = computed(() =>
 
 const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
 
-const { ownAssetAndVehicleAccounts: collateralOptions } = storeToRefs(useAccountsStore());
+const {
+  ownAssetAndVehicleAccounts: collateralOptions,
+  accountsRecord,
+  isAccountsError,
+  isAccountsFetched,
+} = storeToRefs(useAccountsStore());
 
-const selectedCollateral = computed(
-  () => collateralOptions.value.find((account) => account.id === form.securedByAccountId) ?? null,
+const selectedCollateral = computed(() => {
+  const id = form.securedByAccountId;
+  if (!id) return null;
+  return collateralOptions.value.find((account) => account.id === id) ?? accountsRecord.value[id] ?? null;
+});
+// An existing link must stay visible while accounts load, fail, or when the linked one isn't offered.
+const showCollateralField = computed(
+  () => collateralOptions.value.length > 0 || form.securedByAccountId !== null || isAccountsError.value,
+);
+const collateralPlaceholder = computed(() =>
+  form.securedByAccountId && !selectedCollateral.value && isAccountsFetched.value
+    ? t('common.transactions.record.hiddenAccount')
+    : t('forms.loan.securedByPlaceholder'),
 );
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
@@ -464,12 +480,12 @@ const submit = () => {
     />
 
     <AccountSelectField
-      v-if="collateralOptions.length > 0"
+      v-if="showCollateralField"
       :model-value="selectedCollateral"
       :accounts="collateralOptions"
       clearable
       :label="$t('forms.loan.securedByLabel')"
-      :placeholder="$t('forms.loan.securedByPlaceholder')"
+      :placeholder="collateralPlaceholder"
       @update:model-value="(account) => (form.securedByAccountId = account?.id ?? null)"
     />
 

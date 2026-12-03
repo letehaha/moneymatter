@@ -200,6 +200,7 @@ const linkLeg = async ({
       ...pickLinkFields({ row }),
       tagIds: await getTagIds({ transactionId: row.id }),
       linkedAssetId: row.linkedAssetId,
+      excludeFromAssetTotals: row.excludeFromAssetTotals,
     },
   });
 };

@@ -74,6 +74,9 @@ export const updateTransactionTool = defineTool({
     linkedAssetId: shape.linkedAssetId.describe(
       'ID of your asset or vehicle account this income or expense is about (vehicles by account ID). Informational: never changes its value. Not allowed on transfers; turning the row into a transfer removes it. Pass null to unlink',
     ),
+    excludeFromAssetTotals: shape.excludeFromAssetTotals.describe(
+      "true leaves a linked row out of its asset's money in and out totals. Needs a linkedAssetId; changing the link resets it to false",
+    ),
   },
   run: async ({ userId, args }) => {
     const { id, ...fields } = args;
@@ -112,6 +115,7 @@ export const updateTransactionTool = defineTool({
       payeeLocked: body.payeeLocked,
       isPlanned: body.isPlanned,
       excludeFromStats: body.excludeFromStats,
+      excludeFromAssetTotals: body.excludeFromAssetTotals,
       // null clears the link, so only an omitted payeeId is left out
       ...(body.payeeId !== undefined ? { payeeId: body.payeeId } : {}),
       ...(body.linkedAssetId !== undefined ? { linkedAssetId: body.linkedAssetId } : {}),

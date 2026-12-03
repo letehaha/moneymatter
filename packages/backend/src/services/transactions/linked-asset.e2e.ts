@@ -341,6 +341,52 @@ describe('Transactions linked to an asset', () => {
       expect(await listOf({ assetId: asset.id })).toEqual([]);
     });
 
+    it.each([
+      {
+        name: 'a portfolio',
+        linkThenUnlink: async ({ id }: { id: RecordId }) => {
+          const portfolio = await helpers.createPortfolio({ raw: true });
+          const link = await helpers.linkTransactionToPortfolio({
+            transactionId: id,
+            payload: { portfolioId: portfolio.id },
+          });
+          expect(link.statusCode).toBe(200);
+          expect((await helpers.unlinkTransactionFromPortfolio({ transactionId: id })).statusCode).toBe(204);
+        },
+      },
+      {
+        name: 'a venture event',
+        linkThenUnlink: async ({ id }: { id: RecordId }) => {
+          const deal = await helpers.createVentureDeal({
+            payload: helpers.buildVentureDealPayload({ currencyCode: global.BASE_CURRENCY.code }),
+            raw: true,
+          });
+          const event = await helpers.createVentureEvent({
+            dealId: deal.id,
+            payload: {
+              type: VENTURE_EVENT_TYPE.initial_investment,
+              eventDate: TODAY,
+              cashFlowMode: VENTURE_CASH_FLOW_MODE.linked,
+              transactionIds: [id],
+            },
+            raw: true,
+          });
+          expect((await helpers.deleteVentureEvent({ eventId: event.id })).statusCode).toBe(200);
+        },
+      },
+    ])('restores the asset link and its flag when the row is unlinked from $name', async ({ linkThenUnlink }) => {
+      const { asset, tx } = await createLinkedRow();
+      await helpers.updateTransaction({ id: tx.id, payload: { excludeFromAssetTotals: true }, raw: true });
+
+      await linkThenUnlink({ id: tx.id });
+
+      expect(await getRow({ id: tx.id })).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+        linkedAssetId: asset.id,
+        excludeFromAssetTotals: true,
+      });
+    });
+
     it('drops the link of an income that is linked as the other side of a transfer', async () => {
       const [cash, otherCash, asset] = [await createCash(), await createCash(), await createAsset()];
       const income = await createRow({
@@ -411,6 +457,34 @@ describe('Transactions linked to an asset', () => {
     });
 
     expect(await linkOf({ id: plain.id })).toBeNull();
+    expect(await listOf({ assetId: asset.id })).toEqual([tx.id]);
+  });
+
+  it("rejects moving a linked row onto another user's account shared with the owner and keeps its link", async () => {
+    const { cash, asset, tx } = await createLinkedRow();
+    const stranger = await helpers.provisionSecondUserWithBaseCurrency();
+    const { foreignId, token } = await helpers.asUser({
+      cookies: stranger.cookies,
+      fn: async () => {
+        const foreign = await createCash();
+        const invitation = await helpers.createShareInvitation({
+          inviteeEmail: 'test1@test.local',
+          resourceType: RESOURCE_TYPES.account,
+          resourceId: foreign.id,
+          permission: SHARE_PERMISSIONS.write,
+          policy: { transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all },
+          raw: true,
+        });
+        return { foreignId: foreign.id, token: invitation.token };
+      },
+    });
+    expect((await helpers.acceptShareInvitation({ token, raw: false })).statusCode).toBe(200);
+    expect((await helpers.getAccounts()).map(({ id }) => id)).toContain(foreignId);
+
+    const res = await helpers.updateTransaction({ id: tx.id, payload: { accountId: foreignId } });
+
+    expect([ERROR_CODES.NotFoundError, ERROR_CODES.ValidationError]).toContain(res.statusCode);
+    expect(await getRow({ id: tx.id })).toMatchObject({ accountId: cash.id, linkedAssetId: asset.id });
     expect(await listOf({ assetId: asset.id })).toEqual([tx.id]);
   });
 
@@ -559,6 +633,7 @@ describe('Transactions linked to an asset', () => {
     const row = await getRow({ id: tx.id });
     expect(row.splits).toHaveLength(1);
     expect(row.linkedAssetId).toBe(asset.id);
+    expect(await listOf({ assetId: asset.id })).toEqual([tx.id]);
   });
 
   it('does not link the refund of a linked expense', async () => {
@@ -572,5 +647,98 @@ describe('Transactions linked to an asset', () => {
 
     expect(await getRow({ id: refund.id })).toMatchObject({ refundLinked: true, linkedAssetId: null });
     expect(await getRow({ id: tx.id })).toMatchObject({ refundLinked: true, linkedAssetId: asset.id });
+  });
+});
+
+describe('excludeFromAssetTotals', () => {
+  const flagOf = async ({ id }: { id: string }) => (await getRow({ id })).excludeFromAssetTotals;
+  const setFlag = ({ id, value }: { id: RecordId; value: boolean }) =>
+    helpers.updateTransaction({ id, payload: { excludeFromAssetTotals: value }, raw: false });
+
+  it('sets and clears the flag on a linked row', async () => {
+    const { tx } = await createLinkedRow();
+    expect(tx.excludeFromAssetTotals).toBe(false);
+
+    expect((await setFlag({ id: tx.id, value: true })).statusCode).toBe(200);
+    expect(await flagOf({ id: tx.id })).toBe(true);
+
+    await helpers.updateTransaction({ id: tx.id, payload: { note: 'kept' }, raw: true });
+    expect(await flagOf({ id: tx.id })).toBe(true);
+
+    expect((await setFlag({ id: tx.id, value: false })).statusCode).toBe(200);
+    expect(await flagOf({ id: tx.id })).toBe(false);
+  });
+
+  it('rejects the flag on a row without a link, also when the same edit unlinks it', async () => {
+    const { cash, tx } = await createLinkedRow();
+    const unlinked = await createRow({ accountId: cash.id });
+
+    expectRejected({
+      res: await setFlag({ id: unlinked.id, value: true }),
+      key: 'transactions.assetTotalsFlagNeedsLink',
+    });
+    expectRejected({
+      res: await helpers.updateTransaction({
+        id: tx.id,
+        payload: { linkedAssetId: null, excludeFromAssetTotals: true },
+      }),
+      key: 'transactions.assetTotalsFlagNeedsLink',
+    });
+    expect(await flagOf({ id: unlinked.id })).toBe(false);
+  });
+
+  it('resets the flag when the link moves to another asset or is removed', async () => {
+    const { cash, tx } = await createLinkedRow();
+    const other = await createAsset();
+
+    await setFlag({ id: tx.id, value: true });
+    await helpers.updateTransaction({ id: tx.id, payload: { linkedAssetId: other.id }, raw: true });
+    expect(await getRow({ id: tx.id })).toMatchObject({ linkedAssetId: other.id, excludeFromAssetTotals: false });
+
+    await setFlag({ id: tx.id, value: true });
+    await helpers.updateTransaction({ id: tx.id, payload: { linkedAssetId: null }, raw: true });
+    expect(await getRow({ id: tx.id })).toMatchObject({ linkedAssetId: null, excludeFromAssetTotals: false });
+
+    const resent = await createRow({ accountId: cash.id, linkedAssetId: other.id });
+    await setFlag({ id: resent.id, value: true });
+    await helpers.updateTransaction({ id: resent.id, payload: { linkedAssetId: other.id }, raw: true });
+    expect(await flagOf({ id: resent.id })).toBe(true);
+  });
+
+  it('keeps the flag sent together with a new link', async () => {
+    const { cash, tx } = await createLinkedRow();
+    const plain = await createRow({ accountId: cash.id });
+    const other = await createAsset();
+
+    for (const { id } of [tx, plain]) {
+      const res = await helpers.updateTransaction({
+        id,
+        payload: { linkedAssetId: other.id, excludeFromAssetTotals: true },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(await getRow({ id })).toMatchObject({ linkedAssetId: other.id, excludeFromAssetTotals: true });
+    }
+  });
+
+  it('resets the flag when the row becomes a transfer or its asset is deleted', async () => {
+    const { cash, asset, tx } = await createLinkedRow();
+    const target = await createCash();
+    await setFlag({ id: tx.id, value: true });
+
+    await helpers.updateTransaction({ id: tx.id, payload: transferTo({ accountId: target.id }), raw: true });
+    expect(await getRow({ id: tx.id })).toMatchObject({ linkedAssetId: null, excludeFromAssetTotals: false });
+
+    const kept = await createRow({ accountId: cash.id, linkedAssetId: asset.id });
+    await setFlag({ id: kept.id, value: true });
+    expect((await helpers.deleteAccount({ id: asset.id, raw: false })).statusCode).toBe(200);
+    expect(await getRow({ id: kept.id })).toMatchObject({ linkedAssetId: null, excludeFromAssetTotals: false });
+  });
+
+  it("refuses the flag to a recipient on the owner's shared account", async () => {
+    const { cash, tx } = await createLinkedRow();
+    const asRecipient = await asRecipientOf({ accountId: cash.id });
+
+    expectRejected({ res: await asRecipient(() => setFlag({ id: tx.id, value: true })) });
+    expect(await flagOf({ id: tx.id })).toBe(false);
   });
 });

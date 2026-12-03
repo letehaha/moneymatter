@@ -1,5 +1,5 @@
 import { SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
-import { dateString, isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
+import { clearableRecordId, dateString, isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
 import { Money } from '@common/types/money';
 import { addDays, format } from 'date-fns';
 import { z } from 'zod';
@@ -92,7 +92,7 @@ export const createLoanBodyFields = {
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
-  securedByAccountId: recordId().nullable().optional(),
+  securedByAccountId: clearableRecordId(),
 };
 
 export const createLoanBodySchema = z
@@ -129,7 +129,7 @@ export const updateLoanBodyFields = {
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
-  securedByAccountId: recordId().nullable().optional(),
+  securedByAccountId: clearableRecordId(),
 };
 
 export const updateLoanBodySchema = z

@@ -317,6 +317,16 @@
         "startDateInFuture": "Start date can't be in the future"
       },
       "balanceExceedsPrincipalWarning": "Outstanding balance is higher than the original principal – double-check these amounts."
+    },
+    "assetPurchase": {
+      "sectionTitle": "Purchase",
+      "subtitle": "Optional. Doesn't change the value or your balances.",
+      "priceLabel": "Purchase price",
+      "pricePlaceholder": "Enter the purchase price",
+      "dateLabel": "Purchase date",
+      "otherCostsLabel": "Other purchase costs",
+      "otherCostsPlaceholder": "Enter other costs",
+      "otherCostsHint": "Fees, taxes, renovation"
     }
   },
   "fields": {

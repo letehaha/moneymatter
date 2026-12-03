@@ -38,6 +38,8 @@ import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   account: AccountModel;
+  /** For a dialog that shows the title itself. */
+  hideHeading?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -213,8 +215,11 @@ const isSelfRow = (member: ShareMemberRow) => user.value?.id === member.user.id;
 
 <template>
   <div class="@container/sharing-panel grid gap-6">
-    <div class="flex items-start justify-between gap-3">
-      <div>
+    <div
+      v-if="!hideHeading || isOwner"
+      :class="['flex items-start gap-3', hideHeading ? 'justify-end' : 'justify-between']"
+    >
+      <div v-if="!hideHeading">
         <h3 class="text-base font-medium">{{ $t('pages.account.sharing.title') }}</h3>
         <p class="text-muted-foreground text-sm">{{ $t('pages.account.sharing.description') }}</p>
       </div>

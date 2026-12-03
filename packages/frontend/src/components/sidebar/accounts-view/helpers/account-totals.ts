@@ -12,7 +12,7 @@ export interface BalanceAccount {
   creditLimit: number;
   refCreditLimit: number;
   currencyCode: string;
-  accountCategory?: string;
+  accountCategory: string;
 }
 
 export interface GroupBaseTotal {

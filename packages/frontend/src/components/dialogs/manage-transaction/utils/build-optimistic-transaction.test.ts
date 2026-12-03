@@ -104,6 +104,19 @@ describe('buildOptimisticTransaction', () => {
     expect(result.linkedAssetId).toBeNull();
   });
 
+  it.each([
+    { picked: 'house', excluded: false },
+    { picked: 'flat', excluded: true },
+  ])('counts the row in the asset totals again only when the link changes to $picked', ({ picked, excluded }) => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ linkedAssetId: picked as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: 'flat', excludeFromAssetTotals: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.excludeFromAssetTotals).toBe(excluded);
+  });
+
   it('carries a complete original-currency pair onto the row', () => {
     const transaction = buildTransaction({ originalAmount: null, originalCurrencyCode: null });
 

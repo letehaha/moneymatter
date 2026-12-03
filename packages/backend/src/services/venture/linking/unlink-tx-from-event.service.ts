@@ -4,6 +4,7 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import * as Transactions from '@models/transactions.model';
 import VentureEventLinks from '@models/venture/venture-event-links.model';
+import { restoredAssetLink } from '@services/accounts/assert-own-asset-or-vehicle';
 import { OriginalTransactionStateSnapshot } from '@services/common/transaction-linking';
 import { withTransaction } from '@services/common/with-transaction';
 
@@ -49,6 +50,7 @@ const unlinkTxFromEventImpl = async ({ userId, eventId, linkId }: UnlinkTxFromEv
     transferNature: snapshot.transferNature ?? TRANSACTION_TRANSFER_NATURE.not_transfer,
     refCurrencyCode: snapshot.refCurrencyCode,
     refAmount: Money.fromDecimal(snapshot.refAmount),
+    ...(await restoredAssetLink({ userId, snapshot })),
   });
 
   await link.destroy();

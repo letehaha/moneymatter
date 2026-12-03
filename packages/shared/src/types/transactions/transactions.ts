@@ -139,14 +139,16 @@ export interface TransactionModel {
   excludeFromStats: boolean;
   /** Asset or vehicle account this income or expense is about. Informational: never changes its value. */
   linkedAssetId: RecordId | null;
+  /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
+  excludeFromAssetTotals: boolean;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: the bank has not booked this row yet. */
   isPending?: boolean;
   /** Serializer-derived, on a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
-  valueSetTo?: number | null;
+  valueSetTo: number | null;
   /** Serializer-derived, on a valuation: the yyyy-MM-dd UTC date it holds for. */
-  valueDate?: string | null;
+  valueDate: string | null;
   /** Metadata about how this transaction was categorized */
   categorizationMeta?: CategorizationMeta | null;
   /** Linked Payee. Null when no Payee resolved (raw merchant missing/unmatched). */
@@ -352,6 +354,8 @@ export interface UpdateTransactionBody {
   excludeFromStats?: boolean;
   /** `null` unlinks, undefined leaves the link untouched. */
   linkedAssetId?: RecordId | null;
+  /** Needs a link; a changed `linkedAssetId` resets it to false. */
+  excludeFromAssetTotals?: boolean;
   /** Send both fields as `null` to clear the pair. */
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;

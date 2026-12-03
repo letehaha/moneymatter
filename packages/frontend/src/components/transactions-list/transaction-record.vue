@@ -166,7 +166,7 @@
         <template v-else-if="isValuationRow">
           <div :class="['flex items-center gap-1.5 text-sm tracking-wider', compact && 'min-w-0']">
             <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
-            <span class="line-clamp-1">{{ transferFromLabel }}</span>
+            <span class="line-clamp-1">{{ accountFrom?.name }}</span>
             <i18n-t
               keypath="common.transactions.record.valueSetTo"
               tag="span"

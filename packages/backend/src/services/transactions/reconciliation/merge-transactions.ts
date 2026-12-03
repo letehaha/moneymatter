@@ -116,15 +116,15 @@ export const mergeTransactions = withTransaction(
       key: 'transactions.reconciliation.assetConflict',
     });
 
-    if (
-      assetsToMove.length &&
-      (survivor.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || survivor.paymentParentId)
-    ) {
-      throw new ValidationError({ message: t({ key: 'transactions.reconciliation.assetSurvivorNotAllowed' }) });
-    }
-
     if (assetsToMove.length) {
-      await survivor.update({ linkedAssetId: assetsToMove[0]! });
+      if (survivor.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || survivor.paymentParentId) {
+        throw new ValidationError({ message: t({ key: 'transactions.reconciliation.assetSurvivorNotAllowed' }) });
+      }
+      const linkedAssetId = assetsToMove[0]!;
+      await survivor.update({
+        linkedAssetId,
+        excludeFromAssetTotals: rows.some((row) => row.linkedAssetId === linkedAssetId && row.excludeFromAssetTotals),
+      });
     }
     if (trackersToMove.length) {
       await TrackerTransactions.bulkCreate(
@@ -161,7 +161,7 @@ export const mergeTransactions = withTransaction(
     const removedIds = transactionIds.filter((id) => id !== survivorId);
     await detachLinks({ transactionIds: removedIds });
     await updateTransactions({
-      values: { linkedAssetId: null },
+      values: { linkedAssetId: null, excludeFromAssetTotals: false },
       where: { id: { [Op.in]: removedIds } },
       planned: 'exclude',
       access: { creator: userId },

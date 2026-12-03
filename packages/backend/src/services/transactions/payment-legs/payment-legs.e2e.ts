@@ -365,7 +365,10 @@ const createAsset = () =>
     raw: true,
   });
 
-const setupLinkedPayment = async ({ linkedAssetId }: { linkedAssetId?: RecordId } = {}) => {
+const setupLinkedPayment = async ({
+  linkedAssetId,
+  excludeFromAssetTotals,
+}: { linkedAssetId?: RecordId; excludeFromAssetTotals?: boolean } = {}) => {
   const [card, cash, voucher] = await createManualAccounts({ count: 3 });
   const ownCategory = await helpers.addCustomCategory({ name: 'Cafe', color: '#00ff00', raw: true });
   const sharedCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#ff0000', raw: true });
@@ -382,6 +385,14 @@ const setupLinkedPayment = async ({ linkedAssetId }: { linkedAssetId?: RecordId 
     linkedAssetId,
     time: new Date('2026-01-05T10:00:00.000Z').toISOString(),
   });
+  if (excludeFromAssetTotals) {
+    const [flagged] = await helpers.updateTransaction({
+      id: standalone.id,
+      payload: { excludeFromAssetTotals },
+      raw: true,
+    });
+    expect(flagged.excludeFromAssetTotals).toBe(true);
+  }
   const [main] = await helpers.createTransaction({
     payload: helpers.buildTransactionPayload({
       accountId: card!.id,
@@ -543,6 +554,26 @@ describe('Multi-account payments v2', () => {
     expect(restored.tags!.map((tag) => tag.id)).toEqual([ownTag.id]);
     expect(restored.paymentParts).toBeUndefined();
     expect(await balanceOf({ id: cash.id })).toBe(970);
+  });
+
+  it('restores the not-counted flag of the asset link when a leg is unlinked', async () => {
+    const asset = await createAsset();
+    const { cash, standalone, main } = await setupLinkedPayment({
+      linkedAssetId: asset.id,
+      excludeFromAssetTotals: true,
+    });
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      linkedAssetId: null,
+      excludeFromAssetTotals: false,
+    });
+
+    await helpers.updateTransaction({ id: main.id, payload: { paymentLegs: null }, raw: true });
+
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      paymentParentId: null,
+      linkedAssetId: asset.id,
+      excludeFromAssetTotals: true,
+    });
   });
 
   it('unlinks to no payee when the original payee was deleted meanwhile', async () => {

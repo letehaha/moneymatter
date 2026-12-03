@@ -173,12 +173,12 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
   });
 
   describe('transaction pickers', () => {
-    const seed = async (accounts: AccountWithRelinkStatus[]) => {
+    const seed = async ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => {
       mockLoadAccounts.mockResolvedValue(accounts);
       mountStore();
       await flushPromises();
     };
-    const idsOf = (accounts: AccountWithRelinkStatus[]) => accounts.map((account) => account.id);
+    const idsOf = ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => accounts.map((account) => account.id);
 
     const buildFixture = () => [
       buildAccount('acc-archived', { status: ACCOUNT_STATUSES.archived }),
@@ -192,9 +192,9 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
     ];
 
     it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans', async () => {
-      await seed(buildFixture());
+      await seed({ accounts: buildFixture() });
 
-      expect(idsOf(store.txTargetableAccountsActiveFirst)).toEqual([
+      expect(idsOf({ accounts: store.txTargetableAccountsActiveFirst })).toEqual([
         'acc-cash',
         'acc-loan',
         'acc-read',
@@ -203,9 +203,9 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
     });
 
     it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares', async () => {
-      await seed(buildFixture());
+      await seed({ accounts: buildFixture() });
 
-      expect(idsOf(store.txTargetableSourceAccountsActiveFirst)).toEqual(['acc-cash', 'acc-archived']);
+      expect(idsOf({ accounts: store.txTargetableSourceAccountsActiveFirst })).toEqual(['acc-cash', 'acc-archived']);
     });
   });
 

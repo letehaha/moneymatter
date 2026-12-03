@@ -143,6 +143,7 @@
             :is-portfolio-mode="isPortfolioMode"
             :accounts-delta="spikePanel.accountsDelta"
             :portfolios-delta="spikePanel.portfoliosDelta"
+            :real-assets-delta="spikePanel.realAssetsDelta"
             :selected-balance-type="selectedBalanceType.value"
             :currency-code="baseCurrency?.currency?.code"
             @close="closeSpikePanel"
@@ -206,7 +207,12 @@ import EmptyState from './components/empty-state.vue';
 import LoadingState from './components/loading-state.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
-import { type NetWorthComponentBalances, type NetWorthIncludeSettings, composeNetWorth } from './net-worth-composition';
+import {
+  type BalanceTypeValue,
+  type NetWorthComponentBalances,
+  type NetWorthIncludeSettings,
+  composeNetWorth,
+} from './net-worth-composition';
 
 // Calculate it manually so chart will always have first and last ticks (dates)
 function generateDateSteps({
@@ -243,7 +249,6 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-type BalanceTypeValue = 'total' | 'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans';
 type BalanceTypeOption = { value: BalanceTypeValue; label: string };
 
 const selectedBalanceType = ref<BalanceTypeOption>({
@@ -700,6 +705,7 @@ const spikePanel = reactive({
   spikePoint: null as SpikePoint | null,
   accountsDelta: 0,
   portfoliosDelta: 0,
+  realAssetsDelta: 0,
 });
 
 const spikeDateLabel = computed(() => {
@@ -758,9 +764,11 @@ function openSpikePanel({ event, spike }: { event: MouseEvent; spike: SpikePoint
     const curr = chartData.value[spikeIndex]!;
     spikePanel.accountsDelta = curr.cashBalance - prev.cashBalance;
     spikePanel.portfoliosDelta = curr.portfoliosBalance - prev.portfoliosBalance;
+    spikePanel.realAssetsDelta = curr.realAssetsBalance - prev.realAssetsBalance;
   } else {
     spikePanel.accountsDelta = 0;
     spikePanel.portfoliosDelta = 0;
+    spikePanel.realAssetsDelta = 0;
   }
 
   spikePanel.visible = true;
@@ -774,6 +782,7 @@ function closeSpikePanel() {
   spikePanel.spikePoint = null;
   spikePanel.accountsDelta = 0;
   spikePanel.portfoliosDelta = 0;
+  spikePanel.realAssetsDelta = 0;
   selectedSpikeDate.value = null;
 }
 

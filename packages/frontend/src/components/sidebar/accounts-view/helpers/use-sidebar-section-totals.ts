@@ -81,8 +81,10 @@ export const useSidebarSectionTotals = () => {
   const { data: ventureDeals } = useVentureDeals({ enabled: idleEnabled });
   const venturesCount = computed(() => (ventureDeals.value?.data ?? []).length);
 
-  // Cars total = vehicle accounts in base currency.
-  const carsTotal = computed(() => sumBaseBalance({ accounts: vehicleAccounts.value }));
+  // A household share includes the owner's vehicles, so the opt-out applies here too.
+  const carsTotal = computed(() =>
+    sumBaseBalance({ accounts: withoutOptedOutShares({ accounts: vehicleAccounts.value }) }),
+  );
   const carsCount = computed(() => vehicleAccounts.value.length);
 
   const assetsTotal = computed(() =>

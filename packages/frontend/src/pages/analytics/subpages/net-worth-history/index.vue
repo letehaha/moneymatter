@@ -130,6 +130,7 @@ import { Callout } from '@/components/lib/ui/callout';
 import { useFormatCurrency } from '@/composable/formatters';
 import type { Period } from '@/composable/use-period-navigation';
 import { maskAmountText } from '@/js/helpers/formatters';
+import { captureException } from '@/lib/sentry';
 import {
   NET_WORTH_HISTORY_GRANULARITIES,
   type NetWorthHistoryGranularity,
@@ -234,7 +235,13 @@ const points = computed(() => query.data.value?.points ?? []);
 const HIDDEN_ASSET_KINDS_KEY = 'net-worth-history-hidden-asset-kinds';
 const HIDDEN_LIABILITY_KINDS_KEY = 'net-worth-history-hidden-liability-kinds';
 
-// One try per filter: a storage error on one (unavailable, quota) must not skip the other.
+// Storage errors (unavailable, quota) leave a filter with nothing hidden; anything else is a bug.
+const reportLegacyFilterError = ({ error }: { error: unknown }) => {
+  if (error instanceof DOMException) return;
+  captureException({ error, context: { flow: 'netWorthHistoryLegacyKindFilter' } });
+};
+
+// One try per filter: a storage error on one must not skip the other.
 try {
   convertLegacyKindFilter({
     storage: localStorage,
@@ -242,8 +249,8 @@ try {
     hiddenKey: HIDDEN_ASSET_KINDS_KEY,
     legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS,
   });
-} catch {
-  // The asset filter starts with nothing hidden.
+} catch (error) {
+  reportLegacyFilterError({ error });
 }
 try {
   convertLegacyKindFilter({
@@ -252,8 +259,8 @@ try {
     hiddenKey: HIDDEN_LIABILITY_KINDS_KEY,
     legacyKinds: LEGACY_ALLOW_LIST_LIABILITY_KINDS,
   });
-} catch {
-  // The liability filter starts with nothing hidden.
+} catch (error) {
+  reportLegacyFilterError({ error });
 }
 
 const hiddenLiabilityKinds = useLocalStorage<NetWorthLiabilityKind[]>(HIDDEN_LIABILITY_KINDS_KEY, []);

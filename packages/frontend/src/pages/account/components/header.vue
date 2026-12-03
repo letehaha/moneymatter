@@ -25,7 +25,6 @@ import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import {
   ACCOUNT_TYPES,
   AccountModel,
-  getAccountCategoryMeta,
   isCashCategory,
   SHARE_PERMISSIONS,
   TRANSACTIONS_WRITE_SCOPES,
@@ -53,7 +52,6 @@ const { t } = useI18n();
 
 const isSystemAccount = computed(() => props.account.type === ACCOUNT_TYPES.system);
 const isCash = computed(() => isCashCategory({ category: props.account.accountCategory }));
-const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
 
 const { formatPlannedDate } = usePlannedDateLabel();
 
@@ -204,9 +202,7 @@ watch([formEditingPopoverOpen, () => props.account.id], () => {
                         @click="isSystemAccount && (adjustmentDialogOpen = true)"
                       >
                         <ScaleIcon class="size-4" />
-                        {{
-                          isValueTracked ? t('pages.account.header.setValue') : t('pages.account.header.adjustBalance')
-                        }}
+                        {{ t('pages.account.header.adjustBalance') }}
                       </DropdownMenuItem>
                     </span>
                   </Tooltip.TooltipTrigger>

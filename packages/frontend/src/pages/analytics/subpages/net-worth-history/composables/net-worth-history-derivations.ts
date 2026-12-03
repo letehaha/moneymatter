@@ -95,8 +95,8 @@ export const nextHiddenKinds = <T extends string>({
   return [...hiddenElsewhere, ...hiddenHere];
 };
 
-// Frozen: the kinds that existed while the filters stored an allow-list. A kind
-// added later was never offered there, so it must not turn hidden on conversion.
+// The kinds a stored allow-list could contain. A kind outside it was never offered
+// there, so it must not turn hidden on conversion.
 export const LEGACY_ALLOW_LIST_ASSET_KINDS: readonly NetWorthAssetKind[] = [
   'cash',
   'investments',

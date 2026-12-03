@@ -37,18 +37,49 @@ module.exports = {
         { transaction },
       );
       await queryInterface.addIndex('Transactions', ['linkedAssetId'], { transaction });
+      await queryInterface.addColumn(
+        'Transactions',
+        'excludeFromAssetTotals',
+        {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          comment: 'Leaves a linked row out of the money in and out totals of its asset',
+        },
+        { transaction },
+      );
       await queryInterface.sequelize.query(createRealTransactionsViewSql, { transaction });
+
+      for (const column of ['purchasePrice', 'otherPurchaseCosts']) {
+        await queryInterface.addColumn(
+          'Accounts',
+          column,
+          { type: DataTypes.DECIMAL(36, 18), allowNull: true },
+          { transaction },
+        );
+      }
+      await queryInterface.addColumn(
+        'Accounts',
+        'purchaseDate',
+        { type: DataTypes.DATEONLY, allowNull: true },
+        { transaction },
+      );
     });
   },
 
   down: async (queryInterface: QueryInterface): Promise<void> => {
     await queryInterface.sequelize.transaction(async (transaction) => {
       await queryInterface.sequelize.query(dropRealTransactionsViewSql, { transaction });
-      await queryInterface.sequelize.query('ALTER TABLE "Transactions" DROP COLUMN IF EXISTS "linkedAssetId";', {
-        transaction,
-      });
+      await queryInterface.sequelize.query(
+        'ALTER TABLE "Transactions" DROP COLUMN IF EXISTS "linkedAssetId", DROP COLUMN IF EXISTS "excludeFromAssetTotals";',
+        { transaction },
+      );
       await queryInterface.sequelize.query(createRealTransactionsViewSql, { transaction });
       await queryInterface.removeColumn('LoanDetails', 'securedByAccountId', { transaction });
+      await queryInterface.sequelize.query(
+        'ALTER TABLE "Accounts" DROP COLUMN IF EXISTS "purchasePrice", DROP COLUMN IF EXISTS "otherPurchaseCosts", DROP COLUMN IF EXISTS "purchaseDate";',
+        { transaction },
+      );
     });
   },
 };

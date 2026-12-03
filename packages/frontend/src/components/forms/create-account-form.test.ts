@@ -3,13 +3,15 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import AccountCategoryPicker from '@/components/common/account-category-picker.vue';
 import type { LogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
+import AccountCategoryField from '@/components/fields/account-category-field.vue';
+import DateField from '@/components/fields/date-field.vue';
 import * as Select from '@/components/lib/ui/select';
+import { registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import * as dataMocks from '@tests/mocks';
 import { flushPromises, mount } from '@vue/test-utils';
-import { format } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -119,6 +121,23 @@ const pickLogo = async ({
   await wrapper.vm.$nextTick();
 };
 
+const openPurchaseSection = async ({ wrapper }: { wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'] }) => {
+  const trigger = wrapper.findAll('button').find((button) => button.text() === 'forms.assetPurchase.sectionTitle');
+  await trigger!.trigger('click');
+  await flushPromises();
+};
+
+const pickCategory = async ({
+  wrapper,
+  category,
+}: {
+  wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'];
+  category: ACCOUNT_CATEGORIES;
+}) => {
+  wrapper.findComponent(AccountCategoryField).vm.$emit('update:modelValue', category);
+  await wrapper.vm.$nextTick();
+};
+
 const createAccountMock = vi.mocked(api.createAccount);
 
 describe('CreateAccountForm', () => {
@@ -134,6 +153,8 @@ describe('CreateAccountForm', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+    resetCurrencyDecimals();
   });
 
   describe('1. User enters data — API is called with expected payload', () => {
@@ -475,6 +496,8 @@ describe('CreateAccountForm', () => {
 
   describe('9. Value-tracked categories', () => {
     it('sends the current value, the as-of day and no cash-only fields', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 29, 23, 59));
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
 
       await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
@@ -490,7 +513,7 @@ describe('CreateAccountForm', () => {
           initialBalance: 120000,
           creditLimit: 0,
           defaultPaymentType: null,
-          valueAsOf: format(new Date(), 'yyyy-MM-dd'),
+          valueAsOf: '2026-11-29',
         }),
       );
     });
@@ -519,6 +542,74 @@ describe('CreateAccountForm', () => {
       );
     });
 
+    it('sends the purchase details typed in the purchase section, nulls for the empty ones', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      expect(numberInputs).toHaveLength(3);
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({ purchasePrice: 95000, otherPurchaseCosts: null, purchaseDate: null }),
+      );
+    });
+
+    it('sends the picked purchase date as yyyy-MM-dd', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      wrapper
+        .findAllComponents(DateField)
+        .at(-1)!
+        .vm.$emit('update:modelValue', new Date(2024, 4, 10));
+      await wrapper.vm.$nextTick();
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(expect.objectContaining({ purchaseDate: '2024-05-10' }));
+    });
+
+    it('drops purchase details typed before switching back to a cash category', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
+      wrapper
+        .findAllComponents(DateField)
+        .at(-1)!
+        .vm.$emit('update:modelValue', new Date(2024, 4, 10));
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.general });
+
+      await submitForm({ wrapper });
+
+      const payload = createAccountMock.mock.calls[0]![0];
+      expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
+      expect(payload).not.toHaveProperty('purchasePrice');
+      expect(payload).not.toHaveProperty('purchaseDate');
+    });
+
+    it('does not let a hidden credit limit block the submit', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '10.5' });
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
+      // A currency with fewer decimals than the typed limit makes the limit invalid.
+      registerCurrencyDecimals({ entries: [{ code: dataMocks.USER_BASE_CURRENCY.currencyCode, decimals: 0 }] });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock).toHaveBeenCalledTimes(1);
+    });
+
     it('sends no valueAsOf for a cash category', async () => {
       const { wrapper } = await mountComponent();
 
@@ -527,6 +618,7 @@ describe('CreateAccountForm', () => {
       await submitForm({ wrapper });
 
       expect(createAccountMock.mock.calls[0]![0]).not.toHaveProperty('valueAsOf');
+      expect(createAccountMock.mock.calls[0]![0]).not.toHaveProperty('purchasePrice');
     });
   });
 });

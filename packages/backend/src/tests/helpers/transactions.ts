@@ -131,6 +131,7 @@ interface UpdateTransactionBasePayload {
     originalCurrencyCode?: string | null;
     paymentLegs?: PaymentLegInput[] | null;
     linkedAssetId?: string | null;
+    excludeFromAssetTotals?: boolean;
   };
 }
 

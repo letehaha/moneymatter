@@ -3,7 +3,7 @@ import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-cate
 import { ACCOUNT_CATEGORY_SECTIONS } from '@/common/const/account-category-sections';
 import { cn } from '@/lib/utils';
 import { getAccountTypeIcon, getAccountTypeTintedChipClass } from '@/pages/accounts/account-type-presentation';
-import { type ACCOUNT_CATEGORIES, getAccountCategoryMeta } from '@bt/shared/types';
+import { type ACCOUNT_CATEGORIES, isValueTrackedCategory } from '@bt/shared/types';
 import { CheckIcon } from '@lucide/vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { computed } from 'vue';
@@ -19,7 +19,7 @@ const sections = computed(() =>
   ACCOUNT_CATEGORY_SECTIONS.map((section) => ({
     ...section,
     categories: section.categories.filter(
-      (category) => !props.hideValueTracked || !getAccountCategoryMeta({ category }).valueTracked,
+      (category) => !props.hideValueTracked || !isValueTrackedCategory({ category }),
     ),
   })).filter((section) => section.categories.length > 0),
 );

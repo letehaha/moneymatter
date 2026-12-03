@@ -1409,8 +1409,7 @@ describe('prepareTxUpdationParams', () => {
       expect(update({ saved: null, picked: FLAT, isRecordBankLocked: true }).linkedAssetId).toBe(FLAT);
     });
 
-    it('omits the link from a transfer', () => {
-      expect(update({ saved: FLAT, picked: FLAT, type: FORM_TYPES.transfer })).not.toHaveProperty('linkedAssetId');
+    it('omits a changed link from a transfer', () => {
       expect(update({ saved: null, picked: FLAT, type: FORM_TYPES.transfer })).not.toHaveProperty('linkedAssetId');
     });
   });

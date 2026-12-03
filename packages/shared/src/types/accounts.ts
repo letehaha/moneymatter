@@ -1,5 +1,5 @@
 import type { CurrencyMeta } from './currencies';
-import type { EntityLogoFields, EntityLogoPayload } from './entity-logo';
+import type { EntityLogoFields, EntityLogoWritePayload } from './entity-logo';
 import type { Decimal } from './money';
 import type { RecordId } from './record-id';
 import type { ResourceShareInfo } from './sharing';
@@ -160,7 +160,7 @@ export const isDedicatedFlowAccountCategory = (
  * so the create service rejects them and the create-account UI hides them. The
  * balance-revalue paths skip them too.
  */
-export const DEDICATED_FLOW_ACCOUNT_CATEGORIES =
+export const DEDICATED_FLOW_ACCOUNT_CATEGORIES: readonly DedicatedFlowAccountCategory[] =
   Object.values(ACCOUNT_CATEGORIES).filter(isDedicatedFlowAccountCategory);
 
 /** A deposit-like account: its positive balance counts as cash in net worth. */
@@ -175,6 +175,10 @@ export const isRealAssetCategory = ({ category }: { category?: string | null }):
   return netWorth.mode === 'signSplit' && netWorth.positive === 'realAssets';
 };
 
+/** An account whose value is set by hand instead of derived from transactions. */
+export const isValueTrackedCategory = ({ category }: { category?: string | null }): boolean =>
+  getAccountCategoryMeta({ category }).valueTracked;
+
 export type LoanCollateralKind = Extract<NetWorthAssetKind, 'realAssets' | 'vehicles'>;
 
 /** The net-worth kind a loan secured by an account of this category belongs to; `null` when it can't secure a loan. */
@@ -187,7 +191,10 @@ const categoriesWithNetWorthMode = ({ mode }: { mode: AccountCategoryMeta['netWo
   Object.values(ACCOUNT_CATEGORIES).filter((category) => ACCOUNT_CATEGORY_META[category].netWorth.mode === mode);
 
 /** Categories per net-worth mode, for the SQL filters that partition balance reads. */
-export const ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE = {
+export const ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE: {
+  readonly liability: readonly ACCOUNT_CATEGORIES[];
+  readonly external: readonly ACCOUNT_CATEGORIES[];
+} = {
   liability: categoriesWithNetWorthMode({ mode: 'liability' }),
   external: categoriesWithNetWorthMode({ mode: 'external' }),
 };
@@ -196,7 +203,7 @@ export const ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE = {
  * Categories kept out of the cash balance reads and credit-limit netting: each has its own
  * partition, calculator or series. An exclude list, so an unknown category still reads as cash.
  */
-export const NON_CASH_ACCOUNT_CATEGORIES = Object.values(ACCOUNT_CATEGORIES).filter(
+export const NON_CASH_ACCOUNT_CATEGORIES: readonly ACCOUNT_CATEGORIES[] = Object.values(ACCOUNT_CATEGORIES).filter(
   (category) => !isCashCategory({ category }),
 );
 
@@ -269,6 +276,11 @@ export interface AccountModel extends EntityLogoFields {
   userId: number;
   externalId?: RecordId;
   externalUrl: string | null;
+  /** Asset accounts only; informational, never part of a balance or report. */
+  purchasePrice: number | null;
+  otherPurchaseCosts: number | null;
+  /** yyyy-MM-dd */
+  purchaseDate: string | null;
   status: ACCOUNT_STATUSES;
   excludeFromStats: boolean;
   bankDataProviderConnectionId?: RecordId;
@@ -308,6 +320,9 @@ export interface AccountApiResponse extends EntityLogoFields {
   userId: number;
   externalId: string | null;
   externalUrl: string | null;
+  purchasePrice: number | null;
+  otherPurchaseCosts: number | null;
+  purchaseDate: string | null;
   status: ACCOUNT_STATUSES;
   excludeFromStats: boolean;
   bankDataProviderConnectionId: string | null;
@@ -322,6 +337,17 @@ export interface AccountApiResponse extends EntityLogoFields {
   share?: ResourceShareInfo;
   /** Decimals, symbol and kind of the account currency as the account owner defines them. */
   currencyMeta?: CurrencyMeta;
+}
+
+/** `GET /accounts/:id/linked-totals`: the asset's linked income and expenses, as decimals in its currency. */
+export interface AssetLinkedTotalsResponse {
+  currencyCode: string;
+  moneyIn: number;
+  /** Zero or negative. */
+  moneyOut: number;
+  net: number;
+  /** Rows marked `excludeFromAssetTotals`; `amount` is signed like `net`. */
+  notCounted: { count: number; amount: number };
 }
 
 /**
@@ -365,7 +391,7 @@ type NullableBodyPayload = {
   [key: string | number]: string | number | boolean | null | undefined;
 };
 
-export interface CreateAccountBody extends NullableBodyPayload, EntityLogoPayload {
+export interface CreateAccountBody extends NullableBodyPayload, EntityLogoWritePayload {
   accountCategory: AccountModel['accountCategory'];
   defaultPaymentType?: AccountModel['defaultPaymentType'];
   currencyCode: AccountModel['currencyCode'];
@@ -376,9 +402,13 @@ export interface CreateAccountBody extends NullableBodyPayload, EntityLogoPayloa
   creditLimit: AccountModel['creditLimit'];
   type?: AccountModel['type'];
   externalUrl?: string | null;
+  /** Asset accounts only. */
+  purchasePrice?: number | null;
+  otherPurchaseCosts?: number | null;
+  purchaseDate?: string | null;
 }
 
-export interface UpdateAccountBody extends NullableBodyPayload, EntityLogoPayload {
+export interface UpdateAccountBody extends NullableBodyPayload, EntityLogoWritePayload {
   accountCategory?: AccountModel['accountCategory'];
   defaultPaymentType?: AccountModel['defaultPaymentType'];
   name?: AccountModel['name'];
@@ -388,4 +418,8 @@ export interface UpdateAccountBody extends NullableBodyPayload, EntityLogoPayloa
   status?: ACCOUNT_STATUSES;
   excludeFromStats?: boolean;
   externalUrl?: string | null;
+  /** Asset accounts only; `null` clears. */
+  purchasePrice?: number | null;
+  otherPurchaseCosts?: number | null;
+  purchaseDate?: string | null;
 }

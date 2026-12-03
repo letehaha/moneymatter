@@ -100,6 +100,8 @@ const linkTransactionToPortfolioImpl = async ({
         currencyCode: tx.currencyCode,
         time: tx.time,
         note: tx.note,
+        linkedAssetId: tx.linkedAssetId,
+        excludeFromAssetTotals: tx.excludeFromAssetTotals,
       },
     },
   });

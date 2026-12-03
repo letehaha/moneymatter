@@ -34,7 +34,7 @@ export const accountBaseValue = ({
     refCurrentBalance: number;
     creditLimit: number;
     refCreditLimit: number;
-    accountCategory?: string;
+    accountCategory: string;
   };
   includeCreditLimit: boolean;
 }): number =>

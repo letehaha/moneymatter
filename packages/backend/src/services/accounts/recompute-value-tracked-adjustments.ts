@@ -1,7 +1,7 @@
-import { ACCOUNT_TYPES, TRANSACTION_TYPES, getAccountCategoryMeta } from '@bt/shared/types';
+import { ACCOUNT_TYPES, TRANSACTION_TYPES, isValueTrackedCategory } from '@bt/shared/types';
 import Accounts from '@models/accounts.model';
 import Balances, { type TransactionChangePrevData } from '@models/balances.model';
-import { findTransactions } from '@models/transactions-query';
+import { type FindTransactionsOptions, findTransactions } from '@models/transactions-query';
 import type Transactions from '@models/transactions.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
@@ -12,6 +12,21 @@ import { getValuationTarget } from './valuation-row';
 
 const signedAmount = ({ transaction }: { transaction: Transactions }) =>
   transaction.transactionType === TRANSACTION_TYPES.income ? transaction.amount : transaction.amount.negate();
+
+/** Ledger rows in replay order, which also decides which valuation of a day is the effective one. */
+export const findRowsInReplayOrder = ({ where }: { where: FindTransactionsOptions['where'] }) =>
+  findTransactions({
+    planned: 'exclude',
+    access: 'unscoped-internal',
+    balanceAdjustments: 'include',
+    completeness: 'all',
+    where,
+    order: [
+      ['time', 'ASC'],
+      ['createdAt', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
 
 /**
  * Re-derives every valuation's amount on a value-tracked account: a valuation's delta is its
@@ -25,22 +40,13 @@ export const recomputeValueTrackedAdjustments = withTransaction(
     if (
       !account ||
       account.type !== ACCOUNT_TYPES.system ||
-      !getAccountCategoryMeta({ category: account.accountCategory }).valueTracked
+      !isValueTrackedCategory({ category: account.accountCategory })
     ) {
       return;
     }
 
-    const rows = await findTransactions({
-      planned: 'exclude',
-      access: 'unscoped-internal',
-      balanceAdjustments: 'include',
-      completeness: 'all',
+    const rows = await findRowsInReplayOrder({
       where: { accountId, ...(excludeTransactionId ? { id: { [Op.ne]: excludeTransactionId } } : {}) },
-      order: [
-        ['time', 'ASC'],
-        ['createdAt', 'ASC'],
-        ['id', 'ASC'],
-      ],
     });
 
     let running = account.initialBalance;

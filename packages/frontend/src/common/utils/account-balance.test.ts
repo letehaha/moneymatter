@@ -55,7 +55,13 @@ describe('computeCreditUsed', () => {
 });
 
 describe('computeAccountDisplayBalances', () => {
-  const account = { currentBalance: 200, refCurrentBalance: 400, creditLimit: 500, refCreditLimit: 1000 };
+  const account = {
+    currentBalance: 200,
+    refCurrentBalance: 400,
+    creditLimit: 500,
+    refCreditLimit: 1000,
+    accountCategory: ACCOUNT_CATEGORIES.creditCard,
+  };
 
   it('returns the raw balances when the credit-limit setting is off', () => {
     expect(computeAccountDisplayBalances({ ...account, includeCreditLimit: false })).toEqual({

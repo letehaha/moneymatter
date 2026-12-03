@@ -7,9 +7,13 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useFormatCurrency } from '@/composable';
 import { useAccountValuations } from '@/composable/data-queries/account-valuations';
+import { useDateLocale } from '@/composable/use-date-locale';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { getTransactionRowDate } from '@/common/utils/valuation-dates';
+import { formatShare } from '@/common/utils/percentage';
 import { captureException } from '@/lib/sentry';
+import { type AssetPurchase, getLeadingPurchase } from '@/pages/account/asset-purchase';
+import { type ValuationChange, valuationChanges } from '@/pages/account/valuation-changes';
 import {
   FILTER_OPERATION,
   TRANSACTION_TRANSFER_NATURE,
@@ -17,8 +21,7 @@ import {
   type TransactionModel,
 } from '@bt/shared/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { ArrowDownRightIcon, ArrowUpRightIcon, HistoryIcon, ScaleIcon, Trash2Icon } from '@lucide/vue';
-import { format } from 'date-fns';
+import { ArrowDownRightIcon, ArrowUpRightIcon, HistoryIcon, PencilIcon, TagIcon, Trash2Icon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -28,14 +31,28 @@ const props = defineProps<{
   accountId: string;
   currencyCode: string;
   readonly?: boolean;
-  /** Lists the valuations of a value-tracked account: the value each one set, not the change. */
+  /** Lists the valuations of a value-tracked account: the value each one set, with its change from the one before. */
   valueTracked?: boolean;
+  /** No card frame or title, for a parent that frames it (e.g. a tab). */
+  bare?: boolean;
+  /** The asset's purchase; it closes the value-tracked list when dated before the first valuation. */
+  purchase?: AssetPurchase | null;
 }>();
+const emit = defineEmits<{ 'edit-purchase': [] }>();
+
+const ENTRY_GRID_CLASS =
+  'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start tabular-nums @md/history:grid-cols-[minmax(0,1fr)_auto_auto]';
+const CHANGE_SLOT_CLASS =
+  'col-start-1 row-start-2 text-sm @md/history:col-start-2 @md/history:row-start-1 @md/history:pl-3 @md/history:leading-6';
+const ORIGIN_NODE_CLASS =
+  'bg-primary/15 text-primary-text flex size-6 shrink-0 items-center justify-center rounded-full';
+const ACTION_CLASS = 'text-muted-foreground col-start-2 row-start-1 -my-1 -mr-2 ml-1 @md/history:col-start-3';
 
 const { t } = useI18n();
 const queryClient = useQueryClient();
 const { addNotification } = useNotificationCenter();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
+const { format } = useDateLocale();
 
 const queryKey = computed(() => [...VUE_QUERY_CACHE_KEYS.vehicleOverrideHistory, props.accountId]);
 
@@ -102,21 +119,45 @@ const copyKeys = computed(() =>
       },
 );
 
+const formatAmount = ({ amount }: { amount: number }) =>
+  maskAmountText({ text: formatAmountByCurrencyCode({ amount, currencyCode: props.currencyCode }) });
+
 const formatRowAmount = ({ tx }: { tx: TransactionModel }) => {
-  if (props.valueTracked)
-    return formatAmountByCurrencyCode({ amount: tx.valueSetTo!, currencyCode: props.currencyCode });
   const sign = tx.transactionType === TRANSACTION_TYPES.income ? '+' : '−';
   return `${sign} ${formatAmountByCurrencyCode({ amount: tx.amount, currencyCode: props.currencyCode })}`;
 };
 
-const rowColorClass = ({ tx }: { tx: TransactionModel }) => {
-  if (props.valueTracked) return 'text-foreground';
-  return tx.transactionType === TRANSACTION_TYPES.income ? 'text-app-income-color' : 'text-app-expense-color';
-};
+const rowColorClass = ({ tx }: { tx: TransactionModel }) =>
+  tx.transactionType === TRANSACTION_TYPES.income ? 'text-app-income-color' : 'text-app-expense-color';
 
-const rowIcon = ({ tx }: { tx: TransactionModel }) => {
-  if (props.valueTracked) return ScaleIcon;
-  return tx.transactionType === TRANSACTION_TYPES.income ? ArrowUpRightIcon : ArrowDownRightIcon;
+const rowIcon = ({ tx }: { tx: TransactionModel }) =>
+  tx.transactionType === TRANSACTION_TYPES.income ? ArrowUpRightIcon : ArrowDownRightIcon;
+
+const leadingPurchase = computed(() => {
+  const first = valuations.value[0];
+  return first
+    ? getLeadingPurchase({
+        purchase: props.purchase,
+        firstValuationDate: getTransactionRowDate({ transaction: first }),
+      })
+    : null;
+});
+const hasOlderEntry = ({ index }: { index: number }) => index < overrides.value.length - 1 || !!leadingPurchase.value;
+const changes = computed(() =>
+  valuationChanges({ valuations: valuations.value, baseline: leadingPurchase.value?.price }),
+);
+const sign = ({ value }: { value: number }) => (value < 0 ? '−' : '+');
+const changeLabel = ({ change }: { change: ValuationChange }) =>
+  [
+    `${sign({ value: change.amount })}${formatAmount({ amount: Math.abs(change.amount) })}`,
+    ...(change.fraction === null
+      ? []
+      : [`${sign({ value: change.fraction })}${formatShare({ fraction: Math.abs(change.fraction) })}`]),
+  ].join(' · ');
+const changeToneClass = ({ amount }: { amount: number }) => {
+  if (amount > 0) return 'text-success-text';
+  if (amount < 0) return 'text-destructive-text';
+  return 'text-muted-foreground';
 };
 
 const txToDelete = ref<string | null>(null);
@@ -157,8 +198,8 @@ const confirmDelete = async () => {
 </script>
 
 <template>
-  <div class="bg-card rounded-2xl border p-5 shadow-xs">
-    <div class="mb-4 flex items-center gap-2">
+  <div :class="['@container/history', !bare && 'bg-card rounded-2xl border p-5 shadow-xs']">
+    <div v-if="!bare" class="mb-4 flex items-center gap-2">
       <HistoryIcon class="text-muted-foreground size-4" />
       <h3 class="text-sm font-semibold tracking-tight">{{ $t(copyKeys.title) }}</h3>
     </div>
@@ -177,6 +218,68 @@ const confirmDelete = async () => {
     <p v-else-if="overrides.length === 0" class="text-muted-foreground py-2 text-sm">
       {{ $t(copyKeys.empty) }}
     </p>
+
+    <ul v-else-if="valueTracked">
+      <li v-for="(tx, index) in overrides" :key="tx.id" class="flex gap-3">
+        <div class="flex w-6 shrink-0 flex-col items-center" aria-hidden="true">
+          <span v-if="!hasOlderEntry({ index })" :class="ORIGIN_NODE_CLASS"><TagIcon class="size-3" /></span>
+          <span
+            v-else
+            :class="[
+              'mt-1.5 size-3 shrink-0 rounded-full',
+              index === 0 ? 'bg-primary ring-primary/20 ring-4' : 'border-muted-foreground/60 border-2',
+            ]"
+          />
+          <span v-if="hasOlderEntry({ index })" class="bg-border mt-1.5 w-0.5 flex-1" />
+        </div>
+        <div :class="[ENTRY_GRID_CLASS, hasOlderEntry({ index }) && 'pb-5']">
+          <span class="font-semibold">{{ formatAmount({ amount: tx.valueSetTo! }) }}</span>
+          <span
+            v-if="changes.get(tx.id)"
+            :class="[CHANGE_SLOT_CLASS, 'font-medium', changeToneClass({ amount: changes.get(tx.id)!.amount })]"
+          >
+            {{ changeLabel({ change: changes.get(tx.id)! }) }}
+          </span>
+          <DesktopOnlyTooltip v-if="!readonly" :content="$t(copyKeys.delete)">
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              :class="[ACTION_CLASS, 'hover:text-destructive-text']"
+              :aria-label="$t(copyKeys.delete)"
+              :disabled="deleteMutation.isPending.value"
+              @click="txToDelete = tx.id"
+            >
+              <Trash2Icon class="size-4" />
+            </UiButton>
+          </DesktopOnlyTooltip>
+          <span class="text-muted-foreground col-start-1 row-start-3 text-sm break-words @md/history:row-start-2">
+            {{ format(getTransactionRowDate({ transaction: tx }), 'MMM d, yyyy') }}
+            <template v-if="!changes.get(tx.id)">· {{ $t('pages.account.valuationHistory.firstValue') }}</template>
+            <template v-if="tx.note">· {{ tx.note }}</template>
+          </span>
+        </div>
+      </li>
+      <li v-if="leadingPurchase" class="flex gap-3">
+        <span :class="ORIGIN_NODE_CLASS" aria-hidden="true"><TagIcon class="size-3" /></span>
+        <div :class="ENTRY_GRID_CLASS">
+          <span class="font-semibold">{{ formatAmount({ amount: leadingPurchase.price }) }}</span>
+          <DesktopOnlyTooltip v-if="!readonly" :content="$t('pages.account.asset.menu.editPurchase')">
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              :class="ACTION_CLASS"
+              :aria-label="$t('pages.account.asset.menu.editPurchase')"
+              @click="emit('edit-purchase')"
+            >
+              <PencilIcon class="size-4" />
+            </UiButton>
+          </DesktopOnlyTooltip>
+          <span class="text-muted-foreground col-start-1 row-start-3 text-sm @md/history:row-start-2">
+            {{ format(leadingPurchase.date, 'MMM d, yyyy') }} · {{ $t('pages.account.asset.purchase.price') }}
+          </span>
+        </div>
+      </li>
+    </ul>
 
     <ul v-else class="divide-border grid divide-y">
       <li

@@ -37,6 +37,7 @@
         "spikePanel": {
           "accounts": "Рахунки",
           "portfolios": "Портфелі",
+          "realAssets": "Реальні активи",
           "priceDrivenChange": "Зміна, викликана цінами — деталі транзакцій незабаром",
           "noSignificantTransactions": "Немає значних транзакцій для цієї дати.",
           "seeAllTransactions": "Переглянути всі транзакції"

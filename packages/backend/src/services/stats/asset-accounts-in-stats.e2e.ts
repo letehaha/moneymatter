@@ -55,7 +55,12 @@ describe('[Stats] Asset accounts in net-worth reports', () => {
 
     const { data, today } = await combinedOnToday();
 
-    expect(today).toMatchObject({ cashBalance: 1000, realAssetsBalance: 500, totalBalance: 1500 });
+    expect(today).toMatchObject({
+      cashBalance: 1000,
+      realAssetsBalance: 500,
+      accountsBalance: 1500,
+      totalBalance: 1500,
+    });
     for (const entry of data) {
       expect([entry.date, entry.totalBalance]).toEqual([entry.date, sumOfSeries(entry)]);
     }

@@ -8,12 +8,13 @@ import { useFormValidation } from '@/composable';
 import { useAdjustAccountBalance } from '@/composable/data-queries/accounts';
 import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { useAccountDisplayBalance } from '@/composable/use-account-display-balance';
+import { extractApiErrorMessage, isApiErrorWithCode } from '@/js/errors';
 import { getCurrencyDecimals, toLocalCurrencyNumber, trimAmountNoise } from '@/js/helpers';
 import * as validators from '@/js/helpers/validators';
-import { toValuationDatePayload } from '@/common/utils/valuation-dates';
+import { MIN_VALUATION_DATE, toValuationDatePayload } from '@/common/utils/valuation-dates';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { ACCOUNT_CATEGORIES, AccountModel, getAccountCategoryMeta } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, API_ERROR_CODES, AccountModel, isValueTrackedCategory } from '@bt/shared/types';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -29,10 +30,11 @@ const { t, te } = useI18n();
 
 const isVehicle = computed(() => props.account.accountCategory === ACCOUNT_CATEGORIES.vehicle);
 // The server derives the delta from the value as of the chosen day, so the dialog sends only that value.
-const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
+const isValueTracked = computed(() => isValueTrackedCategory({ category: props.account.accountCategory }));
 
-// A valuation in the future would move today's value before that day.
-const valueDateOptions = computed(() => (isValueTracked.value ? { maxDate: new Date() } : undefined));
+const valueDateOptions = computed(() =>
+  isValueTracked.value ? { minDate: MIN_VALUATION_DATE, maxDate: new Date() } : undefined,
+);
 
 const copyNamespace = computed(() => {
   if (isVehicle.value) return 'pages.vehicleDetails.valueOverrideDialog';
@@ -66,7 +68,7 @@ const rules = computed(() => ({
   form: {
     amount: {
       required: validators.required,
-      ...(mode.value === 'adjust-by' ? { minValue: validators.minValue(0) } : {}),
+      ...(mode.value === 'adjust-by' || isValueTracked.value ? { minValue: validators.minValue(0) } : {}),
     },
     note: {},
   },
@@ -128,6 +130,11 @@ const submit = async () => {
     addSuccessNotification(label('successNotification'));
     isOpen.value = false;
   } catch (error) {
+    // A rejected value or day carries the server's reason, which is the advice to show.
+    if (isApiErrorWithCode(error, API_ERROR_CODES.validationError)) {
+      addErrorNotification(extractApiErrorMessage(error) || label('errorNotification'));
+      return;
+    }
     addErrorNotification(label('errorNotification'));
     captureException({ error, context: { source: 'balanceAdjustmentDialog', accountId: props.account.id } });
   }

@@ -151,6 +151,7 @@ describe('update_transaction', () => {
         isPlanned: true,
         excludeFromStats: true,
         linkedAssetId: ID,
+        excludeFromAssetTotals: true,
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ id: ID, externalUrl: null, externalReference: null, location: null }).success).toBe(true);
@@ -191,6 +192,7 @@ describe('update_transaction', () => {
         isPlanned: false,
         excludeFromStats: true,
         linkedAssetId: ID,
+        excludeFromAssetTotals: true,
       },
       WRITE,
     );
@@ -204,8 +206,19 @@ describe('update_transaction', () => {
         isPlanned: false,
         excludeFromStats: true,
         linkedAssetId: ID,
+        excludeFromAssetTotals: true,
       }),
     );
+  });
+
+  it('passes linkedAssetId: null to the service to unlink, and leaves the key out when omitted', async () => {
+    update.mockResolvedValue([] as never);
+
+    await tool.handler({ id: ID, linkedAssetId: null }, WRITE);
+    await tool.handler({ id: ID, note: 'x' }, WRITE);
+
+    expect(update).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: ID, linkedAssetId: null }));
+    expect(update.mock.calls[1]![0]).not.toHaveProperty('linkedAssetId');
   });
 });
 

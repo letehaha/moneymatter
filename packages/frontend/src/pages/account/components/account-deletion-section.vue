@@ -72,55 +72,57 @@ const deleteAccount = async () => {
 </script>
 
 <template>
-  <div class="border-destructive @container/danger-zone mt-4 grid gap-4 rounded-xl border p-4 sm:-mx-4">
-    <p class="text-lg font-medium">{{ t('pages.account.deletion.dangerZone') }}</p>
+  <div class="@container/danger-zone">
+    <p class="text-muted-foreground mb-3 text-sm font-medium">{{ $t('pages.account.deletion.dangerZone') }}</p>
 
-    <div class="flex flex-col justify-between gap-2 @[400px]/danger-zone:flex-row @[400px]/danger-zone:items-center">
-      <div>
-        <p class="mb-2 font-bold">{{ t('pages.account.deletion.title') }}</p>
-        <p class="text-xs">
-          {{ t('pages.account.deletion.description') }} <br />
-          <b>{{ t('pages.account.deletion.transactionsWarning') }}</b>
-          {{ t('pages.account.deletion.certaintyWarning') }}
-        </p>
+    <div
+      class="flex flex-col gap-3 @[400px]/danger-zone:flex-row @[400px]/danger-zone:items-center @[400px]/danger-zone:gap-4"
+    >
+      <div class="min-w-0 flex-1">
+        <p class="font-medium">{{ $t('pages.account.deletion.title') }}</p>
+        <p class="text-muted-foreground text-sm">{{ $t('pages.account.deletion.description') }}</p>
       </div>
 
       <AlertDialog
-        :title="t('pages.account.deletion.confirmTitle')"
+        :title="$t('pages.account.deletion.confirmTitle')"
         :accept-disabled="confirmAccountName !== account.name || isTransactionCountLoading || areSecuredLoansLoading"
         accept-variant="destructive"
         @accept="deleteAccount"
       >
         <template #trigger>
-          <Button variant="destructive" @click="wasDialogOpened = true">
-            <Trash2Icon class="size-4" /> {{ t('pages.account.deletion.deleteButton') }}
+          <Button
+            variant="outline-destructive"
+            class="w-full @[400px]/danger-zone:w-auto"
+            @click="wasDialogOpened = true"
+          >
+            <Trash2Icon class="size-4" /> {{ $t('pages.account.deletion.deleteButton') }}
           </Button>
         </template>
         <template #description>
           <template v-if="transactionCount === undefined">
-            {{ t('pages.account.deletion.cannotUndo') }} {{ t('pages.account.deletion.deleteConfirm') }}
+            {{ $t('pages.account.deletion.cannotUndo') }} {{ $t('pages.account.deletion.deleteConfirm') }}
           </template>
           <template v-else-if="transactionCount > 0">
-            {{ t('pages.account.deletion.cannotUndo') }}
+            {{ $t('pages.account.deletion.cannotUndo') }}
             <strong>
-              {{ t('pages.account.deletion.transactionCount', { count: transactionCount }) }}
+              {{ $t('pages.account.deletion.transactionCount', { count: transactionCount }) }}
             </strong>
-            {{ t('pages.account.deletion.deleteConfirm') }}
+            {{ $t('pages.account.deletion.deleteConfirm') }}
           </template>
           <template v-else>
-            {{ t('pages.account.deletion.cannotUndo') }} {{ t('pages.account.deletion.deleteConfirm') }}
-            <strong> {{ t('pages.account.deletion.noTransactions') }} </strong>
+            {{ $t('pages.account.deletion.cannotUndo') }} {{ $t('pages.account.deletion.deleteConfirm') }}
+            <strong> {{ $t('pages.account.deletion.noTransactions') }} </strong>
           </template>
           <strong v-if="securedLoans.length > 0" class="mt-2 block">
-            {{ t('pages.account.deletion.securedLoans', { count: securedLoans.length }, securedLoans.length) }}
+            {{ $t('pages.account.deletion.securedLoans', { count: securedLoans.length }, securedLoans.length) }}
           </strong>
           <span v-else-if="isSecuredLoansError" class="text-destructive-text mt-2 block">
-            {{ t('pages.account.deletion.securedLoansLoadError') }}
+            {{ $t('pages.account.deletion.securedLoansLoadError') }}
           </span>
         </template>
         <template #content>
           <div class="mb-3">
-            <p class="text-muted-foreground mb-1 text-xs">{{ t('pages.account.deletion.accountNameLabel') }}</p>
+            <p class="text-muted-foreground mb-1 text-xs">{{ $t('pages.account.deletion.accountNameLabel') }}</p>
             <ClickToCopy :value="account.name" />
           </div>
 
@@ -132,7 +134,7 @@ const deleteAccount = async () => {
 
           <label class="mt-3 flex cursor-pointer items-start gap-2 text-sm">
             <Checkbox v-model="removePortfolioTransfers" class="mt-0.5" />
-            {{ t('pages.account.deletion.removePortfolioTransfers') }}
+            {{ $t('pages.account.deletion.removePortfolioTransfers') }}
           </label>
         </template>
       </AlertDialog>

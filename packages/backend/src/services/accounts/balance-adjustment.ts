@@ -4,7 +4,7 @@ import {
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
-  getAccountCategoryMeta,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
@@ -63,14 +63,13 @@ export const createBalanceAdjustmentTransaction = async ({
     transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
     accountType: ACCOUNT_TYPES.system,
     paymentType: PAYMENT_TYPES.bankTransfer,
-    note: note ?? t({ key: 'balanceAdjustment.defaultNote' }),
+    // A valuation's note shows in the asset's value history, where the default reads as a row type.
+    note: note ?? (target ? '' : t({ key: 'balanceAdjustment.defaultNote' })),
     categoryId: defaultCategoryId,
     time,
     // `transfer_out_wallet` alone can't identify adjustments — imports and
     // cross-user transfer conversions produce it too, so mark explicitly.
-    externalData: target
-      ? setValuationTarget({ externalData: { balanceAdjustment: true }, target })
-      : { balanceAdjustment: true },
+    externalData: target ? setValuationTarget({ externalData: null, target }) : { balanceAdjustment: true },
   });
 
   return transaction;
@@ -100,7 +99,7 @@ export const adjustAccountBalance = withTransaction(
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
     }
 
-    if (getAccountCategoryMeta({ category: account.accountCategory }).valueTracked) {
+    if (isValueTrackedCategory({ category: account.accountCategory })) {
       const { transaction, currentBalance } = await setAccountValueAsOf({
         userId,
         accountId,

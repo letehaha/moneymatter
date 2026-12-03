@@ -95,6 +95,8 @@ interface UpdateParams {
   isPlanned?: boolean;
   excludeFromStats?: boolean;
   linkedAssetId?: string | null;
+  /** Needs a link; a changed `linkedAssetId` resets it to false. */
+  excludeFromAssetTotals?: boolean;
   /** `null` clears the stored metadata; both fields move together. */
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;

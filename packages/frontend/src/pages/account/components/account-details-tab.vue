@@ -11,14 +11,8 @@ import * as Tabs from '@/components/lib/ui/tabs';
 import { useAccountAccess } from '@/composable/use-account-access';
 import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { toLocalCurrencyNumber } from '@/js/helpers';
-import { useCurrenciesStore } from '@/stores';
-import {
-  ACCOUNT_TYPES,
-  AccountModel,
-  getAccountCategoryMeta,
-  isCashCategory,
-  isDedicatedFlowAccountCategory,
-} from '@bt/shared/types';
+import { isValueTrackedAccount, useCurrenciesStore } from '@/stores';
+import { ACCOUNT_TYPES, AccountModel, isCashCategory, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
@@ -44,11 +38,12 @@ const isOpen = ref(false);
 
 const currencyCode = useAccountCurrencyCode({ account: toRef(() => props.account) });
 const { isOwner } = useAccountAccess(toRef(() => props.account));
-// A value-tracked account stores its opening value as a valuation, so its initial balance is always 0.
-const isValueTracked = computed(() => getAccountCategoryMeta({ category: props.account.accountCategory }).valueTracked);
-// The backend never moves an account in or out of the loan, vehicle and value-tracked categories.
+// The backend never moves an account in or out of these categories.
 const isCategoryEditable = computed(
-  () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory) && !isValueTracked.value,
+  () =>
+    isOwner.value &&
+    !isDedicatedFlowAccountCategory(props.account.accountCategory) &&
+    !isValueTrackedAccount({ account: props.account }),
 );
 const defaultPaymentTypeLabelKey = computed(
   () =>
@@ -93,31 +88,25 @@ const externalUrlLabel = computed(() =>
         <Separator />
       </template>
 
-      <template v-if="!isValueTracked">
-        <div class="flex items-center justify-between gap-2">
-          <span>{{ t('pages.account.details.initialBalance') }}</span>
+      <div class="flex items-center justify-between gap-2">
+        <span>{{ t('pages.account.details.initialBalance') }}</span>
 
-          <div class="flex items-center gap-1.5">
-            <span
-              >{{
-                toLocalCurrencyNumber(account.initialBalance, {
-                  currency: currencyCode,
-                  meta: account.currencyMeta,
-                  fullPrecision: true,
-                })
-              }}
-              {{ currencyCode }}</span
-            >
+        <div class="flex items-center gap-1.5">
+          <span
+            >{{
+              toLocalCurrencyNumber(account.initialBalance, {
+                currency: currencyCode,
+                meta: account.currencyMeta,
+                fullPrecision: true,
+              })
+            }}
+            {{ currencyCode }}</span
+          >
 
-            <InitialBalanceEditPopover
-              v-if="isInitialBalanceEditable"
-              :account="account"
-              :currency-code="currencyCode"
-            />
-          </div>
+          <InitialBalanceEditPopover v-if="isInitialBalanceEditable" :account="account" :currency-code="currencyCode" />
         </div>
-        <Separator />
-      </template>
+      </div>
+      <Separator />
       <div class="flex items-center justify-between gap-2">
         <span>{{ t('pages.account.details.accountCategory') }}</span>
 

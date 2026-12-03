@@ -82,6 +82,7 @@ export interface TransactionApiResponse {
   isPlanned: boolean;
   excludeFromStats: boolean;
   linkedAssetId: string | null;
+  excludeFromAssetTotals: boolean;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -309,6 +310,7 @@ export function serializeTransaction(
     isPlanned: tx.isPlanned ?? false,
     excludeFromStats: tx.excludeFromStats ?? false,
     linkedAssetId: tx.linkedAssetId ?? null,
+    excludeFromAssetTotals: tx.excludeFromAssetTotals ?? false,
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
     ...extractValuation({ transaction: tx }),

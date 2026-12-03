@@ -252,11 +252,12 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,
   vehicleDetail: [transactionChange, 'vehicle-detail'] as const,
-  linkedAssetTransactions: [transactionChange, 'linked-asset-transactions'] as const,
   vehicleOverrideHistory: [transactionChange, 'vehicle-override-history'] as const,
 
   // value-tracked accounts
   accountValuations: [transactionChange, 'account-valuations'] as const,
+  assetLinkedTotals: [transactionChange, 'asset-linked-totals'] as const,
+  linkedAssetTransactions: [transactionChange, 'linked-asset-transactions'] as const,
 
   // transaction templates
   // No transactionChange prefix: creating or editing a transaction never changes a template.

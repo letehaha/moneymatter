@@ -16,7 +16,7 @@ import {
   ACCOUNT_TYPES,
   type AccountModel,
   AccountWithRelinkStatus,
-  getAccountCategoryMeta,
+  isValueTrackedCategory,
   getLoanCollateralKind,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
@@ -30,7 +30,7 @@ const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLim
 
 /** Its balance is only ever set by hand, so no transaction, transfer, plan or import can use it. */
 export const isValueTrackedAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>
-  getAccountCategoryMeta({ category: account.accountCategory }).valueTracked;
+  isValueTrackedCategory({ category: account.accountCategory });
 
 export const useAccountsStore = defineStore('accounts', () => {
   const queryClient = useQueryClient();

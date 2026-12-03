@@ -9,6 +9,8 @@ export interface NetWorthIncludeSettings {
   includeLoans: boolean;
 }
 
+export type BalanceTypeValue = 'total' | 'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans';
+
 export interface NetWorthComponentBalances {
   cashBalance: number;
   portfoliosBalance: number;

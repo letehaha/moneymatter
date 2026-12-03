@@ -78,7 +78,9 @@ export const assembleNetWorthPoint = ({
       assets[kind] = asMinorUnits(assets[kind] + minor);
     } else {
       liabilities[slot.kind] = asMinorUnits(liabilities[slot.kind] + minor);
-      if (securedBy) loanSecuredBy[securedBy] = asMinorUnits(loanSecuredBy[securedBy] + minor);
+      if (securedBy && slot.kind === ACCOUNT_CATEGORIES.loan) {
+        loanSecuredBy[securedBy] = asMinorUnits(loanSecuredBy[securedBy] + minor);
+      }
     }
   }
 

@@ -43,6 +43,17 @@ describe('assembleNetWorthPoint', () => {
     expect(point).toEqual({ ...plain, loanSecuredBy: { realAssets: -960, vehicles: -50 } });
   });
 
+  it('counts a collateral only on the loan liability slot', () => {
+    const point = assemble({
+      accountBalances: [
+        { ...deposit(-300), securedBy: 'realAssets' },
+        { ...creditCard(-40), securedBy: 'vehicles' },
+      ],
+    });
+
+    expect(point.loanSecuredBy).toEqual({ realAssets: 0, vehicles: 0 });
+  });
+
   it('folds a positive deposit account into cash and leaves liabilities empty', () => {
     const point = assemble({ accountBalances: [deposit(1000)] });
 

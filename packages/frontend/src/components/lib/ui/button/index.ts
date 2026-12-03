@@ -17,6 +17,8 @@ export const buttonVariants = cva(
         secondary:
           'bg-(--button-secondary-background) text-secondary-foreground inset-ring inset-ring-input shadow-(--button-raised-shadow) hover:bg-(--button-secondary-hover) active:bg-muted active:shadow-none dark:active:bg-secondary-hover',
         field: 'border border-input bg-input-background font-normal',
+        'outline-destructive':
+          'border border-destructive-text/40 bg-(--button-outline-background) text-destructive-text shadow-(--button-raised-shadow) hover:bg-destructive/10 hover:text-destructive-text active:shadow-none',
         ghost: 'hover:bg-hover hover:text-accent-foreground',
         'ghost-destructive': 'text-destructive-text hover:bg-destructive/20 hover:text-destructive-text',
         'soft-destructive': 'bg-destructive/15 text-destructive-text hover:bg-destructive/25',

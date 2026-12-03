@@ -156,6 +156,7 @@ export const linkTransactions = withTransaction(
             transferId: uuidv4(),
             transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
             linkedAssetId: null,
+            excludeFromAssetTotals: false,
           },
           where: { id: { [Op.in]: [baseTxId, oppositeTxId] } },
           returning: true,

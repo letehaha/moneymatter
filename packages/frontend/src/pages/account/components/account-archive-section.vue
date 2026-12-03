@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DocsLink from '@/components/common/docs-link.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Button } from '@/components/lib/ui/button';
@@ -59,57 +58,60 @@ const unarchiveAccount = async () => {
 </script>
 
 <template>
-  <div class="border-warning @container/archive mt-4 grid gap-4 rounded-xl border p-4 sm:-mx-4">
-    <template v-if="!isArchived">
-      <div>
-        <p class="mb-2 font-bold">{{ t('pages.account.archive.title') }}</p>
-        <p class="text-muted-foreground text-xs">
-          {{ t('pages.account.archive.description') }}
-          <DocsLink path="/accounts/manage-accounts/#archive-exclude-or-delete">
-            {{ t('pages.account.archive.compareOptionsLink') }}
-          </DocsLink>
+  <div class="@container/archive">
+    <div class="flex flex-col gap-3 @[400px]/archive:flex-row @[400px]/archive:items-center @[400px]/archive:gap-4">
+      <div class="min-w-0 flex-1">
+        <p class="font-medium">
+          {{ isArchived ? $t('pages.account.archive.archivedTitle') : $t('pages.account.archive.title') }}
+        </p>
+        <p class="text-muted-foreground text-sm">
+          {{ isArchived ? $t('pages.account.archive.archivedDescription') : $t('pages.account.archive.description') }}
         </p>
       </div>
 
-      <Button variant="outline" :disabled="isLoading" :loading="isLoading" @click="isArchiveDialogOpen = true">
-        <ArchiveIcon class="size-4" /> {{ t('pages.account.archive.archiveButton') }}
+      <Button
+        v-if="isArchived"
+        variant="outline"
+        class="w-full @[400px]/archive:w-auto"
+        :disabled="isLoading"
+        :loading="isLoading"
+        @click="unarchiveAccount"
+      >
+        <ArchiveRestoreIcon class="size-4" /> {{ $t('pages.account.archive.unarchiveButton') }}
       </Button>
+      <Button
+        v-else
+        variant="outline"
+        class="w-full @[400px]/archive:w-auto"
+        :disabled="isLoading"
+        :loading="isLoading"
+        @click="isArchiveDialogOpen = true"
+      >
+        <ArchiveIcon class="size-4" /> {{ $t('pages.account.archive.archiveButton') }}
+      </Button>
+    </div>
 
+    <template v-if="!isArchived">
       <ResponsiveAlertDialog
         v-model:open="isArchiveDialogOpen"
-        :confirm-label="t('pages.account.archive.archiveButton')"
+        :confirm-label="$t('pages.account.archive.archiveButton')"
         :confirm-disabled="isLoading"
         @confirm="archiveAccount"
       >
-        <template #title>{{ t('pages.account.archive.confirmTitle') }}</template>
+        <template #title>{{ $t('pages.account.archive.confirmTitle', { name: account.name }) }}</template>
         <template #description>
-          <p class="mb-2">
-            {{ t('pages.account.archive.confirmDescription', { name: account.name }) }}
-          </p>
-          <ul class="text-muted-foreground list-disc pl-4 text-sm">
-            <li>{{ t('pages.account.archive.effect.sidebar') }}</li>
-            <li v-if="hasBankConnection">{{ t('pages.account.archive.effect.bankSync') }}</li>
-          </ul>
+          {{ $t('pages.account.archive.confirmDescription') }}
+          <template v-if="hasBankConnection">{{ $t('pages.account.archive.effect.bankSync') }}</template>
         </template>
 
-        <label class="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-          <Checkbox v-model="alsoExcludeFromStats" />
-          {{ t('pages.account.archive.alsoExcludeFromStats') }}
+        <label class="hover:bg-hover flex cursor-pointer items-start gap-3 rounded-lg border p-3">
+          <Checkbox v-model="alsoExcludeFromStats" class="mt-0.5" />
+          <span class="text-sm">
+            <span class="block font-medium">{{ $t('pages.account.archive.alsoExcludeFromStats') }}</span>
+            <span class="text-muted-foreground block">{{ $t('pages.account.excludeFromStats.tooltip') }}</span>
+          </span>
         </label>
       </ResponsiveAlertDialog>
-    </template>
-
-    <template v-else>
-      <div>
-        <p class="mb-2 font-bold">{{ t('pages.account.archive.archivedTitle') }}</p>
-        <p class="text-muted-foreground text-xs">
-          {{ t('pages.account.archive.archivedDescription') }}
-        </p>
-      </div>
-
-      <Button variant="outline" :disabled="isLoading" :loading="isLoading" @click="unarchiveAccount">
-        <ArchiveRestoreIcon class="size-4" /> {{ t('pages.account.archive.unarchiveButton') }}
-      </Button>
     </template>
   </div>
 </template>

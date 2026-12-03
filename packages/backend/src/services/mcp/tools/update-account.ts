@@ -1,6 +1,10 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { Money } from '@common/types/money';
-import { updateAccountBodyFields, updateAccountBodySchema } from '@controllers/accounts/account-body.schema';
+import {
+  purchaseFieldsToMoney,
+  updateAccountBodyFields,
+  updateAccountBodySchema,
+} from '@controllers/accounts/account-body.schema';
 import { removeUndefinedKeys } from '@js/helpers';
 import { updateAccount } from '@services/accounts.service';
 import { assertAccountUpdateAllowed } from '@services/accounts/assert-account-update-allowed';
@@ -13,7 +17,7 @@ export const updateAccountTool = defineTool({
   toolset: 'core',
   access: 'write',
   description:
-    'Update an account: name, accountCategory, defaultPaymentType (null clears it), creditLimit, excludeFromStats, externalUrl (http(s) URL; null clears it), logo, and balances. currentBalance is allowed only on manual (system) accounts and moves the opening balance by the difference; initialBalance and currentBalance cannot be sent together. An account cannot be moved into or out of the vehicle or asset category, or into loan. Amounts are decimals. Archiving is not done here: use archive_account.',
+    'Update an account: name, accountCategory, defaultPaymentType (null clears it), creditLimit, excludeFromStats, externalUrl (http(s) URL; null clears it), purchasePrice/otherPurchaseCosts/purchaseDate (asset accounts only; null clears each), logo, and balances. currentBalance is allowed only on manual (system) accounts and moves the opening balance by the difference; initialBalance and currentBalance cannot be sent together. An account cannot be moved into or out of the vehicle or asset category, or into loan. Amounts are decimals. Archiving is not done here: use archive_account.',
   input: {
     accountId: recordId().describe('ID of the account to update.'),
     ...updateAccountBodyFields,
@@ -29,6 +33,9 @@ export const updateAccountTool = defineTool({
       currentBalance,
       initialBalance,
       externalUrl,
+      purchasePrice,
+      otherPurchaseCosts,
+      purchaseDate,
       ...logo
     } = updateAccountBodySchema.parse(body);
 
@@ -48,6 +55,7 @@ export const updateAccountTool = defineTool({
         name,
         creditLimit: creditLimit !== undefined ? Money.fromDecimal(creditLimit) : undefined,
         externalUrl,
+        ...purchaseFieldsToMoney({ purchasePrice, otherPurchaseCosts, purchaseDate }),
         ...logo,
       }),
     });

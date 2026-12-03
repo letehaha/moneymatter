@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { getTransactionRowDate, toValuationDatePayload } from './valuation-dates';
+import { fromValuationDatePayload, getTransactionRowDate, toValuationDatePayload } from './valuation-dates';
 
 // Offsets in January, as `getTimezoneOffset()` reports them (minutes, sign inverted).
 const TIMEZONES = [
@@ -34,6 +34,15 @@ describe.each(TIMEZONES)('valuation dates in $tz', ({ tz, januaryOffset }) => {
       { label: 'late evening', date: () => new Date(2026, 0, 15, 23, 59) },
     ])('sends the picked local day at $label', ({ date }) => {
       expect(toValuationDatePayload({ date: date() })).toBe('2026-01-15');
+    });
+  });
+
+  describe('fromValuationDatePayload', () => {
+    it('reads the day as local midnight and round-trips through toValuationDatePayload', () => {
+      const date = fromValuationDatePayload({ value: '2026-01-15' });
+
+      expect(date).toEqual(new Date(2026, 0, 15));
+      expect(toValuationDatePayload({ date })).toBe('2026-01-15');
     });
   });
 

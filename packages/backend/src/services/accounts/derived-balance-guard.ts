@@ -1,4 +1,4 @@
-import { type ACCOUNT_CATEGORIES, getAccountCategoryMeta, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { type ACCOUNT_CATEGORIES, isValueTrackedCategory, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 
@@ -32,7 +32,7 @@ export function assertNotValueTracked({
   category: ACCOUNT_CATEGORIES;
   errorKey: 'accounts.valueTrackedBankLinkNotAllowed' | 'transactions.assetAccountReadonly';
 }): void {
-  if (getAccountCategoryMeta({ category }).valueTracked) {
+  if (isValueTrackedCategory({ category })) {
     throw new ValidationError({ message: t({ key: errorKey }) });
   }
 }

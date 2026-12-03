@@ -228,7 +228,7 @@
 
       <LinkedLoansCard v-if="linkedAccount" :account="{ ...linkedAccount, refCurrentBalance }" />
 
-      <LinkedTransactionsCard v-if="isOwner" :account-id="vehicle.accountId" />
+      <LinkedTransactionsCard v-if="isOwner && linkedAccount" :account="linkedAccount" />
 
       <OverrideHistoryCard
         v-if="vehicle.account"

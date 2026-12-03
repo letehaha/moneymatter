@@ -10,7 +10,11 @@ import { attachAccountCurrencyMeta } from '@services/currencies/effective-curren
 import { refreshStaleVehicleValuesForUser } from '@services/vehicles/refresh-vehicle-value.service';
 import { z } from 'zod';
 
-import { createAccountBodySchema, updateAccountBodySchema } from './accounts/account-body.schema';
+import {
+  createAccountBodySchema,
+  purchaseFieldsToMoney,
+  updateAccountBodySchema,
+} from './accounts/account-body.schema';
 import { createController } from './helpers/controller-factory';
 
 export const getAccounts = createController(z.object({}), async ({ user }) => {
@@ -55,10 +59,14 @@ export const createAccount = createController(
       valueAsOf,
       creditLimit,
       externalUrl,
+      purchasePrice,
+      otherPurchaseCosts,
+      purchaseDate,
       logoDomain,
       logoInitials,
       logoColor,
       logoIcon,
+      logoImage,
     } = body;
     const { id: userId } = user;
 
@@ -79,10 +87,12 @@ export const createAccount = createController(
       valueAsOf,
       userId,
       externalUrl,
+      ...purchaseFieldsToMoney({ purchasePrice, otherPurchaseCosts, purchaseDate }),
       logoDomain,
       logoInitials,
       logoColor,
       logoIcon,
+      logoImage,
     });
 
     if (account) await attachAccountCurrencyMeta({ accounts: [account] });
@@ -110,10 +120,14 @@ export const updateAccount = createController(
       currentBalance,
       initialBalance,
       externalUrl,
+      purchasePrice,
+      otherPurchaseCosts,
+      purchaseDate,
       logoDomain,
       logoInitials,
       logoColor,
       logoIcon,
+      logoImage,
     } = body;
 
     await assertAccountUpdateAllowed({ userId, id, accountCategory, currentBalance });
@@ -137,10 +151,12 @@ export const updateAccount = createController(
         name,
         creditLimit: creditLimit !== undefined ? Money.fromDecimal(creditLimit) : undefined,
         externalUrl,
+        ...purchaseFieldsToMoney({ purchasePrice, otherPurchaseCosts, purchaseDate }),
         logoDomain,
         logoInitials,
         logoColor,
         logoIcon,
+        logoImage,
       }),
     });
 

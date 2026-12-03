@@ -203,7 +203,7 @@ describe('convertLegacyKindFilter', () => {
   const LEGACY_KEY = 'legacy-kinds';
   const HIDDEN_KEY = 'hidden-kinds';
 
-  const createStorage = (entries: Record<string, string>) => {
+  const createStorage = ({ entries }: { entries: Record<string, string> }) => {
     const map = new Map(Object.entries(entries));
     return {
       map,
@@ -217,7 +217,7 @@ describe('convertLegacyKindFilter', () => {
     };
   };
 
-  const convert = (storage: ReturnType<typeof createStorage>) =>
+  const convert = ({ storage }: { storage: ReturnType<typeof createStorage> }) =>
     convertLegacyKindFilter({
       storage,
       legacyKey: LEGACY_KEY,
@@ -226,28 +226,30 @@ describe('convertLegacyKindFilter', () => {
     });
 
   it('writes the hidden kinds and drops the legacy key', () => {
-    const storage = createStorage({ [LEGACY_KEY]: JSON.stringify([CASH, VEHICLES]) });
+    const storage = createStorage({ entries: { [LEGACY_KEY]: JSON.stringify([CASH, VEHICLES]) } });
 
-    convert(storage);
+    convert({ storage });
 
     expect(Object.fromEntries(storage.map)).toEqual({ [HIDDEN_KEY]: JSON.stringify([INVESTMENTS, 'ventures']) });
   });
 
   it('keeps existing hidden kinds and still drops the legacy key', () => {
     const storage = createStorage({
-      [LEGACY_KEY]: JSON.stringify([CASH]),
-      [HIDDEN_KEY]: JSON.stringify([VEHICLES]),
+      entries: {
+        [LEGACY_KEY]: JSON.stringify([CASH]),
+        [HIDDEN_KEY]: JSON.stringify([VEHICLES]),
+      },
     });
 
-    convert(storage);
+    convert({ storage });
 
     expect(Object.fromEntries(storage.map)).toEqual({ [HIDDEN_KEY]: JSON.stringify([VEHICLES]) });
   });
 
   it('does nothing without a legacy key', () => {
-    const storage = createStorage({});
+    const storage = createStorage({ entries: {} });
 
-    convert(storage);
+    convert({ storage });
 
     expect(storage.map.size).toBe(0);
   });

@@ -5,7 +5,7 @@
       "type": "task",
       "description": "Help a user connect an AI agent (Claude, ChatGPT, or any MCP-compatible client) to their MoneyMatter account so the agent can answer natural-language questions about their finances.",
       "url": "https://moneymatter.app/skills/connect-moneymatter/SKILL.md",
-      "sha256": "3150aab7c4ec9cb8059cb02b168131ca45f05a5c941ab56042b0d2551e3b6716"
+      "sha256": "8059ad928cb737bfe1508d9e23f575d889d48231b3b1ba4e4264334c4d5d1d54"
     }
   ]
 }

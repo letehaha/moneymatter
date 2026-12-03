@@ -42,6 +42,9 @@ export interface OriginalTransactionStateSnapshot {
   refCurrencyCode: string;
   time: Date;
   note: string | null;
+  /** Absent on snapshots taken before asset links existed. */
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
 }
 
 export function snapshotOriginalTransactionState(tx: Transactions): OriginalTransactionStateSnapshot {
@@ -58,6 +61,8 @@ export function snapshotOriginalTransactionState(tx: Transactions): OriginalTran
     refCurrencyCode: tx.refCurrencyCode,
     time: tx.time,
     note: tx.note,
+    linkedAssetId: tx.linkedAssetId,
+    excludeFromAssetTotals: tx.excludeFromAssetTotals,
   };
 }
 

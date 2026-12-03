@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DocsLink from '@/components/common/docs-link.vue';
 import { useAccountAccess } from '@/composable/use-account-access';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
@@ -57,7 +58,17 @@ const tabItems = computed(() => {
 
           <AccountArchiveSection :account="account" />
 
+          <Separator />
+
           <AccountDeletionSection :account="account" />
+
+          <Separator />
+
+          <p class="text-sm">
+            <DocsLink path="/accounts/manage-accounts/#archive-exclude-or-delete">
+              {{ $t('pages.account.archive.compareOptionsLink') }}
+            </DocsLink>
+          </p>
         </template>
       </div>
     </Tabs.TabsContent>

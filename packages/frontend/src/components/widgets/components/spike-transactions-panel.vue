@@ -73,6 +73,23 @@
               }}
             </span>
           </div>
+          <div v-if="realAssetsDelta !== 0" class="mt-1 flex justify-between">
+            <span class="text-foreground font-semibold">{{
+              $t('dashboard.widgets.balanceTrend.spikePanel.realAssets')
+            }}</span>
+            <span
+              :class="{
+                'text-success-text': realAssetsDelta > 0,
+                'text-app-expense-color': realAssetsDelta < 0,
+              }"
+            >
+              {{
+                maskAmountText({
+                  text: `${realAssetsDelta > 0 ? '+' : ''}${formatLargeNumber(realAssetsDelta, { isFiat: true, currency: currencyCode })}`,
+                })
+              }}
+            </span>
+          </div>
         </div>
 
         <template v-if="isPortfolioMode">
@@ -111,6 +128,7 @@ import TransactionRecord from '@/components/transactions-list/transaction-record
 import TransactionRecordSkeleton from '@/components/transactions-list/transaction-record-skeleton.vue';
 import { formatLargeNumber } from '@/js/helpers';
 import { maskAmountText } from '@/js/helpers/formatters';
+import type { BalanceTypeValue } from '../net-worth-composition';
 import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -136,12 +154,15 @@ const props = defineProps<{
   isPortfolioMode: boolean;
   accountsDelta: number;
   portfoliosDelta: number;
-  selectedBalanceType: 'total' | 'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans';
+  realAssetsDelta: number;
+  selectedBalanceType: BalanceTypeValue;
   currencyCode?: string;
 }>();
 
 const showBalanceBreakdown = computed(
-  () => props.selectedBalanceType === 'total' && (props.accountsDelta !== 0 || props.portfoliosDelta !== 0),
+  () =>
+    props.selectedBalanceType === 'total' &&
+    (props.accountsDelta !== 0 || props.portfoliosDelta !== 0 || props.realAssetsDelta !== 0),
 );
 
 // Show only relevant transactions:

@@ -205,6 +205,55 @@ describe('Asset valuations', () => {
     ]);
   });
 
+  it('refuses a negative value and leaves the asset untouched', async () => {
+    const asset = await createAsset({ value: 500 });
+
+    const res = await helpers.balanceAdjustment({ id: asset.id, payload: { targetBalance: asDecimal(-100) } });
+
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(errorMessageOf(res)).toBe(t({ key: 'accounts.valueTrackedNegativeValue' }));
+    expect(await currentBalanceOf({ accountId: asset.id })).toBe(500);
+    expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
+      { valueDate: day(TODAY), valueSetTo: 500, amount: 500 },
+    ]);
+  });
+
+  it.each([
+    { name: 'today', valueAsOf: undefined },
+    { name: 'a past date', valueAsOf: day(JAN) },
+  ])('refuses to create an asset with a negative value as of $name', async ({ valueAsOf }) => {
+    const res = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+        initialBalance: -500,
+        valueAsOf,
+      }),
+      raw: false,
+    });
+
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(errorMessageOf(res)).toBe(t({ key: 'accounts.valueTrackedNegativeValue' }));
+    expect(
+      (await helpers.getAccounts()).filter(({ accountCategory }) => accountCategory === ACCOUNT_CATEGORIES.asset),
+    ).toEqual([]);
+  });
+
+  it('refuses a negative opening value through an account edit and leaves the asset untouched', async () => {
+    const asset = await createAsset({ value: 120 });
+    await setValue({ accountId: asset.id, value: 100, time: day(JAN) });
+
+    const res = await helpers.updateAccount({ id: asset.id, payload: { initialBalance: -50 } });
+
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(errorMessageOf(res)).toBe(t({ key: 'accounts.valueTrackedNegativeValue' }));
+    expect((await helpers.getAccount({ id: asset.id, raw: true })).initialBalance).toBe(0);
+    expect(await historyOn({ accountId: asset.id, dates: [subDays(JAN, 1), JAN, TODAY] })).toEqual([
+      [day(subDays(JAN, 1)), 0],
+      [day(JAN), 100],
+      [day(TODAY), 120],
+    ]);
+  });
+
   it('replaces the valuation of a date when the same UTC date is valued again', async () => {
     const asset = await createAsset({ value: 500 });
     await setValue({ accountId: asset.id, value: 300, time: `${day(FEB)}T08:00:00.000Z` });
@@ -269,6 +318,7 @@ describe('Asset valuations', () => {
     const res = await helpers.updateAccount({ id: asset.id, payload: { currentBalance: 999 } });
 
     expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(errorMessageOf(res)).toBe(t({ key: 'accounts.valueTrackedUseSetValue' }));
     expect(await currentBalanceOf({ accountId: asset.id })).toBe(120);
     expect(await historyOn({ accountId: asset.id, dates: [YESTERDAY, TODAY] })).toEqual([
       [day(YESTERDAY), 0],
@@ -355,6 +405,22 @@ describe('Asset valuations', () => {
     });
   });
 
+  it('gives a valuation only the note it was set with', async () => {
+    const asset = await createAsset({ value: 500, valueAsOf: MAR });
+    const { transaction } = await helpers.balanceAdjustment({
+      id: asset.id,
+      payload: { targetBalance: asDecimal(600), time: day(TODAY), note: 'Appraisal' },
+      raw: true,
+    });
+
+    const rows = (await helpers.getTransactions({
+      accountIds: [asset.id],
+      raw: true,
+    })) as unknown as TransactionModel[];
+    expect(rows.find((row) => row.valueSetTo === 500)!.note).toBe('');
+    expect(transaction!.note).toBe('Appraisal');
+  });
+
   it('keeps Adjust balance on an ordinary account as a fixed delta with no valuation', async () => {
     const account = await helpers.createAccount({
       payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
@@ -368,6 +434,7 @@ describe('Asset valuations', () => {
       transactionType: TRANSACTION_TYPES.income,
       valueSetTo: null,
       valueDate: null,
+      note: t({ key: 'balanceAdjustment.defaultNote' }),
     });
     expect(result.newBalance).toBe(1500);
     expect(await currentBalanceOf({ accountId: account.id })).toBe(1500);
@@ -531,6 +598,64 @@ describe('Asset valuations', () => {
         [day(JAN), 300],
         [day(addDays(JAN, 1)), 300],
         [day(YESTERDAY), 300],
+        [day(TODAY), 500],
+      ]);
+    });
+
+    it('rejects a valuation as a payment leg or in a refund link and keeps it pinned', async () => {
+      const cash = await createCash();
+      const asset = await createAsset({ value: 500 });
+      const { transaction: valuation } = await setValue({ accountId: asset.id, value: 300, time: day(JAN) });
+      expect(valuation!.transactionType).toBe(TRANSACTION_TYPES.income);
+      const [cashExpense] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: cash.id,
+          amount: 300,
+          time: at({ date: JAN, hour: 12 }),
+        }),
+        raw: true,
+      });
+
+      const paymentLeg = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: cash.id,
+          amount: 50,
+          transactionType: TRANSACTION_TYPES.income,
+          paymentLegs: [{ transactionId: valuation!.id }],
+        }),
+      });
+      expect([paymentLeg.statusCode, errorMessageOf(paymentLeg)]).toEqual([
+        ERROR_CODES.ValidationError,
+        t({ key: 'transactions.paymentLinkNotAllowed' }),
+      ]);
+
+      const refundOfValuation = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: cash.id,
+          amount: 50,
+          transactionType: TRANSACTION_TYPES.expense,
+          refundForTxId: valuation!.id,
+        }),
+      });
+      const valuationAsRefund = await helpers.updateTransaction({
+        id: valuation!.id,
+        payload: { refundsTxId: cashExpense.id },
+      });
+      for (const res of [refundOfValuation, valuationAsRefund]) {
+        expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+      }
+
+      expect(await helpers.getTransactions({ accountIds: [cash.id], raw: true })).toHaveLength(1);
+      expect(await currentBalanceOf({ accountId: cash.id })).toBe(700);
+      expect(await currentBalanceOf({ accountId: asset.id })).toBe(500);
+      expect(await valuationsOf({ accountId: asset.id })).toMatchObject([
+        { valueDate: day(JAN), valueSetTo: 300, amount: 300 },
+        { valueDate: day(TODAY), valueSetTo: 500, amount: 200 },
+      ]);
+      expect(await historyOn({ accountId: asset.id, dates: [...around(JAN), TODAY] })).toEqual([
+        [day(subDays(JAN, 1)), 0],
+        [day(JAN), 300],
+        [day(addDays(JAN, 1)), 300],
         [day(TODAY), 500],
       ]);
     });

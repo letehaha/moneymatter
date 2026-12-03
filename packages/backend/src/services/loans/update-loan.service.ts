@@ -129,13 +129,11 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
   if (detailFields.securedByAccountId !== undefined) {
-    if (detailFields.securedByAccountId !== null) {
-      await assertOwnAssetOrVehicle({
-        userId,
-        accountId: detailFields.securedByAccountId,
-        errorKey: 'loans.securedByInvalidAccount',
-      });
-    }
+    await assertOwnAssetOrVehicle({
+      userId,
+      accountId: detailFields.securedByAccountId,
+      errorKey: 'loans.securedByInvalidAccount',
+    });
     detailUpdates.securedByAccountId = detailFields.securedByAccountId;
   }
 

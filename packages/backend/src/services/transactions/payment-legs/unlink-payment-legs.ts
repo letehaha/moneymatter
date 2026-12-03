@@ -46,6 +46,7 @@ export const unlinkPaymentLeg = async ({
     categoryId: category?.id ?? (await getUserDefaultCategory({ id: userId })),
     payeeId: payee?.id ?? null,
     linkedAssetId: assetResolves ? linkedAssetId : null,
+    excludeFromAssetTotals: assetResolves && Boolean(snapshot.excludeFromAssetTotals),
     paymentParentId: null,
     paymentAmount: null,
     paymentLinkSnapshot: null,

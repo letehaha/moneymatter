@@ -1,5 +1,6 @@
 import { type LoanApi, getLoans } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { formatUIAmount } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes';
 import {
   ACCOUNT_CATEGORIES,
@@ -45,7 +46,21 @@ const loan = (overrides: Partial<LoanApi>) =>
     ...overrides,
   }) as LoanApi;
 
-const mountCard = async ({ account = FLAT, cached }: { account?: AccountModel; cached?: LoanApi[] } = {}) => {
+const mountCard = async ({
+  account = FLAT,
+  cached,
+  hideSummary,
+  showTerms,
+  bare,
+  title,
+}: {
+  account?: AccountModel;
+  cached?: LoanApi[];
+  hideSummary?: boolean;
+  showTerms?: boolean;
+  bare?: boolean;
+  title?: string;
+} = {}) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (cached) queryClient.setQueryData(VUE_QUERY_CACHE_KEYS.loansList, cached);
   const router = createRouter({
@@ -57,7 +72,7 @@ const mountCard = async ({ account = FLAT, cached }: { account?: AccountModel; c
   });
 
   const wrapper = mount(LinkedLoansCard, {
-    props: { account },
+    props: { account, hideSummary, showTerms, bare, title },
     global: {
       plugins: [
         createTestingPinia({
@@ -94,9 +109,13 @@ describe('LinkedLoansCard', () => {
       ],
     });
 
-    const [equity, owed, loanToValue] = wrapper.findAll('dd').map((node) => node.text().replace(/\D/g, ''));
-    expect([equity, owed].map((digits) => Number(digits) / (digits!.length > 6 ? 100 : 1))).toEqual([100_000, 200_000]);
-    expect(loanToValue).toBe('667');
+    const baseAmount = ({ amount }: { amount: number }) =>
+      formatUIAmount(amount, { currency: dataMocks.USER_BASE_CURRENCY_CODE });
+    expect(wrapper.findAll('dd').map((node) => node.text())).toEqual([
+      baseAmount({ amount: 100_000 }),
+      baseAmount({ amount: 200_000 }),
+      '66.7%',
+    ]);
     expect(wrapper.findAll('li')).toHaveLength(1);
   });
 
@@ -109,10 +128,48 @@ describe('LinkedLoansCard', () => {
     expect(wrapper.text()).not.toContain('Refinanced');
   });
 
-  it('renders nothing without counted loans', async () => {
+  it('shows the empty state and the link button without counted loans', async () => {
     const { wrapper } = await mountCard({ cached: [loan({ status: ACCOUNT_STATUSES.archived })] });
 
-    expect(wrapper.find('section').exists()).toBe(false);
+    expect(wrapper.text()).toContain('pages.account.linkedLoans.empty');
+    expect(wrapper.text()).toContain('pages.account.linkedLoans.linkLoan');
+    expect(wrapper.findAll('li')).toHaveLength(0);
+  });
+
+  it('lists the loans without the figures when the page shows them elsewhere', async () => {
+    const { wrapper } = await mountCard({ cached: [loan({})], hideSummary: true });
+
+    expect(wrapper.find('dl').exists()).toBe(false);
+    expect(wrapper.findAll('li')).toHaveLength(1);
+  });
+
+  it('adds the rate, planned payment and payoff month of each loan on request', async () => {
+    const { wrapper } = await mountCard({
+      cached: [
+        loan({
+          currencyCode: 'USD',
+          loanDetails: {
+            loanType: LOAN_TYPE.mortgage,
+            securedByAccountId: FLAT.id,
+            interestRate: 5.1,
+            plannedPayment: null,
+          } as LoanApi['loanDetails'],
+          projection: { payoffDate: '2048-03-01' } as LoanApi['projection'],
+        }),
+      ],
+      hideSummary: true,
+      showTerms: true,
+    });
+
+    expect(wrapper.findAll('dd').map((node) => node.text())).toEqual(['5.10%', '—', 'Mar 2048']);
+  });
+
+  it('swaps the link button for the manage menu once a loan is linked, under the given title', async () => {
+    const { wrapper } = await mountCard({ cached: [loan({})], hideSummary: true, bare: true, title: 'Equity' });
+
+    expect(wrapper.find('h3').text()).toBe('Equity');
+    expect(wrapper.text()).toContain('pages.account.linkedLoans.manage');
+    expect(wrapper.text()).not.toContain('pages.account.linkedLoans.linkLoan');
   });
 
   it('renders nothing for a member the account is shared with', async () => {
@@ -134,12 +191,13 @@ describe('LinkedLoansCard', () => {
     expect(wrapper.text()).toContain('pages.account.linkedLoans.loadError');
   });
 
-  it('stays hidden when only a background refetch fails', async () => {
+  it('shows the empty state, not an error, when only a background refetch fails', async () => {
     vi.mocked(getLoans).mockRejectedValue(new Error('offline'));
     const { wrapper, queryClient } = await mountCard({ cached: [] });
     await queryClient.refetchQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
     await flushPromises();
 
-    expect(wrapper.find('section').exists()).toBe(false);
+    expect(wrapper.text()).toContain('pages.account.linkedLoans.empty');
+    expect(wrapper.text()).not.toContain('pages.account.linkedLoans.loadError');
   });
 });

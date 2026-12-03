@@ -21,7 +21,11 @@ export const setValuationTarget = ({
 }: {
   externalData: Transactions['externalData'] | null | undefined;
   target: Money;
-}): Transactions['externalData'] => ({ ...externalData, balanceAdjustmentTarget: target.toNumber() });
+}): Transactions['externalData'] => ({
+  ...externalData,
+  balanceAdjustment: true,
+  balanceAdjustmentTarget: target.toNumber(),
+});
 
 export const assertNotValuation = ({ transaction }: { transaction: Transactions }) => {
   if (getValuationTarget({ transaction })) {

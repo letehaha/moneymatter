@@ -1,5 +1,5 @@
 import type { AccountGroupPathEntry } from '@/components/sidebar/accounts-view/helpers/list-account-group-paths';
-import { ACCOUNT_STATUSES, type AccountModel, getAccountCategoryMeta } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, type AccountModel, isValueTrackedCategory } from '@bt/shared/types';
 
 interface AccountInOtherGroup {
   account: AccountModel;
@@ -33,7 +33,7 @@ export const buildAddAccountsSections = ({
   for (const account of accounts) {
     if (account.status !== ACCOUNT_STATUSES.active) continue;
     // Value-tracked accounts cannot be in a group; the backend rejects the link.
-    if (getAccountCategoryMeta({ category: account.accountCategory }).valueTracked) continue;
+    if (isValueTrackedCategory({ category: account.accountCategory })) continue;
 
     const entry = membership.get(account.id);
     if (!entry) sections.ungrouped.push(account);

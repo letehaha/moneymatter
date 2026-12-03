@@ -16,7 +16,9 @@ import {
   SUBSCRIPTION_FREQUENCIES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  type TransactionModel,
   VEHICLE_CLASS,
+  asDecimal,
 } from '@bt/shared/types';
 import type { BudgetPlanPeriodView } from '@bt/shared/types';
 import { INVESTMENT_TRANSACTION_CATEGORY } from '@bt/shared/types/investments';
@@ -29,7 +31,7 @@ import * as helpers from '@tests/helpers';
 import { VALID_ANTHROPIC_API_KEY } from '@tests/mocks/anthropic/mock-api';
 import { VALID_MONOBANK_TOKEN } from '@tests/mocks/monobank/mock-api';
 import Big from 'big.js';
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { randomUUID } from 'node:crypto';
 
 type Row = Record<string, unknown>;
@@ -906,6 +908,85 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
             linkedAssetId: accounts.find((account) => account.name === 'Snapshot asset')!.id,
           });
           expect(unlinked.tags!.map((tag) => tag.id)).toEqual([tags.find((tag) => tag.name === 'snapshot-tag')!.id]);
+        },
+      });
+    });
+
+    it('restores an asset with its valuations, rounded purchase costs and an excluded linked row on the reminted asset', async () => {
+      const openedOn = format(subDays(new Date(), 90), 'yyyy-MM-dd');
+      const revaluedOn = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+      const valuationsOf = async ({ accountId }: { accountId: string }) =>
+        ((await helpers.getTransactions({ accountIds: [accountId], raw: true })) as unknown as TransactionModel[])
+          .filter((row) => row.valueSetTo !== null)
+          .map(({ valueDate, valueSetTo }) => ({ valueDate, valueSetTo }))
+          .toSorted((a, b) => a.valueDate!.localeCompare(b.valueDate!));
+      const expectedValuations = [
+        { valueDate: openedOn, valueSetTo: 300_000 },
+        { valueDate: revaluedOn, valueSetTo: 320_000 },
+      ];
+
+      const cash = await helpers.createAccount({ raw: true });
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          name: 'Restored flat',
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 300_000,
+          valueAsOf: openedOn,
+          purchasePrice: 250_000.125,
+          otherPurchaseCosts: 12_000.555,
+          purchaseDate: '2021-05-14',
+        }),
+        raw: true,
+      });
+      await helpers.balanceAdjustment({
+        id: asset.id,
+        payload: { targetBalance: asDecimal(320_000), time: revaluedOn },
+        raw: true,
+      });
+      const [linked] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: cash.id, amount: 1500, linkedAssetId: asset.id }),
+        raw: true,
+      });
+      const [flagged] = await helpers.updateTransaction({
+        id: linked!.id,
+        payload: { excludeFromAssetTotals: true },
+        raw: true,
+      });
+      expect(flagged.excludeFromAssetTotals).toBe(true);
+      expect(await valuationsOf({ accountId: asset.id })).toEqual(expectedValuations);
+
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      // Create rounds the purchase fields, so only an edited archive exercises the restore's rounding.
+      const accounts = readArchiveJson({ files, path: 'data/accounts.json' }) as Row[];
+      Object.assign(accounts.find((row) => row.id === asset.id)!, {
+        purchasePrice: '250000.125',
+        otherPurchaseCosts: '12000.555',
+      });
+      writeArchiveJson({ files, path: 'data/accounts.json', value: accounts });
+      const base64 = await helpers.repackBackup({ files });
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+          const restored = (await helpers.getAccounts()).find((account) => account.name === 'Restored flat')!;
+          expect(restored.id).not.toBe(asset.id);
+          expect(await helpers.getAccount({ id: restored.id, raw: true })).toMatchObject({
+            accountCategory: ACCOUNT_CATEGORIES.asset,
+            currentBalance: 320_000,
+            purchasePrice: 250_000.13,
+            otherPurchaseCosts: 12_000.56,
+            purchaseDate: '2021-05-14',
+          });
+          expect(await valuationsOf({ accountId: restored.id })).toEqual(expectedValuations);
+
+          const restoredLinked = (await helpers.getTransactions({ raw: true })).find((tx) => tx.linkedAssetId);
+          expect(restoredLinked).toMatchObject({ linkedAssetId: restored.id, excludeFromAssetTotals: true });
         },
       });
     });

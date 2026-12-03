@@ -9,7 +9,7 @@ interface CreditLimitBalanceInput {
   /** When true, an account carrying a credit limit shows its balance net of that limit. */
   includeCreditLimit: boolean;
   /** Only cash categories are netted. */
-  accountCategory?: string;
+  accountCategory: string;
 }
 
 interface AccountDisplayBalances {

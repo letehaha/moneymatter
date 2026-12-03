@@ -11,7 +11,7 @@ import {
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
-import { pickDialogSelect, waitForSuccessToast } from '../../helpers/ui';
+import { pickDialogSelect } from '../../helpers/ui';
 
 const CURRENCY = 'USD';
 const CHECKING = 'Checking';
@@ -52,7 +52,7 @@ async function expectNetWorth({ page, cash, realAssets, loans }: { page: Page } 
 
 async function openFlat({ page }: { page: Page }) {
   await page.getByRole('link', { name: FLAT }).first().click();
-  await expect(page.getByText('Current value', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Worth', { exact: true })).toBeVisible({ timeout: 15_000 });
 }
 
 async function setValue({ page, value, days }: { page: Page; value: number; days: number }) {
@@ -152,8 +152,8 @@ test.describe('Asset, mortgage and net worth', () => {
 
       const overviewCell = ({ label }: { label: string }) =>
         page.locator('main').getByText(label, { exact: true }).locator('xpath=..');
-      await expect(overviewCell({ label: 'Total balance' })).toContainText('100,000');
       await expect(overviewCell({ label: 'Real assets' })).toContainText('300,000');
+      await expect(overviewCell({ label: 'Total balance' })).toContainText('100,000');
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 0 });
     });
 
@@ -190,10 +190,11 @@ test.describe('Asset, mortgage and net worth', () => {
       );
 
       await openFlat({ page });
-      const card = page.getByTestId('linked-loans-card');
-      await expect(card).toContainText(new RegExp(`Equity${amount({ value: 100_000 })}`));
-      await expect(card).toContainText(/Loan to value\s*66\.7%/);
-      await expect(card).toContainText(MORTGAGE);
+      const equity = page.locator('main').getByRole('heading', { name: 'Equity', exact: true }).locator('xpath=../..');
+      await expect(equity).toContainText(new RegExp(`Equity${amount({ value: 100_000 })}`));
+      await expect(equity).toContainText('33.3% yours');
+      await expect(equity).toContainText(new RegExp(`${amount({ value: 200_000 })} owed`));
+      await expect(page.getByTestId('linked-loans-card')).toContainText(MORTGAGE);
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 200_000 });
     });
 
@@ -263,13 +264,18 @@ test.describe('Asset, mortgage and net worth', () => {
     await test.step('deleting the value brings back the previous one', async () => {
       await openFlat({ page });
       await page
-        .locator('div:has(> div > h3:text-is("Value history"))')
+        .locator('main')
+        .getByRole('tab', { name: /^Value history/ })
+        .click();
+      await page
+        .getByRole('tabpanel')
         .getByRole('listitem')
         .filter({ hasText: '330,000' })
-        .getByRole('button')
+        .getByRole('button', { name: 'Delete value' })
         .click();
       await page.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(page.getByText('Value deleted')).toBeVisible();
+      await page.locator('main').getByRole('tab', { name: 'Money in and out', exact: true }).click();
       await expectNetWorth({ page, cash: 82_000, realAssets: 300_000, loans: 195_000 });
     });
 
@@ -287,7 +293,6 @@ test.describe('Asset, mortgage and net worth', () => {
       await amountInput.fill('4321');
       await pickLinkedFlat({ page });
       await dialog.getByRole('button', { name: /create transaction/i }).click();
-      await waitForSuccessToast({ page });
 
       await expect(amountInput).toHaveValue('');
       await expect(dialog.getByRole('button', { name: 'Asset or vehicle' })).toBeVisible();

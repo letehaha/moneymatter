@@ -54,6 +54,7 @@ export const computeAssetsLiabilities = ({
       creditLimit: account.creditLimit,
       refCreditLimit: account.refCreditLimit,
       includeCreditLimit,
+      accountCategory: account.accountCategory,
     });
     return displayRefBalance < 0 ? total - displayRefBalance : total;
   }, 0);

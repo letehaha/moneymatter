@@ -10,7 +10,7 @@ interface ZeroBalanceAccount {
   refCurrentBalance: number;
   creditLimit: number;
   refCreditLimit: number;
-  accountCategory?: string;
+  accountCategory: string;
 }
 
 /**

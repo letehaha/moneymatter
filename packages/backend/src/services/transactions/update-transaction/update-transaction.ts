@@ -285,6 +285,10 @@ const makeBasicBaseTxUpdation = async (
     isPlanned: newData.isPlanned,
     excludeFromStats: newData.excludeFromStats,
     linkedAssetId: newData.linkedAssetId,
+    // A changed link starts counted in the new asset's totals unless the same request sets the flag.
+    excludeFromAssetTotals:
+      newData.excludeFromAssetTotals ??
+      (newData.linkedAssetId !== undefined && newData.linkedAssetId !== prevData.linkedAssetId ? false : undefined),
     originalAmount: newData.originalAmount,
     originalCurrencyCode: newData.originalCurrencyCode,
   };
@@ -772,10 +776,8 @@ export const updateTransaction = withTransaction(
       }
 
       // A valuation's amount is derived from its target, so only "Set value" may move it.
-      if (getValuationTarget({ transaction: prevData })) {
-        if (movesLedgerFields({ payload, prevData })) {
-          throw new ValidationError({ message: t({ key: 'transactions.valuationReadonlyFields' }) });
-        }
+      if (getValuationTarget({ transaction: prevData }) && movesLedgerFields({ payload, prevData })) {
+        throw new ValidationError({ message: t({ key: 'transactions.valuationReadonlyFields' }) });
       }
 
       if (payload.isPlanned === true && !prevData.isPlanned) {
@@ -814,6 +816,8 @@ export const updateTransaction = withTransaction(
         isAccountOwner: authCtx.isOwner,
         linkedAssetId: payload.linkedAssetId,
         prevLinkedAssetId: prevData.linkedAssetId,
+        excludeFromAssetTotals: payload.excludeFromAssetTotals,
+        prevExcludeFromAssetTotals: prevData.excludeFromAssetTotals,
         transferNature: payload.transferNature ?? prevData.transferNature,
       });
 

@@ -99,7 +99,7 @@ export const sumBalancesOnDate = ({
   includeCreditLimit,
 }: {
   rows: { accountId: string; amount: number }[];
-  accounts: { id: string; creditLimit: number; refCreditLimit: number }[];
+  accounts: { id: string; creditLimit: number; refCreditLimit: number; accountCategory: string }[];
   includeCreditLimit: boolean;
 }): number => {
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
@@ -116,6 +116,7 @@ export const sumBalancesOnDate = ({
         creditLimit: account.creditLimit,
         refCreditLimit: account.refCreditLimit,
         includeCreditLimit,
+        accountCategory: account.accountCategory,
       }).displayRefBalance
     );
   }, 0);

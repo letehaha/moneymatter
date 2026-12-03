@@ -1,5 +1,7 @@
 import type { LoanApi } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
+import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import {
   ACCOUNT_CATEGORIES,
@@ -64,12 +66,18 @@ const loanSecuredBy = ({ securedByAccountId }: { securedByAccountId: string | nu
     },
   }) as unknown as LoanApi;
 
-const mountForm = async ({ securedByAccountId }: { securedByAccountId: string | null }) => {
+const mountForm = async ({
+  securedByAccountId = null,
+  mode = 'edit',
+}: {
+  securedByAccountId?: string | null;
+  mode?: 'create' | 'edit';
+}) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   queryClient.setQueryData(VUE_QUERY_CACHE_KEYS.allAccounts, ACCOUNTS);
 
   const wrapper = mount(LoanForm, {
-    props: { mode: 'edit', initialLoan: loanSecuredBy({ securedByAccountId }) },
+    props: mode === 'edit' ? { mode, initialLoan: loanSecuredBy({ securedByAccountId }) } : { mode },
     global: {
       stubs: { DesktopOnlyTooltip: true },
       plugins: [
@@ -92,16 +100,17 @@ const mountForm = async ({ securedByAccountId }: { securedByAccountId: string | 
   await flushPromises();
 
   const collateralField = () =>
-    (wrapper.findAllComponents(SelectField) as unknown as VueWrapper[]).find(
-      (field) => (field.props() as { label?: string }).label === 'forms.loan.securedByLabel',
-    )!;
+    fieldByLabel({ fields: wrapper.findAllComponents(SelectField), label: 'forms.loan.securedByLabel' });
   const submit = async () => {
     await wrapper.find('form').trigger('submit');
     return wrapper.emitted('submit')!.at(-1)![0] as Record<string, unknown>;
   };
 
-  return { collateralField, submit };
+  return { wrapper, collateralField, submit };
 };
+
+const fieldByLabel = ({ fields, label }: { fields: unknown[]; label: string }) =>
+  (fields as VueWrapper[]).find((field) => (field.props() as { label?: string }).label === label)!;
 
 const optionIds = ({ field }: { field: VueWrapper }) =>
   (field.props() as { values: AccountModel[] }).values.map(({ id }) => id);
@@ -132,5 +141,33 @@ describe('LoanForm collateral', () => {
     collateralField().vm.$emit('update:modelValue', ACCOUNTS[1]);
     await flushPromises();
     expect(await submit()).toHaveProperty('securedByAccountId', 'car');
+  });
+
+  it('sends the picked collateral when creating a loan', async () => {
+    const { wrapper, collateralField, submit } = await mountForm({ mode: 'create' });
+
+    const fill = ({ fields, label, value }: { fields: unknown[]; label: string; value: unknown }) =>
+      fieldByLabel({ fields, label }).vm.$emit('update:modelValue', value);
+    fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.nameLabel', value: 'Mortgage' });
+    fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.interestRateLabel', value: 5 });
+    fill({
+      fields: wrapper.findAllComponents(SelectField),
+      label: 'forms.loan.currencyLabel',
+      value: { code: 'USD' },
+    });
+    fill({
+      fields: wrapper.findAllComponents(FormattedAmountField),
+      label: 'forms.loan.originalPrincipalLabel',
+      value: 2_000,
+    });
+    fill({
+      fields: wrapper.findAllComponents(FormattedAmountField),
+      label: 'forms.loan.initialBalanceLabel',
+      value: 1_000,
+    });
+    collateralField().vm.$emit('update:modelValue', ACCOUNTS[1]);
+    await flushPromises();
+
+    expect(await submit()).toMatchObject({ currencyCode: 'USD', initialBalance: 1_000, securedByAccountId: 'car' });
   });
 });

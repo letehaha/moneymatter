@@ -148,7 +148,10 @@ const toFireBuckets = ({ point }: { point: NetWorthHistoryPoint }): FireBuckets 
   realAssets: point.assets.realAssets,
   realAssetLoans: point.loanSecuredBy.realAssets,
   loans: roundToDecimals({
-    value: point.liabilities[ACCOUNT_CATEGORIES.loan] - point.loanSecuredBy.vehicles - point.loanSecuredBy.realAssets,
+    value: Object.values(point.loanSecuredBy).reduce(
+      (unsecured, secured) => unsecured - secured,
+      point.liabilities[ACCOUNT_CATEGORIES.loan],
+    ),
     decimals: MAX_CURRENCY_DECIMALS,
   }),
 });

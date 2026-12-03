@@ -32,13 +32,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     securedByAccountId = null,
   } = params;
 
-  if (securedByAccountId !== null) {
-    await assertOwnAssetOrVehicle({
-      userId,
-      accountId: securedByAccountId,
-      errorKey: 'loans.securedByInvalidAccount',
-    });
-  }
+  await assertOwnAssetOrVehicle({ userId, accountId: securedByAccountId, errorKey: 'loans.securedByInvalidAccount' });
   await ensureUserCurrencyConnected({ userId, currencyCode });
 
   // Every amount of the loan is held at the decimals of its currency.

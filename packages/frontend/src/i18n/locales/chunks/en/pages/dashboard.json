@@ -37,6 +37,7 @@
         "spikePanel": {
           "accounts": "Accounts",
           "portfolios": "Portfolios",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Price-driven change — transaction details coming soon",
           "noSignificantTransactions": "No significant transactions for this date.",
           "seeAllTransactions": "See all transactions"

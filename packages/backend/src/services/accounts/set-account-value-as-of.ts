@@ -4,17 +4,33 @@ import { endOfUtcDay, toUtcDateString } from '@common/utils/date';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
-import { findTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { Op } from 'sequelize';
 
 import { createBalanceAdjustmentTransaction } from './balance-adjustment';
 import { lockAccountRow } from './lock-account-row';
-import { recomputeValueTrackedAdjustments } from './recompute-value-tracked-adjustments';
+import { findRowsInReplayOrder, recomputeValueTrackedAdjustments } from './recompute-value-tracked-adjustments';
 import { getValuationTarget, setValuationTarget } from './valuation-row';
 
 const MIN_VALUATION_DAY = '2000-01-01';
+
+/** Rejects a valuation a value-tracked account can't hold. Callers with side effects run it first. */
+export const assertValuationAllowed = ({ value, date }: { value: Money; date: Date }) => {
+  if (value.isNegative()) {
+    throw new ValidationError({ message: t({ key: 'accounts.valueTrackedNegativeValue' }) });
+  }
+  const day = toUtcDateString(date);
+  if (day < MIN_VALUATION_DAY) {
+    throw new ValidationError({ message: t({ key: 'accounts.valuationDateTooEarly' }) });
+  }
+  // Tomorrow in UTC is still today in timezones ahead of UTC.
+  const tomorrow = new Date();
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  if (day > toUtcDateString(tomorrow)) {
+    throw new ValidationError({ message: t({ key: 'accounts.valuationDateInFuture' }) });
+  }
+};
 
 /**
  * Pins a value-tracked account to `value` at the end of `date`'s UTC day: that day's valuation
@@ -43,29 +59,12 @@ export const setAccountValueAsOf = withTransaction(
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
     }
 
-    const day = toUtcDateString(date);
-    if (day < MIN_VALUATION_DAY) {
-      throw new ValidationError({ message: t({ key: 'accounts.valuationDateTooEarly' }) });
-    }
-    // Tomorrow in UTC is still today in timezones ahead of UTC.
-    const tomorrow = new Date();
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    if (day > toUtcDateString(tomorrow)) {
-      throw new ValidationError({ message: t({ key: 'accounts.valuationDateInFuture' }) });
-    }
+    assertValuationAllowed({ value, date });
 
+    const day = toUtcDateString(date);
     const dayStart = new Date(`${day}T00:00:00.000Z`);
-    const dayRows = await findTransactions({
-      planned: 'exclude',
-      access: 'unscoped-internal',
-      balanceAdjustments: 'include',
-      completeness: 'all',
+    const dayRows = await findRowsInReplayOrder({
       where: { accountId, time: { [Op.between]: [dayStart, endOfUtcDay({ date: dayStart })] } },
-      order: [
-        ['time', 'ASC'],
-        ['createdAt', 'ASC'],
-        ['id', 'ASC'],
-      ],
     });
     const valuations = dayRows.filter((row) => getValuationTarget({ transaction: row }));
     let valuation = valuations.pop();

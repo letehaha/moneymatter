@@ -3,6 +3,7 @@ import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
   type AccountApiResponse,
+  type AssetLinkedTotalsResponse,
   BANK_PROVIDER_TYPE,
   type CreateAccountBody,
   type Decimal,
@@ -62,6 +63,25 @@ export function getAccountTransactionCount<R extends boolean | undefined = undef
   return makeRequest<{ transactionCount: number }, R>({
     method: 'get',
     url: `/accounts/${id}/transaction-count`,
+    raw,
+  });
+}
+
+export function getAssetLinkedTotals<R extends boolean | undefined = undefined>({
+  id,
+  from,
+  to,
+  raw,
+}: {
+  id: string;
+  from?: string;
+  to?: string;
+  raw?: R;
+}) {
+  return makeRequest<AssetLinkedTotalsResponse, R>({
+    method: 'get',
+    url: `/accounts/${id}/linked-totals`,
+    payload: from || to ? { ...(from && { from }), ...(to && { to }) } : undefined,
     raw,
   });
 }

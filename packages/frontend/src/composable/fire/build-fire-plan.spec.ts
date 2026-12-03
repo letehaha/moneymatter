@@ -405,18 +405,18 @@ describe('buildFirePlan secured loans', () => {
       loanSecuredBy: { realAssets: -200_000, vehicles: -15_000 },
     }),
   ];
-  const balance = (fire: FireSettings) =>
+  const balance = ({ fire }: { fire: FireSettings }) =>
     build({
       fire: { ...READY, includeRealAssets: false, includeVehicles: false, includeLoans: false, ...fire },
       points,
     }).inputs.balance;
 
   it('counts each secured loan with its collateral and only the rest with the loans switch', () => {
-    expect(balance({})).toBe(100_000);
-    expect(balance({ includeRealAssets: true })).toBe(200_000);
-    expect(balance({ includeVehicles: true })).toBe(105_000);
-    expect(balance({ includeLoans: true })).toBe(89_000);
-    expect(balance({ includeRealAssets: true, includeVehicles: true, includeLoans: true })).toBe(194_000);
+    expect(balance({ fire: {} })).toBe(100_000);
+    expect(balance({ fire: { includeRealAssets: true } })).toBe(200_000);
+    expect(balance({ fire: { includeVehicles: true } })).toBe(105_000);
+    expect(balance({ fire: { includeLoans: true } })).toBe(89_000);
+    expect(balance({ fire: { includeRealAssets: true, includeVehicles: true, includeLoans: true } })).toBe(194_000);
   });
 
   it('reads exactly zero other loans when every loan is secured', () => {

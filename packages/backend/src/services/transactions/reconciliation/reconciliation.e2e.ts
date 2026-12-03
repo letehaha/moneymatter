@@ -538,6 +538,35 @@ describe('Transactions reconciliation', () => {
       expect(await linkedAssetIdOf({ id: removed.id })).toBeNull();
     });
 
+    it('moves the not-counted flag of the asset link onto the survivor', async () => {
+      const fixed = [booked({ ref: 'r1', amount: '10.00' }), booked({ ref: 'r2', amount: '11.00' })];
+      const { byAmount } = await setupEnableBanking({ transactions: fixed });
+      const [survivor, removed] = [byAmount({ amount: 10 }), byAmount({ amount: 11 })];
+      const assetId = await createAsset();
+      await linkAsset({ id: removed.id, assetId });
+      const [flagged] = await helpers.updateTransaction({
+        id: removed.id,
+        payload: { excludeFromAssetTotals: true },
+        raw: true,
+      });
+      expect(flagged.excludeFromAssetTotals).toBe(true);
+
+      await helpers.reconciliationMerge({
+        transactionIds: [survivor.id, removed.id],
+        survivorId: survivor.id,
+        raw: true,
+      });
+
+      expect(await helpers.getTransactionById({ id: survivor.id, raw: true })).toMatchObject({
+        linkedAssetId: assetId,
+        excludeFromAssetTotals: true,
+      });
+      expect(await helpers.getAssetLinkedTotals({ id: assetId, raw: true })).toMatchObject({
+        moneyOut: 0,
+        notCounted: { count: 1 },
+      });
+    });
+
     it.each([
       {
         name: 'an out-of-wallet transfer',
