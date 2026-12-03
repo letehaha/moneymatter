@@ -206,6 +206,7 @@
     "lineCategoriesOverlap": "Another line of this plan already covers one of these categories in that period.",
     "periodNotFound": "Budget period not found.",
     "periodOutsideLifetime": "This period is outside the budget line's lifetime.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Line group not found.",
     "groupNotEmpty": "Move or archive the lines in this group before deleting it.",
     "layoutInvalid": "The layout must list every group of the plan once, and each of the plan's lines at most once.",
@@ -237,7 +238,7 @@
       },
       "existenceCheck": {
         "title": "Tag Activity Summary",
-        "message": "You have {{count}} transaction(s) tagged with \"{{tagName}}\""
+        "message": "You have transactions tagged with \"{{tagName}}\""
       }
     }
   },
@@ -370,7 +371,7 @@
     "fromMustBeValidDate": "\"from\" must be a valid date string",
     "toMustBeValidDate": "\"to\" must be a valid date string",
     "reconciliationOnlyForEnableBanking": "Reconciliation is only available for Enable Banking connections",
-    "transactionLoadingQueued": "Transaction loading queued. Estimated time: {{minutes}} minute(s)",
+    "transactionLoadingQueued": "Transaction loading queued. Estimated time: {{minutes}} min",
     "noValidAccountIds": "None of the selected account IDs are valid",
     "accountCurrencyNotSupported": "Account currency \"{{currency}}\" is not supported by this system.",
     "periodLoadNotSupported": "Loading transactions for a custom period is not supported by this provider.",

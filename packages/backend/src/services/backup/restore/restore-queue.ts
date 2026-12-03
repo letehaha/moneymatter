@@ -120,6 +120,21 @@ export { backupRestoreQueue, backupRestoreWorker };
  */
 const buildLastRestoreJobPointerKey = (userId: number): string => `backup-restore-last-job-${userId}`;
 
+/**
+ * Reject a second restore for the same user while one is still in flight. The
+ * worker's base-currency lock and the route's lock guard cover the running
+ * window; this closes the enqueue→pickup gap where neither is in effect yet.
+ */
+export async function assertNoRestoreInFlight({ userId }: { userId: number }): Promise<void> {
+  const inflight = await backupRestoreQueue.getJobs(['active', 'waiting', 'delayed']);
+  if (inflight.some((existing) => existing?.data?.userId === userId)) {
+    throw new LockedError({
+      code: API_ERROR_CODES.locked,
+      message: t({ key: 'backup.restore.errors.alreadyInProgress' }),
+    });
+  }
+}
+
 /** Public entry point — the controller calls this after a successful preflight. */
 export async function queueBackupRestore({
   userId,
@@ -128,16 +143,7 @@ export async function queueBackupRestore({
   userId: number;
   fileContent: string;
 }): Promise<string> {
-  // Reject a second restore for the same user while one is still in flight. The
-  // worker's base-currency lock and the route's lock guard cover the running
-  // window; this closes the enqueue→pickup gap where neither is in effect yet.
-  const inflight = await backupRestoreQueue.getJobs(['active', 'waiting', 'delayed']);
-  if (inflight.some((existing) => existing?.data?.userId === userId)) {
-    throw new LockedError({
-      code: API_ERROR_CODES.locked,
-      message: t({ key: 'backup.restore.errors.alreadyInProgress' }),
-    });
-  }
+  await assertNoRestoreInFlight({ userId });
 
   // Random suffix (no colons — BullMQ rejects them): two restores fired within
   // the same millisecond would otherwise collide on one id and BullMQ silently

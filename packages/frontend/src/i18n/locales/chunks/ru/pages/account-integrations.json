@@ -319,10 +319,10 @@
         "connectingButton": "Подключение...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Пропустить",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {

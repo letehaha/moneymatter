@@ -34,7 +34,7 @@
       "exchangeRate": {
         "ratePlaceholder": "0.00",
         "successfullyUpdated": "Successfully updated.",
-        "balancesNotRefreshed": "{count} account balance(s) could not be refreshed with the new rate yet — they'll update automatically once a rate is available.",
+        "balancesNotRefreshed": "{count} account balance could not be refreshed with the new rate yet — it'll update automatically once a rate is available. | {count} account balances could not be refreshed with the new rate yet — they'll update automatically once a rate is available.",
         "errors": {
           "unexpectedError": "Unexpected error",
           "updateFailed": "Unexpected error. Currency is not updated."

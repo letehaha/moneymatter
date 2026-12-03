@@ -62,7 +62,14 @@
         "unrealized": "Nerealizované",
         "realized": "Realizované",
         "costBasis": "Obstarávacia cena",
-        "cash": "Hotovosť"
+        "cash": "Hotovosť",
+        "timeWeighted": "Časovo vážený výnos",
+        "timeWeightedHint": {
+          "title": "Ako výnosné boli vaše investičné výbery",
+          "growth": "Zložený rast vašich investícií za dané obdobie bez vplyvu vkladov a výberov.",
+          "notMoney": "Nie je to výnos z vašich peňazí, ktorým je zisk pod položkou Celková hodnota. +50 % zo 100 $ sa počíta rovnako ako +50 % zo 100 000 $, preto sa tieto dva údaje môžu výrazne líšiť.",
+          "compare": "Použite ho na porovnanie svojich výberov s trhovým indexom alebo iným portfóliom."
+        }
       }
     },
     "menu": {

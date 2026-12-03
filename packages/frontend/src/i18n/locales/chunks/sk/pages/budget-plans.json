@@ -249,6 +249,8 @@
       "activity": "Pohyb",
       "available": "K dispozícii",
       "overrideBadge": "prepísané",
+      "autoCoverBadge": "auto-cover",
+      "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "prenáša prebytok",
         "signed": "prenáša prebytok aj deficit",
@@ -324,6 +326,9 @@
       "rolloverLabel": "Prenos",
       "rolloverPlaceholder": "Vyberte pravidlo prenosu",
       "rolloverHint": "Platí od tohto obdobia",
+      "autoCoverLabel": "Cover overspending automatically",
+      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
+      "autoCoverPastHint": "Can't be changed in a past period.",
       "enterHint": "Uložíte stlačením Enter",
       "useBaseline": "Použiť základnú hodnotu",
       "saved": "Priradenie uložené",
@@ -470,6 +475,7 @@
       "collapse": "Zbaliť bočný panel",
       "breakdown": "Rozpis",
       "carriedOver": "Prenesené",
+      "autoCovered": "Auto-covered",
       "pace": "Tempo čerpania",
       "spent": "Minuté",
       "elapsed": "Uplynulo z obdobia",
@@ -498,7 +504,8 @@
       "lineTransactions": {
         "title": "Transakcie",
         "empty": "V tomto období nie sú žiadne transakcie",
-        "seeAll": "Zobraziť všetky v Transakciách"
+        "viewAll": "Zobraziť všetky",
+        "openTransactions": "Prejsť do Transakcií a filtrovať"
       },
       "averages": {
         "title": "Priemery",

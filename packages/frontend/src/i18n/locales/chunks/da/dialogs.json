@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Reassign transactions",
-      "description": "This category has {count} transaction(s). Select a new category for \"{categoryName}\" transactions before deleting.",
+      "description": "This category has {count} transaction. Select a new category for \"{categoryName}\" transactions before deleting. | This category has {count} transactions. Select a new category for \"{categoryName}\" transactions before deleting.",
       "newCategoryLabel": "New category",
       "newCategoryPlaceholder": "Select a category",
       "cancelButton": "Cancel",
       "reassignButton": "Reassign & delete",
       "reassignButtonLoading": "Reassigning...",
       "notifications": {
-        "success": "{count} transaction(s) reassigned to {newCategoryName}",
+        "success": "{count} transaction reassigned to {newCategoryName} | {count} transactions reassigned to {newCategoryName}",
         "error": "Failed to reassign transactions"
       }
     },
@@ -303,9 +303,9 @@
         "resetButton": "Reset",
         "applyButton": "Apply",
         "noMoreTransactions": "No more transactions to load",
-        "noIncomeTransactions": "There's no income transactions in the system that are not already marked as refunds. Create some to proceed",
-        "noExpenseTransactions": "There's no expense transactions in the system that are not already marked as refunds. Create some to proceed",
-        "noTransactions": "There's no transactions to select. Create some to proceed",
+        "noIncomeTransactions": "There are no income transactions in the system that are not already marked as refunds. Create some to proceed",
+        "noExpenseTransactions": "There are no expense transactions in the system that are not already marked as refunds. Create some to proceed",
+        "noTransactions": "There are no transactions to select. Create some to proceed",
         "resetFiltersButton": "Reset filters",
         "recommendedLabel": "Recommended",
         "allTransactionsLabel": "All transactions",
@@ -385,8 +385,8 @@
         "description": "This action links the current transaction [expense/income] as a refund to one or more existing transactions. When it covers several, assign each a share of the refund amount.",
         "howItWorks": {
           "title": "How it works:",
-          "expenseRefund": "For an expense refund: Select the original income transaction(s).",
-          "incomeRefund": "For an income refund: Select the original expense transaction(s).",
+          "expenseRefund": "For an expense refund: Select the original income transactions.",
+          "incomeRefund": "For an income refund: Select the original expense transactions.",
           "noOriginal": "You can mark any transaction as a refund even if there's no \"original\" transaction in the system. Useful in case you don't have account with the original transaction in the system."
         },
         "benefits": {

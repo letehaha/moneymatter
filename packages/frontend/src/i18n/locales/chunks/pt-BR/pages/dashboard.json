@@ -195,6 +195,10 @@
           "critical": "Menos de 1 mês: pouquíssima margem",
           "low": "1–3 meses: abaixo do recomendado",
           "good": "3+ meses: faixa recomendada"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {

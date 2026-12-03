@@ -8,6 +8,12 @@ import { activeRestoreStatusController } from '@controllers/backup/active-restor
 import { exportBackupController } from '@controllers/backup/export-backup.controller';
 import { restoreBackupController } from '@controllers/backup/restore-backup.controller';
 import { restoreStatusController } from '@controllers/backup/restore-status.controller';
+import {
+  downloadStoredBackupController,
+  listStoredBackupsController,
+  previewStoredBackupRestoreController,
+  restoreStoredBackupController,
+} from '@controllers/backup/stored-backups.controller';
 import addUserCurrencies from '@controllers/currencies/add-user-currencies';
 import changeBaseCurrencyStatus from '@controllers/currencies/change-base-currency-status.controller';
 import changeBaseCurrency from '@controllers/currencies/change-base-currency.controller';
@@ -67,10 +73,12 @@ import {
 import { authenticateSession } from '@middlewares/better-auth';
 import { blockDemoUsers } from '@middlewares/block-demo-users';
 import { checkBaseCurrencyLock } from '@middlewares/check-base-currency-lock';
+import { cloudOnly } from '@middlewares/cloud-only';
 import { requireFeature, requireFireSettingsAccess } from '@middlewares/entitlements';
 import {
   aiConnectionModelsRateLimit,
   aiConnectionProbeRateLimit,
+  backupPreviewRateLimit,
   backupRateLimit,
   backupRestoreRateLimit,
   dataExportRateLimit,
@@ -103,6 +111,24 @@ router.post(
 );
 router.get('/backup/restore/status', activeRestoreStatusController);
 router.get('/backup/restore/status/:jobId', restoreStatusController);
+// Listing and download carry no feature gate: a user whose plan ended keeps the backups already stored.
+router.get('/backup/stored', cloudOnly, listStoredBackupsController);
+router.get('/backup/stored/:id', cloudOnly, downloadStoredBackupController);
+router.get(
+  '/backup/stored/:id/restore-preview',
+  cloudOnly,
+  requireFeature(FEATURES.backup_restore),
+  backupPreviewRateLimit,
+  previewStoredBackupRestoreController,
+);
+router.post(
+  '/backup/stored/:id/restore',
+  cloudOnly,
+  requireFeature(FEATURES.backup_restore),
+  checkBaseCurrencyLock,
+  backupRestoreRateLimit,
+  restoreStoredBackupController,
+);
 
 router.get('/currencies', getUserCurrencies);
 router.get('/currencies/base', getUserBaseCurrency);

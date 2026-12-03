@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Riassegnare le transazioni",
-      "description": "Questa categoria ha {count} transazione/i. Selezionare una nuova categoria per le transazioni di \"{categoryName}\" prima di eliminarla.",
+      "description": "Questa categoria ha {count} transazione. Selezionare una nuova categoria per le transazioni di \"{categoryName}\" prima di eliminarla. | Questa categoria ha {count} transazioni. Selezionare una nuova categoria per le transazioni di \"{categoryName}\" prima di eliminarla.",
       "newCategoryLabel": "Nuova categoria",
       "newCategoryPlaceholder": "Selezionare una categoria",
       "cancelButton": "Annulla",
       "reassignButton": "Riassegna ed elimina",
       "reassignButtonLoading": "Riassegnazione...",
       "notifications": {
-        "success": "{count} transazione/i riassegnate a {newCategoryName}",
+        "success": "{count} transazione riassegnata a {newCategoryName} | {count} transazioni riassegnate a {newCategoryName}",
         "error": "Impossibile riassegnare le transazioni"
       }
     },
@@ -385,8 +385,8 @@
         "description": "Questa azione collega la transazione corrente [uscita/entrata] come rimborso a una o più transazioni esistenti. Se ne copre più di una, assegnare a ciascuna una quota dell'importo del rimborso.",
         "howItWorks": {
           "title": "Come funziona:",
-          "expenseRefund": "Per un rimborso di un'uscita: selezionare la transazione o le transazioni di entrata originali.",
-          "incomeRefund": "Per un rimborso di un'entrata: selezionare la transazione o le transazioni di uscita originali.",
+          "expenseRefund": "Per un rimborso di un'uscita: selezionare le transazioni di entrata originali.",
+          "incomeRefund": "Per un rimborso di un'entrata: selezionare le transazioni di uscita originali.",
           "noOriginal": "È possibile contrassegnare qualsiasi transazione come rimborso anche se nel sistema non esiste una transazione \"originale\". Utile se il conto con la transazione originale non è presente nel sistema."
         },
         "benefits": {

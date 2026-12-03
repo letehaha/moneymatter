@@ -195,6 +195,10 @@
           "critical": "Moins d'1 mois : réserve très faible",
           "low": "1 à 3 mois : inférieur aux recommandations",
           "good": "3 mois ou plus : niveau recommandé"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {

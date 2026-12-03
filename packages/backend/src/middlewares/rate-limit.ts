@@ -229,6 +229,12 @@ export const dataExportRateLimit = perUserNonDevRateLimit({ prefix: 'data-export
 export const backupRateLimit = perUserNonDevRateLimit({ prefix: 'backup' });
 
 /**
+ * Restore preview rate limit. Each preview unpacks a stored backup and dumps the compared
+ * tables in memory; the budget covers checking every stored backup before choosing one.
+ */
+export const backupPreviewRateLimit = perUserNonDevRateLimit({ prefix: 'backup-preview', maxAttempts: 20 });
+
+/**
  * Backup restore rate limit. A restore wipes and re-inserts every user-owned table in one
  * transaction, far heavier than an export, and its own key keeps downloads and restores
  * from draining a shared budget.

@@ -195,6 +195,10 @@
           "critical": "Menos de 1 mes: muy poco buffer",
           "low": "1–3 meses: por debajo de lo recomendado",
           "good": "Más de 3 meses: rango recomendado"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {

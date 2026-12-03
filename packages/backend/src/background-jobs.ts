@@ -4,6 +4,7 @@ import { accountSyncWorker } from '@services/bank-data-providers/sync/account-sy
 
 import { aiUsageMonthEndCron } from './crons/ai-usage-month-end';
 import { attachmentsOrphanSweepCron } from './crons/attachments-orphan-sweep';
+import { automaticBackupsCron } from './crons/automatic-backups';
 import { balanceRevalueSweepCron } from './crons/balance-revalue-sweep';
 import { bankAccountsSyncCron } from './crons/bank-accounts-sync';
 import { budgetPlansPurgeCron } from './crons/budget-plans-purge';
@@ -50,6 +51,7 @@ const prodOnlyCrons = [
   transactionsTrashPurgeCron,
   balanceRevalueSweepCron,
   attachmentsOrphanSweepCron,
+  automaticBackupsCron,
   bankAccountsSyncCron,
   trackerSmartScanCron,
   trackerRulesSyncCron,

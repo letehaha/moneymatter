@@ -34,7 +34,7 @@
       "exchangeRate": {
         "ratePlaceholder": "0.00",
         "successfullyUpdated": "Aggiornato con successo.",
-        "balancesNotRefreshed": "Non è stato ancora possibile aggiornare il saldo di {count} conti con il nuovo tasso: verrà aggiornato automaticamente quando sarà disponibile un tasso.",
+        "balancesNotRefreshed": "Non è stato ancora possibile aggiornare il saldo di {count} conto con il nuovo tasso: verrà aggiornato automaticamente quando sarà disponibile un tasso. | Non è stato ancora possibile aggiornare il saldo di {count} conti con il nuovo tasso: verranno aggiornati automaticamente quando sarà disponibile un tasso.",
         "errors": {
           "unexpectedError": "Errore imprevisto",
           "updateFailed": "Errore imprevisto. La valuta non è stata aggiornata."

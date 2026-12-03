@@ -3,6 +3,8 @@ import {
   type BackupManifestFileEntry,
   type BackupRestoreActiveStatus,
   type BackupRestoreStatusResponse,
+  type StoredBackup,
+  type StoredBackupRestorePreview,
   parseFilenameFromContentDisposition,
 } from '@bt/shared/types';
 import { expect } from '@jest/globals';
@@ -17,9 +19,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import request from 'supertest';
 
-import { makeRequest } from './common';
+import { type CustomResponse, makeRequest } from './common';
 
-interface ExportBackupResponse {
+interface BinaryBackupResponse {
   statusCode: number;
   body: Buffer;
   filename: string | null;
@@ -28,22 +30,25 @@ interface ExportBackupResponse {
 }
 
 /**
- * Drives the backup endpoint in tests. Like the data-export helper, it bypasses
- * `makeRequest` because the response is a binary zip rather than the JSON
- * envelope, and returns the raw buffer plus the headers the frontend reads.
+ * Like the data-export helper, these bypass `makeRequest` because a successful response is
+ * a binary zip rather than the JSON envelope; the raw buffer comes back with the headers
+ * the frontend reads.
  */
-export async function exportBackup({ withoutAuth }: { withoutAuth?: boolean } = {}): Promise<ExportBackupResponse> {
-  const base = request(app).post(`${API_PREFIX}/user/backup`).set('Accept', 'application/zip');
-  if (!withoutAuth && global.APP_AUTH_COOKIES) base.set('Cookie', global.APP_AUTH_COOKIES);
+async function requestBinaryBackup({
+  test,
+  withoutAuth,
+}: {
+  test: request.Test;
+  withoutAuth?: boolean;
+}): Promise<BinaryBackupResponse> {
+  test.set('Accept', 'application/zip');
+  if (!withoutAuth && global.APP_AUTH_COOKIES) test.set('Cookie', global.APP_AUTH_COOKIES);
 
-  const result = await base
-    .send({})
-    .buffer(true)
-    .parse((res, callback) => {
-      const chunks: Buffer[] = [];
-      res.on('data', (chunk: Buffer) => chunks.push(chunk));
-      res.on('end', () => callback(null, Buffer.concat(chunks)));
-    });
+  const result = await test.buffer(true).parse((res, callback) => {
+    const chunks: Buffer[] = [];
+    res.on('data', (chunk: Buffer) => chunks.push(chunk));
+    res.on('end', () => callback(null, Buffer.concat(chunks)));
+  });
 
   const contentType = (result.headers['content-type'] as string | undefined) ?? null;
   let errorBody: Record<string, unknown> | null = null;
@@ -64,6 +69,14 @@ export async function exportBackup({ withoutAuth }: { withoutAuth?: boolean } = 
     contentType,
     errorBody,
   };
+}
+
+export async function exportBackup({ withoutAuth }: { withoutAuth?: boolean } = {}): Promise<BinaryBackupResponse> {
+  return requestBinaryBackup({ test: request(app).post(`${API_PREFIX}/user/backup`).send({}), withoutAuth });
+}
+
+export async function downloadStoredBackup({ id }: { id: string }): Promise<BinaryBackupResponse> {
+  return requestBinaryBackup({ test: request(app).get(`${API_PREFIX}/user/backup/stored/${id}`) });
 }
 
 export interface ParsedBackupArchive {
@@ -146,6 +159,19 @@ export interface RestoreBackupResult {
   details: Record<string, unknown> | null;
 }
 
+type RestoreResponseBody = { jobId?: string; code?: string; message?: string; details?: Record<string, unknown> };
+
+const toRestoreResult = ({ res }: { res: CustomResponse<RestoreResponseBody> }): RestoreBackupResult => {
+  const response = res.body?.response ?? {};
+  return {
+    statusCode: res.statusCode,
+    jobId: response.jobId ?? null,
+    code: response.code ?? null,
+    message: response.message ?? null,
+    details: response.details ?? null,
+  };
+};
+
 /**
  * POST /user/backup/restore. Runs preflight synchronously then enqueues the
  * async worker: a 200 carries `{ jobId }` to poll with {@link waitForRestore};
@@ -164,23 +190,46 @@ export async function restoreBackup({
   const payload: Record<string, unknown> = { fileContent };
   if (acknowledgeSharing !== undefined) payload.acknowledgeSharing = acknowledgeSharing;
 
-  const res = await makeRequest<{ jobId?: string; code?: string; message?: string; details?: Record<string, unknown> }>(
-    {
-      method: 'post',
-      url: '/user/backup/restore',
-      payload,
-      headers,
-    },
-  );
+  const res = await makeRequest<RestoreResponseBody>({
+    method: 'post',
+    url: '/user/backup/restore',
+    payload,
+    headers,
+  });
+  return toRestoreResult({ res });
+}
 
-  const response = res.body?.response ?? {};
-  return {
-    statusCode: res.statusCode,
-    jobId: response.jobId ?? null,
-    code: response.code ?? null,
-    message: response.message ?? null,
-    details: response.details ?? null,
-  };
+export function listStoredBackups<R extends boolean | undefined = undefined>({ raw }: { raw?: R } = {}) {
+  return makeRequest<StoredBackup[], R>({ method: 'get', url: '/user/backup/stored', raw });
+}
+
+export function previewStoredBackupRestore<R extends boolean | undefined = undefined>({
+  id,
+  raw,
+}: {
+  id: string;
+  raw?: R;
+}) {
+  return makeRequest<StoredBackupRestorePreview, R>({
+    method: 'get',
+    url: `/user/backup/stored/${id}/restore-preview`,
+    raw,
+  });
+}
+
+export async function restoreStoredBackup({
+  id,
+  acknowledgeSharing,
+}: {
+  id: string;
+  acknowledgeSharing?: boolean;
+}): Promise<RestoreBackupResult> {
+  const res = await makeRequest<RestoreResponseBody>({
+    method: 'post',
+    url: `/user/backup/stored/${id}/restore`,
+    payload: acknowledgeSharing === undefined ? null : { acknowledgeSharing },
+  });
+  return toRestoreResult({ res });
 }
 
 export function getRestoreStatus<R extends boolean | undefined = undefined>({
@@ -230,11 +279,12 @@ export async function waitForRestore({
 
 type BackupRow = Record<string, unknown>;
 
-/** Export and restore have their own per-user rate buckets, enforced in the test env. */
+/** Export, restore and restore preview have their own per-user rate buckets, enforced in the test env. */
 export async function resetBackupRateLimits(): Promise<void> {
   const user = (await makeRequest({ method: 'get', url: '/user', raw: true })) as { id: number };
   await RateLimitService.resetRateLimit(`backup:user:${user.id}`);
   await RateLimitService.resetRateLimit(`backup-restore:user:${user.id}`);
+  await RateLimitService.resetRateLimit(`backup-preview:user:${user.id}`);
 }
 
 /** Read an unpacked archive directory into the path-to-buffer map `repackBackup` takes. */

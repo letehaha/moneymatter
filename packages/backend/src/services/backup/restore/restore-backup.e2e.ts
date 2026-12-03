@@ -80,6 +80,12 @@ const summarizeHistory = async () =>
 
 // --- Seeders -----------------------------------------------------------------
 
+const uploadReceipt = async ({ transactionId }: { transactionId: string }) => {
+  const upload = await helpers.uploadAttachment({ transactionId, file: PNG_1X1_BYTES, filename: 'receipt.png' });
+  expect(upload.statusCode).toBe(201);
+  return upload.response!;
+};
+
 /** A broad, cross-tier dataset exercising money, transfers, splits, refunds,
  *  self-ref categories, composite-PK tables, investments and venture. */
 async function seedRichData() {
@@ -2677,6 +2683,123 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect(restore.statusCode).toBe(200);
       const status = await helpers.waitForRestore({ jobId: restore.jobId! });
       expect(status.status).toBe('completed');
+    });
+  });
+
+  describe('Transaction attachments', () => {
+    it('relinks an attachment whose file is still stored, without the file being in the archive', async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+
+      const { buffer, base64 } = await exportArchive();
+      const archive = helpers.parseBackupArchive({ buffer });
+      expect(archive.readData({ name: 'transaction-attachments' })).toEqual([
+        expect.objectContaining({ id: attachment.id, transactionId: tx.id, filename: 'receipt.png' }),
+      ]);
+      expect([...archive.files.keys()].every((path) => path.endsWith('.json'))).toBe(true);
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: base64 });
+      expect(status.summary?.warnings ?? []).not.toContainEqual(
+        expect.objectContaining({ code: 'attachment_file_missing' }),
+      );
+
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: attachment.id, filename: 'receipt.png', size: PNG_1X1_BYTES.length }),
+      ]);
+      const download = await helpers.downloadAttachment({ id: attachment.id });
+      expect(download.statusCode).toBe(200);
+      expect(download.body.equals(PNG_1X1_BYTES)).toBe(true);
+    });
+
+    it('drops an attachment whose file was deleted after the backup, keeping its transaction', async () => {
+      const { tx } = await seedBasicData();
+      const kept = await uploadReceipt({ transactionId: tx.id });
+      const deleted = await uploadReceipt({ transactionId: tx.id });
+
+      const { base64 } = await exportArchive();
+      expect((await helpers.deleteAttachment({ id: deleted.id })).statusCode).toBe(200);
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: base64 });
+      expect(status.summary?.warnings).toContainEqual(
+        expect.objectContaining({ code: 'attachment_file_missing', table: 'transaction-attachments', count: 1 }),
+      );
+
+      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).not.toBeNull();
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: kept.id }),
+      ]);
+    });
+
+    it("never links another user's stored file into the restoring user's account", async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+      const { base64 } = await exportArchive();
+
+      // Frees the ids; the source's file stays in storage until the orphan sweep.
+      expect((await helpers.wipeUserData()).statusCode).toBe(200);
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+          expect(status.status).toBe('completed');
+          expect(status.summary?.warnings).toContainEqual(
+            expect.objectContaining({ code: 'attachment_file_missing', count: 1 }),
+          );
+
+          expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([]);
+          expect((await helpers.downloadAttachment({ id: attachment.id })).statusCode).toBe(404);
+        },
+      });
+    });
+
+    it("leaves a still-live source user's attachment untouched when another user restores its backup", async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+      const { base64 } = await exportArchive();
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+          expect(status.status).toBe('completed');
+          expect((await helpers.downloadAttachment({ id: attachment.id })).statusCode).toBe(404);
+        },
+      });
+
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: attachment.id }),
+      ]);
+      expect((await helpers.downloadAttachment({ id: attachment.id })).body.equals(PNG_1X1_BYTES)).toBe(true);
+    });
+
+    it('takes the size from the stored file and drops a row with a disallowed mime type', async () => {
+      const { tx } = await seedBasicData();
+      const sized = await uploadReceipt({ transactionId: tx.id });
+      const html = await uploadReceipt({ transactionId: tx.id });
+
+      const { files } = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
+      const path = 'data/transaction-attachments.json';
+      const rows = readArchiveJson({ files, path }) as Row[];
+      for (const row of rows) {
+        if (row.id === sized.id) row.size = 0;
+        if (row.id === html.id) row.mimeType = 'text/html';
+      }
+      writeArchiveJson({ files, path, value: rows });
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: await helpers.repackBackup({ files }) });
+      expect(status.summary?.warnings).toContainEqual(
+        expect.objectContaining({ code: 'invalid_row_dropped', table: 'transaction-attachments', count: 1 }),
+      );
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: sized.id, size: PNG_1X1_BYTES.length }),
+      ]);
     });
   });
 
