@@ -88,8 +88,8 @@ function selectAllOnFocus(event: FocusEvent) {
     </div>
 
     <ScrollArea class="min-h-0 flex-1" viewport-class="px-6 pb-5">
-      <div v-if="showTypePrompt" class="text-muted-foreground flex flex-col items-center gap-1.5 px-4 py-6 text-center">
-        <SearchIcon class="size-5" />
+      <div v-if="showTypePrompt" class="text-muted-foreground flex flex-col items-center gap-3 px-4 py-6 text-center">
+        <SearchIcon class="size-10 opacity-60" />
         <p class="text-sm">{{ $t('common.logo.searchHint') }}</p>
       </div>
 
@@ -107,16 +107,16 @@ function selectAllOnFocus(event: FocusEvent) {
         </div>
       </div>
 
-      <div v-else-if="showError" class="text-muted-foreground flex flex-col items-center gap-1.5 px-4 py-6 text-center">
-        <AlertCircleIcon class="text-destructive-text size-5" />
+      <div v-else-if="showError" class="text-muted-foreground flex flex-col items-center gap-3 px-4 py-6 text-center">
+        <AlertCircleIcon class="text-destructive-text size-10 opacity-60" />
         <p class="text-sm">{{ $t('common.logo.searchError') }}</p>
       </div>
 
       <div
         v-else-if="showNoResults"
-        class="text-muted-foreground flex flex-col items-center gap-1.5 px-4 py-6 text-center"
+        class="text-muted-foreground flex flex-col items-center gap-3 px-4 py-6 text-center"
       >
-        <SearchIcon class="size-5" />
+        <SearchIcon class="size-10 opacity-60" />
         <p class="text-sm">{{ $t('common.logo.noResults') }}</p>
         <Button type="button" variant="link" size="sm" data-test="logo-no-results-letters" @click="emit('use-letters')">
           {{ $t('common.logo.noResultsLettersHint') }}
