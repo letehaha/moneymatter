@@ -2,9 +2,7 @@
   "accounts": {
     "title": "Рахунки",
     "createAccount": "Створити рахунок",
-    "createVehicle": "Додати транспортний засіб",
     "addAsset": "Додати актив",
-    "actionsMenu": "Дії з рахунком",
     "sections": {
       "archived": "Архівовані",
       "manual": "Ручні рахунки",

@@ -2,7 +2,7 @@ import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 
 type AccountCategorySectionId = 'everyday' | 'credit' | 'other' | 'owned';
 
-/** `null`: the category has its own creation flow and is never offered in the picker. */
+/** `null`: the category has its own creation flow; the picker offers vehicle only on request (`includeVehicle`). */
 const ACCOUNT_CATEGORY_SECTION: Record<ACCOUNT_CATEGORIES, AccountCategorySectionId | null> = {
   [ACCOUNT_CATEGORIES.general]: 'everyday',
   [ACCOUNT_CATEGORIES.cash]: 'everyday',

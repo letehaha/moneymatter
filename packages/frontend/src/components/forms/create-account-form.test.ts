@@ -1,9 +1,7 @@
 import * as api from '@/api';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
-import AccountCategoryPicker from '@/components/common/account-category-picker.vue';
 import type { LogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
-import AccountCategoryField from '@/components/fields/account-category-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import * as Select from '@/components/lib/ui/select';
 import { registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
@@ -59,7 +57,7 @@ const mountComponent = async ({ defaultCategory }: { defaultCategory?: ACCOUNT_C
   });
 
   const wrapper = mount(CreateAccountForm, {
-    props: { defaultCategory },
+    props: { category: defaultCategory },
     global: {
       plugins: [
         createTestingPinia({
@@ -136,8 +134,7 @@ const pickCategory = async ({
   wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'];
   category: ACCOUNT_CATEGORIES;
 }) => {
-  wrapper.findComponent(AccountCategoryField).vm.$emit('update:modelValue', category);
-  await wrapper.vm.$nextTick();
+  await wrapper.setProps({ category });
 };
 
 const createAccountMock = vi.mocked(api.createAccount);
@@ -258,7 +255,7 @@ describe('CreateAccountForm', () => {
     });
   });
 
-  describe('3. The defaultCategory prop prefills the account category', () => {
+  describe('3. The category prop sets the account category', () => {
     it('defaults to "general" when no category is passed', async () => {
       const { wrapper } = await mountComponent();
 
@@ -271,7 +268,7 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
     });
 
-    it('prefills with "saving" when defaultCategory is saving', async () => {
+    it('prefills with "saving" when the category is saving', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.saving });
 
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
@@ -283,7 +280,7 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.saving);
     });
 
-    it('prefills with "creditCard" when defaultCategory is creditCard', async () => {
+    it('prefills with "creditCard" when the category is creditCard', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.creditCard });
 
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
@@ -527,15 +524,7 @@ describe('CreateAccountForm', () => {
       const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '1000' });
 
-      const categoryField = wrapper.find('[data-testid="account-category-field"]');
-      await categoryField.trigger('click');
-      await flushPromises();
-      wrapper
-        .findComponent(AccountCategoryPicker)
-        .find(`[data-testid="account-category-${ACCOUNT_CATEGORIES.asset}"]`)
-        .element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await flushPromises();
-      expect(categoryField.attributes('aria-expanded')).toBe('false');
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
 
       await submitForm({ wrapper });
 

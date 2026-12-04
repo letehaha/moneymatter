@@ -2,9 +2,7 @@
   "accounts": {
     "title": "Accounts",
     "createAccount": "Create account",
-    "createVehicle": "Add vehicle",
     "addAsset": "Add asset",
-    "actionsMenu": "Account actions",
     "sections": {
       "archived": "Archived",
       "manual": "Manual accounts",

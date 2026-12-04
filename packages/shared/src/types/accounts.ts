@@ -142,7 +142,7 @@ export const ACCOUNT_CATEGORY_META = {
 
 /** `accountCategory` is a free VARCHAR, so a missing or unknown value reads as `general`. */
 export const getAccountCategoryMeta = ({ category }: { category?: string | null }): AccountCategoryMeta =>
-  category && Object.hasOwn(ACCOUNT_CATEGORY_META, category)
+  category && Object.prototype.hasOwnProperty.call(ACCOUNT_CATEGORY_META, category)
     ? ACCOUNT_CATEGORY_META[category as ACCOUNT_CATEGORIES]
     : ACCOUNT_CATEGORY_META[ACCOUNT_CATEGORIES.general];
 
@@ -157,8 +157,9 @@ export const isDedicatedFlowAccountCategory = (
 /**
  * The `managedBalance` categories. They must never be created through the
  * generic `POST /accounts` path — that would produce a sidecar-less account —
- * so the create service rejects them and the create-account UI hides them. The
- * balance-revalue paths skip them too.
+ * so the create service rejects them. The create-account UI opens the vehicle
+ * form for a vehicle and leaves loans to the Loans page. The balance-revalue
+ * paths skip them too.
  */
 export const DEDICATED_FLOW_ACCOUNT_CATEGORIES: readonly DedicatedFlowAccountCategory[] =
   Object.values(ACCOUNT_CATEGORIES).filter(isDedicatedFlowAccountCategory);

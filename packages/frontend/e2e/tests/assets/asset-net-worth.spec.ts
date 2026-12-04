@@ -140,9 +140,8 @@ test.describe('Asset, mortgage and net worth', () => {
       await page.getByRole('button', { name: 'Accounts', exact: true }).first().click();
       await page.getByRole('link', { name: 'All accounts' }).click();
       await page.getByRole('button', { name: 'Create account' }).first().click();
-      await page.getByPlaceholder('Account name').fill(FLAT);
-      await page.getByTestId('account-category-field').click();
       await page.getByTestId('account-category-asset').click();
+      await page.getByPlaceholder('Account name').fill(FLAT);
       await page.getByPlaceholder('Enter the current value').fill('300000');
       await page
         .getByRole('dialog')

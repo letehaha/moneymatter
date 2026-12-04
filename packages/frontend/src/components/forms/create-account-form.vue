@@ -15,7 +15,6 @@ import DocsLink from '@/components/common/docs-link.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import { ACCOUNT_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
-import AccountCategoryField from '@/components/fields/account-category-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -31,7 +30,6 @@ import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import * as validators from '@/js/helpers/validators';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { useCurrenciesStore } from '@/stores';
-import { useOnboardingStore } from '@/stores/onboarding';
 import {
   ACCOUNT_CATEGORIES,
   isValueTrackedCategory,
@@ -49,7 +47,7 @@ import AssetPurchaseFields, { type AssetPurchaseForm } from './asset-purchase-fi
 
 const AddCurrencyDialog = defineAsyncComponent(() => import('@/components/dialogs/add-currency-dialog.vue'));
 
-const props = defineProps<{ defaultCategory?: ACCOUNT_CATEGORIES }>();
+const props = defineProps<{ category?: ACCOUNT_CATEGORIES }>();
 const emit = defineEmits(['created']);
 
 const { t } = useI18n();
@@ -67,15 +65,13 @@ const defaultCurrency = computed(
   () => systemCurrenciesVerbose.value.linked.find((i) => i.code === baseCurrency.value!.currencyCode)!.code || '',
 );
 
-const defaultAccountCategory =
-  props.defaultCategory && !isDedicatedFlowAccountCategory(props.defaultCategory)
-    ? props.defaultCategory
-    : ACCOUNT_CATEGORIES.general;
+const accountCategory = computed(() =>
+  props.category && !isDedicatedFlowAccountCategory(props.category) ? props.category : ACCOUNT_CATEGORIES.general,
+);
 
 const form = reactive<{
   name: string;
   currencyCode: string;
-  accountCategory: ACCOUNT_CATEGORIES;
   defaultPaymentType: NullablePaymentTypeOption | null;
   initialBalance: number;
   creditLimit: number;
@@ -88,7 +84,6 @@ const form = reactive<{
 }>({
   name: '',
   currencyCode: String(defaultCurrency.value),
-  accountCategory: defaultAccountCategory,
   defaultPaymentType: NO_PAYMENT_TYPE_OPTION,
   initialBalance: 0,
   creditLimit: 0,
@@ -112,8 +107,8 @@ const purchaseSectionDescription = computed(() => {
   return summary || t('forms.assetPurchase.collapsedHint');
 });
 
-const isCash = computed(() => isCashCategory({ category: form.accountCategory }));
-const isValueTracked = computed(() => isValueTrackedCategory({ category: form.accountCategory }));
+const isCash = computed(() => isCashCategory({ category: accountCategory.value }));
+const isValueTracked = computed(() => isValueTrackedCategory({ category: accountCategory.value }));
 const valueAsOfOptions = { minDate: MIN_VALUATION_DATE, maxDate: new Date() };
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
@@ -139,7 +134,7 @@ const logoPlaceholderAccount = computed(() => ({
   logoColor: null,
   logoIcon: null,
   logoImageId: null,
-  accountCategory: form.accountCategory,
+  accountCategory: accountCategory.value,
 }));
 
 const createAccountMutation = useMutation({ mutationFn: createAccount });
@@ -156,7 +151,7 @@ const submit = async () => {
     await createAccountMutation.mutateAsync({
       currencyCode: form.currencyCode,
       name: form.name.trim(),
-      accountCategory: form.accountCategory,
+      accountCategory: accountCategory.value,
       // Hidden fields send their empty value, so input typed before a category switch never lands.
       defaultPaymentType: isCash.value ? (form.defaultPaymentType?.value ?? null) : null,
       creditLimit: isCash.value ? form.creditLimit : 0,
@@ -194,8 +189,6 @@ const submit = async () => {
       },
     });
 
-    useOnboardingStore().completeTask('create-account');
-
     emit('created');
   } catch (error) {
     addNotification({
@@ -224,8 +217,6 @@ const submit = async () => {
         </AddCurrencyDialog>
       </Select.SelectContent>
     </DefineCurrencyOptions>
-
-    <AccountCategoryField v-model="form.accountCategory" :label="$t('forms.createAccount.accountCategoryLabel')" />
 
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
@@ -341,7 +332,8 @@ const submit = async () => {
       :show-error="showExternalUrlError"
     />
 
-    <div class="flex">
+    <div class="flex gap-2">
+      <slot name="secondary-action" />
       <ui-button type="submit" class="ml-auto min-w-30" :disabled="createAccountMutation.isPending.value">
         {{
           createAccountMutation.isPending.value
