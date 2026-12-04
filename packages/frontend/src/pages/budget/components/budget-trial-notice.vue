@@ -15,9 +15,9 @@ const { canSeeBilling, budgetTrial } = storeToRefs(useUserStore());
         {{ $t('budgetPlans.trialNotice.active', { count: budgetTrial.daysLeft }) }}
       </span>
       <span v-else>{{ $t('budgetPlans.trialNotice.ended') }} {{ $t('budgetPlans.trialNotice.offer') }}</span>
-      <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }">
-        <Button variant="soft-primary" size="sm">{{ $t('billing.seePlans') }}</Button>
-      </RouterLink>
+      <Button as-child variant="soft-primary" size="sm">
+        <RouterLink :to="{ name: ROUTES_NAMES.settingsPlanBilling }">{{ $t('billing.seePlans') }}</RouterLink>
+      </Button>
     </div>
   </Callout>
 </template>

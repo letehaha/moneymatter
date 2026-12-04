@@ -55,7 +55,7 @@
       <section v-if="archivedLoans.length" class="mt-8">
         <Collapsible v-model:open="isArchivedOpen">
           <CollapsibleTrigger
-            class="focus-visible:ring-ring/40 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-2 focus-visible:outline-none"
+            class="focus-visible:ring-ring/25 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-[3px] focus-visible:outline-none"
           >
             <h2 class="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
               {{ $t('loans.archivedList.sectionTitle') }}

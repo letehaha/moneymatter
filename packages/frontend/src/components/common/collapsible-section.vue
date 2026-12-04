@@ -10,7 +10,7 @@ defineProps<{ title?: string; description?: string }>();
 <template>
   <Collapsible.Collapsible v-model:open="open" class="border-border bg-muted/30 fields-plain min-w-0 rounded-xl border">
     <Collapsible.CollapsibleTrigger
-      class="hover:bg-hover focus-visible:ring-ring flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-start transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+      class="hover:bg-hover focus-visible:ring-ring/25 flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-start transition-colors focus-visible:ring-[3px] focus-visible:outline-hidden"
     >
       <span
         v-if="$slots.icon"

@@ -24,10 +24,10 @@
                 'datetime-local-raw-input peer',
                 // Keep px-3: extra right padding pushes Firefox's native picker
                 // icon out from under the addon overlay that covers it.
-                'border-input bg-input-background ring-offset-background flex w-full rounded-md border px-3 py-2 text-sm',
+                'border-input bg-input-background flex w-full rounded-md border px-3 py-2 text-sm',
                 'file:border-0 file:bg-transparent file:text-sm file:font-medium',
                 'placeholder:text-muted-foreground',
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 'appearance-none', // fixes Safari width issues
                 controlHeight[size],

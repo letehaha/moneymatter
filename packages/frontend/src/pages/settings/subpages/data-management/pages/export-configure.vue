@@ -148,11 +148,15 @@
       </section>
 
       <div class="flex justify-end gap-2 border-t pt-6">
-        <RouterLink :to="{ name: ROUTES_NAMES.settingsDataManagementExport }">
-          <Button variant="outline" :disabled="isPending">
+        <Button variant="outline" as-child :class="isPending && 'pointer-events-none opacity-50'">
+          <RouterLink
+            :to="{ name: ROUTES_NAMES.settingsDataManagementExport }"
+            :aria-disabled="isPending || undefined"
+            :tabindex="isPending ? -1 : undefined"
+          >
             {{ $t('common.actions.cancel') }}
-          </Button>
-        </RouterLink>
+          </RouterLink>
+        </Button>
         <DemoRestricted feature="data_export">
           <Button
             :disabled="noneSelected || isPending || userStore.isDemo || isFeatureGated(FEATURES.data_export)"

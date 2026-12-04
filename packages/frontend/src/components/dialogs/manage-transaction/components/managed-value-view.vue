@@ -84,11 +84,11 @@ const ctaRoute = computed(() => {
         </p>
       </div>
 
-      <RouterLink :to="ctaRoute" class="block" @click="emit('close-modal')">
-        <Button variant="outline" class="mt-4 w-full">
+      <Button as-child variant="outline" class="mt-4 w-full">
+        <RouterLink :to="ctaRoute" @click="emit('close-modal')">
           {{ $t(copyKeys.cta, { name: accountName }) }}
-        </Button>
-      </RouterLink>
+        </RouterLink>
+      </Button>
     </div>
   </div>
 </template>

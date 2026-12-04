@@ -28,9 +28,9 @@
         </div>
       </CardContent>
       <CardFooter class="flex-col gap-3">
-        <router-link :to="{ name: ROUTES_NAMES.signIn }" class="w-full">
-          <Button variant="outline" class="w-full"> {{ $t('auth.verifyEmail.backToSignIn') }} </Button>
-        </router-link>
+        <Button as-child variant="outline" class="w-full">
+          <router-link :to="{ name: ROUTES_NAMES.signIn }"> {{ $t('auth.verifyEmail.backToSignIn') }} </router-link>
+        </Button>
       </CardFooter>
     </Card>
   </div>

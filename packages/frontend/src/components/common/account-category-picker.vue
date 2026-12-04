@@ -46,7 +46,7 @@ const onTileClick = (event: MouseEvent) => {
           :data-testid="`account-category-${category}`"
           @click="onTileClick"
           @keydown.enter="emit('pick')"
-          class="border-input focus-visible:ring-ring data-[state=unchecked]:hover:bg-hover data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-(--button-outline-background) px-2 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-hidden data-[state=checked]:font-medium"
+          class="border-input focus-visible:ring-ring/25 data-[state=unchecked]:hover:bg-hover data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-(--button-outline-background) px-2 py-1.5 text-left text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-hidden data-[state=checked]:font-medium"
         >
           <span
             :class="

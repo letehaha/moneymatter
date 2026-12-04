@@ -174,7 +174,7 @@ const unlink = async () => {
         <li v-for="loan in loans" :key="loan.id">
           <RouterLink
             :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
-            class="hover:bg-hover focus-visible:ring-ring -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 focus-visible:ring-2 focus-visible:outline-hidden"
+            class="hover:bg-hover focus-visible:ring-ring/25 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 focus-visible:ring-[3px] focus-visible:outline-hidden"
           >
             <LoanLogo :loan="loan" class="size-8" />
             <span class="min-w-0 flex-1">

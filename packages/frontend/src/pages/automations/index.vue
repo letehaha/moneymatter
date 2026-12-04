@@ -114,13 +114,13 @@ const handleDelete = () => {
           </PopoverContent>
         </Popover>
       </div>
-      <router-link :to="{ name: ROUTES_NAMES.automationCreate }">
-        <Button as="span">
+      <Button as-child>
+        <router-link :to="{ name: ROUTES_NAMES.automationCreate }">
           <PlusIcon class="size-4" />
           <span class="hidden @md/automations:inline">{{ $t('automations.newAutomation') }}</span>
           <span class="@md/automations:hidden">{{ $t('automations.new') }}</span>
-        </Button>
-      </router-link>
+        </router-link>
+      </Button>
       <p class="text-muted-foreground col-span-2 text-sm">
         {{ $t('automations.subtitle') }}
       </p>
@@ -156,12 +156,12 @@ const handleDelete = () => {
       <p class="text-muted-foreground max-w-md text-sm">
         {{ $t('automations.emptyState.description') }}
       </p>
-      <router-link class="mt-2" :to="{ name: ROUTES_NAMES.automationCreate }">
-        <Button as="span">
+      <Button as-child>
+        <router-link class="mt-2" :to="{ name: ROUTES_NAMES.automationCreate }">
           <PlusIcon class="size-4" />
           {{ $t('automations.emptyState.cta') }}
-        </Button>
-      </router-link>
+        </router-link>
+      </Button>
     </Card>
 
     <Card v-else-if="filteredList.length === 0" class="text-muted-foreground px-6 py-12 text-center text-sm">

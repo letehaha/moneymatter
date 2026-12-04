@@ -57,8 +57,8 @@ const describedByAttrs = useDescribedByAttrs();
       <DialogClose
         as-child
         :class="[
-          'ring-offset-background absolute top-4 right-4 rounded-sm',
-          'focus:ring-ring focus:ring-2 focus:ring-offset-2 focus:outline-hidden',
+          'absolute top-4 right-4 rounded-sm',
+          'focus:ring-ring/25 focus:ring-[3px] focus:outline-hidden',
           'disabled:pointer-events-none',
           'data-[state=open]:bg-secondary',
         ]"

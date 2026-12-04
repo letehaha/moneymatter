@@ -225,11 +225,11 @@ const confirmLeave = () => {
   <div class="flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
     <div class="@container/editor-head flex items-center gap-3">
       <DesktopOnlyTooltip :content="$t('automations.editor.back')">
-        <router-link :to="{ name: ROUTES_NAMES.automations }">
-          <Button as="span" variant="ghost" size="icon-sm" :aria-label="$t('automations.editor.back')">
+        <Button as-child variant="ghost" size="icon-sm" :aria-label="$t('automations.editor.back')">
+          <router-link :to="{ name: ROUTES_NAMES.automations }">
             <ArrowLeftIcon class="size-4" />
-          </Button>
-        </router-link>
+          </router-link>
+        </Button>
       </DesktopOnlyTooltip>
       <h1 class="min-w-0 truncate text-2xl font-bold tracking-tight">
         {{ isCreate ? $t('automations.editor.titleNew') : $t('automations.editor.titleEdit') }}

@@ -4,7 +4,7 @@
     :class="
       cn(
         'grid grid-cols-[minmax(0,1fr)_auto_14px] items-center gap-3 px-4 py-3',
-        'hover:bg-hover focus-visible:ring-ring/40 transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        'hover:bg-hover focus-visible:ring-ring/25 transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
       )
     "
   >

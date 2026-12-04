@@ -8,10 +8,10 @@
             :disabled="disabled"
             :class="
               cn(
-                'border-input bg-input-background ring-offset-background flex w-full items-center gap-2 rounded-md border px-3 text-sm',
+                'border-input bg-input-background flex w-full items-center gap-2 rounded-md border px-3 text-sm',
                 size === 'xs' || size === 'sm' ? 'py-1' : 'py-2',
                 controlMinHeight[size],
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
                 disabled && 'cursor-not-allowed opacity-50',
               )
             "

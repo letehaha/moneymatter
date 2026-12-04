@@ -5,7 +5,7 @@
     <!-- Overlay link keeps the whole row clickable without nesting the restore button inside an anchor. -->
     <RouterLink
       :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
-      class="focus-visible:ring-ring/40 absolute inset-0 rounded-none focus-visible:ring-2 focus-visible:outline-none"
+      class="focus-visible:ring-ring/25 absolute inset-0 rounded-none focus-visible:ring-[3px] focus-visible:outline-none"
       :aria-label="loan.name"
     />
 

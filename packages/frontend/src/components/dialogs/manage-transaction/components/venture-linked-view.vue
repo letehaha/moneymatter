@@ -57,11 +57,11 @@ const ventureRoute = computed(() =>
         </p>
       </div>
 
-      <RouterLink :to="ventureRoute" class="block" @click="emit('close-modal')">
-        <Button variant="outline" class="mt-4 w-full">
+      <Button as-child variant="outline" class="mt-4 w-full">
+        <RouterLink :to="ventureRoute" @click="emit('close-modal')">
           {{ $t('dialogs.manageTransaction.ventureLinked.openVenture') }}
-        </Button>
-      </RouterLink>
+        </RouterLink>
+      </Button>
     </div>
   </div>
 </template>

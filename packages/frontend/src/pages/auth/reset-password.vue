@@ -11,12 +11,14 @@
         <p class="text-muted-foreground">{{ $t('auth.resetPassword.invalidDescription') }}</p>
       </CardContent>
       <CardFooter class="flex-col gap-3">
-        <router-link :to="{ name: ROUTES_NAMES.forgotPassword }" class="w-full">
-          <Button as="span" class="w-full"> {{ $t('auth.resetPassword.requestNewLink') }} </Button>
-        </router-link>
-        <router-link :to="{ name: ROUTES_NAMES.signIn }" class="w-full">
-          <Button as="span" variant="outline" class="w-full"> {{ $t('auth.resetPassword.backToSignIn') }} </Button>
-        </router-link>
+        <Button as-child class="w-full">
+          <router-link :to="{ name: ROUTES_NAMES.forgotPassword }">
+            {{ $t('auth.resetPassword.requestNewLink') }}
+          </router-link>
+        </Button>
+        <Button as-child variant="outline" class="w-full">
+          <router-link :to="{ name: ROUTES_NAMES.signIn }"> {{ $t('auth.resetPassword.backToSignIn') }} </router-link>
+        </Button>
       </CardFooter>
     </Card>
 

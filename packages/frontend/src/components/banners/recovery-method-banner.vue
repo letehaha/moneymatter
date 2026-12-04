@@ -10,9 +10,11 @@
         <p class="text-muted-foreground mt-1 text-sm">
           {{ $t('banners.recoveryMethod.description') }}
         </p>
-        <router-link :to="{ name: ROUTES_NAMES.settingsSecurity }" class="mt-2 inline-block">
-          <Button variant="outline" size="sm">{{ $t('banners.recoveryMethod.actionButton') }}</Button>
-        </router-link>
+        <Button as-child variant="outline" size="sm">
+          <router-link :to="{ name: ROUTES_NAMES.settingsSecurity }" class="mt-2">{{
+            $t('banners.recoveryMethod.actionButton')
+          }}</router-link>
+        </Button>
       </div>
       <Button
         variant="ghost"

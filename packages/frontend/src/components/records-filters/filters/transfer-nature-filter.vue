@@ -8,7 +8,7 @@
           :disabled="isDisabled"
           :class="
             cn(
-              'border-input bg-input-background ring-offset-background focus-visible:ring-ring flex w-full items-center justify-between gap-2 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+              'border-input bg-input-background focus-visible:ring-ring/25 flex w-full items-center justify-between gap-2 rounded-md border px-3 text-sm focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
               controlHeight[size],
             )
           "
