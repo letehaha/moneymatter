@@ -16,7 +16,13 @@
       "valueChart": {
         "title": "Value over time",
         "ariaLabel": "Chart of the account value over time",
-        "tooltipValue": "Value"
+        "tooltipValue": "Value",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1Y",
+          "5y": "5Y",
+          "all": "All"
+        }
       },
       "header": {
         "updateSuccess": "Account data changed successfully",
