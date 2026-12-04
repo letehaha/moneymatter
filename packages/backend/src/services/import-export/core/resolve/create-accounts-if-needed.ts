@@ -4,7 +4,7 @@ import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import * as Accounts from '@models/accounts.model';
-import { assertNotDerivedBalanceAccount } from '@services/accounts/derived-balance-guard';
+import { assertNotDerivedBalanceAccount, assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
@@ -151,6 +151,7 @@ export async function createAccountsIfNeeded({
       });
     }
     assertNotDerivedBalanceAccount({ account, actionPhrase: 'be an import target' });
+    assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
     assertImportTargetNotBankLinked({ account, allowSeam: allowSeamTargets });
     return account;
   };

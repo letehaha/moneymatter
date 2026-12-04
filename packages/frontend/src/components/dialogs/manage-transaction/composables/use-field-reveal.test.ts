@@ -1,4 +1,4 @@
-import type { CurrencyModel, TransactionOptionalField } from '@bt/shared/types';
+import type { CurrencyModel, RecordId, TransactionOptionalField } from '@bt/shared/types';
 import { nextTick, ref } from 'vue';
 
 import type { UI_FORM_STRUCT } from '../types';
@@ -11,6 +11,7 @@ const setup = ({
   isTransferTx = false,
   isRefundAvailable = true,
   isRefundLinked = false,
+  isLinkedAssetAvailable = true,
   disabledFields = [],
 }: {
   form?: Partial<UI_FORM_STRUCT>;
@@ -19,6 +20,7 @@ const setup = ({
   isTransferTx?: boolean;
   isRefundAvailable?: boolean;
   isRefundLinked?: boolean;
+  isLinkedAssetAvailable?: boolean;
   disabledFields?: TransactionOptionalField[];
 } = {}) => {
   const formRef = ref({ tagIds: [], ...form } as UI_FORM_STRUCT);
@@ -33,6 +35,7 @@ const setup = ({
     isAttachmentsAvailable: true,
     isRefundAvailable,
     isRefundLinked,
+    isLinkedAssetAvailable,
     isOptionalFieldEnabled: (field) => !disabledFields.includes(field),
     onLinkRefund,
     onReveal: vi.fn(),
@@ -50,6 +53,7 @@ describe('useFieldReveal', () => {
       'externalReference',
       'location',
       'originalAmount',
+      'linkedAsset',
       'excludeFromStats',
       'refund',
     ]);
@@ -67,6 +71,7 @@ describe('useFieldReveal', () => {
     ['externalReference', { externalReference: 'INV-1' }],
     ['location', { latitude: 50.45, longitude: 30.52 }],
     ['originalAmount', { originalAmount: 40 }],
+    ['linkedAsset', { linkedAssetId: 'flat' as RecordId }],
     ['originalAmount', { originalAmount: null, originalCurrency: { code: 'EUR' } as CurrencyModel }],
   ])('shows %s with a value and offers no chip for it', (field, form) => {
     const { chipKeys, shown } = setup({ form });
@@ -94,6 +99,25 @@ describe('useFieldReveal', () => {
     expect(shown.value.excludeFromStats).toBe(true);
     expect(form.value.excludeFromStats).toBe(true);
     expect(chipKeys()).not.toContain('excludeFromStats');
+  });
+
+  it('offers no linkedAsset chip when linking is unavailable', () => {
+    expect(setup({ isLinkedAssetAvailable: false }).chipKeys()).not.toContain('linkedAsset');
+  });
+
+  it('picking an asset reveals the excludeFromStats switch, off, and keeps it after the asset is cleared', async () => {
+    const { form, mount, shown } = setup();
+    mount({ field: 'linkedAsset' });
+    expect(shown.value.excludeFromStats).toBe(false);
+
+    form.value.linkedAssetId = 'flat' as RecordId;
+    await nextTick();
+    expect(shown.value.excludeFromStats).toBe(true);
+    expect(form.value.excludeFromStats).toBeFalsy();
+
+    form.value.linkedAssetId = null;
+    await nextTick();
+    expect(shown.value.excludeFromStats).toBe(true);
   });
 
   it('offers no originalAmount chip on transfers', () => {

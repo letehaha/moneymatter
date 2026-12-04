@@ -93,6 +93,7 @@ export const transactionFilterInput = {
   categorizationSource: z.enum(CATEGORIZATION_SOURCE).optional().describe('How the category was assigned'),
   categorizedAt: z.string().optional().describe('Only rows categorized at this ISO 8601 datetime'),
   batchId: recordId().optional().describe('Only rows from this import batch'),
+  linkedAssetId: recordId().optional().describe('Only rows linked to this asset or vehicle account of yours'),
 };
 
 /** The filters, validated by the schema the REST list and summary use and mapped for the service. */
@@ -143,6 +144,7 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.categorizationSource,
     filters.categorizedAt,
     filters.batchId,
+    filters.linkedAssetId,
     filters.search,
   ].some((value) => value !== undefined && value !== null);
 

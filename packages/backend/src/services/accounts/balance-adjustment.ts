@@ -4,6 +4,7 @@ import {
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
@@ -17,6 +18,9 @@ import { withTransaction } from '@services/common/with-transaction';
 import { createTransaction } from '@services/transactions/create-transaction';
 import { refreshVehicleValueIfStale } from '@services/vehicles/refresh-vehicle-value.service';
 import { format } from 'date-fns';
+
+import { setAccountValueAsOf } from './set-account-value-as-of';
+import { setValuationTarget } from './valuation-row';
 
 interface AdjustAccountBalanceParams {
   userId: number;
@@ -33,17 +37,19 @@ interface AdjustAccountBalanceResult {
   newBalance: Money;
 }
 
-/** Creates the row that shifts an account's balance by a signed, non-zero `amountDelta`. */
+/** Creates the row that shifts an account's balance by a signed `amountDelta`; `target` makes it a valuation. */
 export const createBalanceAdjustmentTransaction = async ({
   userId,
   accountId,
   amountDelta,
+  target,
   time,
   note,
 }: {
   userId: number;
   accountId: string;
   amountDelta: Money;
+  target?: Money;
   time: Date;
   note?: string;
 }): Promise<Transactions> => {
@@ -57,12 +63,13 @@ export const createBalanceAdjustmentTransaction = async ({
     transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
     accountType: ACCOUNT_TYPES.system,
     paymentType: PAYMENT_TYPES.bankTransfer,
-    note: note ?? t({ key: 'balanceAdjustment.defaultNote' }),
+    // A valuation's note shows in the asset's value history, where the default reads as a row type.
+    note: note ?? (target ? '' : t({ key: 'balanceAdjustment.defaultNote' })),
     categoryId: defaultCategoryId,
     time,
     // `transfer_out_wallet` alone can't identify adjustments — imports and
     // cross-user transfer conversions produce it too, so mark explicitly.
-    externalData: { balanceAdjustment: true },
+    externalData: target ? setValuationTarget({ externalData: null, target }) : { balanceAdjustment: true },
   });
 
   return transaction;
@@ -90,6 +97,17 @@ export const adjustAccountBalance = withTransaction(
 
     if (account.type !== ACCOUNT_TYPES.system) {
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
+    }
+
+    if (isValueTrackedCategory({ category: account.accountCategory })) {
+      const { transaction, currentBalance } = await setAccountValueAsOf({
+        userId,
+        accountId,
+        value: targetBalance,
+        date: time ?? new Date(),
+        note,
+      });
+      return { transaction, previousBalance: account.currentBalance, newBalance: currentBalance };
     }
 
     // Negative value for the car is impossible

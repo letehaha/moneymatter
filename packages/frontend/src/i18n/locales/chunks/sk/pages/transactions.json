@@ -234,7 +234,7 @@
       },
       "outOfWallet": "Mimo peňaženky",
       "hint": "Kliknutím na bunku ju upravíte, alebo ↗ otvorte celú transakciu. Výberom riadkov ich upravíte hromadne.",
-      "plannedRows": "Plánované transakcie: {count}",
+      "plannedRows": "{count} plánovaná transakcia | {count} plánované transakcie | {count} plánovaných transakcií",
       "emptyTitle": "Týmto filtrom nezodpovedajú žiadne transakcie",
       "emptyDescription": "Skúste filtre upraviť alebo vynulovať.",
       "columnConfig": {

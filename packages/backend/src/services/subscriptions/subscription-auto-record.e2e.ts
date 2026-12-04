@@ -1,10 +1,12 @@
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_PERIOD_STATUSES,
   SUBSCRIPTION_TYPES,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import SubscriptionPeriods from '@models/subscription-periods.model';
@@ -322,6 +324,66 @@ describe('Subscription auto-record cron', () => {
       });
       const flipOn = await helpers.updateSubscription({ id: manual.id, autoRecord: true });
       expect(flipOn.statusCode).toBe(ERROR_CODES.ValidationError);
+    });
+
+    it('rejects autoRecord on an asset account and writes nothing', async () => {
+      const cash = await helpers.createAccount({ raw: true });
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+        raw: true,
+      });
+      const basePayload = {
+        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+        startDate: todayStr,
+        dueDate: todayStr,
+        expectedAmount: 5,
+        expectedCurrencyCode: global.BASE_CURRENCY.code,
+      };
+      const expectRejected = ({ res }: { res: { statusCode: number } }) => {
+        const { message } = helpers.extractResponse(res as helpers.CustomResponse<{ message: string }>);
+        expect([res.statusCode, message]).toEqual([
+          ERROR_CODES.ValidationError,
+          t({ key: 'transactions.assetAccountReadonly' }),
+        ]);
+      };
+
+      expectRejected({
+        res: await helpers.createSubscription({
+          ...basePayload,
+          name: 'Asset auto',
+          accountId: asset.id,
+          autoRecord: true,
+        }),
+      });
+      expect(await helpers.getSubscriptions({ raw: true })).toHaveLength(0);
+
+      const manualOnAsset = await helpers.createSubscription({
+        ...basePayload,
+        name: 'Asset manual',
+        accountId: asset.id,
+        raw: true,
+      });
+      const manualOnCash = await helpers.createSubscription({
+        ...basePayload,
+        name: 'Cash manual',
+        accountId: cash.id,
+        raw: true,
+      });
+      const autoOnCash = await createAutoRecordSubscription({ name: 'Cash auto', accountId: cash.id });
+
+      const cases = [
+        { before: manualOnAsset, payload: { autoRecord: true } },
+        { before: manualOnCash, payload: { accountId: asset.id, autoRecord: true } },
+        { before: autoOnCash, payload: { accountId: asset.id } },
+      ];
+      for (const { before, payload } of cases) {
+        expectRejected({ res: await helpers.updateSubscription({ id: before.id, name: 'Renamed', ...payload }) });
+        expect(await helpers.getSubscriptionById({ id: before.id, raw: true })).toMatchObject({
+          name: before.name,
+          accountId: before.accountId,
+          autoRecord: before.autoRecord,
+        });
+      }
     });
   });
 });

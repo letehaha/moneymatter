@@ -50,6 +50,7 @@ export const resolveFireSettings = ({
     includeVentures: f.includeVentures ?? FIRE_DEFAULTS.includeVentures,
     includeVehicles: f.includeVehicles ?? FIRE_DEFAULTS.includeVehicles,
     includeLoans: f.includeLoans ?? FIRE_DEFAULTS.includeLoans,
+    includeRealAssets: f.includeRealAssets ?? FIRE_DEFAULTS.includeRealAssets,
     returnIndicatorId: f.returnIndicatorId ?? FIRE_DEFAULTS.returnIndicatorId,
     customReturnPct: inLimits({
       key: 'customReturnPct',

@@ -5,6 +5,7 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import Accounts, { createAccount as createAccountInDb } from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
+import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
@@ -28,8 +29,10 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     paymentDayOfMonth = null,
     lenderName = null,
     accountNumber = null,
+    securedByAccountId = null,
   } = params;
 
+  await assertOwnAssetOrVehicle({ userId, accountId: securedByAccountId, errorKey: 'loans.securedByInvalidAccount' });
   await ensureUserCurrencyConnected({ userId, currencyCode });
 
   // Every amount of the loan is held at the decimals of its currency.
@@ -132,6 +135,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     paymentDayOfMonth,
     lenderName,
     accountNumber,
+    securedByAccountId,
     events: [],
   });
 

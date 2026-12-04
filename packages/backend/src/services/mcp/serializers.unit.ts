@@ -35,6 +35,9 @@ const fullAccount: AccountApiResponse = {
   userId: 42,
   externalId: 'ext-abc',
   externalUrl: 'https://bank.example/account',
+  purchasePrice: 250000,
+  otherPurchaseCosts: null,
+  purchaseDate: '2021-05-14',
   status: ACCOUNT_STATUSES.active,
   excludeFromStats: false,
   bankDataProviderConnectionId: 'conn-1',
@@ -77,8 +80,12 @@ const fullTransaction: TransactionApiResponse = {
   refundLinked: false,
   isPlanned: false,
   excludeFromStats: false,
+  linkedAssetId: null,
+  excludeFromAssetTotals: false,
   plannedMerge: null,
   isPending: false,
+  valueSetTo: null,
+  valueDate: null,
   payeeId: null,
   payeeLocked: false,
   categorizationMeta: null,
@@ -143,6 +150,9 @@ describe('MCP serializers', () => {
         bankSeamAt: '2026-11-01T00:00:00.000Z',
         needsRelink: true,
         externalUrl: 'https://bank.example/account',
+        purchasePrice: 250000,
+        otherPurchaseCosts: null,
+        purchaseDate: '2021-05-14',
         logoDomain: null,
       });
     });
@@ -166,9 +176,11 @@ describe('MCP serializers', () => {
           'amount',
           'categoryId',
           'currencyCode',
+          'excludeFromAssetTotals',
           'excludeFromStats',
           'id',
           'isPlanned',
+          'linkedAssetId',
           'note',
           'payee',
           'payeeId',
@@ -212,6 +224,16 @@ describe('MCP serializers', () => {
       const slim = slimTransactionsForMcp({ transactions: [fullTransaction], payeeNames: noPayees })[0]!;
       expect(slim.tags).toEqual([{ id: 'tag-1', name: 'food' }]);
       expect(slim.splits).toEqual([{ categoryId: 'cat-2', amount: 12.34, note: 'half' }]);
+    });
+
+    it('carries the set value and its date on a valuation row only', () => {
+      const [valuation, plain] = slimTransactionsForMcp({
+        transactions: [{ ...fullTransaction, valueSetTo: 250_000, valueDate: '2026-03-01' }, fullTransaction],
+        payeeNames: noPayees,
+      });
+      expect(valuation).toMatchObject({ valueSetTo: 250_000, valueDate: '2026-03-01' });
+      expect(plain).not.toHaveProperty('valueSetTo');
+      expect(plain).not.toHaveProperty('valueDate');
     });
 
     it('omits embedded collections when absent', () => {

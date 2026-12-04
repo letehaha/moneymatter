@@ -39,34 +39,13 @@
       </p>
       <p v-else>{{ $t('pages.statementParser.accountSelection.currencyNotDetected') }}</p>
       <div class="fields-plain mt-3 max-w-xs">
-        <Select.Select
-          :model-value="store.manualCurrency ?? undefined"
-          @update:model-value="(v: any) => handleCurrencyChange(v as string)"
-        >
-          <Select.SelectTrigger>
-            <Select.SelectValue :placeholder="$t('pages.statementParser.selectCurrency')" />
-          </Select.SelectTrigger>
-          <Select.SelectContent>
-            <!-- Every currency, not only the linked ones: a statement can be the first thing
-                 that brings a currency in. -->
-            <Select.SelectGroup v-if="systemCurrenciesVerbose.linked.length">
-              <Select.SelectLabel>
-                {{ $t('pages.statementParser.accountSelection.yourCurrenciesGroup') }}
-              </Select.SelectLabel>
-              <Select.SelectItem v-for="item of systemCurrenciesVerbose.linked" :key="item.code" :value="item.code">
-                {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-              </Select.SelectItem>
-            </Select.SelectGroup>
-            <Select.SelectGroup v-if="systemCurrenciesVerbose.unlinked.length">
-              <Select.SelectLabel>
-                {{ $t('pages.statementParser.accountSelection.allCurrenciesGroup') }}
-              </Select.SelectLabel>
-              <Select.SelectItem v-for="item of systemCurrenciesVerbose.unlinked" :key="item.code" :value="item.code">
-                {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-              </Select.SelectItem>
-            </Select.SelectGroup>
-          </Select.SelectContent>
-        </Select.Select>
+        <CurrencySelectField
+          group-linked
+          :model-value="store.manualCurrency ?? ''"
+          :currencies="systemCurrencies"
+          :placeholder="$t('pages.statementParser.selectCurrency')"
+          @update:model-value="handleCurrencyChange"
+        />
       </div>
     </Callout>
 
@@ -130,10 +109,9 @@
 </template>
 
 <script setup lang="ts">
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
-import * as Select from '@/components/lib/ui/select';
-import { useCurrencyName } from '@/composable';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { useStatementParserStore } from '@/stores/statement-parser';
 import { ACCOUNT_STATUSES, type AccountModel } from '@bt/shared/types';
@@ -146,10 +124,8 @@ import CreateAccountForImportDialog from './create-account-for-import-dialog.vue
 
 const store = useStatementParserStore();
 const accountsStore = useAccountsStore();
-const currenciesStore = useCurrenciesStore();
 const { importLinkableAccounts } = storeToRefs(accountsStore);
-const { systemCurrenciesVerbose } = storeToRefs(currenciesStore);
-const { formatCurrencyLabel } = useCurrencyName();
+const { systemCurrencies } = storeToRefs(useCurrenciesStore());
 
 const showCreateDialog = ref(false);
 

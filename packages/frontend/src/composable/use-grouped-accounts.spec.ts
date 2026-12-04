@@ -32,6 +32,9 @@ const makeAccount = (overrides: Partial<AccountModel> = {}): AccountModel => ({
   logoImageId: null,
   bankSeamAt: null,
   externalUrl: null,
+  purchasePrice: null,
+  otherPurchaseCosts: null,
+  purchaseDate: null,
   ...overrides,
 });
 
@@ -67,6 +70,7 @@ describe('filterSelectableAccounts', () => {
     name: 'Vehicle',
     accountCategory: ACCOUNT_CATEGORIES.vehicle,
   });
+  const asset = makeAccount({ id: 'asset' as RecordId, name: 'House', accountCategory: ACCOUNT_CATEGORIES.asset });
 
   it('drops archived accounts by default', () => {
     expect(filterSelectableAccounts({ accounts: [active, archived] }).map((a) => a.id)).toEqual(['active']);
@@ -79,21 +83,22 @@ describe('filterSelectableAccounts', () => {
     ]);
   });
 
-  it('keeps loan and vehicle accounts by default', () => {
-    expect(filterSelectableAccounts({ accounts: [active, loan, vehicle] }).map((a) => a.id)).toEqual([
+  it('keeps loan, vehicle and asset accounts by default', () => {
+    expect(filterSelectableAccounts({ accounts: [active, loan, vehicle, asset] }).map((a) => a.id)).toEqual([
       'active',
       'loan',
       'vehicle',
+      'asset',
     ]);
   });
 
-  it('drops loan and vehicle (dedicated-flow) accounts when excludeDedicatedFlow is set', () => {
+  it('drops loan, vehicle and asset (non-cash) accounts when cashOnly is set', () => {
     expect(
-      filterSelectableAccounts({ accounts: [active, loan, vehicle], excludeDedicatedFlow: true }).map((a) => a.id),
+      filterSelectableAccounts({ accounts: [active, loan, vehicle, asset], cashOnly: true }).map((a) => a.id),
     ).toEqual(['active']);
   });
 
-  it('composes the archived and dedicated-flow filters', () => {
+  it('composes the archived and cash-only filters', () => {
     const archivedLoan = makeAccount({
       id: 'archived-loan' as RecordId,
       status: ACCOUNT_STATUSES.archived,
@@ -102,7 +107,7 @@ describe('filterSelectableAccounts', () => {
     expect(
       filterSelectableAccounts({
         accounts: [active, archived, loan, vehicle, archivedLoan],
-        excludeDedicatedFlow: true,
+        cashOnly: true,
       }).map((a) => a.id),
     ).toEqual(['active']);
   });

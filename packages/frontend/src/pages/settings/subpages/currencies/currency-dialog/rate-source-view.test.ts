@@ -53,6 +53,8 @@ vi.mock('@/stores', async () => {
         { code: 'USD', currency: 'US Dollar' },
         { code: 'EUR', currency: 'Euro' },
       ]),
+      systemCurrencies: ref([]),
+      currenciesMap: ref({}),
     }),
   };
 });

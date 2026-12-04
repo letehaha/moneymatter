@@ -46,6 +46,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { withTransaction } from '../common/with-transaction';
 import { createSingleRefund } from '../tx-refunds/create-single-refund.service';
+import { assertLinkedAssetAllowed } from './assert-linked-asset-allowed';
 import { syncPaymentLegs } from './payment-legs';
 import { tryMergeIntoPlanned } from './planned-matching';
 import { assertPlannedCreateAllowed } from './planned-matching/assert-planned-invariants';
@@ -450,6 +451,12 @@ export const createTransaction = withTransaction(
         isOwner,
         involvesTransfer: isTwoLegTransfer(transferNature),
         involvesRefund: refundsTxId !== undefined && refundsTxId !== null,
+      });
+      await assertLinkedAssetAllowed({
+        userId,
+        isAccountOwner: isOwner,
+        linkedAssetId: payload.linkedAssetId,
+        transferNature,
       });
 
       if (payload.isPlanned) {

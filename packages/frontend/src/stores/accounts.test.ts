@@ -161,6 +161,79 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
 
       expect(ids).toEqual(['acc-cash']);
     });
+
+    it('drops asset accounts, whose value is only set by hand', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+  });
+
+  describe('transaction pickers', () => {
+    const seed = async ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => {
+      mockLoadAccounts.mockResolvedValue(accounts);
+      mountStore();
+      await flushPromises();
+    };
+    const idsOf = ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => accounts.map((account) => account.id);
+
+    const buildFixture = () => [
+      buildAccount('acc-archived', { status: ACCOUNT_STATUSES.archived }),
+      buildAccount('acc-cash'),
+      buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+      buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      buildAccount('acc-read', {
+        share: { isOwner: false, permission: SHARE_PERMISSIONS.read } as AccountWithRelinkStatus['share'],
+      }),
+    ];
+
+    it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans', async () => {
+      await seed({ accounts: buildFixture() });
+
+      expect(idsOf({ accounts: store.txTargetableAccountsActiveFirst })).toEqual([
+        'acc-cash',
+        'acc-loan',
+        'acc-read',
+        'acc-archived',
+      ]);
+    });
+
+    it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares', async () => {
+      await seed({ accounts: buildFixture() });
+
+      expect(idsOf({ accounts: store.txTargetableSourceAccountsActiveFirst })).toEqual(['acc-cash', 'acc-archived']);
+    });
+  });
+
+  describe('ownAssetAndVehicleAccounts', () => {
+    it('keeps own assets and vehicles, archived ones included, and drops the rest', async () => {
+      const asset = { accountCategory: ACCOUNT_CATEGORIES.asset };
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
+        buildAccount('acc-house', asset),
+        buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+        buildAccount('acc-sold-house', { ...asset, status: ACCOUNT_STATUSES.archived }),
+        buildAccount('acc-own-share', { ...asset, share: { isOwner: true } as AccountWithRelinkStatus['share'] }),
+        buildAccount('acc-their-house', {
+          ...asset,
+          share: { isOwner: false, permission: SHARE_PERMISSIONS.manage } as AccountWithRelinkStatus['share'],
+        }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(store.ownAssetAndVehicleAccounts.map((account) => account.id)).toEqual([
+        'acc-house',
+        'acc-car',
+        'acc-sold-house',
+        'acc-own-share',
+      ]);
+    });
   });
 
   describe('plannedTargetableAccountsActiveFirst', () => {
@@ -182,6 +255,15 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
         buildAccount('acc-cash'),
         buildAccount('acc-loan', { accountCategory: ACCOUNT_CATEGORIES.loan }),
         buildAccount('acc-car', { accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      ]);
+
+      expect(ids).toEqual(['acc-cash']);
+    });
+
+    it('drops asset accounts, whose value is only set by hand', async () => {
+      const ids = await seed([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
       ]);
 
       expect(ids).toEqual(['acc-cash']);
@@ -254,6 +336,17 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       await flushPromises();
 
       expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash', 'acc-seam']);
+    });
+
+    it('never offers asset accounts, which cannot be imported into', async () => {
+      mockLoadAccounts.mockResolvedValue([
+        buildAccount('acc-cash'),
+        buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
+      ]);
+      mountStore();
+      await flushPromises();
+
+      expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash']);
     });
   });
 });

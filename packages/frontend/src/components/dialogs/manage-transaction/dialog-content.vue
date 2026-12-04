@@ -13,6 +13,7 @@ import {
   isOnBankAccount,
 } from '@/common/utils/bank-row-permissions';
 import { isHttpUrl } from '@/common/utils/external-url';
+import { isValuation } from '@/common/utils/valuation-dates';
 import { roundCoordinate } from '@/common/utils/coordinates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { isMacPlatform } from '@/common/utils/platform';
@@ -24,6 +25,7 @@ import FieldLabel from '@/components/fields/components/field-label.vue';
 import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
@@ -38,7 +40,6 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { useCurrencyName } from '@/composable/formatters';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { formatUIAmount, getCurrencyDecimals, toLocalCurrencyNumber } from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
@@ -52,7 +53,6 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type AccountModel,
-  type CurrencyModel,
   type TransactionLocation,
   type TransactionModel,
 } from '@bt/shared/types';
@@ -87,7 +87,7 @@ import LinkTransactionSection from './components/link-transaction-section.vue';
 import PlannedToggle from './components/planned-toggle.vue';
 import PlannedUnlockHint from './components/planned-unlock-hint.vue';
 import PortfolioLinkedView from './components/portfolio-linked-view.vue';
-import VehicleLinkedView from './components/vehicle-linked-view.vue';
+import ManagedValueView from './components/managed-value-view.vue';
 import VentureLinkedView from './components/venture-linked-view.vue';
 import MarkAsRefundField from './components/mark-as-refund/mark-as-refund-field.vue';
 import AmountWithCurrencyField from './components/amount-with-currency-field.vue';
@@ -205,15 +205,18 @@ const {
   isAccountsFetched,
   txTargetableAccountsActiveFirst,
   txTargetableSourceAccountsActiveFirst,
+  ownAssetAndVehicleAccounts,
   plannedTargetableAccountsActiveFirst,
 } = storeToRefs(useAccountsStore());
 
 // Vehicle balance-adjustments are reused `transfer_out_wallet` rows on a
 // vehicle-category account. Editing them in this generic dialog would let the
 // user desync amount/date from Vehicle.valueAnchor (which the override service
-// keeps in sync). Lock the form and bounce them to the vehicle detail page.
-const isVehicleLinkedView = computed(() => {
+// keeps in sync). A valuation's amount is derived from its value the same way.
+// Lock the form and bounce them to the page that sets the value.
+const isManagedValueView = computed(() => {
   if (!props.transaction) return false;
+  if (isValuation({ transaction: props.transaction })) return true;
   if (props.transaction.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return false;
   const account = accountsRecord.value[props.transaction.accountId];
   return account?.accountCategory === ACCOUNT_CATEGORIES.vehicle;
@@ -253,6 +256,7 @@ const form = ref<UI_FORM_STRUCT>({
   categoryUserTouched: false,
   isPlanned: false,
   excludeFromStats: false,
+  linkedAssetId: null,
   originalAmount: null,
   originalCurrency: null,
 });
@@ -1061,10 +1065,6 @@ const onAmountBlur = () => {
   prefillLoanTargetAmount();
 };
 
-const { formatCurrencyLabel } = useCurrencyName();
-const currencyOptionLabel = (item: CurrencyModel) =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
-
 const isOriginalAmountSuggestVisible = computed(
   () =>
     !isFormFieldsDisabled.value &&
@@ -1251,6 +1251,22 @@ const isLocationFilled = computed(() => form.value.latitude != null || form.valu
 const isRefundAvailable = computed(
   () => !isTransferTx.value && !isAccountSharedWithCaller.value && !isMultiAccount.value && !form.value.isPlanned,
 );
+// Only the owner of both the transaction's account and the asset can link them.
+const isLinkedAssetAvailable = computed(
+  () =>
+    !isTransferTx.value &&
+    !isAccountSharedWithCaller.value &&
+    isAccountLocallyKnown.value &&
+    ownAssetAndVehicleAccounts.value.length > 0,
+);
+const linkedAsset = computed(
+  () => ownAssetAndVehicleAccounts.value.find((account) => account.id === form.value.linkedAssetId) ?? null,
+);
+// The picker is hidden for a shared account, so a kept link would be submitted unseen and rejected.
+watch(isAccountSharedWithCaller, (isShared) => {
+  if (isFormCreation.value && isShared) form.value.linkedAssetId = null;
+});
+
 const isRefundLinked = computed(() => !!(form.value.refundsTx?.length || form.value.refundedByTxs?.length));
 // The field is hidden then, so a kept link would be submitted unseen and its errors could not be shown.
 watch(isRefundAvailable, (isAvailable) => {
@@ -1273,6 +1289,7 @@ const { shown: shownFields, chips: addFieldChips } = useFieldReveal({
   isAttachmentsAvailable,
   isRefundAvailable: () => isRefundAvailable.value && !isRefundsLoadFailed.value,
   isRefundLinked,
+  isLinkedAssetAvailable,
   isOptionalFieldEnabled,
   onLinkRefund: () => refundFieldRef.value!.open(),
   onReveal: async ({ field }) => {
@@ -1739,7 +1756,6 @@ onUnmounted(() => {
           v-model:amount="form.originalAmount"
           v-model:currency="form.originalCurrency"
           :currencies="systemCurrencies"
-          :option-label="currencyOptionLabel"
           :label="$t('dialogs.manageTransaction.form.originalAmountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.originalAmountPlaceholder')"
           :disabled="isFormFieldsDisabled"
@@ -1749,6 +1765,18 @@ onUnmounted(() => {
           :error-message="originalAmountErrorMessage"
           @apply-suggestion="applySuggestedOriginalAmount"
           @blur="touchField('form.originalAmount')"
+        />
+      </FormRow>
+      <FormRow v-if="isLinkedAssetAvailable && shownFields.linkedAsset" data-optional-field="linkedAsset">
+        <AccountSelectField
+          :model-value="linkedAsset"
+          :accounts="ownAssetAndVehicleAccounts"
+          include-archived
+          clearable
+          :label="$t('dialogs.manageTransaction.form.linkedAssetLabel')"
+          :placeholder="$t('dialogs.manageTransaction.form.linkedAssetPlaceholder')"
+          :disabled="isFormFieldsDisabled"
+          @update:model-value="(account) => (form.linkedAssetId = account?.id ?? null)"
         />
       </FormRow>
       <FormRow v-if="shownFields.excludeFromStats" data-optional-field="excludeFromStats">
@@ -1814,7 +1842,7 @@ onUnmounted(() => {
 
   <PortfolioLinkedView v-if="isPortfolioLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <VentureLinkedView v-else-if="isVentureLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
-  <VehicleLinkedView v-else-if="isVehicleLinkedView" :transaction="$props.transaction!" @close-modal="closeModal" />
+  <ManagedValueView v-else-if="isManagedValueView" :transaction="$props.transaction!" @close-modal="closeModal" />
   <div
     v-else
     class="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] overflow-hidden rounded-t-xl"

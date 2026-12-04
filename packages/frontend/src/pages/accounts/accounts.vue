@@ -4,44 +4,16 @@
       <div class="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <h1 class="text-3xl font-semibold tracking-tight">{{ $t('accounts.title') }}</h1>
 
-        <!-- Wide: both buttons inline. Narrow: collapse into a kebab menu so the actions
-             never wrap onto their own row. Popover-with-dialog-trigger mirrors the sidebar. -->
-        <div class="hidden flex-wrap gap-2 @[35rem]/accounts-page:flex">
-          <AccountsSortMenu trigger-variant="labeled" />
-
-          <CreateVehicleDialog>
-            <UiButton variant="outline">{{ $t('accounts.createVehicle') }}</UiButton>
-          </CreateVehicleDialog>
+        <div class="flex items-center gap-2">
+          <span class="hidden @[35rem]/accounts-page:inline-flex"><AccountsSortMenu trigger-variant="labeled" /></span>
+          <span class="inline-flex @[35rem]/accounts-page:hidden"><AccountsSortMenu trigger-variant="icon" /></span>
 
           <CreateAccountDialog>
-            <UiButton>{{ $t('accounts.createAccount') }}</UiButton>
+            <UiButton>
+              <PlusIcon class="size-4" />
+              {{ $t('accounts.createAccount') }}
+            </UiButton>
           </CreateAccountDialog>
-        </div>
-
-        <div class="flex items-center gap-2 @[35rem]/accounts-page:hidden">
-          <AccountsSortMenu trigger-variant="icon" />
-
-          <Popover.Popover :open="isActionsMenuOpen" @update:open="isActionsMenuOpen = $event">
-            <Popover.PopoverTrigger as-child>
-              <UiButton variant="outline" size="icon" :aria-label="$t('accounts.actionsMenu')">
-                <EllipsisVerticalIcon class="size-4" />
-              </UiButton>
-            </Popover.PopoverTrigger>
-            <Popover.PopoverContent align="end" class="w-52 p-1">
-              <CreateVehicleDialog @created="isActionsMenuOpen = false">
-                <UiButton variant="ghost" class="w-full justify-start">
-                  <CarIcon class="size-4" />
-                  {{ $t('accounts.createVehicle') }}
-                </UiButton>
-              </CreateVehicleDialog>
-              <CreateAccountDialog @created="isActionsMenuOpen = false">
-                <UiButton variant="ghost" class="w-full justify-start">
-                  <PlusIcon class="size-4" />
-                  {{ $t('accounts.createAccount') }}
-                </UiButton>
-              </CreateAccountDialog>
-            </Popover.PopoverContent>
-          </Popover.Popover>
         </div>
       </div>
 
@@ -82,6 +54,7 @@
             :overview="overview"
             :base-currency-code="baseCurrencyCode"
             :has-vehicles="!!vehiclesWithAccount.length"
+            :has-real-assets="!!assetAccounts.length"
             :planned="plannedTotals"
             :projected-total="projectedTotal"
           />
@@ -158,10 +131,38 @@
             </div>
           </AccountsSection>
 
+          <AccountsSection
+            v-if="assetAccounts.length"
+            :title="$t('accounts.sections.assets')"
+            :count="assetAccounts.length"
+          >
+            <template #action>
+              <div class="flex items-center gap-3">
+                <GroupTotal
+                  v-if="baseCurrencyCode"
+                  :amount="assetsBaseTotal.total"
+                  :currency-code="baseCurrencyCode"
+                  :is-approx="assetsBaseTotal.isApprox"
+                  emphasis
+                />
+                <CreateAccountDialog :default-category="ACCOUNT_CATEGORIES.asset">
+                  <UiButton size="sm" variant="outline">
+                    <PlusIcon class="size-4" />
+                    {{ $t('accounts.addAsset') }}
+                  </UiButton>
+                </CreateAccountDialog>
+              </div>
+            </template>
+
+            <div class="border-border/60 bg-card divide-border/60 divide-y overflow-hidden rounded-xl border">
+              <AccountListRow v-for="account in sortedAssets" :key="account.id" :account="account" />
+            </div>
+          </AccountsSection>
+
           <section v-if="archivedAccounts.length">
             <Collapsible v-model:open="isArchivedOpen">
               <CollapsibleTrigger
-                class="focus-visible:ring-ring/40 mb-3 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-2 focus-visible:outline-none"
+                class="focus-visible:ring-ring/25 mb-3 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-[3px] focus-visible:outline-none"
               >
                 <h2 class="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
                   {{ $t('accounts.sections.archived') }}
@@ -227,11 +228,9 @@ import { config } from '@/common/config';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
-import CreateVehicleDialog from '@/components/dialogs/create-vehicle-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
-import * as Popover from '@/components/lib/ui/popover';
 import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
 import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
@@ -239,9 +238,15 @@ import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_STATUSES,
+  AccountModel,
+  isCashCategory,
+  isRealAssetCategory,
+} from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import { CarIcon, ChevronDownIcon, EllipsisVerticalIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
+import { ChevronDownIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -261,8 +266,6 @@ const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { t } = useI18n();
-
-const isActionsMenuOpen = ref(false);
 
 const { sortConnectionRows, sortLeafAccounts, sortVehicles, sortManual } = useAccountsSort();
 
@@ -335,19 +338,25 @@ const folderGroupNames = computed(() => mapFolderGroupNames({ groups: accountGro
 const vehicleAccountIds = computed(() => new Set((vehicles.value ?? []).map((v) => v.accountId)));
 
 // Manual, ungrouped, owned money accounts: everything not already under a group,
-// not a vehicle or loan (those have their own sections/pages), and not shared in.
+// not a non-cash category (those have their own sections/pages), and not shared in.
 const ungroupedAccounts = computed(() =>
   (activeAccounts.value ?? []).filter(
     (account) =>
       !accountsInGroups.value[account.id] &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.vehicle &&
+      isCashCategory({ category: account.accountCategory }) &&
       !vehicleAccountIds.value.has(account.id) &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.loan &&
       account.share?.isOwner !== false,
   ),
 );
 
 const sharedAccounts = computed(() => (accounts.value ?? []).filter((account) => account.share?.isOwner === false));
+
+// Owned, active real-asset accounts; shared-in ones render under "Shared with me".
+const assetAccounts = computed(() =>
+  (activeAccounts.value ?? []).filter(
+    (account) => isRealAssetCategory({ category: account.accountCategory }) && account.share?.isOwner !== false,
+  ),
+);
 
 const archivedAccounts = computed(() =>
   (accounts.value ?? []).filter(
@@ -363,8 +372,7 @@ const sharedAccountIds = computed(() => new Set(sharedAccounts.value.map((accoun
 const moneyAccounts = computed(() =>
   [...Object.values(accountsInGroups.value), ...ungroupedAccounts.value].filter(
     (account) =>
-      account.accountCategory !== ACCOUNT_CATEGORIES.vehicle &&
-      account.accountCategory !== ACCOUNT_CATEGORIES.loan &&
+      isCashCategory({ category: account.accountCategory }) &&
       account.status !== ACCOUNT_STATUSES.archived &&
       !sharedAccountIds.value.has(account.id),
   ),
@@ -392,6 +400,7 @@ const manualLooseAccounts = computed(() => [
 const sortedConnectionRows = computed(() => sortConnectionRows(connectionRows.value));
 const manualItems = computed(() => sortManual(manualFolderGroups.value, manualLooseAccounts.value));
 const sortedVehicles = computed(() => sortVehicles(vehiclesWithAccount.value));
+const sortedAssets = computed(() => sortLeafAccounts(assetAccounts.value));
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));
 
@@ -401,6 +410,7 @@ const overview = computed(() =>
   computeAccountsOverview({
     moneyAccounts: moneyAccounts.value,
     vehicleAccounts: vehicleAccounts.value,
+    realAssetAccounts: assetAccounts.value,
     baseCurrencyCode: baseCurrencyCode.value,
     includeCreditLimit: includeCreditLimit.value,
   }),
@@ -425,6 +435,7 @@ const manualCount = computed(() => {
 });
 
 const vehiclesBaseTotal = computed(() => sumBaseBalance({ accounts: vehicleAccounts.value }));
+const assetsBaseTotal = computed(() => sumBaseBalance({ accounts: assetAccounts.value }));
 
 const isArchivedOpen = ref(false);
 

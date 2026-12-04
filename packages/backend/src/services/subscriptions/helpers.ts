@@ -14,6 +14,7 @@ import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Subscriptions from '@models/subscriptions.model';
 import Tags from '@models/tags.model';
+import { assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 
 /**
  * A monetary amount is meaningless without its currency, and the pay path treats
@@ -183,7 +184,10 @@ export const assertAutoRecordAccountIsManual = async ({
   if (!autoRecord || accountId == null) return;
 
   const account = await Accounts.getAccountById({ userId, id: accountId });
-  if (account && account.type !== ACCOUNT_TYPES.system) {
+  if (!account) return;
+
+  if (account.type !== ACCOUNT_TYPES.system) {
     throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
   }
+  assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
 };

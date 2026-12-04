@@ -2,6 +2,8 @@ export interface SelectPinnedGroup<T> {
   isPinned: (item: T) => boolean;
   pinnedLabel: string;
   restLabel: string;
+  /** Listed first in an unlabelled section of their own, e.g. a "None" entry. */
+  isLeading?: (item: T) => boolean;
 }
 
 interface SelectSection<T> {
@@ -20,11 +22,17 @@ export const buildSelectSections = <T>({
 }): SelectSection<T>[] => {
   if (!pinnedGroup) return [{ label: null, items }];
 
-  const pinned = items.filter((item) => pinnedGroup.isPinned(item));
-  if (pinned.length === 0 || pinned.length === items.length) return [{ label: null, items }];
+  const { isLeading } = pinnedGroup;
+  const leading = isLeading ? items.filter((item) => isLeading(item)) : [];
+  const rest = isLeading ? items.filter((item) => !isLeading(item)) : items;
+  const pinned = rest.filter((item) => pinnedGroup.isPinned(item));
+  const grouped =
+    pinned.length === 0 || pinned.length === rest.length
+      ? [{ label: null, items: rest }]
+      : [
+          { label: pinnedGroup.pinnedLabel, items: pinned },
+          { label: pinnedGroup.restLabel, items: rest.filter((item) => !pinnedGroup.isPinned(item)) },
+        ];
 
-  return [
-    { label: pinnedGroup.pinnedLabel, items: pinned },
-    { label: pinnedGroup.restLabel, items: items.filter((item) => !pinnedGroup.isPinned(item)) },
-  ];
+  return leading.length ? [{ label: null, items: leading }, ...grouped] : grouped;
 };

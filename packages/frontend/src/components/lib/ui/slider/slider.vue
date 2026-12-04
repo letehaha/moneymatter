@@ -54,7 +54,7 @@ const sliderValue = computed({
     </SliderTrack>
     <SliderThumb
       :aria-label="ariaLabel"
-      class="bg-background border-primary block size-5 rounded-full border-2 shadow transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+      class="bg-background border-primary focus-visible:ring-ring/25 block size-5 rounded-full border-2 shadow transition-colors focus-visible:ring-[3px] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
     />
   </SliderRoot>
 </template>

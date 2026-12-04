@@ -24,7 +24,7 @@ const isOpen = inject<ComputedRef<boolean>>(PROVIDER_NAME);
     v-bind="forwardedProps"
     :class="
       cn(
-        'border-input bg-input-background ring-offset-background placeholder:text-muted-foreground focus:ring-ring flex w-full items-center justify-between rounded-md border px-3 py-2 text-start text-sm focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
+        'border-input bg-input-background placeholder:text-muted-foreground focus:ring-ring/25 flex w-full items-center justify-between rounded-md border px-3 py-2 text-start text-sm focus:ring-[3px] focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
         controlHeight[size],
         props.class,
       )

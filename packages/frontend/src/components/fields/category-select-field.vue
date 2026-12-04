@@ -65,8 +65,8 @@
                 :disabled="disabled"
                 :class="
                   cn(
-                    'border-input bg-input-background ring-offset-background flex w-full items-center gap-2 rounded-md border px-3 py-2 text-sm',
-                    'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                    'border-input bg-input-background flex w-full items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                    'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
                     disabled && 'cursor-not-allowed opacity-50',
                     $slots['field-right'] && 'min-w-0 flex-1 rounded-r-none border-r-0',
                     controlHeight[size],
@@ -156,8 +156,8 @@
             :disabled="disabled"
             :class="
               cn(
-                'border-input bg-input-background ring-offset-background flex w-full items-center gap-2 rounded-md border px-3 py-2 text-sm',
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                'border-input bg-input-background flex w-full items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
                 disabled && 'cursor-not-allowed opacity-50',
                 $slots['field-right'] && 'min-w-0 flex-1 rounded-r-none border-r-0',
                 controlHeight[size],

@@ -293,6 +293,17 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).sidebarNav).toStrictEqual({ venture: false, loans: false });
   });
 
+  it('persists sidebarSections.assets next to the other sections and rejects a non-boolean', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { loans: false } } });
+    const patched = await helpers.patchUserSettings({ raw: true, patch: { sidebarSections: { assets: false } } });
+    expect(patched.sidebarSections?.assets).toBe(false);
+    expect(patched.sidebarSections?.loans).toBe(false);
+
+    const rejected = await helpers.patchUserSettings({ patch: { sidebarSections: { assets: 'no' } } });
+    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).sidebarSections?.assets).toBe(false);
+  });
+
   it('persists ui.transactionForm.defaultPaymentType and rejects an unknown type', async () => {
     const patched = await helpers.patchUserSettings({
       raw: true,

@@ -4,7 +4,14 @@ import { type AccountModel, type ResourceShareInfo } from '@bt/shared/types';
 
 import { isCashAccount } from '../cash-accounts-widget/helpers';
 
-export type BucketKey = 'investments' | 'cash' | 'vehicles' | 'ventures' | 'loans' | 'creditAndOverdrafts';
+export type BucketKey =
+  | 'investments'
+  | 'cash'
+  | 'vehicles'
+  | 'realAssets'
+  | 'ventures'
+  | 'loans'
+  | 'creditAndOverdrafts';
 
 export interface Bucket {
   key: BucketKey;
@@ -23,7 +30,7 @@ const sumBuckets = ({ buckets }: { buckets: Bucket[] }): number =>
   buckets.reduce((total, bucket) => total + bucket.amount, 0);
 
 /**
- * `accountsBalance` nets negative account balances against positive ones, so the debt part is
+ * `cashBalance` nets negative account balances against positive ones, so the debt part is
  * taken from the same accounts the server sums and moved into liabilities, leaving net worth unchanged.
  */
 export const computeAssetsLiabilities = ({
@@ -33,7 +40,7 @@ export const computeAssetsLiabilities = ({
 }: {
   point: Pick<
     CombinedBalanceHistoryEntity,
-    'accountsBalance' | 'portfoliosBalance' | 'venturesBalance' | 'vehiclesBalance' | 'loansBalance'
+    'cashBalance' | 'portfoliosBalance' | 'venturesBalance' | 'vehiclesBalance' | 'realAssetsBalance' | 'loansBalance'
   >;
   accounts: CreditDebtAccount[];
   includeCreditLimit: boolean;
@@ -47,6 +54,7 @@ export const computeAssetsLiabilities = ({
       creditLimit: account.creditLimit,
       refCreditLimit: account.refCreditLimit,
       includeCreditLimit,
+      accountCategory: account.accountCategory,
     });
     return displayRefBalance < 0 ? total - displayRefBalance : total;
   }, 0);
@@ -54,15 +62,18 @@ export const computeAssetsLiabilities = ({
   const assets = positiveDesc({
     buckets: [
       { key: 'investments', amount: point.portfoliosBalance },
-      { key: 'cash', amount: point.accountsBalance + creditDebt },
+      { key: 'cash', amount: point.cashBalance + creditDebt },
       { key: 'vehicles', amount: point.vehiclesBalance },
+      { key: 'realAssets', amount: point.realAssetsBalance },
       { key: 'ventures', amount: point.venturesBalance },
     ],
   });
+  // A negative real-assets balance is subtracted from net worth everywhere else, so it shows as a liability.
   const liabilities = positiveDesc({
     buckets: [
       { key: 'loans', amount: -point.loansBalance },
       { key: 'creditAndOverdrafts', amount: creditDebt },
+      { key: 'realAssets', amount: -point.realAssetsBalance },
     ],
   });
   const assetsTotal = sumBuckets({ buckets: assets });

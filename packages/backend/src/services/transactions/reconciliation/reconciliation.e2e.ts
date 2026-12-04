@@ -1,15 +1,18 @@
 import {
+  ACCOUNT_CATEGORIES,
   RECONCILIATION_MERGE_MAX,
   ACCOUNT_TYPES,
   BANK_PROVIDER_TYPE,
   RecordId,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_PERIOD_STATUSES,
+  TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TRASH_RETENTION_DAYS,
   TRANSACTION_TYPES,
   TransactionModel,
 } from '@bt/shared/types';
 import { NONEXISTENT_ID } from '@common/lib/record-id-helpers';
+import { t } from '@i18n/index';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { transactionsTrashPurgeCron } from '@root/crons/transactions-trash-purge';
 import * as helpers from '@tests/helpers';
@@ -185,6 +188,25 @@ const periodTxId = async ({ subscriptionId, periodId }: { subscriptionId: Record
   (await helpers.getSubscriptionPeriods({ id: subscriptionId, raw: true })).periods.find((p) => p.id === periodId)!
     .transactionId;
 
+const createAsset = async () =>
+  (
+    await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+      raw: true,
+    })
+  ).id;
+
+const linkedAssetIdOf = async ({ id }: { id: RecordId }) =>
+  (await helpers.getTransactionById({ id, raw: true }))!.linkedAssetId;
+
+const linkAsset = async ({ id, assetId }: { id: RecordId; assetId: RecordId }) => {
+  await helpers.updateTransaction({ id, payload: { linkedAssetId: assetId }, raw: true });
+  expect(await linkedAssetIdOf({ id })).toBe(assetId);
+};
+
+const assetRowIds = async ({ assetId }: { assetId: RecordId }) =>
+  (await helpers.getTransactions({ linkedAssetId: assetId, raw: true })).map(({ id }) => id);
+
 const historyEvents = async () =>
   (await helpers.getReconciliationHistory({ raw: true })).map((event) => ({
     type: event.type,
@@ -255,6 +277,19 @@ describe('Transactions reconciliation', () => {
 
       expect(await trackerTxIds({ trackerId })).toEqual([]);
       expect(await subscriptionTxIds({ subscriptionId })).toEqual([]);
+    });
+
+    it('keeps the asset link of a removed row for its restore', async () => {
+      const { byAmount } = await setupEnableBanking({ transactions: [booked({ ref: 'r1', amount: '10.00' })] });
+      const target = byAmount({ amount: 10 });
+      const assetId = await createAsset();
+      await linkAsset({ id: target.id, assetId });
+
+      await helpers.reconciliationRemove({ transactionIds: [target.id], raw: true });
+      expect(await assetRowIds({ assetId })).toEqual([]);
+
+      await helpers.reconciliationRestore({ transactionIds: [target.id], raw: true });
+      expect(await assetRowIds({ assetId })).toEqual([target.id]);
     });
 
     it('rejects system, planned, transfer and refund-linked rows', async () => {
@@ -475,6 +510,149 @@ describe('Transactions reconciliation', () => {
       }
 
       expect(await listIds({ accountId })).toHaveLength(8);
+    });
+
+    it.each([
+      { name: 'only a removed row has', linked: ['removed'] },
+      { name: 'only the survivor has', linked: ['survivor'] },
+      { name: 'both rows share', linked: ['survivor', 'removed'] },
+    ])('leaves only the survivor with the asset link $name, also after a restore', async ({ linked }) => {
+      const fixed = [booked({ ref: 'r1', amount: '10.00' }), booked({ ref: 'r2', amount: '11.00' })];
+      const { byAmount } = await setupEnableBanking({ transactions: fixed });
+      const [survivor, removed] = [byAmount({ amount: 10 }), byAmount({ amount: 11 })];
+      const assetId = await createAsset();
+      if (linked.includes('survivor')) await linkAsset({ id: survivor.id, assetId });
+      if (linked.includes('removed')) await linkAsset({ id: removed.id, assetId });
+
+      const res = await helpers.reconciliationMerge({
+        transactionIds: [survivor.id, removed.id],
+        survivorId: survivor.id,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(await linkedAssetIdOf({ id: survivor.id })).toBe(assetId);
+      expect(await assetRowIds({ assetId })).toEqual([survivor.id]);
+
+      await helpers.reconciliationRestore({ transactionIds: [removed.id], raw: true });
+      expect(await assetRowIds({ assetId })).toEqual([survivor.id]);
+      expect(await linkedAssetIdOf({ id: removed.id })).toBeNull();
+    });
+
+    it('moves the not-counted flag of the asset link onto the survivor', async () => {
+      const fixed = [booked({ ref: 'r1', amount: '10.00' }), booked({ ref: 'r2', amount: '11.00' })];
+      const { byAmount } = await setupEnableBanking({ transactions: fixed });
+      const [survivor, removed] = [byAmount({ amount: 10 }), byAmount({ amount: 11 })];
+      const assetId = await createAsset();
+      await linkAsset({ id: removed.id, assetId });
+      const [flagged] = await helpers.updateTransaction({
+        id: removed.id,
+        payload: { excludeFromAssetTotals: true },
+        raw: true,
+      });
+      expect(flagged.excludeFromAssetTotals).toBe(true);
+
+      await helpers.reconciliationMerge({
+        transactionIds: [survivor.id, removed.id],
+        survivorId: survivor.id,
+        raw: true,
+      });
+
+      expect(await helpers.getTransactionById({ id: survivor.id, raw: true })).toMatchObject({
+        linkedAssetId: assetId,
+        excludeFromAssetTotals: true,
+      });
+      expect(await helpers.getAssetLinkedTotals({ id: assetId, raw: true })).toMatchObject({
+        moneyOut: 0,
+        notCounted: { count: 1 },
+      });
+    });
+
+    it.each([
+      {
+        name: 'an out-of-wallet transfer',
+        turnInto: ({ id }: { id: RecordId }) =>
+          helpers.updateTransaction({
+            id,
+            payload: { transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet },
+            raw: true,
+          }),
+        expected: { transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet },
+      },
+      {
+        name: 'a part of a multi-account payment',
+        turnInto: async ({ id }: { id: RecordId }) => {
+          const card = await helpers.createAccount({
+            payload: helpers.buildAccountPayload({ currencyCode: 'EUR' }),
+            raw: true,
+          });
+          return helpers.createTransaction({
+            payload: helpers.buildTransactionPayload({
+              accountId: card.id,
+              amount: 70,
+              paymentLegs: [{ transactionId: id }],
+            }),
+            raw: true,
+          });
+        },
+        expected: { paymentParentId: expect.any(String) },
+      },
+    ])('rejects moving an asset link onto a survivor that is $name', async ({ turnInto, expected }) => {
+      const fixed = [booked({ ref: 'r1', amount: '10.00' }), booked({ ref: 'r2', amount: '11.00' })];
+      const { accountId, byAmount } = await setupEnableBanking({ transactions: fixed });
+      const [survivor, removed] = [byAmount({ amount: 10 }), byAmount({ amount: 11 })];
+      const assetId = await createAsset();
+      await linkAsset({ id: removed.id, assetId });
+      await turnInto({ id: survivor.id });
+      const idsBefore = await listIds({ accountId });
+
+      const res = await helpers.reconciliationMerge({
+        transactionIds: [survivor.id, removed.id],
+        survivorId: survivor.id,
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect(helpers.extractResponse(res)).toMatchObject({
+        message: t({ key: 'transactions.reconciliation.assetSurvivorNotAllowed' }),
+      });
+      expect(await listIds({ accountId })).toEqual(idsBefore);
+      expect(await helpers.getTransactionById({ id: survivor.id, raw: true })).toMatchObject({
+        ...expected,
+        linkedAssetId: null,
+      });
+      expect(await assetRowIds({ assetId })).toEqual([removed.id]);
+      expect(await historyEvents()).toEqual([]);
+    });
+
+    it('rejects a merge of rows linked to different assets and changes nothing', async () => {
+      const fixed = [
+        booked({ ref: 'r1', amount: '10.00' }),
+        booked({ ref: 'r2', amount: '11.00' }),
+        booked({ ref: 'r3', amount: '12.00' }),
+      ];
+      const { accountId, byAmount } = await setupEnableBanking({ transactions: fixed });
+      const [a, b, unlinked] = [byAmount({ amount: 10 }), byAmount({ amount: 11 }), byAmount({ amount: 12 })];
+      const [assetA, assetB] = [await createAsset(), await createAsset()];
+      await linkAsset({ id: a.id, assetId: assetA });
+      await linkAsset({ id: b.id, assetId: assetB });
+      const idsBefore = await listIds({ accountId });
+
+      const selections: [RecordId[], RecordId][] = [
+        [[a.id, b.id], a.id],
+        [[unlinked.id, a.id, b.id], unlinked.id],
+      ];
+      for (const [transactionIds, survivorId] of selections) {
+        const res = await helpers.reconciliationMerge({ transactionIds, survivorId });
+        expect(res.statusCode).toBe(422);
+        expect(helpers.extractResponse(res)).toMatchObject({
+          message: t({ key: 'transactions.reconciliation.assetConflict' }),
+        });
+      }
+
+      expect(await listIds({ accountId })).toEqual(idsBefore);
+      expect(await linkedAssetIdOf({ id: a.id })).toBe(assetA);
+      expect(await linkedAssetIdOf({ id: b.id })).toBe(assetB);
+      expect(await linkedAssetIdOf({ id: unlinked.id })).toBeNull();
+      expect(await historyEvents()).toEqual([]);
     });
 
     it('adds the survivor to every tracker of the removed rows', async () => {

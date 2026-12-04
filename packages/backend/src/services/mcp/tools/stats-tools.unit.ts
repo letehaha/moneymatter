@@ -261,12 +261,14 @@ describe('get_balance_history', () => {
     combinedHistory.mockResolvedValue([
       {
         date: '2026-01-01',
-        accountsBalance: asMinorUnits(150),
+        accountsBalance: asMinorUnits(4150),
+        cashBalance: asMinorUnits(150),
+        realAssetsBalance: asMinorUnits(4000),
         portfoliosBalance: asMinorUnits(0),
         venturesBalance: asMinorUnits(0),
         vehiclesBalance: asMinorUnits(0),
         loansBalance: asMinorUnits(-25),
-        totalBalance: asMinorUnits(125),
+        totalBalance: asMinorUnits(4125),
       },
     ]);
 
@@ -275,12 +277,14 @@ describe('get_balance_history', () => {
     expect(data).toEqual([
       {
         date: '2026-01-01',
-        accountsBalance: 1.5,
+        accountsBalance: 41.5,
+        cashBalance: 1.5,
+        realAssetsBalance: 40,
         portfoliosBalance: 0,
         venturesBalance: 0,
         vehiclesBalance: 0,
         loansBalance: -0.25,
-        totalBalance: 1.25,
+        totalBalance: 41.25,
       },
     ]);
   });
@@ -350,7 +354,7 @@ describe('get_total_balance', () => {
 });
 
 describe('get_net_worth_history', () => {
-  it('passes the range, granularity, credit-limit setting and decimals through', async () => {
+  it('passes the range, granularity, the real-assets split, credit-limit setting and decimals through', async () => {
     setSettings({ includeCreditLimitInStats: true });
     netWorthHistory.mockResolvedValue({
       points: [
@@ -360,6 +364,7 @@ describe('get_net_worth_history', () => {
           assetsTotal: asMinorUnits(200),
           liabilities: { loan: asMinorUnits(50) },
           liabilitiesTotal: asMinorUnits(50),
+          loanSecuredBy: { realAssets: asMinorUnits(0), vehicles: asMinorUnits(0) },
           netWorth: asMinorUnits(150),
         },
       ],
@@ -371,6 +376,7 @@ describe('get_net_worth_history', () => {
       userId: 42,
       ...RANGE,
       granularity: 'monthly',
+      splitRealAssets: true,
       includeCreditLimit: true,
       decimals: 2,
     });

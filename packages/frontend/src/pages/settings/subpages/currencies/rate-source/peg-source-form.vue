@@ -1,15 +1,14 @@
 <template>
   <div class="grid gap-3 @[26rem]/currencies:grid-cols-2" data-testid="rate-source-peg-form">
-    <SelectField
-      :model-value="findOption({ options: pegOptions, value: model.pegCurrency })"
-      :values="pegOptions"
-      with-search
+    <CurrencySelectField
+      :model-value="model.pegCurrency"
+      :currencies="pegCurrencies"
       :label="$t('settings.currencies.dialog.sourceView.pegCurrency')"
       :placeholder="$t('settings.currencies.rateSource.peg.currencyPlaceholder')"
       :disabled="disabled"
       :error-message="errors.pegCurrency ? $t(errors.pegCurrency) : undefined"
       data-testid="rate-source-peg-currency"
-      @update:model-value="model = { ...model, pegCurrency: $event?.value ?? null }"
+      @update:model-value="model = { ...model, pegCurrency: $event }"
     />
 
     <InputField
@@ -31,10 +30,10 @@
 
 <script setup lang="ts">
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 
 import type { RateSourceDraft, RateSourceDraftErrors } from './rate-source-draft';
-import { findOption, useCurrencyOptions } from './use-currency-options';
+import { useCurrencyOptions } from './use-currency-options';
 
 defineProps<{
   /** The custom currency being priced. */
@@ -45,5 +44,5 @@ defineProps<{
 
 const model = defineModel<RateSourceDraft['peg']>({ required: true });
 
-const { pegOptions } = useCurrencyOptions();
+const { pegCurrencies } = useCurrencyOptions();
 </script>

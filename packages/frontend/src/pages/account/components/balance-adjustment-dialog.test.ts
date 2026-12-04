@@ -1,6 +1,9 @@
+import DateField from '@/components/fields/date-field.vue';
 import formsEn from '@/i18n/locales/chunks/en/forms.json';
 import accountEn from '@/i18n/locales/chunks/en/pages/account.json';
+import { ApiErrorResponseError } from '@/js/errors';
 import { registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
+import { ACCOUNT_CATEGORIES, API_ERROR_CODES } from '@bt/shared/types';
 import { type VueWrapper, flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -9,10 +12,11 @@ import BalanceAdjustmentDialog from './balance-adjustment-dialog.vue';
 
 /* ────────────────────────────── Hoisted mocks ────────────────────────── */
 
-const { mockMutateAsync, mockAddSuccess, mockAddError } = vi.hoisted(() => ({
+const { mockMutateAsync, mockAddSuccess, mockAddError, mockCaptureException } = vi.hoisted(() => ({
   mockMutateAsync: vi.fn(),
   mockAddSuccess: vi.fn(),
   mockAddError: vi.fn(),
+  mockCaptureException: vi.fn(),
 }));
 
 /* ────────────────────────────── Module mocks ─────────────────────────── */
@@ -37,6 +41,11 @@ vi.mock('@/composable/data-queries/accounts', async () => {
     }),
   };
 });
+
+vi.mock('@/lib/sentry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/sentry')>()),
+  captureException: mockCaptureException,
+}));
 
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({
@@ -203,6 +212,13 @@ describe('BalanceAdjustmentDialog', () => {
   });
 
   describe('set-to mode', () => {
+    it('sends the time as a Date', async () => {
+      const w = mountDialog();
+      await enterAmountAndSubmit(w, 2500);
+
+      expect(mockMutateAsync.mock.calls[0]![0].time).toBeInstanceOf(Date);
+    });
+
     it('sends entered amount as targetBalance', async () => {
       const w = mountDialog();
       await enterAmountAndSubmit(w, 2500);
@@ -331,6 +347,30 @@ describe('BalanceAdjustmentDialog', () => {
 
       expect(mockAddSuccess).not.toHaveBeenCalled();
     });
+
+    it("shows the server's reason for a rejected value and does not report it", async () => {
+      mockMutateAsync.mockRejectedValueOnce(
+        new ApiErrorResponseError('Validation error', {
+          code: API_ERROR_CODES.validationError,
+          message: 'Pick a day from 2000 on',
+        }),
+      );
+
+      const w = mountDialog();
+      await enterAmountAndSubmit(w, 2000);
+
+      expect(mockAddError).toHaveBeenCalledWith('Pick a day from 2000 on');
+      expect(mockCaptureException).not.toHaveBeenCalled();
+    });
+
+    it('reports an unexpected failure', async () => {
+      mockMutateAsync.mockRejectedValueOnce(new Error('Server error'));
+
+      const w = mountDialog();
+      await enterAmountAndSubmit(w, 2000);
+
+      expect(mockCaptureException).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('mode switching', () => {
@@ -347,6 +387,55 @@ describe('BalanceAdjustmentDialog', () => {
       // Amount cleared, confirm disabled again
       expect((amountInput(w).element as HTMLInputElement).value).toBe('');
       expect(confirmBtn(w).attributes('disabled')).toBeDefined();
+    });
+  });
+
+  describe('value-tracked account', () => {
+    const mountAsset = () => mountDialog({ accountCategory: ACCOUNT_CATEGORIES.asset });
+
+    it('offers no adjust-by mode', () => {
+      const w = mountAsset();
+      const tabLabel = t('pages.account.balanceAdjustmentDialog.adjustByAmount');
+
+      expect(w.findAll('button').some((b) => b.text().trim() === tabLabel)).toBe(false);
+    });
+
+    it('submits a value of 0', async () => {
+      const w = mountAsset();
+      await enterAmountAndSubmit(w, 0);
+
+      expect(mockMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ targetBalance: 0 }));
+    });
+
+    it('rejects a negative value', async () => {
+      const w = mountAsset();
+      await enterAmountAndSubmit(w, -5);
+
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('offers days from 2000-01-01 on', () => {
+      const w = mountAsset();
+
+      expect(w.findComponent(DateField).props('calendarOptions')).toEqual(
+        expect.objectContaining({ minDate: new Date(2000, 0, 1) }),
+      );
+    });
+
+    it('submits a value equal to the current balance with the picked past day as yyyy-MM-dd', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 29, 10));
+      try {
+        const w = mountAsset();
+        w.findComponent(DateField).vm.$emit('update:modelValue', new Date(2026, 0, 15));
+        await enterAmountAndSubmit(w, 1000);
+
+        expect(mockMutateAsync).toHaveBeenCalledWith(
+          expect.objectContaining({ targetBalance: 1000, time: '2026-01-15' }),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

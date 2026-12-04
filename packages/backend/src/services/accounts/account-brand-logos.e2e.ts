@@ -3,7 +3,7 @@ import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BrandLogos from '@models/brand-logos.model';
-import { PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
+import { PNG_1X1_DATA_URL, WEBP_1X1_BYTES, WEBP_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +33,8 @@ async function shareAccountReadOnly({
     fn: () => helpers.acceptShareInvitation({ token: invitation.token, raw: true }),
   });
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe('Account logo', () => {
   describe('POST /accounts', () => {
@@ -493,16 +495,106 @@ describe('Account logo icon and image slots', () => {
     });
   });
 
-  it('ignores logoImage', async () => {
-    const account = await helpers.createAccount({ payload: helpers.buildAccountPayload({ name: 'Plain' }), raw: true });
+  it('creates with an uploaded logoImage', async () => {
+    const created = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+
+    expect(created.logoImageId).toMatch(UUID_PATTERN);
+    expect(created).toMatchObject({ logoDomain: null, logoInitials: null, logoIcon: null, logoColor: null });
+    expect((await helpers.getLogoImage({ id: created.logoImageId! })).statusCode).toBe(200);
+  });
+
+  it('evicts the monogram with an uploaded image, then replaces the image and deletes the old one', async () => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Monogram', logoInitials: 'MO', logoColor: '#7355be' }),
+      raw: true,
+    });
+
+    const uploaded = await helpers.updateAccount({
+      id: account.id,
+      payload: { logoImage: PNG_1X1_DATA_URL },
+      raw: true,
+    });
+    const firstId = uploaded.logoImageId!;
+    expect(firstId).toMatch(UUID_PATTERN);
+    expect(uploaded).toMatchObject({ logoDomain: null, logoInitials: null, logoIcon: null, logoColor: null });
+
+    const replaced = await helpers.updateAccount({
+      id: account.id,
+      payload: { logoImage: WEBP_1X1_DATA_URL },
+      raw: true,
+    });
+    const secondId = replaced.logoImageId!;
+    expect(secondId).toMatch(UUID_PATTERN);
+    expect(secondId).not.toBe(firstId);
+    expect((await helpers.getLogoImage({ id: firstId })).statusCode).toBe(ERROR_CODES.NotFoundError);
+
+    const image = await helpers.getLogoImage({ id: secondId });
+    expect(image.statusCode).toBe(200);
+    expect(image.body.equals(WEBP_1X1_BYTES)).toBe(true);
+  });
+
+  it('clears the image with logoImage null and deletes it', async () => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+    const imageId = account.logoImageId!;
+
+    const cleared = await helpers.updateAccount({ id: account.id, payload: { logoImage: null }, raw: true });
+
+    expect(cleared.logoImageId).toBeNull();
+    expect((await helpers.getLogoImage({ id: imageId })).statusCode).toBe(ERROR_CODES.NotFoundError);
+  });
+
+  it('clears an uploaded image with the three-null payload that omits logoImage', async () => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+    const imageId = account.logoImageId!;
+    expect(imageId).toMatch(UUID_PATTERN);
 
     const response = await helpers.updateAccount({
       id: account.id,
-      payload: { ...({ logoImage: PNG_1X1_DATA_URL } as object) },
+      payload: { logoDomain: null, logoInitials: null, logoIcon: null },
       raw: false,
     });
 
     expect(response.statusCode).toBe(200);
     expect((await helpers.getAccount({ id: account.id, raw: true })).logoImageId).toBeNull();
+    expect((await helpers.getLogoImage({ id: imageId })).statusCode).toBe(ERROR_CODES.NotFoundError);
+  });
+
+  it('rejects logoImage together with logoInitials with 422 and keeps the stored image', async () => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+
+    const response = await helpers.updateAccount({
+      id: account.id,
+      payload: { logoImage: WEBP_1X1_DATA_URL, logoInitials: 'UP' },
+      raw: false,
+    });
+
+    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(await helpers.getAccount({ id: account.id, raw: true })).toMatchObject({
+      logoImageId: account.logoImageId,
+      logoInitials: null,
+    });
+  });
+
+  it('deletes the image together with the account', async () => {
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+
+    await helpers.deleteAccount({ id: account.id, raw: true });
+
+    expect((await helpers.getLogoImage({ id: account.logoImageId! })).statusCode).toBe(ERROR_CODES.NotFoundError);
   });
 });

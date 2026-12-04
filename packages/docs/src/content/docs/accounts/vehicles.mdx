@@ -15,11 +15,11 @@ A vehicle is a special kind of account for a car, motorbike or other vehicle you
 <Steps>
 
 1. In the sidebar, open **Accounts** → **All accounts**.
-2. Click **Add vehicle**. On a narrow screen, click the ⋮ button (**Account actions**) first, then **Add vehicle**.
+2. Click **Create account** and pick **Vehicle**.
 3. Fill in the **Vehicle name**, **Currency**, **Make**, **Model**, **Year** and **Vehicle class** (**Sedan**, **SUV**, **Truck**, **Luxury**, **Electric vehicle**, **Motorcycle** or **Other**). The class sets how fast the value drops. **Trim (optional)** and **Current mileage (optional)** are up to you.
 4. Enter the **Purchase price** and **Purchase date**.
 5. Choose a **Depreciation pattern**: **Class default**, **Slow**, **Average**, **Fast** or **Custom rate**. With **Custom rate**, also enter the **Custom annual depreciation rate (%)**. See [how the value is estimated](#how-the-value-is-estimated).
-6. Check the **Salvage floor (% of purchase price)**, the lowest value the vehicle can drop to. It's 10% by default.
+6. Check the **Salvage floor (% of purchase price)**, the lowest value the vehicle can drop to. It's 10% by default. Under the depreciation fields, **Estimated value over time** charts the value these settings give, and updates as you change them.
 7. Click **Add vehicle**.
 
 </Steps>
@@ -27,14 +27,14 @@ A vehicle is a special kind of account for a car, motorbike or other vehicle you
 <Screenshot
   src="/screenshots/accounts/add-vehicle-form.png"
   alt="The Add vehicle form filled in for a 2022 Toyota Camry, with the vehicle name, currency, make, model, year, purchase price of 28,000 and purchase date fields, plus the vehicle class, depreciation pattern and salvage floor fields below."
-  hint="Open /accounts and click Add vehicle. Fill in: Vehicle name 'My Camry', Currency EUR, Make Toyota, Model Camry, Year 2022, Vehicle class Sedan, Purchase price 28000, Purchase date 2022-05-01, Depreciation pattern Class default, Salvage floor 10. Crop to the dialog, scrolled so all fields fit or showing the top half."
+  hint="Open /accounts, click Create account and pick Vehicle. Fill in: Vehicle name 'My Camry', Currency EUR, Make Toyota, Model Camry, Year 2022, Vehicle class Sedan, Purchase price 28000, Purchase date 2022-05-01, Depreciation pattern Class default, Salvage floor 10. Crop to the dialog, scrolled so all fields fit or showing the top half."
 />
 
 <Aside type="caution" title="Some details can't be changed later">
 The **Purchase price**, **Purchase date** and **Currency** are fixed once the vehicle is added. If one of them is wrong, delete the vehicle and add it again.
 </Aside>
 
-Vehicles have their own form. You can't create one with **Create account**, and you can't turn an existing account into a vehicle.
+You can't turn an existing account into a vehicle.
 
 ## How the value is estimated
 
@@ -117,6 +117,10 @@ You can't edit that transaction from your transaction lists. Clicking it opens *
 </Steps>
 
 The value goes back to following the previous override, or the purchase price if there's none. The override's transaction is deleted too.
+
+## Car loan
+
+If you have a loan for it, pick the vehicle under **Secured by** in the loan's form. A **Linked loans** card on the vehicle's page then shows your equity and loan to value. See [link a loan to what it paid for](/accounts/loans/#link-a-loan-to-what-it-paid-for).
 
 ## Where vehicles show up
 

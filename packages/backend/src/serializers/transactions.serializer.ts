@@ -16,10 +16,12 @@ import type {
   TransactionPaymentPart,
 } from '@bt/shared/types';
 import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
+import { toUtcDateString } from '@common/utils/date';
 import type Tags from '@models/tags.model';
 import type TransactionGroups from '@models/transaction-groups.model';
 import type TransactionSplits from '@models/transaction-splits.model';
 import type Transactions from '@models/transactions.model';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import {
   getRawTransactionStatus,
   isPreBookingStatus,
@@ -79,10 +81,16 @@ export interface TransactionApiResponse {
   currencyMeta?: CurrencyMeta;
   isPlanned: boolean;
   excludeFromStats: boolean;
+  linkedAssetId: string | null;
+  excludeFromAssetTotals: boolean;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
   isPending: boolean;
+  /** On a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
+  valueSetTo: number | null;
+  /** On a valuation: the yyyy-MM-dd UTC date it holds for. */
+  valueDate: string | null;
   payeeId: string | null;
   payeeLocked: boolean;
   /** How this tx's category was assigned (manual / ai / payee_rule / etc.). `null`
@@ -157,6 +165,7 @@ interface CreateTransactionRequest {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: number; // decimal from API
@@ -199,6 +208,7 @@ interface CreateTransactionInternal {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: RecordId | null;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: Money;
@@ -240,6 +250,13 @@ function serializeTransactionSplit(split: SerializableSplit): TransactionSplitAp
 function extractPlannedMerge({ externalData }: { externalData: unknown }): { mergedAt: string } | null {
   const mergedAt = (externalData as { plannedMerge?: { mergedAt?: unknown } } | null)?.plannedMerge?.mergedAt;
   return typeof mergedAt === 'string' ? { mergedAt } : null;
+}
+
+function extractValuation({ transaction }: { transaction: Transactions }) {
+  const target = getValuationTarget({ transaction });
+  return target
+    ? { valueSetTo: target.toNumber(), valueDate: toUtcDateString(transaction.time) }
+    : { valueSetTo: null, valueDate: null };
 }
 
 /**
@@ -292,8 +309,11 @@ export function serializeTransaction(
     ...(tx.refundedAmount && { refundedAmount: moneyToApiDecimal(tx.refundedAmount) }),
     isPlanned: tx.isPlanned ?? false,
     excludeFromStats: tx.excludeFromStats ?? false,
+    linkedAssetId: tx.linkedAssetId ?? null,
+    excludeFromAssetTotals: tx.excludeFromAssetTotals ?? false,
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
+    ...extractValuation({ transaction: tx }),
     payeeId: tx.payeeId ?? null,
     payeeLocked: tx.payeeLocked ?? false,
     categorizationMeta: tx.categorizationMeta ?? null,
@@ -416,6 +436,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     payeeLocked: req.payeeLocked,
     isPlanned: req.isPlanned,
     excludeFromStats: req.excludeFromStats,
+    linkedAssetId: req.linkedAssetId,
     applyAutomations: req.applyAutomations,
     importSource: req.importSource,
     originalAmount: req.originalAmount !== undefined ? Money.fromDecimal(req.originalAmount) : undefined,

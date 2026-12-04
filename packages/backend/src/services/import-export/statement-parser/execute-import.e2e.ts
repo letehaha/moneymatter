@@ -1,6 +1,14 @@
 import type { ExtractedTransaction, TransactionImportDetails } from '@bt/shared/types';
-import { ACCOUNT_TYPES, ImportSource, type RecordId, TRANSACTION_TYPES, VEHICLE_CLASS } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_TYPES,
+  ImportSource,
+  type RecordId,
+  TRANSACTION_TYPES,
+  VEHICLE_CLASS,
+} from '@bt/shared/types';
 import { NONEXISTENT_ID } from '@common/lib/record-id-helpers';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import Transactions from '@models/transactions.model';
@@ -496,6 +504,27 @@ describe('Statement Parser - Execute Import endpoint', () => {
       expect(progress.error).toContain('Family car');
 
       expect(await helpers.getTransactions({ raw: true })).toHaveLength(transactionsBefore.length);
+    });
+
+    it('fails the job for an asset account and writes no row', async () => {
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+        raw: true,
+      });
+      const transactionsBefore = await helpers.getTransactions({ raw: true });
+
+      const { jobId } = await helpers.statementExecuteImport({
+        payload: { accountId: asset.id, transactions: createExtractedTransactions(), skipIndices: [] },
+        raw: true,
+      });
+      const progress = await helpers.waitForStatementImportCompletion({ jobId });
+
+      expect(progress.status).toBe('failed');
+      if (progress.status !== 'failed') throw new Error('unreachable');
+      expect(progress.error).toContain(t({ key: 'transactions.assetAccountReadonly' }));
+
+      expect(await helpers.getTransactions({ raw: true })).toHaveLength(transactionsBefore.length);
+      expect((await helpers.getAccount({ id: asset.id, raw: true })).currentBalance).toBe(500);
     });
 
     it('reports per-row date and amount violations while importing the rows around them', async () => {

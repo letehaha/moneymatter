@@ -1,7 +1,9 @@
+import { useAccountsStore } from '@/stores';
+import type { AccountModel } from '@bt/shared/types';
 import { buildSystemTransferExpenseTransaction, buildSystemTransferOppositeTransaction } from '@tests/mocks';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 
 import { FORM_TYPES, type UI_FORM_STRUCT } from '../types';
 import { useTransferFormLogic } from './transfer-form';
@@ -131,5 +133,45 @@ describe('useTransferFormLogic isAmountFieldDisabled', () => {
 
   it('leaves the amount open on a plain manual pair', () => {
     expect(setup({}).isAmountFieldDisabled.value).toBe(false);
+  });
+});
+
+describe('useTransferFormLogic transferDestinationAccounts', () => {
+  const cash = { id: 'cash' } as AccountModel;
+  const mortgage = { id: 'mortgage' } as AccountModel;
+
+  const setupWithSource = ({ account, toAccount }: { account: AccountModel; toAccount?: AccountModel }) => {
+    setActivePinia(createPinia());
+    const store = useAccountsStore() as unknown as { txTargetableAccountsActiveFirst: AccountModel[] };
+    store.txTargetableAccountsActiveFirst = [cash, mortgage];
+    const form = ref({ type: FORM_TYPES.transfer, account, toAccount } as UI_FORM_STRUCT);
+    const logic = useTransferFormLogic({
+      form,
+      isTransferTx: ref(true),
+      isRecordBankLocked: ref(false),
+      isOppositeBankLocked: ref(false),
+      isRecordOnBankAccount: ref(false),
+      isOppositeOnBankAccount: ref(false),
+      transaction: undefined,
+      oppositeTransaction: undefined,
+      linkedTransaction: ref(null),
+      transferDestinationType: ref('account'),
+    });
+    return { form, ...logic };
+  };
+
+  it('offers every account except the source', () => {
+    const { transferDestinationAccounts } = setupWithSource({ account: cash });
+
+    expect(transferDestinationAccounts.value.map((account) => account.id)).toEqual(['mortgage']);
+  });
+
+  it('clears the destination once the same account is picked as the source', async () => {
+    const { form } = setupWithSource({ account: cash, toAccount: mortgage });
+
+    form.value.account = mortgage;
+    await nextTick();
+
+    expect(form.value.toAccount).toBeUndefined();
   });
 });

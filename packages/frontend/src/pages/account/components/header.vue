@@ -22,7 +22,13 @@ import { useAccountProjectedBalance, usePlannedDateLabel } from '@/composable/us
 import { toLocalCurrencyNumber } from '@/js/helpers';
 import * as validators from '@/js/helpers/validators';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ACCOUNT_TYPES, AccountModel, SHARE_PERMISSIONS, TRANSACTIONS_WRITE_SCOPES } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  AccountModel,
+  isCashCategory,
+  SHARE_PERMISSIONS,
+  TRANSACTIONS_WRITE_SCOPES,
+} from '@bt/shared/types';
 import { ArrowRightLeftIcon, MoreVerticalIcon, PencilIcon, ScaleIcon, Share2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref, toRef, watch } from 'vue';
@@ -45,6 +51,7 @@ const { addSuccessNotification, addErrorNotification } = useNotificationCenter()
 const { t } = useI18n();
 
 const isSystemAccount = computed(() => props.account.type === ACCOUNT_TYPES.system);
+const isCash = computed(() => isCashCategory({ category: props.account.accountCategory }));
 
 const { formatPlannedDate } = usePlannedDateLabel();
 
@@ -165,7 +172,7 @@ watch([formEditingPopoverOpen, () => props.account.id], () => {
         </div>
 
         <div class="flex gap-2">
-          <PortfolioTransferDialog v-if="isOwner" :account="account" context="account">
+          <PortfolioTransferDialog v-if="isOwner && isCash" :account="account" context="account">
             <Button variant="ghost" size="icon" :title="t('pages.account.header.transferToPortfolio')">
               <ArrowRightLeftIcon :size="20" />
             </Button>

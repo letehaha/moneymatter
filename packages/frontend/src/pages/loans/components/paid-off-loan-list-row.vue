@@ -3,8 +3,8 @@
     :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
     :class="
       cn(
-        'hover:bg-hover focus-visible:ring-ring/40 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 @[40rem]/paid-off-list:py-3.5',
-        'transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        'hover:bg-hover focus-visible:ring-ring/25 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 @[40rem]/paid-off-list:py-3.5',
+        'transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
       )
     "
   >

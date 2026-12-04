@@ -55,8 +55,8 @@
         "loadingAccounts": "Načítavanie účtov...",
         "selectAccountsHint": "Vyberte účty, ktoré chcete synchronizovať s MoneyMatter",
         "syncingButton": "Synchronizácia...",
-        "syncButton": "Synchronizovať účty (počet: {count})",
-        "syncSuccess": "Pripojené účty (počet: {count}). Transakcie sa synchronizujú na pozadí.",
+        "syncButton": "Synchronizovať {count} účet | Synchronizovať {count} účty | Synchronizovať {count} účtov",
+        "syncSuccess": "Pripojený {count} účet. Transakcie sa synchronizujú na pozadí. | Pripojené {count} účty. Transakcie sa synchronizujú na pozadí. | Pripojených {count} účtov. Transakcie sa synchronizujú na pozadí.",
         "errors": {
           "connectFailed": "Poskytovateľa sa nepodarilo pripojiť",
           "syncFailed": "Účty sa nepodarilo synchronizovať"
@@ -100,7 +100,7 @@
           "loadAccountsFailed": "Účty sa nepodarilo načítať",
           "syncFailed": "Účty sa nepodarilo synchronizovať"
         },
-        "syncSuccess": "Pripojené účty (počet: {count}). Transakcie sa synchronizujú na pozadí."
+        "syncSuccess": "Pripojený {count} účet. Transakcie sa synchronizujú na pozadí. | Pripojené {count} účty. Transakcie sa synchronizujú na pozadí. | Pripojených {count} účtov. Transakcie sa synchronizujú na pozadí."
       },
       "instructionsDialog": {
         "title": "Ako získať prístupové údaje pre Enable Banking",
@@ -204,10 +204,10 @@
         "connectingButton": "Pripájanie...",
         "connectButton": "Pripojiť",
         "loadingAccounts": "Načítavanie účtov...",
-        "accountsPreviewHint": "Nájdené účty (počet: {count}). Importujú sa všetky.",
+        "accountsPreviewHint": "Nájdený {count} účet. Importuje sa. | Nájdené {count} účty. Importujú sa všetky. | Nájdených {count} účtov. Importujú sa všetky.",
         "importingButton": "Importovanie...",
-        "importButton": "Importovať účty (počet: {count})",
-        "importSuccess": "Pripojené účty (počet: {count}). Transakcie sa synchronizujú na pozadí.",
+        "importButton": "Importovať {count} účet | Importovať {count} účty | Importovať {count} účtov",
+        "importSuccess": "Pripojený {count} účet. Transakcie sa synchronizujú na pozadí. | Pripojené {count} účty. Transakcie sa synchronizujú na pozadí. | Pripojených {count} účtov. Transakcie sa synchronizujú na pozadí.",
         "skipButton": "Preskočiť",
         "skipTooltip": "Preskočte import, ak chcete neskôr pripojiť len konkrétne účty, alebo znova prepojiť existujúce účty v ich nastaveniach.",
         "errors": {
@@ -273,9 +273,9 @@
         "loadingWallets": "Načítavanie peňaženiek...",
         "selectWalletsHint": "Vyberte menové peňaženky na synchronizáciu (dostupné: {count})",
         "selectAll": "Vybrať všetko",
-        "importButton": "Importovať peňaženky (počet: {count})",
+        "importButton": "Importovať {count} peňaženku | Importovať {count} peňaženky | Importovať {count} peňaženiek",
         "importingButton": "Importovanie...",
-        "importSuccess": "Pripojené účty (počet: {count}). Transakcie sa synchronizujú na pozadí.",
+        "importSuccess": "Pripojený {count} účet. Transakcie sa synchronizujú na pozadí. | Pripojené {count} účty. Transakcie sa synchronizujú na pozadí. | Pripojených {count} účtov. Transakcie sa synchronizujú na pozadí.",
         "errors": {
           "connectFailed": "Pripojenie k Walutomat zlyhalo. Skontrolujte svoje prístupové údaje.",
           "importFailed": "Peňaženky sa nepodarilo importovať."
@@ -319,10 +319,10 @@
         "connectingButton": "Pripájanie...",
         "connectButton": "Pripojiť",
         "loadingAccounts": "Načítavanie účtov...",
-        "accountsPreviewHint": "Nájdené účty (počet: {count}). Importujú sa všetky.",
+        "accountsPreviewHint": "Nájdený {count} účet. Importuje sa. | Nájdené {count} účty. Importujú sa všetky. | Nájdených {count} účtov. Importujú sa všetky.",
         "importingButton": "Importovanie...",
-        "importButton": "Importovať účty (počet: {count})",
-        "importSuccess": "Pripojené účty (počet: {count}). Transakcie sa synchronizujú na pozadí.",
+        "importButton": "Importovať {count} účet | Importovať {count} účty | Importovať {count} účtov",
+        "importSuccess": "Pripojený {count} účet. Transakcie sa synchronizujú na pozadí. | Pripojené {count} účty. Transakcie sa synchronizujú na pozadí. | Pripojených {count} účtov. Transakcie sa synchronizujú na pozadí.",
         "skipButton": "Preskočiť",
         "skipTooltip": "Preskočte import, ak chcete neskôr pripojiť len konkrétne účty, alebo znova prepojiť existujúce účty v ich nastaveniach.",
         "errors": {

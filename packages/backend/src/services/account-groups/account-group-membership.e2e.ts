@@ -1,6 +1,7 @@
-import { RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import { ERROR_CODES } from '@js/errors';
 import AccountGrouping from '@models/accounts-groups/account-grouping.model';
 import AccountGroup from '@models/accounts-groups/account-groups.model';
 import Accounts from '@models/accounts.model';
@@ -325,6 +326,20 @@ describe('Account group membership', () => {
 
       expect(res).toHaveLength(1);
       expect(res[0]!.accountId).toBe(account.id);
+    });
+  });
+
+  describe('Value-tracked accounts', () => {
+    it('refuses to add an asset account to a group', async () => {
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 100 }),
+        raw: true,
+      });
+
+      const res = await helpers.addAccountToGroup({ accountId: asset.id, groupId: group.id });
+
+      expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(await helpers.getAccountsInGroup({ groupId: group.id, raw: true })).toEqual([]);
     });
   });
 });

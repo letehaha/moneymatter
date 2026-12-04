@@ -60,6 +60,7 @@ const BASE_FIRE = {
   includeVentures: false,
   includeVehicles: false,
   includeLoans: false,
+  includeRealAssets: false,
   returnIndicatorId: 'world-stock',
   customReturnPct: null,
   inflationPct: 3,
@@ -399,7 +400,7 @@ test.describe('FIRE planner', () => {
     const expectPressed = async ({
       pressed,
     }: {
-      pressed: { Ventures: boolean; Vehicles: boolean; Loans: boolean };
+      pressed: { Ventures: boolean; Vehicles: boolean; 'Other loans': boolean };
     }) => {
       for (const [name, isPressed] of Object.entries(pressed)) {
         await expect(main.getByRole('button', { name, exact: true, pressed: isPressed })).toBeVisible();
@@ -407,9 +408,9 @@ test.describe('FIRE planner', () => {
     };
 
     // Debt shifts the target instead of compounding: assets grow toward target + loans.
-    const loans = await saveVia({ page, action: () => panel.getByRole('switch', { name: 'Loans' }).click() });
+    const loans = await saveVia({ page, action: () => panel.getByRole('switch', { name: 'Other loans' }).click() });
     expect(loans.request().postDataJSON()).toEqual({ fire: { includeLoans: true } });
-    await expectPressed({ pressed: { Ventures: false, Vehicles: false, Loans: true } });
+    await expectPressed({ pressed: { Ventures: false, Vehicles: false, 'Other loans': true } });
     expect(BALANCE - LOAN_BALANCE).toBeLessThan(0);
     await expect(main).toContainText(/Progress to FIRE\s*0%/);
     await expect(main).toContainText('Net worth is below zero');
@@ -432,7 +433,7 @@ test.describe('FIRE planner', () => {
     }: {
       name: string;
       fire: Record<string, boolean>;
-      pressed: { Ventures: boolean; Vehicles: boolean; Loans: boolean };
+      pressed: { Ventures: boolean; Vehicles: boolean; 'Other loans': boolean };
       balance: number;
       toggle?: Locator;
     }) => {
@@ -446,33 +447,33 @@ test.describe('FIRE planner', () => {
       });
     };
     await toggleBucket({
-      name: 'Loans',
+      name: 'Other loans',
       fire: { includeLoans: false },
-      pressed: { Ventures: false, Vehicles: false, Loans: false },
+      pressed: { Ventures: false, Vehicles: false, 'Other loans': false },
       balance: BALANCE,
     });
     await toggleBucket({
       name: 'Vehicles',
       fire: { includeVehicles: true },
-      pressed: { Ventures: false, Vehicles: true, Loans: false },
+      pressed: { Ventures: false, Vehicles: true, 'Other loans': false },
       balance: BALANCE + VEHICLE_VALUE,
     });
     await toggleBucket({
       name: 'Ventures',
       fire: { includeVentures: true },
-      pressed: { Ventures: true, Vehicles: true, Loans: false },
+      pressed: { Ventures: true, Vehicles: true, 'Other loans': false },
       balance: BALANCE + VEHICLE_VALUE + VENTURE_VALUE,
     });
     await toggleBucket({
       name: 'Vehicles',
       fire: { includeVehicles: false },
-      pressed: { Ventures: true, Vehicles: false, Loans: false },
+      pressed: { Ventures: true, Vehicles: false, 'Other loans': false },
       balance: BALANCE + VENTURE_VALUE,
     });
     await toggleBucket({
       name: 'Ventures',
       fire: { includeVentures: false },
-      pressed: { Ventures: false, Vehicles: false, Loans: false },
+      pressed: { Ventures: false, Vehicles: false, 'Other loans': false },
       balance: BALANCE,
       toggle: main.getByRole('button', { name: 'Ventures', exact: true, pressed: true }),
     });
@@ -615,7 +616,7 @@ test.describe('FIRE planner', () => {
     const countsToggle = panel.getByRole('button', { name: 'What counts toward FIRE' });
     await countsToggle.click();
     await expect(countsToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(panel.getByRole('switch', { name: 'Loans' })).toBeHidden();
+    await expect(panel.getByRole('switch', { name: 'Other loans' })).toBeHidden();
 
     await page.reload();
     const reloadedPanel = await openAssumptions({ page });
@@ -627,9 +628,9 @@ test.describe('FIRE planner', () => {
 
     const reloadedCounts = reloadedPanel.getByRole('button', { name: 'What counts toward FIRE' });
     await expect(reloadedCounts).toHaveAttribute('aria-expanded', 'false');
-    await expect(reloadedPanel.getByRole('switch', { name: 'Loans' })).toBeHidden();
+    await expect(reloadedPanel.getByRole('switch', { name: 'Other loans' })).toBeHidden();
     await reloadedCounts.click();
-    await expect(reloadedPanel.getByRole('switch', { name: 'Loans' })).toBeVisible();
+    await expect(reloadedPanel.getByRole('switch', { name: 'Other loans' })).toBeVisible();
   });
 
   test('return presets, custom return and inflation move the ETA in the right direction', async ({ page }) => {

@@ -6,6 +6,7 @@ import type {
   TagMappingConfig,
 } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   AccountOptionValue,
   CategoryOptionValue,
   CurrencyOptionValue,
@@ -143,6 +144,11 @@ describe('Planned transactions – merge on import', () => {
         }),
       ]);
 
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+        raw: true,
+      });
+
       const [plan] = await helpers.createPlannedTransaction({
         payload: {
           accountId: account.id,
@@ -154,6 +160,7 @@ describe('Planned transactions – merge on import', () => {
           splits: [{ categoryId: splitCategory.id, amount: 100 }],
           tagIds: [planTag.id],
           payeeId: payee.id,
+          linkedAssetId: asset.id,
         },
         raw: true,
       });
@@ -200,6 +207,7 @@ describe('Planned transactions – merge on import', () => {
       expect(merged!.categoryId).toBe(planCategory.id);
       expect(merged!.paymentType).toBe(PAYMENT_TYPES.bankTransfer);
       expect(merged!.payeeId).toBe(payee.id);
+      expect(merged!.linkedAssetId).toBe(asset.id);
       expect(merged!.amount).toBe(250);
       expect(merged!.note).toBe('Rent for January | RENT PAYMENT LANDLORD');
       expect(merged!.splits).toHaveLength(1);

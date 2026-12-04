@@ -12,7 +12,7 @@
             type="text"
             inputmode="decimal"
             :value="initialBalanceInputValue"
-            class="text-amount border-input focus:ring-ring bg-input-background h-8 w-28 [appearance:textfield] rounded-md border px-1.5 text-right text-sm transition-colors outline-none focus:ring-1 dark:bg-transparent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            class="text-amount border-input focus:ring-ring/25 bg-input-background h-8 w-28 [appearance:textfield] rounded-md border px-1.5 text-right text-sm transition-colors outline-none focus:ring-[3px] dark:bg-transparent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             @change="handleExactBalanceInput($event)"
           />
           <Popover>
@@ -329,7 +329,7 @@ const toNumber = (value: string | number | null): number => {
 };
 
 const compactInputClass =
-  'h-8 w-24 rounded-md border border-input bg-input-background dark:bg-transparent px-1.5 text-right text-sm outline-none transition-colors focus:ring-1 focus:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+  'h-8 w-24 rounded-md border border-input bg-input-background dark:bg-transparent px-1.5 text-right text-sm outline-none transition-colors focus:ring-[3px] focus:ring-ring/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
 const parseInputEvent = (event: Event): number => {
   const raw = parseFloat((event.target as HTMLInputElement).value);

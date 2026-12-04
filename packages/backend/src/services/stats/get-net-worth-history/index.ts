@@ -1,16 +1,19 @@
 import {
-  ACCOUNT_CATEGORIES,
-  type MinorUnits,
+  ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE,
   MAX_NET_WORTH_HISTORY_BUCKETS,
+  type LoanCollateralKind,
   type NetWorthHistoryDegraded,
   type NetWorthHistoryGranularity,
   type NetWorthHistoryUnpricedSecurity,
   asMinorUnits,
+  getAccountCategoryMeta,
+  getLoanCollateralKind,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
+import LoanDetails from '@models/loan-details.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
@@ -22,94 +25,77 @@ import { format } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { buildDenseDateRange } from '../get-net-worth-drivers/date-range';
-import { assembleNetWorthPoint } from './assemble-point';
+import { type AccountBalanceAtSnapshot, assembleNetWorthPoint } from './assemble-point';
 import { calculatePortfolioValueByDate } from './portfolio-value';
 import type { NetWorthHistoryResultMinor } from './types';
 
 export type { NetWorthHistoryResultMinor } from './types';
 
-/**
- * Balance at each snapshot date for one account partition. A missing snapshot key
- * on a NON-empty history is a key-derivation bug, not a zero balance —
- * every account series fills every day in its range — so it fails loud
- * instead of letting `?? 0` silently drop the partition. An empty history (no
- * accounts in the partition) is a real zero.
- */
-const buildPartitionResolver = ({
-  history,
-  partition,
-  userId,
-}: {
-  history: { date: string; amount: number }[];
-  partition: string;
-  userId: number;
-}): ((snapshotDate: string) => MinorUnits) => {
-  const minorByDate = new Map(history.map((item) => [item.date, asMinorUnits(item.amount)]));
+// Collateral excluded from stats isn't in the point's assets, so its loans stay unsecured.
+const getCollateralKindByLoan = async ({ userId }: { userId: number }): Promise<Map<string, LoanCollateralKind>> => {
+  const loans = await LoanDetails.findAll({
+    where: { userId, securedByAccountId: { [Op.ne]: null } },
+    attributes: ['accountId'],
+    include: [
+      {
+        model: Accounts,
+        as: 'securedByAccount',
+        attributes: ['accountCategory'],
+        where: { excludeFromStats: false },
+      },
+    ],
+  });
 
-  return (snapshotDate: string): MinorUnits => {
-    const minor = minorByDate.get(toBalanceDateKey(snapshotDate));
-    if (minor !== undefined) return minor;
-    if (history.length === 0) return asMinorUnits(0);
-
-    logger.error('Net-worth history: balance partition missing a snapshot day', {
-      userId,
-      partition,
-      snapshotDate,
-      accountsDateKey: toBalanceDateKey(snapshotDate),
-    });
-    throw new UnexpectedError({
-      message: `Net-worth history: ${partition} balance history is missing a snapshot day.`,
-    });
-  };
+  return new Map(
+    loans.flatMap(({ accountId, securedByAccount }) => {
+      const kind = getLoanCollateralKind({ category: securedByAccount?.accountCategory });
+      return kind ? [[accountId, kind] as const] : [];
+    }),
+  );
 };
 
 /**
- * Split one per-account balance series at a snapshot date by balance sign, after
- * netting each balance against the account's credit limit (absent when the
- * setting is off): accounts currently owing (negative) sum into `owedMinor`,
- * accounts holding the user's own funds (positive) into `surplusMinor`. Used for every account class
- * that can sit on either side of zero — cards, overdrafts and plain deposit
- * accounts alike — so an overdrawn account counts as debt, not a negative asset.
- * A missing snapshot key on a present account is a key-derivation bug — the series
- * fills every day of its range — so it fails loud rather than zeroing the account.
+ * Every account's balance at a snapshot date, netted against the account's credit
+ * limit (absent when the setting is off, and never present for a loan). A missing
+ * snapshot key on a present account is a key-derivation bug — the series fills
+ * every day of its range — so it fails loud rather than zeroing the account.
  */
-const splitSeriesBySign = ({
+const readAccountBalances = ({
   series,
+  categoryByAccount,
+  collateralKindByLoan,
   snapshotDate,
-  partition,
   userId,
   creditLimitMinorByAccount,
 }: {
   series: Record<string, Record<string, number>>;
+  categoryByAccount: Map<string, string>;
+  collateralKindByLoan: Map<string, LoanCollateralKind>;
   snapshotDate: string;
-  partition: string;
   userId: number;
   creditLimitMinorByAccount: Map<string, number>;
-}): { owedMinor: MinorUnits; surplusMinor: MinorUnits } => {
+}): AccountBalanceAtSnapshot[] => {
   const dateKey = toBalanceDateKey(snapshotDate);
-  let owed = 0;
-  let surplus = 0;
 
-  for (const [accountId, rawMinorByDate] of Object.entries(series)) {
+  return Object.entries(series).map(([accountId, rawMinorByDate]) => {
     const rawMinor = rawMinorByDate[dateKey];
     if (rawMinor === undefined) {
       logger.error('Net-worth history: per-account series missing a snapshot day', {
         userId,
-        partition,
         accountId,
         snapshotDate,
         accountsDateKey: dateKey,
       });
       throw new UnexpectedError({
-        message: `Net-worth history: ${partition} account series is missing a snapshot day.`,
+        message: 'Net-worth history: an account series is missing a snapshot day.',
       });
     }
-    const minor = rawMinor - (creditLimitMinorByAccount.get(accountId) ?? 0);
-    if (minor < 0) owed += minor;
-    else surplus += minor;
-  }
-
-  return { owedMinor: asMinorUnits(owed), surplusMinor: asMinorUnits(surplus) };
+    return {
+      category: categoryByAccount.get(accountId),
+      minor: asMinorUnits(rawMinor - (creditLimitMinorByAccount.get(accountId) ?? 0)),
+      securedBy: collateralKindByLoan.get(accountId),
+    };
+  });
 };
 
 /**
@@ -183,6 +169,7 @@ export const getNetWorthHistory = async ({
   from,
   to,
   granularity,
+  splitRealAssets = false,
   includeCreditLimit = false,
   decimals,
 }: {
@@ -190,6 +177,8 @@ export const getNetWorthHistory = async ({
   from: string;
   to: string;
   granularity: NetWorthHistoryGranularity;
+  /** Off: `asset` accounts fold into `assets.cash` and `assets.realAssets` stays 0. */
+  splitRealAssets?: boolean;
   includeCreditLimit?: boolean;
   /** Decimals of the base currency: the minor-unit scale every series is summed at. */
   decimals: number;
@@ -226,6 +215,7 @@ export const getNetWorthHistory = async ({
   // span: a Balances row dated between `from` and the first bucket end must anchor
   // the first snapshot instead of letting a later row back-fill over it.
   const accountsRange = { from, to: maxDate };
+  const externallyValuedCategories = ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE.external;
 
   // One read transaction pins a single Postgres connection across the fan-out
   // below, rather than each branch checking out its own and a burst of report
@@ -236,6 +226,7 @@ export const getNetWorthHistory = async ({
     portfolioValuation,
     ventureValuesByDate,
     creditLimitMinorByAccount,
+    collateralKindByLoan,
   ] = await withTransaction(async () => {
     // Shared by every sub-calculator that converts to base currency — fetch once.
     const userBaseCurrencyPromise = UsersCurrencies.findOne({
@@ -245,13 +236,13 @@ export const getNetWorthHistory = async ({
     }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
 
     return Promise.all([
-      // One per-account series for every non-vehicle account, split by category
-      // after the fetch. Fill and back-fill are decided per account, so splitting
-      // afterwards yields the same numbers as one filtered read per partition.
-      // Vehicles enter assets through their own depreciation series below.
+      // One per-account series for every account valued from Balances, classified
+      // per account after the fetch. Fill and back-fill are decided per account.
+      // Externally valued categories (vehicles) enter assets through their own
+      // series below.
       (async () => {
         const accounts = await Accounts.findAll({
-          where: { userId, excludeFromStats: false, accountCategory: { [Op.ne]: ACCOUNT_CATEGORIES.vehicle } },
+          where: { userId, excludeFromStats: false, accountCategory: { [Op.notIn]: externallyValuedCategories } },
           attributes: ['id', 'accountCategory', 'refInitialBalance'],
         });
         // Back-fill each loan's pre-anchor days from its opening balance
@@ -259,7 +250,7 @@ export const getNetWorthHistory = async ({
         // anchor day can't retroactively rewrite the loan balance on earlier days.
         const openingMinorByAccount = new Map(
           accounts
-            .filter((a) => a.accountCategory === ACCOUNT_CATEGORIES.loan)
+            .filter((a) => getAccountCategoryMeta({ category: a.accountCategory }).netWorth.mode === 'liability')
             .map((a) => [a.id, a.refInitialBalance.toMinorUnits({ decimals })]),
         );
 
@@ -267,7 +258,7 @@ export const getNetWorthHistory = async ({
           userId,
           accountScope: 'owned',
           ...accountsRange,
-          categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle] },
+          categoryFilter: { exclude: externallyValuedCategories },
           openingMinorByAccount,
           decimals,
         });
@@ -296,71 +287,31 @@ export const getNetWorthHistory = async ({
       includeCreditLimit
         ? getCreditLimitMinorByAccount({ userId, accountScope: 'owned', decimals })
         : new Map<string, number>(),
+      getCollateralKindByLoan({ userId }),
     ]);
   })();
 
-  // Per-account (not pre-summed) so the sign split is per account: one account
-  // owing −500 and another holding +300 on the same day land on opposite sides.
-  // An account missing from the category map (created between the two reads)
-  // counts as an asset account rather than being dropped.
-  const assetAccountsSeries: Record<string, Record<string, number>> = {};
-  const creditCardSeries: Record<string, Record<string, number>> = {};
-  const overdraftSeries: Record<string, Record<string, number>> = {};
-  const loanMinorByDate = new Map<string, number>();
-
-  for (const [accountId, minorByDate] of Object.entries(accountSeries)) {
-    const category = categoryByAccount.get(accountId);
-    if (category === ACCOUNT_CATEGORIES.creditCard) {
-      creditCardSeries[accountId] = minorByDate;
-    } else if (category === ACCOUNT_CATEGORIES.overdraft) {
-      overdraftSeries[accountId] = minorByDate;
-    } else if (category === ACCOUNT_CATEGORIES.loan) {
-      for (const [date, minor] of Object.entries(minorByDate)) {
-        loanMinorByDate.set(date, (loanMinorByDate.get(date) ?? 0) + minor);
-      }
-    } else {
-      assetAccountsSeries[accountId] = minorByDate;
-    }
-  }
-
-  const loanHistory = Array.from(loanMinorByDate, ([date, amount]) => ({ date, amount }));
-
-  const resolveLoan = buildPartitionResolver({ history: loanHistory, partition: ACCOUNT_CATEGORIES.loan, userId });
-
   // A user with no data still gets one all-zero point per bucket — the chart
   // renders a flat zero line for the requested range rather than an empty state.
-  // The per-account sign split, loan resolution and asset-class valuation happen
-  // here (they need the fetched series); the folding into kinds is `assembleNetWorthPoint`.
+  // An account missing from the category map (created between the two reads)
+  // classifies as a general account rather than being dropped.
   const points = snapshotDates.map((dateStr) =>
     assembleNetWorthPoint({
       date: dateStr,
-      assetAccounts: splitSeriesBySign({
-        series: assetAccountsSeries,
+      accountBalances: readAccountBalances({
+        series: accountSeries,
+        categoryByAccount,
+        collateralKindByLoan,
         snapshotDate: dateStr,
-        partition: 'asset-accounts',
         userId,
         creditLimitMinorByAccount,
       }),
-      creditCard: splitSeriesBySign({
-        series: creditCardSeries,
-        snapshotDate: dateStr,
-        partition: ACCOUNT_CATEGORIES.creditCard,
-        userId,
-        creditLimitMinorByAccount,
-      }),
-      overdraft: splitSeriesBySign({
-        series: overdraftSeries,
-        snapshotDate: dateStr,
-        partition: ACCOUNT_CATEGORIES.overdraft,
-        userId,
-        creditLimitMinorByAccount,
-      }),
-      loanMinor: resolveLoan(dateStr),
       portfolioMinor: asMinorUnits(
         readAssetValue({ map: portfolioValuation.valuesByDate, dateStr, label: 'portfolio', userId }),
       ),
       vehicleMinor: asMinorUnits(readAssetValue({ map: vehicleValuesByDate, dateStr, label: 'vehicle', userId })),
       ventureMinor: asMinorUnits(readAssetValue({ map: ventureValuesByDate, dateStr, label: 'venture', userId })),
+      splitRealAssets,
     }),
   );
 

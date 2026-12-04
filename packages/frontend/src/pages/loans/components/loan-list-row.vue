@@ -4,8 +4,8 @@
     :class="
       cn(
         LOAN_LIST_GRID_COLS,
-        'hover:bg-hover focus-visible:ring-ring/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 px-4 py-4',
-        'transition-colors focus-visible:ring-2 focus-visible:outline-none @[56rem]/loans-list:py-3.5',
+        'hover:bg-hover focus-visible:ring-ring/25 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 px-4 py-4',
+        'transition-colors focus-visible:ring-[3px] focus-visible:outline-none @[56rem]/loans-list:py-3.5',
       )
     "
   >

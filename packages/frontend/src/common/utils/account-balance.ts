@@ -1,3 +1,5 @@
+import { isCashCategory } from '@bt/shared/types';
+
 /** The balance fields the credit-limit display adjustment reads. */
 interface CreditLimitBalanceInput {
   currentBalance: number;
@@ -6,6 +8,8 @@ interface CreditLimitBalanceInput {
   refCreditLimit: number;
   /** When true, an account carrying a credit limit shows its balance net of that limit. */
   includeCreditLimit: boolean;
+  /** Only cash categories are netted. */
+  accountCategory: string;
 }
 
 interface AccountDisplayBalances {
@@ -50,8 +54,10 @@ export const computeAccountDisplayBalances = ({
   creditLimit,
   refCreditLimit,
   includeCreditLimit,
+  accountCategory,
 }: CreditLimitBalanceInput): AccountDisplayBalances => {
-  const hasCreditLimitAdjustment = includeCreditLimit && creditLimit > 0;
+  const hasCreditLimitAdjustment =
+    includeCreditLimit && creditLimit > 0 && isCashCategory({ category: accountCategory });
   if (!hasCreditLimitAdjustment) {
     return { hasCreditLimitAdjustment, displayBalance: currentBalance, displayRefBalance: refCurrentBalance };
   }

@@ -1,10 +1,16 @@
-import { type ReconciliationActionResponse, RecordId, SUBSCRIPTION_LINK_STATUS } from '@bt/shared/types';
+import {
+  type ReconciliationActionResponse,
+  RecordId,
+  SUBSCRIPTION_LINK_STATUS,
+  TRANSACTION_TRANSFER_NATURE,
+} from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import SubscriptionTransactions from '@models/subscription-transactions.model';
 import TrackerTransactions from '@models/tracker-transactions.model';
 import TransactionGroupItems from '@models/transaction-group-items.model';
+import { updateTransactions } from '@models/transactions-query';
 import {
   hasSettledStatus,
   isPreBookingRow,
@@ -103,6 +109,23 @@ export const mergeTransactions = withTransaction(
       key: 'transactions.reconciliation.subscriptionConflict',
     });
 
+    const assetsToMove = planOrReject({
+      links: rows.flatMap((row) => (row.linkedAssetId ? [{ transactionId: row.id, target: row.linkedAssetId }] : [])),
+      survivorId,
+      single: true,
+      key: 'transactions.reconciliation.assetConflict',
+    });
+
+    if (assetsToMove.length) {
+      if (survivor.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || survivor.paymentParentId) {
+        throw new ValidationError({ message: t({ key: 'transactions.reconciliation.assetSurvivorNotAllowed' }) });
+      }
+      const linkedAssetId = assetsToMove[0]!;
+      await survivor.update({
+        linkedAssetId,
+        excludeFromAssetTotals: rows.some((row) => row.linkedAssetId === linkedAssetId && row.excludeFromAssetTotals),
+      });
+    }
     if (trackersToMove.length) {
       await TrackerTransactions.bulkCreate(
         trackersToMove.map((trackerId) => ({
@@ -137,6 +160,13 @@ export const mergeTransactions = withTransaction(
 
     const removedIds = transactionIds.filter((id) => id !== survivorId);
     await detachLinks({ transactionIds: removedIds });
+    await updateTransactions({
+      values: { linkedAssetId: null, excludeFromAssetTotals: false },
+      where: { id: { [Op.in]: removedIds } },
+      planned: 'exclude',
+      access: { creator: userId },
+      balanceAdjustments: 'include',
+    });
     await softDeleteTransactions({ userId, transactionIds: removedIds, mergedIntoId: survivorId });
     await scheduleRevalueOfAccounts({ rows });
 

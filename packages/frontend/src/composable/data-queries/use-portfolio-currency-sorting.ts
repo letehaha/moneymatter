@@ -10,7 +10,7 @@ import { type MaybeRefOrGetter, computed } from 'vue';
  *
  * Fetches portfolio balances and uses them to:
  * - sort the user's currencies (non-zero balances first, descending, then alphabetically)
- * - format currency labels with the available cash balance appended
+ * - format the available cash balance shown next to each currency
  */
 export const usePortfolioCurrencySorting = (portfolioId: MaybeRefOrGetter<string>) => {
   const { currencies } = storeToRefs(useCurrenciesStore());
@@ -39,18 +39,23 @@ export const usePortfolioCurrencySorting = (portfolioId: MaybeRefOrGetter<string
     });
   });
 
-  const currencyLabel = (currency: UserCurrencyModel) => {
-    const code = currency.currency!.code;
-    const balance = balancesByCurrency.value.get(currency.currencyCode);
-    if (balance !== undefined && balance !== 0) {
-      return `${code} (${formatAmountByCurrencyCode({ amount: balance, currencyCode: currency.currencyCode })})`;
-    }
-    return code;
+  const currencyOptions = computed(() =>
+    sortedCurrencies.value.map((c) => ({ code: c.currencyCode, currency: c.currency?.currency })),
+  );
+
+  const findCurrency = ({ code }: { code: string | null }): UserCurrencyModel | null =>
+    sortedCurrencies.value.find((c) => c.currencyCode === code) ?? null;
+
+  const formatBalance = ({ code }: { code: string }): string | null => {
+    const balance = balancesByCurrency.value.get(code);
+    if (!balance) return null;
+    return formatAmountByCurrencyCode({ amount: balance, currencyCode: code });
   };
 
   return {
     balancesByCurrency,
-    sortedCurrencies,
-    currencyLabel,
+    currencyOptions,
+    findCurrency,
+    formatBalance,
   };
 };

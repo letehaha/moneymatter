@@ -1,4 +1,9 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE,
+  NON_CASH_ACCOUNT_CATEGORIES,
+  isRealAssetCategory,
+} from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
@@ -29,6 +34,8 @@ import { createFindPriceForDate } from './security-price-lookup';
 import type { CombinedBalanceHistoryItem, CurrentBalanceRow, SecurityRow, TransactionRow, TransferRow } from './types';
 
 export type { CombinedBalanceHistoryItem } from './types';
+
+const REAL_ASSET_CATEGORIES = Object.values(ACCOUNT_CATEGORIES).filter((category) => isRealAssetCategory({ category }));
 
 /**
  * Portfolio slice of the combined history. Runs independently of the accounts
@@ -327,7 +334,7 @@ const calculatePortfolioBalanceHistory = async ({
 };
 
 /**
- * Daily balance snapshots (accounts, portfolios, ventures, vehicles, total)
+ * Daily balance snapshots (accounts, real assets, portfolios, ventures, vehicles, loans, total)
  * for a user within an inclusive `yyyy-MM-dd` date range. Portfolio values
  * are replayed from transaction history against daily prices. When `from` is
  * omitted the window extends back to the oldest recorded event
@@ -365,6 +372,7 @@ export const getCombinedBalanceHistory = async ({
     // setup in the middle of the request.
     const [
       accountsBalanceHistory,
+      realAssetsBalanceHistory,
       loansBalanceHistory,
       vehicleValuesByDate,
       portfolioValuesByDate,
@@ -378,8 +386,8 @@ export const getCombinedBalanceHistory = async ({
         attributes: ['currencyCode'],
       }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
 
-      // Split accounts/vehicles/loans into separate filtered aggregations so each
-      // keeps its own forward-fill partition (otherwise vehicle/loan anchor dates
+      // Split accounts/real assets/vehicles/loans into separate filtered aggregations so
+      // each keeps its own forward-fill partition (otherwise vehicle/loan anchor dates
       // would forward-fill into the cash-accounts series).
       return Promise.all([
         getAggregatedBalanceHistory({
@@ -387,7 +395,15 @@ export const getCombinedBalanceHistory = async ({
           accountScope: 'owned',
           from: minDate,
           to: maxDate,
-          categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.loan] },
+          categoryFilter: { exclude: NON_CASH_ACCOUNT_CATEGORIES },
+          decimals,
+        }),
+        getAggregatedBalanceHistory({
+          userId,
+          accountScope: 'owned',
+          from: minDate,
+          to: maxDate,
+          categoryFilter: { only: REAL_ASSET_CATEGORIES },
           decimals,
         }),
         (async () => {
@@ -398,7 +414,11 @@ export const getCombinedBalanceHistory = async ({
           // on the anchor day (which folds the anchor row toward zero) from
           // retroactively rewriting the loan balance shown on earlier days.
           const loanAccounts = await Accounts.findAll({
-            where: { userId, accountCategory: ACCOUNT_CATEGORIES.loan, excludeFromStats: false },
+            where: {
+              userId,
+              accountCategory: { [Op.in]: ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE.liability },
+              excludeFromStats: false,
+            },
             attributes: ['id', 'refInitialBalance'],
           });
           const openingMinorByAccount = new Map(
@@ -410,7 +430,7 @@ export const getCombinedBalanceHistory = async ({
             accountScope: 'owned',
             from: minDate,
             to: maxDate,
-            categoryFilter: { only: [ACCOUNT_CATEGORIES.loan] },
+            categoryFilter: { only: ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE.liability },
             openingMinorByAccount,
             decimals,
           });
@@ -424,6 +444,7 @@ export const getCombinedBalanceHistory = async ({
 
     if (
       (!accountsBalanceHistory || accountsBalanceHistory.length === 0) &&
+      (!realAssetsBalanceHistory || realAssetsBalanceHistory.length === 0) &&
       (!loansBalanceHistory || loansBalanceHistory.length === 0) &&
       (!vehicleValuesByDate || vehicleValuesByDate.size === 0) &&
       (!portfolioValuesByDate || portfolioValuesByDate.size === 0) &&
@@ -438,13 +459,16 @@ export const getCombinedBalanceHistory = async ({
       accountsBalanceByDate.set(item.date, item.amount);
     }
 
+    const realAssetsBalanceByDate = new Map(realAssetsBalanceHistory.map((item) => [item.date, item.amount]));
+
     const loansBalanceByDate = new Map<string, number>();
     for (const item of loansBalanceHistory) {
       loansBalanceByDate.set(item.date, item.amount);
     }
 
     const combinedHistory: CombinedBalanceHistoryItem[] = uniqueDates.map((dateStr) => {
-      const accountsBalance = (accountsBalanceByDate.get(dateStr) ?? 0) - creditLimitSum;
+      const cashBalance = (accountsBalanceByDate.get(dateStr) ?? 0) - creditLimitSum;
+      const realAssetsBalance = realAssetsBalanceByDate.get(dateStr) ?? 0;
       const vehiclesBalance = vehicleValuesByDate?.get(dateStr) ?? 0;
       const portfoliosBalance = portfolioValuesByDate?.get(dateStr) ?? 0;
       const venturesBalance = ventureValuesByDate?.get(dateStr) ?? 0;
@@ -452,12 +476,15 @@ export const getCombinedBalanceHistory = async ({
 
       return {
         date: dateStr,
-        accountsBalance,
+        accountsBalance: cashBalance + realAssetsBalance,
+        cashBalance,
+        realAssetsBalance,
         portfoliosBalance,
         venturesBalance,
         vehiclesBalance,
         loansBalance,
-        totalBalance: accountsBalance + portfoliosBalance + venturesBalance + vehiclesBalance + loansBalance,
+        totalBalance:
+          cashBalance + realAssetsBalance + portfoliosBalance + venturesBalance + vehiclesBalance + loansBalance,
       };
     });
 

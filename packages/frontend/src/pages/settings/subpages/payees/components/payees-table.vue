@@ -160,7 +160,7 @@
                     ? undefined
                     : { name: ROUTES_NAMES.settingsPayeeDetail, params: { id: list[virtualRow.index]!.id } }
                 "
-                class="focus-visible:bg-hover focus-visible:ring-ring block min-w-0 flex-1 px-3 py-2 focus-visible:ring-2 focus-visible:outline-none"
+                class="focus-visible:bg-hover focus-visible:ring-ring/25 block min-w-0 flex-1 px-3 py-2 focus-visible:ring-[3px] focus-visible:outline-none"
               >
                 <!-- Compact (two-line row) -->
                 <div class="flex items-center gap-2.5 @3xl/payees-table:hidden">

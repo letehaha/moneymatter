@@ -4,7 +4,7 @@ import PickTransactionDialog from '@/components/dialogs/pick-transaction-dialog.
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import * as AlertDialog from '@/components/lib/ui/alert-dialog';
 import UiButton from '@/components/lib/ui/button/Button.vue';
@@ -56,7 +56,7 @@ const accountsStore = useAccountsStore();
 // Loan accounts excluded – money only flows INTO a loan (transfer_to_loan), so they can't be a transfer source.
 const { txTargetableSourceAccountsActiveFirst: txTargetableAccountsActiveFirst, accountsRecord } =
   storeToRefs(accountsStore);
-const { sortedCurrencies, currencyLabel } = usePortfolioCurrencySorting(computed(() => props.portfolioId));
+const { currencyOptions, findCurrency, formatBalance } = usePortfolioCurrencySorting(computed(() => props.portfolioId));
 const { resolveDefaultAccount } = useAccountDropdownPrefs();
 
 const defaultTransferAccount = () =>
@@ -109,6 +109,13 @@ const directForm = reactive<{
   date: new Date(),
   description: '',
   isAdjustment: false,
+});
+
+const selectedCurrencyCode = computed({
+  get: () => directForm.selectedCurrency?.currencyCode ?? null,
+  set: (code) => {
+    directForm.selectedCurrency = findCurrency({ code });
+  },
 });
 
 // Transfer mode form
@@ -449,16 +456,20 @@ const accountLabel = computed(() =>
           @blur="touchDirectField('directForm.amount')"
         />
 
-        <SelectField
-          v-model="directForm.selectedCurrency"
+        <CurrencySelectField
+          v-model="selectedCurrencyCode"
+          :currencies="currencyOptions"
           :label="$t('forms.directCashTransaction.currencyLabel')"
-          :values="sortedCurrencies"
-          value-key="currencyCode"
-          :label-key="currencyLabel"
           :placeholder="$t('forms.directCashTransaction.currencyPlaceholder')"
           :disabled="isAnyMutationPending || disabled"
           :error-message="getDirectFieldError('directForm.selectedCurrency')"
-        />
+        >
+          <template #item-trailing="{ code }">
+            <span v-if="formatBalance({ code })" class="text-muted-foreground text-sm tabular-nums">
+              {{ formatBalance({ code }) }}
+            </span>
+          </template>
+        </CurrencySelectField>
 
         <DateField
           v-model="directForm.date"

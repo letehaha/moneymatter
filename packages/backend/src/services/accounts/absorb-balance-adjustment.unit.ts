@@ -27,6 +27,10 @@ jest.mock('./restamp-ref-initial-balance', () => ({
   __esModule: true,
   restampRefInitialBalance: jest.fn(),
 }));
+jest.mock('./recompute-value-tracked-adjustments', () => ({
+  __esModule: true,
+  recomputeValueTrackedAdjustments: jest.fn(),
+}));
 // Pinning today's net-worth history row to the account's spot ref balance is the
 // Balances model's job – here only the delegation (called with the final row) is
 // asserted.

@@ -105,8 +105,6 @@
         "currency": "Валюта:",
         "currencyNotDetected": "Не вдалося визначити валюту виписки. Будь ласка, виберіть валюту вручну:",
         "currencyMismatch": "Валюта виписки ({statementCurrency}) відрізняється від валюти рахунку ({accountCurrency}). Транзакції будуть імпортовані з використанням валюти рахунку.",
-        "yourCurrenciesGroup": "Ваші валюти",
-        "allCurrenciesGroup": "Усі валюти",
         "createNew": "Створити нову",
         "back": "Назад",
         "importTransactions": "Імпортувати транзакції",

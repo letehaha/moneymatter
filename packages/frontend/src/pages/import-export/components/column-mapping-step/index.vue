@@ -168,16 +168,12 @@
           @update:model-value="handleCurrencyColumnChange"
         />
         <!-- Currency: single existing ⇒ currency picker -->
-        <SelectField
+        <CurrencySelectField
           v-else-if="item.id === 'currency' && currencyUsesExisting"
-          :model-value="selectedCurrency"
-          :values="currencies"
-          label-key="displayName"
-          value-key="code"
+          :model-value="selectedCurrencyCode"
+          :currencies="currencies"
           class="w-full"
           required
-          with-search
-          :search-keys="['code', 'currency']"
           :placeholder="$t('pages.importExport.currencyMapping.selectCurrency')"
           @update:model-value="handleCurrencySelect"
         />
@@ -240,6 +236,7 @@ import { type FormattedCategory } from '@/common/types';
 import DocsLink from '@/components/common/docs-link.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
@@ -290,20 +287,13 @@ const fileLabel = computed(() => {
   return t('pages.importExport.csvImport.columnMapping.filesCount', { count: files.length }, files.length);
 });
 
-interface CurrencyWithDisplay extends CurrencyModel {
-  displayName: string;
-}
-const currencies = ref<CurrencyWithDisplay[]>([]);
+const currencies = ref<CurrencyModel[]>([]);
 
 onMounted(async () => {
   if (categories.value.length === 0) {
     await categoriesStore.loadCategories();
   }
-  const allCurrencies = await getAllCurrencies();
-  currencies.value = allCurrencies.map((currency) => ({
-    ...currency,
-    displayName: `${currency.code} - ${currency.currency}`,
-  }));
+  currencies.value = await getAllCurrencies();
 });
 
 const m = computed(() => importStore.columnMapping);
@@ -657,18 +647,15 @@ const handleCurrencyColumnChange = (column: string | null) => {
   }
 };
 
-const selectedCurrency = computed<CurrencyWithDisplay | null>(() => {
+const selectedCurrencyCode = computed(() => {
   const currency = m.value.currency;
-  if (currency?.option === CurrencyOptionValue.existingCurrency && currency.currencyCode) {
-    return currencies.value.find((c) => c.code === currency.currencyCode) ?? null;
-  }
-  return null;
+  return currency?.option === CurrencyOptionValue.existingCurrency ? (currency.currencyCode ?? '') : '';
 });
 
-const handleCurrencySelect = (currency: CurrencyWithDisplay | null) => {
+const handleCurrencySelect = (code: string) => {
   importStore.columnMapping.currency = {
     option: CurrencyOptionValue.existingCurrency,
-    currencyCode: currency?.code ?? '',
+    currencyCode: code,
   };
 };
 

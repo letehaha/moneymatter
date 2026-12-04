@@ -6,45 +6,55 @@ import {
   type NullablePaymentTypeOption,
   VUE_QUERY_GLOBAL_PREFIXES,
 } from '@/common/const';
-import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import { normalizeExternalUrl, validateOptionalExternalUrl } from '@/common/utils/external-url';
+import { MIN_VALUATION_DATE, toValuationDatePayload } from '@/common/utils/valuation-dates';
 import AccountLogo from '@/components/common/account-logo.vue';
+import CollapsibleSection from '@/components/common/collapsible-section.vue';
 import DocsLink from '@/components/common/docs-link.vue';
-import { type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
+import { ACCOUNT_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
-import FieldLabel from '@/components/fields/components/field-label.vue';
+import DateField from '@/components/fields/date-field.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
-import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName } from '@/composable';
+import { useFormatCurrency } from '@/composable';
+import { useDateLocale } from '@/composable/use-date-locale';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import * as validators from '@/js/helpers/validators';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { useCurrenciesStore } from '@/stores';
-import { useOnboardingStore } from '@/stores/onboarding';
-import { ACCOUNT_CATEGORIES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
-import { PlusIcon } from '@lucide/vue';
+import {
+  ACCOUNT_CATEGORIES,
+  isValueTrackedCategory,
+  isCashCategory,
+  isDedicatedFlowAccountCategory,
+} from '@bt/shared/types';
+import { PlusIcon, ReceiptTextIcon } from '@lucide/vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
+import { createReusableTemplate } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+
+import AssetPurchaseFields, { type AssetPurchaseForm } from './asset-purchase-fields.vue';
 
 const AddCurrencyDialog = defineAsyncComponent(() => import('@/components/dialogs/add-currency-dialog.vue'));
 
+const props = defineProps<{ category?: ACCOUNT_CATEGORIES }>();
 const emit = defineEmits(['created']);
 
 const { t } = useI18n();
-const route = useRoute();
+const [DefineAddCurrencyButton, AddCurrencyButton] = createReusableTemplate();
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
-const { formatCurrencyLabel } = useCurrencyName();
+const { formatAmountByCurrencyCode } = useFormatCurrency();
+const { format } = useDateLocale();
 
 const { baseCurrency, systemCurrenciesVerbose } = storeToRefs(currenciesStore);
 
@@ -52,46 +62,67 @@ const defaultCurrency = computed(
   () => systemCurrenciesVerbose.value.linked.find((i) => i.code === baseCurrency.value!.currencyCode)!.code || '',
 );
 
-const queryCategory = route.query.category as ACCOUNT_CATEGORIES | undefined;
-const defaultAccountCategory =
-  queryCategory && !isDedicatedFlowAccountCategory(queryCategory) ? queryCategory : ACCOUNT_CATEGORIES.general;
+const accountCategory = computed(() =>
+  props.category && !isDedicatedFlowAccountCategory(props.category) ? props.category : ACCOUNT_CATEGORIES.general,
+);
 
 const form = reactive<{
   name: string;
   currencyCode: string;
-  accountCategory: ACCOUNT_CATEGORIES;
   defaultPaymentType: NullablePaymentTypeOption | null;
   initialBalance: number;
   creditLimit: number;
+  /** The day the opening value of a value-tracked account is valued at. */
+  valueAsOf: Date;
   externalUrl: string;
   /** Chosen brand or monogram. null = no logo; the account renders its account-type chip (accounts have no auto-resolution). */
   logo: LogoSelection | null;
+  purchase: AssetPurchaseForm;
 }>({
   name: '',
   currencyCode: String(defaultCurrency.value),
-  accountCategory: defaultAccountCategory,
   defaultPaymentType: NO_PAYMENT_TYPE_OPTION,
   initialBalance: 0,
   creditLimit: 0,
+  valueAsOf: new Date(),
   externalUrl: '',
   logo: null,
+  purchase: { purchasePrice: null, otherPurchaseCosts: null, purchaseDate: undefined },
 });
+const isPurchaseOpen = ref(false);
+
+const purchaseSectionDescription = computed(() => {
+  if (isPurchaseOpen.value) return t('forms.assetPurchase.subtitle');
+
+  const { purchasePrice, otherPurchaseCosts, purchaseDate } = form.purchase;
+  const amounts = [purchasePrice, otherPurchaseCosts]
+    .filter((amount): amount is number => !!amount)
+    .map((amount) => formatAmountByCurrencyCode({ amount, currencyCode: form.currencyCode }))
+    .join(' + ');
+  const summary = [amounts, purchaseDate ? format(purchaseDate, 'PP') : ''].filter(Boolean).join(' · ');
+
+  return summary || t('forms.assetPurchase.collapsedHint');
+});
+
+const isCash = computed(() => isCashCategory({ category: accountCategory.value }));
+const isValueTracked = computed(() => isValueTrackedCategory({ category: accountCategory.value }));
+const valueAsOfOptions = { minDate: MIN_VALUATION_DATE, maxDate: new Date() };
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
 
-const { isFormValid, touchField, getFieldErrorMessage } = useFormValidation(
-  { form },
-  {
-    form: {
-      name: { required: validators.required },
-      initialBalance: { currencyDecimal: currencyDecimal.rule.value },
-      creditLimit: { currencyDecimal: currencyDecimal.rule.value },
-    },
+// The credit limit is hidden outside cash categories, so its rule must not block the submit there.
+const rules = computed(() => ({
+  form: {
+    name: { required: validators.required },
+    initialBalance: { currencyDecimal: currencyDecimal.rule.value },
+    creditLimit: { ...(isCash.value ? { currencyDecimal: currencyDecimal.rule.value } : {}) },
   },
-  undefined,
-  { customValidationMessages: { currencyDecimal: currencyDecimal.message } },
-);
+}));
+
+const { isFormValid, touchField, getFieldErrorMessage } = useFormValidation({ form }, rules, undefined, {
+  customValidationMessages: { currencyDecimal: currencyDecimal.message },
+});
 
 const logoPlaceholderAccount = computed(() => ({
   name: form.name,
@@ -100,14 +131,8 @@ const logoPlaceholderAccount = computed(() => ({
   logoColor: null,
   logoIcon: null,
   logoImageId: null,
-  accountCategory: form.accountCategory,
+  accountCategory: accountCategory.value,
 }));
-
-const selectableAccountCategories = computed(() =>
-  Object.entries(ACCOUNT_CATEGORIES_TRANSLATION_KEYS).filter(
-    ([category]) => !isDedicatedFlowAccountCategory(category as ACCOUNT_CATEGORIES),
-  ),
-);
 
 const createAccountMutation = useMutation({ mutationFn: createAccount });
 const showExternalUrlError = ref(false);
@@ -123,10 +148,21 @@ const submit = async () => {
     await createAccountMutation.mutateAsync({
       currencyCode: form.currencyCode,
       name: form.name.trim(),
-      accountCategory: form.accountCategory,
-      defaultPaymentType: form.defaultPaymentType?.value ?? null,
-      creditLimit: form.creditLimit,
+      accountCategory: accountCategory.value,
+      // Hidden fields send their empty value, so input typed before a category switch never lands.
+      defaultPaymentType: isCash.value ? (form.defaultPaymentType?.value ?? null) : null,
+      creditLimit: isCash.value ? form.creditLimit : 0,
       initialBalance: form.initialBalance,
+      ...(isValueTracked.value
+        ? {
+            valueAsOf: toValuationDatePayload({ date: form.valueAsOf }),
+            purchasePrice: form.purchase.purchasePrice,
+            otherPurchaseCosts: form.purchase.otherPurchaseCosts,
+            purchaseDate: form.purchase.purchaseDate
+              ? toValuationDatePayload({ date: form.purchase.purchaseDate })
+              : null,
+          }
+        : {}),
       ...(normalizedExternalUrl ? { externalUrl: normalizedExternalUrl } : {}),
       ...toOptionalLogoPayload({ selection: form.logo }),
     });
@@ -150,8 +186,6 @@ const submit = async () => {
       },
     });
 
-    useOnboardingStore().completeTask('create-account');
-
     emit('created');
   } catch (error) {
     addNotification({
@@ -164,6 +198,15 @@ const submit = async () => {
 
 <template>
   <form class="grid gap-6" @submit.prevent="submit">
+    <DefineAddCurrencyButton>
+      <AddCurrencyDialog @added="form.currencyCode = String($event)">
+        <ui-button type="button" class="w-full" variant="link">
+          <PlusIcon class="size-4" />
+          {{ $t('forms.createAccount.addCurrencyButton') }}
+        </ui-button>
+      </AddCurrencyDialog>
+    </DefineAddCurrencyButton>
+
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <input-field
@@ -178,6 +221,7 @@ const submit = async () => {
         v-model="form.logo"
         :name-for-search="form.name"
         :reset-label="$t('common.logo.remove')"
+        :tabs="ACCOUNT_LOGO_TABS"
         size-class="size-10 rounded-lg"
         align="with-labeled-field"
       >
@@ -187,62 +231,76 @@ const submit = async () => {
       </LogoSquareField>
     </div>
 
-    <div>
-      <FieldLabel :label="$t('forms.createAccount.currencyLabel')">
-        <Select.Select v-model="form.currencyCode">
-          <Select.SelectTrigger>
-            <Select.SelectValue :placeholder="$t('forms.createAccount.currencyPlaceholder')" />
-          </Select.SelectTrigger>
-          <Select.SelectContent>
-            <template v-for="item of systemCurrenciesVerbose.linked" :key="item.code">
-              <Select.SelectItem :value="String(item.code)">
-                {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-              </Select.SelectItem>
-            </template>
-
-            <AddCurrencyDialog @added="form.currencyCode = String($event)">
-              <ui-button type="button" class="mt-4 w-full" variant="link">
-                <PlusIcon class="size-4" />
-                {{ $t('forms.createAccount.addCurrencyButton') }}
-              </ui-button>
-            </AddCurrencyDialog>
-          </Select.SelectContent>
-        </Select.Select>
-      </FieldLabel>
-    </div>
+    <CurrencySelectField
+      v-if="!isValueTracked"
+      v-model="form.currencyCode"
+      :currencies="systemCurrenciesVerbose.linked"
+      :label="$t('forms.createAccount.currencyLabel')"
+      :placeholder="$t('forms.createAccount.currencyPlaceholder')"
+    >
+      <template #select-bottom-content>
+        <AddCurrencyButton />
+      </template>
+    </CurrencySelectField>
 
     <input-field
       v-model="form.initialBalance"
       type="number"
+      :class="isValueTracked && '[&_input]:pr-28'"
+      trailing-icon-css-class="px-0"
       :decimals="amountDecimals"
-      :label="$t('forms.createAccount.initialBalanceLabel')"
-      :placeholder="$t('forms.createAccount.initialBalancePlaceholder')"
+      :label="
+        isValueTracked ? $t('forms.createAccount.currentValueLabel') : $t('forms.createAccount.initialBalanceLabel')
+      "
+      :placeholder="
+        isValueTracked
+          ? $t('forms.createAccount.currentValuePlaceholder')
+          : $t('forms.createAccount.initialBalancePlaceholder')
+      "
       :error-message="getFieldErrorMessage('form.initialBalance')"
       @blur="touchField('form.initialBalance')"
     >
       <template #label-right>
-        <DocsLink path="/accounts/create-an-account/#choose-the-right-initial-balance" class="text-xs">
+        <DocsLink v-if="isValueTracked" path="/accounts/real-estate-and-valuables/" class="text-xs" />
+        <DocsLink v-else path="/accounts/create-an-account/#choose-the-right-initial-balance" class="text-xs">
           {{ $t('forms.createAccount.initialBalanceHelpLink') }}
         </DocsLink>
       </template>
+      <template v-if="isValueTracked" #iconTrailing>
+        <CurrencySelectField
+          v-model="form.currencyCode"
+          :currencies="systemCurrenciesVerbose.linked"
+          compact
+          :trigger-aria-label="$t('forms.createAccount.currencyLabel')"
+          trigger-class="bg-input-background w-auto gap-1.5 rounded-l-none px-3 hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
+        >
+          <template #select-bottom-content>
+            <AddCurrencyButton />
+          </template>
+        </CurrencySelectField>
+      </template>
     </input-field>
 
-    <FieldLabel :label="$t('forms.createAccount.accountCategoryLabel')">
-      <Select.Select v-model="form.accountCategory">
-        <Select.SelectTrigger>
-          <Select.SelectValue :placeholder="$t('forms.createAccount.accountCategoryPlaceholder')" />
-        </Select.SelectTrigger>
-        <Select.SelectContent>
-          <template v-for="[category, labelKey] in selectableAccountCategories" :key="category">
-            <Select.SelectItem :value="category">
-              {{ t(labelKey) }}
-            </Select.SelectItem>
-          </template>
-        </Select.SelectContent>
-      </Select.Select>
-    </FieldLabel>
+    <DateField
+      v-if="isValueTracked"
+      v-model="form.valueAsOf"
+      mode="date"
+      :label="$t('forms.createAccount.valueAsOfLabel')"
+      :calendar-options="valueAsOfOptions"
+    />
+
+    <CollapsibleSection
+      v-if="isValueTracked"
+      v-model:open="isPurchaseOpen"
+      :title="$t('forms.assetPurchase.sectionTitle')"
+      :description="purchaseSectionDescription"
+    >
+      <template #icon><ReceiptTextIcon /></template>
+      <AssetPurchaseFields v-model="form.purchase" :currency-code="form.currencyCode" />
+    </CollapsibleSection>
 
     <SelectField
+      v-if="isCash"
       v-model="form.defaultPaymentType"
       :values="NULLABLE_PAYMENT_TYPE_OPTIONS"
       :label-key="(item) => $t(item.label)"
@@ -250,6 +308,7 @@ const submit = async () => {
     />
 
     <input-field
+      v-if="isCash"
       v-model="form.creditLimit"
       type="number"
       :decimals="amountDecimals"
@@ -267,7 +326,8 @@ const submit = async () => {
       :show-error="showExternalUrlError"
     />
 
-    <div class="flex">
+    <div class="flex gap-2">
+      <slot name="secondary-action" />
       <ui-button type="submit" class="ml-auto min-w-30" :disabled="createAccountMutation.isPending.value">
         {{
           createAccountMutation.isPending.value

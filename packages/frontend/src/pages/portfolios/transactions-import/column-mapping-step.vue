@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { extractInvestmentTransactions } from '@/api/investment-transactions-import';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
@@ -137,14 +138,6 @@ const defaultCurrency = ref<string>(props.initialMapping?.defaultCurrency ?? 'US
 const defaultAssetClassHint = ref<'crypto' | 'stocks'>(props.initialMapping?.defaultAssetClassHint ?? 'stocks');
 
 const { currencies: prioritizedCurrencies } = usePrioritizedCurrencies();
-
-type CurrencyOption = { label: string; value: string };
-const currencyOptions = computed<CurrencyOption[]>(() =>
-  (prioritizedCurrencies.value ?? []).map((c) => ({
-    label: `${c.code} — ${c.currency}`,
-    value: c.code,
-  })),
-);
 
 // Generic option-by-value lookup. Replaces four near-identical helpers
 // (objectFor/categoryObject/currencyObject/assetClassObject) — they all
@@ -514,12 +507,10 @@ const extract = useMutation({
                   <InfoIcon class="text-muted-foreground size-3.5 cursor-help" />
                 </DesktopOnlyTooltip>
               </div>
-              <SelectField
-                :model-value="optionFor(defaultCurrency, currencyOptions)"
-                :values="currencyOptions"
-                with-search
+              <CurrencySelectField
+                v-model="defaultCurrency"
+                :currencies="prioritizedCurrencies ?? []"
                 :placeholder="$t('investmentsImport.columnMapping.fields.defaultCurrency')"
-                @update:model-value="(o: CurrencyOption | null) => (defaultCurrency = o?.value ?? '')"
               />
             </div>
             <div>

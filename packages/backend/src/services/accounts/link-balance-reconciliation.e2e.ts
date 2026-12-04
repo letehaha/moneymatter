@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   type AccountApiResponse,
   API_ERROR_CODES,
@@ -14,6 +15,7 @@ import {
   asDecimal,
 } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import Accounts from '@models/accounts.model';
 import Balances from '@models/balances.model';
@@ -1263,6 +1265,7 @@ describe('Balance reconciliation when linking account to a bank connection', () 
 
       expect(response.statusCode).toBe(422);
       expect(extractError(response).code).toBe(API_ERROR_CODES.validationError);
+      return response;
     };
 
     it('rejects linking a loan-category account', async () => {
@@ -1294,6 +1297,22 @@ describe('Balance reconciliation when linking account to a bank connection', () 
       });
 
       await expectLinkRejected({ accountId: vehicle.accountId, connectionId });
+    });
+
+    it('rejects linking an asset-category account', async () => {
+      const connectionId = await connectLunchFlow();
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          currencyCode: 'USD',
+          initialBalance: 1_000,
+        }),
+        raw: true,
+      });
+
+      const response = await expectLinkRejected({ accountId: asset.id, connectionId });
+      expect(extractError(response).message).toBe(t({ key: 'accounts.valueTrackedBankLinkNotAllowed' }));
+      expect((await helpers.getAccount({ id: asset.id, raw: true })).type).toBe(ACCOUNT_TYPES.system);
     });
   });
 });

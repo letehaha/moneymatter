@@ -1,6 +1,5 @@
 import { BULK_UPDATE_TAG_MODES } from '@bt/shared/types';
-import { recordId } from '@common/lib/zod/custom-types';
-import { payeeIdSchema } from '@controllers/transactions.controller/schemas';
+import { clearableRecordId, recordId } from '@common/lib/zod/custom-types';
 import { bulkUpdate } from '@services/transactions/bulk-update';
 import { z } from 'zod';
 
@@ -21,7 +20,7 @@ export const bulkUpdateTransactionsTool = defineTool({
       .optional()
       .describe('How to apply tagIds: add (default) appends, replace overwrites, remove removes those tags'),
     note: z.string().max(1000).optional().describe('Note to set on all transactions'),
-    payeeId: payeeIdSchema().describe(
+    payeeId: clearableRecordId().describe(
       'ID of an existing payee to link to all transactions (from get_payees). Pass null to clear the payee',
     ),
     excludeFromStats: z

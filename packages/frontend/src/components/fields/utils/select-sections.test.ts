@@ -22,6 +22,19 @@ describe('buildSelectSections', () => {
     ]);
   });
 
+  it('lists leading items first in an unlabelled section of their own', () => {
+    const sections = buildSelectSections({
+      items: ['NONE', 'AED', 'EUR'],
+      pinnedGroup: { ...pinnedGroup, isLeading: (code) => code === 'NONE' },
+    });
+
+    expect(sections).toEqual([
+      { label: null, items: ['NONE'] },
+      { label: 'Yours', items: ['EUR'] },
+      { label: 'Other', items: ['AED'] },
+    ]);
+  });
+
   it('stays ungrouped when nothing or everything is pinned', () => {
     expect(buildSelectSections({ items: ['AED', 'GEL'], pinnedGroup })).toEqual([
       { label: null, items: ['AED', 'GEL'] },

@@ -16,26 +16,25 @@
       </p>
     </div>
 
-    <SelectField
-      :model-value="findOption({ options: isoOptions, value: model.quoteCurrency })"
-      :values="isoOptions"
-      with-search
+    <CurrencySelectField
+      :model-value="model.quoteCurrency"
+      :currencies="isoCurrencies"
       :label="$t('settings.currencies.rateSource.quoteLabel')"
       :placeholder="$t('settings.currencies.rateSource.quotePlaceholder')"
       :disabled="disabled"
       data-testid="rate-source-coingecko-quote"
-      @update:model-value="model = { ...model, quoteCurrency: $event?.value ?? model.quoteCurrency }"
+      @update:model-value="model = { ...model, quoteCurrency: $event }"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import type { CoingeckoCoinSearchResult } from '@bt/shared/types';
 
 import CoingeckoCoinSearch from '../coingecko-coin-search.vue';
 import type { RateSourceDraft, RateSourceDraftErrors } from './rate-source-draft';
-import { findOption, useCurrencyOptions } from './use-currency-options';
+import { useCurrencyOptions } from './use-currency-options';
 
 defineProps<{
   errors: RateSourceDraftErrors;
@@ -46,7 +45,7 @@ const emit = defineEmits<{ 'not-configured': [] }>();
 
 const model = defineModel<RateSourceDraft['coingecko']>({ required: true });
 
-const { isoOptions } = useCurrencyOptions();
+const { isoCurrencies } = useCurrencyOptions();
 
 // The coin's logo travels with the save, so the currency's icon becomes the coin's.
 const selectCoin = ({ coin }: { coin: CoingeckoCoinSearchResult }) => {

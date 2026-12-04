@@ -2,6 +2,7 @@ import { SORT_DIRECTIONS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from 
 import { Money } from '@common/types/money';
 import Transactions from '@models/transactions.model';
 import { getDismissalsForUser } from '@models/transfer-suggestion-dismissals.model';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import { getTransactions } from '@services/transactions/get-transactions';
 import {
   type TransferPairReview,
@@ -48,7 +49,8 @@ function isEligibleCandidate({
 }): boolean {
   return (
     (!tx.splits || tx.splits.length === 0) &&
-    allowedTransferNatures.includes(tx.transferNature as TRANSACTION_TRANSFER_NATURE)
+    allowedTransferNatures.includes(tx.transferNature as TRANSACTION_TRANSFER_NATURE) &&
+    !getValuationTarget({ transaction: tx })
   );
 }
 

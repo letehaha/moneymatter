@@ -140,7 +140,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
                   type="button"
                   :class="
                     cn(
-                      'focus-visible:bg-hover focus-visible:ring-ring rounded-md px-3 py-1 text-left text-sm capitalize transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                      'focus-visible:bg-hover focus-visible:ring-ring/25 rounded-md px-3 py-1 text-left text-sm capitalize transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
                       i === selectedMonth
                         ? 'bg-accent text-accent-foreground font-medium'
                         : 'hover:bg-hover hover:text-accent-foreground',
@@ -167,7 +167,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
                   type="button"
                   :class="
                     cn(
-                      'focus-visible:bg-hover focus-visible:ring-ring rounded-md px-3 py-1 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                      'focus-visible:bg-hover focus-visible:ring-ring/25 rounded-md px-3 py-1 text-left text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
                       y === selectedYear
                         ? 'bg-accent text-accent-foreground font-medium'
                         : 'hover:bg-hover hover:text-accent-foreground',

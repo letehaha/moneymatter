@@ -189,6 +189,22 @@
         }
       },
       "backup": {
+        "automatic": {
+          "title": "Backup automatici",
+          "description": "Ogni notte, dopo un giorno di utilizzo dell'app, viene salvato un backup. Vengono conservati gli ultimi {count}.",
+          "emptyTitle": "Ancora nessun backup automatico",
+          "empty": "Il primo viene creato la notte successiva all'utilizzo dell'app.",
+          "loadFailed": "Impossibile caricare i backup automatici.",
+          "kinds": {
+            "preRestore": "Prima del ripristino"
+          },
+          "actions": {
+            "menuLabel": "Azioni sul backup",
+            "download": "Scarica",
+            "restore": "Ripristina"
+          },
+          "downloadFailed": "Impossibile scaricare questo backup."
+        },
         "download": {
           "title": "Scarica backup",
           "description": "Salvare una copia completa e ripristinabile di tutti i dati come file zip.",
@@ -219,11 +235,30 @@
           "invalidFileType": "Scegliere un file di backup .zip.",
           "fileTooLarge": "Questo backup è troppo grande per essere ripristinato (max {max}).",
           "readFailed": "Impossibile leggere il file. Riprovare.",
+          "preview": {
+            "title": "Cosa cambia con il ripristino",
+            "loading": "Confronto con i dati attuali in corso…",
+            "failed": "Impossibile confrontare questo backup con i dati attuali. È comunque possibile ripristinarlo.",
+            "match": "Transazioni, conti, beneficiari ed etichette corrispondono a questo backup. Altri dati, come budget e impostazioni, potrebbero comunque essere diversi.",
+            "other": "Anche tutto il resto, come budget, categorie e impostazioni, torna allo stato di questo backup.",
+            "tables": {
+              "transactions": "Transazioni",
+              "accounts": "Conti",
+              "payees": "Beneficiari",
+              "tags": "Etichette"
+            },
+            "added": "{count} elementi aggiunti dopo il backup verranno rimossi",
+            "removed": "{count} elementi eliminati dopo il backup verranno ripristinati",
+            "changed": "{count} elementi modificati dopo il backup torneranno com'erano"
+          },
           "confirm": {
             "title": "Ripristinare dal backup?",
             "warning": "Questa operazione sostituisce TUTTI i dati attuali",
             "description": "Tutto il contenuto attuale del profilo verrà eliminato definitivamente e sostituito con il contenuto di questo backup. L'operazione non può essere annullata.",
             "selectedFile": "File selezionato: {name}",
+            "selectedBackup": "Backup del {date}",
+            "safetyNet": "I dati attuali vengono prima salvati in un backup \"Prima del ripristino\", così da potervi tornare.",
+            "attachmentsLost": "Gli allegati eliminati dopo la creazione di questo backup non possono essere recuperati, perché i relativi file non esistono più.",
             "confirmLabel": "Ripristina",
             "reconnectTitle": "Dopo il ripristino, configurare di nuovo questi elementi",
             "reconnectBankConnections": "Ricollegare le connessioni bancarie",
@@ -269,6 +304,7 @@
             "invalidRowDropped": "Rimossa {count} riga di \"{table}\" che non ha superato la convalida. | Rimosse {count} righe di \"{table}\" che non hanno superato la convalida.",
             "foreignReferenceNulled": "Svuotato \"{column}\" in {count} riga di \"{table}\" che faceva riferimento a dati esterni a questo backup. | Svuotato \"{column}\" in {count} righe di \"{table}\" che facevano riferimento a dati esterni a questo backup.",
             "rateSourceHeadersDropped": "Una fonte del tasso HTTP è stata ripristinata senza i relativi header di richiesta, che non vengono mai inclusi in un backup. Inserirli di nuovo nelle impostazioni della fonte del tasso di quella valuta, altrimenti i suoi tassi smettono di aggiornarsi. | {count} fonti del tasso HTTP sono state ripristinate senza i relativi header di richiesta, che non vengono mai inclusi in un backup. Inserirli di nuovo nelle impostazioni della fonte del tasso di ciascuna valuta, altrimenti i loro tassi smettono di aggiornarsi.",
+            "attachmentFileMissing": "{count} allegato non è stato ripristinato perché il relativo file non è più archiviato. | {count} allegati non sono stati ripristinati perché i relativi file non sono più archiviati.",
             "unknown": "Alcuni dati del backup sono stati saltati o modificati durante il ripristino."
           },
           "failed": {
@@ -290,7 +326,7 @@
             "dismiss": "Chiudi"
           }
         },
-        "attachmentsNotIncluded": "Gli allegati delle transazioni (ricevute, fatture e altri file) non sono inclusi nei backup e non vengono ripristinati."
+        "attachmentsNotIncluded": "I file degli allegati (ricevute, fatture e altri documenti) non sono salvati nei backup. Un ripristino recupera ogni allegato il cui file è ancora archiviato nel profilo."
       }
     }
   }

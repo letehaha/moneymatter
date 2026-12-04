@@ -29,7 +29,13 @@ export const accountBaseValue = ({
   account,
   includeCreditLimit,
 }: {
-  account: { currentBalance: number; refCurrentBalance: number; creditLimit: number; refCreditLimit: number };
+  account: {
+    currentBalance: number;
+    refCurrentBalance: number;
+    creditLimit: number;
+    refCreditLimit: number;
+    accountCategory: string;
+  };
   includeCreditLimit: boolean;
 }): number =>
   computeAccountDisplayBalances({
@@ -38,6 +44,7 @@ export const accountBaseValue = ({
     creditLimit: account.creditLimit,
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
+    accountCategory: account.accountCategory,
   }).displayRefBalance;
 
 /**

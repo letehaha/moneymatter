@@ -20,6 +20,7 @@ import {
   createTags,
   setupCurrencies,
   setupDashboardSettings,
+  setupAssets,
   setupLoans,
   setupVehicles,
   setupVentures,
@@ -329,6 +330,7 @@ export async function applyDemoTemplate({
 
   await setupDashboardSettings({ userId, categoryMap });
   await setupVehicles({ userId, referenceDate });
+  await setupAssets({ userId, referenceDate });
   await setupLoans({ userId, referenceDate });
   await setupVentures({ userId, referenceDate });
   if (savingsAccountId) {

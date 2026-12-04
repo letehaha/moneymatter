@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES, type MinorUnits, type RecordId, asMinorUnits } from '@bt/shared/types';
+import { NON_CASH_ACCOUNT_CATEGORIES, type MinorUnits, type RecordId, asMinorUnits } from '@bt/shared/types';
 import Accounts from '@models/accounts.model';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { Op } from 'sequelize';
@@ -10,7 +10,8 @@ import { AccountScope } from './get-balance-history';
  * `accountScope` that have a credit limit and are not excluded from stats.
  * `accountScope` must match the scope of the balance read being adjusted: a limit
  * subtracted from a balance that never included that account is a wrong number.
- * Loans and vehicles are left out: no stats read nets them against a limit.
+ * Only cash categories are netted against a limit, the same accounts the cash
+ * balance reads include.
  */
 export const getCreditLimitMinorByAccount = async ({
   userId,
@@ -30,7 +31,7 @@ export const getCreditLimitMinorByAccount = async ({
       ...scopeWhere,
       excludeFromStats: false,
       creditLimit: { [Op.gt]: 0 },
-      accountCategory: { [Op.notIn]: [ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.vehicle] },
+      accountCategory: { [Op.notIn]: NON_CASH_ACCOUNT_CATEGORIES },
     },
     attributes: ['id', 'refCreditLimit'],
   });

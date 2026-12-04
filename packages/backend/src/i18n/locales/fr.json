@@ -951,6 +951,9 @@
         "alreadyInProgress": "Une restauration de sauvegarde est déjà en cours. Attendez qu'elle se termine avant d'en lancer une autre.",
         "failed": "La restauration de la sauvegarde a échoué. Vos données existantes n'ont pas été modifiées."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {

@@ -16,6 +16,7 @@ import {
   TransactionDeletionReason,
   TransactionLocation,
   TransactionModel,
+  isValueTrackedCategory,
 } from '@bt/shared/types';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { roundTransactionMoney } from '@common/lib/round-transaction-money';
@@ -65,6 +66,7 @@ import {
 import Users from '@models/users.model';
 import { assertRowDeletableOnAccount, getSeamStart, SEAM_ACCOUNT_ATTRIBUTES } from '@services/accounts/seam';
 import { updateAccountBalanceForChangedTx } from '@services/accounts/update-balance-for-changed-tx';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import {
   Op,
   FindAttributeOptions,
@@ -181,6 +183,8 @@ export interface TransactionsAttributes {
     receiptId?: string;
     /** Set on transactions created by the balance-adjustment flow. */
     balanceAdjustment?: boolean;
+    /** On a value-tracked account's adjustment: the value, in the account currency, the account holds at the end of the row's UTC date. */
+    balanceAdjustmentTarget?: number;
     /** Set when the row was created with `applyAutomations`; keeps it automation-eligible. */
     applyAutomations?: boolean;
     /**
@@ -199,6 +203,10 @@ export interface TransactionsAttributes {
   isPlanned: boolean;
   /** Set by the user to keep this row out of the reports: one-off movements such as a property sale. */
   excludeFromStats: boolean;
+  /** Asset or vehicle account this income or expense is about. Informational: no balance reads it. */
+  linkedAssetId: string | null;
+  /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
+  excludeFromAssetTotals: boolean;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -225,10 +233,12 @@ export const PAYMENT_LINK_FIELDS = [
 
 export type PaymentLinkFields = Pick<TransactionsAttributes, (typeof PAYMENT_LINK_FIELDS)[number]>;
 
-/** `excludeFromStats` is absent on snapshots stored before the column existed. */
+/** `excludeFromStats`, `linkedAssetId` and `excludeFromAssetTotals` are absent on snapshots stored before their columns existed. */
 export type PaymentLinkSnapshot = Omit<PaymentLinkFields, 'excludeFromStats'> & {
   excludeFromStats?: boolean;
   tagIds: string[];
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
 };
 
 @Table({
@@ -414,6 +424,19 @@ export default class Transactions extends Model {
   })
   declare excludeFromStats: boolean;
 
+  // `references` instead of `@ForeignKey`: a second foreign key to Accounts would make the
+  // `account` association ambiguous.
+  @Column({
+    allowNull: true,
+    type: DataType.UUID,
+    references: { model: 'Accounts', key: 'id' },
+    onDelete: 'SET NULL',
+  })
+  linkedAssetId!: RecordId | null;
+
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: false })
+  declare excludeFromAssetTotals: boolean;
+
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
     type: DataType.JSONB,
@@ -506,7 +529,7 @@ export default class Transactions extends Model {
   }
 
   /**
-   * Vehicle-account write invariant — enforced at the lowest funnel every
+   * Vehicle- and asset-account write invariant — enforced at the lowest funnel every
    * transaction write passes through.
    *
    * A vehicle is a regular `Accounts` row (accountCategory: 'vehicle') whose
@@ -518,33 +541,51 @@ export default class Transactions extends Model {
    * so the next lazy refresh recomputes from the stale anchor and silently
    * discards the change. That is data loss, not just a confusing UI state.
    *
-   * Rejecting every nature except `transfer_out_wallet` here covers every path
+   * Rejecting every other nature here covers every path
    * that creates or moves a transaction row: the manage-transaction UI, MCP
    * tools, bank sync, CSV import, direct API calls and any future endpoint all
-   * funnel through this model. The legit override path passes for free — it IS a
-   * `transfer_out_wallet`. (Note: a vehicle's `currentBalance` can also move
+   * funnel through this model (bulk updates skip it). The override path passes: it
+   * IS a `transfer_out_wallet`. (Note: a vehicle's `currentBalance` can also move
    * WITHOUT a transaction row — via `accountsService.updateAccount` — so that
    * path is guarded separately in the service; this hook is not the whole story.)
+   *
+   * A value-tracked account (an asset) holds only its valuations.
    */
   @BeforeCreate
   @BeforeUpdate
-  static async enforceVehicleAccountInvariant(instance: Transactions) {
-    // `transfer_out_wallet` is the only nature ever valid on a vehicle account,
-    // so short-circuit before the account lookup. The lookup still runs for
-    // every other write (most income/expense/transfer rows) — it's a narrow
-    // single-column PK read, and only the override/adjustment rows skip it.
-    if (instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return;
-
+  static async enforceManagedValueInvariant(instance: Transactions) {
     const account = await Accounts.findByPk(instance.accountId, {
       attributes: ['accountCategory'],
     });
-    // A missing account isn't a vehicle (FK / other validation rejects orphan
-    // rows); only vehicle accounts are locked down here.
-    if (account?.accountCategory !== ACCOUNT_CATEGORIES.vehicle) return;
+    // FK validation rejects orphan rows.
+    if (!account) return;
 
-    throw new ValidationError({
-      message: t({ key: 'transactions.vehicleAccountReadonly' }),
-    });
+    if (
+      account.accountCategory === ACCOUNT_CATEGORIES.vehicle &&
+      instance.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_out_wallet
+    ) {
+      throw new ValidationError({ message: t({ key: 'transactions.vehicleAccountReadonly' }) });
+    }
+
+    if (
+      isValueTrackedCategory({ category: account.accountCategory }) &&
+      !getValuationTarget({ transaction: instance })
+    ) {
+      throw new ValidationError({ message: t({ key: 'transactions.assetAccountReadonly' }) });
+    }
+  }
+
+  /** Only a standalone income or expense can be about an asset. Bulk updates skip this hook and must null the link and the flag themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static clearLinkedAsset(instance: Transactions) {
+    if (
+      instance.linkedAssetId &&
+      (instance.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer || instance.paymentParentId)
+    ) {
+      instance.linkedAssetId = null;
+    }
+    if (instance.linkedAssetId === null && instance.excludeFromAssetTotals) instance.excludeFromAssetTotals = false;
   }
 
   /**
@@ -1125,6 +1166,7 @@ export const findWithFilters = async ({
   categorizationSource,
   categorizedAt,
   batchId,
+  linkedAssetId,
 }: {
   /** How planned rows are treated. `{ visibleTo }` keeps other users' plans out while leaving the caller's own visible. */
   planned: PlannedPolicy;
@@ -1202,6 +1244,7 @@ export const findWithFilters = async ({
   categorizedAt?: string;
   /** Filter to only transactions from one import batch (`externalData.importDetails.batchId`). */
   batchId?: string;
+  linkedAssetId?: string;
 }) => {
   const cap = capPolicy({ completeness });
   // Created before the first await so the stack still holds the frames of the site that
@@ -1230,6 +1273,7 @@ export const findWithFilters = async ({
     ...removeUndefinedKeys({
       accountType,
       transactionType,
+      linkedAssetId,
     }),
   };
 
@@ -1630,6 +1674,7 @@ type CreateTxOptionalParams = Partial<
     | 'payeeLocked'
     | 'isPlanned'
     | 'excludeFromStats'
+    | 'linkedAssetId'
     | 'originalAmount'
     | 'originalCurrencyCode'
     | 'paymentParentId'
@@ -1692,6 +1737,8 @@ export interface UpdateTransactionByIdParams {
   payeeLocked?: boolean;
   isPlanned?: boolean;
   excludeFromStats?: boolean;
+  linkedAssetId?: string | null;
+  excludeFromAssetTotals?: boolean;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];

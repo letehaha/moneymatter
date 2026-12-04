@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import InputField from '@/components/fields/input-field.vue';
 import DateField from '@/components/fields/date-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import { useCurrencyName } from '@/composable';
-import { useLinkedCurrencyGroup } from '@/composable/use-linked-currency-group';
 import { useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, type ExtractedInvoice, TRANSACTION_TYPES } from '@bt/shared/types';
+import { type ExtractedInvoice, TRANSACTION_TYPES } from '@bt/shared/types';
 import { format, parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
@@ -30,13 +28,9 @@ const customerName = ref(props.invoice.customerName ?? '');
 const isIncome = computed(() => transactionType.value === TRANSACTION_TYPES.income);
 const totalAmount = ref<string | number | null>(props.invoice.totalAmount);
 const { systemCurrencies } = storeToRefs(useCurrenciesStore());
-const { formatCurrencyLabel } = useCurrencyName();
-const linkedCurrencyGroup = useLinkedCurrencyGroup();
-const currencyLabel = (item: CurrencyModel): string =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
 
-const currency = ref<CurrencyModel | null>(
-  systemCurrencies.value.find((item) => item.code === props.invoice.currencyCode) ?? null,
+const currency = ref<string | null>(
+  systemCurrencies.value.find((item) => item.code === props.invoice.currencyCode)?.code ?? null,
 );
 // parseISO reads a date-only string as local midnight; `new Date()` reads it as UTC and
 // shifts the day west of Greenwich.
@@ -54,7 +48,7 @@ const corrected = computed<ExtractedInvoice | null>(() => {
     vendorName: vendorName.value.trim() || props.invoice.vendorName,
     customerName: customerName.value.trim() || null,
     totalAmount: total,
-    currencyCode: currency.value.code,
+    currencyCode: currency.value,
     issueDate: format(issueDate.value, 'yyyy-MM-dd'),
   };
 });
@@ -92,13 +86,10 @@ const submit = () => {
         :placeholder="$t('dialogs.attachInvoice.form.totalPlaceholder')"
         :disabled="loading"
       />
-      <SelectField
+      <CurrencySelectField
         v-model="currency"
-        :values="systemCurrencies"
-        :pinned-group="linkedCurrencyGroup"
-        value-key="code"
-        :label-key="currencyLabel"
-        with-search
+        :currencies="systemCurrencies"
+        group-linked
         :label="$t('dialogs.attachInvoice.form.currency')"
         :placeholder="$t('dialogs.attachInvoice.form.currencyPlaceholder')"
         :disabled="loading"

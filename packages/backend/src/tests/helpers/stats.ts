@@ -278,17 +278,20 @@ export async function getNetWorthHistory<R extends boolean | undefined = undefin
   from,
   to,
   granularity,
+  splitRealAssets,
   raw,
 }: {
   from: string;
   to: string;
   granularity: NetWorthHistoryGranularity;
+  splitRealAssets?: boolean;
   raw?: R;
 }) {
   const params = new URLSearchParams();
   params.append('from', from);
   params.append('to', to);
   params.append('granularity', granularity);
+  if (splitRealAssets !== undefined) params.append('splitRealAssets', String(splitRealAssets));
 
   const result = await helpers.makeRequest<GetNetWorthHistoryResponse, R>({
     method: 'get',

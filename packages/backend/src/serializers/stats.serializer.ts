@@ -326,6 +326,8 @@ export function serializeCumulativeData({
 interface CombinedBalanceHistoryItemApiResponse {
   date: string;
   accountsBalance: number;
+  cashBalance: number;
+  realAssetsBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
   vehiclesBalance: number;
@@ -348,6 +350,8 @@ export function serializeCombinedBalanceHistory({
   return items.map((item) => ({
     date: item.date,
     accountsBalance: toDecimal(item.accountsBalance),
+    cashBalance: toDecimal(item.cashBalance),
+    realAssetsBalance: toDecimal(item.realAssetsBalance),
     portfoliosBalance: toDecimal(item.portfoliosBalance),
     venturesBalance: toDecimal(item.venturesBalance),
     vehiclesBalance: toDecimal(item.vehiclesBalance),
@@ -449,6 +453,7 @@ export function serializeNetWorthHistory({
       assetsTotal: toDecimal(point.assetsTotal),
       liabilities: decimalizeMinorValues({ values: point.liabilities, decimals }),
       liabilitiesTotal: toDecimal(point.liabilitiesTotal),
+      loanSecuredBy: decimalizeMinorValues({ values: point.loanSecuredBy, decimals }),
       netWorth: toDecimal(point.netWorth),
     })),
     // Kept off the response entirely when the service reports nothing degraded: the

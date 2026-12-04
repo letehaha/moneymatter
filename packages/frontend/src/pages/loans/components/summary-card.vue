@@ -79,6 +79,19 @@
           <div class="text-muted-foreground text-xs">{{ $t('loans.detail.summary.accountNumber') }}</div>
           <div class="mt-0.5 font-medium">{{ loan.loanDetails.accountNumber }}</div>
         </div>
+        <div v-if="loan.loanDetails.securedByAccountId" class="min-w-0">
+          <div class="text-muted-foreground text-xs">{{ $t('loans.detail.summary.securedBy') }}</div>
+          <RouterLink
+            v-if="securedByAccount"
+            :to="{ name: ROUTES_NAMES.account, params: { id: securedByAccount.id } }"
+            class="text-primary-text mt-0.5 block truncate font-medium hover:underline"
+          >
+            {{ securedByAccount.name }}
+          </RouterLink>
+          <div v-else-if="isAccountsFetched" class="mt-0.5 truncate font-medium">
+            {{ $t('common.transactions.record.hiddenAccount') }}
+          </div>
+        </div>
         <template v-if="isPaidOff">
           <div>
             <div class="text-muted-foreground text-xs">{{ $t('loans.paidOff.opened') }}</div>
@@ -106,10 +119,14 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
+import { ROUTES_NAMES } from '@/routes';
+import { useAccountsStore } from '@/stores';
 import { InfoIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
+import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 
 import { getLoanDurationParts, getMonthsEarly } from '../utils/paid-off-stats';
 import { outstandingAmount } from '../utils/outstanding-amount';
@@ -120,6 +137,12 @@ const props = defineProps<{ loan: LoanApi }>();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { format: formatDate } = useDateLocale();
 const { t } = useI18n();
+
+const { accountsRecord, isAccountsFetched } = storeToRefs(useAccountsStore());
+const securedByAccount = computed(() => {
+  const id = props.loan.loanDetails.securedByAccountId;
+  return id ? accountsRecord.value[id] : undefined;
+});
 
 const aprDisplay = computed(() => `${props.loan.loanDetails.interestRate.toFixed(2)}%`);
 

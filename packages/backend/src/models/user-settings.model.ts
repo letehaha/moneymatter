@@ -174,6 +174,7 @@ const ZodSidebarSectionsSchema = z.object({
   ventures: z.boolean().default(true),
   vehicles: z.boolean().default(true),
   loans: z.boolean().default(true),
+  assets: z.boolean().default(true),
 });
 
 // Optional links under the sidebar's Accounts nav group; each is visible when unset.
@@ -331,6 +332,7 @@ const ZodFireSettingsSchema = z.object({
   includeVentures: z.boolean().optional(),
   includeVehicles: z.boolean().optional(),
   includeLoans: z.boolean().optional(),
+  includeRealAssets: z.boolean().optional(),
   returnIndicatorId: z.string().max(64).optional(),
   customReturnPct: fireRange({ key: 'customReturnPct' }).nullable().optional(),
   inflationPct: fireRange({ key: 'inflationPct' }).optional(),
@@ -460,6 +462,7 @@ export const ZodSettingsPatchSchema = z.object({
       ventures: z.boolean().optional(),
       vehicles: z.boolean().optional(),
       loans: z.boolean().optional(),
+      assets: z.boolean().optional(),
     })
     .optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),

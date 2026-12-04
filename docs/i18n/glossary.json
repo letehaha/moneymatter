@@ -1230,6 +1230,15 @@
     "uk": "вхідна комісія"
   },
   {
+    "term": "equity",
+    "partOfSpeech": "noun",
+    "definition": "The part of an asset (a home, a vehicle) the user really owns: its value minus the loans secured by it. Can be negative. Not net worth, and not stocks.",
+    "translatable": true,
+    "uk": "власний капітал",
+    "ukAvoid": ["чистий капітал"],
+    "ukNote": "«чистий капітал» is net worth, the total across everything the user has."
+  },
+  {
     "term": "Essential",
     "partOfSpeech": "proper noun",
     "definition": "Name of MoneyMatter's entry paid plan, next to Plus and Premium ('Included in the Essential plan'); one form everywhere. 'Essential expenses' (a seeded tag) is the ordinary adjective.",
@@ -1914,6 +1923,13 @@
     "translatable": true,
     "uk": "платіж за кредитом",
     "ukAvoid": ["платіж за позикою", "платежі по кредитам"]
+  },
+  {
+    "term": "loan to value",
+    "partOfSpeech": "noun",
+    "definition": "Share of an asset's value still owed on the loans secured by it, shown as a percentage (often LTV). Above 100% means more is owed than the asset is worth.",
+    "translatable": true,
+    "uk": "кредит до вартості"
   },
   {
     "term": "loan type",
@@ -3120,6 +3136,15 @@
     "translatable": true,
     "uk": "місце",
     "ukNote": "Plan cards say 'household seats': write e.g. «{count} місць для учасників», never «місце в сім'ї» (reads as one's role in the family). Current strings still say «місце в/у домогосподарстві», while household = сім'я elsewhere."
+  },
+  {
+    "term": "secured by",
+    "partOfSpeech": "adjective",
+    "definition": "Label on a loan: the asset or vehicle account the loan paid for, e.g. a mortgage secured by a flat. About collateral, not data security.",
+    "translatable": true,
+    "uk": "забезпечено",
+    "ukAvoid": ["захищено"],
+    "ukNote": "In a sentence, agree with the noun: «кредит, забезпечений квартирою»."
   },
   {
     "term": "security",

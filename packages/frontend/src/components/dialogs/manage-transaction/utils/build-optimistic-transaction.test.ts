@@ -1,5 +1,5 @@
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
-import { PAYMENT_TYPES, type TransactionModel } from '@bt/shared/types';
+import { PAYMENT_TYPES, type RecordId, type TransactionModel } from '@bt/shared/types';
 import { QueryClient } from '@tanstack/vue-query';
 import { SYSTEM_CURRENCIES } from '@tests/mocks';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -82,6 +82,39 @@ describe('buildOptimisticTransaction', () => {
     });
 
     expect(result.excludeFromStats).toBe(false);
+  });
+
+  it('applies the linked asset from the form', () => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ linkedAssetId: 'flat' as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: null }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.linkedAssetId).toBe('flat');
+  });
+
+  it('drops the linked asset when the row becomes a transfer', () => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ type: FORM_TYPES.transfer, linkedAssetId: 'flat' as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: 'flat' }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.linkedAssetId).toBeNull();
+  });
+
+  it.each([
+    { picked: 'house', excluded: false },
+    { picked: 'flat', excluded: true },
+  ])('counts the row in the asset totals again only when the link changes to $picked', ({ picked, excluded }) => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ linkedAssetId: picked as RecordId }),
+      transaction: buildTransaction({ linkedAssetId: 'flat', excludeFromAssetTotals: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.excludeFromAssetTotals).toBe(excluded);
   });
 
   it('carries a complete original-currency pair onto the row', () => {

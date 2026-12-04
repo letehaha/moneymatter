@@ -1,8 +1,7 @@
 <script lang="ts" setup>
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FormWrapper from '@/components/fields/form-wrapper.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
-import { useCurrencyName } from '@/composable';
 import { useLogout } from '@/composable/actions/logout';
 import { useAllCurrencies, useBaseCurrency, useSetBaseCurrency } from '@/composable/data-queries/currencies';
 import { trackAnalyticsEvent } from '@/lib/posthog';
@@ -22,12 +21,11 @@ onMounted(() => {
 const router = useRouter();
 const logoutHandler = useLogout();
 const { t } = useI18n();
-const { formatCurrencyLabel } = useCurrencyName();
 // Plan & billing sits behind the base-currency guard, so the only reachable plan page is the landing one.
 const PRICING_URL = 'https://moneymatter.app/#pricing';
 const { canSeeBilling, trialDaysLeft } = storeToRefs(useUserStore());
 
-const selectedCurrency = ref<CurrencyModel | null>(null);
+const selectedCurrency = ref<string | null>(null);
 const formError = ref<string | null>(null);
 const forwardToDashboard = () => {
   router.push({ name: ROUTES_NAMES.home });
@@ -60,7 +58,7 @@ const currencies = computed(() => {
 });
 
 watch(selectedCurrency, () => (formError.value = null));
-watch(currencies, () => (selectedCurrency.value = currencies.value[0] ?? null));
+watch(currencies, () => (selectedCurrency.value = currencies.value[0]?.code ?? null));
 watch(isErrorLoadingCurrencies, () => (formError.value = t('auth.welcome.errors.unableToLoadCurrencies')));
 watch(baseCurrency, (value) => {
   if (value) forwardToDashboard();
@@ -72,11 +70,11 @@ const submitBaseCurrency = () => {
   if (!selectedCurrency.value) return;
 
   formError.value = null;
-  setBaseCurrency(selectedCurrency.value.code, {
+  setBaseCurrency(selectedCurrency.value, {
     onSuccess: () => {
       trackAnalyticsEvent({
         event: 'onboarding_completed',
-        properties: { base_currency: selectedCurrency.value!.code },
+        properties: { base_currency: selectedCurrency.value! },
       });
       forwardToDashboard();
     },
@@ -99,18 +97,13 @@ const submitBaseCurrency = () => {
 
         <form-wrapper :error="formError">
           <div class="my-6">
-            <select-field
+            <CurrencySelectField
               :key="currencies.length"
               v-model="selectedCurrency"
-              :values="currencies"
-              value-key="code"
+              :currencies="currencies"
               :placeholder="$t('auth.welcome.placeholders.loading')"
               :label="$t('auth.welcome.labels.baseCurrency')"
-              with-search
               :disabled="isFormDisabled"
-              :label-key="
-                (item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })
-              "
             />
           </div>
           <p class="mt-3 mb-14 text-sm">

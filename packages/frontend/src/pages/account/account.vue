@@ -29,6 +29,8 @@
       <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
     </div>
 
+    <AssetPage v-else-if="isValueTracked" :key="account.id" :account="account" />
+
     <div v-else class="flex flex-col justify-start gap-4 p-6 @[800px]/settings:flex-row">
       <Card.Card class="w-full max-w-150">
         <Header :account="account" />
@@ -126,7 +128,7 @@ import * as Tabs from '@/components/lib/ui/tabs';
 import TransactionsList from '@/components/transactions-list/transactions-list.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, isValueTrackedCategory } from '@bt/shared/types';
 import { TableIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -134,6 +136,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import AssetPage from './asset-page.vue';
 import Header from './components/header.vue';
 import { isGenuineVehicleOrphan } from './is-vehicle-orphan';
 import BankConnectionView from './types/bank-connection/index.vue';
@@ -145,6 +148,9 @@ const router = useRouter();
 const accountsStore = useAccountsStore();
 const { accounts, accountsRecord, isAccountsFetched } = storeToRefs(accountsStore);
 const account = computed(() => accountsRecord.value[route.params.id as string] ?? null);
+const isValueTracked = computed(
+  () => !!account.value && isValueTrackedCategory({ category: account.value.accountCategory }),
+);
 
 // The accounts store's query has staleTime: Infinity and is only refetched on
 // explicit refetchAccounts() calls (e.g. after connecting a bank). When the
@@ -264,7 +270,7 @@ const {
     // returns the number of pages fetched so far as the next page param
     return pages.length;
   },
-  enabled: computed(() => isAccountsFetched.value && !!account.value),
+  enabled: computed(() => isAccountsFetched.value && !!account.value && !isValueTracked.value),
   staleTime: Infinity,
 });
 

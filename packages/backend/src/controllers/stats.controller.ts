@@ -174,6 +174,8 @@ const netWorthHistorySchema = z.object({
     z.object({
       ...dateRange({ required: true }),
       granularity: z.enum(NET_WORTH_HISTORY_GRANULARITIES),
+      // Off: asset accounts fold into `assets.cash`, the contract shipped iOS builds read.
+      splitRealAssets: booleanQuery().optional(),
     }),
   ),
 });

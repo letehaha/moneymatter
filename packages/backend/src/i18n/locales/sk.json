@@ -206,7 +206,7 @@
     "lineCategoriesOverlap": "Inú z týchto kategórií v danom období už pokrýva iný riadok tohto plánu.",
     "periodNotFound": "Obdobie rozpočtu sa nenašlo.",
     "periodOutsideLifetime": "Toto obdobie je mimo trvania riadku rozpočtu.",
-    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
+    "autoCoverPastPeriod": "Automatické krytie nie je možné zmeniť v období, ktoré sa skončilo. Zmeňte ho v aktuálnom alebo neskoršom období.",
     "groupNotFound": "Skupina riadkov sa nenašla.",
     "groupNotEmpty": "Pred zmazaním tejto skupiny presuňte alebo archivujte jej riadky.",
     "layoutInvalid": "Rozloženie musí obsahovať každú skupinu plánu práve raz a každý riadok plánu najviac raz.",
@@ -238,7 +238,7 @@
       },
       "existenceCheck": {
         "title": "Súhrn aktivity pri značke",
-        "message": "Máte {{count}} transakcií so značkou „{{tagName}}\""
+        "message": "Máte transakcie so značkou „{{tagName}}\""
       }
     }
   },
@@ -951,6 +951,9 @@
         "alreadyInProgress": "Obnova zálohy už prebieha. Pred spustením ďalšej počkajte, kým sa dokončí.",
         "failed": "Obnova zálohy zlyhala. Vaše existujúce údaje sa nezmenili."
       }
+    },
+    "stored": {
+      "notFound": "Táto záloha už neexistuje."
     }
   },
   "dataExport": {

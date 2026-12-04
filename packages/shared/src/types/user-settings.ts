@@ -65,6 +65,7 @@ export interface SidebarSectionsConfig {
   ventures: boolean;
   vehicles: boolean;
   loans: boolean;
+  assets: boolean;
 }
 
 // How fiat amounts render their currency: `symbol` disambiguates (CA$, A$, SGD), `narrowSymbol`

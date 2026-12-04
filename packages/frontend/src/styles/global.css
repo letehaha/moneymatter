@@ -658,9 +658,8 @@
 }
 
 /*
-  Form fields highlight their border on focus rather than showing a separate
-  inner outline. The ring sits flush against the border (no offset gap) and the
-  border takes the ring color, so the two merge into one solid highlighted edge.
+  Form fields on focus: the 1px border takes the ring color and a soft halo sits
+  outside it. Overrides the utility ring classes, so no offset gap is drawn.
   `bg-input-background` is the shared marker for every field surface — native
   inputs plus the custom select / combobox / multi-select triggers (reka
   buttons) — so this covers them all without per-component edits.
@@ -671,8 +670,23 @@ select:focus-visible,
 .bg-input-background:focus-visible,
 .bg-input-background:focus {
   border-color: var(--ring);
-  --tw-ring-inset: inset;
-  --tw-ring-offset-width: 0px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+}
+
+/*
+  Replaces the browser's default focus outline with the same soft halo; `outline-none` utilities still win.
+  The color is set on every element, not only on focus: `transition-colors` animates outline-color, so a
+  currentcolor default would flash dark before fading to the halo.
+*/
+@layer base {
+  * {
+    outline-color: color-mix(in srgb, var(--ring) 25%, transparent);
+  }
+  :focus-visible {
+    outline-width: 3px;
+    outline-style: solid;
+    outline-offset: 0;
+  }
 }
 
 /*

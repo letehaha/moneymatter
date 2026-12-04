@@ -28,6 +28,8 @@ export const MONEY_COLUMNS: readonly MoneyColumnSpec[] = [
   { table: 'Accounts', column: 'creditLimit' },
   { table: 'Accounts', column: 'refCreditLimit' },
   { table: 'Accounts', column: 'seamBalance' },
+  { table: 'Accounts', column: 'purchasePrice' },
+  { table: 'Accounts', column: 'otherPurchaseCosts' },
   { table: 'Balances', column: 'amount' },
   { table: 'BudgetAssignments', column: 'baselineAmount' },
   { table: 'BudgetAssignments', column: 'overrideAmount' },

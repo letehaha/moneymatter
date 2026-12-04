@@ -12,7 +12,7 @@
       <ChevronLeft :size="16" />
     </Button>
 
-    <DateSelector v-model="period" :presets="quickPresets" :earliest-date="earliestDate">
+    <DateSelector v-model="period" :presets="presets ?? quickPresets" :earliest-date="earliestDate">
       <template #trigger="{ triggerText }">
         <Button
           variant="ghost"
@@ -51,6 +51,8 @@ const props = withDefaults(
     payday?: number;
     /** Shrinks with its container and truncates the label instead of holding a fixed minimum width. */
     fluid?: boolean;
+    /** Replaces the default quick-select list. */
+    presets?: DateSelectorPreset[];
   }>(),
   { variant: 'ghost', payday: 1 },
 );

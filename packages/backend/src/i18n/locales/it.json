@@ -951,6 +951,9 @@
         "alreadyInProgress": "È già in corso un ripristino del backup. Attenderne il termine prima di avviarne un altro.",
         "failed": "Ripristino del backup non riuscito. I dati esistenti non sono stati modificati."
       }
+    },
+    "stored": {
+      "notFound": "Questo backup non esiste più."
     }
   },
   "dataExport": {

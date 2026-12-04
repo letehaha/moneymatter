@@ -39,16 +39,16 @@ import { ListboxContent } from 'reka-ui';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { resolveSelectedKinds } from '../composables/net-worth-history-derivations';
+import { nextHiddenKinds, resolveVisibleKinds } from '../composables/net-worth-history-derivations';
 
 /**
  * Generic kind filter for the Net Worth History report, shared by the asset-kind
  * and liability-kind filters. Purely client-side: toggling kinds reshapes the
  * already-loaded series, it never refetches.
  *
- * `modelValue` is the set of INCLUDED kinds. An EMPTY array is the load-bearing
- * "all kinds" default. Only kinds with activity in the loaded series are offered
- * (`kinds`), so the filter disappears entirely for ranges with none.
+ * `modelValue` is the set of HIDDEN kinds, so an empty array shows every kind and
+ * a kind added later shows by default. Only kinds with activity in the loaded
+ * series are offered (`kinds`), so the filter disappears entirely for ranges with none.
  */
 const props = withDefaults(
   defineProps<{
@@ -79,10 +79,10 @@ const isOpen = ref(false);
 const allKey = computed(() => `${props.i18nPrefix}.all`);
 const scopeHintKey = computed(() => `${props.i18nPrefix}.scopeHint`);
 
-// Shares resolveSelectedKinds with the chart so the filter's checked state
+// Shares resolveVisibleKinds with the chart so the filter's checked state
 // always matches what actually renders.
 const includedKinds = computed<Set<T>>(
-  () => new Set(resolveSelectedKinds({ stored: props.modelValue ?? [], available: props.kinds })),
+  () => new Set(resolveVisibleKinds({ hidden: props.modelValue ?? [], available: props.kinds })),
 );
 
 const includedKindList = computed(() => [...includedKinds.value]);
@@ -100,20 +100,8 @@ const selectedLabel = computed(() =>
     : t(`${props.i18nPrefix}.selectedMany`, { n: selectedCount.value }),
 );
 
-const toggleKind = (kind: T) => {
-  const next = new Set(includedKinds.value);
-  if (next.has(kind)) next.delete(kind);
-  else next.add(kind);
-
-  // Collapse "everything included" and "nothing left" back to the empty "all"
-  // sentinel — there is no distinct "no kinds" state, empty always means all.
-  if (next.size === 0 || next.size === props.kinds.length) {
-    emit('update:modelValue', []);
-    return;
-  }
-
-  emit('update:modelValue', [...next]);
-};
+const toggleKind = (kind: T) =>
+  emit('update:modelValue', nextHiddenKinds({ hidden: props.modelValue ?? [], offered: props.kinds, toggled: kind }));
 
 const clearSelection = () => emit('update:modelValue', []);
 </script>

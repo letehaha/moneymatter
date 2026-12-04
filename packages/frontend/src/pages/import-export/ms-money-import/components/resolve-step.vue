@@ -9,7 +9,7 @@
  * blank lets the imported transactions' sum drive the final balance.
  */
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { captureException } from '@/lib/sentry';
@@ -181,14 +181,12 @@ async function handleContinue() {
     >
       <template #currency-cell="{ item }">
         <div v-if="item.currencyDefaulted" class="w-full">
-          <SelectField
-            :model-value="systemCurrencies.find((c) => c.code === item.currency) ?? null"
-            :values="systemCurrencies"
-            value-key="code"
-            label-key="code"
-            with-search
-            :search-keys="['code', 'currency']"
-            @update:model-value="$event && store.setAccountCurrency({ name: item.name, currencyCode: $event.code })"
+          <CurrencySelectField
+            compact
+            :trigger-aria-label="$t('importShared.columns.currency')"
+            :model-value="item.currency ?? ''"
+            :currencies="systemCurrencies"
+            @update:model-value="store.setAccountCurrency({ name: item.name, currencyCode: $event })"
           />
           <span class="text-warning-text text-xs">
             {{ $t('pages.importExport.msMoneyImport.resolve.accounts.currencyNotInFile') }}

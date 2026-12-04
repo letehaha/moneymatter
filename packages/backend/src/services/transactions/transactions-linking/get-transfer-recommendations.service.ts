@@ -2,6 +2,7 @@ import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import Transactions, { getTransactionById } from '@models/transactions.model';
+import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { getTransactions } from '@services/transactions/get-transactions';
 import { addDays, endOfDay, startOfDay, subDays } from 'date-fns';
@@ -45,7 +46,7 @@ export async function getTransferRecommendations({
       userId,
     });
 
-    if (!transaction) {
+    if (!transaction || getValuationTarget({ transaction })) {
       return [];
     }
 

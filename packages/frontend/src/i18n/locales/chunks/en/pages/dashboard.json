@@ -20,7 +20,8 @@
           "portfolios": "Portfolios",
           "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "Loans"
+          "loans": "Loans",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Accounts:",
@@ -28,13 +29,15 @@
           "total": "Total:",
           "ventures": "Ventures:",
           "vehicles": "Vehicles:",
-          "loans": "Loans:"
+          "loans": "Loans:",
+          "realAssets": "Real assets:"
         },
         "today": "Today",
         "vsPreviousPeriod": "vs previous period",
         "spikePanel": {
           "accounts": "Accounts",
           "portfolios": "Portfolios",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Price-driven change — transaction details coming soon",
           "noSignificantTransactions": "No significant transactions for this date.",
           "seeAllTransactions": "See all transactions"
@@ -214,6 +217,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehicles",
           "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },

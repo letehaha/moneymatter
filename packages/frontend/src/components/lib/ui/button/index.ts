@@ -5,7 +5,7 @@ import type { VariantProps } from 'class-variance-authority';
 export { default as Button } from './Button.vue';
 
 export const buttonVariants = cva(
-  'inline-flex gap-2 items-center justify-center rounded-md whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex gap-2 items-center justify-center rounded-md whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:border-ring focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -17,6 +17,8 @@ export const buttonVariants = cva(
         secondary:
           'bg-(--button-secondary-background) text-secondary-foreground inset-ring inset-ring-input shadow-(--button-raised-shadow) hover:bg-(--button-secondary-hover) active:bg-muted active:shadow-none dark:active:bg-secondary-hover',
         field: 'border border-input bg-input-background font-normal',
+        'outline-destructive':
+          'border border-destructive-text/40 bg-(--button-outline-background) text-destructive-text shadow-(--button-raised-shadow) hover:bg-destructive/10 hover:text-destructive-text active:shadow-none',
         ghost: 'hover:bg-hover hover:text-accent-foreground',
         'ghost-destructive': 'text-destructive-text hover:bg-destructive/20 hover:text-destructive-text',
         'soft-destructive': 'bg-destructive/15 text-destructive-text hover:bg-destructive/25',

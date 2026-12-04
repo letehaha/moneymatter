@@ -6,7 +6,7 @@
       cn(
         'grid w-full grid-cols-[minmax(0,1fr)_14px] items-center gap-3 px-4 py-3 text-left',
         !isBase &&
-          'hover:bg-hover focus-visible:ring-ring/40 cursor-pointer transition-colors focus-visible:ring-2 focus-visible:outline-none',
+          'hover:bg-hover focus-visible:ring-ring/25 cursor-pointer transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
       )
     "
     @click="onTriggerClick"

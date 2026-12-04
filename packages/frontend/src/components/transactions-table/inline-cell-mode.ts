@@ -1,4 +1,5 @@
 import { getBankRowPermissions, isBankAccount, isOnBankAccount } from '@/common/utils/bank-row-permissions';
+import { isValuation } from '@/common/utils/valuation-dates';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
@@ -15,7 +16,7 @@ import { TABLE_COLUMN } from './columns';
  * - `edit`: the cell opens its inline editor
  * - `bank`: the value comes from the bank connection
  * - `details`: the change spans more than this cell (transfer legs, splits), so the full editor opens
- * - `managed`: the row is owned by another feature (portfolio, venture, vehicle, loan)
+ * - `managed`: the row is owned by another feature (portfolio, venture, vehicle, loan, valuation)
  * - `na`: not inline-editable, the click falls through to the row
  */
 export type InlineCellMode = 'edit' | 'bank' | 'details' | 'managed' | 'na';
@@ -100,6 +101,8 @@ export const getBankLockCopy = ({
 };
 
 const isManagedElsewhere = ({ tx, account }: { tx: TransactionModel; account: AccountModel }) => {
+  // A valuation's amount is derived from its value; the account page sets and removes it.
+  if (isValuation({ transaction: tx })) return true;
   switch (tx.transferNature) {
     case TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio:
     case TRANSACTION_TRANSFER_NATURE.transfer_to_venture:

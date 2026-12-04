@@ -43,7 +43,7 @@
           spellcheck="false"
           :class="
             cn(
-              'border-input bg-input-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+              'border-input bg-input-background placeholder:text-muted-foreground focus-visible:ring-ring/25 flex w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-[3px] focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
               $slots.iconTrailing && 'pr-12',
               $slots.iconLeading && 'pl-10',
               controlHeight[size],

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { type LogoSelection, type LogoTab, toLogoDisplayProps } from '@/components/common/logo-selection';
-import LogoSearch from '@/components/common/logo-search.vue';
+import LogoPickerDialog from '@/components/common/logo-picker-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
-import * as Popover from '@/components/lib/ui/popover';
 import { ChevronDownIcon, XIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -42,37 +41,48 @@ function handleSelect(selection: LogoSelection) {
 
 function clearSelection() {
   emit('update:modelValue', null);
+  isOpen.value = false;
 }
 </script>
 
 <template>
-  <Popover.Popover :open="isOpen" @update:open="(open: boolean) => (isOpen = open)">
-    <Popover.PopoverTrigger as-child>
-      <Button variant="field" :disabled="disabled" class="w-full justify-start px-3" data-test="logo-field">
-        <BrandLogo v-bind="logoDisplay" :name="nameForSearch" class="size-6" />
-        <span
-          class="min-w-0 flex-1 truncate text-left"
-          :class="modelValue ? 'text-foreground' : 'text-muted-foreground'"
-        >
-          {{ triggerLabel }}
-        </span>
-        <Button
-          v-if="modelValue && !disabled"
-          as="span"
-          variant="ghost"
-          size="icon-sm"
-          class="text-muted-foreground hover:text-foreground shrink-0"
-          :aria-label="t('common.actions.clear')"
-          @click.stop="clearSelection"
-        >
-          <XIcon class="size-4" />
-        </Button>
-        <ChevronDownIcon class="text-muted-foreground size-4 shrink-0 opacity-70" />
+  <div class="w-full">
+    <Button
+      variant="field"
+      :disabled="disabled"
+      class="w-full justify-start px-3"
+      data-test="logo-field"
+      @click="isOpen = true"
+    >
+      <BrandLogo v-bind="logoDisplay" :name="nameForSearch" class="size-6" />
+      <span class="min-w-0 flex-1 truncate text-left" :class="modelValue ? 'text-foreground' : 'text-muted-foreground'">
+        {{ triggerLabel }}
+      </span>
+      <Button
+        v-if="modelValue && !disabled"
+        as="span"
+        variant="ghost"
+        size="icon-sm"
+        class="text-muted-foreground hover:text-foreground shrink-0"
+        :aria-label="t('common.actions.clear')"
+        @click.stop="clearSelection"
+      >
+        <XIcon class="size-4" />
       </Button>
-    </Popover.PopoverTrigger>
+      <ChevronDownIcon class="text-muted-foreground size-4 shrink-0 opacity-70" />
+    </Button>
 
-    <Popover.PopoverContent class="w-(--reka-popover-trigger-width) p-0" align="start" :side-offset="4">
-      <LogoSearch :selection="modelValue" :name-for-search="nameForSearch" :tabs="tabs" @select="handleSelect" />
-    </Popover.PopoverContent>
-  </Popover.Popover>
+    <LogoPickerDialog
+      v-model:open="isOpen"
+      :selection="modelValue"
+      :name-for-search="nameForSearch"
+      :title="t('common.logo.dialogTitle')"
+      :description="t('common.logo.domainHint')"
+      :reset-label="t('common.logo.resetToAuto')"
+      :can-reset="Boolean(modelValue)"
+      :tabs="tabs"
+      @select="handleSelect"
+      @reset="clearSelection"
+    />
+  </div>
 </template>

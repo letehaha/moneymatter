@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
 import EntityLogoPicker from '@/components/common/entity-logo-picker.vue';
-import { toLogoPayload } from '@/components/common/logo-selection';
+import { ACCOUNT_LOGO_TABS, toLogoPatch, toLogoSelection } from '@/components/common/logo-selection';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useAccountsStore } from '@/stores';
-import type { EntityLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { PencilIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
@@ -22,9 +22,10 @@ const { accountsRecord } = storeToRefs(accountsStore);
 // Saving refetches the accounts store, not the vehicle/loan query of the host page.
 const liveAccount = computed(() => accountsRecord.value[props.accountId]);
 
-const save = ({ payload }: { payload: EntityLogoPayload }) =>
+const save = ({ payload }: { payload: EntityLogoWritePayload }) =>
   accountsStore.editAccount({ id: props.accountId, ...payload });
-const reset = () => save({ payload: toLogoPayload({ selection: null }) });
+const reset = () =>
+  save({ payload: toLogoPatch({ selection: null, stored: toLogoSelection(liveAccount.value ?? {}) }) });
 </script>
 
 <template>
@@ -48,6 +49,9 @@ const reset = () => save({ payload: toLogoPayload({ selection: null }) });
       :current-domain="liveAccount.logoDomain ?? null"
       :current-initials="liveAccount.logoInitials ?? null"
       :current-color="liveAccount.logoColor ?? null"
+      :current-icon="liveAccount.logoIcon ?? null"
+      :current-image-id="liveAccount.logoImageId ?? null"
+      :tabs="ACCOUNT_LOGO_TABS"
       :title="$t('pages.account.logo.dialogTitle')"
       :description="$t('pages.account.logo.dialogDescription')"
       :reset-label="$t('common.logo.remove')"

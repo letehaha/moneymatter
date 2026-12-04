@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useFormatCurrency } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
-import { useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
+import { useAccountsStore, useCurrenciesStore } from '@/stores';
+import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { InfoIcon } from '@lucide/vue';
@@ -47,7 +49,6 @@ const isEdit = computed(() => props.mode === 'edit');
 
 const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { baseCurrency, isoCurrenciesVerbose } = storeToRefs(currenciesStore);
 
@@ -75,6 +76,7 @@ interface FormState {
   paymentDayOfMonth: number | null;
   lenderName: string;
   accountNumber: string;
+  securedByAccountId: string | null;
 }
 
 const buildInitialState = (): FormState => {
@@ -95,6 +97,7 @@ const buildInitialState = (): FormState => {
       paymentDayOfMonth: loan.loanDetails.paymentDayOfMonth,
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
+      securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
     };
   }
   return {
@@ -112,10 +115,12 @@ const buildInitialState = (): FormState => {
     paymentDayOfMonth: null,
     lenderName: '',
     accountNumber: '',
+    securedByAccountId: null,
   };
 };
 
 const form = reactive<FormState>(buildInitialState());
+const initialSecuredByAccountId = form.securedByAccountId;
 
 const loanTypeOptions = computed(() =>
   SUPPORTED_LOAN_TYPES.map((value) => ({
@@ -126,14 +131,30 @@ const loanTypeOptions = computed(() =>
 
 const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
 
-const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
-const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
-const selectedCurrency = computed(
-  () => isoCurrenciesVerbose.value.linked.find((item) => item.code === form.currencyCode) ?? null,
+const {
+  ownAssetAndVehicleAccounts: collateralOptions,
+  accountsRecord,
+  isAccountsError,
+  isAccountsFetched,
+} = storeToRefs(useAccountsStore());
+
+const selectedCollateral = computed(() => {
+  const id = form.securedByAccountId;
+  if (!id) return null;
+  return collateralOptions.value.find((account) => account.id === id) ?? accountsRecord.value[id] ?? null;
+});
+// An existing link must stay visible while accounts load, fail, or when the linked one isn't offered.
+const showCollateralField = computed(
+  () => collateralOptions.value.length > 0 || form.securedByAccountId !== null || isAccountsError.value,
+);
+const collateralPlaceholder = computed(() =>
+  form.securedByAccountId && !selectedCollateral.value && isAccountsFetched.value
+    ? t('common.transactions.record.hiddenAccount')
+    : t('forms.loan.securedByPlaceholder'),
 );
 
-const currencyLabel = (item: CurrencyModel): string =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
+const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
+const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
 
 // Amortization over what's left: M = B·r·(1+r)^m / ((1+r)^m − 1), where B is the outstanding
 // balance and m the months remaining in the term. Interest accrues on the current balance, so for
@@ -282,10 +303,13 @@ const submit = () => {
     paymentDayOfMonth: form.paymentDayOfMonth === null ? null : Number(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
+    securedByAccountId: form.securedByAccountId,
   };
 
   if (isEdit.value) {
     const payload: UpdateLoanPayload = { ...commonFields };
+    // The link can be changed or cleared outside this form; resending an untouched one would overwrite that.
+    if (form.securedByAccountId === initialSecuredByAccountId) delete payload.securedByAccountId;
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
     // only send it when actually changed. `currentBalanceAsOf` travels with it.
     const balance = Number(form.balance);
@@ -330,15 +354,12 @@ const submit = () => {
       @update:model-value="(v) => v && (form.loanType = v.value)"
     />
 
-    <SelectField
+    <CurrencySelectField
       v-if="!isEdit"
-      :model-value="selectedCurrency"
-      :values="isoCurrenciesVerbose.linked"
-      :label-key="currencyLabel"
-      value-key="code"
+      v-model="form.currencyCode"
+      :currencies="isoCurrenciesVerbose.linked"
       :label="$t('forms.loan.currencyLabel')"
       :placeholder="$t('forms.loan.currencyPlaceholder')"
-      @update:model-value="(v) => v && (form.currencyCode = v.code)"
     />
 
     <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
@@ -447,6 +468,16 @@ const submit = () => {
       :placeholder="$t('forms.loan.paymentDayPlaceholder')"
       :error-message="getFieldErrorMessage('form.paymentDayOfMonth')"
       @blur="touchField('form.paymentDayOfMonth')"
+    />
+
+    <AccountSelectField
+      v-if="showCollateralField"
+      :model-value="selectedCollateral"
+      :accounts="collateralOptions"
+      clearable
+      :label="$t('forms.loan.securedByLabel')"
+      :placeholder="collateralPlaceholder"
+      @update:model-value="(account) => (form.securedByAccountId = account?.id ?? null)"
     />
 
     <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">

@@ -51,7 +51,7 @@ export const pillTabsIndicatorVariants = cva(
 );
 
 export const pillTabsTriggerVariants = cva(
-  'focus-visible:ring-ring relative z-1 rounded-md whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+  'focus-visible:border-ring focus-visible:ring-ring/25 relative z-1 rounded-md whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
   {
     variants: {
       size: {

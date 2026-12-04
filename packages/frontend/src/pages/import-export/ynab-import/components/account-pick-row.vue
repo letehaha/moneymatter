@@ -28,14 +28,10 @@
     </div>
 
     <div class="max-w-xs">
-      <SelectField
-        :model-value="selectedCurrency"
-        :values="currencyOptions"
-        :pinned-group="linkedCurrencyGroup"
-        label-key="displayLabel"
-        value-key="code"
-        with-search
-        :search-keys="['code', 'currency']"
+      <CurrencySelectField
+        group-linked
+        :model-value="mapping?.currencyCode ?? ''"
+        :currencies="currencies"
         :disabled="isSkipped"
         :label="$t('pages.importExport.ynabImport.accountRow.currencyLabel')"
         :placeholder="$t('pages.importExport.ynabImport.accountRow.currencyPlaceholder')"
@@ -51,24 +47,21 @@
 </template>
 
 <script setup lang="ts">
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import { Button as UiButton } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { useLinkedCurrencyGroup } from '@/composable/use-linked-currency-group';
 import { formatUIAmount } from '@/js/helpers';
-import type { YnabAccountMappingValue, YnabParseAccount } from '@bt/shared/types';
+import type { CurrencyModel, YnabAccountMappingValue, YnabParseAccount } from '@bt/shared/types';
 import { BanIcon, Undo2Icon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-
-import type { CurrencyOption } from './preview-step.vue';
 
 const CURRENCY_CODE_LENGTH = 3;
 
 const props = defineProps<{
   account: YnabParseAccount;
   mapping: YnabAccountMappingValue | undefined;
-  currencyOptions: CurrencyOption[];
+  currencies: CurrencyModel[];
 }>();
 
 const emit = defineEmits<{
@@ -77,7 +70,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const linkedCurrencyGroup = useLinkedCurrencyGroup();
 
 const isSkipped = computed(() => props.mapping?.skip === true);
 
@@ -91,19 +83,13 @@ const formattedStartingBalance = computed(() =>
   }),
 );
 
-const selectedCurrency = computed<CurrencyOption | null>(() => {
-  if (!props.mapping?.currencyCode) return null;
-  return props.currencyOptions.find((c) => c.code === props.mapping!.currencyCode) ?? null;
-});
-
 const currencyErrorMessage = computed(() => {
   if (isSkipped.value) return undefined;
   if (props.mapping?.currencyCode.length === CURRENCY_CODE_LENGTH) return undefined;
   return t('pages.importExport.ynabImport.accountRow.currencyInvalid');
 });
 
-function onCurrencySelected(currency: CurrencyOption | null) {
-  if (!currency) return;
-  emit('update', { ...props.mapping, currencyCode: currency.code });
+function onCurrencySelected(code: string) {
+  emit('update', { ...props.mapping, currencyCode: code });
 }
 </script>

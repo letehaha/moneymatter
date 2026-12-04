@@ -1463,6 +1463,8 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     return await apiClient.startAuthorization({
       access: {
         valid_until: validUntil.toISOString(),
+        balances: true,
+        transactions: true,
       },
       aspsp: {
         name: bankName,

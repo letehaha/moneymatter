@@ -34,8 +34,6 @@ export const useTransferFormLogic = ({
   transferDestinationType: Ref<TransferDestinationType>;
 }) => {
   const { currenciesMap } = storeToRefs(useCurrenciesStore());
-  // Vehicle accounts can't be a transfer destination: the backend rejects
-  // transfers touching them, so keep them out of the picker.
   const { txTargetableAccountsActiveFirst } = storeToRefs(useAccountsStore());
 
   const toAccount = computed(() => form.value.toAccount);
