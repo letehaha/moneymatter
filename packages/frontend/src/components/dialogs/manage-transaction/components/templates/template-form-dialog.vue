@@ -5,6 +5,7 @@ import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.v
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import InputField from '@/components/fields/input-field.vue';
 import PayeeSelectField from '@/components/fields/payee-select-field.vue';
@@ -15,7 +16,6 @@ import TransactionTypeToggle from '@/components/fields/transaction-type-toggle.v
 import { Button } from '@/components/lib/ui/button';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName } from '@/composable';
 import { usePayeeLookup } from '@/composable/data-queries/payees';
 import {
   useCreateTransactionTemplate,
@@ -24,7 +24,6 @@ import {
 } from '@/composable/data-queries/transaction-templates';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { useLinkedCurrencyGroup } from '@/composable/use-linked-currency-group';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { isApiErrorWithCode } from '@/js/errors';
@@ -33,7 +32,6 @@ import { findFormattedCategoryById } from '@/stores/categories/helpers';
 import {
   API_ERROR_CODES,
   type AccountModel,
-  type CurrencyModel,
   type RecordId,
   TRANSACTION_TYPES,
   type TransactionTemplateModel,
@@ -72,10 +70,6 @@ const { t } = useI18n();
 const { addSuccessNotification } = useNotificationCenter();
 const { formattedCategories } = storeToRefs(useCategoriesStore());
 const { nameById: payeeNameById } = usePayeeLookup();
-const { formatCurrencyLabel } = useCurrencyName();
-const linkedCurrencyGroup = useLinkedCurrencyGroup();
-const currencyLabel = (item: CurrencyModel): string =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
 const isMobile = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
 
 const createMutation = useCreateTransactionTemplate();
@@ -108,7 +102,7 @@ const emptyTemplateForm = () => ({
   tagIds: [] as string[],
   paymentType: null as VerbosePaymentType | null,
   note: '',
-  originalCurrency: null as CurrencyModel | null,
+  originalCurrency: null as string | null,
 });
 
 const form = ref(emptyTemplateForm());
@@ -170,8 +164,7 @@ const seedFrom = ({ source }: { source: Omit<CreateTransactionTemplateBody, 'nam
   form.value.tagIds = [...(source.tagIds ?? [])];
   form.value.paymentType = VERBOSE_PAYMENT_TYPES.find((item) => item.value === source.paymentType) ?? null;
   form.value.note = source.note ?? '';
-  form.value.originalCurrency =
-    props.sources.currencies.find((item) => item.code === source.originalCurrencyCode) ?? null;
+  form.value.originalCurrency = source.originalCurrencyCode ?? null;
 };
 
 const seedName = () => {
@@ -254,7 +247,7 @@ const buildPayload = (): CreateTransactionTemplateBody => {
     payeeId: (form.value.payeeId as RecordId | null) ?? null,
     paymentType: form.value.paymentType?.value ?? null,
     note: note || null,
-    originalCurrencyCode: form.value.originalCurrency?.code ?? null,
+    originalCurrencyCode: form.value.originalCurrency,
     tagIds: form.value.tagIds as RecordId[],
   };
 };
@@ -393,13 +386,10 @@ const confirmDelete = async () => {
         clearable
       />
 
-      <SelectField
+      <CurrencySelectField
         v-model="form.originalCurrency"
-        :values="sources.currencies"
-        :pinned-group="linkedCurrencyGroup"
-        :label-key="currencyLabel"
-        value-key="code"
-        with-search
+        :currencies="sources.currencies"
+        group-linked
         clearable
         :label="$t('dialogs.manageTransaction.templates.form.originalCurrencyLabel')"
         :placeholder="$t('dialogs.manageTransaction.templates.form.originalCurrencyPlaceholder')"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Card } from '@/components/lib/ui/card';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -16,7 +16,7 @@ type TransactionSide = InvestmentImportTransaction['side'];
 defineProps<{
   holding: InvestmentImportHolding;
   blockedProviderSymbols: string[];
-  currencyOptions: Array<{ value: string; label: string }>;
+  currencyOptions: Array<{ code: string; currency?: string | null }>;
   sideOptions: Array<{ value: TransactionSide; label: string }>;
   skipTempIds: Set<string>;
   expanded: boolean;
@@ -85,23 +85,24 @@ const emit = defineEmits<{
             <InfoIcon class="size-3.5" />
           </DesktopOnlyTooltip>
         </label>
-        <SelectField
-          :model-value="(holding.currencyCode && currencyOptions.find((o) => o.value === holding.currencyCode)) || null"
-          :values="currencyOptions"
-          with-search
+        <CurrencySelectField
+          compact
+          :model-value="holding.currencyCode ?? ''"
+          :currencies="currencyOptions"
           :placeholder="$t('investmentsImport.review.pickCurrency')"
           :class="[holding.currencyCode ? '' : '[&_button]:border-destructive-text']"
-          @update:model-value="(opt) => (holding.currencyCode = opt?.value ?? null)"
+          @update:model-value="(code) => (holding.currencyCode = code)"
         />
       </div>
       <div class="hidden @md/import:block">
-        <SelectField
-          :model-value="(holding.currencyCode && currencyOptions.find((o) => o.value === holding.currencyCode)) || null"
-          :values="currencyOptions"
-          with-search
+        <CurrencySelectField
+          compact
+          :trigger-aria-label="$t('investmentsImport.review.cols.currency')"
+          :model-value="holding.currencyCode ?? ''"
+          :currencies="currencyOptions"
           :placeholder="$t('investmentsImport.review.pickCurrency')"
           :class="[holding.currencyCode ? '' : '[&_button]:border-destructive-text']"
-          @update:model-value="(opt) => (holding.currencyCode = opt?.value ?? null)"
+          @update:model-value="(code) => (holding.currencyCode = code)"
         />
       </div>
 

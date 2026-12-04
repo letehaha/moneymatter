@@ -18,16 +18,26 @@ defineOptions({
 
 const props = withDefaults(
   // eslint-disable-next-line vue/require-default-prop
-  defineProps<SelectContentProps & { class?: HTMLAttributes['class'] }>(),
+  defineProps<
+    SelectContentProps & {
+      class?: HTMLAttributes['class'];
+      /**
+       * Swaps the arrow buttons for a native scrollbar. reka's scroll button reruns an effect for every
+       * item that mounts, so a long list re-filtered in one update exceeds Vue's recursive update limit.
+       */
+      nativeScroll?: boolean;
+    }
+  >(),
   {
     position: 'popper',
+    nativeScroll: false,
   },
 );
 const emits = defineEmits<SelectContentEmits>();
 
 const delegatedProps = computed(() => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { class: _, ...delegated } = props;
+  const { class: _, nativeScroll, ...delegated } = props;
 
   return delegated;
 });
@@ -49,18 +59,19 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
       "
     >
       <slot name="header" />
-      <SelectScrollUpButton />
+      <SelectScrollUpButton v-if="!nativeScroll" />
       <SelectViewport
         :class="
           cn(
             'p-1',
             position === 'popper' && 'h-(--reka-select-trigger-height) w-full min-w-(--reka-select-trigger-width)',
+            nativeScroll && '[scrollbar-width:thin]!',
           )
         "
       >
         <slot />
       </SelectViewport>
-      <SelectScrollDownButton />
+      <SelectScrollDownButton v-if="!nativeScroll" />
       <slot name="footer" />
     </SelectContent>
   </SelectPortal>

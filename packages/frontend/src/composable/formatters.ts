@@ -42,21 +42,8 @@ export const useCurrencyName = () => {
     return fallbackName || code;
   };
 
-  /**
-   * Format currency display string (e.g., "USD - US Dollar")
-   *
-   * @param code - Currency code
-   * @param fallbackName - Original currency name
-   * @returns Formatted string like "USD - US Dollar"
-   */
-  const formatCurrencyLabel = ({ code, fallbackName }: { code: string; fallbackName?: string }): string => {
-    const name = getCurrencyName({ code, fallbackName });
-    return `${code} - ${name}`;
-  };
-
   return {
     getCurrencyName,
-    formatCurrencyLabel,
   };
 };
 

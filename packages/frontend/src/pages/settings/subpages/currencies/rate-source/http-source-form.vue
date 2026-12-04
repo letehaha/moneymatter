@@ -24,15 +24,14 @@
         @update:model-value="updateField({ jsonPath: String($event ?? '') })"
       />
 
-      <SelectField
-        :model-value="findOption({ options: isoOptions, value: model.quoteCurrency })"
-        :values="isoOptions"
-        with-search
+      <CurrencySelectField
+        :model-value="model.quoteCurrency"
+        :currencies="isoCurrencies"
         :label="$t('settings.currencies.rateSource.quoteLabel')"
         :placeholder="$t('settings.currencies.rateSource.quotePlaceholder')"
         :disabled="disabled"
         data-testid="rate-source-http-quote"
-        @update:model-value="updateField({ quoteCurrency: $event?.value ?? model.quoteCurrency })"
+        @update:model-value="updateField({ quoteCurrency: $event })"
       />
     </div>
 
@@ -190,7 +189,7 @@
 <script setup lang="ts">
 import { testCurrencyRateSource } from '@/api/currencies';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -215,7 +214,7 @@ import {
   getTestFailureKey,
   isHeadersOriginChanged,
 } from './rate-source-draft';
-import { findOption, useCurrencyOptions } from './use-currency-options';
+import { useCurrencyOptions } from './use-currency-options';
 
 const RATE_DISPLAY_OPTIONS = rateDisplayOptions({ isCustom: true, isoDecimals: 6 });
 
@@ -229,7 +228,7 @@ const props = defineProps<{
 
 const model = defineModel<RateSourceDraft['http']>({ required: true });
 
-const { isoOptions } = useCurrencyOptions();
+const { isoCurrencies } = useCurrencyOptions();
 
 const savedHeaderNames = computed(() => getSavedHeaderNames({ saved: props.saved }));
 const isOriginChanged = computed(() =>

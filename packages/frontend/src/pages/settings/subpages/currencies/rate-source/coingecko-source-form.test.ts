@@ -23,6 +23,8 @@ vi.mock('@/stores', async () => {
     useCurrenciesStore: () => ({
       currencies: ref([]),
       isoCurrencies: ref([{ code: 'USD', currency: 'US Dollar' }]),
+      systemCurrencies: ref([]),
+      currenciesMap: ref({}),
     }),
   };
 });

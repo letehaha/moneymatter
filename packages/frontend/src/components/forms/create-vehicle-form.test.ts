@@ -56,7 +56,7 @@ const typeNumber = async ({ wrapper, index, value }: { wrapper: Wrapper; index: 
 };
 
 const pickPreset = async ({ wrapper, preset }: { wrapper: Wrapper; preset: DEPRECIATION_PRESET }) => {
-  const presetField = wrapper.findAllComponents(SelectField)[1] as unknown as VueWrapper;
+  const presetField = wrapper.findAllComponents(SelectField)[2] as unknown as VueWrapper;
   presetField.vm.$emit('update:modelValue', { label: preset, value: preset });
   await flushPromises();
 };

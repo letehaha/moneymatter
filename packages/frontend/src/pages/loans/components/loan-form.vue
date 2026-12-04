@@ -4,15 +4,16 @@ import HintIcon from '@/components/common/hint-icon.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useFormatCurrency } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
+import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { InfoIcon } from '@lucide/vue';
@@ -48,7 +49,6 @@ const isEdit = computed(() => props.mode === 'edit');
 
 const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { baseCurrency, isoCurrenciesVerbose } = storeToRefs(currenciesStore);
 
@@ -155,12 +155,6 @@ const collateralPlaceholder = computed(() =>
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
-const selectedCurrency = computed(
-  () => isoCurrenciesVerbose.value.linked.find((item) => item.code === form.currencyCode) ?? null,
-);
-
-const currencyLabel = (item: CurrencyModel): string =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
 
 // Amortization over what's left: M = B·r·(1+r)^m / ((1+r)^m − 1), where B is the outstanding
 // balance and m the months remaining in the term. Interest accrues on the current balance, so for
@@ -360,15 +354,12 @@ const submit = () => {
       @update:model-value="(v) => v && (form.loanType = v.value)"
     />
 
-    <SelectField
+    <CurrencySelectField
       v-if="!isEdit"
-      :model-value="selectedCurrency"
-      :values="isoCurrenciesVerbose.linked"
-      :label-key="currencyLabel"
-      value-key="code"
+      v-model="form.currencyCode"
+      :currencies="isoCurrenciesVerbose.linked"
       :label="$t('forms.loan.currencyLabel')"
       :placeholder="$t('forms.loan.currencyPlaceholder')"
-      @update:model-value="(v) => v && (form.currencyCode = v.code)"
     />
 
     <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">

@@ -4,6 +4,7 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { type SettlementMode, calculateSettlementPreview } from '@/common/utils/settlement-preview';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
@@ -12,8 +13,6 @@ import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useCreateInvestmentTransaction } from '@/composable/data-queries/investment-transactions';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyName } from '@/composable/formatters';
-import { useLinkedCurrencyGroup } from '@/composable/use-linked-currency-group';
 import { useCurrenciesStore } from '@/stores/currencies';
 import { INVESTMENT_TRANSACTION_CATEGORY, type CurrencyModel } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
@@ -75,8 +74,12 @@ const useSettlement = ref(false);
 const settlementMode = ref<SettlementMode>('fee');
 
 const currenciesStore = useCurrenciesStore();
-const { formatCurrencyLabel } = useCurrencyName();
-const linkedCurrencyGroup = useLinkedCurrencyGroup();
+const settlementCurrencyCode = computed({
+  get: () => form.settlementCurrency?.code ?? null,
+  set: (code) => {
+    form.settlementCurrency = currenciesStore.isoCurrencies.find((c) => c.code === code) ?? null;
+  },
+});
 
 const securityCurrencyCode = computed(() => form.security?.currencyCode ?? null);
 
@@ -371,16 +374,11 @@ const onSubmit = async () => {
       <template v-if="useSettlement">
         <div class="grid gap-4 px-4 pb-4">
           <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
-            <SelectField
-              v-model="form.settlementCurrency"
+            <CurrencySelectField
+              v-model="settlementCurrencyCode"
               :label="$t('forms.investmentTransaction.settlement.currencyLabel')"
-              :values="currenciesStore.isoCurrencies"
-              :pinned-group="linkedCurrencyGroup"
-              value-key="code"
-              :label-key="
-                (item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })
-              "
-              with-search
+              :currencies="currenciesStore.isoCurrencies"
+              group-linked
               :placeholder="$t('forms.investmentTransaction.settlement.currencyPlaceholder')"
               :disabled="createTransactionMutation.isPending.value"
               :error-message="getFieldErrorMessage('form.settlementCurrency')"

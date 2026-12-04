@@ -16,7 +16,7 @@
          time the user revisits this tab. Other tabs stay v-if'd since
          they're cheap to mount and would just hold DOM for nothing. -->
     <KeepAlive>
-      <AccountsTab v-if="activeTab === 'accounts'" :accounts="parsed.accounts" :currency-options="currencyOptions" />
+      <AccountsTab v-if="activeTab === 'accounts'" :accounts="parsed.accounts" :currencies="systemCurrencies" />
     </KeepAlive>
 
     <!-- Categories -->
@@ -208,12 +208,11 @@
 import { Button as UiButton } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
-import { useCurrencyName } from '@/composable';
 import { formatUIAmount } from '@/js/helpers';
 import { cn } from '@/lib/utils';
 import { useCurrenciesStore } from '@/stores';
 import { useImportYnabStore } from '@/stores/import-ynab';
-import { type CurrencyModel, YNAB_FLAG_HEX, type YnabParseTransaction, type YnabParseTransfer } from '@bt/shared/types';
+import { YNAB_FLAG_HEX, type YnabParseTransaction, type YnabParseTransfer } from '@bt/shared/types';
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue';
 import { format, parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -228,26 +227,12 @@ const LIST_HEIGHT_CLASS = 'h-[420px]';
 
 type TabKey = 'accounts' | 'categories' | 'payees' | 'tags' | 'transactions' | 'transfers';
 
-export interface CurrencyOption extends CurrencyModel {
-  displayLabel: string;
-}
-
 const store = useImportYnabStore();
 const { parsedResult: parsed } = storeToRefs(store);
 const { t } = useI18n();
-const { formatCurrencyLabel } = useCurrencyName();
 const { systemCurrencies } = storeToRefs(useCurrenciesStore());
 
 const activeTab = ref<TabKey>('accounts');
-
-// Shared across every AccountPickRow so the (i18n-heavy) label formatting runs
-// once for the whole accounts list instead of N times.
-const currencyOptions = computed<CurrencyOption[]>(() =>
-  systemCurrencies.value.map((c) => ({
-    ...c,
-    displayLabel: formatCurrencyLabel({ code: c.code, fallbackName: c.currency }),
-  })),
-);
 
 const tabItems = computed<PillTabItem[]>(() => {
   if (!parsed.value) return [];

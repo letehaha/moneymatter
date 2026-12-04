@@ -10,19 +10,17 @@ import { normalizeExternalUrl, validateOptionalExternalUrl } from '@/common/util
 import { MIN_VALUATION_DATE, toValuationDatePayload } from '@/common/utils/valuation-dates';
 import AccountLogo from '@/components/common/account-logo.vue';
 import CollapsibleSection from '@/components/common/collapsible-section.vue';
-import CurrencyChip from '@/components/common/currency-chip.vue';
 import DocsLink from '@/components/common/docs-link.vue';
-import FieldLabel from '@/components/fields/components/field-label.vue';
 import { ACCOUNT_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
-import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useFormatCurrency } from '@/composable';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
@@ -51,11 +49,10 @@ const props = defineProps<{ category?: ACCOUNT_CATEGORIES }>();
 const emit = defineEmits(['created']);
 
 const { t } = useI18n();
-const [DefineCurrencyOptions, CurrencyOptions] = createReusableTemplate();
+const [DefineAddCurrencyButton, AddCurrencyButton] = createReusableTemplate();
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { format } = useDateLocale();
 
@@ -201,22 +198,14 @@ const submit = async () => {
 
 <template>
   <form class="grid gap-6" @submit.prevent="submit">
-    <DefineCurrencyOptions>
-      <Select.SelectContent>
-        <template v-for="item of systemCurrenciesVerbose.linked" :key="item.code">
-          <Select.SelectItem :value="String(item.code)">
-            {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-          </Select.SelectItem>
-        </template>
-
-        <AddCurrencyDialog @added="form.currencyCode = String($event)">
-          <ui-button type="button" class="mt-4 w-full" variant="link">
-            <PlusIcon class="size-4" />
-            {{ $t('forms.createAccount.addCurrencyButton') }}
-          </ui-button>
-        </AddCurrencyDialog>
-      </Select.SelectContent>
-    </DefineCurrencyOptions>
+    <DefineAddCurrencyButton>
+      <AddCurrencyDialog @added="form.currencyCode = String($event)">
+        <ui-button type="button" class="w-full" variant="link">
+          <PlusIcon class="size-4" />
+          {{ $t('forms.createAccount.addCurrencyButton') }}
+        </ui-button>
+      </AddCurrencyDialog>
+    </DefineAddCurrencyButton>
 
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
@@ -242,14 +231,17 @@ const submit = async () => {
       </LogoSquareField>
     </div>
 
-    <FieldLabel v-if="!isValueTracked" :label="$t('forms.createAccount.currencyLabel')">
-      <Select.Select v-model="form.currencyCode">
-        <Select.SelectTrigger>
-          <Select.SelectValue :placeholder="$t('forms.createAccount.currencyPlaceholder')" />
-        </Select.SelectTrigger>
-        <CurrencyOptions />
-      </Select.Select>
-    </FieldLabel>
+    <CurrencySelectField
+      v-if="!isValueTracked"
+      v-model="form.currencyCode"
+      :currencies="systemCurrenciesVerbose.linked"
+      :label="$t('forms.createAccount.currencyLabel')"
+      :placeholder="$t('forms.createAccount.currencyPlaceholder')"
+    >
+      <template #select-bottom-content>
+        <AddCurrencyButton />
+      </template>
+    </CurrencySelectField>
 
     <input-field
       v-model="form.initialBalance"
@@ -275,15 +267,17 @@ const submit = async () => {
         </DocsLink>
       </template>
       <template v-if="isValueTracked" #iconTrailing>
-        <Select.Select v-model="form.currencyCode">
-          <Select.SelectTrigger
-            :aria-label="$t('forms.createAccount.currencyLabel')"
-            class="bg-input-background w-auto gap-1.5 rounded-l-none px-3 hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
-          >
-            <CurrencyChip :code="form.currencyCode" />
-          </Select.SelectTrigger>
-          <CurrencyOptions />
-        </Select.Select>
+        <CurrencySelectField
+          v-model="form.currencyCode"
+          :currencies="systemCurrenciesVerbose.linked"
+          compact
+          :trigger-aria-label="$t('forms.createAccount.currencyLabel')"
+          trigger-class="bg-input-background w-auto gap-1.5 rounded-l-none px-3 hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
+        >
+          <template #select-bottom-content>
+            <AddCurrencyButton />
+          </template>
+        </CurrencySelectField>
       </template>
     </input-field>
 

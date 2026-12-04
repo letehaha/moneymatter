@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AccountMultiSelectField from '@/components/fields/account-multi-select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import PayeeMultiSelectField from '@/components/fields/payee-multi-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -63,14 +64,14 @@ const typeTabs = computed(() => [
   { value: TRANSACTION_TYPES.expense, label: t('automations.summary.transactionTypeValue.expense') },
 ]);
 
-const currencyOptions = computed(() => [
+const currencyLeadingOptions = computed(() => [
   { value: 'transaction', label: t('automations.editor.currency.transaction') },
   { value: 'base', label: t('automations.editor.currency.base', { code: baseCurrency.value?.currencyCode ?? '' }) },
-  ...currencies.value.map((item) => ({
-    value: item.currencyCode,
-    label: t('automations.editor.currency.specific', { code: item.currencyCode }),
-  })),
 ]);
+
+const currencyItems = computed(() =>
+  currencies.value.map((item) => ({ code: item.currencyCode, currency: item.currency?.currency })),
+);
 
 const patch = (condition: AutomationCondition) => emit('update:modelValue', condition);
 
@@ -197,20 +198,13 @@ const setDay = ({ key, value }: { key: 'min' | 'max'; value: string | number | n
               (value) => setAmountBound({ condition: modelValue as AmountCondition, key: 'max', value })
             "
           />
-          <SelectField
-            :model-value="
-              currencyOptions.find(
-                (option) => option.value === currencyValue({ condition: modelValue as AmountCondition }),
-              ) ?? null
-            "
-            :values="currencyOptions"
-            with-search
-            :search-keys="['label']"
+          <CurrencySelectField
+            :model-value="currencyValue({ condition: modelValue as AmountCondition })"
+            :currencies="currencyItems"
+            :leading-options="currencyLeadingOptions"
             class="w-56"
             :placeholder="$t('automations.editor.currencyPlaceholder')"
-            @update:model-value="
-              (option) => option && setCurrency({ condition: modelValue as AmountCondition, code: option.value })
-            "
+            @update:model-value="(code: string) => setCurrency({ condition: modelValue as AmountCondition, code })"
           />
         </div>
 

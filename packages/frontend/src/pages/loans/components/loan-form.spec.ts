@@ -1,5 +1,6 @@
 import type { LoanApi } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -150,11 +151,7 @@ describe('LoanForm collateral', () => {
       fieldByLabel({ fields, label }).vm.$emit('update:modelValue', value);
     fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.nameLabel', value: 'Mortgage' });
     fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.interestRateLabel', value: 5 });
-    fill({
-      fields: wrapper.findAllComponents(SelectField),
-      label: 'forms.loan.currencyLabel',
-      value: { code: 'USD' },
-    });
+    fill({ fields: wrapper.findAllComponents(CurrencySelectField), label: 'forms.loan.currencyLabel', value: 'USD' });
     fill({
       fields: wrapper.findAllComponents(FormattedAmountField),
       label: 'forms.loan.originalPrincipalLabel',

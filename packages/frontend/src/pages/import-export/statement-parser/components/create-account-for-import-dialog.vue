@@ -32,27 +32,19 @@
         the account must match the statement currency for proper transaction import.
       -->
       <div>
-        <FieldLabel :label="t('pages.statementParser.createAccountDialog.currencyLabel')">
-          <Select.Select v-model="form.currencyCode" :disabled="!!props.defaultCurrency">
-            <Select.SelectTrigger>
-              <Select.SelectValue :placeholder="$t('pages.statementParser.selectCurrency')" />
-            </Select.SelectTrigger>
-            <Select.SelectContent>
-              <!-- Show statement currency first if it exists and is not in linked list -->
-              <template v-if="props.defaultCurrency && !isCurrencyLinked">
-                <Select.SelectItem :value="props.defaultCurrency">
-                  {{ props.defaultCurrency }} {{ t('pages.statementParser.createAccountDialog.fromStatement') }}
-                </Select.SelectItem>
-                <div class="my-1 border-t" />
-              </template>
-              <template v-for="item of systemCurrenciesVerbose.linked" :key="item.code">
-                <Select.SelectItem :value="String(item.code)">
-                  {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-                </Select.SelectItem>
-              </template>
-            </Select.SelectContent>
-          </Select.Select>
-        </FieldLabel>
+        <CurrencySelectField
+          v-model="form.currencyCode"
+          :currencies="currencyOptions"
+          :label="t('pages.statementParser.createAccountDialog.currencyLabel')"
+          :placeholder="$t('pages.statementParser.selectCurrency')"
+          :disabled="!!props.defaultCurrency"
+        >
+          <template #item-trailing="{ code }">
+            <span v-if="code === props.defaultCurrency && !isCurrencyLinked" class="text-muted-foreground text-sm">
+              {{ t('pages.statementParser.createAccountDialog.fromStatement') }}
+            </span>
+          </template>
+        </CurrencySelectField>
         <p v-if="props.defaultCurrency" class="text-muted-foreground mt-1 text-xs">
           {{ t('pages.statementParser.createAccountDialog.currencyLocked', { currency: props.defaultCurrency }) }}
         </p>
@@ -84,12 +76,10 @@ import AccountLogo from '@/components/common/account-logo.vue';
 import { type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
-import FieldLabel from '@/components/fields/components/field-label.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName } from '@/composable';
 import { extractApiErrorMessage } from '@/js/errors';
 import { useCurrenciesStore } from '@/stores';
 import { ACCOUNT_CATEGORIES, type AccountModel } from '@bt/shared/types';
@@ -114,7 +104,6 @@ const emit = defineEmits<{
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
-const { formatCurrencyLabel } = useCurrencyName();
 
 const { baseCurrency, systemCurrenciesVerbose } = storeToRefs(currenciesStore);
 
@@ -167,6 +156,12 @@ const logoPlaceholderAccount = computed(() => ({
 const isCurrencyLinked = computed(() => {
   return systemCurrenciesVerbose.value.linked.some((c) => c.code === form.currencyCode);
 });
+
+const currencyOptions = computed(() =>
+  props.defaultCurrency && !isCurrencyLinked.value
+    ? [{ code: props.defaultCurrency }, ...systemCurrenciesVerbose.value.linked]
+    : systemCurrenciesVerbose.value.linked,
+);
 
 // Reset form when dialog opens - use the prop values directly
 watch(

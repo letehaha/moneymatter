@@ -1,5 +1,5 @@
 import type { SelectPinnedGroup } from '@/components/fields/utils/select-sections';
-import { useCurrenciesStore } from '@/stores/currencies';
+import { useCurrenciesStore } from '@/stores';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

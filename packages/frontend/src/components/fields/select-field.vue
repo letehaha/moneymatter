@@ -41,6 +41,8 @@ const props = withDefaults(
     /** Lists the matching options first under their own label; a search shows one flat list. */
     pinnedGroup?: SelectPinnedGroup<T>;
     triggerClass?: string;
+    triggerAriaLabel?: string;
+    contentClass?: string;
     size?: ControlSize;
   }>(),
   {
@@ -57,6 +59,8 @@ const props = withDefaults(
     required: false,
     pinnedGroup: undefined,
     triggerClass: undefined,
+    triggerAriaLabel: undefined,
+    contentClass: undefined,
     size: 'default',
   },
 );
@@ -66,6 +70,8 @@ const emit = defineEmits<{
 }>();
 
 const searchQuery = ref('');
+/** The query the visible options were filtered by; it trails `searchQuery` by the debounce. */
+const appliedQuery = ref('');
 const selectedValue = computed(() => props.modelValue);
 const debouncedFilteredValues = ref<T[]>(props.values);
 
@@ -141,6 +147,7 @@ watch(
   debounce((query: string) => {
     const lowerCaseQuery = query.toLowerCase();
     isFiltered.value = Boolean(query);
+    appliedQuery.value = query;
     // Matches the visible label plus any extra searchKeys fields, so labels with
     // computed parts (translations, suffixes) stay searchable alongside raw fields.
     debouncedFilteredValues.value = props.values.filter((item) => {
@@ -186,6 +193,7 @@ watch(
             :class="cn('w-full', $slots['field-right'] && 'rounded-r-none border-r-0', triggerClass)"
             :size="size"
             :aria-required="required || undefined"
+            :aria-label="triggerAriaLabel"
           >
             <Select.SelectValue
               :class="cn('min-w-0 flex-1', showClear && 'pe-5.5')"
@@ -212,7 +220,7 @@ watch(
           </button>
         </div>
 
-        <Select.SelectContent>
+        <Select.SelectContent :native-scroll="withSearch || !!searchKeys" :class="contentClass">
           <template v-if="hasOpened && (withSearch || !!searchKeys)" #header>
             <div class="border-border border-b p-2">
               <input-field
@@ -233,7 +241,7 @@ watch(
             </div>
           </template>
 
-          <template v-for="(section, index) in sections" :key="section.label ?? ''">
+          <template v-for="(section, index) in sections" :key="index">
             <Select.SelectSeparator v-if="index > 0" />
             <component :is="section.label ? Select.SelectGroup : 'div'" :class="section.label ? 'p-0' : 'contents'">
               <Select.SelectLabel v-if="section.label" class="text-muted-foreground text-xs">
@@ -245,7 +253,7 @@ watch(
                 :value="getKeyFromItem(item)"
                 :disabled="optionDisabled ? optionDisabled(item) : undefined"
               >
-                <slot name="item" :item="item" :label="getLabelFromValue(item)">
+                <slot name="item" :item="item" :label="getLabelFromValue(item)" :query="appliedQuery">
                   {{ getLabelFromValue(item) }}
                 </slot>
               </Select.SelectItem>

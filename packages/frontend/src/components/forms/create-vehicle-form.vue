@@ -6,14 +6,13 @@ import {
   DEPRECIATION_PRESET_TRANSLATION_KEYS,
   VEHICLE_CLASS_TRANSLATION_KEYS,
 } from '@/common/const/vehicle-classes-verbose';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
-import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
@@ -57,7 +56,6 @@ const { t } = useI18n();
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
-const { formatCurrencyLabel } = useCurrencyName();
 const { baseCurrency, isoCurrenciesVerbose } = storeToRefs(currenciesStore);
 
 const defaultCurrency = computed(
@@ -244,22 +242,11 @@ const submit = async () => {
       @blur="touchField('form.name')"
     />
 
-    <div>
-      <FieldLabel :label="$t('forms.createVehicle.currencyLabel')">
-        <Select.Select v-model="form.currencyCode">
-          <Select.SelectTrigger>
-            <Select.SelectValue />
-          </Select.SelectTrigger>
-          <Select.SelectContent>
-            <template v-for="item of isoCurrenciesVerbose.linked" :key="item.code">
-              <Select.SelectItem :value="String(item.code)">
-                {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-              </Select.SelectItem>
-            </template>
-          </Select.SelectContent>
-        </Select.Select>
-      </FieldLabel>
-    </div>
+    <CurrencySelectField
+      v-model="form.currencyCode"
+      :currencies="isoCurrenciesVerbose.linked"
+      :label="$t('forms.createVehicle.currencyLabel')"
+    />
 
     <div class="grid grid-cols-2 gap-4">
       <input-field

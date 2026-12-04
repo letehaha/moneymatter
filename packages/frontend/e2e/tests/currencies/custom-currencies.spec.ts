@@ -99,7 +99,7 @@ test.describe('Custom currencies', () => {
     await page.getByTestId('rate-source-radio-peg').click();
 
     await page.getByTestId('rate-source-peg-currency').locator('button[role="combobox"]').click();
-    await page.getByRole('option', { name: /^USD ·/ }).click();
+    await page.getByRole('option', { name: /^USD\b/ }).click();
     await page.locator('input[data-testid="rate-source-peg-factor"]').fill('1');
     await page.getByTestId('rate-source-save').click();
     await waitForSuccessToast({ page });

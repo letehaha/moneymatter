@@ -11,27 +11,21 @@ import AccountLogo from '@/components/common/account-logo.vue';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import FieldError from '@/components/fields/components/field-error.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Label } from '@/components/lib/ui/label';
 import { Switch } from '@/components/lib/ui/switch';
-import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useFormatCurrency } from '@/composable';
 import { useCreateGoal, useGoals, useUpdateGoal } from '@/composable/data-queries/goals';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { getCurrencyDecimals } from '@/js/helpers';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import {
-  API_ERROR_CODES,
-  type CurrencyModel,
-  GOAL_NAME_MAX_LENGTH,
-  GOAL_REACHED_HOLD_DAYS_MAX,
-  type GoalModel,
-} from '@bt/shared/types';
+import { API_ERROR_CODES, GOAL_NAME_MAX_LENGTH, GOAL_REACHED_HOLD_DAYS_MAX, type GoalModel } from '@bt/shared/types';
 import { PencilIcon, PlusIcon } from '@lucide/vue';
 import { startOfTomorrow } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -69,7 +63,6 @@ const { t } = useI18n();
 const { format } = useDateLocale();
 const { formatAmountByCurrencyCode, formatAccountAmount, formatBaseCurrency, baseCurrencyDecimals } =
   useFormatCurrency();
-const { formatCurrencyLabel } = useCurrencyName();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const { baseCurrency, systemCurrenciesVerbose } = storeToRefs(useCurrenciesStore());
 const { data: goals, refetch: refetchGoals } = useGoals();
@@ -143,11 +136,6 @@ const accountsError = computed(() => {
   if (!details) return t('goals.form.errors.shareCapacityGeneric');
   return t('goals.form.errors.shareCapacity', { account: details.accountName, free: details.free });
 });
-
-const selectedCurrency = computed(
-  () => systemCurrenciesVerbose.value.linked.find((item) => item.code === state.value.currencyCode) ?? null,
-);
-const currencyLabel = (item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
 
 const selectedShares = computed(() =>
   state.value.accounts.map((share) => ({
@@ -291,16 +279,13 @@ const submit = async () => {
           "
           :disabled="isPending"
         />
-        <SelectField
-          :model-value="selectedCurrency"
-          :values="systemCurrenciesVerbose.linked"
-          :label-key="currencyLabel"
-          value-key="code"
+        <CurrencySelectField
+          v-model="state.currencyCode"
+          :currencies="systemCurrenciesVerbose.linked"
           :label="$t('goals.form.currencyLabel')"
           :placeholder="$t('goals.form.currencyPlaceholder')"
           :error-message="currencyError"
           :disabled="isPending"
-          @update:model-value="(item) => item && (state.currencyCode = item.code)"
         />
       </div>
 

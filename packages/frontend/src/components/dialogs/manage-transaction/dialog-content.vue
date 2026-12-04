@@ -40,7 +40,6 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { useCurrencyName } from '@/composable/formatters';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { formatUIAmount, getCurrencyDecimals, toLocalCurrencyNumber } from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
@@ -54,7 +53,6 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type AccountModel,
-  type CurrencyModel,
   type TransactionLocation,
   type TransactionModel,
 } from '@bt/shared/types';
@@ -1067,10 +1065,6 @@ const onAmountBlur = () => {
   prefillLoanTargetAmount();
 };
 
-const { formatCurrencyLabel } = useCurrencyName();
-const currencyOptionLabel = (item: CurrencyModel) =>
-  formatCurrencyLabel({ code: item.code, fallbackName: item.currency });
-
 const isOriginalAmountSuggestVisible = computed(
   () =>
     !isFormFieldsDisabled.value &&
@@ -1762,7 +1756,6 @@ onUnmounted(() => {
           v-model:amount="form.originalAmount"
           v-model:currency="form.originalCurrency"
           :currencies="systemCurrencies"
-          :option-label="currencyOptionLabel"
           :label="$t('dialogs.manageTransaction.form.originalAmountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.originalAmountPlaceholder')"
           :disabled="isFormFieldsDisabled"

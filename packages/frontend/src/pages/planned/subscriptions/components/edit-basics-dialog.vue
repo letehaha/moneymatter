@@ -9,6 +9,7 @@ import {
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -19,11 +20,11 @@ import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-
 import { useInvalidateSubscriptionQueries, useResetSubscriptionLogo } from '@/composable/data-queries/subscriptions';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useFormatCurrency } from '@/composable/formatters';
 import { ApiErrorResponseError } from '@/js/errors';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { helpers, required } from '@/js/helpers/validators';
-import { type CurrencyModel, SUBSCRIPTION_TYPES, TRANSACTION_TYPES } from '@bt/shared/types';
+import { SUBSCRIPTION_TYPES, TRANSACTION_TYPES } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownIcon, ArrowUpIcon, CreditCardIcon, ReceiptIcon, RepeatIcon } from '@lucide/vue';
@@ -36,7 +37,6 @@ const open = defineModel<boolean>('open', { default: false });
 const { t } = useI18n();
 const { addSuccessNotification } = useNotificationCenter();
 const { currencies } = usePrioritizedCurrencies();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const invalidateSubscriptionQueries = useInvalidateSubscriptionQueries();
 const resetLogoMutation = useResetSubscriptionLogo();
@@ -118,11 +118,6 @@ const typeOptions = computed(() => [
 ]);
 
 const selectedTypeOption = computed(() => typeOptions.value.find((opt) => opt.value === form.value.type) ?? null);
-
-const selectedCurrency = computed(() => {
-  if (!form.value.expectedCurrencyCode) return null;
-  return currencies.value.find((c) => c.code === form.value.expectedCurrencyCode) ?? null;
-});
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.value.expectedCurrencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
@@ -328,16 +323,12 @@ const handleSubmit = async () => {
           only-positive
           @blur="touchField('form.expectedAmount')"
         />
-        <SelectField
-          :model-value="selectedCurrency"
-          :values="currencies"
-          value-key="code"
+        <CurrencySelectField
+          v-model="form.expectedCurrencyCode"
+          :currencies="currencies"
           :label="$t('planned.subscriptions.form.currencyLabel')"
           :placeholder="$t('planned.subscriptions.editors.basics.currencyPlaceholder')"
           :error-message="getFieldErrorMessage('form.expectedCurrencyCode')"
-          with-search
-          :label-key="(item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })"
-          @update:model-value="(v: any) => (form.expectedCurrencyCode = v?.code ?? '')"
           @blur="touchField('form.expectedCurrencyCode')"
         />
       </div>

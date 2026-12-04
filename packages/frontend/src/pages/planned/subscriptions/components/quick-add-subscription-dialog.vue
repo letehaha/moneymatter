@@ -2,9 +2,9 @@
 import { createSubscription } from '@/api/subscriptions';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import TransactionTypeToggle from '@/components/fields/transaction-type-toggle.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
@@ -14,7 +14,7 @@ import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-
 import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useFormatCurrency } from '@/composable/formatters';
 import { ApiErrorResponseError } from '@/js/errors';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { helpers, required } from '@/js/helpers/validators';
@@ -22,7 +22,6 @@ import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
 import { useCurrenciesStore } from '@/stores';
 import {
-  type CurrencyModel,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_LIMITS,
   SUBSCRIPTION_INTERVAL_UNITS,
@@ -60,7 +59,6 @@ const { addSuccessNotification } = useNotificationCenter();
 const invalidateSubscriptionQueries = useInvalidateSubscriptionQueries();
 const { baseCurrency } = storeToRefs(useCurrenciesStore());
 const { currencies } = usePrioritizedCurrencies();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 
 const getInitialState = (): QuickAddFormState => ({
@@ -101,10 +99,6 @@ const typeOptions = computed(() => [
 ]);
 
 const FREQUENCY_OPTIONS = Object.values(SUBSCRIPTION_FREQUENCIES);
-
-const selectedCurrency = computed(
-  () => currencies.value.find((c) => c.code === form.value.expectedCurrencyCode) ?? null,
-);
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.value.expectedCurrencyCode }));
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
@@ -275,16 +269,12 @@ const handleSubmit = () => {
             <span class="text-destructive-text" aria-hidden="true">*</span>
           </template>
         </InputField>
-        <SelectField
-          :model-value="selectedCurrency"
-          :values="currencies"
-          value-key="code"
+        <CurrencySelectField
+          v-model="form.expectedCurrencyCode"
+          :currencies="currencies"
           :label="$t('planned.subscriptions.form.currencyLabel')"
           :placeholder="$t('planned.subscriptions.quickAdd.currencyPlaceholder')"
           :error-message="getFieldErrorMessage('form.expectedCurrencyCode')"
-          with-search
-          :label-key="(item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })"
-          @update:model-value="(v: CurrencyModel | null) => (form.expectedCurrencyCode = v?.code ?? '')"
           @blur="touchField('form.expectedCurrencyCode')"
         />
       </div>

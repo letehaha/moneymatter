@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import AccountSelectField from '@/components/fields/account-select-field.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-currencies';
-import { useCurrencyName } from '@/composable/formatters';
 import { useAccountsStore } from '@/stores';
-import type { AccountModel, CurrencyModel, SubscriptionMatchingRule } from '@bt/shared/types';
+import type { AccountModel, SubscriptionMatchingRule } from '@bt/shared/types';
 import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { PlusIcon, Trash2Icon } from '@lucide/vue';
 import { computed } from 'vue';
@@ -25,12 +25,6 @@ const emit = defineEmits<{
 
 const accountsStore = useAccountsStore();
 const { currencies } = usePrioritizedCurrencies();
-const { formatCurrencyLabel } = useCurrencyName();
-
-const getSelectedCurrency = ({ rule }: { rule: SubscriptionMatchingRule }) => {
-  if (!rule.currencyCode) return null;
-  return currencies.value.find((c) => c.code === rule.currencyCode) ?? null;
-};
 
 const FIELD_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.rules.fieldOptions.note'), value: 'note' },
@@ -241,15 +235,12 @@ const updateAmountMax = ({ index, rule, v }: { index: number; rule: Subscription
             @update:model-value="(v: any) => updateAmountMax({ index, rule, v })"
           />
         </div>
-        <SelectField
-          :model-value="getSelectedCurrency({ rule })"
-          :values="currencies"
-          value-key="code"
+        <CurrencySelectField
+          :model-value="rule.currencyCode ?? ''"
+          :currencies="currencies"
           :label="$t('planned.subscriptions.rules.currencyCode')"
           :placeholder="$t('planned.subscriptions.editors.basics.currencyPlaceholder')"
-          with-search
-          :label-key="(item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })"
-          @update:model-value="(v: any) => updateRuleCurrencyCode({ index, currencyCode: v?.code ?? '' })"
+          @update:model-value="(code: string) => updateRuleCurrencyCode({ index, currencyCode: code })"
         />
       </template>
 

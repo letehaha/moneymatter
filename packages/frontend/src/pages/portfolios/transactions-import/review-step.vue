@@ -51,11 +51,6 @@ const expandedHoldings = ref<Set<string>>(new Set());
 
 const { data: allCurrencies } = useAllCurrencies();
 
-const currencyOptions = computed(() => {
-  const list = allCurrencies.value ?? [];
-  return list.map((c) => ({ value: c.code, label: c.code }));
-});
-
 type TransactionSide = InvestmentImportTransaction['side'];
 const sideOptions = computed<Array<{ value: TransactionSide; label: string }>>(() => [
   { value: 'buy', label: t('investmentsImport.review.buy') },
@@ -252,7 +247,7 @@ const execute = useMutation({
         :key="holding.tempId"
         :holding="holding"
         :blocked-provider-symbols="blockedProviderSymbolsForHolding(holding.tempId)"
-        :currency-options="currencyOptions"
+        :currency-options="allCurrencies ?? []"
         :side-options="sideOptions"
         :skip-temp-ids="skipTempIds"
         :expanded="expandedHoldings.has(holding.tempId)"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HintIcon from '@/components/common/hint-icon.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -41,7 +42,11 @@ const { data: platformsData } = useVenturePlatforms();
 const platforms = computed<VenturePlatformModel[]>(() => platformsData.value?.data ?? []);
 
 const currenciesStore = useCurrenciesStore();
-const userCurrencies = computed(() => currenciesStore.currencies.filter((c) => !c.currency?.isCustom));
+const currencyOptions = computed(() =>
+  currenciesStore.currencies
+    .filter((c) => !c.currency?.isCustom)
+    .map((c) => ({ code: c.currencyCode, currency: c.currency?.currency })),
+);
 
 const NO_PLATFORM = '__none__';
 
@@ -197,20 +202,13 @@ const onSubmit = async () => {
     </div>
 
     <div class="grid grid-cols-2 items-end gap-4">
-      <div>
-        <FieldLabel :label="$t('venture.deals.form.currencyLabel')">
-          <Select.Select v-model="form.currencyCode" :disabled="isPending">
-            <Select.SelectTrigger>
-              <Select.SelectValue :placeholder="$t('venture.deals.form.currencyPlaceholder')" />
-            </Select.SelectTrigger>
-            <Select.SelectContent>
-              <Select.SelectItem v-for="c in userCurrencies" :key="c.currencyCode" :value="c.currencyCode">
-                {{ c.currencyCode }}
-              </Select.SelectItem>
-            </Select.SelectContent>
-          </Select.Select>
-        </FieldLabel>
-      </div>
+      <CurrencySelectField
+        v-model="form.currencyCode"
+        :currencies="currencyOptions"
+        :label="$t('venture.deals.form.currencyLabel')"
+        :placeholder="$t('venture.deals.form.currencyPlaceholder')"
+        :disabled="isPending"
+      />
       <div>
         <FieldLabel :label="$t('venture.deals.form.subtypeLabel')">
           <template #label-after>
