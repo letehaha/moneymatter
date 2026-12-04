@@ -189,6 +189,22 @@
         }
       },
       "backup": {
+        "automatic": {
+          "title": "Automatic backups",
+          "description": "A backup is saved every night after a day you used the app. The latest {count} are kept.",
+          "emptyTitle": "No automatic backups yet",
+          "empty": "The first one appears the night after you use the app.",
+          "loadFailed": "Couldn't load your automatic backups.",
+          "kinds": {
+            "preRestore": "Before restore"
+          },
+          "actions": {
+            "menuLabel": "Backup actions",
+            "download": "Download",
+            "restore": "Restore"
+          },
+          "downloadFailed": "Couldn't download this backup."
+        },
         "download": {
           "title": "Sicherung herunterladen",
           "description": "Speichere eine vollständige, wiederherstellbare Kopie all deiner Daten als ZIP-Datei.",
@@ -219,11 +235,30 @@
           "invalidFileType": "Bitte wähle eine .zip-Sicherungsdatei aus.",
           "fileTooLarge": "Diese Sicherung ist zu groß für eine Wiederherstellung (max. {max}).",
           "readFailed": "Diese Datei konnte nicht gelesen werden. Bitte versuche es erneut.",
+          "preview": {
+            "title": "What restoring changes",
+            "loading": "Comparing with your current data…",
+            "failed": "Couldn't compare this backup with your current data. You can still restore it.",
+            "match": "Your transactions, accounts, payees and tags match this backup. Other data, such as budgets and settings, may still differ.",
+            "other": "Everything else, such as budgets, categories and settings, also returns to this backup's state.",
+            "tables": {
+              "transactions": "Transactions",
+              "accounts": "Accounts",
+              "payees": "Payees",
+              "tags": "Tags"
+            },
+            "added": "{count} added since the backup will be removed",
+            "removed": "{count} deleted since the backup will come back",
+            "changed": "{count} changed since the backup will be reverted"
+          },
           "confirm": {
             "title": "Aus Sicherung wiederherstellen?",
             "warning": "Dies ersetzt ALLE deine aktuellen Daten",
             "description": "Alles, was sich derzeit in deinem Konto befindet, wird dauerhaft gelöscht und durch den Inhalt dieser Sicherung ersetzt. Dies kann nicht rückgängig gemacht werden.",
             "selectedFile": "Ausgewählte Datei: {name}",
+            "selectedBackup": "Backup from {date}",
+            "safetyNet": "Your current data is saved as a \"Before restore\" backup first, so you can go back to it.",
+            "attachmentsLost": "Attachments deleted since this backup was made can't be brought back, because their files are gone.",
             "confirmLabel": "Wiederherstellen",
             "reconnectTitle": "Richte dies nach der Wiederherstellung erneut ein",
             "reconnectBankConnections": "Verbinde deine Bankverbindungen neu",
@@ -269,6 +304,7 @@
             "invalidRowDropped": "{count} \"{table}\"-Zeile verworfen, die die Validierung nicht bestanden hat. | {count} \"{table}\"-Zeilen verworfen, die die Validierung nicht bestanden haben.",
             "foreignReferenceNulled": "\"{column}\" bei {count} Zeile in \"{table}\" geleert, die auf Daten außerhalb dieses Backups verwies. | \"{column}\" bei {count} Zeilen in \"{table}\" geleert, die auf Daten außerhalb dieses Backups verwiesen.",
             "rateSourceHeadersDropped": "Eine HTTP-Kursquelle wurde ohne ihre Request-Header wiederhergestellt, da diese nie in einem Backup enthalten sind. Gib sie in den Kursquellen-Einstellungen dieser Währung erneut ein, da die Kurse sonst nicht mehr aktualisiert werden. | {count} HTTP-Kursquellen wurden ohne ihre Request-Header wiederhergestellt, da diese nie in einem Backup enthalten sind. Gib sie in den Kursquellen-Einstellungen der jeweiligen Währung erneut ein, da die Kurse sonst nicht mehr aktualisiert werden.",
+            "attachmentFileMissing": "{count} attachment wasn't restored because its file is no longer stored. | {count} attachments weren't restored because their files are no longer stored.",
             "unknown": "Einige Daten im Backup wurden während der Wiederherstellung übersprungen oder angepasst."
           },
           "failed": {

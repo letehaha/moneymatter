@@ -951,6 +951,9 @@
         "alreadyInProgress": "Un lote de importación ya está siendo eliminado. Espere a que termine antes de iniciar otro.",
         "failed": "La restauración de la copia de seguridad ha fallado. Tus datos existentes no han cambiado."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {

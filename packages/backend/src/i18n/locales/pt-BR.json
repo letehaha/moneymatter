@@ -951,6 +951,9 @@
         "alreadyInProgress": "Já há uma restauração de backup em andamento. Espere terminar antes de começar outra.",
         "failed": "Não foi possível restaurar o backup. Seus dados atuais não foram alterados."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {

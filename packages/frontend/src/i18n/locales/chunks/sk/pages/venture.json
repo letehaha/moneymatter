@@ -83,7 +83,7 @@
         "fee_payment": "Platba poplatku"
       },
       "cashFlowModes": {
-        "linked": "Prepojiť s existujúcou transakciou",
+        "linked": "Prepojiť s existujúcimi transakciami",
         "out_of_wallet": "Mimo peňaženky (bez transakcie)",
         "none": "Bez peňažného toku"
       },
@@ -107,7 +107,7 @@
         "pickTransaction": "Vyberte transakciu",
         "pickAnotherTransaction": "Pridajte ďalšiu transakciu",
         "removeLinkedTransaction": "Odstrániť prepojené transakcie",
-        "linkedSummary": "Prepojené {total} v rámci {count} transakcií",
+        "linkedSummary": "Prepojená suma {total} v {count} transakcii | Prepojená suma {total} v {count} transakciách | Prepojená suma {total} v {count} transakciách",
         "cancel": "Zrušiť",
         "create": "Vytvoriť",
         "saving": "Ukladanie…"
@@ -115,7 +115,7 @@
       "deleteTitle": "Vymazať udalosť?",
       "deleteDescription": "Táto udalosť bude natrvalo vymazaná. Prepojené transakcie zostanú vo vašich záznamoch podľa predvoleného nastavenia.",
       "deleteConfirm": "Vymazať udalosť",
-      "deleteLinkedTransactionsLabel": "Vymazať aj príslušné transakcie"
+      "deleteLinkedTransactionsLabel": "Zmazať aj prepojené transakcie"
     },
     "deals": {
       "createButton": "Pridať obchod",
