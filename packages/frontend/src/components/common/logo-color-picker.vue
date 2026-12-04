@@ -37,18 +37,18 @@ function handleCustomColor(event: Event) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <Label :id="labelId" class="text-xs font-medium">{{ $t('common.logo.colorLabel') }}</Label>
-    <div role="group" :aria-labelledby="labelId" class="flex flex-wrap items-center gap-2">
+    <Label :id="labelId" class="text-muted-foreground text-sm font-normal">{{ $t('common.logo.colorLabel') }}</Label>
+    <div role="group" :aria-labelledby="labelId" class="flex flex-wrap items-center gap-2.5">
       <Button
         v-for="preset in COLOR_PRESETS"
         :key="preset"
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         :class="
           cn(
-            'border-border size-7 rounded-full border p-0',
-            color === preset && 'ring-primary ring-offset-background ring-2 ring-offset-2',
+            'border-border rounded-full border p-0',
+            color === preset && 'ring-foreground ring-offset-background ring-2 ring-offset-2',
           )
         "
         :style="{ backgroundColor: preset }"
@@ -63,13 +63,13 @@ function handleCustomColor(event: Event) {
       <label
         :class="
           cn(
-            'border-border relative flex size-7 cursor-pointer items-center justify-center rounded-full border',
-            isCustomColor && 'ring-primary ring-offset-background ring-2 ring-offset-2',
+            'border-border relative flex size-10 cursor-pointer items-center justify-center rounded-full border',
+            isCustomColor && 'ring-foreground ring-offset-background ring-2 ring-offset-2',
           )
         "
         :style="customSwatchStyle"
       >
-        <PipetteIcon class="size-3.5" />
+        <PipetteIcon class="size-4" />
         <input
           type="color"
           :value="color"

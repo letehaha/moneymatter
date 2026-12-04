@@ -282,18 +282,18 @@
       "updatedToast": "Логотип оновлено",
       "resetToast": "Логотип видалено",
       "updateError": "Не вдалося оновити логотип. Спробуйте ще раз.",
-      "lettersLabel": "Літери (1–2)",
       "lettersPlaceholder": "АБ",
       "colorLabel": "Колір",
       "colorSwatchAriaLabel": "Використати колір {color}",
       "customColorAriaLabel": "Вибрати власний колір",
       "lettersSelectedLabel": "Літери «{letters}»",
       "lettersHint": "1–2 літери або емодзі",
-      "chooseImage": "Вибрати зображення",
-      "replaceImage": "Замінити зображення",
       "imageHint": "Обрізається до квадрата й стискається до 200×200 на вашому пристрої.",
       "imageTooLarge": "Після стиснення зображення все ще перевищує 50 КБ. Спробуйте простіше зображення.",
-      "imageUnreadable": "Не вдалося прочитати цей файл як зображення."
+      "imageUnreadable": "Не вдалося прочитати цей файл як зображення.",
+      "applyLogo": "Застосувати логотип",
+      "previewEmpty": "Нічого не вибрано",
+      "useEmojiAriaLabel": "Використати {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Пошук іконок...",

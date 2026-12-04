@@ -1,6 +1,6 @@
 <template>
   <TooltipProvider :delay-duration="300">
-    <div class="flex flex-col gap-2">
+    <div :class="cn('flex flex-col gap-2', isGrid && 'min-h-0 flex-1')">
       <input
         ref="searchInputRef"
         v-model="search"
@@ -10,7 +10,11 @@
         @input="resetScroll"
       />
 
-      <div ref="scrollContainerRef" class="max-h-60 overflow-y-auto rounded-md border">
+      <ScrollArea
+        ref="scrollAreaRef"
+        :class="cn(isGrid ? 'min-h-0 flex-1' : 'rounded-md border')"
+        :viewport-class="isGrid ? 'pr-3' : 'max-h-60'"
+      >
         <div :style="{ height: `${totalSize}px`, width: '100%', position: 'relative' }">
           <div
             v-for="row in virtualRows"
@@ -24,18 +28,33 @@
               transform: `translateY(${row.start}px)`,
             }"
           >
-            <div class="grid grid-cols-7 gap-1 p-1">
+            <div
+              :class="cn('grid gap-1 p-1', isGrid && 'gap-1.5 px-0 py-0.75')"
+              :style="{ gridTemplateColumns: `repeat(${layoutConfig.columns}, minmax(0, 1fr))` }"
+            >
               <template v-for="iconName in getIconsForRow(row.index)" :key="iconName" :delay-duration="0">
-                <Button size="icon" variant="ghost" :title="iconName" @click="selectIcon(iconName)">
-                  <Icon :icon="`fluent:${iconName}`" class="size-8" />
+                <Button
+                  :size="isGrid ? 'icon-sm' : 'icon'"
+                  variant="ghost"
+                  :title="iconName"
+                  :aria-pressed="isGrid ? iconName === modelValue : undefined"
+                  :class="
+                    cn(
+                      isGrid && 'w-full rounded-lg border',
+                      isGrid && iconName === modelValue && 'border-foreground bg-accent hover:bg-accent',
+                    )
+                  "
+                  @click="selectIcon(iconName)"
+                >
+                  <Icon :icon="`fluent:${iconName}`" :class="isGrid ? 'size-5' : 'size-8'" />
                 </Button>
               </template>
             </div>
           </div>
         </div>
-      </div>
+      </ScrollArea>
 
-      <Button v-if="modelValue" variant="ghost-destructive" size="sm" @click="clearIcon">
+      <Button v-if="modelValue && !isGrid" variant="ghost-destructive" size="sm" @click="clearIcon">
         {{ $t('common.iconPicker.clear') }}
       </Button>
     </div>
@@ -44,26 +63,39 @@
 
 <script setup lang="ts">
 import Button from '@/components/lib/ui/button/Button.vue';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { TooltipProvider } from '@/components/lib/ui/tooltip';
 import fluentFilledIcons from '@/data/fluent-filled-icons.json';
+import { cn } from '@/lib/utils';
 import { Icon } from '@iconify/vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 
-const ICONS_PER_ROW = 7;
-const ROW_HEIGHT = 48;
+// `rowHeight` must equal the rendered row (cell height + vertical padding), or the virtualizer misplaces rows.
+const LAYOUTS = {
+  dropdown: { columns: 7, rowHeight: 48 },
+  grid: { columns: 8, rowHeight: 38 },
+} as const;
 
-defineProps<{
-  modelValue?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string;
+    /** `grid` is the inline picker: fills its flex parent, smaller bordered cells, selected highlight, no clear button or autofocus. */
+    layout?: keyof typeof LAYOUTS;
+  }>(),
+  { modelValue: undefined, layout: 'dropdown' },
+);
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   close: [];
 }>();
 
+const isGrid = computed(() => props.layout === 'grid');
+const layoutConfig = computed(() => LAYOUTS[props.layout]);
+
 const search = ref('');
-const scrollContainerRef = ref<HTMLElement | null>(null);
+const scrollAreaRef = ref<InstanceType<typeof ScrollArea> | null>(null);
 const searchInputRef = ref<HTMLInputElement | null>(null);
 
 const filteredIcons = computed(() => {
@@ -72,13 +104,13 @@ const filteredIcons = computed(() => {
   return fluentFilledIcons.filter((name: string) => name.includes(searchLower));
 });
 
-const rowCount = computed(() => Math.ceil(filteredIcons.value.length / ICONS_PER_ROW));
+const rowCount = computed(() => Math.ceil(filteredIcons.value.length / layoutConfig.value.columns));
 
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: rowCount.value,
-    getScrollElement: () => scrollContainerRef.value,
-    estimateSize: () => ROW_HEIGHT,
+    getScrollElement: () => scrollAreaRef.value?.viewportRef?.viewportElement ?? null,
+    estimateSize: () => layoutConfig.value.rowHeight,
     overscan: 3,
   })),
 );
@@ -87,8 +119,9 @@ const virtualRows = computed(() => virtualizer.value.getVirtualItems());
 const totalSize = computed(() => virtualizer.value.getTotalSize());
 
 const getIconsForRow = (rowIndex: number): string[] => {
-  const start = rowIndex * ICONS_PER_ROW;
-  const end = Math.min(start + ICONS_PER_ROW, filteredIcons.value.length);
+  const { columns } = layoutConfig.value;
+  const start = rowIndex * columns;
+  const end = Math.min(start + columns, filteredIcons.value.length);
   return filteredIcons.value.slice(start, end);
 };
 
@@ -106,7 +139,13 @@ const clearIcon = () => {
   emit('close');
 };
 
-onMounted(() => {
-  searchInputRef.value?.focus();
+onMounted(async () => {
+  if (!isGrid.value) searchInputRef.value?.focus();
+  const selectedIndex = props.modelValue ? filteredIcons.value.indexOf(props.modelValue) : -1;
+  if (isGrid.value && selectedIndex >= 0) {
+    // The virtualizer binds its scroll element after the template ref is set, which is after this hook starts.
+    await nextTick();
+    virtualizer.value.scrollToIndex(Math.floor(selectedIndex / layoutConfig.value.columns), { align: 'center' });
+  }
 });
 </script>
