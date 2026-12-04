@@ -52,6 +52,9 @@ export function slimAccountDetailForMcp(account: AccountApiResponse) {
     bankSeamAt: account.bankSeamAt,
     needsRelink: account.needsRelink,
     externalUrl: account.externalUrl,
+    purchasePrice: account.purchasePrice,
+    otherPurchaseCosts: account.otherPurchaseCosts,
+    purchaseDate: account.purchaseDate,
     logoDomain: account.logoDomain,
     logoInitials: account.logoInitials,
     logoColor: account.logoColor,
@@ -119,6 +122,8 @@ export function slimTransactionsForMcp({
       categoryId: tx.categoryId,
       isPlanned: tx.isPlanned,
       excludeFromStats: tx.excludeFromStats,
+      linkedAssetId: tx.linkedAssetId,
+      excludeFromAssetTotals: tx.excludeFromAssetTotals,
       payeeId: tx.payeeId,
       payee: tx.payeeId && payeeName !== undefined ? { id: tx.payeeId, name: payeeName } : null,
       ...(tx.tags && { tags: tx.tags.map((t) => ({ id: t.id, name: t.name })) }),
@@ -128,6 +133,7 @@ export function slimTransactionsForMcp({
       ...(tx.transactionGroups && { transactionGroups: tx.transactionGroups }),
       ...(tx.paymentParts && { paymentParts: tx.paymentParts }),
       ...(tx.paymentTotal !== undefined && { paymentTotal: tx.paymentTotal }),
+      ...(tx.valueSetTo !== null && { valueSetTo: tx.valueSetTo, valueDate: tx.valueDate }),
     };
   });
 }

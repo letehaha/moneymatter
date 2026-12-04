@@ -2,14 +2,14 @@
   <div class="@container/net-worth-history space-y-5">
     <ReportControls v-model:period="selectedPeriod">
       <KindFilter
-        v-model="storedAssetKinds"
+        v-model="hiddenAssetKinds"
         :kinds="availableAssetKinds"
         :label-keys="NET_WORTH_ASSET_KIND_LABEL_KEYS"
         :colors="NET_WORTH_ASSET_KIND_COLORS"
         i18n-prefix="netWorthHistory.assetFilter"
       />
       <KindFilter
-        v-model="storedLiabilityKinds"
+        v-model="hiddenLiabilityKinds"
         :kinds="availableLiabilityKinds"
         :label-keys="ACCOUNT_CATEGORIES_TRANSLATION_KEYS"
         i18n-prefix="netWorthHistory.kindFilter"
@@ -130,6 +130,7 @@ import { Callout } from '@/components/lib/ui/callout';
 import { useFormatCurrency } from '@/composable/formatters';
 import type { Period } from '@/composable/use-period-navigation';
 import { maskAmountText } from '@/js/helpers/formatters';
+import { captureException } from '@/lib/sentry';
 import {
   NET_WORTH_HISTORY_GRANULARITIES,
   type NetWorthHistoryGranularity,
@@ -158,11 +159,14 @@ import {
   averageOwedLiabilities,
   buildDisplayPoints,
   computePeriodChange,
+  convertLegacyKindFilter,
   disabledGranularities,
   kindsWithActivity,
+  LEGACY_ALLOW_LIST_ASSET_KINDS,
+  LEGACY_ALLOW_LIST_LIABILITY_KINDS,
   NET_WORTH_ASSET_KIND_COLORS,
   NET_WORTH_ASSET_KIND_LABEL_KEYS,
-  resolveSelectedKinds,
+  resolveVisibleKinds,
 } from './composables/net-worth-history-derivations';
 
 const DEFAULT_PERIOD_MONTHS = 12;
@@ -226,19 +230,50 @@ const query = useQuery({
 
 const points = computed(() => query.data.value?.points ?? []);
 
-// Empty = all kinds (the sentinel the filter components share). Kind toggling is
-// purely client-side — it reshapes the loaded series, never refetches.
-const storedLiabilityKinds = useLocalStorage<NetWorthLiabilityKind[]>('net-worth-history-liability-kinds', []);
-const storedAssetKinds = useLocalStorage<NetWorthAssetKind[]>('net-worth-history-asset-kinds', []);
+// The filters store hidden kinds, so a kind added later shows by default. Kind
+// toggling is purely client-side: it reshapes the loaded series, never refetches.
+const HIDDEN_ASSET_KINDS_KEY = 'net-worth-history-hidden-asset-kinds';
+const HIDDEN_LIABILITY_KINDS_KEY = 'net-worth-history-hidden-liability-kinds';
+
+// Storage errors (unavailable, quota) leave a filter with nothing hidden; anything else is a bug.
+const reportLegacyFilterError = ({ error }: { error: unknown }) => {
+  if (error instanceof DOMException) return;
+  captureException({ error, context: { flow: 'netWorthHistoryLegacyKindFilter' } });
+};
+
+// One try per filter: a storage error on one must not skip the other.
+try {
+  convertLegacyKindFilter({
+    storage: localStorage,
+    legacyKey: 'net-worth-history-asset-kinds',
+    hiddenKey: HIDDEN_ASSET_KINDS_KEY,
+    legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS,
+  });
+} catch (error) {
+  reportLegacyFilterError({ error });
+}
+try {
+  convertLegacyKindFilter({
+    storage: localStorage,
+    legacyKey: 'net-worth-history-liability-kinds',
+    hiddenKey: HIDDEN_LIABILITY_KINDS_KEY,
+    legacyKinds: LEGACY_ALLOW_LIST_LIABILITY_KINDS,
+  });
+} catch (error) {
+  reportLegacyFilterError({ error });
+}
+
+const hiddenLiabilityKinds = useLocalStorage<NetWorthLiabilityKind[]>(HIDDEN_LIABILITY_KINDS_KEY, []);
+const hiddenAssetKinds = useLocalStorage<NetWorthAssetKind[]>(HIDDEN_ASSET_KINDS_KEY, []);
 
 const availableLiabilityKinds = computed(() => kindsWithActivity({ points: points.value }));
 const availableAssetKinds = computed(() => assetKindsWithActivity({ points: points.value }));
 
 const selectedLiabilityKinds = computed(() =>
-  resolveSelectedKinds({ stored: storedLiabilityKinds.value, available: availableLiabilityKinds.value }),
+  resolveVisibleKinds({ hidden: hiddenLiabilityKinds.value, available: availableLiabilityKinds.value }),
 );
 const selectedAssetKinds = computed(() =>
-  resolveSelectedKinds({ stored: storedAssetKinds.value, available: availableAssetKinds.value }),
+  resolveVisibleKinds({ hidden: hiddenAssetKinds.value, available: availableAssetKinds.value }),
 );
 
 const displayPoints = computed(() =>

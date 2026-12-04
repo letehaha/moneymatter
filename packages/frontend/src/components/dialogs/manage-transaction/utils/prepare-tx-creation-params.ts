@@ -119,6 +119,8 @@ export const prepareTxCreationParams = ({
       creationParams.payeeLocked = true;
     }
 
+    if (form.linkedAssetId) creationParams.linkedAssetId = form.linkedAssetId;
+
     if (resolveFormIsPlanned({ form })) {
       creationParams.isPlanned = true;
     }

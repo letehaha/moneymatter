@@ -277,6 +277,12 @@ export const prepareTxUpdationParams = ({
       editionParams.originalCurrencyCode = null;
     }
 
+    // Delta only: just the owner may change the link, and anyone with write access may edit the rest.
+    const formLinkedAssetId = form.linkedAssetId ?? null;
+    if (formLinkedAssetId !== (transaction.linkedAssetId ?? null)) {
+      editionParams.linkedAssetId = formLinkedAssetId;
+    }
+
     const paymentLegs = resolvePaymentLegsUpdate({ form, transaction });
     if (paymentLegs !== undefined) editionParams.paymentLegs = paymentLegs;
   }

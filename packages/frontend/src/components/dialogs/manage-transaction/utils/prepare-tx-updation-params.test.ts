@@ -1358,6 +1358,62 @@ describe('prepareTxUpdationParams', () => {
     });
   });
 
+  describe('linkedAssetId', () => {
+    const FLAT = 'flat' as RecordId;
+    const CAR = 'car' as RecordId;
+
+    const update = ({
+      saved,
+      picked,
+      type = FORM_TYPES.expense,
+      isRecordBankLocked = false,
+    }: {
+      saved: RecordId | null;
+      picked: RecordId | null;
+      type?: FORM_TYPES;
+      isRecordBankLocked?: boolean;
+    }) => {
+      const transaction = buildSystemExpenseTransaction({ linkedAssetId: saved });
+      const isTransferTx = type === FORM_TYPES.transfer;
+      return prepareTxUpdationParams({
+        form: {
+          ...buildBaseFormMock(transaction),
+          type,
+          account: getUahAccount() as AccountModel,
+          amount: transaction.amount,
+          toAccount: isTransferTx ? (getUah2Account() as AccountModel) : null,
+          targetAmount: isTransferTx ? transaction.amount : null,
+          linkedAssetId: picked,
+        },
+        transaction,
+        linkedTransaction: null,
+        isTransferTx,
+        isRecordBankLocked,
+        isRecordOnBankAccount: isRecordBankLocked,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+    };
+
+    it.each([null, FLAT])('omits an unchanged link (%s)', (value) => {
+      expect(update({ saved: value, picked: value })).not.toHaveProperty('linkedAssetId');
+    });
+
+    it('sends a new, a replaced and a removed link', () => {
+      expect(update({ saved: null, picked: FLAT }).linkedAssetId).toBe(FLAT);
+      expect(update({ saved: FLAT, picked: CAR }).linkedAssetId).toBe(CAR);
+      expect(update({ saved: FLAT, picked: null }).linkedAssetId).toBeNull();
+    });
+
+    it('sends the link of a bank-locked row', () => {
+      expect(update({ saved: null, picked: FLAT, isRecordBankLocked: true }).linkedAssetId).toBe(FLAT);
+    });
+
+    it('omits a changed link from a transfer', () => {
+      expect(update({ saved: null, picked: FLAT, type: FORM_TYPES.transfer })).not.toHaveProperty('linkedAssetId');
+    });
+  });
+
   describe('external fields', () => {
     const update = ({ transaction, ...overrides }: { transaction: TransactionModel } & Partial<UI_FORM_STRUCT>) =>
       prepareTxUpdationParams({

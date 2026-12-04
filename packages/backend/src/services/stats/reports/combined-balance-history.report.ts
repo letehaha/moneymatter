@@ -4,7 +4,7 @@ import { getUserSettings } from '@services/user-settings/get-user-settings';
 
 import { getCombinedBalanceHistory } from '../get-combined-balance-history';
 
-/** Daily balance of accounts, portfolios, ventures, vehicles and loans, net of credit limits when the user setting is on. */
+/** Daily balance of accounts, real assets, portfolios, ventures, vehicles and loans, net of credit limits when the user setting is on. */
 export const getCombinedBalanceHistoryReport = async ({
   userId,
   from,

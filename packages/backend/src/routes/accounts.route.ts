@@ -5,6 +5,7 @@ import {
   getAccounts,
   updateAccount,
 } from '@controllers/accounts.controller';
+import getAssetLinkedTotals from '@controllers/accounts/asset-linked-totals';
 import balanceAdjustment from '@controllers/accounts/balance-adjustment';
 import linkAccountToBankConnection from '@controllers/accounts/link-to-bank-connection';
 import getAccountTransactionCount from '@controllers/accounts/transaction-count';
@@ -21,6 +22,7 @@ router.use(authenticateSession);
 router.get('/', getAccounts);
 router.get('/:id', getAccountById);
 router.get('/:id/transaction-count', getAccountTransactionCount);
+router.get('/:id/linked-totals', getAssetLinkedTotals);
 router.post('/', checkBaseCurrencyLock, createAccount);
 router.put('/:id', checkBaseCurrencyLock, updateAccount);
 router.delete('/:id', checkBaseCurrencyLock, deleteAccount);

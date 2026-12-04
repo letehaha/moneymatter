@@ -586,12 +586,6 @@ describe('Vehicles', () => {
       expect(refreshed.valueAnchor!).toBeLessThan(baseBalance + 6000 - 100);
     });
 
-    // NOTE: the "deleting a non-override tx on a vehicle account" case is no longer
-    // testable — the model invariant (enforceVehicleAccountInvariant) forbids creating
-    // any non-`transfer_out_wallet` transaction on a vehicle account, so the reconcile
-    // hook's transferNature short-circuit can never be reached via the API. The
-    // rejection itself is covered by the write guards below.
-
     it('does not crash when deleting a balance-adjustment override on a non-vehicle account', async () => {
       // The hook checks `accountCategory === vehicle` and short-circuits otherwise.
       // Create a regular account, do a balance adjustment (which creates a

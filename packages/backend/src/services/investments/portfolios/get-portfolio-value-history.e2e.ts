@@ -15,6 +15,7 @@ import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants
 import * as helpers from '@tests/helpers';
 import { AED_PER_USD, EUR_PER_USD } from '@tests/mocks/exchange-rates/data';
 import { format, getISODay, parseISO, subDays } from 'date-fns';
+import { Op } from 'sequelize';
 
 // getHoldingValues deduplicates identical requests for 1 second; the summary
 // call must outwait it after the setup calls primed it.
@@ -333,20 +334,58 @@ describe('Portfolio value history (GET /investments/portfolios/:id/value-history
       ],
     });
 
-    const history = await helpers.getPortfolioValueHistory({ portfolioId: portfolio.id, raw: true });
+    // The shared seed row for this day may be gone (other files wipe whole days), and the
+    // fallback would then price it at today's rate, so pin it and restore the rows after.
+    const depositDayWhere = {
+      baseCode: API_LAYER_BASE_CURRENCY_CODE,
+      quoteCode: { [Op.in]: [global.BASE_CURRENCY_CODE, 'EUR'] },
+      date: { [Op.between]: [new Date(`${DEPOSIT_DATE}T00:00:00.000Z`), new Date(`${DEPOSIT_DATE}T23:59:59.999Z`)] },
+    };
+    const storedDepositDayRates = await ExchangeRates.findAll({
+      where: depositDayWhere,
+      attributes: ['baseCode', 'quoteCode', 'date', 'rate', 'source'],
+      raw: true,
+    });
 
-    expect(history.currencyCode).toBe('EUR');
-    const depositDay = history.points[0]!;
-    const today = history.points.at(-1)!;
-    expect(depositDay.date).toBe(DEPOSIT_DATE);
-    expect(depositDay.netDeposits).toBe(depositDay.totalValue);
-    expect(Number(today.totalValue)).toBeCloseTo((1000 * EUR_PER_USD) / AED_PER_USD, 1);
-    expect(today.netDeposits).toBe(depositDay.netDeposits);
-    expect(today.netDeposits).not.toBe(today.totalValue);
-    expect(Number(today.timeWeightedReturn)).toBeCloseTo(
-      Number(today.totalValue) / Number(depositDay.totalValue) - 1,
-      3,
-    );
+    try {
+      await ExchangeRates.destroy({ where: depositDayWhere });
+      const depositDayStart = new Date(`${DEPOSIT_DATE}T00:00:00.000Z`);
+      await ExchangeRates.bulkCreate([
+        {
+          baseCode: API_LAYER_BASE_CURRENCY_CODE,
+          quoteCode: global.BASE_CURRENCY_CODE,
+          rate: 4,
+          date: depositDayStart,
+        },
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 1, date: depositDayStart },
+      ]);
+
+      const history = await helpers.getPortfolioValueHistory({ portfolioId: portfolio.id, raw: true });
+
+      expect(history.currencyCode).toBe('EUR');
+      const depositDay = history.points[0]!;
+      const today = history.points.at(-1)!;
+      expect(depositDay.date).toBe(DEPOSIT_DATE);
+      expect(depositDay.netDeposits).toBe(depositDay.totalValue);
+      expect(Number(today.totalValue)).toBeCloseTo((1000 * EUR_PER_USD) / AED_PER_USD, 1);
+      expect(today.netDeposits).toBe(depositDay.netDeposits);
+      expect(today.netDeposits).not.toBe(today.totalValue);
+      expect(Number(today.timeWeightedReturn)).toBeCloseTo(
+        Number(today.totalValue) / Number(depositDay.totalValue) - 1,
+        3,
+      );
+    } finally {
+      await ExchangeRates.destroy({ where: depositDayWhere });
+      await ExchangeRates.bulkCreate(
+        storedDepositDayRates.map(({ baseCode, quoteCode, date, rate, source }) => ({
+          baseCode,
+          quoteCode,
+          date,
+          rate,
+          source,
+        })),
+      );
+    }
   });
 
   it('falls back to the base currency when the display currency has no rate', async () => {

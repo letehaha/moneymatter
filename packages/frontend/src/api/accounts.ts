@@ -3,6 +3,7 @@ import {
   ACCOUNT_CATEGORIES,
   AccountModel,
   AccountWithRelinkStatus,
+  type AssetLinkedTotalsResponse,
   type LinkResidualTarget,
   TransactionModel,
   type CreateAccountBody,
@@ -29,6 +30,18 @@ export const editAccount = async ({
   return api.put(`/accounts/${id}`, data);
 };
 
+/** Omit `from` for all time. */
+export const getAssetLinkedTotals = async ({
+  id,
+  from,
+  to,
+}: {
+  id: string;
+  /** ISO datetimes, both inclusive. */
+  from?: string;
+  to?: string;
+}): Promise<AssetLinkedTotalsResponse> => api.get(`/accounts/${id}/linked-totals`, { from, to });
+
 export const getAccountTransactionCount = async ({ id }: { id: string }): Promise<{ transactionCount: number }> => {
   return api.get(`/accounts/${id}/transaction-count`);
 };
@@ -52,7 +65,8 @@ export const balanceAdjustment = async ({
   id: string;
   targetBalance: number;
   note?: string;
-  time?: Date;
+  /** A `yyyy-MM-dd` string pins a calendar day; a `Date` is an instant. */
+  time?: Date | string;
 }): Promise<{
   transaction: TransactionModel | null;
   previousBalance: number;

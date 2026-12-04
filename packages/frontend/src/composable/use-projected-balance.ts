@@ -7,7 +7,7 @@ import {
   ACCOUNT_STATUSES,
   type AccountModel,
   type RecordId,
-  isDedicatedFlowAccountCategory,
+  isCashCategory,
   type PlannedSummaryEntry,
 } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
@@ -53,14 +53,13 @@ export const aggregatePlannedSummary = ({
 };
 
 /**
- * Excludes archived accounts and the derived-balance categories (vehicles, loans). A projection
+ * Keeps active cash accounts only (no vehicles, no loans). A projection
  * must cover the same accounts as the total it sits beside, or the two figures describe
  * different sets.
  */
 export const selectProjectedTotalAccounts = ({ accounts }: { accounts: AccountModel[] }): AccountModel[] =>
   accounts.filter(
-    (account) =>
-      account.status !== ACCOUNT_STATUSES.archived && !isDedicatedFlowAccountCategory(account.accountCategory),
+    (account) => account.status !== ACCOUNT_STATUSES.archived && isCashCategory({ category: account.accountCategory }),
   );
 
 /** Renders the "through {date}" bound every projected-balance label carries. */

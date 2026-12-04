@@ -19,7 +19,7 @@ import { logger } from '@js/utils';
 import { trackImportCompleted } from '@js/utils/posthog';
 import * as Accounts from '@models/accounts.model';
 import * as Users from '@models/users.model';
-import { assertNotDerivedBalanceAccount } from '@services/accounts/derived-balance-guard';
+import { assertNotDerivedBalanceAccount, assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 import { getSeamStart } from '@services/accounts/seam';
 import { CATEGORIZATION_SCOPE, queueCategorizationJob } from '@services/ai-categorization';
 import { resolveVisibleCurrencies } from '@services/currencies/assert-currency-codes-visible';
@@ -102,6 +102,7 @@ async function executeImportImpl({
     });
   }
   assertNotDerivedBalanceAccount({ account, actionPhrase: 'be an import target' });
+  assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
   assertImportTargetNotBankLinked({ account, allowSeam: true });
   const seamStart = getSeamStart({ account });
 

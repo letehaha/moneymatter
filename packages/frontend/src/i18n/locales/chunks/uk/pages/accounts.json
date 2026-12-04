@@ -3,12 +3,14 @@
     "title": "Рахунки",
     "createAccount": "Створити рахунок",
     "createVehicle": "Додати транспортний засіб",
+    "addAsset": "Додати актив",
     "actionsMenu": "Дії з рахунком",
     "sections": {
       "archived": "Архівовані",
       "manual": "Ручні рахунки",
       "sharedWithMe": "Поділилися зі мною",
       "vehicles": "Транспорт",
+      "assets": "Активи",
       "bankConnections": "Банківські підключення"
     },
     "empty": {
@@ -22,6 +24,7 @@
       "assets": "Активи",
       "liabilities": "Зобов'язання",
       "vehicles": "Транспорт",
+      "realAssets": "Реальні активи",
       "projected": "Прогноз {amount} · {count} запланований запис до {date} | Прогноз {amount} · {count} заплановані записи до {date} | Прогноз {amount} · {count} запланованих записів до {date}"
     },
     "sharedBy": "Ділиться: {handle}",

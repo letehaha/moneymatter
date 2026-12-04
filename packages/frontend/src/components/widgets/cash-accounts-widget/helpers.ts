@@ -1,6 +1,6 @@
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { type AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { type AccountModel, isCashCategory } from '@bt/shared/types';
 import {
   addMonths,
   differenceInCalendarMonths,
@@ -17,7 +17,7 @@ export const isCashAccount = ({
   account,
 }: {
   account: Pick<AccountModel, 'excludeFromStats' | 'accountCategory'>;
-}): boolean => !account.excludeFromStats && !isDedicatedFlowAccountCategory(account.accountCategory);
+}): boolean => !account.excludeFromStats && isCashCategory({ category: account.accountCategory });
 
 export const readHiddenAccountIds = ({
   widgetConfig,
@@ -99,7 +99,7 @@ export const sumBalancesOnDate = ({
   includeCreditLimit,
 }: {
   rows: { accountId: string; amount: number }[];
-  accounts: { id: string; creditLimit: number; refCreditLimit: number }[];
+  accounts: { id: string; creditLimit: number; refCreditLimit: number; accountCategory: string }[];
   includeCreditLimit: boolean;
 }): number => {
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
@@ -116,6 +116,7 @@ export const sumBalancesOnDate = ({
         creditLimit: account.creditLimit,
         refCreditLimit: account.refCreditLimit,
         includeCreditLimit,
+        accountCategory: account.accountCategory,
       }).displayRefBalance
     );
   }, 0);

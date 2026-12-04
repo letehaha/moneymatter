@@ -1,9 +1,10 @@
-import { RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
+import { RESOURCE_TYPES, SHARE_PERMISSIONS, isValueTrackedCategory } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
-import { NotFoundError } from '@js/errors';
+import { NotFoundError, ValidationError } from '@js/errors';
 import AccountGrouping from '@models/accounts-groups/account-grouping.model';
 import AccountGroup from '@models/accounts-groups/account-groups.model';
+import Accounts from '@models/accounts.model';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { Op } from 'sequelize';
 
@@ -37,6 +38,11 @@ export const addAccountToGroup = withTransaction(
       query: AccountGroup.findOne({ where: { id: groupId, userId } }),
       message: t({ key: 'accountGroups.accountGroupNotFound' }),
     });
+
+    const account = await Accounts.findByPk(accountId, { attributes: ['accountCategory'] });
+    if (account && isValueTrackedCategory({ category: account.accountCategory })) {
+      throw new ValidationError({ message: t({ key: 'accountGroups.valueTrackedAccountNotAllowed' }) });
+    }
 
     // Scope the "single group per account" rule per-user: only drop existing groupings
     // whose group belongs to the caller. Owner's grouping rows (different `userId` on

@@ -34,6 +34,7 @@ export const buildOptimisticTransaction = ({
   // Unwrap reactive proxy from transaction to get plain nested objects
   const rawTransaction = toRaw(transaction);
   const location = resolveFormLocation(form);
+  const linkedAssetId = form.type === FORM_TYPES.transfer ? null : (form.linkedAssetId ?? null);
 
   const updatedTransaction: TransactionModel = {
     ...rawTransaction,
@@ -45,6 +46,10 @@ export const buildOptimisticTransaction = ({
     paymentType: form.paymentType!.value,
     isPlanned: resolveFormIsPlanned({ form }),
     excludeFromStats: Boolean(form.excludeFromStats),
+    linkedAssetId,
+    // The server counts a changed link in the new asset's totals.
+    excludeFromAssetTotals:
+      linkedAssetId === rawTransaction.linkedAssetId ? rawTransaction.excludeFromAssetTotals : false,
     updatedAt: new Date(),
   };
 

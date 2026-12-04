@@ -21,29 +21,34 @@ const point = ({
   investments = 0,
   vehicles = 0,
   ventures = 0,
+  realAssets = 0,
   creditCard = 0,
   overdraft = 0,
   loan = 0,
+  loanSecuredBy = { realAssets: 0, vehicles: 0 },
 }: {
   date?: string;
   cash?: number;
   investments?: number;
   vehicles?: number;
   ventures?: number;
+  realAssets?: number;
   creditCard?: number;
   overdraft?: number;
   loan?: number;
+  loanSecuredBy?: NetWorthHistoryPoint['loanSecuredBy'];
 }): NetWorthHistoryPoint => ({
   date,
-  assets: { cash, investments, vehicles, ventures },
-  assetsTotal: cash + investments + vehicles + ventures,
+  assets: { cash, investments, vehicles, ventures, realAssets },
+  assetsTotal: cash + investments + vehicles + ventures + realAssets,
   liabilities: {
     [ACCOUNT_CATEGORIES.creditCard]: creditCard,
     [ACCOUNT_CATEGORIES.overdraft]: overdraft,
     [ACCOUNT_CATEGORIES.loan]: loan,
   },
   liabilitiesTotal: creditCard + overdraft + loan,
-  netWorth: cash + investments + vehicles + ventures + creditCard + overdraft + loan,
+  loanSecuredBy,
+  netWorth: cash + investments + vehicles + ventures + realAssets + creditCard + overdraft + loan,
 });
 
 const cashFlowPeriods = ({ months, expenses = 3_000 }: { months: number; expenses?: number }): CashFlowPeriodData[] =>
@@ -390,6 +395,61 @@ describe('buildFirePlan loans as a threshold shift', () => {
   });
 });
 
+describe('buildFirePlan secured loans', () => {
+  const points = [
+    point({
+      investments: 100_000,
+      realAssets: 300_000,
+      vehicles: 20_000,
+      loan: -226_000,
+      loanSecuredBy: { realAssets: -200_000, vehicles: -15_000 },
+    }),
+  ];
+  const balance = ({ fire }: { fire: FireSettings }) =>
+    build({
+      fire: { ...READY, includeRealAssets: false, includeVehicles: false, includeLoans: false, ...fire },
+      points,
+    }).inputs.balance;
+
+  it('counts each secured loan with its collateral and only the rest with the loans switch', () => {
+    expect(balance({ fire: {} })).toBe(100_000);
+    expect(balance({ fire: { includeRealAssets: true } })).toBe(200_000);
+    expect(balance({ fire: { includeVehicles: true } })).toBe(105_000);
+    expect(balance({ fire: { includeLoans: true } })).toBe(89_000);
+    expect(balance({ fire: { includeRealAssets: true, includeVehicles: true, includeLoans: true } })).toBe(194_000);
+  });
+
+  it('reads exactly zero other loans when every loan is secured', () => {
+    const { buckets } = build({
+      fire: READY,
+      points: [point({ loan: -160_727.89, loanSecuredBy: { realAssets: -150_824.18, vehicles: -9_903.71 } })],
+    }).inputs;
+    expect(buckets.loans).toBe(0);
+  });
+
+  it('projects a secured loan like the same loan unsecured: the debt is never netted before growth', () => {
+    const plan = ({
+      loanSecuredBy,
+      fire,
+    }: {
+      loanSecuredBy?: NetWorthHistoryPoint['loanSecuredBy'];
+      fire: FireSettings;
+    }) =>
+      build({
+        fire: { ...READY, includeRealAssets: true, includeVehicles: true, ...fire },
+        points: [point({ investments: 100_000, realAssets: 300_000, vehicles: 20_000, loan: -215_000, loanSecuredBy })],
+      });
+    const secured = plan({
+      loanSecuredBy: { realAssets: -200_000, vehicles: -15_000 },
+      fire: { includeLoans: false },
+    });
+    const unsecured = plan({ fire: { includeLoans: true } });
+
+    expect(secured.chart).toEqual(unsecured.chart);
+    expect(secured.eta).toEqual(unsecured.eta);
+  });
+});
+
 describe('buildFirePlan balance composition', () => {
   const points = [
     point({
@@ -411,9 +471,39 @@ describe('buildFirePlan balance composition', () => {
     );
     expect(build({ fire: READY, points }).inputs.balance).toBe(95_000);
   });
+
+  it('adds the real-assets balance only when includeRealAssets is on', () => {
+    const withRealAssets = [point({ cash: 10_000, investments: 100_000, realAssets: 250_000 })];
+    const withoutRealAssets = [point({ cash: 10_000, investments: 100_000 })];
+
+    const on = build({ fire: { ...READY, includeRealAssets: true }, points: withRealAssets });
+    expect(on.inputs.buckets.realAssets).toBe(250_000);
+    expect(on.inputs.balance).toBe(360_000);
+
+    const off = build({ fire: READY, points: withRealAssets });
+    const baseline = build({ fire: READY, points: withoutRealAssets });
+    expect(off.inputs.buckets.realAssets).toBe(250_000);
+    expect(off.inputs.balance).toBe(110_000);
+    expect({ ...off.inputs, buckets: null }).toEqual({ ...baseline.inputs, buckets: null });
+    expect(off.eta).toEqual(baseline.eta);
+    expect(off.chart).toEqual(baseline.chart);
+  });
 });
 
 describe('buildFirePlan history', () => {
+  it('starts the history at the first real-assets point only when includeRealAssets is on', () => {
+    const points = [
+      point({ date: '2025-09-30', realAssets: 50_000 }),
+      point({ date: '2026-09-24', investments: 100_000, realAssets: 50_000 }),
+    ];
+
+    expect(build({ fire: READY, points }).chart!.history).toEqual([{ date: parseISO('2026-09-24'), value: 100_000 }]);
+
+    const history = build({ fire: { ...READY, includeRealAssets: true }, points }).chart!.history;
+    expect(history.map((p) => p.date)).toEqual([parseISO('2025-09-30'), parseISO('2026-09-24')]);
+    expect(history[1]!.value).toBe(150_000);
+  });
+
   it('trims leading all-zero points and deflates older points', () => {
     const plan = build({
       fire: READY,

@@ -65,6 +65,8 @@ const COLUMN_CURRENCIES: Record<string, CurrencySource> = {
   'accounts.creditLimit': OWN,
   'accounts.refCreditLimit': OWN_REF,
   'accounts.seamBalance': OWN,
+  'accounts.purchasePrice': OWN,
+  'accounts.otherPurchaseCosts': OWN,
   'balances.amount': ACCOUNT_REF,
   'budget-assignments.baselineAmount': PLAN,
   'budget-assignments.overrideAmount': PLAN,

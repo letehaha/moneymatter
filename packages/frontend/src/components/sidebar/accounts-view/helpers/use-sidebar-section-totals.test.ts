@@ -1,0 +1,123 @@
+import { ACCOUNT_CATEGORIES, type AccountModel, type SidebarSectionsConfig } from '@bt/shared/types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
+
+import { useSidebarSectionTotals } from './use-sidebar-section-totals';
+
+const mockActiveAccounts = ref<AccountModel[]>([]);
+const mockUserSettings = ref<{
+  includeSharedAccountsInSidebarTotal?: boolean;
+  sidebarSections?: Partial<SidebarSectionsConfig>;
+}>({});
+
+vi.mock('pinia', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('pinia')>()),
+  storeToRefs: (store: Record<string, unknown>) => store,
+}));
+
+vi.mock('@/stores', () => ({
+  useAccountsStore: () => ({ activeAccounts: mockActiveAccounts, isAccountsFetched: ref(true) }),
+  useCurrenciesStore: () => ({ baseCurrency: ref({ currency: { code: 'USD' } }) }),
+}));
+
+vi.mock('@/composable/data-queries/user-settings', () => ({
+  useUserSettings: () => ({ data: mockUserSettings, patch: vi.fn(), patchAsync: vi.fn(), isPatching: ref(false) }),
+}));
+
+vi.mock('@/composable/data-queries/account-groups', () => ({
+  useAccountGroupsQuery: () => ({ data: ref([]), isLoading: ref(false) }),
+}));
+
+vi.mock('@/composable/data-queries/loans', () => ({ useLoans: () => ({ data: ref([]) }) }));
+
+vi.mock('@/composable/data-queries/portfolio-summary', () => ({
+  usePortfolioSummaries: () => ({ data: ref([]), isLoading: ref(false) }),
+}));
+
+vi.mock('@/composable/data-queries/venture/deals', () => ({ useVentureDeals: () => ({ data: ref(undefined) }) }));
+
+vi.mock('@/composable/use-idle-enabled', () => ({ useIdleEnabled: () => ref(false) }));
+
+const makeAccount = ({
+  id,
+  accountCategory,
+  refCurrentBalance = 0,
+  isSharedWithMe = false,
+}: {
+  id: string;
+  accountCategory: ACCOUNT_CATEGORIES;
+  refCurrentBalance?: number;
+  isSharedWithMe?: boolean;
+}): AccountModel =>
+  ({
+    id,
+    accountCategory,
+    currencyCode: 'USD',
+    currentBalance: refCurrentBalance,
+    refCurrentBalance,
+    creditLimit: 0,
+    refCreditLimit: 0,
+    ...(isSharedWithMe ? { share: { isOwner: false } } : {}),
+  }) as AccountModel;
+
+describe('useSidebarSectionTotals', () => {
+  beforeEach(() => {
+    mockActiveAccounts.value = [];
+    mockUserSettings.value = {};
+  });
+
+  it('lists only cash-category accounts in the Bank list', () => {
+    mockActiveAccounts.value = [
+      makeAccount({ id: 'checking', accountCategory: ACCOUNT_CATEGORIES.general }),
+      makeAccount({ id: 'card', accountCategory: ACCOUNT_CATEGORIES.creditCard }),
+      makeAccount({ id: 'flat', accountCategory: ACCOUNT_CATEGORIES.asset }),
+      makeAccount({ id: 'car', accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+      makeAccount({ id: 'mortgage', accountCategory: ACCOUNT_CATEGORIES.loan }),
+    ];
+
+    const { accountsWithoutGroups } = useSidebarSectionTotals();
+
+    expect(accountsWithoutGroups.value.map((account) => account.id)).toEqual(['checking', 'card']);
+  });
+
+  it('leaves opted-out shared assets and vehicles out of their totals', () => {
+    mockUserSettings.value = { includeSharedAccountsInSidebarTotal: false };
+    mockActiveAccounts.value = [
+      makeAccount({ id: 'flat', accountCategory: ACCOUNT_CATEGORIES.asset, refCurrentBalance: 100 }),
+      makeAccount({
+        id: 'shared-house',
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+        refCurrentBalance: 500,
+        isSharedWithMe: true,
+      }),
+      makeAccount({ id: 'car', accountCategory: ACCOUNT_CATEGORIES.vehicle, refCurrentBalance: 30 }),
+      makeAccount({
+        id: 'shared-car',
+        accountCategory: ACCOUNT_CATEGORIES.vehicle,
+        refCurrentBalance: 70,
+        isSharedWithMe: true,
+      }),
+    ];
+
+    const { assetsTotal, carsTotal } = useSidebarSectionTotals();
+
+    expect(assetsTotal.value.total).toBe(100);
+    expect(carsTotal.value.total).toBe(30);
+  });
+
+  it.each([
+    { sectionOn: true, category: ACCOUNT_CATEGORIES.asset, isVisible: true },
+    { sectionOn: false, category: ACCOUNT_CATEGORIES.asset, isVisible: false },
+    { sectionOn: true, category: ACCOUNT_CATEGORIES.general, isVisible: false },
+  ])(
+    'shows the assets section when it is on ($sectionOn) and an asset exists ($category)',
+    ({ sectionOn, category, isVisible }) => {
+      mockUserSettings.value = { sidebarSections: { assets: sectionOn } };
+      mockActiveAccounts.value = [makeAccount({ id: 'account', accountCategory: category })];
+
+      const { assetsVisible } = useSidebarSectionTotals();
+
+      expect(assetsVisible.value).toBe(isVisible);
+    },
+  );
+});

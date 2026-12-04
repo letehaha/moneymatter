@@ -1,14 +1,21 @@
-import type { MinorUnits, NetWorthAssetKind, NetWorthHistoryDegraded, NetWorthLiabilityKind } from '@bt/shared/types';
+import type {
+  LoanCollateralKind,
+  MinorUnits,
+  NetWorthAssetKind,
+  NetWorthHistoryDegraded,
+  NetWorthLiabilityKind,
+} from '@bt/shared/types';
 
 /** One end-of-bucket snapshot, all money in base-currency minor units. */
 export interface NetWorthHistoryPointMinor {
   /** yyyy-MM-dd — the bucket-end date the snapshot is taken at. */
   date: string;
   /**
-   * Balance per asset kind. `cash` folds every non-liability account (signed, so
-   * an overdrawn one subtracts) plus any credit-card/overdraft account holding a
-   * positive balance; `investments` is portfolios (holdings + cash); `vehicles`
-   * and `ventures` are their valued balances.
+   * Balance per asset kind. `cash` folds the positive balances of cash-category
+   * accounts (an overdrawn one is an overdraft liability) and of any
+   * credit-card/overdraft account in the black; `investments` is portfolios
+   * (holdings + cash); `vehicles` and `ventures` are their valued balances;
+   * `realAssets` is the value of `asset` accounts.
    */
   assets: Record<NetWorthAssetKind, MinorUnits>;
   /** Sum of the `assets` values. */
@@ -21,6 +28,8 @@ export interface NetWorthHistoryPointMinor {
   liabilities: Record<NetWorthLiabilityKind, MinorUnits>;
   /** Sum of the `liabilities` values. */
   liabilitiesTotal: MinorUnits;
+  /** The part of `liabilities.loan` secured by assets and by vehicles, by today's links. Not added to any total. */
+  loanSecuredBy: Record<LoanCollateralKind, MinorUnits>;
   /** assetsTotal + liabilitiesTotal. */
   netWorth: MinorUnits;
 }

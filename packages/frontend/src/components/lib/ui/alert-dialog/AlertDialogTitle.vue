@@ -6,7 +6,10 @@ const props = defineProps<AlertDialogTitleProps & { class?: string }>();
 </script>
 
 <template>
-  <AlertDialogTitle :as-child="props.asChild" :class="cn('text-foreground text-lg font-semibold', props.class)">
+  <AlertDialogTitle
+    :as-child="props.asChild"
+    :class="cn('text-foreground text-lg leading-snug font-semibold tracking-tight', props.class)"
+  >
     <slot />
   </AlertDialogTitle>
 </template>

@@ -106,6 +106,13 @@ export default class LoanDetails extends Model {
   })
   accountNumber!: string | null;
 
+  @ForeignKey(() => Accounts)
+  @Column({
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  securedByAccountId!: RecordId | null;
+
   @Column({
     type: DataType.JSONB,
     allowNull: false,
@@ -116,8 +123,11 @@ export default class LoanDetails extends Model {
   declare createdAt: Date;
   declare updatedAt: Date;
 
-  @BelongsTo(() => Accounts, { foreignKey: 'accountId' })
+  @BelongsTo(() => Accounts, { as: 'account', foreignKey: 'accountId' })
   account!: Accounts;
+
+  @BelongsTo(() => Accounts, { as: 'securedByAccount', foreignKey: 'securedByAccountId', onDelete: 'SET NULL' })
+  securedByAccount!: Accounts | null;
 
   @BelongsTo(() => Users)
   user!: Users;

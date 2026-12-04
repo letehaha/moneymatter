@@ -7,7 +7,7 @@ import { useIdleEnabled } from '@/composable/use-idle-enabled';
 import { useSidebarSections } from '@/composable/use-sidebar-sections';
 import { partitionLoans } from '@/pages/loans/utils/partition-loans';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, AccountModel, isCashCategory, isRealAssetCategory } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
@@ -29,27 +29,34 @@ export const useSidebarSectionTotals = () => {
 
   const accountsInGroups = computed(() => flattenAccounts({ groups: accountGroups.value }));
 
-  // Vehicle and loan accounts get their own "Cars" and "Loans" sections, so keep
-  // them out of the Bank Accounts list.
+  // Non-cash accounts get their own sections, so keep them out of the Bank Accounts list.
   const isVehicleAccount = (account: AccountModel) => account.accountCategory === ACCOUNT_CATEGORIES.vehicle;
-  const isLoanAccount = (account: AccountModel) => account.accountCategory === ACCOUNT_CATEGORIES.loan;
   const vehicleAccounts = computed(() => activeAccounts.value.filter(isVehicleAccount));
+  const assetAccounts = computed(() =>
+    activeAccounts.value.filter((account) => isRealAssetCategory({ category: account.accountCategory })),
+  );
   const accountsWithoutGroups = computed(() =>
-    activeAccounts.value.filter((i) => !accountsInGroups.value[i.id] && !isVehicleAccount(i) && !isLoanAccount(i)),
+    activeAccounts.value.filter(
+      (i) => !accountsInGroups.value[i.id] && isCashCategory({ category: i.accountCategory }),
+    ),
   );
 
   const { baseCurrencyCode, sumBaseBalance } = useBaseBalanceTotals();
 
   const { includeSharedInTotal, sharedWithMeIds } = useIncludeSharedInTotal();
 
+  const withoutOptedOutShares = ({ accounts }: { accounts: AccountModel[] }) =>
+    includeSharedInTotal.value ? accounts : accounts.filter((a) => !sharedWithMeIds.value.has(a.id));
+
   // Bank Accounts total = every account rendered under the section (grouped + ungrouped),
   // minus accounts shared with the user when they opt out.
-  const bankAccountsTotal = computed(() => {
-    const accounts = [...Object.values(accountsInGroups.value), ...accountsWithoutGroups.value];
-    return sumBaseBalance({
-      accounts: includeSharedInTotal.value ? accounts : accounts.filter((a) => !sharedWithMeIds.value.has(a.id)),
-    });
-  });
+  const bankAccountsTotal = computed(() =>
+    sumBaseBalance({
+      accounts: withoutOptedOutShares({
+        accounts: [...Object.values(accountsInGroups.value), ...accountsWithoutGroups.value],
+      }),
+    }),
+  );
 
   // Non-critical sidebar batches (portfolio roll-up summaries, venture deals) are deferred until
   // the browser is idle so above-the-fold dashboard data loads first.
@@ -74,9 +81,15 @@ export const useSidebarSectionTotals = () => {
   const { data: ventureDeals } = useVentureDeals({ enabled: idleEnabled });
   const venturesCount = computed(() => (ventureDeals.value?.data ?? []).length);
 
-  // Cars total = vehicle accounts in base currency.
-  const carsTotal = computed(() => sumBaseBalance({ accounts: vehicleAccounts.value }));
+  // A household share includes the owner's vehicles, so the opt-out applies here too.
+  const carsTotal = computed(() =>
+    sumBaseBalance({ accounts: withoutOptedOutShares({ accounts: vehicleAccounts.value }) }),
+  );
   const carsCount = computed(() => vehicleAccounts.value.length);
+
+  const assetsTotal = computed(() =>
+    sumBaseBalance({ accounts: withoutOptedOutShares({ accounts: assetAccounts.value }) }),
+  );
 
   const { data: loans } = useLoans();
   const activeLoans = computed(() => partitionLoans({ loans: loans.value ?? [] }).active);
@@ -90,22 +103,26 @@ export const useSidebarSectionTotals = () => {
   const venturesVisible = computed(() => sidebarSections.value.ventures && venturesCount.value > 0);
   const carsVisible = computed(() => sidebarSections.value.vehicles && carsCount.value > 0);
   const loansVisible = computed(() => sidebarSections.value.loans && loansCount.value > 0);
+  const assetsVisible = computed(() => sidebarSections.value.assets && assetAccounts.value.length > 0);
 
   return {
     accountGroups,
     isLoading,
     accountsWithoutGroups,
     vehicleAccounts,
+    assetAccounts,
     baseCurrencyCode,
     bankAccountsTotal,
     portfoliosTotal,
     isPortfoliosTotalLoading,
     venturesCount,
     carsTotal,
+    assetsTotal,
     loansTotal,
     showPortfolios,
     venturesVisible,
     carsVisible,
+    assetsVisible,
     loansVisible,
   };
 };

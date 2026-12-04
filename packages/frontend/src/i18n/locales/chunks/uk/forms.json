@@ -133,9 +133,12 @@
       "addCurrencyButton": "Додати нову валюту",
       "initialBalanceLabel": "Початковий баланс",
       "initialBalancePlaceholder": "Початковий баланс",
+      "currentValueLabel": "Поточна вартість",
+      "currentValuePlaceholder": "Введіть поточну вартість",
+      "valueAsOfLabel": "Станом на",
       "initialBalanceHelpLink": "Що тут вказати?",
       "accountCategoryLabel": "Категорія рахунку",
-      "accountCategoryPlaceholder": "Виберіть категорію рахунку",
+      "accountCategoryDedicatedHint": "Кредити та транспорт мають власні форми. Додайте кредит на сторінці «Кредити», а транспортний засіб – на сторінці «Рахунки».",
       "creditLimitLabel": "Кредитний ліміт",
       "creditLimitPlaceholder": "Кредитний ліміт",
       "defaultPaymentTypeLabel": "Тип платежу за замовчуванням",
@@ -291,6 +294,8 @@
       "currentBalanceLabel": "Поточний залишок боргу",
       "balanceAsOfLabel": "Залишок станом на",
       "balanceAsOfPlaceholder": "ДД.ММ.РРРР",
+      "securedByLabel": "Забезпечено",
+      "securedByPlaceholder": "Не прив'язано",
       "saveButton": "Зберегти зміни",
       "submitButton": "Створити кредит",
       "submitButtonLoading": "Створення…",
@@ -312,6 +317,17 @@
         "startDateInFuture": "Дата початку не може бути в майбутньому"
       },
       "balanceExceedsPrincipalWarning": "Залишок боргу перевищує початкову суму боргу – перевірте ці суми ще раз."
+    },
+    "assetPurchase": {
+      "sectionTitle": "Деталі купівлі",
+      "subtitle": "Необов'язково. Не змінює вартість і ваші баланси.",
+      "priceLabel": "Ціна купівлі",
+      "pricePlaceholder": "Введіть ціну купівлі",
+      "dateLabel": "Дата купівлі",
+      "otherCostsLabel": "Інші витрати на купівлю",
+      "otherCostsPlaceholder": "Введіть інші витрати",
+      "otherCostsHint": "Збори, податки, ремонт",
+      "collapsedHint": "Необов'язково · ціна, дата, інші витрати"
     }
   },
   "fields": {

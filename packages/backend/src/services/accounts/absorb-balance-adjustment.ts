@@ -12,6 +12,7 @@ import { isRevaluedAccount, scheduleBalanceRevalue } from '@services/balances/re
 
 import { withTransaction } from '../common/with-transaction';
 import { measureSpotRefBalance, measureSpotRefCreditLimit } from './measure-spot-ref-balance';
+import { recomputeValueTrackedAdjustments } from './recompute-value-tracked-adjustments';
 import { restampRefInitialBalance } from './restamp-ref-initial-balance';
 
 /**
@@ -87,6 +88,8 @@ export const absorbBalanceAdjustment = withTransaction(
       // The opening balance moved → re-derive its boundary-rate ref stamp; the
       // restamp cascades the resulting diff into the Balances history rows.
       await restampRefInitialBalance({ accountId });
+      // A moved opening balance must not move a value-tracked account's valuations.
+      await recomputeValueTrackedAdjustments({ accountId });
       const refreshed = await Accounts.findOne({
         where: { id: accountId, userId },
         transaction: sequelizeTx,

@@ -17,10 +17,11 @@ const day = ({ date }: { date: Date }) => format(date, 'yyyy-MM-dd');
 describe('isCashAccount', () => {
   const base = { excludeFromStats: false };
 
-  it('keeps credit cards, drops loans and vehicles', () => {
+  it('keeps credit cards, drops loans, vehicles and assets', () => {
     expect(isCashAccount({ account: { ...base, accountCategory: ACCOUNT_CATEGORIES.creditCard } })).toBe(true);
     expect(isCashAccount({ account: { ...base, accountCategory: ACCOUNT_CATEGORIES.loan } })).toBe(false);
     expect(isCashAccount({ account: { ...base, accountCategory: ACCOUNT_CATEGORIES.vehicle } })).toBe(false);
+    expect(isCashAccount({ account: { ...base, accountCategory: ACCOUNT_CATEGORIES.asset } })).toBe(false);
   });
 
   it('drops stats-excluded accounts', () => {
@@ -132,8 +133,8 @@ describe('computeRunwayMonths', () => {
 
 describe('sumBalancesOnDate', () => {
   const accounts = [
-    { id: 'checking', creditLimit: 0, refCreditLimit: 0 },
-    { id: 'card', creditLimit: 80, refCreditLimit: 2_000 },
+    { id: 'checking', accountCategory: ACCOUNT_CATEGORIES.general, creditLimit: 0, refCreditLimit: 0 },
+    { id: 'card', accountCategory: ACCOUNT_CATEGORIES.creditCard, creditLimit: 80, refCreditLimit: 2_000 },
   ];
   const rows = [
     { accountId: 'checking', amount: 1_000 },

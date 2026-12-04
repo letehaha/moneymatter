@@ -1,9 +1,9 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, asDecimal } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
-import { addDays, startOfDay } from 'date-fns';
+import { addDays, format, startOfDay } from 'date-fns';
 
 describe('getTransferRecommendations', () => {
   describe('success cases', () => {
@@ -57,6 +57,45 @@ describe('getTransferRecommendations', () => {
       expect(fromFormData.length).toBeGreaterThanOrEqual(1);
       expect(fromFormData.some((tx) => tx.id === incomeTx.id)).toBe(true);
       expect(fromFormData.every((tx) => tx.transactionType === TRANSACTION_TYPES.income)).toBe(true);
+    });
+
+    it('returns nothing for an asset valuation, which can never be linked', async () => {
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 1000,
+          valueAsOf: format(addDays(startOfDay(new Date()), -60), 'yyyy-MM-dd'),
+        }),
+        raw: true,
+      });
+      const { transaction: valuation } = await helpers.balanceAdjustment({
+        id: asset.id,
+        payload: { targetBalance: asDecimal(900), time: format(addDays(startOfDay(new Date()), -1), 'yyyy-MM-dd') },
+        raw: true,
+      });
+      const cash = await helpers.createAccount({ raw: true });
+      const [income] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: cash.id,
+          amount: 100,
+          transactionType: TRANSACTION_TYPES.income,
+        }),
+        raw: true,
+      });
+
+      expect(await helpers.getTransferRecommendations({ transactionId: valuation!.id, raw: true })).toEqual([]);
+
+      const otherCash = await helpers.createAccount({ raw: true });
+      const [expense] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: otherCash.id,
+          amount: 100,
+          transactionType: TRANSACTION_TYPES.expense,
+        }),
+        raw: true,
+      });
+      const fromExpense = await helpers.getTransferRecommendations({ transactionId: expense.id, raw: true });
+      expect(fromExpense.map((tx) => tx.id)).toEqual([income.id]);
     });
 
     it('excludes out-of-range, same-account, transfer-linked, refund-linked and split candidates', async () => {

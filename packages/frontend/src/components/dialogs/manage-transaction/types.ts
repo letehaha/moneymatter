@@ -91,6 +91,8 @@ export interface UI_FORM_STRUCT {
   isPlanned?: boolean;
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
+  /** Asset or vehicle account this income or expense is about. Kept on a transfer form, never sent from it. */
+  linkedAssetId?: RecordId | null;
   /** Decimal amount actually spent, in `originalCurrency`. Reaches the API only as a complete pair. */
   originalAmount?: number | null;
   /** Any ISO currency, not only the user's linked ones. Sent to the API as its `code`. */
@@ -112,6 +114,7 @@ export type TransactionPrefill = Pick<UI_FORM_STRUCT, 'type' | 'account' | 'amou
       | 'longitude'
       | 'isPlanned'
       | 'excludeFromStats'
+      | 'linkedAssetId'
       | 'splits'
       | 'toAccount'
       | 'targetAmount'

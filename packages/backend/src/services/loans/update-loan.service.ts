@@ -7,6 +7,7 @@ import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
 import { updateAccount } from '@services/accounts.service';
+import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
@@ -127,6 +128,14 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
+  if (detailFields.securedByAccountId !== undefined) {
+    await assertOwnAssetOrVehicle({
+      userId,
+      accountId: detailFields.securedByAccountId,
+      errorKey: 'loans.securedByInvalidAccount',
+    });
+    detailUpdates.securedByAccountId = detailFields.securedByAccountId;
+  }
 
   if (appendNote !== undefined) {
     newEvents.push({ type: 'note', at: now.toISOString(), text: appendNote });

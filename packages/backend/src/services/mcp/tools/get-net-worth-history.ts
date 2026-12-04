@@ -10,7 +10,7 @@ export const getNetWorthHistoryTool = defineTool({
   toolset: 'core',
   access: 'read',
   description:
-    'Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency. Subtracts credit limits when the includeCreditLimitInStats setting is on. A degraded field lists securities or currencies that could not be priced.',
+    'Get net worth over time as points, each with assets by kind (cash, investments, vehicles, ventures, realAssets), liabilities by kind (credit-card, loan, overdraft) and the net worth, in the base currency. loanSecuredBy is the part of liabilities.loan secured by real assets and by vehicles; it is already included in liabilities.loan. Subtracts credit limits when the includeCreditLimitInStats setting is on. A degraded field lists securities or currencies that could not be priced.',
   input: {
     ...statsRangeInput,
     granularity: z
@@ -25,6 +25,7 @@ export const getNetWorthHistoryTool = defineTool({
       from: args.from,
       to: args.to,
       granularity: args.granularity,
+      splitRealAssets: true,
     });
   },
 });

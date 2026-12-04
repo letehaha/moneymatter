@@ -229,6 +229,7 @@ export const prepopulateForm = ({
       categoryUserTouched: transaction.categoryId !== null && transaction.categoryId !== undefined,
       isPlanned: Boolean(transaction.isPlanned),
       excludeFromStats: Boolean(transaction.excludeFromStats),
+      linkedAssetId: transaction.linkedAssetId ?? null,
       originalAmount: transaction.originalAmount ?? null,
       originalCurrency: transaction.originalCurrencyCode
         ? (systemCurrencies.find((item) => item.code === transaction.originalCurrencyCode) ?? null)

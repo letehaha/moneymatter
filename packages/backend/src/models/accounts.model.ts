@@ -39,6 +39,9 @@ interface AccountsAttributes {
   externalId: string; // represents id from the original external system if exists
   externalData: AccountExternalData | null; // JSON of any addition fields
   externalUrl: string | null;
+  purchasePrice: Money | null;
+  otherPurchaseCosts: Money | null;
+  purchaseDate: string | null;
   // cashbackType: string; // move to additionalFields that will represent non-unified data
   // maskedPan: string; // move to additionalFields
   // type: string; // move to additionalFields
@@ -97,6 +100,16 @@ export default class Accounts extends Model {
   /** Native balance at the start of the bank seam day; null when the account has no seam. */
   @MoneyField({ allowNull: true })
   declare seamBalance: Money | null;
+
+  @MoneyField({ allowNull: true })
+  declare purchasePrice: Money | null;
+
+  @MoneyField({ allowNull: true })
+  declare otherPurchaseCosts: Money | null;
+
+  /** yyyy-MM-dd. The purchase fields are informational: no balance or report reads them. */
+  @Column({ type: DataType.DATEONLY, allowNull: true })
+  declare purchaseDate: string | null;
 
   @Column({
     type: DataType.STRING,
@@ -262,6 +275,9 @@ export interface CreateAccountPayload extends EntityLogoPayload {
   externalId?: AccountsAttributes['externalId'];
   externalData?: AccountsAttributes['externalData'];
   externalUrl?: AccountsAttributes['externalUrl'];
+  purchasePrice?: AccountsAttributes['purchasePrice'];
+  otherPurchaseCosts?: AccountsAttributes['otherPurchaseCosts'];
+  purchaseDate?: AccountsAttributes['purchaseDate'];
   status?: AccountsAttributes['status'];
   excludeFromStats?: AccountsAttributes['excludeFromStats'];
   accountCategory: AccountsAttributes['accountCategory'];
@@ -329,6 +345,9 @@ export interface UpdateAccountByIdPayload extends EntityLogoPayload {
   excludeFromStats?: AccountsAttributes['excludeFromStats'];
   externalData?: AccountsAttributes['externalData'];
   externalUrl?: AccountsAttributes['externalUrl'];
+  purchasePrice?: AccountsAttributes['purchasePrice'];
+  otherPurchaseCosts?: AccountsAttributes['otherPurchaseCosts'];
+  purchaseDate?: AccountsAttributes['purchaseDate'];
 }
 
 export async function updateAccountById({

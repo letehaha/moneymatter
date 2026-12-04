@@ -50,6 +50,9 @@ export const createTransactionTool = defineTool({
     excludeFromStats: shape.excludeFromStats.describe(
       'Keep the transaction out of every spending/income report. It still counts toward balances and stays in the transaction list',
     ),
+    linkedAssetId: shape.linkedAssetId.describe(
+      'ID of your asset or vehicle account this income or expense is about (vehicles by account ID). Informational: never changes its value. Not allowed on transfers',
+    ),
     payeeId: shape.payeeId.describe(
       'ID of an existing payee to link (from get_payees). Cannot be combined with merchantName',
     ),

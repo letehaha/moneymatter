@@ -14,7 +14,10 @@ import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
+  type AccountModel,
   AccountWithRelinkStatus,
+  isValueTrackedCategory,
+  getLoanCollateralKind,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -24,6 +27,10 @@ import { computed, ref, watch } from 'vue';
 import { useUserStore } from './user';
 
 const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLimit', 'excludeFromStats'];
+
+/** Its balance is only ever set by hand, so no transaction, transfer, plan or import can use it. */
+export const isValueTrackedAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>
+  isValueTrackedCategory({ category: account.accountCategory });
 
 export const useAccountsStore = defineStore('accounts', () => {
   const queryClient = useQueryClient();
@@ -70,13 +77,12 @@ export const useAccountsStore = defineStore('accounts', () => {
     ...systemAccounts.value.filter((item) => item.status === ACCOUNT_STATUSES.archived),
   ]);
 
-  // Vehicle accounts are assets whose balance is owned by the depreciation model
-  // and the override flow — the backend rejects any income/expense/transfer
-  // targeting them (only `transfer_out_wallet` overrides are allowed). Exclude
-  // them from transaction/transfer account pickers so users never select an
-  // account that would 422 on submit. Their value is edited from the vehicle page.
+  // The backend rejects any income/expense/transfer targeting a vehicle (its value comes from the
+  // depreciation model and overrides) or a value-tracked account, so neither appears in pickers.
   const txTargetableAccountsActiveFirst = computed(() =>
-    systemAccountsActiveFirst.value.filter((item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle),
+    systemAccountsActiveFirst.value.filter(
+      (item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle && !isValueTrackedAccount({ account: item }),
+    ),
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
@@ -88,12 +94,24 @@ export const useAccountsStore = defineStore('accounts', () => {
     ),
   );
 
+  // What a loan or a transaction can be linked to. Only the owner can link.
+  const ownAssetAndVehicleAccounts = computed(() =>
+    (accounts.value ?? []).filter(
+      (item) =>
+        getLoanCollateralKind({ category: item.accountCategory }) !== null &&
+        (!item.share || item.share.isOwner === true),
+    ),
+  );
+
   // Loan and vehicle balances are replayed from their transactions, which would count a plan
   // as money that already moved. Plans are owner-only: the backend rejects one on an account
   // shared with the user.
   const plannedTargetableAccountsActiveFirst = computed(() => {
     const targetable = (accounts.value ?? []).filter(
-      (item) => !isDedicatedFlowAccountCategory(item.accountCategory) && (!item.share || item.share.isOwner === true),
+      (item) =>
+        !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isValueTrackedAccount({ account: item }) &&
+        (!item.share || item.share.isOwner === true),
     );
 
     return [
@@ -109,6 +127,7 @@ export const useAccountsStore = defineStore('accounts', () => {
     (accounts.value ?? []).filter(
       (item) =>
         !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isValueTrackedAccount({ account: item }) &&
         (!isBankAccount({ account: item }) || !!item.bankSeamAt),
     ),
   );
@@ -189,6 +208,7 @@ export const useAccountsStore = defineStore('accounts', () => {
     systemAccountsActiveFirst,
     txTargetableAccountsActiveFirst,
     txTargetableSourceAccountsActiveFirst,
+    ownAssetAndVehicleAccounts,
     plannedTargetableAccountsActiveFirst,
     importLinkableAccounts,
     accountsCurrencyCodes,

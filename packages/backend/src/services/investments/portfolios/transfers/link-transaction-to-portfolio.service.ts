@@ -6,6 +6,7 @@ import Currencies from '@models/currencies.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
 import * as Transactions from '@models/transactions.model';
+import { assertNotValuation } from '@services/accounts/valuation-row';
 import { withTransaction } from '@services/common/with-transaction';
 import { updatePortfolioBalance } from '@services/investments/portfolios/balances';
 import { assertNotInPayment } from '@services/transactions/payment-legs';
@@ -41,6 +42,8 @@ const linkTransactionToPortfolioImpl = async ({
     query: Transactions.getTransactionById({ id: transactionId, userId }),
     message: t({ key: 'transactions.notFound' }),
   });
+
+  assertNotValuation({ transaction: tx });
 
   if (DISALLOWED_TRANSFER_NATURES.includes(tx.transferNature)) {
     throw new ValidationError({
@@ -97,6 +100,8 @@ const linkTransactionToPortfolioImpl = async ({
         currencyCode: tx.currencyCode,
         time: tx.time,
         note: tx.note,
+        linkedAssetId: tx.linkedAssetId,
+        excludeFromAssetTotals: tx.excludeFromAssetTotals,
       },
     },
   });

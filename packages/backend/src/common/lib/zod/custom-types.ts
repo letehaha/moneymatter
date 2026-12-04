@@ -35,6 +35,8 @@ import { z } from 'zod';
  */
 export const recordId = () => z.uuid().transform((v) => v as RecordId);
 export const recordArrayIds = () => z.array(recordId());
+/** A link on a write: explicit `null` clears it, `undefined` leaves it untouched. */
+export const clearableRecordId = () => recordId().nullable().optional();
 
 /**
  * Array of unique record IDs. Validates that all IDs are unique.

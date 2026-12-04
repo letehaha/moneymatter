@@ -133,9 +133,12 @@
       "addCurrencyButton": "Add new currency",
       "initialBalanceLabel": "Initial balance",
       "initialBalancePlaceholder": "Initial balance",
+      "currentValueLabel": "Current value",
+      "currentValuePlaceholder": "Enter the current value",
+      "valueAsOfLabel": "As of",
       "initialBalanceHelpLink": "What should I enter?",
       "accountCategoryLabel": "Account category",
-      "accountCategoryPlaceholder": "Select account category",
+      "accountCategoryDedicatedHint": "Loans and vehicles have their own forms. Add a loan from the Loans page and a vehicle from the Accounts page.",
       "creditLimitLabel": "Credit limit",
       "creditLimitPlaceholder": "Credit limit",
       "defaultPaymentTypeLabel": "Default payment type",
@@ -291,6 +294,8 @@
       "currentBalanceLabel": "Current outstanding balance",
       "balanceAsOfLabel": "Balance as of",
       "balanceAsOfPlaceholder": "DD/MM/YYYY",
+      "securedByLabel": "Secured by",
+      "securedByPlaceholder": "Not linked",
       "saveButton": "Save changes",
       "submitButton": "Create loan",
       "submitButtonLoading": "Creating…",
@@ -312,6 +317,17 @@
         "startDateInFuture": "Start date can't be in the future"
       },
       "balanceExceedsPrincipalWarning": "Outstanding balance is higher than the original principal – double-check these amounts."
+    },
+    "assetPurchase": {
+      "sectionTitle": "Purchase details",
+      "subtitle": "Optional. Doesn't change the value or your balances.",
+      "priceLabel": "Purchase price",
+      "pricePlaceholder": "Enter the purchase price",
+      "dateLabel": "Purchase date",
+      "otherCostsLabel": "Other purchase costs",
+      "otherCostsPlaceholder": "Enter other costs",
+      "otherCostsHint": "Fees, taxes, renovation",
+      "collapsedHint": "Optional · price, date, other costs"
     }
   },
   "fields": {

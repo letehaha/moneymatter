@@ -158,7 +158,7 @@ export async function remapEmbeddedReferences({
   };
 
   // Shared by the two link tables that snapshot a transaction's pre-link state.
-  // Only categoryId/accountId are owned ids; transferId is a shared token — leave it.
+  // Only categoryId/accountId/linkedAssetId are owned ids; transferId is a shared token — leave it.
   const mutateOriginalTransactionState = ({ draft }: { draft: unknown }): void => {
     if (typeof draft !== 'object' || draft === null) return;
     const state = (draft as { originalTransactionState?: unknown }).originalTransactionState;
@@ -168,6 +168,8 @@ export async function remapEmbeddedReferences({
       s.categoryId = remapId({ insertedIds, targetTable: tables.categories, oldId: s.categoryId });
     if (typeof s.accountId === 'string')
       s.accountId = remapId({ insertedIds, targetTable: tables.accounts, oldId: s.accountId });
+    if (typeof s.linkedAssetId === 'string')
+      s.linkedAssetId = remapId({ insertedIds, targetTable: tables.accounts, oldId: s.linkedAssetId });
   };
 
   // 1. SubscriptionCandidates.sampleTransactionIds[] → Transactions.
@@ -202,7 +204,8 @@ export async function remapEmbeddedReferences({
     mutate: mutateCategorizationMeta,
   });
 
-  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, tagIds[], categorizationMeta.
+  // 2b. Transactions.paymentLinkSnapshot → categoryId, payeeId, linkedAssetId, tagIds[],
+  //     categorizationMeta.
   //     Rows whose payment was not restored had the snapshot cleared, so they are skipped.
   await rewriteColumn({
     model: Transactions,
@@ -219,6 +222,8 @@ export async function remapEmbeddedReferences({
         snapshot.categoryId = remapId({ insertedIds, targetTable: tables.categories, oldId: snapshot.categoryId });
       if (typeof snapshot.payeeId === 'string')
         snapshot.payeeId = remapId({ insertedIds, targetTable: tables.payees, oldId: snapshot.payeeId });
+      if (typeof snapshot.linkedAssetId === 'string')
+        snapshot.linkedAssetId = remapId({ insertedIds, targetTable: tables.accounts, oldId: snapshot.linkedAssetId });
       remapIdArrayInPlace({ arr: snapshot.tagIds, targetTable: tables.tags, insertedIds });
       mutateCategorizationMeta({ draft: snapshot.categorizationMeta });
     },
@@ -326,7 +331,7 @@ export async function remapEmbeddedReferences({
     },
   });
 
-  // 7. PortfolioTransfers.metaData.originalTransactionState → categoryId, accountId.
+  // 7. PortfolioTransfers.metaData.originalTransactionState → categoryId, accountId, linkedAssetId.
   await rewriteColumn({
     model: PortfolioTransfers,
     fileName: 'portfolio-transfers',
@@ -337,7 +342,7 @@ export async function remapEmbeddedReferences({
     mutate: mutateOriginalTransactionState,
   });
 
-  // 8. VentureEventLinks.metaData.originalTransactionState → categoryId, accountId.
+  // 8. VentureEventLinks.metaData.originalTransactionState → categoryId, accountId, linkedAssetId.
   await rewriteColumn({
     model: VentureEventLinks,
     fileName: 'venture-event-links',

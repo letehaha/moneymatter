@@ -5,7 +5,7 @@
  * Money fields auto-convert via .toNumber().
  */
 import { type AccountApiResponse, BANK_PROVIDER_TYPE, type CurrencyMeta } from '@bt/shared/types';
-import { moneyToApiDecimal } from '@common/types/money';
+import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import type Accounts from '@models/accounts.model';
 import { getSeamStart } from '@services/accounts/seam';
 import type { AccountShareContext } from '@services/sharing/get-shared-accounts.service';
@@ -54,6 +54,9 @@ export function serializeAccount(
     userId: account.userId,
     externalId: isRecipient ? null : (account.externalId ?? null),
     externalUrl: account.externalUrl ?? null,
+    purchasePrice: moneyToApiDecimalOrNull(account.purchasePrice),
+    otherPurchaseCosts: moneyToApiDecimalOrNull(account.otherPurchaseCosts),
+    purchaseDate: account.purchaseDate ?? null,
     status: account.status,
     excludeFromStats: account.excludeFromStats,
     bankDataProviderConnectionId: isRecipient ? null : (account.bankDataProviderConnectionId ?? null),

@@ -12,9 +12,9 @@ import { getWhereConditionForTime } from './utils';
 
 interface AccountCategoryFilter {
   /** Exclude these categories from the result. Mutually exclusive with `only`. */
-  exclude?: ACCOUNT_CATEGORIES[];
+  exclude?: readonly ACCOUNT_CATEGORIES[];
   /** Include only these categories. Mutually exclusive with `exclude`. */
-  only?: ACCOUNT_CATEGORIES[];
+  only?: readonly ACCOUNT_CATEGORIES[];
 }
 
 /**

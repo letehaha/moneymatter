@@ -6,7 +6,7 @@ import {
   TRANSACTION_TYPES,
   isTwoLegTransfer,
 } from '@bt/shared/types';
-import { currencyCode, externalUrl, recordId } from '@common/lib/zod/custom-types';
+import { clearableRecordId, currencyCode, externalUrl, recordId } from '@common/lib/zod/custom-types';
 import { z } from 'zod';
 
 // Amount fields carry decimals (e.g. 100.50); services round them to the currency's decimals.
@@ -27,9 +27,6 @@ export const transactionTimeSchema = () =>
   z.iso.datetime({ message: 'Invalid ISO date string' }).refine((time) => new Date(time) >= MIN_TRANSACTION_TIME, {
     message: 'Transaction time cannot be before 2000-01-01',
   });
-
-// A Payee link on a write: explicit `null` clears it, `undefined` leaves it untouched.
-export const payeeIdSchema = () => recordId().nullable().optional();
 
 const splitSchema = z.object({
   categoryId: recordId(),
@@ -86,10 +83,11 @@ export const createTransactionBodyShape = {
   refundForAmount: positiveAmountSchema().optional(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').optional(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
-  payeeId: payeeIdSchema(),
+  payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional().default(false),
   excludeFromStats: z.boolean().optional().default(false),
+  linkedAssetId: clearableRecordId(),
   applyAutomations: z.boolean().optional().default(false),
   // Any other value is dropped, not refused: a newer client must still be able to create the row.
   importSource: z.literal(ImportSource.messageImport).optional().catch(undefined),
@@ -239,10 +237,12 @@ export const updateTransactionBodyShape = {
     .nullish(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').nullish(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').nullish(),
-  payeeId: payeeIdSchema(),
+  payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional(),
   excludeFromStats: z.boolean().optional(),
+  linkedAssetId: clearableRecordId(),
+  excludeFromAssetTotals: z.boolean().optional(),
   originalAmount: nonNegativeAmountSchema().nullable().optional(),
   originalCurrencyCode: currencyCode().nullable().optional(),
   paymentLegs: paymentLegsSchema.nullish(),

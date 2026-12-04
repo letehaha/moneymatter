@@ -143,6 +143,7 @@
             :is-portfolio-mode="isPortfolioMode"
             :accounts-delta="spikePanel.accountsDelta"
             :portfolios-delta="spikePanel.portfoliosDelta"
+            :real-assets-delta="spikePanel.realAssetsDelta"
             :selected-balance-type="selectedBalanceType.value"
             :currency-code="baseCurrency?.currency?.code"
             @close="closeSpikePanel"
@@ -206,7 +207,12 @@ import EmptyState from './components/empty-state.vue';
 import LoadingState from './components/loading-state.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
-import { type NetWorthComponentBalances, type NetWorthIncludeSettings, composeNetWorth } from './net-worth-composition';
+import {
+  type BalanceTypeValue,
+  type NetWorthComponentBalances,
+  type NetWorthIncludeSettings,
+  composeNetWorth,
+} from './net-worth-composition';
 
 // Calculate it manually so chart will always have first and last ticks (dates)
 function generateDateSteps({
@@ -243,7 +249,6 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-type BalanceTypeValue = 'total' | 'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'loans';
 type BalanceTypeOption = { value: BalanceTypeValue; label: string };
 
 const selectedBalanceType = ref<BalanceTypeOption>({
@@ -315,6 +320,7 @@ const tooltip = reactive({
   portfoliosBalance: 0,
   venturesBalance: 0,
   vehiclesBalance: 0,
+  realAssetsBalance: 0,
   loansBalance: 0,
   totalBalance: 0,
   // Point-over-point change of each component, so the tooltip can show which
@@ -323,6 +329,7 @@ const tooltip = reactive({
   portfoliosDelta: 0,
   venturesDelta: 0,
   vehiclesDelta: 0,
+  realAssetsDelta: 0,
   loansDelta: 0,
   // Change of the currently-charted line (matches the selected balance type).
   deltaAbsolute: 0,
@@ -423,6 +430,10 @@ const hasVehicleData = computed(
   () => !!balanceHistory.value && balanceHistory.value.some((i) => i.vehiclesBalance !== 0),
 );
 
+const hasRealAssetsData = computed(
+  () => !!balanceHistory.value && balanceHistory.value.some((i) => i.realAssetsBalance !== 0),
+);
+
 // Same gating for loans; balances are negative, so check `!== 0` (not `> 0`) to detect any active loan.
 const hasLoanData = computed(() => !!balanceHistory.value && balanceHistory.value.some((i) => i.loansBalance !== 0));
 
@@ -489,6 +500,13 @@ const tooltipComponentRows = computed(() =>
       show: showVehiclesRow.value,
     },
     {
+      key: 'realAssets',
+      label: t('dashboard.widgets.balanceTrend.tooltip.realAssets'),
+      value: tooltip.realAssetsBalance,
+      delta: tooltip.realAssetsDelta,
+      show: hasRealAssetsData.value,
+    },
+    {
       key: 'loans',
       label: t('dashboard.widgets.balanceTrend.tooltip.loans'),
       value: tooltip.loansBalance,
@@ -510,28 +528,20 @@ const balanceTypeOptions = computed<BalanceTypeOption[]>(() => {
   if (hasVehicleData.value) {
     options.push({ value: 'vehicles', label: t('dashboard.widgets.balanceTrend.balanceTypes.vehicles') });
   }
+  if (hasRealAssetsData.value) {
+    options.push({ value: 'realAssets', label: t('dashboard.widgets.balanceTrend.balanceTypes.realAssets') });
+  }
   if (hasLoanData.value) {
     options.push({ value: 'loans', label: t('dashboard.widgets.balanceTrend.balanceTypes.loans') });
   }
   return options;
 });
 
-// Roll the user off the ventures/vehicles/loans views if the underlying data
-// disappears (last deal/vehicle/loan deleted while widget mounted) — otherwise
-// the select would display a stale label after the option vanishes from the list.
-watch(hasVentureData, (val) => {
-  if (!val && selectedBalanceType.value.value === 'ventures') {
-    selectedBalanceType.value = balanceTypeOptions.value[0]!;
-  }
-});
-watch(hasVehicleData, (val) => {
-  if (!val && selectedBalanceType.value.value === 'vehicles') {
-    selectedBalanceType.value = balanceTypeOptions.value[0]!;
-  }
-});
-watch(hasLoanData, (val) => {
-  if (!val && selectedBalanceType.value.value === 'loans') {
-    selectedBalanceType.value = balanceTypeOptions.value[0]!;
+// Roll the user off a view whose option vanished (its data was deleted while the widget
+// is mounted), otherwise the select would display a stale label.
+watch(balanceTypeOptions, (options) => {
+  if (!options.some((option) => option.value === selectedBalanceType.value.value)) {
+    selectedBalanceType.value = options[0]!;
   }
 });
 
@@ -567,13 +577,15 @@ const periodLabel = computed(() => {
 const getSelectedBalance = ({ point }: { point: NetWorthComponentBalances }): number => {
   switch (selectedBalanceType.value.value) {
     case 'accounts':
-      return point.accountsBalance;
+      return point.cashBalance;
     case 'portfolios':
       return point.portfoliosBalance;
     case 'ventures':
       return point.venturesBalance;
     case 'vehicles':
       return point.vehiclesBalance;
+    case 'realAssets':
+      return point.realAssetsBalance;
     case 'loans':
       return point.loansBalance;
     default:
@@ -588,10 +600,11 @@ const chartData = computed(() => {
   return balanceHistory.value.map((point) => ({
     date: localDayStart({ day: point.date }).getTime(),
     value: getSelectedBalance({ point }),
-    accountsBalance: point.accountsBalance,
+    cashBalance: point.cashBalance,
     portfoliosBalance: point.portfoliosBalance,
     venturesBalance: point.venturesBalance,
     vehiclesBalance: point.vehiclesBalance,
+    realAssetsBalance: point.realAssetsBalance,
     loansBalance: point.loansBalance,
     totalBalance: getEffectiveTotal(point),
   }));
@@ -692,6 +705,7 @@ const spikePanel = reactive({
   spikePoint: null as SpikePoint | null,
   accountsDelta: 0,
   portfoliosDelta: 0,
+  realAssetsDelta: 0,
 });
 
 const spikeDateLabel = computed(() => {
@@ -748,11 +762,13 @@ function openSpikePanel({ event, spike }: { event: MouseEvent; spike: SpikePoint
   const prev = spikeIndex > 0 ? chartData.value[spikeIndex - 1] : prevPeriodBalance.value?.at(-1);
   if (spikeIndex >= 0 && prev) {
     const curr = chartData.value[spikeIndex]!;
-    spikePanel.accountsDelta = curr.accountsBalance - prev.accountsBalance;
+    spikePanel.accountsDelta = curr.cashBalance - prev.cashBalance;
     spikePanel.portfoliosDelta = curr.portfoliosBalance - prev.portfoliosBalance;
+    spikePanel.realAssetsDelta = curr.realAssetsBalance - prev.realAssetsBalance;
   } else {
     spikePanel.accountsDelta = 0;
     spikePanel.portfoliosDelta = 0;
+    spikePanel.realAssetsDelta = 0;
   }
 
   spikePanel.visible = true;
@@ -766,6 +782,7 @@ function closeSpikePanel() {
   spikePanel.spikePoint = null;
   spikePanel.accountsDelta = 0;
   spikePanel.portfoliosDelta = 0;
+  spikePanel.realAssetsDelta = 0;
   selectedSpikeDate.value = null;
 }
 
@@ -1019,10 +1036,11 @@ const renderChart = () => {
         day: 'numeric',
         year: 'numeric',
       });
-      tooltip.accountsBalance = d.accountsBalance;
+      tooltip.accountsBalance = d.cashBalance;
       tooltip.portfoliosBalance = d.portfoliosBalance;
       tooltip.venturesBalance = d.venturesBalance;
       tooltip.vehiclesBalance = d.vehiclesBalance;
+      tooltip.realAssetsBalance = d.realAssetsBalance;
       tooltip.loansBalance = d.loansBalance;
       tooltip.totalBalance = d.totalBalance;
 
@@ -1032,10 +1050,11 @@ const renderChart = () => {
         tooltip.deltaAbsolute = d.value - prevPoint.value;
         tooltip.deltaPercent =
           prevPoint.value !== 0 ? ((d.value - prevPoint.value) / Math.abs(prevPoint.value)) * 100 : 0;
-        tooltip.accountsDelta = d.accountsBalance - prevPoint.accountsBalance;
+        tooltip.accountsDelta = d.cashBalance - prevPoint.cashBalance;
         tooltip.portfoliosDelta = d.portfoliosBalance - prevPoint.portfoliosBalance;
         tooltip.venturesDelta = d.venturesBalance - prevPoint.venturesBalance;
         tooltip.vehiclesDelta = d.vehiclesBalance - prevPoint.vehiclesBalance;
+        tooltip.realAssetsDelta = d.realAssetsBalance - prevPoint.realAssetsBalance;
         tooltip.loansDelta = d.loansBalance - prevPoint.loansBalance;
         tooltip.hasDelta = true;
       } else {
@@ -1045,6 +1064,7 @@ const renderChart = () => {
         tooltip.portfoliosDelta = 0;
         tooltip.venturesDelta = 0;
         tooltip.vehiclesDelta = 0;
+        tooltip.realAssetsDelta = 0;
         tooltip.loansDelta = 0;
         tooltip.hasDelta = false;
       }
@@ -1172,8 +1192,8 @@ const displayBalance = computed(() => {
   switch (selectedBalanceType.value!.value) {
     case 'accounts':
       return {
-        current: latestEntry.accountsBalance || 0,
-        previous: prevPeriodLastEntry?.accountsBalance || 0,
+        current: latestEntry.cashBalance || 0,
+        previous: prevPeriodLastEntry?.cashBalance || 0,
       };
     case 'portfolios':
       return {
@@ -1189,6 +1209,11 @@ const displayBalance = computed(() => {
       return {
         current: latestEntry.vehiclesBalance || 0,
         previous: prevPeriodLastEntry?.vehiclesBalance || 0,
+      };
+    case 'realAssets':
+      return {
+        current: latestEntry.realAssetsBalance || 0,
+        previous: prevPeriodLastEntry?.realAssetsBalance || 0,
       };
     case 'loans':
       return {

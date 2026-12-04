@@ -1,6 +1,6 @@
 import type { AccountGroups } from '@/common/types/models';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import type { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, type AccountModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -75,6 +75,7 @@ describe('accountBaseValue', () => {
 
     // On: same figure the shared display util yields (balance net of the limit).
     const expected = computeAccountDisplayBalances({
+      accountCategory: ACCOUNT_CATEGORIES.creditCard,
       currentBalance: 1000,
       refCurrentBalance: 1000,
       creditLimit: 400,

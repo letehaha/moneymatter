@@ -10,14 +10,21 @@ export const formatDateKey = (date: Date | string): string => format(date, 'yyyy
 export interface CombinedBalanceHistoryItem {
   date: string;
   /**
-   * Sum of all "real" asset account categories (cash, credit card, savings, etc.).
-   * Vehicles and loans are excluded so the line isn't dragged down by depreciation
-   * or liabilities — those get their own `vehiclesBalance`/`loansBalance` fields.
+   * `cashBalance + realAssetsBalance`: every account except vehicles and loans.
+   * Kept for shipped iOS builds, which add it to the other parts; web reads `cashBalance`.
    */
   accountsBalance: number;
+  /**
+   * Sum of the cash account categories (cash, credit card, savings, etc.).
+   * Real assets, vehicles and loans have their own fields, so the line isn't
+   * dragged down by depreciation or liabilities.
+   */
+  cashBalance: number;
+  /** Sum of the value-tracked `asset` account balances. */
+  realAssetsBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
-  /** Sum of vehicle-account balances. Separated to avoid polluting accountsBalance. */
+  /** Sum of vehicle-account balances. Separated to avoid polluting cashBalance. */
   vehiclesBalance: number;
   /** Sum of loan balances (stored negative), so adding it to totalBalance subtracts liabilities. */
   loansBalance: number;

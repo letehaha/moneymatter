@@ -1,10 +1,20 @@
 import type { TransactionOptionalField } from '@bt/shared/types';
-import { EyeOffIcon, GlobeIcon, HashIcon, LinkIcon, MapPinIcon, PaperclipIcon, TagIcon, Undo2Icon } from '@lucide/vue';
+import {
+  EyeOffIcon,
+  GlobeIcon,
+  HashIcon,
+  HouseIcon,
+  LinkIcon,
+  MapPinIcon,
+  PaperclipIcon,
+  TagIcon,
+  Undo2Icon,
+} from '@lucide/vue';
 import { type Component, type MaybeRefOrGetter, computed, ref, toValue, watchEffect } from 'vue';
 
 import type { UI_FORM_STRUCT } from '../types';
 
-export type MountableField = TransactionOptionalField | 'tags' | 'attachments' | 'excludeFromStats';
+export type MountableField = TransactionOptionalField | 'tags' | 'attachments' | 'linkedAsset' | 'excludeFromStats';
 
 const FIELD_CHIPS = {
   tags: { icon: TagIcon, labelKey: 'dialogs.manageTransaction.form.tagsLabel' },
@@ -13,6 +23,7 @@ const FIELD_CHIPS = {
   externalReference: { icon: HashIcon, labelKey: 'dialogs.manageTransaction.form.externalReferenceLabel' },
   location: { icon: MapPinIcon, labelKey: 'dialogs.manageTransaction.form.location.label' },
   originalAmount: { icon: GlobeIcon, labelKey: 'dialogs.manageTransaction.form.originalAmountLabel' },
+  linkedAsset: { icon: HouseIcon, labelKey: 'dialogs.manageTransaction.form.linkedAssetLabel' },
   excludeFromStats: {
     icon: EyeOffIcon,
     labelKey: 'dialogs.manageTransaction.form.excludeFromStatsChipLabel',
@@ -33,6 +44,7 @@ export const useFieldReveal = ({
   isAttachmentsAvailable,
   isRefundAvailable,
   isRefundLinked,
+  isLinkedAssetAvailable,
   isOptionalFieldEnabled,
   onLinkRefund,
   onReveal,
@@ -46,6 +58,7 @@ export const useFieldReveal = ({
   isAttachmentsAvailable: MaybeRefOrGetter<boolean>;
   isRefundAvailable: MaybeRefOrGetter<boolean>;
   isRefundLinked: MaybeRefOrGetter<boolean>;
+  isLinkedAssetAvailable: MaybeRefOrGetter<boolean>;
   isOptionalFieldEnabled: (field: TransactionOptionalField) => boolean;
   onLinkRefund: () => void;
   onReveal: ({ field }: { field: MountableField }) => void;
@@ -63,7 +76,9 @@ export const useFieldReveal = ({
       externalReference: !!values.externalReference,
       location: values.latitude != null || values.longitude != null,
       originalAmount: values.originalAmount != null || !!values.originalCurrency,
-      excludeFromStats: !!values.excludeFromStats,
+      linkedAsset: !!values.linkedAssetId,
+      // A linked row reveals the switch without turning it on.
+      excludeFromStats: !!values.excludeFromStats || !!values.linkedAssetId,
     };
     for (const field of MOUNTABLE_FIELDS) if (hasValue[field]) mounted.value.add(field);
   });
@@ -78,6 +93,7 @@ export const useFieldReveal = ({
       externalReference: isMounted('externalReference'),
       location: isMounted('location'),
       originalAmount: isMounted('originalAmount'),
+      linkedAsset: isMounted('linkedAsset'),
       excludeFromStats: isMounted('excludeFromStats'),
     };
   });
@@ -98,6 +114,7 @@ export const useFieldReveal = ({
       externalReference: isOptionalFieldEnabled('externalReference'),
       location: isOptionalFieldEnabled('location'),
       originalAmount: isOptionalFieldEnabled('originalAmount') && !toValue(isTransferTx),
+      linkedAsset: toValue(isLinkedAssetAvailable),
       excludeFromStats: true,
     };
     const result: AddFieldChip[] = MOUNTABLE_FIELDS.filter((field) => isOffered[field] && !shown.value[field]).map(

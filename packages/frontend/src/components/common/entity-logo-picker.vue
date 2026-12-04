@@ -16,6 +16,8 @@ const props = defineProps<{
   currentDomain: string | null;
   currentInitials?: string | null;
   currentColor?: string | null;
+  currentIcon?: string | null;
+  currentImageId?: string | null;
   title: string;
   description: string;
   resetLabel: string;
@@ -49,6 +51,8 @@ const currentSelection = computed(() =>
     logoDomain: props.currentDomain,
     logoInitials: props.currentInitials,
     logoColor: props.currentColor,
+    logoIcon: props.currentIcon,
+    logoImageId: props.currentImageId,
   }),
 );
 

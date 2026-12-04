@@ -1,5 +1,6 @@
 import type { RecordId } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   TRACKER_STATUSES,
   DEPRECIATION_PRESET,
@@ -411,6 +412,29 @@ export async function setupVehicles({ userId, referenceDate }: { userId: number;
   }
 
   logger.info(`Created ${DEMO_VEHICLES.length} demo vehicles for user ${userId}`);
+}
+
+/** One valuables account with an opening valuation and a later appraisal, so the value history has a step. */
+export async function setupAssets({ userId, referenceDate }: { userId: number; referenceDate: Date }): Promise<void> {
+  const asset = await accountsService.createAccount({
+    userId,
+    name: 'Watch Collection',
+    currencyCode: DEMO_CONFIG.baseCurrency,
+    accountCategory: ACCOUNT_CATEGORIES.asset,
+    initialBalance: Money.fromDecimal(7800),
+    valueAsOf: format(subYears(referenceDate, 2), 'yyyy-MM-dd'),
+    creditLimit: Money.zero(),
+    type: ACCOUNT_TYPES.system,
+  });
+  if (!asset) return;
+
+  await adjustAccountBalance({
+    userId,
+    accountId: asset.id,
+    targetBalance: Money.fromDecimal(9400),
+    note: 'Insurance appraisal',
+    time: subMonths(referenceDate, 4),
+  });
 }
 
 /**

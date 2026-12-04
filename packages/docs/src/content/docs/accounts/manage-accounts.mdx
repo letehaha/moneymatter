@@ -14,12 +14,13 @@ Once an account exists, you can rename it, fix its balance, keep it out of your 
 
 In the sidebar, open **Accounts** → **All accounts**. The page lists your accounts, from top to bottom:
 
-1. **Overview**: your **Total balance**, split into **Assets** (accounts with a positive balance) and **Liabilities** (accounts with a negative balance, shown in red). A **Vehicles** figure appears too if you have [vehicles](/accounts/vehicles/). All figures are in your base currency. **Total balance** starts with "≈" when some accounts are in another currency, because those are converted at the current exchange rate.
+1. **Overview**: your **Total balance**, split into **Assets** (accounts with a positive balance) and **Liabilities** (accounts with a negative balance, shown in red). A **Vehicles** figure appears too if you have [vehicles](/accounts/vehicles/), and a **Real assets** figure if you have [assets](/accounts/real-estate-and-valuables/). All figures are in your base currency. **Total balance** starts with "≈" when some accounts are in another currency, because those are converted at the current exchange rate.
 2. **Bank connections**: accounts synced from your bank, plus a **Connect bank** button. See [bank connections](/import/bank-connections/). Bank connections are part of the Plus plan (see [plans and billing](/settings/plans-and-billing/)).
 3. **Manual accounts**: your [account groups](/accounts/account-groups/) that contain at least one manual account, shown as folders you can expand, followed by accounts that aren't in a group.
 4. **Shared with me**, if other people [share accounts](/settings/household-and-sharing/) with you.
 5. **Vehicles**, if you have any.
-6. **Archived**, if you have any: a collapsed list of [archived accounts](#archive-an-account). Click it to expand.
+6. **Assets**, if you have any, with an **Add asset** button. See [tracking real estate and valuables](/accounts/real-estate-and-valuables/).
+7. **Archived**, if you have any: a collapsed list of [archived accounts](#archive-an-account). Click it to expand.
 
 [Loans](/accounts/loans/) aren't listed here. They have their own page under **Accounts** → **Loans**.
 
@@ -36,6 +37,7 @@ Each row shows the account's logo, name, category and currency, and its balance 
 **Total balance** adds up your active money accounts. It leaves out:
 
 - vehicles, which get their own **Vehicles** figure
+- assets, which get their own **Real assets** figure
 - [loans](/accounts/loans/), which are on the **Loans** page
 - accounts other people share with you
 - archived accounts
@@ -84,6 +86,8 @@ Below that are tabs:
 - **Sharing**: who else can see this account.
 - **Settings**: **Exclude from statistics**, **Account group**, archiving and deleting.
 
+An asset's page has **Set value** instead of **Adjust balance**, and no **Transfer to portfolio** button, **Data connection** tab, credit limit, initial balance or **Account group**. See [real estate and valuables](/accounts/real-estate-and-valuables/).
+
 The right card lists the account's transactions, newest first. Scroll down to load more.
 
 <Screenshot
@@ -114,9 +118,9 @@ To change the logo, click the logo next to the name (**Change logo**). You can s
 
 </Steps>
 
-**Loan** and **Vehicle** aren't in the list. [Loans](/accounts/loans/) are added from the **Loans** page and [vehicles](/accounts/vehicles/) with **Add vehicle**, and you can't turn an existing account into either. A loan's or vehicle's own category can't be changed.
+**Loan**, **Vehicle** and **Asset** aren't in the list. [Loans](/accounts/loans/) are added from the **Loans** page, [vehicles](/accounts/vehicles/) with **Add vehicle** and [assets](/accounts/real-estate-and-valuables/) with **Create account** or **Add asset**, and you can't turn an existing account into any of them. Their own category can't be changed either.
 
-The category mostly changes the icon and label. It doesn't change the balance or which transactions count. One exception: the [Net worth history](/stats/analytics-reports/#net-worth-history) report sorts debts by type, so a negative balance on a **Credit card** account counts as a **Credit card** liability, while on most other accounts it counts as **Overdraft**.
+For every other category, the category mostly changes the icon and label. It doesn't change the balance or which transactions count. One exception: the [Net worth history](/stats/analytics-reports/#net-worth-history) report sorts debts by type, so a negative balance on a **Credit card** account counts as a **Credit card** liability, while on most other accounts it counts as **Overdraft**.
 
 ## How the balance is calculated
 
@@ -177,10 +181,11 @@ Only the owner of a manual account can change its initial balance. It isn't avai
 - **Accounts connected to a bank.** The bank sets their balance. If you unlink an account from its bank, it becomes a manual account and you can edit it.
 - **Loans.** Use the loan's own edit options instead.
 - **Vehicles.** Their value comes from [depreciation](/accounts/vehicles/#how-the-value-is-estimated) and [value overrides](/accounts/vehicles/#override-the-value).
+- **Assets.** Their value comes from the values you set. See [set the value](/accounts/real-estate-and-valuables/#set-the-value).
 
 ## Adjust a balance
 
-Sometimes the balance in MoneyMatter doesn't match your bank. Maybe you missed a few cash purchases. **Adjust balance** fixes this in one step. If the initial balance was wrong from the start, [change the initial balance](#change-the-initial-balance) instead.
+Sometimes the balance in MoneyMatter doesn't match your bank. Maybe you missed a few cash purchases. **Adjust balance** fixes this in one step. If the initial balance was wrong from the start, [change the initial balance](#change-the-initial-balance) instead. On an [asset](/accounts/real-estate-and-valuables/), this action is **Set value**.
 
 <Steps>
 
@@ -250,7 +255,7 @@ The limit never changes the balance itself. What it does depends on a setting in
 With the setting on, **Set to balance** in [Adjust balance](#adjust-a-balance) also works with the balance you see, minus the limit. You don't need to add the limit back yourself.
 
 <Aside type="tip" title="Tracking a card as what you owe?">
-If you record a credit card as a negative balance (what you owe), you can still enter its credit limit so the card shows in the **Credit utilization** widget. Keep **Include credit limits in balance** off, though. That setting subtracts the limit from every account that has one, so a card you track as −200 EUR with a 1,000 EUR limit would show −1,200 EUR.
+If you record a credit card as a negative balance (what you owe), you can still enter its credit limit so the card shows in the **Credit utilization** widget. Keep **Include credit limits in balance** off, though. That setting subtracts the limit from every cash account that has one, so a card you track as −200 EUR with a 1,000 EUR limit would show −1,200 EUR.
 </Aside>
 
 ## Exclude an account from statistics

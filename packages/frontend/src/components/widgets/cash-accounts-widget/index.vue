@@ -68,6 +68,7 @@ const rows = computed(() =>
         creditLimit: account.creditLimit,
         refCreditLimit: account.refCreditLimit,
         includeCreditLimit: includeCreditLimit.value,
+        accountCategory: account.accountCategory,
       }),
     }))
     .filter((row) => row.displayBalance !== 0)

@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { computeAssetsLiabilities, formatShareLabel } from './helpers';
 
 const point = {
-  accountsBalance: 1_500,
+  cashBalance: 1_500,
   portfoliosBalance: 3_000,
   venturesBalance: 0,
   vehiclesBalance: 0,
+  realAssetsBalance: 0,
   loansBalance: -2_000,
 };
 
@@ -54,7 +55,7 @@ describe('computeAssetsLiabilities', () => {
     expect(result).toMatchObject({ assetsTotal: 1_500, liabilitiesTotal: 2_000, netWorth: -500 });
   });
 
-  it('ignores shared-not-owned, stats-excluded, loan and vehicle accounts for credit debt', () => {
+  it('ignores shared-not-owned, stats-excluded, loan, vehicle and asset accounts for credit debt', () => {
     const result = computeAssetsLiabilities({
       point,
       accounts: [
@@ -62,6 +63,7 @@ describe('computeAssetsLiabilities', () => {
         account({ balance: -200, excludeFromStats: true }),
         account({ balance: -300, accountCategory: ACCOUNT_CATEGORIES.loan }),
         account({ balance: -400, accountCategory: ACCOUNT_CATEGORIES.vehicle }),
+        account({ balance: -600, accountCategory: ACCOUNT_CATEGORIES.asset }),
         account({ balance: -50, share: { isOwner: true } }),
       ],
       includeCreditLimit: false,
@@ -82,11 +84,43 @@ describe('computeAssetsLiabilities', () => {
 
     expect(result.liabilities).toContainEqual({ key: 'creditAndOverdrafts', amount: 200 });
     expect(result.netWorth).toBe(
-      point.accountsBalance +
+      point.cashBalance +
         point.portfoliosBalance +
         point.venturesBalance +
         point.vehiclesBalance +
+        point.realAssetsBalance +
         point.loansBalance,
+    );
+  });
+
+  it('lists real assets as their own asset bucket and counts them in net worth', () => {
+    const result = computeAssetsLiabilities({
+      point: { ...point, realAssetsBalance: 100_000 },
+      accounts: [account({ balance: 1_500 })],
+      includeCreditLimit: false,
+    });
+
+    expect(result.assets[0]).toEqual({ key: 'realAssets', amount: 100_000 });
+    expect(result.netWorth).toBe(102_500);
+  });
+
+  it('lists a negative real-assets balance as a liability so net worth matches the point', () => {
+    const negativePoint = { ...point, realAssetsBalance: -50_000 };
+    const result = computeAssetsLiabilities({
+      point: negativePoint,
+      accounts: [account({ balance: 1_500 })],
+      includeCreditLimit: false,
+    });
+
+    expect(result.assets.map((bucket) => bucket.key)).not.toContain('realAssets');
+    expect(result.liabilities).toContainEqual({ key: 'realAssets', amount: 50_000 });
+    expect(result.netWorth).toBe(
+      negativePoint.cashBalance +
+        negativePoint.portfoliosBalance +
+        negativePoint.venturesBalance +
+        negativePoint.vehiclesBalance +
+        negativePoint.realAssetsBalance +
+        negativePoint.loansBalance,
     );
   });
 });

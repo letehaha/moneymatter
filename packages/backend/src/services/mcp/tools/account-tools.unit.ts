@@ -208,6 +208,42 @@ describe('create_account', () => {
     expect(payload.creditLimit.toNumber()).toBe(0);
   });
 
+  it('passes an asset value and its valuation date to the service as REST does', async () => {
+    service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
+
+    await tool.handler(
+      { ...input, accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 250000, valueAsOf: '2026-03-15' },
+      WRITE,
+    );
+
+    const payload = service.createAccount.mock.calls[0]![0];
+    expect(payload).toMatchObject({ accountCategory: ACCOUNT_CATEGORIES.asset, valueAsOf: '2026-03-15' });
+    expect(payload.initialBalance.toNumber()).toBe(250000);
+    expect(schema.safeParse({ ...input, valueAsOf: '2026-02-30' }).success).toBe(false);
+  });
+
+  it('passes the asset purchase amounts as Money and the purchase date as given', async () => {
+    service.createAccount.mockResolvedValueOnce(makeAccountRow() as never);
+
+    await tool.handler(
+      {
+        ...input,
+        accountCategory: ACCOUNT_CATEGORIES.asset,
+        purchasePrice: 240000.5,
+        otherPurchaseCosts: 12000,
+        purchaseDate: '2021-05-14',
+      },
+      WRITE,
+    );
+
+    const payload = service.createAccount.mock.calls[0]![0];
+    expect(payload.purchasePrice).toBeInstanceOf(Money);
+    expect(payload.purchasePrice!.toNumber()).toBe(240000.5);
+    expect(payload.otherPurchaseCosts).toBeInstanceOf(Money);
+    expect(payload.otherPurchaseCosts!.toNumber()).toBe(12000);
+    expect(payload.purchaseDate).toBe('2021-05-14');
+  });
+
   it('is refused without the write scope, for read-only and for demo users', async () => {
     await expect(tool.handler(input, makeExtra({ scopes: ['finance:read'] }))).rejects.toThrow(
       /Missing required scope: finance:write/,
@@ -308,6 +344,29 @@ describe('update_account', () => {
     expect(Object.keys(payload)).not.toContain('status');
     expect(Object.keys(payload)).not.toContain('accountCategory');
     expect(parseToolResult({ result })).toMatchObject({ id: ACCOUNT_ID });
+  });
+
+  it('passes the asset purchase amounts as Money with the date as given, and keeps null to clear each', async () => {
+    await tool.handler(
+      { accountId: ACCOUNT_ID, purchasePrice: 240000.5, otherPurchaseCosts: 12000, purchaseDate: '2021-05-14' },
+      WRITE,
+    );
+    await tool.handler(
+      { accountId: ACCOUNT_ID, purchasePrice: null, otherPurchaseCosts: null, purchaseDate: null },
+      WRITE,
+    );
+
+    const [set, cleared] = service.updateAccount.mock.calls.map(([payload]) => payload) as unknown as {
+      purchasePrice: Money | null;
+      otherPurchaseCosts: Money | null;
+      purchaseDate: string | null;
+    }[];
+    expect(set!.purchasePrice).toBeInstanceOf(Money);
+    expect(set!.purchasePrice!.toNumber()).toBe(240000.5);
+    expect(set!.otherPurchaseCosts).toBeInstanceOf(Money);
+    expect(set!.otherPurchaseCosts!.toNumber()).toBe(12000);
+    expect(set!.purchaseDate).toBe('2021-05-14');
+    expect(cleared).toMatchObject({ purchasePrice: null, otherPurchaseCosts: null, purchaseDate: null });
   });
 
   it('refuses currentBalance on an account that is not a system account', async () => {

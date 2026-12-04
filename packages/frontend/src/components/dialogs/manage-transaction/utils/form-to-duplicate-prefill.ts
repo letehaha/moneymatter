@@ -38,6 +38,7 @@ export const formToDuplicatePrefill = ({ form, now }: { form: UI_FORM_STRUCT; no
     longitude: form.longitude,
     category: form.category,
     payeeId: form.payeeId ?? null,
+    linkedAssetId: form.linkedAssetId ?? null,
     originalAmount: form.originalAmount ?? null,
     originalCurrency: form.originalCurrency ?? null,
     isPlanned: Boolean(form.isPlanned),

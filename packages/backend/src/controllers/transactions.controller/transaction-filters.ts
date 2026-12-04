@@ -80,6 +80,7 @@ export const transactionFilterFields = {
   categorizationSource: z.enum(CATEGORIZATION_SOURCE).optional(),
   categorizedAt: z.iso.datetime().optional(),
   batchId: recordId().optional(),
+  linkedAssetId: recordId().optional(),
 };
 
 export const isAmountRangeOrdered = (data: { amountGte?: number; amountLte?: number }) =>

@@ -10,7 +10,7 @@ import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { formatCompactUIAmount } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ACCOUNT_STATUSES, ACCOUNT_TYPES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES, isCashCategory } from '@bt/shared/types';
 import { CircleCheckIcon, InfoIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
@@ -35,7 +35,13 @@ const creditAccounts = computed(() => {
   if (!accounts.value) return [];
 
   return accounts.value
-    .filter((a) => a.status === ACCOUNT_STATUSES.active && !a.excludeFromStats && a.creditLimit > 0)
+    .filter(
+      (a) =>
+        a.status === ACCOUNT_STATUSES.active &&
+        !a.excludeFromStats &&
+        a.creditLimit > 0 &&
+        isCashCategory({ category: a.accountCategory }),
+    )
     .map((a) => {
       // Provider-synced (non-system) cards report a balance that already nets off the
       // credit limit, so their drawn amount is the limit minus the balance at any sign.
