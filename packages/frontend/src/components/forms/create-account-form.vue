@@ -9,20 +9,22 @@ import {
 import { normalizeExternalUrl, validateOptionalExternalUrl } from '@/common/utils/external-url';
 import { MIN_VALUATION_DATE, toValuationDatePayload } from '@/common/utils/valuation-dates';
 import AccountLogo from '@/components/common/account-logo.vue';
+import CollapsibleSection from '@/components/common/collapsible-section.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import DocsLink from '@/components/common/docs-link.vue';
+import FieldLabel from '@/components/fields/components/field-label.vue';
 import { ACCOUNT_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import AccountCategoryField from '@/components/fields/account-category-field.vue';
-import FieldLabel from '@/components/fields/components/field-label.vue';
 import DateField from '@/components/fields/date-field.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
-import * as Collapsible from '@/components/lib/ui/collapsible';
 import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCurrencyName } from '@/composable';
+import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useDateLocale } from '@/composable/use-date-locale';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
@@ -36,8 +38,9 @@ import {
   isCashCategory,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
-import { ChevronDownIcon, PlusIcon } from '@lucide/vue';
+import { PlusIcon, ReceiptTextIcon } from '@lucide/vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
+import { createReusableTemplate } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -50,10 +53,13 @@ const props = defineProps<{ defaultCategory?: ACCOUNT_CATEGORIES }>();
 const emit = defineEmits(['created']);
 
 const { t } = useI18n();
+const [DefineCurrencyOptions, CurrencyOptions] = createReusableTemplate();
 const queryClient = useQueryClient();
 const currenciesStore = useCurrenciesStore();
 const { addNotification } = useNotificationCenter();
 const { formatCurrencyLabel } = useCurrencyName();
+const { formatAmountByCurrencyCode } = useFormatCurrency();
+const { format } = useDateLocale();
 
 const { baseCurrency, systemCurrenciesVerbose } = storeToRefs(currenciesStore);
 
@@ -92,6 +98,19 @@ const form = reactive<{
   purchase: { purchasePrice: null, otherPurchaseCosts: null, purchaseDate: undefined },
 });
 const isPurchaseOpen = ref(false);
+
+const purchaseSectionDescription = computed(() => {
+  if (isPurchaseOpen.value) return t('forms.assetPurchase.subtitle');
+
+  const { purchasePrice, otherPurchaseCosts, purchaseDate } = form.purchase;
+  const amounts = [purchasePrice, otherPurchaseCosts]
+    .filter((amount): amount is number => !!amount)
+    .map((amount) => formatAmountByCurrencyCode({ amount, currencyCode: form.currencyCode }))
+    .join(' + ');
+  const summary = [amounts, purchaseDate ? format(purchaseDate, 'PP') : ''].filter(Boolean).join(' · ');
+
+  return summary || t('forms.assetPurchase.collapsedHint');
+});
 
 const isCash = computed(() => isCashCategory({ category: form.accountCategory }));
 const isValueTracked = computed(() => isValueTrackedCategory({ category: form.accountCategory }));
@@ -189,6 +208,25 @@ const submit = async () => {
 
 <template>
   <form class="grid gap-6" @submit.prevent="submit">
+    <DefineCurrencyOptions>
+      <Select.SelectContent>
+        <template v-for="item of systemCurrenciesVerbose.linked" :key="item.code">
+          <Select.SelectItem :value="String(item.code)">
+            {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
+          </Select.SelectItem>
+        </template>
+
+        <AddCurrencyDialog @added="form.currencyCode = String($event)">
+          <ui-button type="button" class="mt-4 w-full" variant="link">
+            <PlusIcon class="size-4" />
+            {{ $t('forms.createAccount.addCurrencyButton') }}
+          </ui-button>
+        </AddCurrencyDialog>
+      </Select.SelectContent>
+    </DefineCurrencyOptions>
+
+    <AccountCategoryField v-model="form.accountCategory" :label="$t('forms.createAccount.accountCategoryLabel')" />
+
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <input-field
@@ -213,35 +251,20 @@ const submit = async () => {
       </LogoSquareField>
     </div>
 
-    <div>
-      <FieldLabel :label="$t('forms.createAccount.currencyLabel')">
-        <Select.Select v-model="form.currencyCode">
-          <Select.SelectTrigger>
-            <Select.SelectValue :placeholder="$t('forms.createAccount.currencyPlaceholder')" />
-          </Select.SelectTrigger>
-          <Select.SelectContent>
-            <template v-for="item of systemCurrenciesVerbose.linked" :key="item.code">
-              <Select.SelectItem :value="String(item.code)">
-                {{ formatCurrencyLabel({ code: item.code, fallbackName: item.currency }) }}
-              </Select.SelectItem>
-            </template>
-
-            <AddCurrencyDialog @added="form.currencyCode = String($event)">
-              <ui-button type="button" class="mt-4 w-full" variant="link">
-                <PlusIcon class="size-4" />
-                {{ $t('forms.createAccount.addCurrencyButton') }}
-              </ui-button>
-            </AddCurrencyDialog>
-          </Select.SelectContent>
-        </Select.Select>
-      </FieldLabel>
-    </div>
-
-    <AccountCategoryField v-model="form.accountCategory" :label="$t('forms.createAccount.accountCategoryLabel')" />
+    <FieldLabel v-if="!isValueTracked" :label="$t('forms.createAccount.currencyLabel')">
+      <Select.Select v-model="form.currencyCode">
+        <Select.SelectTrigger>
+          <Select.SelectValue :placeholder="$t('forms.createAccount.currencyPlaceholder')" />
+        </Select.SelectTrigger>
+        <CurrencyOptions />
+      </Select.Select>
+    </FieldLabel>
 
     <input-field
       v-model="form.initialBalance"
       type="number"
+      :class="isValueTracked && '[&_input]:pr-28'"
+      trailing-icon-css-class="px-0"
       :decimals="amountDecimals"
       :label="
         isValueTracked ? $t('forms.createAccount.currentValueLabel') : $t('forms.createAccount.initialBalanceLabel')
@@ -260,6 +283,17 @@ const submit = async () => {
           {{ $t('forms.createAccount.initialBalanceHelpLink') }}
         </DocsLink>
       </template>
+      <template v-if="isValueTracked" #iconTrailing>
+        <Select.Select v-model="form.currencyCode">
+          <Select.SelectTrigger
+            :aria-label="$t('forms.createAccount.currencyLabel')"
+            class="bg-input-background w-auto gap-1.5 rounded-l-none px-3 hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]"
+          >
+            <CurrencyChip :code="form.currencyCode" />
+          </Select.SelectTrigger>
+          <CurrencyOptions />
+        </Select.Select>
+      </template>
     </input-field>
 
     <DateField
@@ -270,18 +304,15 @@ const submit = async () => {
       :calendar-options="valueAsOfOptions"
     />
 
-    <Collapsible.Collapsible v-if="isValueTracked" v-model:open="isPurchaseOpen">
-      <Collapsible.CollapsibleTrigger as-child>
-        <ui-button type="button" variant="ghost" class="w-full justify-between">
-          {{ $t('forms.assetPurchase.sectionTitle') }}
-          <ChevronDownIcon :class="['size-4 transition-transform', isPurchaseOpen && 'rotate-180']" />
-        </ui-button>
-      </Collapsible.CollapsibleTrigger>
-      <Collapsible.CollapsibleContent>
-        <p class="text-muted-foreground mb-4 text-sm">{{ $t('forms.assetPurchase.subtitle') }}</p>
-        <AssetPurchaseFields v-model="form.purchase" :currency-code="form.currencyCode" />
-      </Collapsible.CollapsibleContent>
-    </Collapsible.Collapsible>
+    <CollapsibleSection
+      v-if="isValueTracked"
+      v-model:open="isPurchaseOpen"
+      :title="$t('forms.assetPurchase.sectionTitle')"
+      :description="purchaseSectionDescription"
+    >
+      <template #icon><ReceiptTextIcon /></template>
+      <AssetPurchaseFields v-model="form.purchase" :currency-code="form.currencyCode" />
+    </CollapsibleSection>
 
     <SelectField
       v-if="isCash"

@@ -157,7 +157,7 @@ test.describe('Asset, mortgage and net worth', () => {
       await expectNetWorth({ page, cash: 100_000, realAssets: 300_000, loans: 0 });
     });
 
-    await test.step('the flat has no transactions card and a locked category', async () => {
+    await test.step('the flat has no transactions tab and no category control', async () => {
       const transactionsTab = page.locator('main').getByRole('tab', { name: 'Transactions', exact: true });
       const categoryRow = ({ category }: { category: string }) =>
         page.locator('main span.capitalize').getByText(category, { exact: true }).locator('xpath=..');
@@ -167,8 +167,7 @@ test.describe('Asset, mortgage and net worth', () => {
       await expect(categoryRow({ category: 'General' }).getByRole('button')).toHaveCount(1);
 
       await openFlat({ page });
-      await expect(categoryRow({ category: 'Asset' })).toBeVisible();
-      await expect(categoryRow({ category: 'Asset' }).getByRole('button')).toHaveCount(0);
+      await expect(page.locator('main').getByText('Account category:', { exact: true })).toHaveCount(0);
       await expect(transactionsTab).toHaveCount(0);
     });
 

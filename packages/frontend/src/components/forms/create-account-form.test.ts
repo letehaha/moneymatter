@@ -122,7 +122,9 @@ const pickLogo = async ({
 };
 
 const openPurchaseSection = async ({ wrapper }: { wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'] }) => {
-  const trigger = wrapper.findAll('button').find((button) => button.text() === 'forms.assetPurchase.sectionTitle');
+  const trigger = wrapper
+    .findAll('button')
+    .find((button) => button.text().includes('forms.assetPurchase.sectionTitle'));
   await trigger!.trigger('click');
   await flushPromises();
 };

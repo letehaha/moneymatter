@@ -319,14 +319,15 @@
       "balanceExceedsPrincipalWarning": "Залишок боргу перевищує початкову суму боргу – перевірте ці суми ще раз."
     },
     "assetPurchase": {
-      "sectionTitle": "Купівля",
+      "sectionTitle": "Деталі купівлі",
       "subtitle": "Необов'язково. Не змінює вартість і ваші баланси.",
       "priceLabel": "Ціна купівлі",
       "pricePlaceholder": "Введіть ціну купівлі",
       "dateLabel": "Дата купівлі",
       "otherCostsLabel": "Інші витрати на купівлю",
       "otherCostsPlaceholder": "Введіть інші витрати",
-      "otherCostsHint": "Збори, податки, ремонт"
+      "otherCostsHint": "Збори, податки, ремонт",
+      "collapsedHint": "Необов'язково · ціна, дата, інші витрати"
     }
   },
   "fields": {
