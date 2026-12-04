@@ -32,7 +32,7 @@
         "passkeys": {
           "title": "Prístupové kľúče",
           "noPasskeys": "Nie sú zaregistrované žiadne prístupové kľúče",
-          "passkeyCount": "Zaregistrované prístupové kľúče: {count}",
+          "passkeyCount": "Zaregistrovaný {count} prístupový kľúč | Zaregistrované {count} prístupové kľúče | Zaregistrovaných {count} prístupových kľúčov",
           "addButton": "Pridať prístupový kľúč",
           "passkeyName": "Prístupový kľúč",
           "added": "Pridané {date}",
@@ -189,6 +189,22 @@
         }
       },
       "backup": {
+        "automatic": {
+          "title": "Automatické zálohy",
+          "description": "Záloha sa uloží každú noc po dni, keď ste aplikáciu používali. Uchováva sa posledných {count}.",
+          "emptyTitle": "Zatiaľ žiadne automatické zálohy",
+          "empty": "Prvá sa zobrazí v noci po dni, keď aplikáciu použijete.",
+          "loadFailed": "Automatické zálohy sa nepodarilo načítať.",
+          "kinds": {
+            "preRestore": "Pred obnovením"
+          },
+          "actions": {
+            "menuLabel": "Akcie zálohy",
+            "download": "Stiahnuť",
+            "restore": "Obnoviť"
+          },
+          "downloadFailed": "Túto zálohu sa nepodarilo stiahnuť."
+        },
         "download": {
           "title": "Stiahnuť zálohu",
           "description": "Uložte si kompletnú, obnoviteľnú kópiu všetkých svojich údajov ako zip súbor.",
@@ -219,11 +235,30 @@
           "invalidFileType": "Vyberte .zip súbor so zálohou, prosím.",
           "fileTooLarge": "Táto záloha je na obnovu príliš veľká (max. {max}).",
           "readFailed": "Tento súbor sa nepodarilo prečítať. Skúste to znova, prosím.",
+          "preview": {
+            "title": "Čo obnovenie zmení",
+            "loading": "Porovnáva sa s vašimi aktuálnymi údajmi…",
+            "failed": "Túto zálohu sa nepodarilo porovnať s vašimi aktuálnymi údajmi. Napriek tomu ju môžete obnoviť.",
+            "match": "Vaše transakcie, účty, príjemcovia a značky sa zhodujú s touto zálohou. Iné údaje, napríklad rozpočty a nastavenia, sa môžu líšiť.",
+            "other": "Všetko ostatné, napríklad rozpočty, kategórie a nastavenia, sa tiež vráti do stavu tejto zálohy.",
+            "tables": {
+              "transactions": "Transakcie",
+              "accounts": "Účty",
+              "payees": "Príjemcovia",
+              "tags": "Značky"
+            },
+            "added": "Pridané od zálohy, budú odstránené: {count}",
+            "removed": "Zmazané od zálohy, vrátia sa: {count}",
+            "changed": "Zmenené od zálohy, vrátia sa do pôvodného stavu: {count}"
+          },
           "confirm": {
             "title": "Obnoviť zo zálohy?",
             "warning": "Toto nahradí VŠETKY vaše súčasné údaje",
             "description": "Všetko, čo je aktuálne vo vašom účte, sa natrvalo zmaže a nahradí obsahom tejto zálohy. Túto akciu nie je možné vrátiť späť.",
             "selectedFile": "Vybraný súbor: {name}",
+            "selectedBackup": "Záloha z {date}",
+            "safetyNet": "Vaše aktuálne údaje sa najprv uložia ako záloha „Pred obnovením“, aby ste sa k nim mohli vrátiť.",
+            "attachmentsLost": "Prílohy zmazané po vytvorení tejto zálohy nie je možné vrátiť, pretože ich súbory už neexistujú.",
             "confirmLabel": "Obnoviť",
             "reconnectTitle": "Po obnove nastavte znova",
             "reconnectBankConnections": "Znova pripojte svoje bankové pripojenia",
@@ -269,6 +304,7 @@
             "invalidRowDropped": "Zahodený {count} riadok z „{table}“, ktorý neprešiel validáciou. | Zahodené {count} riadky z „{table}“, ktoré neprešli validáciou. | Zahodených {count} riadkov z „{table}“, ktoré neprešli validáciou.",
             "foreignReferenceNulled": "Vymazané „{column}“ v {count} riadku v „{table}“, ktorý odkazoval na dáta mimo tejto zálohy. | Vymazané „{column}“ v {count} riadkoch v „{table}“, ktoré odkazovali na dáta mimo tejto zálohy. | Vymazané „{column}“ v {count} riadkoch v „{table}“, ktoré odkazovali na dáta mimo tejto zálohy.",
             "rateSourceHeadersDropped": "Zdroj kurzu HTTP bol obnovený bez hlavičiek požiadaviek, ktoré sa do zálohy nikdy neukladajú. Zadajte ich znova v nastaveniach zdroja kurzu danej meny, inak sa jej kurzy prestanú aktualizovať. | {count} zdroje kurzu HTTP boli obnovené bez hlavičiek požiadaviek, ktoré sa do zálohy nikdy neukladajú. Zadajte ich znova v nastaveniach zdroja kurzu každej meny, inak sa ich kurzy prestanú aktualizovať. | {count} zdrojov kurzu HTTP bolo obnovených bez hlavičiek požiadaviek, ktoré sa do zálohy nikdy neukladajú. Zadajte ich znova v nastaveniach zdroja kurzu každej meny, inak sa ich kurzy prestanú aktualizovať.",
+            "attachmentFileMissing": "{count} príloha sa neobnovila, pretože jej súbor už nie je uložený. | {count} prílohy sa neobnovili, pretože ich súbory už nie sú uložené. | {count} príloh sa neobnovilo, pretože ich súbory už nie sú uložené.",
             "unknown": "Niektoré dáta v zálohe boli počas obnovy vynechané alebo upravené."
           },
           "failed": {
@@ -290,7 +326,7 @@
             "dismiss": "Zavrieť"
           }
         },
-        "attachmentsNotIncluded": "Prílohy transakcií (účtenky, faktúry a iné súbory) nie sú súčasťou záloh a neobnovujú sa."
+        "attachmentsNotIncluded": "Súbory príloh (účtenky, faktúry a iné dokumenty) sa do záloh neukladajú. Obnovenie vráti všetky prílohy, ktorých súbor je stále uložený vo vašom účte."
       }
     }
   }

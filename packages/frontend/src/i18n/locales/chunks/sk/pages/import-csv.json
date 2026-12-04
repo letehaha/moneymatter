@@ -97,7 +97,7 @@
           "backToMapping": "Späť na priradenie polí",
           "importing": "Importovanie...",
           "importButton": "Importovať {count} transakcií",
-          "unpriceableTitle": "Riadky bez ceny: {count} — nenašiel sa výmenný kurz",
+          "unpriceableTitle": "{count} riadok nemožno oceniť — nenašiel sa kurz | {count} riadky nemožno oceniť — nenašiel sa kurz | {count} riadkov nemožno oceniť — nenašiel sa kurz",
           "unpriceableDescription": "Tieto riadky používajú menu, pre ktorú nie je uložený výmenný kurz, a nemožno ich prepočítať na vašu základnú menu. Musíte ich preskočiť, alebo import zrušiť.",
           "unpriceableWillBeSkipped": "riadkov bez ceny sa preskočí",
           "currency": "Mena",
@@ -259,7 +259,7 @@
           "currentBalanceLabel": "Aktuálny zostatok",
           "currentBalancePlaceholder": "0,00",
           "currentBalanceHint": "Zostatok, ktorý má tento účet práve teraz — import nastaví účet presne na túto hodnotu. Nechajte prázdne, ak chcete použiť súčet importovaných transakcií.",
-          "skippedNote": "Preskočené účty: {count}. Ich transakcie sa neimportujú."
+          "skippedNote": "{count} účet sa preskočí. Jeho transakcie sa neimportujú. | {count} účty sa preskočia. Ich transakcie sa neimportujú. | {count} účtov sa preskočí. Ich transakcie sa neimportujú."
         },
         "categories": {
           "sectionTitle": "Priradenie kategórií",

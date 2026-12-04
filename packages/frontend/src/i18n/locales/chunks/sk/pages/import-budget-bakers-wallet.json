@@ -57,7 +57,7 @@
         "done": {
           "successTitle": "Import dokončený",
           "successDescription": "Vaše údaje z Wallet boli úspešne importované.",
-          "partialTitle": "Importované s chybami ({count})",
+          "partialTitle": "Importované s {count} chybou | Importované s {count} chybami | Importované s {count} chybami",
           "partialDescription": "Niektoré riadky sa importovali úspešne, pri ostatných sa vyskytli chyby.",
           "allFailedTitle": "Import zlyhal",
           "allFailedDescription": "Nebol importovaný žiadny riadok. Pozrite si chyby nižšie a skúste to znova.",
@@ -98,7 +98,7 @@
             "currentBalanceLabel": "Aktuálny zostatok (voliteľné)",
             "currentBalancePlaceholder": "Nechajte prázdne, ak chcete použiť importovaný súčet",
             "willCreateHint": "Vytvorí sa nový účet v mene {currency}",
-            "skippedNote": "Preskočené účty: {count}. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú."
+            "skippedNote": "{count} účet sa preskočí. Jeho transakcie — a akékoľvek prevody z neho alebo naň — sa neimportujú. | {count} účty sa preskočia. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú. | {count} účtov sa preskočí. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú."
           },
           "categories": {
             "sectionTitle": "Kategórie"
@@ -125,9 +125,9 @@
           "outOfWallet": "Mimo peňaženky",
           "duplicatesSkipped": "Preskočené duplicity",
           "willImport": "Importuje sa",
-          "warningsTitle": "Upozornenia: {count}",
+          "warningsTitle": "{count} upozornenie | {count} upozornenia | {count} upozornení",
           "rowPrefix": "Riadok {rowIndex}:",
-          "duplicatesTitle": "Možné duplicity: {count}",
+          "duplicatesTitle": "{count} možná duplicita | {count} možné duplicity | {count} možných duplicít",
           "duplicatesHint": "Označené riadky sa importujú aj tak; neoznačené duplicity sa preskočia.",
           "back": "Späť",
           "importButton": "Importovať {count} transakcií",

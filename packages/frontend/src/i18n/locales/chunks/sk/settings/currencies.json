@@ -34,7 +34,7 @@
       "exchangeRate": {
         "ratePlaceholder": "0,00",
         "successfullyUpdated": "Úspešne aktualizované.",
-        "balancesNotRefreshed": "Zostatky účtov, ktoré sa zatiaľ nepodarilo obnoviť novým kurzom (počet: {count}), sa automaticky aktualizujú, keď bude kurz dostupný.",
+        "balancesNotRefreshed": "Zostatok {count} účtu sa zatiaľ nepodarilo obnoviť novým kurzom. Aktualizuje sa automaticky, keď bude kurz dostupný. | Zostatky {count} účtov sa zatiaľ nepodarilo obnoviť novým kurzom. Aktualizujú sa automaticky, keď bude kurz dostupný. | Zostatky {count} účtov sa zatiaľ nepodarilo obnoviť novým kurzom. Aktualizujú sa automaticky, keď bude kurz dostupný.",
         "errors": {
           "unexpectedError": "Neočakávaná chyba",
           "updateFailed": "Neočakávaná chyba. Mena nebola aktualizovaná."

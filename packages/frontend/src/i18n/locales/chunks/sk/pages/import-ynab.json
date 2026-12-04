@@ -31,7 +31,7 @@
           "transfers": "Prevody",
           "dateRange": "Rozsah: {from} → {to}",
           "accountsHelper": "Pri každom účte z YNAB potvrďte menu.",
-          "skippedNote": "Preskočí sa účtov: {count}. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú.",
+          "skippedNote": "{count} účet sa preskočí. Jeho transakcie — a akékoľvek prevody z neho alebo naň — sa neimportujú. | {count} účty sa preskočia. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú. | {count} účtov sa preskočí. Ich transakcie — a akékoľvek prevody z nich alebo na ne — sa neimportujú.",
           "warningsTitle": "Upozornenia",
           "rowPrefix": "Riadok {rowIndex}:",
           "startOver": "Začať odznova",

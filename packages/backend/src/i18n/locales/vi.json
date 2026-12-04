@@ -951,6 +951,9 @@
         "alreadyInProgress": "A backup restore is already in progress. Wait for it to finish before starting another.",
         "failed": "The backup restore failed. Your existing data was not changed."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {

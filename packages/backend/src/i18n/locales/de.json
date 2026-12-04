@@ -951,6 +951,9 @@
         "alreadyInProgress": "Eine Backup-Wiederherstellung läuft bereits. Warte, bis sie abgeschlossen ist, bevor du eine weitere startest.",
         "failed": "Die Backup-Wiederherstellung ist fehlgeschlagen. Deine bestehenden Daten wurden nicht verändert."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {

@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Priradiť transakcie inam",
-      "description": "Táto kategória obsahuje transakcie (počet: {count}). Pred zmazaním vyberte novú kategóriu pre transakcie z „{categoryName}\".",
+      "description": "Táto kategória má {count} transakciu. Pred zmazaním vyberte novú kategóriu pre transakcie z „{categoryName}“. | Táto kategória má {count} transakcie. Pred zmazaním vyberte novú kategóriu pre transakcie z „{categoryName}“. | Táto kategória má {count} transakcií. Pred zmazaním vyberte novú kategóriu pre transakcie z „{categoryName}“.",
       "newCategoryLabel": "Nová kategória",
       "newCategoryPlaceholder": "Vyberte kategóriu",
       "cancelButton": "Zrušiť",
       "reassignButton": "Priradiť inam a zmazať",
       "reassignButtonLoading": "Prebieha priraďovanie...",
       "notifications": {
-        "success": "Priradených transakcií k {newCategoryName}: {count}",
+        "success": "{count} transakcia bola presunutá do kategórie {newCategoryName} | {count} transakcie boli presunuté do kategórie {newCategoryName} | {count} transakcií bolo presunutých do kategórie {newCategoryName}",
         "error": "Transakcie sa nepodarilo priradiť inam"
       }
     },

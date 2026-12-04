@@ -189,6 +189,22 @@
         }
       },
       "backup": {
+        "automatic": {
+          "title": "Automatic backups",
+          "description": "A backup is saved every night after a day you used the app. The latest {count} are kept.",
+          "emptyTitle": "No automatic backups yet",
+          "empty": "The first one appears the night after you use the app.",
+          "loadFailed": "Couldn't load your automatic backups.",
+          "kinds": {
+            "preRestore": "Before restore"
+          },
+          "actions": {
+            "menuLabel": "Backup actions",
+            "download": "Download",
+            "restore": "Restore"
+          },
+          "downloadFailed": "Couldn't download this backup."
+        },
         "download": {
           "title": "Unduh cadangan",
           "description": "Simpan salinan lengkap dan dapat dipulihkan dari semua data Anda sebagai file zip.",
@@ -219,11 +235,30 @@
           "invalidFileType": "Silakan pilih file cadangan berformat .zip.",
           "fileTooLarge": "Cadangan tersebut terlalu besar untuk dipulihkan (maks {max}).",
           "readFailed": "Tidak dapat membaca file tersebut. Silakan coba lagi.",
+          "preview": {
+            "title": "What restoring changes",
+            "loading": "Comparing with your current data…",
+            "failed": "Couldn't compare this backup with your current data. You can still restore it.",
+            "match": "Your transactions, accounts, payees and tags match this backup. Other data, such as budgets and settings, may still differ.",
+            "other": "Everything else, such as budgets, categories and settings, also returns to this backup's state.",
+            "tables": {
+              "transactions": "Transactions",
+              "accounts": "Accounts",
+              "payees": "Payees",
+              "tags": "Tags"
+            },
+            "added": "{count} added since the backup will be removed",
+            "removed": "{count} deleted since the backup will come back",
+            "changed": "{count} changed since the backup will be reverted"
+          },
           "confirm": {
             "title": "Pulihkan dari cadangan?",
             "warning": "Ini akan mengganti SEMUA data Anda saat ini",
             "description": "Semua yang ada di akun Anda saat ini akan dihapus secara permanen dan diganti dengan isi cadangan ini. Tindakan ini tidak dapat dibatalkan.",
             "selectedFile": "File terpilih: {name}",
+            "selectedBackup": "Backup from {date}",
+            "safetyNet": "Your current data is saved as a \"Before restore\" backup first, so you can go back to it.",
+            "attachmentsLost": "Attachments deleted since this backup was made can't be brought back, because their files are gone.",
             "confirmLabel": "Pulihkan",
             "reconnectTitle": "Setelah memulihkan, atur ulang berikut ini",
             "reconnectBankConnections": "Hubungkan kembali koneksi bank Anda",
@@ -269,6 +304,7 @@
             "invalidRowDropped": "Dropped {count} \"{table}\" row that failed validation. | Dropped {count} \"{table}\" rows that failed validation.",
             "foreignReferenceNulled": "Cleared \"{column}\" on {count} row in \"{table}\" that referenced data outside this backup. | Cleared \"{column}\" on {count} rows in \"{table}\" that referenced data outside this backup.",
             "rateSourceHeadersDropped": "An HTTP rate source was restored without its request headers, which never travel in a backup. Enter them again in that currency's rate source settings, or its rates stop updating. | {count} HTTP rate sources were restored without their request headers, which never travel in a backup. Enter them again in each currency's rate source settings, or their rates stop updating.",
+            "attachmentFileMissing": "{count} attachment wasn't restored because its file is no longer stored. | {count} attachments weren't restored because their files are no longer stored.",
             "unknown": "Some data in the backup was skipped or adjusted during the restore."
           },
           "failed": {
@@ -290,7 +326,7 @@
             "dismiss": "Tutup"
           }
         },
-        "attachmentsNotIncluded": "Transaction attachments (receipts, invoices and other files) are not included in backups and are not restored."
+        "attachmentsNotIncluded": "Attachment files (receipts, invoices and other documents) aren't stored in backups. A restore brings back every attachment whose file is still stored in your account."
       }
     }
   }

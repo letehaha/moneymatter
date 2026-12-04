@@ -84,7 +84,7 @@
       "synchronizing": "Synchronizácia...",
       "syncedTime": "Synchronizované {time}",
       "connectBank": "Pripojiť banku",
-      "syncingAccounts": "Synchronizuje sa {count} účtov",
+      "syncingAccounts": "Synchronizuje sa {count} účet | Synchronizujú sa {count} účty | Synchronizuje sa {count} účtov",
       "stuck": "Synchronizácia sa zasekla",
       "failed": "Synchronizácia zlyhala, niektoré účty vyžadujú pozornosť"
     },
