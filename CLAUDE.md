@@ -145,3 +145,14 @@ Other instructions:
 16. **Formatter is oxfmt – NEVER run Prettier**
     - Format with `npx oxfmt <files>`, check with `npx oxfmt --check <files>` (config: `.oxfmtrc.json`). Edits via Edit/Write are already auto-formatted by a hook.
     - Never run `prettier`/`npx prettier` in any form: it isn't installed, ignores `.oxfmtrc.json`, and rewrites whole files in a different style.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- The graph is rebuilt in the background by a Stop hook after each turn. Do not run `graphify update` manually.
