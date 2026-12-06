@@ -5,6 +5,7 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
 import AccountLogo from '@/components/common/account-logo.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
+import { useHideZeroBalances } from '@/components/sidebar/accounts-view/helpers/use-hide-zero-balances';
 import { buttonVariants } from '@/components/lib/ui/button';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -50,6 +51,7 @@ const { activeAccounts, isAccountsFetched, isAccountsError } = storeToRefs(accou
 const { baseCurrencyCode, includeCreditLimit, sumBaseBalance } = useBaseBalanceTotals();
 const { formatBaseCurrency, formatAccountAmount, formatCompactAmount } = useFormatCurrency();
 const { isShort } = useDashboardWidgetSize();
+const { hideZeroBalances } = useHideZeroBalances();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 
@@ -73,7 +75,7 @@ const rows = computed(() =>
         accountCategory: account.accountCategory,
       }),
     }))
-    .filter((row) => row.displayBalance !== 0)
+    .filter((row) => !hideZeroBalances.value || row.displayBalance !== 0)
     .sort((a, b) => b.displayRefBalance - a.displayRefBalance),
 );
 
