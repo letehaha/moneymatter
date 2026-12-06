@@ -50,3 +50,15 @@ export const isLoanPaymentPreAnchor = ({
   // timestamps near midnight in non-UTC browser timezones.
   return utcDayKey({ date: paymentDate }) < balanceAnchorDate;
 };
+
+/**
+ * True when a stored loan payment's loan leg carries only the principal: both legs share a
+ * currency but differ in amount. The backend keeps that stored loan leg when only the amount is edited.
+ */
+export const hasUnequalLoanLegs = ({
+  legA,
+  legB,
+}: {
+  legA: { amount: number; currencyCode: string } | null | undefined;
+  legB: { amount: number; currencyCode: string } | null | undefined;
+}): boolean => !!legA && !!legB && legA.currencyCode === legB.currencyCode && legA.amount !== legB.amount;

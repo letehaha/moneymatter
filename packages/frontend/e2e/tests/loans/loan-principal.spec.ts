@@ -14,7 +14,7 @@ import {
   signInViaApi,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
-import { listAccountTransactions, utcDaysAgo } from '../../helpers/bank-seam';
+import { type ApiTransaction, listAccountTransactions, utcDaysAgo } from '../../helpers/bank-seam';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
 
 const CURRENCY = 'USD';
@@ -22,6 +22,8 @@ const CHECKING = 'Checking';
 const EURO_ACCOUNT = 'Euro wallet';
 const RECORD_LOAN = 'Car loan';
 const LINK_LOAN = 'Mortgage';
+const SPENDING_LOAN = 'Personal loan';
+const COUNT_PRINCIPAL = 'Count principal as spending';
 const OUTSTANDING = 120_000;
 // 6% APR (the createLoan default) on 120,000 is 600 of interest a month, so a 1,000 planned payment leaves 400.
 const PLANNED_PAYMENT = 1000;
@@ -73,6 +75,20 @@ const createAnchoredLoan = async ({ name }: { name: string }) => {
   });
   return loanId;
 };
+
+type CashLeg = ApiTransaction & { transferId: string | null; countPrincipalAsSpending: boolean };
+
+const paymentSpendingFlags = async ({ loanId }: { loanId: string }) => {
+  const transferIds = new Set(((await loanLegs({ loanId })) as CashLeg[]).map((leg) => leg.transferId));
+  const cashLegs = (await listAccountTransactions({ api, accountId: checkingId })) as CashLeg[];
+  return cashLegs
+    .filter((tx) => tx.transferId !== null && transferIds.has(tx.transferId))
+    .map((tx) => ({ amount: Number(tx.amount), countPrincipalAsSpending: tx.countPrincipalAsSpending }))
+    .sort((a, b) => a.amount - b.amount);
+};
+
+const countPrincipalCheckbox = ({ scope }: { scope: Locator }) =>
+  scope.locator('label').filter({ hasText: COUNT_PRINCIPAL }).getByRole('checkbox');
 
 const openLoan = async ({ page, loanId }: { page: Page; loanId: string }) => {
   await page.goto(`/loans/${loanId}`);
@@ -304,5 +320,77 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     const legAmounts = (await loanLegs({ loanId: linkLoanId })).map((leg) => Number(leg.amount)).sort((a, b) => a - b);
     expect(legAmounts).toEqual([...principals, PRE_ANCHOR.amount].sort((a, b) => a - b));
     await expect(page.getByText(usd({ value: OUTSTANDING - principalSum }), { exact: true })).toBeVisible();
+  });
+
+  test('count principal as spending: per-payment choice, hidden across currencies, loan setting applies to existing payments', async ({
+    page,
+  }) => {
+    const loanId = await createAnchoredLoan({ name: SPENDING_LOAN });
+
+    const recordPayment = async ({ amount, countPrincipal }: { amount: number; countPrincipal: boolean }) => {
+      await page.getByRole('button', { name: 'Record payment' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Record payment', { exact: true })).toBeVisible();
+      const accountSelect = dialog.locator('button[role="combobox"]').first();
+
+      await accountSelect.click();
+      await page.getByRole('option', { name: new RegExp(EURO_ACCOUNT) }).click();
+      await expect(dialog.getByPlaceholder('Enter the part that lowers the loan')).toHaveCount(0);
+      await expect(countPrincipalCheckbox({ scope: dialog })).toHaveCount(0);
+
+      await accountSelect.click();
+      await page.getByRole('option', { name: new RegExp(CHECKING) }).click();
+      const checkbox = countPrincipalCheckbox({ scope: dialog });
+      await expect(checkbox).toBeVisible();
+      await expect(checkbox).toBeChecked();
+
+      const amountInput = dialog.getByPlaceholder('0.00');
+      await amountInput.fill(String(amount));
+      await amountInput.blur();
+      if (!countPrincipal) {
+        await checkbox.click();
+        await expect(checkbox).not.toBeChecked();
+      }
+      await dialog.getByRole('button', { name: 'Record', exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+    };
+
+    await openLoan({ page, loanId });
+    await recordPayment({ amount: 800, countPrincipal: false });
+    await recordPayment({ amount: 900, countPrincipal: true });
+    await expect
+      .poll(() => paymentSpendingFlags({ loanId }))
+      .toEqual([
+        { amount: 800, countPrincipalAsSpending: false },
+        { amount: 900, countPrincipalAsSpending: true },
+      ]);
+
+    await openLoan({ page, loanId });
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Edit loan' });
+    const loanCheckbox = countPrincipalCheckbox({ scope: editDialog });
+    await expect(loanCheckbox).toBeChecked();
+    await loanCheckbox.click();
+    await expect(loanCheckbox).not.toBeChecked();
+    await editDialog.getByRole('button', { name: 'Save changes' }).click();
+
+    const prompt = page.getByRole('alertdialog');
+    await expect(prompt.getByText('Apply to existing payments?')).toBeVisible();
+    await expect(
+      prompt.getByText('This loan has 2 payments in its currency. Apply the new setting to them too?'),
+    ).toBeVisible();
+    await expect(prompt.getByRole('button', { name: 'Only new payments' })).toBeVisible();
+    await prompt.getByRole('button', { name: 'Apply to 2 payments' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    await expect
+      .poll(() => paymentSpendingFlags({ loanId }))
+      .toEqual([
+        { amount: 800, countPrincipalAsSpending: false },
+        { amount: 900, countPrincipalAsSpending: false },
+      ]);
+    const loan = await apiGet({ request: api, path: `/api/v1/loans/${loanId}` });
+    expect((loan.response ?? loan).loanDetails.countPrincipalAsSpending).toBe(false);
   });
 });

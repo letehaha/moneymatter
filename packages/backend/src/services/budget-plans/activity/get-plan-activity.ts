@@ -4,6 +4,7 @@ import { toUtcDateString } from '@common/utils/date';
 import BudgetPeriods from '@models/budget-periods.model';
 import BudgetPlans from '@models/budget-plans.model';
 import { connection } from '@models/connection';
+import { spendingRefAmountSql } from '@services/loans/principal-spending';
 import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { QueryTypes } from 'sequelize';
 
@@ -58,7 +59,8 @@ const queryActivity = async <G extends ActivityGrouping>({
   const rows: RawRowByGrouping[G['kind']][] = await connection.sequelize.query(
     `
     WITH scoped AS (
-      SELECT t.id, t."time", t."categoryId", t."amount", t."refAmount", t."transactionType"
+      SELECT t.id, t."time", t."categoryId", t."amount",
+             ${spendingRefAmountSql({ alias: 't', decimals })} AS "refAmount", t."transactionType"
       FROM real_transactions t
       JOIN "BudgetPlanAccounts" pa ON pa."accountId" = t."accountId" AND pa."planId" = :planId
       JOIN "Accounts" a ON a.id = t."accountId" AND a."excludeFromStats" = false AND a."userId" = :ownerId

@@ -58,6 +58,7 @@
     "notFound": "Transaction not found",
     "missingRequiredFields": "One of required fields are missing: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount is required when changing the amount of a cross-currency transfer.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
     "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "It is not allowed to create a transaction that is a refund and a transfer at the same time",
     "notOwnTransaction": "You can only edit or delete transactions you created on this shared account.",

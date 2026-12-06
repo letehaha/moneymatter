@@ -60,6 +60,7 @@ function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse 
     lenderName: loanDetails.lenderName,
     accountNumber: loanDetails.accountNumber,
     securedByAccountId: loanDetails.securedByAccountId,
+    countPrincipalAsSpending: loanDetails.countPrincipalAsSpending,
     events: (loanDetails.events ?? []).map(serializeLoanEvent),
     createdAt: loanDetails.createdAt.toISOString(),
     updatedAt: loanDetails.updatedAt.toISOString(),
@@ -70,10 +71,12 @@ export function serializeLoan({
   loanDetails,
   projection,
   paymentsCount,
+  sameCurrencyPaymentsCount,
 }: {
   loanDetails: LoanDetails;
   projection: LoanProjection;
   paymentsCount: number;
+  sameCurrencyPaymentsCount: number;
 }): LoanApiResponse {
   const account = loanDetails.account;
   if (!account) {
@@ -84,11 +87,17 @@ export function serializeLoan({
     loanDetails: serializeLoanDetails(loanDetails),
     projection,
     paymentsCount,
+    sameCurrencyPaymentsCount,
   };
 }
 
 export function serializeLoans(
-  loans: { loanDetails: LoanDetails; projection: LoanProjection; paymentsCount: number }[],
+  loans: {
+    loanDetails: LoanDetails;
+    projection: LoanProjection;
+    paymentsCount: number;
+    sameCurrencyPaymentsCount: number;
+  }[],
 ): LoanApiResponse[] {
   return loans.map(serializeLoan);
 }

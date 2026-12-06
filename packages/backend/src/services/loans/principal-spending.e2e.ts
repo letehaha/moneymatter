@@ -1,0 +1,434 @@
+import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
+import { describe, expect, it } from '@jest/globals';
+import * as helpers from '@tests/helpers';
+
+const createLoan = ({
+  initialBalance = 10_000,
+  currencyCode = global.BASE_CURRENCY_CODE,
+  countPrincipalAsSpending,
+}: {
+  initialBalance?: number;
+  currencyCode?: string;
+  countPrincipalAsSpending?: boolean;
+} = {}) =>
+  helpers.createLoan({
+    payload: helpers.buildCreateLoanPayload({
+      initialBalance,
+      originalPrincipal: initialBalance,
+      currencyCode,
+      ...(countPrincipalAsSpending !== undefined ? { countPrincipalAsSpending } : {}),
+    }),
+    raw: true,
+  });
+
+const createUsdAccount = async () => (await helpers.createAccountWithNewCurrency({ currency: 'USD' })).account;
+
+/** A loan payment from `accountId`; `principal` is the loan leg, the rest of `amount` is interest. */
+const payLoan = async ({
+  accountId,
+  loanId,
+  amount,
+  principal = amount,
+  categoryId,
+  time,
+  countPrincipalAsSpending,
+}: {
+  accountId: string;
+  loanId: string;
+  amount: number;
+  principal?: number;
+  categoryId?: string;
+  time?: string;
+  countPrincipalAsSpending?: boolean;
+}) => {
+  const [cashLeg, loanLeg] = await helpers.createTransaction({
+    payload: {
+      ...helpers.buildTransactionPayload({
+        accountId: accountId as RecordId,
+        amount,
+        transactionType: TRANSACTION_TYPES.expense,
+        ...(categoryId ? { categoryId: categoryId as RecordId } : {}),
+        ...(time ? { time } : {}),
+      }),
+      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      destinationAccountId: loanId as RecordId,
+      destinationAmount: principal,
+      ...(countPrincipalAsSpending !== undefined ? { countPrincipalAsSpending } : {}),
+    },
+    raw: true,
+  });
+  return { cashLeg, loanLeg: loanLeg! };
+};
+
+const createExpense = async ({ accountId, amount }: { accountId: string; amount: number }) => {
+  const [tx] = await helpers.createTransaction({
+    payload: helpers.buildTransactionPayload({
+      accountId: accountId as RecordId,
+      amount,
+      transactionType: TRANSACTION_TYPES.expense,
+    }),
+    raw: true,
+  });
+  return tx;
+};
+
+const flagOf = async ({ id }: { id: string }) =>
+  (await helpers.getTransactions({ raw: true })).find((tx) => tx.id === id)!.countPrincipalAsSpending;
+
+const joinAsHouseholdMember = async ({ loanId }: { loanId: string }) => {
+  const owner = await helpers.findAppUserByEmail({ email: 'test1@test.local' });
+  const member = await helpers.provisionSecondUserWithBaseCurrency();
+  const invitation = await helpers.createHouseholdInvitation({ ownerUserId: owner.id, inviteeEmail: member.email });
+  const payment = await helpers.asUser({
+    cookies: member.cookies,
+    fn: async () => {
+      await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
+      const memberAccount = await helpers.createAccount({ raw: true });
+      const memberCategory = await helpers.addCustomCategory({ name: 'Member loan', color: '#888888', raw: true });
+      return payLoan({
+        accountId: memberAccount.id,
+        loanId,
+        amount: 300,
+        principal: 200,
+        categoryId: memberCategory.id,
+      });
+    },
+  });
+  return { owner, member, payment };
+};
+
+describe('countPrincipalAsSpending lifecycle', () => {
+  it('defaults to true, seeds a created payment from the loan setting, and an explicit value overrides it', async () => {
+    const defaultLoan = await createLoan();
+    const loan = await createLoan({ countPrincipalAsSpending: false });
+    const account = await helpers.createAccount({ raw: true });
+
+    const defaulted = await payLoan({ accountId: account.id, loanId: defaultLoan.id, amount: 300, principal: 200 });
+    const seeded = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const overridden = await payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 300,
+      principal: 200,
+      countPrincipalAsSpending: true,
+    });
+
+    expect(defaultLoan.loanDetails.countPrincipalAsSpending).toBe(true);
+    expect(defaulted.cashLeg.countPrincipalAsSpending).toBe(true);
+    expect(loan.loanDetails.countPrincipalAsSpending).toBe(false);
+    expect(seeded.cashLeg.countPrincipalAsSpending).toBe(false);
+    expect(overridden.cashLeg.countPrincipalAsSpending).toBe(true);
+    // The loan leg is never a spending row, so it keeps the default.
+    expect(seeded.loanLeg.countPrincipalAsSpending).toBe(true);
+  });
+
+  it('keeps true on a cross-currency payment when creating or editing it asks for false', async () => {
+    const loan = await createLoan({ currencyCode: 'USD', countPrincipalAsSpending: false });
+    const account = await helpers.createAccount({ raw: true });
+
+    const { cashLeg } = await payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 300,
+      principal: 50,
+      countPrincipalAsSpending: false,
+    });
+    expect(cashLeg.countPrincipalAsSpending).toBe(true);
+
+    const [edited] = await helpers.updateTransaction({
+      id: cashLeg.id,
+      payload: { countPrincipalAsSpending: false },
+      raw: true,
+    });
+    expect(edited.countPrincipalAsSpending).toBe(true);
+    expect(await flagOf({ id: cashLeg.id })).toBe(true);
+  });
+
+  it('seeds bulk-linked payments in the loan currency from the loan setting, keeping cross-currency ones true', async () => {
+    const loan = await createLoan({ countPrincipalAsSpending: false });
+    const account = await helpers.createAccount({ raw: true });
+    const usdAccount = await createUsdAccount();
+    const sameCurrency = await createExpense({ accountId: account.id, amount: 100 });
+    const crossCurrency = await createExpense({ accountId: usdAccount.id, amount: 100 });
+
+    await helpers.linkLoanPayments({ id: loan.id, transactionIds: [sameCurrency.id, crossCurrency.id], raw: true });
+
+    expect(await flagOf({ id: sameCurrency.id })).toBe(false);
+    expect(await flagOf({ id: crossCurrency.id })).toBe(true);
+  });
+
+  it('changes the flag through PUT /transactions/:id and resets it when the payment moves to a loan in another currency', async () => {
+    const loan = await createLoan();
+    const usdLoan = await createLoan({ currencyCode: 'USD' });
+    const account = await helpers.createAccount({ raw: true });
+    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+
+    const [edited] = await helpers.updateTransaction({
+      id: cashLeg.id,
+      payload: { countPrincipalAsSpending: false },
+      raw: true,
+    });
+    expect(edited.countPrincipalAsSpending).toBe(false);
+
+    const [moved] = await helpers.updateTransaction({
+      id: cashLeg.id,
+      payload: { destinationAccountId: usdLoan.id as RecordId, destinationAmount: 50 },
+      raw: true,
+    });
+    expect(moved.countPrincipalAsSpending).toBe(true);
+  });
+
+  it('resets the flag when the payment is unlinked back into a plain expense', async () => {
+    const loan = await createLoan({ countPrincipalAsSpending: false });
+    const account = await helpers.createAccount({ raw: true });
+    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    expect(cashLeg.countPrincipalAsSpending).toBe(false);
+
+    await helpers.unlinkLoanPayment({ id: loan.id, transactionId: cashLeg.id, raw: true });
+
+    expect(await flagOf({ id: cashLeg.id })).toBe(true);
+  });
+
+  it("applies the loan setting to all of that loan's payments in its currency only when asked", async () => {
+    const loan = await createLoan();
+    const otherLoan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+    const usdAccount = await createUsdAccount();
+
+    const split = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const unsplit = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
+    const crossCurrency = await payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 50, principal: 150 });
+    const otherLoanPayment = await payLoan({ accountId: account.id, loanId: otherLoan.id, amount: 100 });
+
+    const settingOnly = await helpers.updateLoan({
+      id: loan.id,
+      payload: { countPrincipalAsSpending: false },
+      raw: true,
+    });
+    expect(settingOnly.loanDetails.countPrincipalAsSpending).toBe(false);
+    expect(settingOnly.paymentsCount).toBe(3);
+    expect(settingOnly.sameCurrencyPaymentsCount).toBe(2);
+    expect(await flagOf({ id: split.cashLeg.id })).toBe(true);
+
+    await helpers.updateLoan({ id: loan.id, payload: { applyToExistingPayments: true }, raw: true });
+
+    const transactions = await helpers.getTransactions({ raw: true });
+    const flag = (id: string) => transactions.find((tx) => tx.id === id)!.countPrincipalAsSpending;
+    expect(flag(split.cashLeg.id)).toBe(false);
+    expect(flag(unsplit.cashLeg.id)).toBe(false);
+    expect(flag(crossCurrency.cashLeg.id)).toBe(true);
+    expect(flag(otherLoanPayment.cashLeg.id)).toBe(true);
+
+    const [listed] = (await helpers.getLoans({ raw: true })).filter((entry) => entry.id === loan.id);
+    expect(listed!.sameCurrencyPaymentsCount).toBe(2);
+  });
+
+  it('applies the loan setting both ways, to trashed payments too, while the count leaves them out', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+    const kept = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const trashed = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
+    expect((await helpers.deleteTransaction({ id: trashed.cashLeg.id })).statusCode).toBe(200);
+    const trashedFlag = async () =>
+      (await helpers.getTrash({ raw: true }))
+        .flatMap((entry) => entry.transactions)
+        .find((tx) => tx.id === trashed.cashLeg.id)!.countPrincipalAsSpending;
+
+    const turnedOff = await helpers.updateLoan({
+      id: loan.id,
+      payload: { countPrincipalAsSpending: false, applyToExistingPayments: true },
+      raw: true,
+    });
+    expect(turnedOff.sameCurrencyPaymentsCount).toBe(1);
+    expect(await flagOf({ id: kept.cashLeg.id })).toBe(false);
+    expect(await trashedFlag()).toBe(false);
+
+    const turnedOn = await helpers.updateLoan({
+      id: loan.id,
+      payload: { countPrincipalAsSpending: true, applyToExistingPayments: true },
+      raw: true,
+    });
+    expect(turnedOn.loanDetails.countPrincipalAsSpending).toBe(true);
+    expect(await flagOf({ id: kept.cashLeg.id })).toBe(true);
+    expect(await trashedFlag()).toBe(true);
+  });
+
+  it("seeds and applies the loan setting only to the loan owner's payments, a household member's payment stays true", async () => {
+    const loan = await createLoan({ countPrincipalAsSpending: false });
+    const account = await helpers.createAccount({ raw: true });
+    const ownPayment = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const { owner, member, payment: memberPayment } = await joinAsHouseholdMember({ loanId: loan.id });
+
+    expect(ownPayment.cashLeg.countPrincipalAsSpending).toBe(false);
+    expect(memberPayment.cashLeg.userId).not.toBe(owner.id);
+    expect(memberPayment.loanLeg.userId).toBe(owner.id);
+    expect(memberPayment.cashLeg.countPrincipalAsSpending).toBe(true);
+
+    const updated = await helpers.updateLoan({
+      id: loan.id,
+      payload: { countPrincipalAsSpending: false, applyToExistingPayments: true },
+      raw: true,
+    });
+
+    expect(updated.sameCurrencyPaymentsCount).toBe(1);
+    expect(await helpers.asUser({ cookies: member.cookies, fn: () => flagOf({ id: memberPayment.cashLeg.id }) })).toBe(
+      true,
+    );
+  });
+});
+
+/** One plan period with a line on a fresh category, every report read over that period. */
+const setupReports = async ({ currencyCode }: { currencyCode?: string } = {}) => {
+  const account = currencyCode
+    ? (await helpers.createAccountWithNewCurrency({ currency: currencyCode })).account
+    : await helpers.createAccount({ raw: true });
+  const [loan, housing] = await Promise.all([
+    createLoan({ currencyCode }),
+    helpers.addCustomCategory({ name: 'Housing', color: '#123456', raw: true }),
+  ]);
+  const { plan } = await helpers.createBudgetPlan({
+    payload: { accountIds: [account.id], epochDate: helpers.budgetPeriodStart({ monthsAgo: 2 }) },
+    raw: true,
+  });
+  const [period] = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+  const line = await helpers.createBudgetPlanLine({
+    planId: plan.id,
+    payload: { name: 'Housing', categoryIds: [housing.id], activeFrom: period!.startDate },
+    raw: true,
+  });
+  const tracker = await helpers.createTracker({ name: 'Housing', raw: true });
+  const time = new Date(Date.parse(`${period!.startDate}T12:00:00.000Z`)).toISOString();
+
+  const pay = async ({
+    amount,
+    principal,
+    countPrincipalAsSpending,
+  }: {
+    amount: number;
+    principal: number;
+    countPrincipalAsSpending: boolean;
+  }) => {
+    const { cashLeg } = await payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount,
+      principal,
+      categoryId: housing.id,
+      time,
+      countPrincipalAsSpending,
+    });
+    await helpers.addTransactionsToTracker({ id: tracker.id, payload: { transactionIds: [cashLeg.id] }, raw: true });
+    return cashLeg;
+  };
+
+  const readSpending = async () => {
+    const window = { from: period!.startDate, to: period!.endDate };
+    const [cashFlow, byCategory, trackerStats, trackerSpending, view, lineTransactions, cumulative, pivot] =
+      await Promise.all([
+        helpers.getCashFlow({ ...window, granularity: 'monthly', raw: true }),
+        helpers.getSpendingsByCategories({ ...window, raw: true }),
+        helpers.getTrackerStats({ id: tracker.id, raw: true }),
+        helpers.getTrackerSpendingStats({ id: tracker.id, raw: true }),
+        helpers.getBudgetPlanPeriodView({ planId: plan.id, periodId: period!.id, raw: true }),
+        helpers.getBudgetLineTransactions({ planId: plan.id, periodId: period!.id, lineId: line.id, raw: true }),
+        helpers.getCumulativeData({ ...window, metric: 'expenses', raw: true }),
+        helpers.getPivotReport({
+          ...window,
+          granularity: 'monthly',
+          rowDimension: 'category',
+          measure: 'expense',
+          raw: true,
+        }),
+      ]);
+    return {
+      cashFlow: cashFlow.totals.expenses,
+      byCategory: (byCategory as Record<string, { amount: number }>)[housing.id]?.amount ?? 0,
+      tracker: trackerStats!.summary.actualExpense,
+      // One payment, so its day is the biggest one.
+      trackerSpending: trackerSpending.biggestDay?.expense ?? 0,
+      // In the payment's own currency, not the base one.
+      trackerNativeSpending: trackerSpending.spendingsByCurrency[0]?.amount ?? 0,
+      cumulative: cumulative.currentPeriod.total,
+      pivot: pivot.grandTotal,
+      plan: 0 - view.lines.find((entry) => entry.lineId === line.id)!.activity,
+      planTransactionIds: lineTransactions.transactions.map((tx) => tx.id),
+    };
+  };
+
+  return { pay, readSpending, window: { from: period!.startDate, to: period!.endDate } };
+};
+
+describe('spending reports', () => {
+  it('count only the non-principal part while countPrincipalAsSpending is false, and the whole payment once it is true', async () => {
+    const { pay, readSpending } = await setupReports();
+    const cashLeg = await pay({ amount: 300, principal: 200, countPrincipalAsSpending: false });
+    // All principal, so it drops out of every report.
+    await pay({ amount: 300, principal: 300, countPrincipalAsSpending: false });
+
+    expect(await readSpending()).toEqual({
+      cashFlow: 100,
+      byCategory: 100,
+      tracker: 100,
+      trackerSpending: 100,
+      trackerNativeSpending: 100,
+      cumulative: 100,
+      pivot: 100,
+      plan: 100,
+      planTransactionIds: [cashLeg.id],
+    });
+
+    await helpers.updateTransaction({ id: cashLeg.id, payload: { countPrincipalAsSpending: true }, raw: true });
+
+    expect(await readSpending()).toEqual({
+      cashFlow: 300,
+      byCategory: 300,
+      tracker: 300,
+      trackerSpending: 300,
+      trackerNativeSpending: 300,
+      cumulative: 300,
+      pivot: 300,
+      plan: 300,
+      planTransactionIds: [cashLeg.id],
+    });
+  });
+
+  it('count only the non-principal part of a payment in a non-base currency, in the base currency', async () => {
+    const { pay, readSpending } = await setupReports({ currencyCode: 'USD' });
+    const amount = 500;
+    const principal = 400;
+    const cashLeg = await pay({ amount, principal, countPrincipalAsSpending: false });
+    expect(Number(cashLeg.refAmount)).not.toBe(amount);
+
+    const expected = Math.round((Number(cashLeg.refAmount) * 100 * (amount - principal)) / amount) / 100;
+    expect(await readSpending()).toEqual({
+      cashFlow: expected,
+      byCategory: expected,
+      tracker: expected,
+      trackerSpending: expected,
+      trackerNativeSpending: amount - principal,
+      cumulative: expected,
+      pivot: expected,
+      plan: expected,
+      planTransactionIds: [cashLeg.id],
+    });
+  });
+});
+
+describe('GET /stats/loan-principal-out-of-spending', () => {
+  it('sums the principal of the payments that leave it out of spending, zero without them', async () => {
+    const { pay, window } = await setupReports();
+    await pay({ amount: 500, principal: 400, countPrincipalAsSpending: true });
+    expect((await helpers.getLoanPrincipalOutOfSpending({ ...window, raw: true })).amount).toBe(0);
+
+    await pay({ amount: 300, principal: 200, countPrincipalAsSpending: false });
+    await pay({ amount: 150, principal: 150, countPrincipalAsSpending: false });
+
+    expect((await helpers.getLoanPrincipalOutOfSpending({ ...window, raw: true })).amount).toBe(350);
+  });
+
+  it('rejects a request without the end of the window', async () => {
+    const response = await helpers.getLoanPrincipalOutOfSpending({ from: '2026-01-01' });
+
+    expect(response.statusCode).toBe(422);
+  });
+});

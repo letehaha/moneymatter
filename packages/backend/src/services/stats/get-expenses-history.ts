@@ -26,6 +26,8 @@ interface GetExpensesHistoryParams extends StatsScopeFilters {
   excludePlanned?: boolean;
   /** IANA zone whose calendar days `from` and `to` name. Defaults to UTC. */
   timezone?: string;
+  /** Decimals of the base currency: the scale a loan payment's non-principal part is rounded at. */
+  decimals: number;
 }
 
 /**
@@ -59,6 +61,7 @@ export const getExpensesHistory = async ({
   transactionType = TRANSACTION_TYPES.expense,
   excludePlanned,
   timezone = 'UTC',
+  decimals,
 }: GetExpensesHistoryParams): Promise<GetExpensesHistoryResponseSchema[]> => {
   const dataAttributes: (keyof Transactions.default)[] = [
     'id',
@@ -80,6 +83,8 @@ export const getExpensesHistory = async ({
     // other members' plans into this caller's numbers.
     planned: excludePlanned ? 'exclude' : { visibleTo: userId },
     refunds: 'ignore',
+    loanPrincipal: 'per-payment',
+    decimals,
     window: { from, to, timezone },
     where: {
       [Op.and]: [

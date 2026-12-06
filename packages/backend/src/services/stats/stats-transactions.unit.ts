@@ -7,6 +7,7 @@ jest.mock('@models/accounts.model', () => ({ __esModule: true, default: { name: 
 jest.mock('@models/transactions.model', () => ({ __esModule: true, default: { name: 'Transactions' } }));
 jest.mock('@models/transactions-query', () => ({ __esModule: true, findTransactions: jest.fn() }));
 jest.mock('./category-allocation', () => ({ __esModule: true, resolveRefundPairs: jest.fn() }));
+jest.mock('@services/loans/principal-spending', () => ({ __esModule: true, applyLoanPrincipalSpending: jest.fn() }));
 
 /* eslint-disable import/first */
 import { findTransactions } from '@models/transactions-query';
@@ -24,7 +25,13 @@ const lastWhere = () =>
   findTransactionsMock.mock.calls.at(-1)![0]!.where as unknown as { [Op.and]: unknown[] } | undefined;
 
 const readWindow = async ({ from, to }: { from?: string | Date; to?: string | Date }): Promise<TimeBounds> => {
-  await statsTransactions({ access: { creator: 7 }, planned: 'exclude', refunds: 'ignore', window: { from, to } });
+  await statsTransactions({
+    access: { creator: 7 },
+    planned: 'exclude',
+    refunds: 'ignore',
+    loanPrincipal: 'gross',
+    window: { from, to },
+  });
 
   return (lastWhere()![Op.and][0] as { time: TimeBounds }).time;
 };
@@ -66,7 +73,13 @@ describe('statsTransactions window bounds', () => {
   });
 
   it('states the money-movement clause and the reporting opt-out for an unbounded window', async () => {
-    await statsTransactions({ access: { creator: 7 }, planned: 'exclude', refunds: 'ignore', window: {} });
+    await statsTransactions({
+      access: { creator: 7 },
+      planned: 'exclude',
+      refunds: 'ignore',
+      loanPrincipal: 'gross',
+      window: {},
+    });
 
     const fragments = lastWhere()![Op.and];
     expect(fragments).toHaveLength(2);
@@ -83,6 +96,7 @@ describe('statsTransactions refund pairs', () => {
       access: { creator: 7 },
       planned: 'exclude',
       refunds: 'ignore',
+      loanPrincipal: 'gross',
       window: {},
     });
 

@@ -55,6 +55,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 - **Term (months)** can be between 1 and 1200 months.
 - **Start date** is the day the debt begins to count in your net worth history. It doesn't change the current balance or the projection. It's today by default, so set it to the real date for a loan you took out earlier. It can't be in the future.
 - **Planned monthly payment** drives the [projection](#the-loan-page). Without it, MoneyMatter can't project a payoff date. Enter only the part that goes to the loan, principal and interest. If your lender also collects property tax, insurance or fees with the payment, leave them out, or the projection shows the loan paid off too early.
+- **Count principal as spending** is on by default, so the whole payment counts as spending. Turn it off to count only the interest and other charges. It's the starting value for each new payment, which you can change in the payment itself. See [how loans affect your stats](#how-loans-affect-your-stats).
 - **Minimum monthly payment** shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
 
 If the current balance is higher than the original principal, you'll see a warning. That can be right, for example when unpaid interest was added to the loan, so it doesn't stop you from saving.
@@ -81,7 +82,7 @@ To remove the link, clear **Secured by** with **Edit**. The link also goes away 
 
 This is the part that surprises people most, so it's worth a minute.
 
-**Only payments lower the balance.** MoneyMatter doesn't add interest to the balance each month. When you record a payment, its **Principal** comes off the balance. The rest of the payment (interest, and any tax, insurance or fees your lender collects with it) counts as spending and doesn't touch the balance. If you don't split a payment, the whole amount counts as principal. Your lender's statement is always the real figure. When it drifts from MoneyMatter, [correct the balance](#correct-the-balance).
+**Only payments lower the balance.** MoneyMatter doesn't add interest to the balance each month. When you record a payment, its **Principal** comes off the balance. The rest of the payment (interest, and any tax, insurance or fees your lender collects with it) doesn't touch the balance. How much of the payment counts as spending is up to you: see [how loans affect your stats](#how-loans-affect-your-stats). If you don't split a payment, the whole amount counts as principal. Your lender's statement is always the real figure. When it drifts from MoneyMatter, [correct the balance](#correct-the-balance).
 
 **The balance is anchored to a date.** The balance you enter is what you owe on a specific day. That day is shown as **Balance as of** on the loan page. When you add a loan, it's the day you add it. When you correct the balance, it's the date you choose.
 
@@ -156,9 +157,10 @@ Use this for payments from a manual account.
 2. Choose the account the money comes from under **From account**.
 3. Enter the **Amount**.
 4. If the account is in the loan's currency, check **Principal**, the part of the payment that lowers the loan. If the loan has a planned monthly payment and an APR, it's filled in as the planned payment minus this month's estimated interest. Otherwise it equals the amount. The rest is shown as **Interest and other charges**.
-5. If the account is in a different currency than the loan, check **Amount applied to loan** instead. It's filled in at today's exchange rate. Change it if your bank used a different rate. Payments in another currency can't be split into principal and interest.
-6. Set the date. It can't be in the future.
-7. Click **Record**.
+5. If the account is in the loan's currency, check **Count principal as spending**. It starts with the loan's setting.
+6. If the account is in a different currency than the loan, check **Amount applied to loan** instead. It's filled in at today's exchange rate. Change it if your bank used a different rate. Payments in another currency can't be split into principal and interest.
+7. Set the date. It can't be in the future.
+8. Click **Record**.
 
 </Steps>
 
@@ -199,7 +201,7 @@ If you already recorded the payment as an expense, or your bank imported it:
 
 Only an expense can become a loan payment. Income can't.
 
-The Add transaction form and an existing expense count the whole amount as principal. To split it, click the payment to open **Edit loan payment** and change its **Principal**.
+The Add transaction form and an existing expense count the whole amount as principal, and take the loan's **Count principal as spending** setting. With that setting off, the whole payment leaves your spending until you split it. To split it, click the payment to open **Edit loan payment** and change its **Principal**.
 
 ### Link previous payments
 
@@ -264,6 +266,8 @@ Click **Edit** on the loan page to change the **Loan name**, the balance, **Inte
 
 Changes to the rate, term and planned payment are added to the **Timeline**.
 
+When you change **Count principal as spending** on a loan that already has payments in its currency, MoneyMatter asks whether to apply it to them too: click **Apply to N payments**, or **Only new payments** to leave them as they are. This covers payments from your own accounts; payments someone else makes from their account start with the setting on and keep their own choice. Payments that were never split count as all principal, so with the setting off they leave your spending entirely. Give them a **Principal** in **Edit loan payment** to count their interest again.
+
 The **Loan type**, **Currency** and **Original principal** can't be changed after the loan is added.
 
 To change the loan's logo, click the logo next to its name on the loan page (**Change logo**).
@@ -294,7 +298,9 @@ All three are in the **More** menu on the loan page.
 
 ## How loans affect your stats
 
-- **The payment counts as spending.** Unlike other transfers, the expense on your account counts in your spending and cash flow reports. Paying off debt is money leaving your pocket.
+- **The payment counts as spending.** Unlike other transfers, the expense on your account counts in your spending and cash flow reports, budgets and trackers. Paying off debt is money leaving your pocket.
+- **Unless you leave the principal out.** With **Count principal as spending** off, only the interest and other charges count as spending. The principal isn't a cost: it moves money from your account into owing less, so your net worth doesn't change. In the cash flow diagram it shows as **Debt paydown** next to your savings. Payments in another currency always count in full, because they can't be split.
+- **Interest always lowers what you saved.** In **Net worth drivers** and **Contributions**, a payment's interest and other charges count against **Saved**, and its principal doesn't, whatever the setting.
 - **The loan side doesn't count as income.** It only lowers what you owe.
 - **Loans are a liability in your net worth.** By default, the dashboard's **Net worth** and **Balance trend** widgets subtract what you owe on your loans, starting from each loan's **Start date**. Turn **Loans** off in a widget's settings to leave them out. See [dashboard](/stats/dashboard/).
 - **Loans aren't part of Total balance** on the **Accounts** page. See [manage accounts](/accounts/manage-accounts/#what-total-balance-includes).

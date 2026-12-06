@@ -871,6 +871,8 @@
       "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
       "principalAboveAmountError": "Principal can't be more than the amount",
       "interestAndCharges": "Interest and other charges: {amount}",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
       "saveButton": "Save",
       "recordButton": "Record",
       "overdrawWarning": "This is more than {account}'s balance and will overdraw the account.",

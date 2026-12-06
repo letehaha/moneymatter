@@ -85,6 +85,7 @@ export interface TransactionApiResponse {
   excludeFromStats: boolean;
   linkedAssetId: string | null;
   excludeFromAssetTotals: boolean;
+  countPrincipalAsSpending: boolean;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -169,6 +170,7 @@ interface CreateTransactionRequest {
   isPlanned?: boolean;
   excludeFromStats?: boolean;
   linkedAssetId?: RecordId | null;
+  countPrincipalAsSpending?: boolean;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: number; // decimal from API
@@ -210,6 +212,7 @@ interface CreateTransactionInternal {
   isPlanned?: boolean;
   excludeFromStats?: boolean;
   linkedAssetId?: RecordId | null;
+  countPrincipalAsSpending?: boolean;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: Money;
@@ -312,6 +315,7 @@ export function serializeTransaction(
     excludeFromStats: tx.excludeFromStats ?? false,
     linkedAssetId: tx.linkedAssetId ?? null,
     excludeFromAssetTotals: tx.excludeFromAssetTotals ?? false,
+    countPrincipalAsSpending: tx.countPrincipalAsSpending ?? true,
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
     ...extractValuation({ transaction: tx }),
@@ -448,6 +452,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     isPlanned: req.isPlanned,
     excludeFromStats: req.excludeFromStats,
     linkedAssetId: req.linkedAssetId,
+    countPrincipalAsSpending: req.countPrincipalAsSpending,
     applyAutomations: req.applyAutomations,
     importSource: req.importSource,
     originalAmount: req.originalAmount !== undefined ? Money.fromDecimal(req.originalAmount) : undefined,

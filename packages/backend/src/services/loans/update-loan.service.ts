@@ -6,13 +6,16 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
+import { updateTransactions } from '@models/transactions-query';
 import { updateAccount } from '@services/accounts.service';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
+import { sameCurrencyLoanCashLegsSql } from '@services/loans/count-loan-payments.service';
 import { projectLoanOverpay, sumPostAnchorPaymentLegs } from '@services/loans/project-loan-overpay';
 import { recomputeLoanBalance } from '@services/loans/recompute-loan-balance.service';
+import { Op, literal } from 'sequelize';
 
 import type { UpdateLoanBody } from './zod-schemas';
 
@@ -34,6 +37,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     currentBalance: requestedCurrentBalance,
     currentBalanceAsOf,
     appendNote,
+    applyToExistingPayments,
     ...detailFields
   } = params;
 
@@ -137,6 +141,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     detailUpdates.securedByAccountId = detailFields.securedByAccountId;
   }
 
+  if (detailFields.countPrincipalAsSpending !== undefined) {
+    detailUpdates.countPrincipalAsSpending = detailFields.countPrincipalAsSpending;
+  }
+
   if (appendNote !== undefined) {
     newEvents.push({ type: 'note', at: now.toISOString(), text: appendNote });
   }
@@ -229,6 +237,22 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   // below reads `balanceAnchorDate` to decide which payment legs are post-anchor.
   if (Object.keys(detailUpdates).length > 0) {
     await loan.update(detailUpdates);
+  }
+
+  // Planned and trashed payments follow too, so a later confirm or restore keeps the setting.
+  if (applyToExistingPayments) {
+    await updateTransactions({
+      values: { countPrincipalAsSpending: loan.countPrincipalAsSpending },
+      where: {
+        id: { [Op.in]: literal(`(SELECT c.id ${sameCurrencyLoanCashLegsSql({ loanAccountIds: [accountId] })})`) },
+      },
+      // A reporting flag: no balance moves, so the balance hooks have nothing to do.
+      hooks: false,
+      paranoid: false,
+      planned: 'include',
+      access: 'unscoped-internal',
+      balanceAdjustments: 'include',
+    });
   }
 
   // Name routes through the canonical account-update path; the balance write is

@@ -110,13 +110,13 @@ export const assertLoanEditAllowed = async ({
         });
       }
       if (isLoanDestination) {
-        // A base-amount edit without an explicit destinationAmount implies the
-        // loan-side amount `updateTransferTransaction` will write, so the overpay
-        // projection must use it. On a cross-currency pair no amount can be
+        // A base-amount edit or a re-point into the base currency without an explicit
+        // destinationAmount implies the loan-side amount `updateTransferTransaction`
+        // will write, so the overpay projection must use it. On a cross-currency pair no amount can be
         // implied — `updateTransferTransaction` rejects such an edit unless
         // destinationAmount is provided explicitly.
         let impliedDestinationAmount: Money | undefined;
-        if (newData.destinationAmount === undefined && newData.amount !== undefined) {
+        if (newData.destinationAmount === undefined) {
           let baseLegCurrencyCode = prevData.currencyCode;
           if (newData.accountId && newData.accountId !== prevData.accountId) {
             const { currency: newBaseCurrency } = await Accounts.getAccountCurrency({

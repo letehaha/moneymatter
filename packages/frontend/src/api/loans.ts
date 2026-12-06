@@ -42,6 +42,7 @@ export interface CreateLoanPayload {
   lenderName?: string | null;
   accountNumber?: string | null;
   securedByAccountId?: string | null;
+  countPrincipalAsSpending?: boolean;
 }
 
 export const createLoan = async (payload: CreateLoanPayload): Promise<LoanApiResponse> => {
@@ -67,6 +68,12 @@ export interface UpdateLoanPayload {
   lenderName?: string | null;
   accountNumber?: string | null;
   securedByAccountId?: string | null;
+  countPrincipalAsSpending?: boolean;
+  /**
+   * Writes the loan's `countPrincipalAsSpending` onto the loan owner's same-currency payments.
+   * Household members' payments keep their own setting.
+   */
+  applyToExistingPayments?: boolean;
 }
 
 export const updateLoan = async ({ id, ...payload }: UpdateLoanPayload & { id: string }): Promise<LoanApiResponse> => {

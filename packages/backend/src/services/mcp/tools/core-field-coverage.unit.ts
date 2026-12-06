@@ -119,6 +119,7 @@ describe('create_transaction', () => {
         applyAutomations: true,
         excludeFromStats: true,
         linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       },
       WRITE,
     );
@@ -131,6 +132,7 @@ describe('create_transaction', () => {
         applyAutomations: true,
         excludeFromStats: true,
         linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       }),
     );
   });
@@ -193,6 +195,7 @@ describe('update_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
       },
       WRITE,
     );
@@ -207,6 +210,7 @@ describe('update_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
       }),
     );
   });

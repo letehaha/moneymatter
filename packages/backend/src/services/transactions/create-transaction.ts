@@ -17,6 +17,7 @@ import { NotFoundError, UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import * as Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
+import LoanDetails from '@models/loan-details.model';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
 import * as Transactions from '@models/transactions.model';
@@ -285,6 +286,23 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     });
   }
 
+  // Only a same-currency payment has a known principal to leave out of spending. The loan's
+  // default is the owner's choice, so another user's payment starts at true.
+  let countPrincipalAsSpending: boolean | undefined;
+  if (isLoanDestination) {
+    countPrincipalAsSpending =
+      destAccount.currencyCode !== baseTransaction.currencyCode ||
+      (creationParams.countPrincipalAsSpending ??
+        (isCrossUser
+          ? true
+          : ((
+              await LoanDetails.findOne({
+                where: { accountId: destinationAccountId },
+                attributes: ['countPrincipalAsSpending'],
+              })
+            )?.countPrincipalAsSpending ?? true)));
+  }
+
   const transferId = uuidv4();
 
   let baseTx = await Transactions.updateTransactionById({
@@ -292,6 +310,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     userId: baseTransaction.userId,
     transferId,
     transferNature: oppositeTransferNature,
+    countPrincipalAsSpending,
   });
 
   const { currency: oppositeTxCurrency, defaultPaymentType: destDefaultPaymentType } =

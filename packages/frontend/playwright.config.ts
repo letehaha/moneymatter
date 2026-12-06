@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
+
+const localEnv = new URL('./.env.local', import.meta.url);
+if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'https://localhost:8100';
 

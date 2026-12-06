@@ -59,8 +59,6 @@ const isTransactionsPicked = computed(() => pickedTransactionsIds.size > 0);
 // The backend refuses split transactions (a loan payment is a transfer, which can't keep splits).
 const hasSplits = (tx: { splits?: unknown[] }) => (tx.splits?.length ?? 0) > 0;
 
-const pickedTxs = computed(() => flatTransactions.value.filter((tx) => pickedTransactionsIds.has(tx.id)));
-
 const pickTransaction = ({ value, index }: { value: boolean; index: number }) => {
   const items = flatTransactions.value;
   handleSelection(value, items[index]!.id, index, items, (v) => v.id);
@@ -71,7 +69,7 @@ const pickTransaction = ({ value, index }: { value: boolean; index: number }) =>
 // Cross-currency rows link at the full converted amount, so only same-currency rows take a principal.
 const takesPrincipal = (tx: TransactionModel) =>
   pickedTransactionsIds.has(tx.id) && tx.currencyCode === props.loan.currencyCode;
-const principalTxs = computed(() => pickedTxs.value.filter(takesPrincipal));
+const principalTxs = computed(() => flatTransactions.value.filter(takesPrincipal));
 const principals = reactive<Record<string, number | null>>({});
 
 const isBeforeAnchor = (tx: TransactionModel) =>
@@ -325,12 +323,13 @@ watch(
             }}
           </Button>
         </div>
-        <p
+        <Callout
           v-if="balanceHistoryQuery.isError.value && loan.loanDetails.plannedPayment != null"
-          class="text-destructive-text mb-3 text-xs"
+          variant="destructive"
+          class="mb-3"
         >
           {{ $t('loans.linkPayments.estimatesUnavailable') }}
-        </p>
+        </Callout>
 
         <Callout v-if="preAnchorPickedCount > 0" class="mb-3 text-xs">
           {{

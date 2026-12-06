@@ -124,6 +124,7 @@ export function slimTransactionsForMcp({
       excludeFromStats: tx.excludeFromStats,
       linkedAssetId: tx.linkedAssetId,
       excludeFromAssetTotals: tx.excludeFromAssetTotals,
+      countPrincipalAsSpending: tx.countPrincipalAsSpending,
       payeeId: tx.payeeId,
       payee: tx.payeeId && payeeName !== undefined ? { id: tx.payeeId, name: payeeName } : null,
       ...(tx.tags && { tags: tx.tags.map((t) => ({ id: t.id, name: t.name })) }),

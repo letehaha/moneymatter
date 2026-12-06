@@ -47,6 +47,7 @@ export default createController(schema, async ({ user, params, body }) => {
     excludeFromStats,
     linkedAssetId,
     excludeFromAssetTotals,
+    countPrincipalAsSpending,
     originalAmount,
     originalCurrencyCode,
     paymentLegs,
@@ -105,6 +106,7 @@ export default createController(schema, async ({ user, params, body }) => {
       isPlanned,
       excludeFromStats,
       excludeFromAssetTotals,
+      countPrincipalAsSpending,
     }),
     // payeeId can be null to clear the link, so don't strip undefined here.
     ...(payeeId !== undefined ? { payeeId } : {}),

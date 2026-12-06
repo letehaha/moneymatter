@@ -119,12 +119,12 @@ describe('Update transaction controller', () => {
       id: baseTx.id,
       payload: {
         destinationAccountId: accountEUR.id,
+        destinationAmount: Number(oppositeTx!.amount),
       },
       raw: true,
     });
 
     expect(newOppositeTx).toMatchObject({
-      // We only changed account, so amounts should stay same
       amount: oppositeTx!.amount,
       refAmount: oppositeTx!.refAmount,
       // accountId and currencyCode are changed

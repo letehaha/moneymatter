@@ -207,6 +207,12 @@ export interface TransactionsAttributes {
   linkedAssetId: string | null;
   /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
   excludeFromAssetTotals: boolean;
+  /**
+   * False on the cash leg of a same-currency loan payment leaves its principal (the loan leg) out
+   * of spending. True on any row that isn't a loan-payment cash leg; the transfer create and update
+   * paths reset a cross-currency payment to true.
+   */
+  countPrincipalAsSpending: boolean;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -437,6 +443,9 @@ export default class Transactions extends Model {
   @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: false })
   declare excludeFromAssetTotals: boolean;
 
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
     type: DataType.JSONB,
@@ -586,6 +595,16 @@ export default class Transactions extends Model {
       instance.linkedAssetId = null;
     }
     if (instance.linkedAssetId === null && instance.excludeFromAssetTotals) instance.excludeFromAssetTotals = false;
+  }
+
+  /** Bulk updates skip this hook and must reset the flag themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static resetCountPrincipalAsSpending(instance: Transactions) {
+    const isLoanCashLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.expense;
+    if (!isLoanCashLeg && instance.countPrincipalAsSpending === false) instance.countPrincipalAsSpending = true;
   }
 
   /**
@@ -1739,6 +1758,7 @@ export interface UpdateTransactionByIdParams {
   excludeFromStats?: boolean;
   linkedAssetId?: string | null;
   excludeFromAssetTotals?: boolean;
+  countPrincipalAsSpending?: boolean;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];

@@ -116,6 +116,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       lenderName: 'Chase',
       accountNumber: '4521',
       securedByAccountId: OTHER_LOAN_ID,
+      countPrincipalAsSpending: false,
       events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
       createdAt: '2026-10-01T10:00:00.000Z',
       updatedAt: '2026-10-02T10:00:00.000Z',
@@ -133,6 +134,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       monthlyInterest: 950,
     },
     paymentsCount: 3,
+    sameCurrencyPaymentsCount: 2,
     ...patch,
   }) as unknown as LoanApiResponse;
 
@@ -158,10 +160,12 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     lenderName: 'Chase',
     accountNumber: '4521',
     securedByAccountId: OTHER_LOAN_ID,
+    countPrincipalAsSpending: false,
     events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
   },
   projection: makeLoanView().projection,
   paymentsCount: 3,
+  sameCurrencyPaymentsCount: 2,
   ...patch,
 });
 

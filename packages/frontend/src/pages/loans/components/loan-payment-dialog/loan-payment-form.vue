@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import {
+  getMaxLoanPayment,
+  hasUnequalLoanLegs,
+  isLoanOverpayment,
+  isLoanPaymentPreAnchor,
+} from '@/common/utils/loan-payment';
 import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
@@ -18,6 +23,7 @@ import { FORM_TYPES, type UI_FORM_STRUCT } from '@/components/dialogs/manage-tra
 import type { FormattedCategory } from '@/common/types';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
+import { Checkbox } from '@/components/lib/ui/checkbox';
 import SourceAccountInfoPopover from './source-account-info-popover.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
@@ -69,12 +75,15 @@ const form = ref<{
   amount: number | null;
   targetAmount: number | null;
   principal: number | null;
+  /** Null until the user picks: a new payment then follows the loan's own setting. */
+  countPrincipalAsSpending: boolean | null;
   time: Date;
 }>({
   account: initialSourceAccount.value,
   amount: props.transaction?.amount ?? null,
   targetAmount: props.oppositeTransaction?.amount ?? null,
   principal: props.oppositeTransaction?.amount ?? null,
+  countPrincipalAsSpending: props.transaction?.countPrincipalAsSpending ?? null,
   time: props.transaction ? new Date(props.transaction.time) : new Date(),
 });
 
@@ -105,18 +114,14 @@ const maxLoanPaymentAllowed = computed(() =>
 );
 
 // Reuses the Loans page's TanStack Query cache to reach the loan's balance anchor date.
-const { data: loansData } = useLoans();
+const { data: loansData, isPending: isLoansPending } = useLoans();
 
 const loanDetails = computed(() => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails);
 const loanAnchorDate = computed(() => loanDetails.value?.balanceAnchorDate);
 
 // Untouched, the principal follows the amount: the estimate on create, the amount itself on edit.
 // An edit of unequal same-currency legs starts touched so the stored principal stays.
-const isPrincipalTouched = ref(
-  !!props.oppositeTransaction &&
-    props.oppositeTransaction.currencyCode === props.transaction?.currencyCode &&
-    props.oppositeTransaction.amount !== props.transaction?.amount,
-);
+const isPrincipalTouched = ref(hasUnequalLoanLegs({ legA: props.transaction, legB: props.oppositeTransaction }));
 const autoPrincipal = computed(() => {
   const amount = Number(form.value.amount);
   if (form.value.amount == null || !(amount > 0)) return null;
@@ -142,10 +147,19 @@ const onPrincipalInput = () => {
   isPrincipalTouched.value = true;
 };
 
+const countPrincipalAsSpending = computed({
+  get: () => form.value.countPrincipalAsSpending ?? loanDetails.value?.countPrincipalAsSpending ?? true,
+  set: (value: boolean) => {
+    form.value.countPrincipalAsSpending = value;
+  },
+});
+
 const chargesAmount = computed(() => {
-  if (isCurrenciesDifferent.value || form.value.amount == null || form.value.principal == null) return 0;
+  // A cleared input holds '' at runtime.
+  const principal: unknown = form.value.principal;
+  if (isCurrenciesDifferent.value || form.value.amount == null || principal == null || principal === '') return 0;
   return roundToDecimals({
-    value: Number(form.value.amount) - Number(form.value.principal),
+    value: Number(form.value.amount) - Number(principal),
     decimals: loanDecimals.value,
   });
 });
@@ -177,7 +191,11 @@ const deleteMutation = useDeleteTransaction({ onSuccess: () => emit('close-modal
 const unlinkMutation = useUnlinkLoanPayment();
 
 const isLoading = computed(
-  () => submitMutation.isPending.value || deleteMutation.isPending.value || unlinkMutation.isPending.value,
+  () =>
+    submitMutation.isPending.value ||
+    deleteMutation.isPending.value ||
+    unlinkMutation.isPending.value ||
+    isLoansPending.value,
 );
 
 // `submit` needs a fallback category from the store; keep the button disabled until it hydrates so a
@@ -307,6 +325,7 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
   toPortfolio: null,
   targetAmount: isCurrenciesDifferent.value ? Number(form.value.targetAmount) : Number(form.value.amount),
   loanPrincipal: isCurrenciesDifferent.value ? undefined : Number(form.value.principal),
+  countPrincipalAsSpending: isCurrenciesDifferent.value ? undefined : countPrincipalAsSpending.value,
   category: fallbackCategory,
   time: form.value.time,
   paymentType: paymentType.value,
@@ -464,6 +483,15 @@ const unlinkPayment = () => {
             })
           }}
         </p>
+        <div class="mt-3 flex items-center gap-2">
+          <label class="flex cursor-pointer items-center gap-3">
+            <Checkbox v-model="countPrincipalAsSpending" :disabled="isLoading" />
+            <span class="text-sm leading-none font-medium">
+              {{ $t('dialogs.loanPayment.countPrincipalAsSpendingLabel') }}
+            </span>
+          </label>
+          <HintIcon :content="$t('dialogs.loanPayment.countPrincipalAsSpendingHint')" />
+        </div>
       </FormRow>
 
       <FormRow v-if="isCurrenciesDifferent">

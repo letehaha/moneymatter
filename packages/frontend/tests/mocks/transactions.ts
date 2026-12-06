@@ -51,6 +51,7 @@ const buildCommonTxBody = (overrides: Partial<TransactionModel> = {}): Transacti
     excludeFromStats: false,
     linkedAssetId: null,
     excludeFromAssetTotals: false,
+    countPrincipalAsSpending: true,
     valueSetTo: null,
     valueDate: null,
     creatorSnapshot: null,

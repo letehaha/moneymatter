@@ -93,6 +93,7 @@ export const createLoanBodyFields = {
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
+  countPrincipalAsSpending: z.boolean().optional(),
 };
 
 export const createLoanBodySchema = z
@@ -130,6 +131,10 @@ export const updateLoanBodyFields = {
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
+  countPrincipalAsSpending: z.boolean().optional(),
+  // Writes the loan's (possibly just changed) `countPrincipalAsSpending` onto every payment to it
+  // in the loan currency.
+  applyToExistingPayments: z.boolean().optional(),
 };
 
 export const updateLoanBodySchema = z

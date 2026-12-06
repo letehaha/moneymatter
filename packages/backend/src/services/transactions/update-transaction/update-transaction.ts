@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, isTwoLegTransfer } from '@bt/shared/types';
+import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, isTwoLegTransfer } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -290,6 +290,7 @@ const makeBasicBaseTxUpdation = async (
     excludeFromAssetTotals:
       newData.excludeFromAssetTotals ??
       (newData.linkedAssetId !== undefined && newData.linkedAssetId !== prevData.linkedAssetId ? false : undefined),
+    countPrincipalAsSpending: newData.countPrincipalAsSpending,
     originalAmount: newData.originalAmount,
     originalCurrencyCode: newData.originalCurrencyCode,
   };
@@ -579,7 +580,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
 
   // With different currencies there is no exchange rate to assume, so the
   // caller must provide destinationAmount explicitly.
-  if (amount !== undefined && destinationAmount === undefined) {
+  if (destinationAmount === undefined) {
     const impliedDestinationAmount = deriveImpliedDestinationAmount({
       baseAmount: amount,
       destinationAmount,
@@ -589,12 +590,12 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
       currentDestinationLeg: oppositeTx,
       transferNature: prevData.transferNature,
     });
-    if (impliedDestinationAmount === undefined) {
+    if (impliedDestinationAmount === undefined && amount !== undefined) {
       throw new ValidationError({
         message: t({ key: 'transactions.destinationAmountRequiredCrossCurrency' }),
       });
     }
-    updateOppositeTxParams.amount = impliedDestinationAmount;
+    if (impliedDestinationAmount !== undefined) updateOppositeTxParams.amount = impliedDestinationAmount;
   }
 
   // An entered destination amount must stay positive; one mirrored from a zero base amount may be zero.
@@ -680,10 +681,30 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   updateOppositeTxParams.refAmount = oppositeRefAmount;
   baseTransaction = updatedBaseTransaction;
 
-  const destinationTransaction = await Transactions.updateTransactionById({
+  let destinationTransaction = await Transactions.updateTransactionById({
     ...updateOppositeTxParams,
     definitionOwnerUserId: destinationOwnerUserId,
   });
+
+  // Only a same-currency pair has a known principal, so a cross-currency payment counts in full.
+  const cashLeg = [baseTransaction, destinationTransaction].find(
+    (leg) =>
+      leg.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      leg.transactionType === TRANSACTION_TYPES.expense,
+  );
+  if (
+    cashLeg &&
+    !cashLeg.countPrincipalAsSpending &&
+    baseTransaction.currencyCode !== destinationTransaction.currencyCode
+  ) {
+    const reset = await Transactions.updateTransactionById({
+      id: cashLeg.id,
+      userId: cashLeg.userId,
+      countPrincipalAsSpending: true,
+    });
+    if (cashLeg === baseTransaction) baseTransaction = reset;
+    else destinationTransaction = reset;
+  }
 
   return { baseTx: baseTransaction, oppositeTx: destinationTransaction };
 };

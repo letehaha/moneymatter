@@ -68,6 +68,7 @@ const toRefundedByTxIds = ({ links }: { links: RefundWithSplit[] }) =>
 export const prepareTxUpdationParams = ({
   form,
   transaction,
+  oppositeTransaction,
   linkedTransaction,
   isTransferTx,
   isRecordBankLocked,
@@ -76,6 +77,8 @@ export const prepareTxUpdationParams = ({
   isOriginalRefundsOverriden,
 }: {
   transaction: TransactionModel;
+  /** The stored other leg of a transfer pair. */
+  oppositeTransaction?: TransactionModel | null;
   linkedTransaction?: TransactionModel | null;
   form: UI_FORM_STRUCT;
   isTransferTx: boolean;
@@ -203,8 +206,11 @@ export const prepareTxUpdationParams = ({
       } else {
         editionParams.destinationAccountId = destinationAccount.id;
         // Omitted, the backend keeps a same-currency loan payment's principal (equal legs follow the amount).
+        // A loan leg moving into another currency has no principal to keep, so the backend needs the amount.
         const keepsLoanPrincipal =
-          !isCurrenciesDifferent && transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+          !isCurrenciesDifferent &&
+          transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+          oppositeTransaction?.currencyCode === destinationAccount.currencyCode;
         if (!isCurrenciesDifferent && form.loanPrincipal != null) {
           editionParams.destinationAmount = form.loanPrincipal;
         } else if (!keepsLoanPrincipal) {
@@ -229,6 +235,13 @@ export const prepareTxUpdationParams = ({
     } else {
       editionParams.destinationTransactionId = linkedTransaction.id;
       editionParams.transferNature = TRANSACTION_TRANSFER_NATURE.common_transfer;
+    }
+
+    if (
+      form.countPrincipalAsSpending !== undefined &&
+      form.countPrincipalAsSpending !== transaction.countPrincipalAsSpending
+    ) {
+      editionParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
 
     // Clear splits when converting to transfer

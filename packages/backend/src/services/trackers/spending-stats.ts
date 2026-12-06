@@ -9,6 +9,7 @@ import Payees from '@models/payees.model';
 import Trackers from '@models/trackers.model';
 import { findTransactions } from '@models/transactions-query';
 import { EMPTY_LOGO_FIELDS, serializeLogoFields } from '@root/serializers/logo-fields.serializer';
+import { applyLoanPrincipalSpending } from '@services/loans/principal-spending';
 import { excludeFromStatsWhere, moneyMovementWhere } from '@services/stats/stats-transactions';
 import {
   addDays,
@@ -501,24 +502,27 @@ const getLinkedTransactionsSpendingStats = async ({
     message: t({ key: 'budgets.budgetNotFound' }),
   });
 
-  const transactions = await findTransactions({
-    where: { [Op.and]: [moneyMovementWhere, excludeFromStatsWhere] },
-    access: { trackerScoped: [trackerId as RecordId] },
-    completeness: 'all',
-    planned: { visibleTo: callerUserId },
-    balanceAdjustments: 'include',
-    attributes: [
-      'id',
-      'time',
-      'amount',
-      'refAmount',
-      'currencyCode',
-      'payeeId',
-      'transactionType',
-      'categoryId',
-      'refundLinked',
-      'userId',
-    ],
+  const transactions = await applyLoanPrincipalSpending({
+    rows: await findTransactions({
+      where: { [Op.and]: [moneyMovementWhere, excludeFromStatsWhere] },
+      access: { trackerScoped: [trackerId as RecordId] },
+      completeness: 'all',
+      planned: { visibleTo: callerUserId },
+      balanceAdjustments: 'include',
+      attributes: [
+        'id',
+        'time',
+        'amount',
+        'refAmount',
+        'currencyCode',
+        'payeeId',
+        'transactionType',
+        'categoryId',
+        'refundLinked',
+        'userId',
+      ],
+    }),
+    decimals,
   });
 
   if (transactions.length === 0) return getEmptyResponse();

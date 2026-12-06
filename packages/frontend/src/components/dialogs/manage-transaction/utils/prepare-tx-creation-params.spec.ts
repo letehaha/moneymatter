@@ -227,6 +227,36 @@ describe('prepareTxCreationParams', () => {
       expect(result.destinationAmount).toBe(80);
     });
 
+    it.each([true, false])('forwards countPrincipalAsSpending=%s of a loan payment', (value) => {
+      const form = createBaseForm({
+        type: FORM_TYPES.transfer,
+        toAccount: createMockAccount({
+          id: '00000000-0000-0000-0000-000000000002' as RecordId,
+          accountCategory: ACCOUNT_CATEGORIES.loan,
+        }),
+        loanPrincipal: 80,
+        countPrincipalAsSpending: value,
+      });
+
+      const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
+
+      expect(result.countPrincipalAsSpending).toBe(value);
+    });
+
+    it('omits countPrincipalAsSpending when the form leaves it unset', () => {
+      const form = createBaseForm({
+        type: FORM_TYPES.transfer,
+        toAccount: createMockAccount({
+          id: '00000000-0000-0000-0000-000000000002' as RecordId,
+          accountCategory: ACCOUNT_CATEGORIES.loan,
+        }),
+      });
+
+      const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
+
+      expect(result).not.toHaveProperty('countPrincipalAsSpending');
+    });
+
     it('stamps common_transfer when the destination is not a loan-category account', () => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,

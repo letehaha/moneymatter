@@ -39,6 +39,7 @@ const getAverageMonthlyIncome = async ({
     access: { creator: userId },
     planned: 'exclude',
     refunds: 'ignore',
+    loanPrincipal: 'gross',
     window: { from, to },
     where: { transactionType: TRANSACTION_TYPES.income },
     attributes: ['refAmount'],

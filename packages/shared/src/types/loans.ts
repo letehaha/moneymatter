@@ -169,6 +169,8 @@ export interface LoanDetailsApiResponse {
   accountNumber: string | null;
   /** Account id (never a vehicle id) of the asset or vehicle that secures the loan. */
   securedByAccountId: RecordId | null;
+  /** Default of `countPrincipalAsSpending` for new payments to this loan in its own currency. */
+  countPrincipalAsSpending: boolean;
   events: LoanEventApi[];
   createdAt: string;
   updatedAt: string;
@@ -185,6 +187,8 @@ export type LoanApiResponse = AccountApiResponse & {
   projection: LoanProjection;
   /** Payment-leg count; the frontend warns that deletion is blocked before the user confirms. */
   paymentsCount: number;
+  /** Payments made in the loan currency: the ones `applyToExistingPayments` rewrites. */
+  sameCurrencyPaymentsCount: number;
 };
 
 /** One point in a loan's outstanding-balance series, in the loan's native currency. */

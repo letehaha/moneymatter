@@ -117,6 +117,19 @@ describe('buildOptimisticTransaction', () => {
     expect(result.excludeFromAssetTotals).toBe(excluded);
   });
 
+  it.each([
+    { formValue: false, expected: false },
+    { formValue: undefined, expected: true },
+  ])('takes countPrincipalAsSpending from the form, else keeps the stored value', ({ formValue, expected }) => {
+    const result = buildOptimisticTransaction({
+      form: buildForm({ type: FORM_TYPES.transfer, countPrincipalAsSpending: formValue }),
+      transaction: buildTransaction({ countPrincipalAsSpending: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.countPrincipalAsSpending).toBe(expected);
+  });
+
   it('carries a complete original-currency pair onto the row', () => {
     const transaction = buildTransaction({ originalAmount: null, originalCurrencyCode: null });
 

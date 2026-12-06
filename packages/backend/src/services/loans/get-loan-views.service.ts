@@ -1,7 +1,11 @@
 import type { LoanApiResponse } from '@bt/shared/types';
 import type LoanDetails from '@models/loan-details.model';
 import { serializeLoan, serializeLoans } from '@root/serializers/loans.serializer';
-import { countLoanPayments, countLoanPaymentsByAccountIds } from '@services/loans/count-loan-payments.service';
+import {
+  countLoanPayments,
+  countLoanPaymentsByAccountIds,
+  countSameCurrencyLoanPaymentsByAccountIds,
+} from '@services/loans/count-loan-payments.service';
 import { getLoanById } from '@services/loans/get-loan-by-id.service';
 import { getLoans } from '@services/loans/get-loans.service';
 import { projectLoan } from '@services/loans/project-loan';
@@ -22,10 +26,17 @@ export const toLoanView = async ({
 }): Promise<LoanApiResponse> => {
   const projection = await projectLoan({ loanDetails, account: loanDetails.account, today: new Date() });
 
+  const { accountId } = loanDetails;
+  const sameCurrencyPaymentsCount =
+    paymentsCount === 0
+      ? 0
+      : ((await countSameCurrencyLoanPaymentsByAccountIds({ accountIds: [accountId] })).get(accountId) ?? 0);
+
   return serializeLoan({
     loanDetails,
     projection,
-    paymentsCount: paymentsCount ?? (await countLoanPayments({ userId, accountId: loanDetails.accountId })),
+    paymentsCount: paymentsCount ?? (await countLoanPayments({ userId, accountId })),
+    sameCurrencyPaymentsCount,
   });
 };
 
@@ -46,16 +57,18 @@ export const getLoanViews = async ({ userId }: { userId: number }): Promise<Loan
   const loanRecords = await getLoans({ userId });
   const today = new Date();
 
-  const paymentCounts = await countLoanPaymentsByAccountIds({
-    userId,
-    accountIds: loanRecords.map((loanDetails) => loanDetails.accountId),
-  });
+  const accountIds = loanRecords.map((loanDetails) => loanDetails.accountId);
+  const [paymentCounts, sameCurrencyCounts] = await Promise.all([
+    countLoanPaymentsByAccountIds({ userId, accountIds }),
+    countSameCurrencyLoanPaymentsByAccountIds({ accountIds }),
+  ]);
 
   const decorated = await Promise.all(
     loanRecords.map(async (loanDetails) => ({
       loanDetails,
       projection: await projectLoan({ loanDetails, account: loanDetails.account, today }),
       paymentsCount: paymentCounts.get(loanDetails.accountId) ?? 0,
+      sameCurrencyPaymentsCount: sameCurrencyCounts.get(loanDetails.accountId) ?? 0,
     })),
   );
 

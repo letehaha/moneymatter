@@ -4,6 +4,7 @@ import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
+import { Checkbox } from '@/components/lib/ui/checkbox';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
@@ -64,6 +65,7 @@ const loanSecuredBy = ({ securedByAccountId }: { securedByAccountId: string | nu
       lenderName: null,
       accountNumber: null,
       securedByAccountId,
+      countPrincipalAsSpending: true,
     },
   }) as unknown as LoanApi;
 
@@ -166,5 +168,17 @@ describe('LoanForm collateral', () => {
     await flushPromises();
 
     expect(await submit()).toMatchObject({ currencyCode: 'USD', initialBalance: 1_000, securedByAccountId: 'car' });
+  });
+});
+
+describe('LoanForm countPrincipalAsSpending', () => {
+  it('leaves an untouched setting out of the edit payload and sends a changed one', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    expect(await submit()).not.toHaveProperty('countPrincipalAsSpending');
+
+    wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(await submit()).toHaveProperty('countPrincipalAsSpending', false);
   });
 });

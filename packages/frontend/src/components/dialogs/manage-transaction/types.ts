@@ -77,6 +77,8 @@ export interface UI_FORM_STRUCT {
   targetAmount?: number | null;
   /** Loan-leg amount of a same-currency loan payment, when it differs from `amount`. Set only by the loan payment form. */
   loanPrincipal?: number;
+  /** Same-currency loan payment only; undefined leaves the choice to the backend. Set only by the loan payment form. */
+  countPrincipalAsSpending?: boolean;
   refundedByTxs: RefundedByAnotherTxs;
   refundsTx: RefundsAnoterTx;
   /** Optional splits for distributing transaction amount across multiple categories */

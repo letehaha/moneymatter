@@ -50,6 +50,8 @@ const convertPairLegs = async ({
     const values = {
       transferId: null,
       transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+      // The trashed-leg write below skips the hook that resets it.
+      countPrincipalAsSpending: true,
       note: newNote,
     };
     try {

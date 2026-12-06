@@ -23,6 +23,8 @@ const findRuleMatchIds = async ({ tracker }: { tracker: Trackers }): Promise<Set
     access: { creator: tracker.userId },
     planned: 'exclude',
     refunds: 'ignore',
+    // Membership, not amounts: a payment whose principal is out of spending still matches.
+    loanPrincipal: 'gross',
     window: { from: tracker.startDate ?? undefined, to: tracker.endDate ?? undefined },
     attributes: ['id'],
     where: {

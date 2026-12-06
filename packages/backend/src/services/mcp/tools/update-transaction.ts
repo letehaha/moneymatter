@@ -77,6 +77,9 @@ export const updateTransactionTool = defineTool({
     excludeFromAssetTotals: shape.excludeFromAssetTotals.describe(
       "true leaves a linked row out of its asset's money in and out totals. Needs a linkedAssetId; changing the link resets it to false",
     ),
+    countPrincipalAsSpending: shape.countPrincipalAsSpending.describe(
+      'Loan payment in the loan currency: false counts only the part above the principal as spending',
+    ),
   },
   run: async ({ userId, args }) => {
     const { id, ...fields } = args;
@@ -116,6 +119,7 @@ export const updateTransactionTool = defineTool({
       isPlanned: body.isPlanned,
       excludeFromStats: body.excludeFromStats,
       excludeFromAssetTotals: body.excludeFromAssetTotals,
+      countPrincipalAsSpending: body.countPrincipalAsSpending,
       // null clears the link, so only an omitted payeeId is left out
       ...(body.payeeId !== undefined ? { payeeId: body.payeeId } : {}),
       ...(body.linkedAssetId !== undefined ? { linkedAssetId: body.linkedAssetId } : {}),

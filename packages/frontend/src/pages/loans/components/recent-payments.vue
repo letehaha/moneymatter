@@ -5,12 +5,7 @@
         <div class="text-base font-semibold">{{ $t('loans.detail.payments.title') }}</div>
 
         <div class="flex items-center gap-3">
-          <Button
-            variant="link"
-            size="sm"
-            class="text-muted-foreground h-auto gap-1 p-0"
-            @click="emit('link-payments')"
-          >
+          <Button variant="link" size="sm" class="text-muted-foreground h-auto p-0" @click="emit('link-payments')">
             <Link2Icon class="size-3.5" />
             {{ $t('loans.actions.linkPayments') }}
           </Button>

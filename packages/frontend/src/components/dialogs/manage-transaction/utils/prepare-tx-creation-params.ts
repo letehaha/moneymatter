@@ -98,6 +98,9 @@ export const prepareTxCreationParams = ({
       toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan
         ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
         : TRANSACTION_TRANSFER_NATURE.common_transfer;
+    if (form.countPrincipalAsSpending !== undefined) {
+      creationParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    }
   } else {
     if (!category) {
       throw new Error('A non-transfer transaction cannot be created without a category');

@@ -7,6 +7,7 @@ import InputField from '@/components/fields/input-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
@@ -77,6 +78,7 @@ interface FormState {
   lenderName: string;
   accountNumber: string;
   securedByAccountId: string | null;
+  countPrincipalAsSpending: boolean;
 }
 
 const buildInitialState = (): FormState => {
@@ -98,6 +100,7 @@ const buildInitialState = (): FormState => {
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
       securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
+      countPrincipalAsSpending: loan.loanDetails.countPrincipalAsSpending,
     };
   }
   return {
@@ -116,6 +119,7 @@ const buildInitialState = (): FormState => {
     lenderName: '',
     accountNumber: '',
     securedByAccountId: null,
+    countPrincipalAsSpending: true,
   };
 };
 
@@ -310,6 +314,10 @@ const submit = () => {
     const payload: UpdateLoanPayload = { ...commonFields };
     // The link can be changed or cleared outside this form; resending an untouched one would overwrite that.
     if (form.securedByAccountId === initialSecuredByAccountId) delete payload.securedByAccountId;
+    // Sent only on change: the dialog asks whether to rewrite existing payments when it is present.
+    if (form.countPrincipalAsSpending !== props.initialLoan?.loanDetails.countPrincipalAsSpending) {
+      payload.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    }
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
     // only send it when actually changed. `currentBalanceAsOf` travels with it.
     const balance = Number(form.balance);
@@ -327,6 +335,7 @@ const submit = () => {
     initialBalance: Number(form.balance),
     loanType: form.loanType,
     originalPrincipal: Number(form.originalPrincipal),
+    countPrincipalAsSpending: form.countPrincipalAsSpending,
   };
 
   emit('submit', payload);
@@ -499,6 +508,14 @@ const submit = () => {
         :error-message="getFieldErrorMessage('form.accountNumber')"
         @blur="touchField('form.accountNumber')"
       />
+    </div>
+
+    <div class="flex items-center gap-2">
+      <label class="flex cursor-pointer items-center gap-3">
+        <Checkbox v-model="form.countPrincipalAsSpending" />
+        <span class="text-sm leading-none font-medium">{{ $t('forms.loan.countPrincipalAsSpendingLabel') }}</span>
+      </label>
+      <HintIcon :content="$t('forms.loan.countPrincipalAsSpendingHint')" />
     </div>
   </form>
 </template>

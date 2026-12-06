@@ -141,6 +141,12 @@ export interface TransactionModel {
   linkedAssetId: RecordId | null;
   /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
   excludeFromAssetTotals: boolean;
+  /**
+   * False on the cash leg of a same-currency loan payment: only the part above the principal (the
+   * loan leg) counts as spending. True on any row that isn't a loan-payment cash leg; the transfer
+   * create and update paths reset a cross-currency payment to true.
+   */
+  countPrincipalAsSpending: boolean;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: the bank has not booked this row yet. */
@@ -316,6 +322,12 @@ export interface CreateTransactionBody {
   /** Keeps the row out of the reports without removing it from the ledger. */
   excludeFromStats?: boolean;
   linkedAssetId?: RecordId | null;
+  /**
+   * Loan payment in the loan currency only: false leaves the principal out of spending. Omitted
+   * takes the loan's own setting when the payer owns the loan, else true; ignored on any other
+   * transaction.
+   */
+  countPrincipalAsSpending?: boolean;
   /** Run the user's automations on a manual-account row; off by default. For API integrations. */
   applyAutomations?: boolean;
   /** Files the row under the day's import batch of this source; ignored for a planned row. */
@@ -365,6 +377,8 @@ export interface UpdateTransactionBody {
   linkedAssetId?: RecordId | null;
   /** Needs a link; a changed `linkedAssetId` resets it to false. */
   excludeFromAssetTotals?: boolean;
+  /** Loan payment in the loan currency only: false leaves the principal out of spending. Ignored otherwise. */
+  countPrincipalAsSpending?: boolean;
   /** Send both fields as `null` to clear the pair. */
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;

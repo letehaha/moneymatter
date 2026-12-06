@@ -80,6 +80,9 @@ export const createTransactionTool = defineTool({
     ),
     location: shape.location.describe('Where it happened: { latitude, longitude } in degrees'),
     payeeLocked: shape.payeeLocked.describe('true pins the payee so later automations and bank sync never change it'),
+    countPrincipalAsSpending: shape.countPrincipalAsSpending.describe(
+      "Loan payment in the loan currency: false counts only the part above the principal as spending. Omit to use the loan's setting (true when paying another user's loan)",
+    ),
     applyAutomations: shape.applyAutomations.describe(
       "true runs the user's enabled automation rules on this transaction. Default false",
     ),

@@ -30,6 +30,7 @@ interface SubmitTransactionParams {
   isRecordBankLocked: boolean;
   isRecordOnBankAccount: boolean;
   transaction?: TransactionModel;
+  oppositeTransaction?: TransactionModel | null;
   linkedTransaction?: TransactionModel | null;
   /** Files picked before the row existed; uploaded right after creation. */
   pendingAttachments?: File[];
@@ -58,6 +59,7 @@ export function useSubmitTransaction({
         isRecordBankLocked,
         isRecordOnBankAccount,
         transaction,
+        oppositeTransaction,
         linkedTransaction,
         pendingAttachments = [],
       } = params;
@@ -123,6 +125,7 @@ export function useSubmitTransaction({
           prepareTxUpdationParams({
             form,
             transaction: transaction!,
+            oppositeTransaction,
             linkedTransaction,
             isTransferTx,
             isRecordBankLocked,

@@ -15,6 +15,7 @@ import {
   buildSystemExpenseTransaction,
   buildSystemIncomeTransaction,
   buildSystemTransferExpenseTransaction,
+  buildSystemTransferOppositeTransaction,
   getUah2Account,
   getUahAccount,
 } from '@tests/mocks';
@@ -225,6 +226,11 @@ describe('prepareTxUpdationParams', () => {
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
       });
       const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan });
+      const loanLeg = buildSystemTransferOppositeTransaction({
+        transferId: loanPaymentTx.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        currencyCode: loanAccount.currencyCode!,
+      });
       const formMock: UI_FORM_STRUCT = {
         ...buildBaseFormMock(loanPaymentTx),
         type: FORM_TYPES.transfer,
@@ -237,6 +243,7 @@ describe('prepareTxUpdationParams', () => {
       const result = prepareTxUpdationParams({
         form: formMock,
         transaction: loanPaymentTx,
+        oppositeTransaction: loanLeg,
         linkedTransaction: null,
         isTransferTx: true,
         isRecordBankLocked: false,
@@ -248,6 +255,41 @@ describe('prepareTxUpdationParams', () => {
       expect(result.amount).toBe(2500);
       expect(result.destinationAccountId).toBe(loanAccount.id);
       expect(result).not.toHaveProperty('destinationAmount');
+    });
+
+    it('sends the amount as destinationAmount when the stored loan leg moves into another currency', () => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan });
+      const usdLoanLeg = buildSystemTransferOppositeTransaction({
+        transferId: loanPaymentTx.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        currencyCode: 'USD',
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2000,
+        toAccount: loanAccount as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        oppositeTransaction: usdLoanLeg,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isRecordOnBankAccount: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.destinationAccountId).toBe(loanAccount.id);
+      expect(result.destinationAmount).toBe(2500);
     });
 
     it('sends the loan principal on a same-currency loan payment when the form sets it', () => {
@@ -277,6 +319,41 @@ describe('prepareTxUpdationParams', () => {
       });
 
       expect(result.destinationAmount).toBe(1800);
+    });
+
+    it.each([
+      { stored: true, form: false, sent: false },
+      { stored: false, form: true, sent: true },
+      { stored: true, form: true, sent: undefined },
+      { stored: false, form: undefined, sent: undefined },
+    ])('sends countPrincipalAsSpending only when it changes (stored $stored, form $form)', ({ stored, form, sent }) => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        countPrincipalAsSpending: stored,
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2500,
+        loanPrincipal: 1800,
+        countPrincipalAsSpending: form,
+        toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isRecordOnBankAccount: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.countPrincipalAsSpending).toBe(sent);
     });
 
     it('sends the converted destinationAmount on a cross-currency loan payment', () => {

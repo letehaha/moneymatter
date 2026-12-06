@@ -1,5 +1,7 @@
 import { TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import type { Money } from '@common/types/money';
+import { t } from '@i18n/index';
+import { ValidationError } from '@js/errors';
 
 interface TransferLeg {
   amount: Money;
@@ -12,6 +14,10 @@ interface TransferLeg {
  * differ (the loan leg carries only the principal), which keeps its stored destination amount.
  * Cross-currency pairs have no assumable exchange rate, so nothing can be implied and the caller
  * must state destinationAmount.
+ *
+ * A destination leg moved into another currency holds an amount in the old one, so only an
+ * ordinary transfer ending same-currency can imply it (the base amount); any other such move
+ * throws unless destinationAmount is given.
  *
  * Returns `undefined` when none can be derived: no base-amount edit, an explicit
  * destinationAmount was supplied, or the two legs use different currencies.
@@ -35,10 +41,19 @@ export const deriveImpliedDestinationAmount = ({
   /** The pair's stored transfer nature. */
   transferNature: TRANSACTION_TRANSFER_NATURE;
 }): Money | undefined => {
-  if (baseAmount === undefined || destinationAmount !== undefined) {
+  if (destinationAmount !== undefined) {
     return undefined;
   }
-  if (destinationLegCurrencyCode !== baseLegCurrencyCode) {
+  if (destinationLegCurrencyCode !== currentDestinationLeg.currencyCode) {
+    if (
+      transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan ||
+      destinationLegCurrencyCode !== baseLegCurrencyCode
+    ) {
+      throw new ValidationError({ message: t({ key: 'transactions.destinationAmountRequiredOnCurrencyChange' }) });
+    }
+    return baseAmount ?? currentBaseLeg.amount;
+  }
+  if (baseAmount === undefined || destinationLegCurrencyCode !== baseLegCurrencyCode) {
     return undefined;
   }
   const keepsStoredPrincipal =

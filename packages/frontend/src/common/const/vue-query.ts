@@ -136,6 +136,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // prices never enter this report, so it carries no price prefix.
   analyticsInvestmentContributions: [transactionChange, 'analytics-investment-contributions'] as const,
   analyticsVentureContributions: [transactionChange, 'analytics-venture-contributions'] as const,
+  analyticsLoanPrincipalOutOfSpending: [transactionChange, 'analytics-loan-principal-out-of-spending'] as const,
   analyticsPivotReport: [transactionChange, 'analytics-pivot-report'] as const,
   fireNetWorthHistory: [transactionChange, securityPriceChange, ventureChange, 'fire-net-worth-history'] as const,
   fireCashFlow: [transactionChange, 'fire-cash-flow'] as const,

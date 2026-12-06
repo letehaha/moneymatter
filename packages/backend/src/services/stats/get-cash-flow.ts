@@ -182,6 +182,7 @@ export const getCashFlow = withTransaction(
       // forecast. A plan is an intention of whoever recorded it.
       planned: excludePlanned ? 'exclude' : { visibleTo: userId },
       refunds: 'net',
+      loanPrincipal: 'per-payment',
       decimals,
       window: { from, to, timezone },
       where: {

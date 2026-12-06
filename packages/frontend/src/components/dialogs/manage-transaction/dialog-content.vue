@@ -4,7 +4,12 @@ import { getExchangeRatePair } from '@/api/currencies';
 import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import {
+  getMaxLoanPayment,
+  hasUnequalLoanLegs,
+  isLoanOverpayment,
+  isLoanPaymentPreAnchor,
+} from '@/common/utils/loan-payment';
 import {
   formatBankSeamDay,
   getBankSeamCutoff,
@@ -759,12 +764,9 @@ const existingLoanLegAmount = computed(() => {
 });
 
 // An edited amount leaves an unequal pair's loan leg untouched, so the amount can't overpay the loan.
-const hasUnequalLoanLegs = computed(
+const keepsStoredLoanLeg = computed(
   () =>
-    existingLoanLegAmount.value > 0 &&
-    !!transaction.value &&
-    !!oppositeTransaction.value &&
-    transaction.value.amount !== oppositeTransaction.value.amount,
+    existingLoanLegAmount.value > 0 && hasUnequalLoanLegs({ legA: transaction.value, legB: oppositeTransaction.value }),
 );
 
 // Form accounts are snapshots; balances must come from the store so they follow refetches after a save.
@@ -955,7 +957,7 @@ const validationRules = computed(() => {
   // A pre-anchor payment is exempt from the overpay guard on the backend (it never
   // enters the post-anchor balance sum), so mirror that and skip the rule here too.
   const overpayActive = isLoanOverpayCheckActive.value && !isPreAnchorLoanPayment.value;
-  const overpayOnAmount = overpayActive && !isCurrenciesDifferent.value && !hasUnequalLoanLegs.value;
+  const overpayOnAmount = overpayActive && !isCurrenciesDifferent.value && !keepsStoredLoanLeg.value;
   const overpayOnTarget = overpayActive && isCurrenciesDifferent.value;
   const seamCap = form.value.isPlanned ? undefined : seamCutoff.value;
 
@@ -1177,6 +1179,7 @@ const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
     isRecordBankLocked: isRecordBankLocked.value,
     isRecordOnBankAccount: isRecordOnBankAccount.value,
     transaction: transaction.value,
+    oppositeTransaction: oppositeTransaction.value,
     linkedTransaction: linkedTransaction.value,
     pendingAttachments: pendingAttachments.value,
   });

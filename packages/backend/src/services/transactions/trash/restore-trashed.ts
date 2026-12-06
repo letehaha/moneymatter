@@ -143,7 +143,12 @@ export const restoreTrashed = withTransaction(
         values: {
           deletedAt: null,
           deletionReason: null,
-          ...(twinGone && { transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet, transferId: null }),
+          // Hookless write, so it resets countPrincipalAsSpending itself.
+          ...(twinGone && {
+            transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+            transferId: null,
+            countPrincipalAsSpending: true,
+          }),
         },
         where: { id: leg.id },
         paranoid: false,

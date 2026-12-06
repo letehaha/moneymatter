@@ -58,6 +58,7 @@
     "notFound": "Транзакція не знайдена",
     "missingRequiredFields": "Одне з обов'язкових полів відсутнє: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount є обов'язковим при зміні amount для міжвалютного переказу.",
+    "destinationAmountRequiredOnCurrencyChange": "Цільовий рахунок використовує іншу валюту, ніж раніше. Вкажіть суму зарахування.",
     "amountBelowSmallestUnit": "Сума менша за найменшу одиницю {{code}}.",
     "refundAndTransferNotAllowed": "Не дозволено створювати транзакцію, яка є одночасно поверненням і переказом",
     "notOwnTransaction": "Ви можете редагувати або видаляти лише транзакції, створені вами на цьому спільному рахунку.",

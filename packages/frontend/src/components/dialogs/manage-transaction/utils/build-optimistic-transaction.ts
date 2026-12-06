@@ -50,6 +50,7 @@ export const buildOptimisticTransaction = ({
     // The server counts a changed link in the new asset's totals.
     excludeFromAssetTotals:
       linkedAssetId === rawTransaction.linkedAssetId ? rawTransaction.excludeFromAssetTotals : false,
+    countPrincipalAsSpending: form.countPrincipalAsSpending ?? rawTransaction.countPrincipalAsSpending,
     updatedAt: new Date(),
   };
 
