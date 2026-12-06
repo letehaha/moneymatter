@@ -77,6 +77,7 @@ export async function detectMsMoneyDuplicates({
     });
   }
 
-  const duplicates = await findDuplicates({ userId, validRows, accountNameToId });
+  // Rows are anchored at UTC midnight, so they are matched on UTC days.
+  const duplicates = await findDuplicates({ userId, validRows, accountNameToId, timezone: 'UTC' });
   return { duplicates };
 }

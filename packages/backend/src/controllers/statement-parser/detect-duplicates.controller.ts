@@ -1,5 +1,6 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { createController } from '@controllers/helpers/controller-factory';
+import { requestTimezone } from '@controllers/helpers/request-timezone';
 import { detectDuplicates } from '@services/import-export/statement-parser/detect-duplicates.service';
 import { z } from 'zod';
 
@@ -25,13 +26,14 @@ export const detectDuplicatesController = createController(
       transactions: z.array(extractedTransactionSchema),
     }),
   }),
-  async ({ user, body }) => {
+  async ({ user, body, req }) => {
     const { accountId, transactions } = body;
 
     const duplicates = await detectDuplicates({
       userId: user.id,
       accountId,
       transactions,
+      timezone: await requestTimezone({ req }),
     });
 
     return {

@@ -130,7 +130,7 @@ describe('Subscription auto-record cron', () => {
       expect(tx!.amount).toBe(12.5);
     });
 
-    it('dates the booked transaction at the period dueDate, not the current time', async () => {
+    it('dates the booked transaction at noon UTC on the period dueDate, so every zone within ±11h sees that day', async () => {
       const account = await helpers.createAccount({ raw: true });
       const dueDate = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
@@ -144,7 +144,7 @@ describe('Subscription auto-record cron', () => {
 
       const txs = await helpers.getTransactions({ accountIds: [account.id], raw: true });
       expect(txs.length).toBe(1);
-      expect(txs[0]!.time.toString().slice(0, 10)).toBe(dueDate);
+      expect(new Date(txs[0]!.time).toISOString()).toBe(`${dueDate}T12:00:00.000Z`);
     });
   });
 

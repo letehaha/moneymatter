@@ -78,6 +78,7 @@ export async function detectBudgetBakersWalletDuplicates({
     });
   }
 
-  const duplicates = await findDuplicates({ userId, validRows, accountNameToId });
+  // Wallet times are read as UTC wall clock, so rows are matched on UTC days.
+  const duplicates = await findDuplicates({ userId, validRows, accountNameToId, timezone: 'UTC' });
   return { duplicates };
 }

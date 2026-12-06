@@ -1,7 +1,9 @@
 import { type Decimal, TRANSACTION_TYPES } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import * as Accounts from '@models/accounts.model';
 import * as Transactions from '@models/transactions.model';
+import { importDayKey } from '@services/import-export/core/duplicates/import-day-key';
 
 import { duplicateAmountKey } from './amount-key';
 
@@ -47,6 +49,8 @@ interface DetectDuplicatesParams<T extends TransactionToCheck> {
   accountId: string;
   /** Transactions to check for duplicates */
   transactions: T[];
+  /** IANA zone the incoming dates are calendar days of. */
+  timezone?: string;
 }
 
 /**
@@ -90,6 +94,7 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   userId,
   accountId,
   transactions,
+  timezone = 'UTC',
 }: DetectDuplicatesParams<T>): Promise<DuplicateMatch<T>[]> {
   const duplicates: DuplicateMatch<T>[] = [];
 
@@ -110,18 +115,12 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   const minDate = dates.reduce((a, b) => (a < b ? a : b));
   const maxDate = dates.reduce((a, b) => (a > b ? a : b));
 
-  // Add one day to maxDate to include all transactions on the last day
-  // (because findWithFilters uses new Date(endDate) which is midnight, excluding later hours)
-  const maxDatePlusOne = new Date(maxDate);
-  maxDatePlusOne.setUTCDate(maxDatePlusOne.getUTCDate() + 1);
-  const endDateStr = maxDatePlusOne.toISOString().split('T')[0]!;
-
   // Fetch existing transactions in the date range for this account
   const existingTransactions = await Transactions.findWithFilters({
     access: { creator: userId },
     accountIds: [accountId],
-    startDate: minDate,
-    endDate: endDateStr,
+    startDate: zonedDayStart({ day: minDate, timezone }).toISOString(),
+    endDate: zonedDayEnd({ day: maxDate, timezone }).toISOString(),
     completeness: { cap: { limit: 10000, onTruncated: 'log' } },
     // Planned rows are merge targets for incoming rows, not duplicates of them.
     planned: 'exclude',
@@ -133,7 +132,7 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   // Build lookup map for efficient matching: key = "date:amount:type"
   const existingMap = new Map<string, Transactions.default[]>();
   for (const tx of existingTransactions) {
-    const dateStr = new Date(tx.time).toISOString().split('T')[0];
+    const dateStr = importDayKey({ iso: new Date(tx.time).toISOString(), timezone });
     const type = tx.transactionType === TRANSACTION_TYPES.income ? 'income' : 'expense';
     const key = `${dateStr}:${duplicateAmountKey({ amount: tx.amount, decimals })}:${type}`;
 
@@ -162,7 +161,7 @@ export async function detectDuplicates<T extends TransactionToCheck>({
       incoming: tx,
       existing: {
         id: bestMatch.id,
-        date: new Date(bestMatch.time).toISOString().split('T')[0]!,
+        date: importDayKey({ iso: new Date(bestMatch.time).toISOString(), timezone }),
         amount: bestMatch.amount.abs().toNumber(),
         note: bestMatch.note || '',
       },

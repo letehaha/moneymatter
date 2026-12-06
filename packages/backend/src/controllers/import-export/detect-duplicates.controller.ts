@@ -1,4 +1,5 @@
 import { createController } from '@controllers/helpers/controller-factory';
+import { requestTimezone } from '@controllers/helpers/request-timezone';
 import { detectDuplicates } from '@services/import-export/csv-import/detect-duplicates';
 import { z } from 'zod';
 
@@ -27,7 +28,7 @@ export const detectDuplicatesController = createController(
       timezone: z.string().min(1).optional(),
     }),
   }),
-  async ({ user, body }) => {
+  async ({ user, body, req }) => {
     const { fileContent, delimiter, columnMapping, accountMapping, categoryMapping, timezone } = body;
 
     const result = await detectDuplicates({
@@ -38,6 +39,7 @@ export const detectDuplicatesController = createController(
       accountMapping,
       categoryMapping,
       timezone,
+      matchTimezone: await requestTimezone({ req }),
     });
 
     return {

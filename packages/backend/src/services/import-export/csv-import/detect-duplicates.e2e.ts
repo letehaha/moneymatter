@@ -280,6 +280,38 @@ describe('Detect Duplicates endpoint', () => {
       });
     });
 
+    it('matches a row to an existing transaction on the same calendar day of the X-Timezone zone', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 42,
+          transactionType: TRANSACTION_TYPES.expense,
+          time: new Date('2026-12-03T21:00:00-06:00').toISOString(),
+        }),
+        raw: true,
+      });
+
+      const result = await helpers.detectDuplicates({
+        payload: {
+          fileContent: `Date,Amount,Description,Category,Currency,Type,Account
+2026-12-03,42.00,Dinner,Food,USD,expense,Main Account`,
+          delimiter: ',',
+          columnMapping: buildColumnMapping({
+            account: { option: AccountOptionValue.existingAccount, accountId: account.id },
+          }),
+          accountMapping: {},
+          categoryMapping: {},
+          timezone: 'America/Chicago',
+        },
+        headers: { 'X-Timezone': 'America/Chicago' },
+        raw: true,
+      });
+
+      expect(result.duplicates).toHaveLength(1);
+      expect(result.duplicates[0]!.existingTransaction.date).toBe('2026-12-03');
+    });
+
     it('should detect duplicates across multiple existing accounts correctly', async () => {
       const account1 = await helpers.createAccount({ raw: true });
       const account3 = await helpers.createAccount({ raw: true });

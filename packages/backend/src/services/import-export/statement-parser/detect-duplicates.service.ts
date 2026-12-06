@@ -5,6 +5,7 @@ interface DetectDuplicatesParams {
   userId: number;
   accountId: string;
   transactions: ExtractedTransaction[];
+  timezone: string;
 }
 
 /**
@@ -17,8 +18,9 @@ export async function detectDuplicates({
   userId,
   accountId,
   transactions,
+  timezone,
 }: DetectDuplicatesParams): Promise<StatementDuplicateMatch[]> {
-  const duplicates = await genericDetectDuplicates({ userId, accountId, transactions });
+  const duplicates = await genericDetectDuplicates({ userId, accountId, transactions, timezone });
 
   return duplicates.map((d) => ({
     transactionIndex: d.index,

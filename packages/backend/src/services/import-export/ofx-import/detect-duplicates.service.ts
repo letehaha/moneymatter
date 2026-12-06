@@ -1,6 +1,7 @@
 import type { DuplicateMatch, ParsedTransactionRow } from '@bt/shared/types';
 import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import { findTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { decimalsOfAccount, getAccountDecimals } from '@services/import-export/core/duplicates/get-account-decimals';
@@ -25,10 +26,12 @@ export async function detectOfxDuplicates({
   userId,
   uploadId,
   accountMapping,
+  timezone = 'UTC',
 }: {
   userId: number;
   uploadId: string;
   accountMapping: import('@bt/shared/types').OfxAccountMapping;
+  timezone?: string;
 }): Promise<{ duplicates: DuplicateMatch[] }> {
   const parsed = await readOfxUpload({ userId, uploadId });
   const accountNameToId = new Map<string, string | null>();
@@ -56,7 +59,7 @@ export async function detectOfxDuplicates({
       transactionType: tx.type === TRANSACTION_TYPES.expense ? 'expense' : 'income',
     }));
 
-  const duplicates = await findOfxDuplicates({ userId, validRows, accountNameToId });
+  const duplicates = await findOfxDuplicates({ userId, validRows, accountNameToId, timezone });
   return { duplicates };
 }
 
@@ -64,10 +67,12 @@ async function findOfxDuplicates({
   userId,
   validRows,
   accountNameToId,
+  timezone,
 }: {
   userId: number;
   validRows: ParsedTransactionRow[];
   accountNameToId: Map<string, string | null>;
+  timezone: string;
 }): Promise<DuplicateMatch[]> {
   const duplicates: DuplicateMatch[] = [];
   const rowsByOriginalId = new Map<string, ParsedTransactionRow>();
@@ -89,22 +94,22 @@ async function findOfxDuplicates({
     for (const transaction of matches) {
       if (!transaction.originalId) continue;
       const row = rowsByOriginalId.get(`${transaction.accountId}:${transaction.originalId}`);
-      if (row) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'originalId' }));
+      if (row) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'originalId', timezone }));
     }
   }
 
   if (fallbackRows.length === 0) return duplicates;
 
   const dates = fallbackRows.map(({ date }) => date);
-  const minDay = importDayKey({ iso: dates.reduce((left, right) => (left < right ? left : right)) });
-  const maxDay = importDayKey({ iso: dates.reduce((left, right) => (left > right ? left : right)) });
+  const minDay = importDayKey({ iso: dates.reduce((left, right) => (left < right ? left : right)), timezone });
+  const maxDay = importDayKey({ iso: dates.reduce((left, right) => (left > right ? left : right)), timezone });
   const accountIds = [...new Set(fallbackRows.map((row) => accountNameToId.get(row.accountName)!))];
   const decimalsByAccountId = await getAccountDecimals({ accountIds });
   const existing = await Transactions.findWithFilters({
     access: { creator: userId },
     accountIds,
-    startDate: `${minDay}T00:00:00.000Z`,
-    endDate: `${maxDay}T23:59:59.999Z`,
+    startDate: zonedDayStart({ day: minDay, timezone }).toISOString(),
+    endDate: zonedDayEnd({ day: maxDay, timezone }).toISOString(),
     completeness: { cap: { limit: 10000, onTruncated: 'log' } },
     planned: 'exclude',
     balanceAdjustments: 'include',
@@ -120,6 +125,7 @@ async function findOfxDuplicates({
       amount: transaction.amount,
       decimals: decimalsOfAccount({ decimalsByAccountId, accountId: transaction.accountId }),
       transactionType: transaction.transactionType,
+      timezone,
     });
     if (!firstByFallbackKey.has(key)) firstByFallbackKey.set(key, transaction);
   }
@@ -131,9 +137,9 @@ async function findOfxDuplicates({
 
     const transactionType = row.transactionType === 'income' ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense;
     const transaction = firstByFallbackKey.get(
-      fallbackKey({ accountId, date: row.date, amount: row.amount, decimals, transactionType }),
+      fallbackKey({ accountId, date: row.date, amount: row.amount, decimals, transactionType, timezone }),
     );
-    if (transaction) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'exact' }));
+    if (transaction) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'exact', timezone }));
   }
 
   return duplicates;
@@ -146,31 +152,35 @@ function fallbackKey({
   amount,
   decimals,
   transactionType,
+  timezone,
 }: {
   accountId: string;
   date: string;
   amount: Money | number;
   decimals: number;
   transactionType: TRANSACTION_TYPES;
+  timezone: string;
 }): string {
-  return `${accountId}:${importDayKey({ iso: date })}:${duplicateAmountKey({ amount, decimals })}:${transactionType}`;
+  return `${accountId}:${importDayKey({ iso: date, timezone })}:${duplicateAmountKey({ amount, decimals })}:${transactionType}`;
 }
 
 function toDuplicateMatch({
   row,
   transaction,
   matchType,
+  timezone,
 }: {
   row: ParsedTransactionRow;
   transaction: Transactions.default;
   matchType: DuplicateMatch['matchType'];
+  timezone: string;
 }): DuplicateMatch {
   return {
     rowIndex: row.rowIndex,
     importedTransaction: row,
     existingTransaction: {
       id: transaction.id,
-      date: importDayKey({ iso: new Date(transaction.time).toISOString() }),
+      date: importDayKey({ iso: new Date(transaction.time).toISOString(), timezone }),
       amount: transaction.amount.toNumber(),
       note: transaction.note || '',
       accountId: transaction.accountId,
