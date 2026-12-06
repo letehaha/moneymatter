@@ -8,6 +8,7 @@ import {
   extractId,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
+import { addDashboardWidgets, boxOf, waitForSettingsSave } from '../../helpers/dashboard';
 import {
   DURATION,
   WORLD_STOCK_REAL,
@@ -74,18 +75,51 @@ async function expectColumns({ page, columns }: { page: Page; columns: 1 | 2 }) 
   await expect.poll(() => widgetWidthInColumns({ page })).toBeLessThan(columns + 0.2);
 }
 
-async function enterEditMode({ page }: { page: Page }) {
-  await page.getByRole('button', { name: 'Customize' }).click();
-  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+/** Drags an edge handle by whole widget widths; grows west when the grid has no room to the east. */
+async function resizeFire({ page, columns }: { page: Page; columns: 1 | 2 }) {
+  const current = Math.round(await widgetWidthInColumns({ page }));
+  if (current === columns) return;
+  const fire = await boxOf({ locator: fireWidget({ page }) });
+  const single = await boxOf({ locator: widgetOf({ page, widgetId: 'subscriptions-overview' }) });
+  const gridRight = Math.max(
+    ...(await page.locator('[data-widget-id]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right))),
+  );
+  const dx = (columns - current) * single.width;
+  const edge = dx > 0 && fire.x + fire.width + dx > gridRight + 1 ? 'w' : 'e';
+  const handle = await boxOf({ locator: fireWidget({ page }).locator(`[data-resize-edge="${edge}"]`) });
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
+
+  const saved = waitForSettingsSave({ page });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(edge === 'e' ? x + dx : x - dx, y, { steps: 10 });
+  await page.mouse.up();
+  await saved;
+  await expectColumns({ page, columns });
 }
 
-async function saveLayout({ page }: { page: Page }) {
-  const saved = page.waitForResponse(
-    (response) => response.url().includes('/api/v1/user/settings') && response.request().method() !== 'GET',
-  );
-  await page.getByRole('button', { name: 'Done' }).click();
-  expect((await saved).ok()).toBe(true);
-  await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 30_000 });
+const fireSettings = async ({ page }: { page: Page }) => {
+  await fireWidget({ page }).getByRole('button', { name: 'Settings' }).click();
+  return page.getByRole('dialog');
+};
+
+async function pickStyle({ page, style }: { page: Page; style: 'Ring' | 'Numbers' }) {
+  const settings = await fireSettings({ page });
+  const saved = waitForSettingsSave({ page });
+  await settings.getByRole('button', { name: style }).click();
+  await saved;
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+}
+
+async function expectPickedStyle({ page, style }: { page: Page; style: 'Ring' | 'Numbers' }) {
+  const settings = await fireSettings({ page });
+  const other = style === 'Ring' ? 'Numbers' : 'Ring';
+  await expect(settings.getByRole('button', { name: style })).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.getByRole('button', { name: other })).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
 }
 
 async function openDashboard({ page }: { page: Page }) {
@@ -217,27 +251,17 @@ test.describe('FIRE progress widget', () => {
     seeded = true;
   });
 
-  test('added in edit mode it defaults to the Ring design at 1×1', async ({ page }) => {
+  test('added from Customize it defaults to the Ring design at 1×1', async ({ page }) => {
     await openDashboard({ page });
     await expect(fireHeading({ page })).toHaveCount(0);
 
-    await enterEditMode({ page });
-    await page.getByRole('button', { name: /^FIRE progress/ }).click();
+    await addDashboardWidgets({ page, widgetIds: ['fire-progress'] });
 
-    const widget = fireWidget({ page });
-    await expect(widget).toBeVisible();
-    await expect(widget.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Ring' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(widget.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Numbers' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    await expect(fireWidget({ page })).toBeVisible();
+    await expectPickedStyle({ page, style: 'Ring' });
     await expectColumns({ page, columns: 1 });
     await expectRingDesign({ page, size: 1 });
 
-    await saveLayout({ page });
     await page.reload();
     await expectRingDesign({ page, size: 1 });
     await expectColumns({ page, columns: 1 });
@@ -245,44 +269,25 @@ test.describe('FIRE progress widget', () => {
 
   test('both designs render at 1×1 and 2×1 and the choice persists', async ({ page }) => {
     await openDashboard({ page });
-    await enterEditMode({ page });
-    const widget = fireWidget({ page });
-    const style = widget.getByRole('group', { name: 'Style' });
 
-    await widget.getByRole('button', { name: '2×1' }).click();
-    await expectColumns({ page, columns: 2 });
+    await resizeFire({ page, columns: 2 });
     await expectRingDesign({ page, size: 2 });
 
-    await style.getByRole('button', { name: 'Numbers' }).click();
-    await expect(style.getByRole('button', { name: 'Numbers' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(style.getByRole('button', { name: 'Ring' })).toHaveAttribute('aria-pressed', 'false');
+    await pickStyle({ page, style: 'Numbers' });
     await expectNumbersDesign({ page, size: 2 });
 
-    await widget.getByRole('button', { name: '1×1' }).click();
-    await expectColumns({ page, columns: 1 });
+    await resizeFire({ page, columns: 1 });
     await expectNumbersDesign({ page, size: 1 });
 
-    await saveLayout({ page });
     await page.reload();
     await expectNumbersDesign({ page, size: 1 });
     await expectColumns({ page, columns: 1 });
+    await expectPickedStyle({ page, style: 'Numbers' });
 
-    await enterEditMode({ page });
-    await expect(fireWidget({ page }).getByRole('button', { name: 'Numbers' })).toHaveAttribute('aria-pressed', 'true');
-    await fireWidget({ page }).getByRole('button', { name: '2×1' }).click();
-    await saveLayout({ page });
+    await resizeFire({ page, columns: 2 });
     await page.reload();
     await expectNumbersDesign({ page, size: 2 });
     await expectColumns({ page, columns: 2 });
-
-    await enterEditMode({ page });
-    await fireWidget({ page }).getByRole('button', { name: 'Ring' }).click();
-    await expectRingDesign({ page, size: 2 });
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible();
-    await expectNumbersDesign({ page, size: 2 });
-    await page.reload();
-    await expectNumbersDesign({ page, size: 2 });
   });
 
   test('the Ring shows the age, Coast, reached and unreachable states', async ({ page }) => {
@@ -295,9 +300,7 @@ test.describe('FIRE progress widget', () => {
     };
 
     await openDashboard({ page });
-    await enterEditMode({ page });
-    await widget.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Ring' }).click();
-    await saveLayout({ page });
+    await pickStyle({ page, style: 'Ring' });
 
     await reloadWith({ fire: { birthYear: 1990, coastTargetAge: 90 } });
     await expect(widget).toContainText(/Coast FIRE\s*Reached/);
@@ -350,70 +353,28 @@ test.describe('FIRE progress widget', () => {
     });
   });
 
-  test('edit mode blocks navigation from the widget while drag, resize and style keep working', async ({ page }) => {
+  test('resize persists, and the ring opens the FIRE plan', async ({ page }) => {
     await openDashboard({ page });
-    await enterEditMode({ page });
-    const widget = fireWidget({ page });
-    const dashboardUrl = page.url();
 
-    const body = await widget.getByRole('img', { name: /of FIRE target reached/ }).boundingBox();
-    expect(body).not.toBeNull();
-    await page.mouse.click(body!.x + body!.width / 2, body!.y + body!.height / 2);
-    const headerLink = await widget.getByRole('link', { name: 'Open FIRE plan' }).boundingBox();
-    expect(headerLink).not.toBeNull();
-    await page.mouse.click(headerLink!.x + headerLink!.width / 2, headerLink!.y + headerLink!.height / 2);
-    await expect(page).not.toHaveURL(/analytics\/fire/);
-    await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
-
-    const headings = page.getByRole('heading', { level: 3 });
-    const titlesBefore = await headings.allInnerTexts();
-    const indexBefore = titlesBefore.findIndex((title) => title.includes('FIRE progress'));
-    expect(indexBefore).toBeGreaterThan(0);
-
-    const handle = await widget.locator('.drag-handle').boundingBox();
-    const dropTarget = await widgetOf({ page, widgetId: 'subscriptions-overview' }).boundingBox();
-    expect(handle).not.toBeNull();
-    expect(dropTarget).not.toBeNull();
-    await page.mouse.move(handle!.x + handle!.width / 2, handle!.y + handle!.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(dropTarget!.x + dropTarget!.width / 2, dropTarget!.y + dropTarget!.height / 3, {
-      steps: 20,
-    });
-    await page.mouse.up();
-    await expect
-      .poll(async () => (await headings.allInnerTexts()).findIndex((title) => title.includes('FIRE progress')))
-      .toBeLessThan(indexBefore);
-    expect(page.url()).toBe(dashboardUrl);
-
-    await widget.getByRole('button', { name: '2×1' }).click();
-    await expectColumns({ page, columns: 2 });
-    await widget.getByRole('button', { name: '1×1' }).click();
-    await expectColumns({ page, columns: 1 });
-    expect(page.url()).toBe(dashboardUrl);
-
-    await saveLayout({ page });
+    await resizeFire({ page, columns: 1 });
     await page.reload();
-    await expect(headings).toHaveCount(titlesBefore.length, { timeout: 15_000 });
-    const indexAfterReload = (await headings.allInnerTexts()).findIndex((title) => title.includes('FIRE progress'));
-    expect(indexAfterReload).toBeLessThan(indexBefore);
+    await expect(fireWidget({ page }).getByRole('img', { name: /of FIRE target reached/ })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectColumns({ page, columns: 1 });
 
-    const ring = await fireWidget({ page })
-      .getByRole('img', { name: /of FIRE target reached/ })
-      .boundingBox();
-    expect(ring).not.toBeNull();
-    await page.mouse.click(ring!.x + ring!.width / 2, ring!.y + ring!.height / 2);
+    const ring = await boxOf({ locator: fireWidget({ page }).getByRole('img', { name: /of FIRE target reached/ }) });
+    await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
     await page.waitForURL(/\/analytics\/fire$/);
   });
 
   test('the FIRE page "Add to dashboard" call to action adds the widget', async ({ page }) => {
     await openDashboard({ page });
-    await enterEditMode({ page });
-    // Async banners above the grid can shift it between Playwright's stability check and the click.
-    await expect(async () => {
-      await fireWidget({ page }).getByRole('button', { name: 'Remove widget' }).click({ timeout: 2_000 });
-      await expect(fireHeading({ page })).toHaveCount(0, { timeout: 2_000 });
-    }).toPass({ timeout: 15_000 });
-    await saveLayout({ page });
+    await fireSettings({ page });
+    const removed = waitForSettingsSave({ page });
+    await page.getByTestId('widget-remove-btn').click();
+    await removed;
+    await expect(fireHeading({ page })).toHaveCount(0);
 
     await page.goto('/analytics/fire');
     const cta = page.getByRole('button', { name: 'Add to dashboard' });
@@ -478,8 +439,7 @@ test.describe('FIRE progress widget', () => {
     let text = await widgetText({ widget });
     expect(monthsIn({ text: text.split(/Time to Lean FIRE/i)[1]! })).toBe(fromPage.months);
 
-    await enterEditMode({ page });
-    await widget.getByRole('button', { name: '2×1' }).click();
+    await resizeFire({ page, columns: 2 });
     await expect(widget.getByText(/Time to Lean FIRE/i)).toBeVisible();
     await expectRing();
     text = await widgetText({ widget });
@@ -488,17 +448,17 @@ test.describe('FIRE progress widget', () => {
     expectLeanTarget({ text, pattern: /Saved\s*\$[\d.,]+[kKM]? of (\$[\d.,]+[kKM]?)/ });
     expectLeanTarget({ text, pattern: /Lean FIRE number\s*(\$[\d.,]+[kKM]?) at 4\.0%/ });
 
-    await widget.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Numbers' }).click();
+    await pickStyle({ page, style: 'Numbers' });
     await expect(ring).toHaveCount(0);
-    for (const size of ['2×1', '1×1']) {
-      await widget.getByRole('button', { name: size }).click();
+    for (const columns of [2, 1] as const) {
+      await resizeFire({ page, columns });
       await expect(widget.getByText(/Time to Lean FIRE/i)).toBeVisible();
       text = await widgetText({ widget });
       expect(text).not.toMatch(/Time to FIRE/i);
       expect(monthsIn({ text: text.split(/Time to Lean FIRE/i)[1]! })).toBe(fromPage.months);
       expect(Number(text.match(/Progress\s*([\d.]+)%/i)![1])).toBe(pct);
       expectLeanTarget({ text, pattern: /\$[\d.,]+[kKM]? of (\$[\d.,]+[kKM]?)/ });
-      if (size === '2×1') {
+      if (columns === 2) {
         const chart = squash({
           text: (await widget.getByRole('img', { name: /net worth path/i }).textContent()) ?? '',
         });
@@ -506,7 +466,6 @@ test.describe('FIRE progress widget', () => {
       }
     }
 
-    await page.getByRole('button', { name: 'Cancel' }).click();
     await patchFireSettings({ request: page.request, fire: { targetType: 'regular' } });
   });
 });
