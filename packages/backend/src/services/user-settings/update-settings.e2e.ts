@@ -70,6 +70,175 @@ describe('Update user settings', () => {
     expect(fetchedSettings.dashboard?.widgets[1]?.config).toBeUndefined();
   });
 
+  describe('dashboard grid positions', () => {
+    it('saves grid positions with and without legacy spans', async () => {
+      const widgets = [
+        { widgetId: 'balance-trend', x: 0, y: 0, w: 12, h: 6 },
+        { widgetId: 'latest-records', x: 9, y: 6, w: 3, h: 2, config: { limit: 5 } },
+        { widgetId: 'taxes', colSpan: 1, rowSpan: 2 },
+      ];
+
+      await helpers.updateUserSettings({ raw: true, settings: { locale: 'en', dashboard: { widgets } } });
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard!.widgets).toStrictEqual(widgets);
+    });
+
+    it('replaces a span-only layout with a reordered grid layout', async () => {
+      await helpers.updateUserSettings({
+        raw: true,
+        settings: {
+          locale: 'en',
+          dashboard: {
+            widgets: [
+              { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1, config: { spikesEnabled: false } },
+              { widgetId: 'latest-records', colSpan: 1, rowSpan: 2 },
+            ],
+          },
+        },
+      });
+
+      const gridWidgets = [
+        { widgetId: 'latest-records', x: 0, y: 0, w: 4, h: 12 },
+        { widgetId: 'balance-trend', x: 4, y: 0, w: 8, h: 6, config: { spikesEnabled: false } },
+      ];
+      await helpers.updateUserSettings({ raw: true, settings: { locale: 'en', dashboard: { widgets: gridWidgets } } });
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard!.widgets).toStrictEqual(gridWidgets);
+    });
+
+    it('rejects positions outside the 12-column grid', async () => {
+      const invalidPositions: Record<string, number>[] = [
+        { x: 12, y: 0, w: 1, h: 1 },
+        { x: 8, y: 0, w: 5, h: 1 },
+        { x: 0, y: 0, w: 13, h: 1 },
+        { x: 0, y: -1, w: 1, h: 1 },
+        { x: 0, y: 0, w: 1, h: 0 },
+        { x: 0, y: 0, w: 1.5, h: 1 },
+      ];
+
+      for (const position of invalidPositions) {
+        const res = await helpers.updateUserSettings({
+          settings: { locale: 'en', dashboard: { widgets: [{ widgetId: 'balance-trend', ...position }] } },
+        });
+
+        expect({ position, statusCode: res.statusCode }).toStrictEqual({ position, statusCode: 422 });
+      }
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard).toBeUndefined();
+    });
+
+    it('patches density and free placement, and keeps them on a widgets-only patch', async () => {
+      const widgets = [{ widgetId: 'balance-trend', x: 0, y: 0, w: 12, h: 6 }];
+      await helpers.patchUserSettings({
+        raw: true,
+        patch: { dashboard: { widgets, density: 'tight', freePlacement: true } },
+      });
+
+      const movedWidgets = [{ widgetId: 'balance-trend', x: 0, y: 3, w: 6, h: 4 }];
+      await helpers.patchUserSettings({ raw: true, patch: { dashboard: { widgets: movedWidgets } } });
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard).toStrictEqual({ widgets: movedWidgets, density: 'tight', freePlacement: true });
+    });
+
+    it('rejects an unknown density or a non-boolean free placement', async () => {
+      const invalidDashboards: Record<string, unknown>[] = [{ density: 'cozy' }, { freePlacement: 'yes' }];
+
+      for (const dashboard of invalidDashboards) {
+        const res = await helpers.patchUserSettings({ patch: { dashboard: { widgets: [], ...dashboard } } });
+
+        expect({ dashboard, statusCode: res.statusCode }).toStrictEqual({ dashboard, statusCode: 422 });
+      }
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard).toBeUndefined();
+    });
+
+    it('keeps stored grid positions when a widget is patched with spans only', async () => {
+      await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'balance-trend', x: 0, y: 0, w: 8, h: 6 },
+              { widgetId: 'latest-records', x: 8, y: 0, w: 4, h: 12 },
+            ],
+          },
+        },
+      });
+
+      const patched = await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'latest-records', colSpan: 1, rowSpan: 2 },
+              { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1, config: { spikesEnabled: false } },
+            ],
+          },
+        },
+      });
+
+      const expectedWidgets = [
+        { widgetId: 'latest-records', colSpan: 1, rowSpan: 2, x: 8, y: 0, w: 4, h: 12 },
+        { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1, config: { spikesEnabled: false }, x: 0, y: 0, w: 8, h: 6 },
+      ];
+      expect(patched.dashboard!.widgets).toStrictEqual(expectedWidgets);
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard!.widgets).toStrictEqual(expectedWidgets);
+    });
+
+    it('leaves a span-only widget missing from the stored layout without a grid position', async () => {
+      await helpers.updateUserSettings({
+        raw: true,
+        settings: { locale: 'en', dashboard: { widgets: [{ widgetId: 'balance-trend', x: 0, y: 0, w: 12, h: 6 }] } },
+      });
+
+      await helpers.updateUserSettings({
+        raw: true,
+        settings: {
+          locale: 'en',
+          dashboard: {
+            widgets: [
+              { widgetId: 'balance-trend', colSpan: 3, rowSpan: 1 },
+              { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+            ],
+          },
+        },
+      });
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard!.widgets).toStrictEqual([
+        { widgetId: 'balance-trend', colSpan: 3, rowSpan: 1, x: 0, y: 0, w: 12, h: 6 },
+        { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+      ]);
+    });
+
+    it('rejects a partial grid position', async () => {
+      const partialPositions: Record<string, number>[] = [
+        { x: 3 },
+        { x: 0, y: 0 },
+        { y: 0, h: 4 },
+        { x: 0, y: 0, w: 4 },
+      ];
+
+      for (const position of partialPositions) {
+        const res = await helpers.patchUserSettings({
+          patch: { dashboard: { widgets: [{ widgetId: 'balance-trend', ...position }] } },
+        });
+
+        expect({ position, statusCode: res.statusCode }).toStrictEqual({ position, statusCode: 422 });
+      }
+
+      const fetched = await helpers.getUserSettings({ raw: true });
+      expect(fetched.dashboard).toBeUndefined();
+    });
+  });
+
   describe('spike detection config in dashboard widgets', () => {
     it('saves widget with valid spike detection config', async () => {
       const newSettings: SettingsSchema = {

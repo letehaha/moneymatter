@@ -8,6 +8,7 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { calculatePercentageDifference } from '@/js/helpers/math/calculate-percentage-difference';
+import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleOffIcon, InfoIcon, TrendingUpIcon } from '@lucide/vue';
 import { format, isSameMonth } from 'date-fns';
@@ -18,6 +19,7 @@ import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { type NetWorthComponentKey, computeGrowthPercent, excludedComponents } from './helpers';
 import NetWorthSettingsPopover from './net-worth-settings-popover.vue';
 import { useNetWorthConfig } from './use-net-worth-config';
@@ -40,6 +42,7 @@ const NO_VALUE_LABEL = '—';
 
 const { t } = useI18n();
 const { formatBaseCurrency } = useFormatCurrency();
+const { isShort } = useDashboardWidgetSize();
 
 const { widgetConfigRef, settings, persistSettings, isUpdating } = useNetWorthConfig();
 
@@ -191,7 +194,7 @@ const trendBars = computed(() => {
 
     <template v-else>
       <div class="flex h-full flex-col gap-3">
-        <div class="mb-4">
+        <div :class="cn(!isShort && 'mb-4')">
           <div class="flex items-start justify-between gap-2">
             <div>
               <p
@@ -229,7 +232,7 @@ const trendBars = computed(() => {
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div v-if="!isShort" class="grid grid-cols-3 gap-3">
           <div class="rounded-lg border p-3">
             <div class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wider uppercase">
               {{ $t('dashboard.widgets.netWorth.start') }}
@@ -267,14 +270,14 @@ const trendBars = computed(() => {
           </div>
         </div>
 
-        <div class="mt-auto flex flex-col gap-1.5">
+        <div :class="cn('mt-auto flex flex-col gap-1.5', isShort && 'min-h-0 flex-1')">
           <div class="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
             {{ $t('dashboard.widgets.netWorth.previousPeriodsTrend') }}
           </div>
-          <div class="flex h-30 items-end gap-2.5">
+          <div :class="cn('flex items-end gap-2.5', isShort ? 'min-h-0 flex-1' : 'h-30')">
             <ResponsiveTooltip v-for="(bar, index) in trendBars" :key="index" variant="chart" :delay-duration="100">
-              <div class="flex flex-1 flex-col items-center gap-1">
-                <div class="flex h-22 w-full max-w-10 items-end justify-center">
+              <div :class="cn('flex flex-1 flex-col items-center gap-1', isShort && 'h-full pt-4')">
+                <div :class="cn('flex w-full max-w-10 items-end justify-center', isShort ? 'min-h-0 flex-1' : 'h-22')">
                   <div
                     class="relative min-h-1 w-full rounded-xs transition-all duration-500"
                     :class="{

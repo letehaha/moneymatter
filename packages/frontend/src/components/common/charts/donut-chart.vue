@@ -42,7 +42,8 @@
 import Button from '@/components/lib/ui/button/Button.vue';
 import { useFormatCurrency } from '@/composable';
 import { cn } from '@/lib/utils';
-import { useMediaQuery, useResizeObserver } from '@vueuse/core';
+import { useChartResizeObserver } from '@/composable/charts/use-chart-resize-observer';
+import { useMediaQuery } from '@vueuse/core';
 import * as d3 from 'd3';
 import { ListIcon } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -168,7 +169,7 @@ const onSliceClick = ({ item }: { item: DonutChartItem }) => {
 
 watch(displayedItem, (item) => highlight({ item }));
 
-useResizeObserver(chartContainerRef, renderChart);
+useChartResizeObserver({ target: chartContainerRef, render: renderChart });
 
 watch(
   [() => props.data, chartContainerRef],

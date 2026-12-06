@@ -43,6 +43,7 @@
     "clsx": "^2.1.1",
     "d3": "^7.9.0",
     "date-fns": "4.3.0",
+    "grid-layout-plus": "^1.1.1",
     "idb-keyval": "^6.3.0",
     "leaflet": "^1.9.4",
     "lodash-es": "^4.18.0",

@@ -7,6 +7,9 @@ import {
   CATEGORY_ORDER_ROOT_KEY,
   CURRENCY_DISPLAY_PREFERENCES,
   type CategoryMappingPreset,
+  DASHBOARD_DENSITIES,
+  DASHBOARD_GRID_COLS,
+  DASHBOARD_WIDGET_MAX_H,
   type Equals,
   type Expect,
   FIRE_HISTORY_BASELINE_MONTH,
@@ -138,14 +141,36 @@ const ZodSpikeConfigSchema = z.object({
   spikeMaxCount: z.number().int().min(1).max(20).optional(),
 });
 
+const DASHBOARD_GRID_MAX_ROWS = 1000;
+export const DASHBOARD_GRID_POSITION_KEYS = ['x', 'y', 'w', 'h'] as const;
+
 const ZodDashboardWidgetSchema = z
   .object({
     widgetId: z.string(),
-    colSpan: z.number().int().min(1).max(3).default(1),
-    rowSpan: z.number().int().min(1).max(2).default(1),
+    // Span-only entries have no position; the frontend places them on read.
+    colSpan: z.number().int().min(1).max(3).optional(),
+    rowSpan: z.number().int().min(1).max(2).optional(),
+    x: z
+      .number()
+      .int()
+      .min(0)
+      .max(DASHBOARD_GRID_COLS - 1)
+      .optional(),
+    y: z.number().int().min(0).max(DASHBOARD_GRID_MAX_ROWS).optional(),
+    w: z.number().int().min(1).max(DASHBOARD_GRID_COLS).optional(),
+    h: z.number().int().min(1).max(DASHBOARD_WIDGET_MAX_H).optional(),
     config: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((widget, ctx) => {
+    const positionKeyCount = DASHBOARD_GRID_POSITION_KEYS.filter((key) => widget[key] !== undefined).length;
+    if (positionKeyCount !== 0 && positionKeyCount !== DASHBOARD_GRID_POSITION_KEYS.length) {
+      ctx.addIssue({ code: 'custom', path: ['x'], message: 'x, y, w and h must be all present or all absent' });
+    }
+
+    if (widget.x !== undefined && widget.w !== undefined && widget.x + widget.w > DASHBOARD_GRID_COLS) {
+      ctx.addIssue({ code: 'custom', path: ['w'], message: 'Widget overflows the grid' });
+    }
+
     if (!widget.config) return;
 
     // Only balance-trend uses spike keys, but the schema is widget-agnostic, so
@@ -165,6 +190,8 @@ const ZodDashboardWidgetSchema = z
 
 const ZodDashboardSettingsSchema = z.object({
   widgets: z.array(ZodDashboardWidgetSchema).default([]),
+  density: z.enum(DASHBOARD_DENSITIES).optional(),
+  freePlacement: z.boolean().optional(),
 });
 
 // Per-section visibility for the sidebar's Accounts panel. The "Bank Accounts"
@@ -450,11 +477,7 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   notifications: ZodNotificationPreferencesSchema.strict().optional(),
-  dashboard: z
-    .object({
-      widgets: z.array(ZodDashboardWidgetSchema).optional(),
-    })
-    .optional(),
+  dashboard: ZodDashboardSettingsSchema.extend({ widgets: z.array(ZodDashboardWidgetSchema).optional() }).optional(),
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: z
     .object({

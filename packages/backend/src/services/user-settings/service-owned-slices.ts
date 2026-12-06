@@ -1,4 +1,4 @@
-import { type SettingsSchema } from '@models/user-settings.model';
+import { DASHBOARD_GRID_POSITION_KEYS, type SettingsSchema } from '@models/user-settings.model';
 import mergeWith from 'lodash/mergeWith';
 import omit from 'lodash/omit';
 
@@ -25,5 +25,39 @@ export const mergeIntoStoredSettings = ({
 }: {
   stored: SettingsSchema;
   incoming: object;
-}): SettingsSchema =>
-  mergeWith({}, stored, incoming, (_current, next) => (Array.isArray(next) ? next : undefined)) as SettingsSchema;
+}): SettingsSchema => {
+  const merged = mergeWith({}, stored, incoming, (_current, next) =>
+    Array.isArray(next) ? next : undefined,
+  ) as SettingsSchema;
+
+  if (merged.dashboard?.widgets) {
+    merged.dashboard.widgets = keepStoredGridPositions({
+      widgets: merged.dashboard.widgets,
+      storedWidgets: stored.dashboard?.widgets ?? [],
+    });
+  }
+
+  return merged;
+};
+
+type DashboardWidget = NonNullable<SettingsSchema['dashboard']>['widgets'][number];
+
+/**
+ * Shipped iOS builds send widgets with only `colSpan`/`rowSpan`, so a widget with no grid
+ * position keeps the one stored under its `widgetId`, or the web layout would be wiped.
+ */
+const keepStoredGridPositions = ({
+  widgets,
+  storedWidgets,
+}: {
+  widgets: DashboardWidget[];
+  storedWidgets: DashboardWidget[];
+}): DashboardWidget[] =>
+  widgets.map((widget) => {
+    if (DASHBOARD_GRID_POSITION_KEYS.some((key) => widget[key] !== undefined)) return widget;
+
+    const stored = storedWidgets.find((candidate) => candidate.widgetId === widget.widgetId);
+    if (!stored || DASHBOARD_GRID_POSITION_KEYS.some((key) => stored[key] === undefined)) return widget;
+
+    return { ...widget, x: stored.x, y: stored.y, w: stored.w, h: stored.h };
+  });

@@ -33,6 +33,7 @@ import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { useIncludePlannedConfig } from '../use-include-planned-config';
 import {
   COMPARISON_MONTHS,
@@ -84,6 +85,7 @@ const TONES: Record<PaceTone, { stroke: string; fill: string; border: string; pi
 };
 
 const { t } = useI18n();
+const { isShort } = useDashboardWidgetSize();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const { format: formatLocal } = useDateLocale();
 const { formatBaseCurrency, formatWholeBaseCurrency, formatCompactBaseCurrency } = useFormatCurrency();
@@ -402,6 +404,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
     <template v-if="!isInitialLoading && !isError && !isEmpty" #action>
       <div class="flex items-center gap-1">
         <PillTabs
+          v-if="!isShort"
           :items="compareTabs"
           :model-value="compareMode"
           :disabled="!hasHistory"
@@ -411,7 +414,11 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
         />
         <SpendingPaceSettingsPopover
           :spike-percent="spikePercent"
+          :compare-tabs="isShort ? compareTabs : undefined"
+          :compare-mode="compareMode"
+          :compare-disabled="!hasHistory"
           @update:spike-percent="(value) => setSpikePercent({ value })"
+          @update:compare-mode="(value) => saveConfig({ patch: { compare: parseCompareMode({ value }) } })"
         />
       </div>
     </template>
@@ -430,9 +437,38 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
       </EmptyState>
     </template>
 
-    <div v-else class="flex min-h-0 flex-1 flex-col gap-3">
+    <div v-else :class="cn('flex min-h-0 flex-1 flex-col', isShort ? 'gap-2' : 'gap-3')">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div v-if="isShort" class="min-w-0">
+          <p class="text-muted-foreground text-xs">
+            {{ $t('dashboard.widgets.spendingPace.spentIn', { month: formatLocal(payMonth.start, 'LLL') }) }}
+          </p>
+          <div class="flex items-center gap-2">
+            <p class="shrink-0 text-2xl font-bold tracking-tight tabular-nums">{{ formatBaseCurrency(pace.spent) }}</p>
+            <span
+              v-if="comparison && comparison.diffPercent !== null"
+              :class="cn('min-w-0 truncate rounded-full px-2 py-px text-xs font-bold', tone.pill)"
+            >
+              {{
+                $t('dashboard.widgets.spendingPace.vsComparison', {
+                  percent: formatPacePercent({ percent: comparison.diffPercent }),
+                  name: comparisonName,
+                })
+              }}
+            </span>
+          </div>
+          <i18n-t
+            v-if="comparison && hasForecast"
+            keypath="dashboard.widgets.spendingPace.onTrackFor"
+            tag="p"
+            class="truncate text-sm"
+          >
+            <template #amount>
+              <b class="font-semibold tabular-nums">~{{ formatWholeBaseCurrency(comparison.forecast) }}</b>
+            </template>
+          </i18n-t>
+        </div>
+        <div v-else>
           <p class="text-muted-foreground text-xs">
             {{ $t('dashboard.widgets.spendingPace.spentIn', { month: formatLocal(payMonth.start, 'LLL') }) }}
           </p>
@@ -457,7 +493,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
           </div>
         </div>
 
-        <dl v-if="stats.length" class="hidden gap-4.5 @lg:flex">
+        <dl v-if="stats.length && !isShort" class="hidden gap-4.5 @lg:flex">
           <div v-for="stat in stats" :key="stat.key" class="flex flex-col items-end">
             <dt class="text-muted-foreground text-[11px]">{{ stat.label }}</dt>
             <dd class="text-[15px] font-bold tabular-nums">{{ stat.value }}</dd>
@@ -465,7 +501,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
         </dl>
       </div>
 
-      <div class="flex min-h-32 flex-1 flex-col">
+      <div :class="cn('flex flex-1 flex-col', isShort ? 'min-h-0' : 'min-h-32')">
         <div
           ref="plotRef"
           class="relative min-h-0 flex-1 touch-pan-y"
@@ -481,7 +517,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
             role="img"
             :aria-label="$t('dashboard.widgets.spendingPace.chart.ariaLabel')"
           >
-            <g v-for="tick in geometry.ticks" :key="tick.value">
+            <g v-for="tick in isShort ? [] : geometry.ticks" :key="tick.value">
               <line x1="0" :x2="width" :y1="tick.y" :y2="tick.y" class="stroke-border" stroke-dasharray="2 4" />
               <text x="0" :y="tick.y - 3" class="fill-muted-foreground text-[9px]">
                 {{ formatCompactBaseCurrency({ amount: tick.value }) }}
@@ -587,7 +623,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
           </ChartTooltip>
         </div>
 
-        <div class="text-muted-foreground relative h-3.5 text-[10px]">
+        <div v-if="!isShort" class="text-muted-foreground relative h-3.5 text-[10px]">
           <span
             v-for="tick in axisTicks"
             :key="tick.key"
@@ -599,8 +635,13 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
         </div>
       </div>
 
-      <p v-if="footHint" class="bg-muted text-muted-foreground rounded-lg px-2.5 py-1.5 text-[11px]">{{ footHint }}</p>
-      <div v-else class="text-muted-foreground flex flex-wrap gap-x-3.5 gap-y-1 text-[11px]">
+      <p
+        v-if="footHint && (!isShort || (includePlanned && plannedError))"
+        class="bg-muted text-muted-foreground rounded-lg px-2.5 py-1.5 text-[11px]"
+      >
+        {{ footHint }}
+      </p>
+      <div v-else-if="!isShort" class="text-muted-foreground flex flex-wrap gap-x-3.5 gap-y-1 text-[11px]">
         <span class="flex items-center gap-1.25">
           <span class="border-primary w-3.5 border-t-2" />
           {{ $t('dashboard.widgets.spendingPace.legend.thisMonth') }}
