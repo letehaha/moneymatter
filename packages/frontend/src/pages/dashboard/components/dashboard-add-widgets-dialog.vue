@@ -70,10 +70,12 @@ const save = () => {
     <p v-else class="text-muted-foreground py-6 text-center text-sm">{{ $t('dashboard.addWidgetsDialog.allAdded') }}</p>
 
     <template #footer>
-      <Button variant="ghost" @click="isOpen = false">{{ $t('common.actions.cancel') }}</Button>
-      <Button :disabled="selectedIds.length === 0" data-testid="add-widgets-save" @click="save">
-        {{ $t('common.actions.save') }}
-      </Button>
+      <div class="grid w-full grid-cols-2 gap-2">
+        <Button variant="outline" @click="isOpen = false">{{ $t('common.actions.cancel') }}</Button>
+        <Button :disabled="selectedIds.length === 0" data-testid="add-widgets-save" @click="save">
+          {{ $t('common.actions.save') }}
+        </Button>
+      </div>
     </template>
   </ResponsiveDialog>
 </template>
