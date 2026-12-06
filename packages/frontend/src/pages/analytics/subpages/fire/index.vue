@@ -180,7 +180,7 @@ import { Checkbox } from '@/components/lib/ui/checkbox';
 import { SidePanel } from '@/components/lib/ui/side-panel';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { FIRE_WIDGET_ID, WIDGET_REGISTRY } from '@/components/widgets/widget-registry';
+import { FIRE_WIDGET_ID } from '@/components/widgets/widget-registry';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import type { FireWarning } from '@/composable/fire/build-fire-plan';
 import { earliestPaceMonth } from '@/composable/fire/fire-pace';
@@ -229,7 +229,7 @@ const WARNING_KEYS: Record<FireWarning, string> = {
 };
 
 const { t } = useI18n();
-const { addNotification, removeNotification, addSuccessNotification, addErrorNotification } = useNotificationCenter();
+const { addNotification, removeNotification, addSuccessNotification } = useNotificationCenter();
 const {
   data: userSettings,
   isLoading: isUserSettingsLoading,
@@ -430,33 +430,20 @@ const focusField = async ({ field }: { field: FireFocusField }) => {
   assumptionsRef.value?.focusField({ field });
 };
 
-const { activeWidgets } = useDashboardLayout();
+const { layout: dashboardWidgets, addWidgets } = useDashboardLayout();
 const isAddingWidget = ref(false);
 const canAddToDashboard = computed(
-  () => !isGated.value && !activeWidgets.value.some((w) => w.widgetId === FIRE_WIDGET_ID),
+  () => !isGated.value && !dashboardWidgets.value.some((w) => w.widgetId === FIRE_WIDGET_ID),
 );
 
 const addToDashboard = async () => {
   isAddingWidget.value = true;
   await flush();
-  try {
-    const def = WIDGET_REGISTRY[FIRE_WIDGET_ID]!;
-    await patchAsync({
-      dashboard: {
-        widgets: [
-          ...activeWidgets.value,
-          { widgetId: FIRE_WIDGET_ID, colSpan: def.defaultColSpan, rowSpan: def.defaultRowSpan },
-        ],
-      },
-    });
-    trackAnalyticsEvent({ event: 'fire_widget_added' });
-    addSuccessNotification(t('analytics.fire.addedToDashboard'));
-  } catch (error) {
-    captureException({ error, context: { scope: 'fire:add-to-dashboard' } });
-    addErrorNotification(t('analytics.fire.addToDashboardFailed'));
-  } finally {
-    isAddingWidget.value = false;
-  }
+  const saved = await addWidgets({ widgetIds: [FIRE_WIDGET_ID] });
+  isAddingWidget.value = false;
+  if (!saved) return;
+  trackAnalyticsEvent({ event: 'fire_widget_added' });
+  addSuccessNotification(t('analytics.fire.addedToDashboard'));
 };
 
 onMounted(() => trackAnalyticsEvent({ event: 'fire_page_viewed' }));

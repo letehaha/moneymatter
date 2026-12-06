@@ -1,258 +1,238 @@
 <template>
-  <Popover v-model:open="isOpen">
-    <PopoverTrigger as-child>
-      <Button size="icon-sm" variant="ghost">
-        <SettingsIcon class="text-muted-foreground size-4" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent class="w-72 overflow-hidden p-0" align="end">
-      <SlidingPanels v-model="view" :panels="['main', 'spikes', 'components']">
-        <template #main>
-          <div class="flex flex-col">
-            <header class="border-b px-3 py-2 text-sm font-medium">
-              {{ t('dashboard.widgets.balanceTrend.settings.title') }}
-            </header>
+  <WidgetSettingsPopover v-model:open="isOpen">
+    <SlidingPanels v-model="view" :panels="['main', 'spikes', 'components']">
+      <template #main>
+        <div class="flex flex-col">
+          <header class="border-b px-3 py-2 text-sm font-medium">
+            {{ t('dashboard.widgets.balanceTrend.settings.title') }}
+          </header>
 
-            <div class="flex flex-col p-2">
-              <button
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="goTo('spikes')"
-              >
-                <span class="flex flex-col">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.balanceTrend.settings.spikeMarkers') }}
-                  </span>
-                  <span class="text-muted-foreground text-xs">
-                    {{
-                      persistedSettings.enabled
-                        ? t('dashboard.widgets.balanceTrend.settings.on')
-                        : t('dashboard.widgets.balanceTrend.settings.off')
-                    }}
-                  </span>
+          <div class="flex flex-col p-2">
+            <button
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="goTo('spikes')"
+            >
+              <span class="flex flex-col">
+                <span class="text-sm font-medium">
+                  {{ t('dashboard.widgets.balanceTrend.settings.spikeMarkers') }}
                 </span>
-                <ChevronRightIcon class="text-muted-foreground size-4" />
-              </button>
-
-              <button
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="goTo('components')"
-              >
-                <span class="flex flex-col">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.balanceTrend.settings.includeInTotal') }}
-                  </span>
-                  <span class="text-muted-foreground text-xs">
-                    {{ includeInTotalSummary }}
-                  </span>
+                <span class="text-muted-foreground text-xs">
+                  {{
+                    persistedSettings.enabled
+                      ? t('dashboard.widgets.balanceTrend.settings.on')
+                      : t('dashboard.widgets.balanceTrend.settings.off')
+                  }}
                 </span>
-                <ChevronRightIcon class="text-muted-foreground size-4" />
-              </button>
+              </span>
+              <ChevronRightIcon class="text-muted-foreground size-4" />
+            </button>
 
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-                <div class="flex items-center gap-1">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.balanceTrend.settings.fitToLatestData') }}
-                  </span>
-                  <ResponsiveTooltip
-                    :delay-duration="100"
-                    :content="fitToLatestDataTooltip"
-                    content-class-name="max-w-60"
-                  >
-                    <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                  </ResponsiveTooltip>
-                </div>
-                <Switch
-                  class="shrink-0"
-                  :model-value="persistedSettings.fitToLatestData"
-                  :disabled="isProjectionActive"
-                  @update:model-value="onFitToLatestDataToggle"
-                />
+            <button
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="goTo('components')"
+            >
+              <span class="flex flex-col">
+                <span class="text-sm font-medium">
+                  {{ t('dashboard.widgets.balanceTrend.settings.includeInTotal') }}
+                </span>
+                <span class="text-muted-foreground text-xs">
+                  {{ includeInTotalSummary }}
+                </span>
+              </span>
+              <ChevronRightIcon class="text-muted-foreground size-4" />
+            </button>
+
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+              <div class="flex items-center gap-1">
+                <span class="text-sm font-medium">
+                  {{ t('dashboard.widgets.balanceTrend.settings.fitToLatestData') }}
+                </span>
+                <ResponsiveTooltip
+                  :delay-duration="100"
+                  :content="fitToLatestDataTooltip"
+                  content-class-name="max-w-60"
+                >
+                  <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+                </ResponsiveTooltip>
               </div>
+              <Switch
+                class="shrink-0"
+                :model-value="persistedSettings.fitToLatestData"
+                :disabled="isProjectionActive"
+                @update:model-value="onFitToLatestDataToggle"
+              />
+            </div>
 
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-                <span class="max-w-45 text-sm font-medium">
-                  {{ t('dashboard.widgets.common.includePlanned') }}
-
-                  <ResponsiveTooltip
-                    :delay-duration="100"
-                    :content="t('dashboard.widgets.balanceTrend.settings.includePlannedTooltip')"
-                    content-class-name="max-w-60"
-                  >
-                    <InfoIcon
-                      class="text-muted-foreground inline size-3.5 -translate-y-px cursor-help"
-                      @click.prevent.stop
-                    />
-                  </ResponsiveTooltip>
-                </span>
-                <Switch
-                  class="shrink-0"
-                  data-testid="bt-include-planned-switch"
-                  :model-value="persistedSettings.includePlanned"
-                  @update:model-value="onIncludePlannedToggle"
-                />
-              </div>
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+              <IncludePlannedLabel
+                class="max-w-45"
+                :tooltip="t('dashboard.widgets.balanceTrend.settings.includePlannedTooltip')"
+              />
+              <Switch
+                class="shrink-0"
+                data-testid="bt-include-planned-switch"
+                :model-value="persistedSettings.includePlanned"
+                @update:model-value="onIncludePlannedToggle"
+              />
             </div>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <template #components>
-          <div class="flex flex-col">
-            <header class="flex items-center gap-2 border-b px-2 py-2">
-              <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
-                <ArrowLeftIcon class="size-4" />
-              </Button>
+      <template #components>
+        <div class="flex flex-col">
+          <header class="flex items-center gap-2 border-b px-2 py-2">
+            <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
+              <ArrowLeftIcon class="size-4" />
+            </Button>
+            <span class="text-sm font-medium">
+              {{ t('dashboard.widgets.balanceTrend.settings.includeInTotal') }}
+            </span>
+          </header>
+
+          <div class="flex flex-col p-2">
+            <p class="text-muted-foreground mb-2 px-2 text-xs">
+              {{ t('dashboard.widgets.balanceTrend.componentsSettings.description') }}
+            </p>
+
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
               <span class="text-sm font-medium">
-                {{ t('dashboard.widgets.balanceTrend.settings.includeInTotal') }}
+                {{ t('dashboard.widgets.balanceTrend.componentsSettings.vehicles') }}
               </span>
-            </header>
+              <Switch
+                :model-value="persistedSettings.includeVehiclesInTotal"
+                @update:model-value="onIncludeVehiclesToggle"
+              />
+            </div>
 
-            <div class="flex flex-col p-2">
-              <p class="text-muted-foreground mb-2 px-2 text-xs">
-                {{ t('dashboard.widgets.balanceTrend.componentsSettings.description') }}
-              </p>
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+              <span class="text-sm font-medium">
+                {{ t('dashboard.widgets.balanceTrend.componentsSettings.ventures') }}
+              </span>
+              <Switch
+                :model-value="persistedSettings.includeVenturesInTotal"
+                @update:model-value="onIncludeVenturesToggle"
+              />
+            </div>
 
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+              <div class="flex items-center gap-1">
                 <span class="text-sm font-medium">
-                  {{ t('dashboard.widgets.balanceTrend.componentsSettings.vehicles') }}
+                  {{ t('dashboard.widgets.balanceTrend.componentsSettings.loans') }}
                 </span>
-                <Switch
-                  :model-value="persistedSettings.includeVehiclesInTotal"
-                  @update:model-value="onIncludeVehiclesToggle"
-                />
+                <ResponsiveTooltip
+                  :delay-duration="100"
+                  :content="t('dashboard.widgets.balanceTrend.componentsSettings.loansTooltip')"
+                  content-class-name="max-w-60"
+                >
+                  <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+                </ResponsiveTooltip>
               </div>
-
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-                <span class="text-sm font-medium">
-                  {{ t('dashboard.widgets.balanceTrend.componentsSettings.ventures') }}
-                </span>
-                <Switch
-                  :model-value="persistedSettings.includeVenturesInTotal"
-                  @update:model-value="onIncludeVenturesToggle"
-                />
-              </div>
-
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-                <div class="flex items-center gap-1">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.balanceTrend.componentsSettings.loans') }}
-                  </span>
-                  <ResponsiveTooltip
-                    :delay-duration="100"
-                    :content="t('dashboard.widgets.balanceTrend.componentsSettings.loansTooltip')"
-                    content-class-name="max-w-60"
-                  >
-                    <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                  </ResponsiveTooltip>
-                </div>
-                <Switch
-                  :model-value="persistedSettings.includeLoansInTotal"
-                  @update:model-value="onIncludeLoansToggle"
-                />
-              </div>
+              <Switch :model-value="persistedSettings.includeLoansInTotal" @update:model-value="onIncludeLoansToggle" />
             </div>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <template #spikes>
-          <div class="flex flex-col">
-            <header class="flex items-center gap-2 border-b px-2 py-2">
-              <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
-                <ArrowLeftIcon class="size-4" />
-              </Button>
-              <span class="text-sm font-medium">
-                {{ t('dashboard.widgets.balanceTrend.settings.spikeMarkers') }}
-              </span>
-            </header>
+      <template #spikes>
+        <div class="flex flex-col">
+          <header class="flex items-center gap-2 border-b px-2 py-2">
+            <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
+              <ArrowLeftIcon class="size-4" />
+            </Button>
+            <span class="text-sm font-medium">
+              {{ t('dashboard.widgets.balanceTrend.settings.spikeMarkers') }}
+            </span>
+          </header>
 
-            <form class="grid gap-3 p-3" @submit.prevent="saveSpikes">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1">
-                  <label class="text-sm font-medium">
-                    {{ t('dashboard.widgets.balanceTrend.spikeSettings.showMarkers') }}
-                  </label>
+          <form class="grid gap-3 p-3" @submit.prevent="saveSpikes">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1">
+                <label class="text-sm font-medium">
+                  {{ t('dashboard.widgets.balanceTrend.spikeSettings.showMarkers') }}
+                </label>
+                <ResponsiveTooltip
+                  :delay-duration="100"
+                  :content="t('dashboard.widgets.balanceTrend.spikeSettings.showMarkersTooltip')"
+                  content-class-name="max-w-52"
+                >
+                  <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+                </ResponsiveTooltip>
+              </div>
+              <Switch v-model:model-value="form.enabled" />
+            </div>
+
+            <template v-if="form.enabled">
+              <InputField
+                v-model="form.percentThreshold"
+                type="number"
+                :label="t('dashboard.widgets.balanceTrend.spikeSettings.percentThreshold')"
+                :error-message="getFieldErrorMessage('form.percentThreshold')"
+                @blur="touchField('form.percentThreshold')"
+              >
+                <template #label-right>
                   <ResponsiveTooltip
                     :delay-duration="100"
-                    :content="t('dashboard.widgets.balanceTrend.spikeSettings.showMarkersTooltip')"
+                    :content="t('dashboard.widgets.balanceTrend.spikeSettings.percentThresholdTooltip')"
                     content-class-name="max-w-52"
                   >
                     <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
                   </ResponsiveTooltip>
-                </div>
-                <Switch v-model:model-value="form.enabled" />
-              </div>
+                </template>
+              </InputField>
+              <InputField
+                v-model="form.absoluteThreshold"
+                type="number"
+                :label="
+                  t('dashboard.widgets.balanceTrend.spikeSettings.absoluteThreshold', { symbol: getCurrencySymbol() })
+                "
+                :error-message="getFieldErrorMessage('form.absoluteThreshold')"
+                @blur="touchField('form.absoluteThreshold')"
+              >
+                <template #label-right>
+                  <ResponsiveTooltip
+                    :delay-duration="100"
+                    :content="t('dashboard.widgets.balanceTrend.spikeSettings.absoluteThresholdTooltip')"
+                    content-class-name="max-w-52"
+                  >
+                    <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+                  </ResponsiveTooltip>
+                </template>
+              </InputField>
+              <InputField
+                v-model="form.maxSpikes"
+                type="number"
+                :label="t('dashboard.widgets.balanceTrend.spikeSettings.maxMarkers')"
+                :error-message="getFieldErrorMessage('form.maxSpikes')"
+                @blur="touchField('form.maxSpikes')"
+              >
+                <template #label-right>
+                  <ResponsiveTooltip
+                    :delay-duration="100"
+                    :content="t('dashboard.widgets.balanceTrend.spikeSettings.maxMarkersTooltip')"
+                    content-class-name="max-w-52"
+                  >
+                    <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+                  </ResponsiveTooltip>
+                </template>
+              </InputField>
+            </template>
 
-              <template v-if="form.enabled">
-                <InputField
-                  v-model="form.percentThreshold"
-                  type="number"
-                  :label="t('dashboard.widgets.balanceTrend.spikeSettings.percentThreshold')"
-                  :error-message="getFieldErrorMessage('form.percentThreshold')"
-                  @blur="touchField('form.percentThreshold')"
-                >
-                  <template #label-right>
-                    <ResponsiveTooltip
-                      :delay-duration="100"
-                      :content="t('dashboard.widgets.balanceTrend.spikeSettings.percentThresholdTooltip')"
-                      content-class-name="max-w-52"
-                    >
-                      <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                    </ResponsiveTooltip>
-                  </template>
-                </InputField>
-                <InputField
-                  v-model="form.absoluteThreshold"
-                  type="number"
-                  :label="
-                    t('dashboard.widgets.balanceTrend.spikeSettings.absoluteThreshold', { symbol: getCurrencySymbol() })
-                  "
-                  :error-message="getFieldErrorMessage('form.absoluteThreshold')"
-                  @blur="touchField('form.absoluteThreshold')"
-                >
-                  <template #label-right>
-                    <ResponsiveTooltip
-                      :delay-duration="100"
-                      :content="t('dashboard.widgets.balanceTrend.spikeSettings.absoluteThresholdTooltip')"
-                      content-class-name="max-w-52"
-                    >
-                      <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                    </ResponsiveTooltip>
-                  </template>
-                </InputField>
-                <InputField
-                  v-model="form.maxSpikes"
-                  type="number"
-                  :label="t('dashboard.widgets.balanceTrend.spikeSettings.maxMarkers')"
-                  :error-message="getFieldErrorMessage('form.maxSpikes')"
-                  @blur="touchField('form.maxSpikes')"
-                >
-                  <template #label-right>
-                    <ResponsiveTooltip
-                      :delay-duration="100"
-                      :content="t('dashboard.widgets.balanceTrend.spikeSettings.maxMarkersTooltip')"
-                      content-class-name="max-w-52"
-                    >
-                      <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                    </ResponsiveTooltip>
-                  </template>
-                </InputField>
-              </template>
-
-              <div class="flex gap-2">
-                <Button type="button" variant="outline" size="sm" class="flex-1" @click="resetSpikeDefaults">
-                  {{ t('dashboard.widgets.balanceTrend.spikeSettings.resetDefaults') }}
-                </Button>
-                <Button v-if="isSpikeDirty" type="submit" size="sm" class="flex-1">
-                  {{ t('dashboard.widgets.balanceTrend.spikeSettings.accept') }}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </template>
-      </SlidingPanels>
-    </PopoverContent>
-  </Popover>
+            <div class="flex gap-2">
+              <Button type="button" variant="outline" size="sm" class="flex-1" @click="resetSpikeDefaults">
+                {{ t('dashboard.widgets.balanceTrend.spikeSettings.resetDefaults') }}
+              </Button>
+              <Button v-if="isSpikeDirty" type="submit" size="sm" class="flex-1">
+                {{ t('dashboard.widgets.balanceTrend.spikeSettings.accept') }}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </template>
+    </SlidingPanels>
+  </WidgetSettingsPopover>
 </template>
 
 <script lang="ts" setup>
@@ -261,14 +241,15 @@ import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import IncludePlannedLabel from './include-planned-label.vue';
+import WidgetSettingsPopover from './widget-settings-popover.vue';
 import { Switch } from '@/components/lib/ui/switch';
 import { readIncludePlanned, useIncludePlannedSaveError } from '@/components/widgets/use-include-planned-config';
 import { SPIKE_DEFAULTS } from '@/composable/charts/use-spike-detection';
 import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
 import { between, integer, required } from '@/js/helpers/validators';
-import { ArrowLeftIcon, ChevronRightIcon, InfoIcon, SettingsIcon } from '@lucide/vue';
+import { ArrowLeftIcon, ChevronRightIcon, InfoIcon } from '@lucide/vue';
 import type { Ref } from 'vue';
 import { computed, inject, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

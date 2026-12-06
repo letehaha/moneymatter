@@ -1,10 +1,25 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Додати віджети",
+      "description": "Оберіть віджети, які потрібно додати на головну сторінку.",
+      "allAdded": "Усі віджети вже на головній сторінці."
+    },
     "editMode": {
       "customize": "Налаштувати",
       "addWidgets": "Додати віджети",
-      "emptyState": "Натисніть Налаштувати, щоб додати віджети",
-      "removeWidget": "Видалити віджет"
+      "emptyState": "Відкрийте «Налаштувати», щоб додати віджети",
+      "removeWidget": "Видалити віджет",
+      "layout": {
+        "density": "Щільність",
+        "densityTight": "Щільна",
+        "densityCompact": "Компактна",
+        "densityStandard": "Стандартна",
+        "whenMoving": "Під час переміщення віджета",
+        "placementStack": "Притискати вгору",
+        "placementFree": "Вільне розміщення",
+        "resetSizes": "Скинути розміри"
+      }
     },
     "widgets": {
       "common": {

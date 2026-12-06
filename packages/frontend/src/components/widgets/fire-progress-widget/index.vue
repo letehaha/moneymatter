@@ -37,7 +37,9 @@ const { formatWholeBaseCurrency, formatCompactBaseCurrency: compact } = useForma
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const isNumbers = computed(() => widgetConfigRef?.value?.config?.style === 'numbers');
-const isWide = computed(() => (widgetConfigRef?.value?.colSpan ?? 1) >= 2);
+// Grid columns from which the ring and the numbers fit side by side.
+const WIDE_MIN_W = 8;
+const isWide = computed(() => (widgetConfigRef?.value?.w ?? 0) >= WIDE_MIN_W);
 const showPath = computed(() => isNumbers.value && isWide.value);
 const showsMilestones = computed(() => isNumbers.value || isWide.value);
 

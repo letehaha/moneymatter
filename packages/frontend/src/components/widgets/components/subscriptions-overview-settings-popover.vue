@@ -1,122 +1,115 @@
 <template>
-  <Popover v-model:open="isOpen">
-    <PopoverTrigger as-child>
-      <Button size="icon-sm" variant="ghost">
-        <SettingsIcon class="text-muted-foreground size-4" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent class="w-64 overflow-hidden p-0" align="end">
-      <SlidingPanels v-model="view" :panels="['main', 'type', 'lookback']">
-        <template #main>
-          <div class="flex flex-col">
-            <header class="border-b px-3 py-2 text-sm font-medium">
-              {{ t('dashboard.widgets.subscriptions.settings.title') }}
-            </header>
+  <WidgetSettingsPopover v-model:open="isOpen" content-class="w-64">
+    <SlidingPanels v-model="view" :panels="['main', 'type', 'lookback']">
+      <template #main>
+        <div class="flex flex-col">
+          <header class="border-b px-3 py-2 text-sm font-medium">
+            {{ t('dashboard.widgets.subscriptions.settings.title') }}
+          </header>
 
-            <div class="flex flex-col p-2">
-              <button
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="goTo('type')"
-              >
-                <span class="flex flex-col">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.subscriptions.settings.show') }}
-                  </span>
-                  <span class="text-muted-foreground text-xs">
-                    {{ t(currentTypeChoice.label) }}
-                  </span>
-                </span>
-                <ChevronRightIcon class="text-muted-foreground size-4" />
-              </button>
-
-              <button
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="goTo('lookback')"
-              >
-                <span class="flex flex-col">
-                  <span class="text-sm font-medium">
-                    {{ t('dashboard.widgets.subscriptions.settings.incomeWindow') }}
-                  </span>
-                  <span class="text-muted-foreground text-xs">
-                    {{ t(currentLookbackChoice.label) }}
-                  </span>
-                </span>
-                <ChevronRightIcon class="text-muted-foreground size-4" />
-              </button>
-
-              <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+          <div class="flex flex-col p-2">
+            <button
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="goTo('type')"
+            >
+              <span class="flex flex-col">
                 <span class="text-sm font-medium">
-                  {{ t('dashboard.widgets.subscriptions.settings.showStrip') }}
+                  {{ t('dashboard.widgets.subscriptions.settings.show') }}
                 </span>
-                <Switch :model-value="showStrip" @update:model-value="onShowStripToggle" />
-              </div>
-            </div>
-          </div>
-        </template>
+                <span class="text-muted-foreground text-xs">
+                  {{ t(currentTypeChoice.label) }}
+                </span>
+              </span>
+              <ChevronRightIcon class="text-muted-foreground size-4" />
+            </button>
 
-        <template #type>
-          <div class="flex flex-col">
-            <header class="flex items-center gap-2 border-b px-2 py-2">
-              <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
-                <ArrowLeftIcon class="size-4" />
-              </Button>
+            <button
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="goTo('lookback')"
+            >
+              <span class="flex flex-col">
+                <span class="text-sm font-medium">
+                  {{ t('dashboard.widgets.subscriptions.settings.incomeWindow') }}
+                </span>
+                <span class="text-muted-foreground text-xs">
+                  {{ t(currentLookbackChoice.label) }}
+                </span>
+              </span>
+              <ChevronRightIcon class="text-muted-foreground size-4" />
+            </button>
+
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
               <span class="text-sm font-medium">
-                {{ t('dashboard.widgets.subscriptions.settings.show') }}
+                {{ t('dashboard.widgets.subscriptions.settings.showStrip') }}
               </span>
-            </header>
-
-            <div class="flex flex-col p-2">
-              <button
-                v-for="choice in TYPE_CHOICES"
-                :key="choice.value"
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="onTypeChange(choice.value)"
-              >
-                <span class="text-sm">{{ t(choice.label) }}</span>
-                <CheckIcon v-if="currentType === choice.value" class="text-primary-text size-4" />
-              </button>
+              <Switch :model-value="showStrip" @update:model-value="onShowStripToggle" />
             </div>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <template #lookback>
-          <div class="flex flex-col">
-            <header class="flex items-center gap-2 border-b px-2 py-2">
-              <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
-                <ArrowLeftIcon class="size-4" />
-              </Button>
-              <span class="flex items-center gap-1 text-sm font-medium">
-                {{ t('dashboard.widgets.subscriptions.settings.incomeWindow') }}
-                <ResponsiveTooltip
-                  :delay-duration="100"
-                  :content="t('dashboard.widgets.subscriptions.settings.incomeWindowTooltip')"
-                  content-class-name="max-w-60"
-                >
-                  <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
-                </ResponsiveTooltip>
-              </span>
-            </header>
+      <template #type>
+        <div class="flex flex-col">
+          <header class="flex items-center gap-2 border-b px-2 py-2">
+            <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
+              <ArrowLeftIcon class="size-4" />
+            </Button>
+            <span class="text-sm font-medium">
+              {{ t('dashboard.widgets.subscriptions.settings.show') }}
+            </span>
+          </header>
 
-            <div class="flex flex-col p-2">
-              <button
-                v-for="choice in LOOKBACK_CHOICES"
-                :key="choice.value"
-                type="button"
-                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                @click="onLookbackChange(choice.value)"
-              >
-                <span class="text-sm">{{ t(choice.label) }}</span>
-                <CheckIcon v-if="currentLookback === choice.value" class="text-primary-text size-4" />
-              </button>
-            </div>
+          <div class="flex flex-col p-2">
+            <button
+              v-for="choice in TYPE_CHOICES"
+              :key="choice.value"
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="onTypeChange(choice.value)"
+            >
+              <span class="text-sm">{{ t(choice.label) }}</span>
+              <CheckIcon v-if="currentType === choice.value" class="text-primary-text size-4" />
+            </button>
           </div>
-        </template>
-      </SlidingPanels>
-    </PopoverContent>
-  </Popover>
+        </div>
+      </template>
+
+      <template #lookback>
+        <div class="flex flex-col">
+          <header class="flex items-center gap-2 border-b px-2 py-2">
+            <Button size="icon-sm" variant="ghost" type="button" @click="goTo('main')">
+              <ArrowLeftIcon class="size-4" />
+            </Button>
+            <span class="flex items-center gap-1 text-sm font-medium">
+              {{ t('dashboard.widgets.subscriptions.settings.incomeWindow') }}
+              <ResponsiveTooltip
+                :delay-duration="100"
+                :content="t('dashboard.widgets.subscriptions.settings.incomeWindowTooltip')"
+                content-class-name="max-w-60"
+              >
+                <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
+              </ResponsiveTooltip>
+            </span>
+          </header>
+
+          <div class="flex flex-col p-2">
+            <button
+              v-for="choice in LOOKBACK_CHOICES"
+              :key="choice.value"
+              type="button"
+              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              @click="onLookbackChange(choice.value)"
+            >
+              <span class="text-sm">{{ t(choice.label) }}</span>
+              <CheckIcon v-if="currentLookback === choice.value" class="text-primary-text size-4" />
+            </button>
+          </div>
+        </div>
+      </template>
+    </SlidingPanels>
+  </WidgetSettingsPopover>
 </template>
 
 <script lang="ts" setup>
@@ -125,9 +118,9 @@ import type { DashboardWidgetConfig } from '@/api/user-settings';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import WidgetSettingsPopover from './widget-settings-popover.vue';
 import { Switch } from '@/components/lib/ui/switch';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, InfoIcon, SettingsIcon } from '@lucide/vue';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, InfoIcon } from '@lucide/vue';
 import type { Ref } from 'vue';
 import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

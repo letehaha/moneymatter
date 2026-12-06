@@ -88,45 +88,47 @@
           <svg ref="svgRef" class="h-full w-full"></svg>
 
           <!-- Tooltip -->
-          <div
-            v-show="tooltip.visible"
-            ref="tooltipRef"
-            class="pointer-events-none fixed z-50"
-            :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
-          >
-            <ChartTooltip>
-              <ChartTooltipHeader>{{ tooltip.date }}</ChartTooltipHeader>
+          <Teleport to="body">
+            <div
+              v-show="tooltip.visible"
+              ref="tooltipRef"
+              class="pointer-events-none fixed z-50"
+              :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
+            >
+              <ChartTooltip>
+                <ChartTooltipHeader>{{ tooltip.date }}</ChartTooltipHeader>
 
-              <ChartTooltipRow v-for="row in tooltipComponentRows" :key="row.key" :label="row.label">
-                <template #value>
-                  {{ formatTooltipMoney(row.value)
-                  }}<span
-                    v-if="shouldDisplayBalanceDelta({ delta: row.delta })"
-                    class="ml-1 text-xs font-medium"
-                    :class="deltaColorClass(row.delta)"
-                    >({{ formatBalanceDelta({ delta: row.delta, currency: tooltipCurrency }) }})</span
-                  >
-                </template>
-              </ChartTooltipRow>
+                <ChartTooltipRow v-for="row in tooltipComponentRows" :key="row.key" :label="row.label">
+                  <template #value>
+                    {{ formatTooltipMoney(row.value)
+                    }}<span
+                      v-if="shouldDisplayBalanceDelta({ delta: row.delta })"
+                      class="ml-1 text-xs font-medium"
+                      :class="deltaColorClass(row.delta)"
+                      >({{ formatBalanceDelta({ delta: row.delta, currency: tooltipCurrency }) }})</span
+                    >
+                  </template>
+                </ChartTooltipRow>
 
-              <ChartTooltipDivider />
+                <ChartTooltipDivider />
 
-              <ChartTooltipRow
-                total
-                :label="$t('dashboard.widgets.balanceTrend.tooltip.total')"
-                :value="formatTooltipMoney(tooltip.totalBalance)"
-              />
+                <ChartTooltipRow
+                  total
+                  :label="$t('dashboard.widgets.balanceTrend.tooltip.total')"
+                  :value="formatTooltipMoney(tooltip.totalBalance)"
+                />
 
-              <div
-                v-if="tooltip.hasDelta"
-                class="mt-1 text-xs font-semibold tabular-nums"
-                :class="deltaColorClass(tooltip.deltaAbsolute)"
-              >
-                {{ formatBalanceDelta({ delta: tooltip.deltaAbsolute, currency: tooltipCurrency }) }}
-                ({{ formatBalanceDeltaPercent({ percent: tooltip.deltaPercent }) }})
-              </div>
-            </ChartTooltip>
-          </div>
+                <div
+                  v-if="tooltip.hasDelta"
+                  class="mt-1 text-xs font-semibold tabular-nums"
+                  :class="deltaColorClass(tooltip.deltaAbsolute)"
+                >
+                  {{ formatBalanceDelta({ delta: tooltip.deltaAbsolute, currency: tooltipCurrency }) }}
+                  ({{ formatBalanceDeltaPercent({ percent: tooltip.deltaPercent }) }})
+                </div>
+              </ChartTooltip>
+            </div>
+          </Teleport>
 
           <!-- Spike transactions panel -->
           <SpikeTransactionsPanel
@@ -170,6 +172,7 @@ import SelectField from '@/components/fields/select-field.vue';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
 import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
+import { useChartResizeObserver } from '@/composable/charts/use-chart-resize-observer';
 import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-position';
 import {
   SPIKE_DEFAULTS,
@@ -187,7 +190,6 @@ import { loadCombinedBalanceTrendData } from '@/services/stats';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { SORT_DIRECTIONS } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
-import { useResizeObserver } from '@vueuse/core';
 import * as d3 from 'd3';
 import { differenceInDays, endOfDay, format, isSameMonth, min, startOfDay, subDays } from 'date-fns';
 import { ChartLineIcon } from '@lucide/vue';
@@ -832,6 +834,9 @@ const getColors = () => {
 const formatAxisValue = (value: number) => formatAxisCurrency({ value, symbol: getCurrencySymbol() });
 
 const renderChart = () => {
+  // Both are fixed to the viewport, so a re-render would leave them at stale coordinates.
+  tooltip.visible = false;
+  closeSpikePanel();
   if (!svgRef.value || !containerRef.value || chartData.value.length === 0) return;
 
   const colors = getColors();
@@ -1251,18 +1256,11 @@ const balancesDiffAbsolute = computed<number>(() => {
   return displayBalance.value.current - displayBalance.value.previous;
 });
 
-useResizeObserver(containerRef, renderChart);
+useChartResizeObserver({ target: containerRef, render: renderChart });
 
 // flush: 'post' so the watcher runs after Vue has applied DOM updates from the
 // new data, then renderChart can read the correct container dimensions.
-watch(
-  [chartData, () => actualDataPeriod.value, currentTheme],
-  () => {
-    closeSpikePanel();
-    renderChart();
-  },
-  { deep: true, flush: 'post' },
-);
+watch([chartData, () => actualDataPeriod.value, currentTheme], () => renderChart(), { deep: true, flush: 'post' });
 
 watch([spikePoints, chartXAxisEnd, projection, areAmountsHidden], () => {
   renderChart();

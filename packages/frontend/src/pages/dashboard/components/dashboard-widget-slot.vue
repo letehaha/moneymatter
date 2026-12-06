@@ -1,31 +1,59 @@
 <script lang="ts" setup>
 import type { DashboardWidgetConfig } from '@/api/user-settings';
-import { Button } from '@/components/lib/ui/button';
-import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import WidgetSkeleton from '@/components/widgets/components/widget-skeleton.vue';
-import type { WidgetConfigOption, WidgetSize } from '@/components/widgets/widget-registry';
+import type { DashboardRemoveWidget } from '@/components/widgets/dashboard-widget-context';
 import { WIDGET_REGISTRY } from '@/components/widgets/widget-registry';
 import { cn } from '@/lib/utils';
-import { GripVerticalIcon, XIcon } from '@lucide/vue';
 import { computed, defineAsyncComponent, provide, toRef } from 'vue';
 
 import type { Period } from '../types';
+import type { LiveResizeRect } from '../composables/use-widget-resize';
+import type { ResizeEdge } from '../utils/place-widgets';
 
 const props = defineProps<{
   widgetConfig: DashboardWidgetConfig;
-  isEditMode: boolean;
   canRemove: boolean;
   currentPeriod: Period;
+  /** Drag by the header and resize from the edges; off on narrow and touch layouts. */
+  editable?: boolean;
+  liveRect?: LiveResizeRect | null;
 }>();
 
 const emit = defineEmits<{
   remove: [widgetId: string];
-  resize: [widgetId: string, colSpan: number, rowSpan: number];
-  'config-change': [widgetId: string, key: string, value: unknown];
+  'resize-start': [payload: { edge: ResizeEdge; event: PointerEvent }];
 }>();
 
 provide('dashboard-widget-stretch', true);
 provide('dashboard-widget-config', toRef(props, 'widgetConfig'));
+provide('dashboard-widget-draggable', toRef(props, 'editable'));
+provide(
+  'dashboard-remove-widget',
+  computed<DashboardRemoveWidget>(() => ({
+    disabled: !props.canRemove,
+    remove: () => emit('remove', props.widgetConfig.widgetId),
+  })),
+);
+
+const RESIZE_HANDLES: { edge: ResizeEdge; class: string }[] = [
+  { edge: 'w', class: 'inset-y-5 -left-1.5 w-3 cursor-ew-resize' },
+  { edge: 'e', class: 'inset-y-5 -right-1.5 w-3 cursor-ew-resize' },
+  { edge: 's', class: 'inset-x-5 -bottom-1.5 h-3 cursor-ns-resize' },
+  { edge: 'sw', class: 'bottom-0 left-0 size-5 cursor-nesw-resize' },
+  { edge: 'se', class: 'right-0 bottom-0 size-5 cursor-nwse-resize' },
+];
+
+// While resizing, the card follows the pointer and its grid-snapped box shows as a placeholder.
+const cardStyle = computed(() =>
+  props.liveRect
+    ? {
+        left: `${props.liveRect.left}px`,
+        top: 0,
+        width: `${props.liveRect.width}px`,
+        height: `${props.liveRect.height}px`,
+      }
+    : { left: 0, top: 0, width: '100%', height: '100%' },
+);
 
 const def = computed(() => WIDGET_REGISTRY[props.widgetConfig.widgetId]);
 
@@ -37,107 +65,41 @@ const asyncComponent = computed(() => {
   });
 });
 
-const COL_SPAN_CLASSES: Record<number, string> = {
-  1: 'md:col-span-1 xl:col-span-1',
-  2: 'md:col-span-2 xl:col-span-2',
-  3: 'md:col-span-2 xl:col-span-3',
-};
-
-const ROW_SPAN_CLASSES: Record<number, string> = {
-  1: '',
-  2: 'row-span-2',
-};
-
-const colSpanClass = computed(() => COL_SPAN_CLASSES[props.widgetConfig.colSpan] ?? COL_SPAN_CLASSES[1]);
-const rowSpanClass = computed(() => ROW_SPAN_CLASSES[props.widgetConfig.rowSpan ?? 1] ?? '');
-
 const componentProps = computed(() => {
   if (!def.value) return {};
   return def.value.needsPeriod ? { selectedPeriod: props.currentPeriod } : {};
 });
-
-const isSizeActive = (size: WidgetSize) =>
-  props.widgetConfig.colSpan === size.colSpan && (props.widgetConfig.rowSpan ?? 1) === size.rowSpan;
-
-const isConfigChoiceActive = ({ option, value }: { option: WidgetConfigOption; value: string }) =>
-  (props.widgetConfig.config?.[option.key] ?? option.defaultValue ?? '') === value;
 </script>
 
 <template>
-  <div v-if="def" :data-widget-id="widgetConfig.widgetId" :class="['relative h-full', colSpanClass, rowSpanClass]">
-    <!-- Edit-mode only: always-on isolation would trap widgets' fixed z-50 panels
-         (spike-transactions-panel, balance-trend tooltip) under the header. -->
-    <div :class="cn('h-full', isEditMode && 'relative isolate')" :inert="isEditMode">
-      <component :is="asyncComponent" v-bind="componentProps" />
-    </div>
+  <div v-if="def" :data-widget-id="widgetConfig.widgetId" class="group/widget relative h-full">
+    <div v-if="liveRect" aria-hidden="true" class="bg-primary/20 absolute inset-0 rounded-lg" />
 
-    <!-- Edit overlay -->
     <div
-      v-if="isEditMode"
-      class="border-primary/50 pointer-events-none absolute inset-0 z-(--z-over-default) rounded-lg border-2 border-dashed"
+      :class="
+        editable
+          ? cn(
+              'absolute',
+              !liveRect && 'motion-safe:transition-[left,width,height] motion-safe:duration-200 motion-safe:ease-out',
+            )
+          : 'h-full'
+      "
+      :style="editable ? cardStyle : undefined"
     >
-      <!-- Bottom toolbar -->
+      <component :is="asyncComponent" v-bind="componentProps" />
+
       <div
-        class="bg-background/80 pointer-events-auto absolute right-0 bottom-0 left-0 flex items-center justify-between rounded-b-lg border-t px-2 py-1.5 backdrop-blur-sm"
+        v-for="handle in editable ? RESIZE_HANDLES : []"
+        :key="handle.edge"
+        :class="cn('absolute z-(--z-over-default) touch-none', handle.class)"
+        :data-resize-edge="handle.edge"
+        @pointerdown="emit('resize-start', { edge: handle.edge, event: $event })"
       >
-        <!-- Drag handle -->
-        <div class="drag-handle cursor-grab p-1 active:cursor-grabbing">
-          <GripVerticalIcon class="text-muted-foreground size-6" />
-        </div>
-
-        <div class="flex items-center gap-2">
-          <!-- Size buttons -->
-          <div v-if="def.allowedSizes.length > 1" class="flex items-center gap-0.5 rounded-md border p-0.5">
-            <button
-              v-for="size in def.allowedSizes"
-              :key="`${size.colSpan}x${size.rowSpan}`"
-              :class="[
-                'rounded px-2 py-0.5 text-xs transition-colors',
-                isSizeActive(size) ? 'bg-primary text-primary-foreground' : 'hover:bg-hover text-muted-foreground',
-              ]"
-              :aria-pressed="isSizeActive(size)"
-              @click="emit('resize', widgetConfig.widgetId, size.colSpan, size.rowSpan)"
-            >
-              {{ size.label }}
-            </button>
-          </div>
-
-          <!-- Config option buttons -->
-          <div
-            v-for="option in def.configOptions ?? []"
-            :key="option.key"
-            role="group"
-            :aria-label="$t(option.label)"
-            class="flex items-center gap-0.5 rounded-md border p-0.5"
-          >
-            <button
-              v-for="choice in option.choices"
-              :key="choice.value"
-              :class="[
-                'rounded px-2 py-0.5 text-xs transition-colors',
-                isConfigChoiceActive({ option, value: choice.value })
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-hover text-muted-foreground',
-              ]"
-              :aria-pressed="isConfigChoiceActive({ option, value: choice.value })"
-              @click="emit('config-change', widgetConfig.widgetId, option.key, choice.value)"
-            >
-              {{ $t(choice.label) }}
-            </button>
-          </div>
-        </div>
-
-        <DesktopOnlyTooltip :content="$t('dashboard.editMode.removeWidget')">
-          <Button
-            variant="destructive"
-            size="icon-sm"
-            :disabled="!canRemove"
-            :aria-label="$t('dashboard.editMode.removeWidget')"
-            @click="emit('remove', widgetConfig.widgetId)"
-          >
-            <XIcon class="size-3.5" />
-          </Button>
-        </DesktopOnlyTooltip>
+        <span
+          v-if="handle.edge === 'se'"
+          aria-hidden="true"
+          class="border-muted-foreground absolute right-1.5 bottom-1.5 size-2.5 rounded-br-sm border-r-2 border-b-2 opacity-0 transition-opacity group-hover/widget:opacity-100"
+        />
       </div>
     </div>
   </div>
