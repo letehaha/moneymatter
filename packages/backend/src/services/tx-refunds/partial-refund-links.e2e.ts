@@ -65,6 +65,22 @@ const setupSplitRefund = async () => {
   return { income, purchaseA, purchaseB };
 };
 
+const createRefund = async ({
+  accountId,
+  ...rest
+}: { accountId: string } & Partial<Parameters<typeof helpers.buildTransactionPayload>[0]>) =>
+  helpers.createTransaction({
+    payload: helpers.buildTransactionPayload({
+      accountId,
+      amount: 50,
+      transactionType: TRANSACTION_TYPES.income,
+      ...rest,
+    }),
+  });
+
+const accountTxs = async ({ accountId }: { accountId: string }) =>
+  (await listTransactions({})).filter((tx) => tx.accountId === accountId);
+
 describe('Partial refund links', () => {
   describe('POST /transactions/refund with amount', () => {
     it('splits one refund across two purchases and returns each share', async () => {
@@ -850,6 +866,132 @@ describe('Partial refund links', () => {
 
       expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
       expect(errorMessage({ response })).toContain('cannot be greater than the original transaction amount');
+      expect(await linkAmounts({ transactionId: purchase.id })).toEqual([]);
+    });
+  });
+
+  describe('POST /transactions with refundsTargets', () => {
+    it('links the new refund to every target with its share', async () => {
+      const purchaseA = await createTx({ amount: 30, transactionType: TRANSACTION_TYPES.expense });
+      const purchaseB = await createTx({ amount: 40, transactionType: TRANSACTION_TYPES.expense });
+      const account = await helpers.createAccount({ raw: true });
+
+      const response = await createRefund({
+        accountId: account.id,
+        refundsTargets: [
+          { txId: purchaseA.id, amount: 30 },
+          { txId: purchaseB.id, amount: 20 },
+        ],
+      });
+
+      expect(response.statusCode).toBe(200);
+      const [refund] = await accountTxs({ accountId: account.id });
+      expect(await linkAmounts({ transactionId: refund!.id })).toEqual([20, 30]);
+      for (const id of [refund!.id, purchaseA.id, purchaseB.id]) {
+        expect((await getTx({ id })).refundLinked).toBe(true);
+      }
+    });
+
+    it('links the whole refund to a single target sent with explicit nulls', async () => {
+      const purchase = await createTx({ amount: 80, transactionType: TRANSACTION_TYPES.expense });
+      const account = await helpers.createAccount({ raw: true });
+
+      const response = await createRefund({
+        accountId: account.id,
+        refundsTargets: [{ txId: purchase.id, splitId: null, amount: null }],
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(await linkAmounts({ transactionId: purchase.id })).toEqual([null]);
+      expect((await getTx({ id: purchase.id })).refundLinked).toBe(true);
+    });
+
+    it('links a target to a split', async () => {
+      const { account, purchase, split } = await createPurchaseWithSplit({ amount: 100, splitAmount: 40 });
+      const other = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+
+      const response = await createRefund({
+        accountId: account.id,
+        refundsTargets: [
+          { txId: purchase.id, splitId: split.id, amount: 30 },
+          { txId: other.id, amount: 20 },
+        ],
+      });
+
+      expect(response.statusCode).toBe(200);
+      const links = await helpers.getRefundsForTransaction({ transactionId: purchase.id, raw: true });
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatchObject({ splitId: split.id, amount: 30 });
+    });
+
+    it('creates no transaction and no links when the shares go over the refund', async () => {
+      const purchaseA = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+      const purchaseB = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+      const account = await helpers.createAccount({ raw: true });
+
+      const response = await createRefund({
+        accountId: account.id,
+        refundsTargets: [
+          { txId: purchaseA.id, amount: 30 },
+          { txId: purchaseB.id, amount: 30 },
+        ],
+      });
+
+      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(await accountTxs({ accountId: account.id })).toEqual([]);
+      expect(await linkAmounts({ transactionId: purchaseA.id })).toEqual([]);
+      expect((await getTx({ id: purchaseA.id })).refundLinked).toBe(false);
+    });
+
+    it('rejects a repeated target, several targets without amounts, refundForTxId alongside, and a transfer', async () => {
+      const purchaseA = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+      const purchaseB = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+      const account = await helpers.createAccount({ raw: true });
+
+      const repeated = await createRefund({
+        accountId: account.id,
+        refundsTargets: [
+          { txId: purchaseA.id, amount: 10 },
+          { txId: purchaseA.id, amount: 10 },
+        ],
+      });
+      const missingAmount = await createRefund({
+        accountId: account.id,
+        refundsTargets: [{ txId: purchaseA.id }, { txId: purchaseB.id, amount: 20 }],
+      });
+      const combined = await createRefund({
+        accountId: account.id,
+        refundForTxId: purchaseA.id,
+        refundsTargets: [{ txId: purchaseB.id, amount: 20 }],
+      });
+      const withTransfer = await createRefund({
+        accountId: account.id,
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        refundsTargets: [{ txId: purchaseB.id, amount: 20 }],
+      });
+
+      expect(repeated.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(errorMessage({ response: repeated })).toContain('Each transaction can appear only once');
+      expect(missingAmount.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(errorMessage({ response: missingAmount })).toContain(
+        'A whole-refund link cannot be combined with partial links',
+      );
+      expect(combined.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(withTransfer.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(await accountTxs({ accountId: account.id })).toEqual([]);
+    });
+
+    it('rejects refundsTargets on a planned transaction', async () => {
+      const purchase = await createTx({ amount: 50, transactionType: TRANSACTION_TYPES.expense });
+      const account = await helpers.createAccount({ raw: true });
+
+      const response = await createRefund({
+        accountId: account.id,
+        isPlanned: true,
+        refundsTargets: [{ txId: purchase.id, amount: 20 }],
+      });
+
+      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
       expect(await linkAmounts({ transactionId: purchase.id })).toEqual([]);
     });
   });

@@ -281,173 +281,86 @@ describe('prepareTxCreationParams', () => {
   });
 
   describe('refund transactions', () => {
-    // An expense form refunds an income original (opposite type), which is the only
-    // shape the backend accepts.
-    it('includes refundForTxId when refundsTx is an opposite-type link', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.income,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
-        refundsTx: [{ transaction: refundedTransaction }],
-      });
-
-      const result = prepareTxCreationParams({
-        form,
+    const ORIGINAL_ID = '00000000-0000-0000-0000-000000000050' as RecordId;
+    const income = createMockTransaction({ id: ORIGINAL_ID, transactionType: TRANSACTION_TYPES.income });
+    const create = (overrides: Parameters<typeof createBaseForm>[0]) =>
+      prepareTxCreationParams({
+        form: createBaseForm({ type: FORM_TYPES.expense, ...overrides }),
         isTransferTx: false,
         isCurrenciesDifferent: false,
       });
 
-      expect(result.refundForTxId).toBe('00000000-0000-0000-0000-000000000050');
+    // An expense form refunds an income original (opposite type), which is the only
+    // shape the backend accepts.
+    it('sends a whole-refund target for an opposite-type link', () => {
+      expect(create({ refundsTx: [{ transaction: income }] }).refundsTargets).toEqual([
+        { txId: ORIGINAL_ID, splitId: null, amount: null },
+      ]);
     });
 
-    it('includes refundForSplitId when refundsTx has splitId', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
+    it('sends the split and share of a partial link', () => {
+      const result = create({ refundsTx: [{ transaction: income, splitId: 'split-uuid-123', amount: 40 }] });
+
+      expect(result.refundsTargets).toEqual([{ txId: ORIGINAL_ID, splitId: 'split-uuid-123', amount: 40 }]);
+    });
+
+    it('sends every purchase of a refund shared across several, dropping zero shares', () => {
+      const other = createMockTransaction({
+        id: '00000000-0000-0000-0000-000000000051' as RecordId,
         transactionType: TRANSACTION_TYPES.income,
       });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
+      const unreached = createMockTransaction({
+        id: '00000000-0000-0000-0000-000000000052' as RecordId,
+        transactionType: TRANSACTION_TYPES.income,
+      });
+
+      const result = create({
         refundsTx: [
-          {
-            transaction: refundedTransaction,
-            splitId: 'split-uuid-123',
-          },
+          { transaction: income, amount: 30 },
+          { transaction: other, amount: 20 },
+          { transaction: unreached, amount: 0 },
         ],
       });
 
-      const result = prepareTxCreationParams({
-        form,
-        isTransferTx: false,
-        isCurrenciesDifferent: false,
-      });
-
-      expect(result.refundForTxId).toBe('00000000-0000-0000-0000-000000000050');
-      expect(result.refundForSplitId).toBe('split-uuid-123');
+      expect(result.refundsTargets).toEqual([
+        { txId: ORIGINAL_ID, splitId: null, amount: 30 },
+        { txId: other.id, splitId: null, amount: 20 },
+      ]);
     });
 
-    it('does not include refundForSplitId when refundsTx has no splitId', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.income,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
-        refundsTx: [{ transaction: refundedTransaction }],
-      });
+    it('sends the target for an income form refunding an expense original', () => {
+      const expense = createMockTransaction({ id: ORIGINAL_ID, transactionType: TRANSACTION_TYPES.expense });
 
-      const result = prepareTxCreationParams({
-        form,
-        isTransferTx: false,
-        isCurrenciesDifferent: false,
-      });
+      const result = create({ type: FORM_TYPES.income, refundsTx: [{ transaction: expense }] });
 
-      expect(result.refundForTxId).toBe('00000000-0000-0000-0000-000000000050');
-      expect(result.refundForSplitId).toBeUndefined();
-    });
-
-    it('sends refundForAmount when only part of the refund goes to the original', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.income,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
-        refundsTx: [{ transaction: refundedTransaction, amount: 40 }],
-      });
-
-      const result = prepareTxCreationParams({ form, isTransferTx: false, isCurrenciesDifferent: false });
-
-      expect(result.refundForTxId).toBe('00000000-0000-0000-0000-000000000050');
-      expect(result.refundForAmount).toBe(40);
-    });
-
-    it('omits refundForAmount for a whole-refund link', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.income,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
-        refundsTx: [{ transaction: refundedTransaction, amount: null }],
-      });
-
-      const result = prepareTxCreationParams({ form, isTransferTx: false, isCurrenciesDifferent: false });
-
-      expect(result.refundForAmount).toBeUndefined();
-    });
-
-    it('includes refundForTxId for an income form refunding an expense original', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.expense,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.income,
-        refundsTx: [{ transaction: refundedTransaction }],
-      });
-
-      const result = prepareTxCreationParams({
-        form,
-        isTransferTx: false,
-        isCurrenciesDifferent: false,
-      });
-
-      expect(result.refundForTxId).toBe('00000000-0000-0000-0000-000000000050');
+      expect(result.refundsTargets?.[0]?.txId).toBe(ORIGINAL_ID);
     });
 
     // Defense-in-depth: a stale same-type link left over from a type toggle must never
     // reach the API, since the backend rejects it with a 422.
-    it('omits refundForTxId when the linked transaction has the same type as the form', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
+    it('omits the links when any linked transaction has the same type as the form', () => {
+      const expense = createMockTransaction({
+        id: '00000000-0000-0000-0000-000000000051' as RecordId,
         transactionType: TRANSACTION_TYPES.expense,
       });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
-        refundsTx: [{ transaction: refundedTransaction }],
-      });
 
-      const result = prepareTxCreationParams({
-        form,
-        isTransferTx: false,
-        isCurrenciesDifferent: false,
-      });
+      const result = create({ refundsTx: [{ transaction: income }, { transaction: expense }] });
 
-      expect(result.refundForTxId).toBeUndefined();
-      expect(result.refundForSplitId).toBeUndefined();
+      expect(result).not.toHaveProperty('refundsTargets');
     });
 
     it('never sends the refund link for a planned transaction', () => {
-      const refundedTransaction = createMockTransaction({
-        id: '00000000-0000-0000-0000-000000000050' as RecordId,
-        transactionType: TRANSACTION_TYPES.income,
-      });
-      const form = createBaseForm({
-        type: FORM_TYPES.expense,
+      const result = create({
         isPlanned: true,
-        refundsTx: [{ transaction: refundedTransaction, splitId: 'split-uuid-123', amount: 40 }],
+        refundsTx: [{ transaction: income, splitId: 'split-uuid-123', amount: 40 }],
       });
-
-      const result = prepareTxCreationParams({ form, isTransferTx: false, isCurrenciesDifferent: false });
 
       expect(result.isPlanned).toBe(true);
-      expect(result).not.toHaveProperty('refundForTxId');
-      expect(result).not.toHaveProperty('refundForSplitId');
-      expect(result).not.toHaveProperty('refundForAmount');
+      expect(result).not.toHaveProperty('refundsTargets');
     });
 
-    it('does not include refundForTxId when refundsTx is undefined', () => {
-      const form = createBaseForm({ refundsTx: undefined });
-
-      const result = prepareTxCreationParams({
-        form,
-        isTransferTx: false,
-        isCurrenciesDifferent: false,
-      });
-
-      expect(result.refundForTxId).toBeUndefined();
+    it('does not send refundsTargets when refundsTx is undefined', () => {
+      expect(create({ refundsTx: undefined })).not.toHaveProperty('refundsTargets');
     });
   });
 

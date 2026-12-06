@@ -145,7 +145,7 @@ const sumShares = ({ links }: { links: RefundWithSplit[] }) =>
   roundShare({ value: links.reduce((sum, link) => sum + (link.amount ?? 0), 0), decimals: decimals.value });
 
 const addRefundTarget = ({ target }: { target: RefundWithSplit }) => {
-  const others = props.isRecordCreation ? [] : ticked.value;
+  const others = ticked.value;
   const next = refillRefunds({ links: [...others, { ...target, isAdjusted: false }] });
   if (refundAmount.value && !next[next.length - 1]!.amount) {
     tickHint.value =

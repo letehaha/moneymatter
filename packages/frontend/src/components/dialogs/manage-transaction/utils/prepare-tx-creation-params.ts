@@ -16,6 +16,7 @@ import {
 } from '../helpers';
 import { type FormSplit, UI_FORM_STRUCT } from '../types';
 import { formLegsToPaymentLegs } from './payment-legs';
+import { toRefundsTargets } from './refund-shares';
 import { resolveFormLocation } from './resolve-form-location';
 
 /**
@@ -63,21 +64,18 @@ export const prepareTxCreationParams = ({
     tagIds: form.tagIds ?? [],
   };
 
-  // Only forward the refund link when its counterpart opposes the form's type —
+  // Only forward refund links whose counterpart opposes the form's type —
   // the backend rejects a same-type link (422), so a stale post-toggle selection
   // must not be sent. A plan carries no refund link either.
   const expectedRefundType = getOppositeTxType(getTxTypeFromFormType(formTxType));
-  const refundTarget = form.refundsTx?.[0];
+  const refundLinks = form.refundsTx ?? [];
+  const refundsTargets = toRefundsTargets({ links: refundLinks });
   if (
-    refundTarget &&
-    refundTarget.transaction.transactionType === expectedRefundType &&
+    refundsTargets.length &&
+    refundLinks.every((link) => link.transaction.transactionType === expectedRefundType) &&
     !resolveFormIsPlanned({ form })
   ) {
-    creationParams.refundForTxId = refundTarget.transaction.id;
-    if (refundTarget.splitId) {
-      creationParams.refundForSplitId = refundTarget.splitId as RecordId;
-    }
-    if (refundTarget.amount != null) creationParams.refundForAmount = refundTarget.amount;
+    creationParams.refundsTargets = refundsTargets;
   }
 
   if (form.excludeFromStats) {
