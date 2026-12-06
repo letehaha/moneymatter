@@ -1,4 +1,5 @@
 import type { CashFlowGranularity, NetWorthHistoryGranularity, PivotGranularity } from '@bt/shared/types';
+import { toZonedWallClock } from '@common/utils/date';
 import {
   addDays,
   addMonths,
@@ -143,14 +144,17 @@ export const generatePeriodBuckets = ({
 /**
  * Index of the bucket a transaction time falls into, or -1 when it is outside every bucket.
  * Both edges are inclusive, so a time exactly on a `periodStart` or `periodEnd` counts.
+ * The time is read as the wall clock of `timezone`, the zone whose calendar the buckets stand for.
  */
 export const findBucketIndex = ({
   transactionTime,
   buckets,
+  timezone = 'UTC',
 }: {
   transactionTime: Date;
   buckets: PeriodBucket[];
+  timezone?: string;
 }): number => {
-  const txTime = transactionTime.getTime();
+  const txTime = toZonedWallClock({ date: transactionTime, timezone }).getTime();
   return buckets.findIndex((bucket) => txTime >= bucket.periodStart.getTime() && txTime <= bucket.periodEnd.getTime());
 };

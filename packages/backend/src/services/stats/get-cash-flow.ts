@@ -42,6 +42,8 @@ interface GetCashFlowParams extends StatsScopeFilters {
   alignToPayday?: boolean;
   /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
   decimals: number;
+  /** IANA zone whose calendar days bound the range and the periods. Defaults to UTC. */
+  timezone?: string;
 }
 
 type CategoryInfo = AccessibleCategoryInfo;
@@ -128,6 +130,7 @@ export const getCashFlow = withTransaction(
     excludePlanned,
     alignToPayday,
     decimals,
+    timezone = 'UTC',
   }: GetCashFlowParams): Promise<GetCashFlowResponse> => {
     const { savingsCategoryIds, payday } = await getUserSettings({ userId });
     const buckets = generatePeriodBuckets({ from, to, granularity, payday: alignToPayday ? payday : 1 });
@@ -180,7 +183,7 @@ export const getCashFlow = withTransaction(
       planned: excludePlanned ? 'exclude' : { visibleTo: userId },
       refunds: 'net',
       decimals,
-      window: { from, to },
+      window: { from, to, timezone },
       where: {
         [Op.and]: [
           {
@@ -261,7 +264,7 @@ export const getCashFlow = withTransaction(
         : null;
       if (categoryId && aggregationCategoryId === null) return;
 
-      const bucketIndex = findBucketIndex({ transactionTime: time, buckets });
+      const bucketIndex = findBucketIndex({ transactionTime: time, buckets, timezone });
       if (bucketIndex === -1) return;
 
       const periodData = periodDataMap.get(bucketIndex)!;

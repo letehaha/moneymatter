@@ -24,6 +24,8 @@ interface GetExpensesHistoryParams extends StatsScopeFilters {
   transactionType?: TRANSACTION_TYPES;
   /** Drops pending planned rows, leaving only money that actually moved. */
   excludePlanned?: boolean;
+  /** IANA zone whose calendar days `from` and `to` name. Defaults to UTC. */
+  timezone?: string;
 }
 
 /**
@@ -56,6 +58,7 @@ export const getExpensesHistory = async ({
   excludedTagIds,
   transactionType = TRANSACTION_TYPES.expense,
   excludePlanned,
+  timezone = 'UTC',
 }: GetExpensesHistoryParams): Promise<GetExpensesHistoryResponseSchema[]> => {
   const dataAttributes: (keyof Transactions.default)[] = [
     'id',
@@ -77,7 +80,7 @@ export const getExpensesHistory = async ({
     // other members' plans into this caller's numbers.
     planned: excludePlanned ? 'exclude' : { visibleTo: userId },
     refunds: 'ignore',
-    window: { from, to },
+    window: { from, to, timezone },
     where: {
       [Op.and]: [
         { transactionType },

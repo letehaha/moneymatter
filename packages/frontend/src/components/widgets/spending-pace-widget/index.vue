@@ -331,8 +331,8 @@ const { data: spikeTransactions, error: spikeError } = useQuery({
   queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.widgetSpendingPace, 'spike', spikeDate.value]),
   queryFn: () =>
     loadTransactions({
-      from: `${spikeDate.value}T00:00:00.000Z`,
-      to: `${spikeDate.value}T23:59:59.999Z`,
+      from: new Date(`${spikeDate.value}T00:00:00`).toISOString(),
+      to: new Date(`${spikeDate.value}T23:59:59.999`).toISOString(),
       transactionType: TRANSACTION_TYPES.expense,
       excludeTransfer: true,
       isPlanned: false,

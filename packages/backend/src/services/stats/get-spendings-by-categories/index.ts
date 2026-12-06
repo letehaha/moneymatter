@@ -37,6 +37,8 @@ interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
   excludePlanned?: boolean;
   /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
   decimals: number;
+  /** IANA zone whose calendar days bound the range and the months. Defaults to UTC. */
+  timezone?: string;
 }
 
 const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCategoriesParams) => {
@@ -94,7 +96,7 @@ const getMonthlySpendingsByCategories = withTransaction(
     const byBucket = buckets.map((): CategoryAllocations => ({ base: [], refunds: [] }));
     for (const side of ['base', 'refunds'] as const) {
       for (const leg of allocations[side]) {
-        byBucket[findBucketIndex({ transactionTime: leg.time, buckets })]?.[side].push(leg);
+        byBucket[findBucketIndex({ transactionTime: leg.time, buckets, timezone: params.timezone })]?.[side].push(leg);
       }
     }
 
