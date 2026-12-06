@@ -364,6 +364,7 @@
     "deleteBlockedByPayments": "This loan has recorded payments. Delete the payments before deleting the loan.",
     "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Some selected transactions can't be linked to this loan.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
     "linkPaymentsOverpayConfirmation": "These payments exceed the remaining balance. Confirming will pay the loan off; the extra won't be credited back.",
     "unlinkPaymentNotFound": "Loan payment not found.",
     "unlinkPaymentInvalidSelection": "This transaction is not a payment on this loan.",

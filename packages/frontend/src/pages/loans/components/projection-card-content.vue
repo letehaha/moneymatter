@@ -50,7 +50,10 @@
         <div class="mt-0.5 font-medium">{{ formatCurrency(loan.projection.monthlyPrincipal) }}</div>
       </div>
       <div>
-        <div class="text-muted-foreground text-xs">{{ $t('loans.detail.projection.plannedPayment') }}</div>
+        <div class="text-muted-foreground flex items-center gap-1 text-xs">
+          {{ $t('loans.detail.projection.plannedPayment') }}
+          <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
+        </div>
         <div class="mt-0.5 font-medium">{{ formatCurrency(loan.loanDetails.plannedPayment) }}</div>
       </div>
     </div>
@@ -59,6 +62,7 @@
 
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
+import HintIcon from '@/components/common/hint-icon.vue';
 import { useFormatCurrency } from '@/composable/formatters';
 import { computed } from 'vue';
 

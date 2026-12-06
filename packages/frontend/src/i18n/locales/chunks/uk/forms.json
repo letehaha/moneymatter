@@ -306,7 +306,7 @@
       "startDatePlaceholder": "ДД.ММ.РРРР",
       "startDateTooltip": "Дата, коли ви оформили кредит. Історія вашого чистого капіталу враховує борг із цього дня. Сама дата не змінює поточний залишок боргу та прогноз погашення.",
       "plannedPaymentLabel": "Планований щомісячний платіж",
-      "plannedPaymentPlaceholder": "Скільки ви реально платите",
+      "plannedPaymentPlaceholder": "Лише основна сума й відсотки",
       "minPaymentLabel": "Мінімальний щомісячний платіж",
       "minPaymentPlaceholder": "Необов'язково, вказано кредитором",
       "paymentDayLabel": "День платежу в місяці",

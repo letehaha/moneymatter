@@ -35,7 +35,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 5. Enter the **Interest rate (APR %)**.
 6. Optionally enter the **Term (months)**. The arrow at the end of the field opens **Common terms**, like 30 years.
 7. Set the **Start date**, the day you took out the loan.
-8. Optionally enter the **Planned monthly payment** (what you actually pay) and the **Minimum monthly payment** (what your lender requires).
+8. Optionally enter the **Planned monthly payment** (principal and interest only) and the **Minimum monthly payment** (what your lender requires).
 9. Optionally add the **Payment day of month**, what the loan is [**Secured by**](#link-a-loan-to-what-it-paid-for), the **Lender** and the **Account / loan number**.
 10. Click **Create loan**.
 
@@ -54,7 +54,7 @@ Your loans also appear under **Loans** in the sidebar's Accounts panel, with the
 - **Interest rate (APR %)** is the yearly rate. It's used to estimate interest and the payoff date. It can be between 0 and 99.9999.
 - **Term (months)** can be between 1 and 1200 months.
 - **Start date** is the day the debt begins to count in your net worth history. It doesn't change the current balance or the projection. It's today by default, so set it to the real date for a loan you took out earlier. It can't be in the future.
-- **Planned monthly payment** drives the [projection](#the-loan-page). Without it, MoneyMatter can't project a payoff date.
+- **Planned monthly payment** drives the [projection](#the-loan-page). Without it, MoneyMatter can't project a payoff date. Enter only the part that goes to the loan, principal and interest. If your lender also collects property tax, insurance or fees with the payment, leave them out, or the projection shows the loan paid off too early.
 - **Minimum monthly payment** shows as its own line on the payoff chart. If you've entered the balance, rate and term, an estimate appears above the field. Click it to fill it in. The estimate is the payment that clears what you owe now by the end of the term.
 
 If the current balance is higher than the original principal, you'll see a warning. That can be right, for example when unpaid interest was added to the loan, so it doesn't stop you from saving.
@@ -205,7 +205,7 @@ To turn many existing expenses into loan payments at once, for example a year of
 <Steps>
 
 1. Open the loan, click **More** and choose **Link previous payments**.
-2. The list shows your expenses since the loan's start date. Use the filters to narrow it down, for example by account or payee.
+2. The list shows all your expenses, newest first. Use the filters to narrow it down, for example by date, account or payee.
 3. Select the payments that belong to this loan.
 4. Click **Link** with the number you selected.
 
@@ -219,7 +219,9 @@ To turn many existing expenses into loan payments at once, for example a year of
 
 Each selected expense becomes a loan payment. Amounts in another currency are converted at the rate on each payment's date.
 
-Payments dated before the loan's **Balance as of** date are linked as history only, and the dialog warns you how many there are. If the payments that count add up to more than you owe, you're asked to confirm with **Link anyway**. The loan is then paid off, and the extra isn't credited to the loan.
+An expense split between categories can't be linked: a loan payment is a transfer, and a transfer has no categories. The dialog greys it out. Remove its splits first if it's a loan payment.
+
+Payments dated before the loan's **Balance as of** date are linked as history only, and the dialog warns you how many there are. To count them toward the balance, click **Change the balance date** in the warning and [correct the balance](#correct-the-balance) with an earlier statement. The **Balance as of** date can't be earlier than the **Start date**, so move that back too if needed. If the payments that count add up to more than you owe, you're asked to confirm with **Link anyway**. The loan is then paid off, and the extra isn't credited to the loan.
 
 ## Edit, unlink or delete a payment
 

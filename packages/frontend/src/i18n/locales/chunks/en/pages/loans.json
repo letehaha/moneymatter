@@ -22,6 +22,8 @@
       "linkSelected": "Link {count}",
       "success": "Linked {count} payment to the loan. | Linked {count} payments to the loan.",
       "preAnchorWarning": "{count} selected payment is dated before the loan's balance anchor ({date}) — it links as history only and won't reduce the outstanding balance. | {count} selected payments are dated before the loan's balance anchor ({date}) — they link as history only and won't reduce the outstanding balance.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Couldn't link the selected payments. Please try again.",
       "overpayTitle": "Payments exceed the balance",
       "overpayDescription": "The selected payments add up to {amount} more than the remaining loan balance. Link them anyway?",
@@ -120,6 +122,7 @@
       "backToList": "Back to loans",
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
         "outstanding": "Current balance",
         "principalOnlyTooltip": "Balance reflects principal payments only. Interest is not accrued automatically – your lender's statement is the source of truth.",

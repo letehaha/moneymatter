@@ -25,7 +25,7 @@ export const createLoanTool = defineTool({
     startDate: createLoanBodyFields.startDate.describe('Date the loan started, YYYY-MM-DD, not in the future'),
     minPayment: createLoanBodyFields.minPayment.describe('Minimum monthly payment, a decimal'),
     plannedPayment: createLoanBodyFields.plannedPayment.describe(
-      'Monthly payment the user plans to make, a decimal. Without it there is no payoff date in the projection',
+      'Monthly payment the user plans to make, principal and interest only (without property tax, insurance or fees the lender collects with it), a decimal. Without it there is no payoff date in the projection',
     ),
     securedByAccountId: createLoanBodyFields.securedByAccountId.describe(
       "Account ID of the asset or vehicle that secures the loan; one of the user's own asset or vehicle accounts",

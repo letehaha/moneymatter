@@ -13,7 +13,7 @@ export const linkLoanPaymentsTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance; unlink_loan_payment undoes one. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
+    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance; unlink_loan_payment undoes one. Transactions split between categories are refused, since a transfer cannot keep splits. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
   input: {
     loanId: recordId().describe('ID of the loan the transactions pay (from get_loans)'),
     transactionIds: shape.transactionIds.describe(

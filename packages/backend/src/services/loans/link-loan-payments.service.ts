@@ -9,6 +9,7 @@ import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import LoanDetails from '@models/loan-details.model';
+import TransactionSplits from '@models/transaction-splits.model';
 import { findTransactions } from '@models/transactions-query';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
@@ -73,6 +74,12 @@ const linkLoanPaymentsImpl = async ({
     throw new ValidationError({ message: t({ key: 'loans.linkPaymentsInvalidSelection' }) });
   }
   await assertNotInPayment({ transactionIds });
+
+  // A loan payment is a transfer, and transfers carry no splits: linking would delete them.
+  const splitCount = await TransactionSplits.count({ where: { transactionId: transactionIds } });
+  if (splitCount > 0) {
+    throw new ValidationError({ message: t({ key: 'loans.linkPaymentsHasSplits' }) });
+  }
 
   // Validate eligibility and pre-compute each loan-side amount before any write,
   // so an ineligible row aborts the batch atomically.

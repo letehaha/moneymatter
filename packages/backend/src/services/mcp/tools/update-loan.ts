@@ -27,7 +27,7 @@ export const updateLoanTool = defineTool({
     termMonths: updateLoanBodyFields.termMonths.describe('Term in months; null clears it'),
     minPayment: updateLoanBodyFields.minPayment.describe('Minimum monthly payment; null clears it'),
     plannedPayment: updateLoanBodyFields.plannedPayment.describe(
-      'Planned monthly payment; null clears it. A change is added to the timeline',
+      'Planned monthly payment, principal and interest only; null clears it. A change is added to the timeline',
     ),
     securedByAccountId: updateLoanBodyFields.securedByAccountId.describe(
       'Account ID of the asset or vehicle that secures the loan; null removes the link',

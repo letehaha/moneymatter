@@ -433,7 +433,11 @@ const submit = () => {
         :placeholder="$t('forms.loan.plannedPaymentPlaceholder')"
         :error-message="getFieldErrorMessage('form.plannedPayment')"
         @blur="touchField('form.plannedPayment')"
-      />
+      >
+        <template #label-after>
+          <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
+        </template>
+      </InputField>
       <InputField
         v-model="form.minPayment"
         type="number"

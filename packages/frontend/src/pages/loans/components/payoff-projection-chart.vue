@@ -14,8 +14,9 @@
           <HintIcon :content="$t('loans.detail.payoffChart.titleHint')" />
         </div>
         <div class="flex items-center gap-1">
-          <span class="text-muted-foreground shrink-0 text-sm">
+          <span class="text-muted-foreground flex shrink-0 items-center gap-1 text-sm">
             {{ $t('loans.detail.payoffChart.customPaymentLabel') }}
+            <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
           </span>
           <div class="w-28">
             <InputField

@@ -306,7 +306,7 @@
       "startDatePlaceholder": "DD/MM/YYYY",
       "startDateTooltip": "The date you took out the loan. Your net worth history counts the debt from this day. It doesn't change the current outstanding balance or the payoff projection.",
       "plannedPaymentLabel": "Planned monthly payment",
-      "plannedPaymentPlaceholder": "What you actually pay",
+      "plannedPaymentPlaceholder": "Principal and interest only",
       "minPaymentLabel": "Minimum monthly payment",
       "minPaymentPlaceholder": "Optional, from your lender",
       "paymentDayLabel": "Payment day of month",

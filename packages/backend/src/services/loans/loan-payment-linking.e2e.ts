@@ -345,6 +345,39 @@ describe('POST /loans/:id/link-payments', () => {
       expect(txBReloaded?.accountId).toBe(source.id);
     });
 
+    it('rejects a batch that contains a transaction with splits, keeping its splits and leaving the batch unlinked', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const categories = await helpers.getCategoriesList();
+      const [splitTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: source.id,
+          categoryId: categories[0]!.id,
+          amount: 100,
+          transactionType: TRANSACTION_TYPES.expense,
+          splits: [{ categoryId: categories[1]!.id, amount: 30 }],
+        }),
+        raw: true,
+      });
+      const plainTx = await createExpense({ accountId: source.id as RecordId, amount: 200 });
+      const balanceBefore = (await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance;
+
+      const response = await helpers.linkLoanPayments({ id: loan.id, transactionIds: [splitTx.id, plainTx.id] });
+
+      expect(response.statusCode).toBe(422);
+      expect(extractError(response).code).toBe(API_ERROR_CODES.validationError);
+      expect(extractError(response).message).toMatch(/split/i);
+
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(balanceBefore);
+
+      const splitReloaded = await helpers.getTransactionById({ id: splitTx.id, raw: true });
+      expect(splitReloaded?.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(splitReloaded?.splits).toHaveLength(1);
+
+      const plainReloaded = await helpers.getTransactionById({ id: plainTx.id, raw: true });
+      expect(plainReloaded?.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+    });
+
     it('rejects transaction IDs belonging to another user (security boundary)', async () => {
       const loan = await createLoan({ initialBalance: 1_000 });
 

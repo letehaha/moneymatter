@@ -28,7 +28,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{ open: boolean; loan: LoanApi }>();
-const emit = defineEmits<{ 'update:open': [value: boolean] }>();
+const emit = defineEmits<{ 'update:open': [value: boolean]; 'edit-loan': [] }>();
 
 const { t } = useI18n();
 const { addNotification } = useNotificationCenter();
@@ -43,6 +43,18 @@ const isOpen = computed({
 const pickedTransactionsIds = reactive<Set<string>>(new Set());
 const { handleSelection, resetSelection, isShiftKeyPressed } = useShiftMultiSelect(pickedTransactionsIds);
 const isTransactionsPicked = computed(() => pickedTransactionsIds.size > 0);
+
+// The backend refuses split transactions (a loan payment is a transfer, which can't keep splits).
+const hasSplits = (tx: { splits?: unknown[] }) => (tx.splits?.length ?? 0) > 0;
+
+const pickTransaction = ({ value, index }: { value: boolean; index: number }) => {
+  const items = flatTransactions.value;
+  handleSelection(value, items[index]!.id, index, items, (v) => v.id);
+  // A shift-click range may span split rows.
+  for (const tx of items) {
+    if (hasSplits(tx)) pickedTransactionsIds.delete(tx.id);
+  }
+};
 
 const isOverpayConfirmOpen = ref(false);
 const overpayDetails = ref<LoanPaymentOverpayDetails | null>(null);
@@ -63,18 +75,18 @@ const {
 } = useTransactionsWithFilters({
   appendQueryKey: [computed(() => props.loan.id)],
   queryEnabled: computed(() => props.open),
-  // Default to outgoing non-transfer money since the loan's origination — the natural pool of
-  // payments to attach. Widenable in the filter panel.
+  // No date bound: the start date is often the day the loan was entered, which would hide
+  // every older payment.
   staticFilters: {
     transactionType: TRANSACTION_TYPES.expense,
     transferFilter: FILTER_OPERATION.exclude,
-    start: parseISO(props.loan.loanDetails.startDate),
   },
 });
 
 const scrollAreaRef = ref<InstanceType<typeof ScrollArea> | null>(null);
 const parentRef = computed<HTMLElement | null>(() => scrollAreaRef.value?.viewportRef?.viewportElement ?? null);
 const flatTransactions = computed(() => transactionsPages.value?.pages?.flat() ?? []);
+const hasLoadedSplitTransactions = computed(() => flatTransactions.value.some(hasSplits));
 const isListEmpty = computed(() => isFetched.value && flatTransactions.value.length === 0);
 
 const { format: formatDate } = useDateLocale();
@@ -223,6 +235,13 @@ watch(
               preAnchorPickedCount,
             )
           }}
+          <Button type="button" variant="link" size="sm" class="h-auto p-0 text-xs" @click="emit('edit-loan')">
+            {{ $t('loans.linkPayments.changeBalanceDate') }}
+          </Button>
+        </Callout>
+
+        <Callout v-if="hasLoadedSplitTransactions" class="mb-3 text-xs">
+          {{ $t('loans.linkPayments.splitNotLinkable') }}
         </Callout>
 
         <div v-if="isListEmpty" class="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-center">
@@ -247,23 +266,20 @@ watch(
               <label
                 v-if="flatTransactions[virtualRow.index]"
                 :class="[
-                  'grid cursor-pointer grid-cols-[min-content_minmax(0,1fr)] items-center gap-2 pr-3',
+                  'grid grid-cols-[min-content_minmax(0,1fr)] items-center gap-2 pr-3',
+                  hasSplits(flatTransactions[virtualRow.index]!) ? 'cursor-not-allowed' : 'cursor-pointer',
                   { 'select-none': isShiftKeyPressed },
                 ]"
               >
                 <Checkbox
                   :model-value="pickedTransactionsIds.has(flatTransactions[virtualRow.index]!.id)"
-                  @update:model-value="
-                    handleSelection(
-                      !!$event,
-                      flatTransactions[virtualRow.index]!.id,
-                      virtualRow.index,
-                      flatTransactions,
-                      (v) => v.id,
-                    )
-                  "
+                  :disabled="hasSplits(flatTransactions[virtualRow.index]!)"
+                  @update:model-value="pickTransaction({ value: !!$event, index: virtualRow.index })"
                 />
-                <TransactionRecord :tx="flatTransactions[virtualRow.index]!" />
+                <TransactionRecord
+                  :tx="flatTransactions[virtualRow.index]!"
+                  :class="{ 'pointer-events-none opacity-50': hasSplits(flatTransactions[virtualRow.index]!) }"
+                />
               </label>
               <div v-else class="flex h-13 items-center justify-center">{{ $t('transactions.list.loadingMore') }}</div>
             </div>
