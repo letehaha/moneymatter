@@ -28,6 +28,7 @@ import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import CashAccountsSettingsPopover from './cash-accounts-settings-popover.vue';
 import {
   computeRunwayMonths,
@@ -48,6 +49,7 @@ const accountsStore = useAccountsStore();
 const { activeAccounts, isAccountsFetched, isAccountsError } = storeToRefs(accountsStore);
 const { baseCurrencyCode, includeCreditLimit, sumBaseBalance } = useBaseBalanceTotals();
 const { formatBaseCurrency, formatAccountAmount, formatCompactAmount } = useFormatCurrency();
+const { isShort } = useDashboardWidgetSize();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 
@@ -228,7 +230,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
           </p>
         </DesktopOnlyTooltip>
 
-        <p v-if="monthDelta" class="col-start-1 row-start-2 text-xs">
+        <p v-if="monthDelta" :class="cn('col-start-1 row-start-2 text-xs', isShort && 'col-span-2')">
           <span
             :class="
               cn(
@@ -249,11 +251,16 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
 
         <div
           v-if="runwayMonths !== null"
-          class="col-start-2 row-span-2 row-start-1 flex items-center gap-2 self-center"
+          :class="
+            cn(
+              'col-start-2 row-start-1 flex items-center self-center',
+              isShort ? 'bg-muted gap-1 rounded-full px-2 py-0.5' : 'row-span-2 gap-2',
+            )
+          "
         >
           <ResponsiveTooltip :delay-duration="100" content-class-name="max-w-80">
             <span class="inline-flex shrink-0 cursor-help">
-              <ShieldCheckIcon :class="cn('size-9', runwayTier?.className)" />
+              <ShieldCheckIcon :class="cn(isShort ? 'size-4' : 'size-9', runwayTier?.className)" />
             </span>
             <template #content>
               <div class="flex flex-col gap-2 text-sm">
@@ -271,7 +278,11 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
               </div>
             </template>
           </ResponsiveTooltip>
-          <div class="flex flex-col">
+          <p v-if="isShort" class="text-sm font-semibold whitespace-nowrap tabular-nums">
+            ~{{ runwayMonths.toFixed(1) }}
+            <span class="text-muted-foreground font-medium">{{ $t('dashboard.widgets.cashAccounts.runwayUnit') }}</span>
+          </p>
+          <div v-else class="flex flex-col">
             <p class="text-xl leading-tight font-bold tabular-nums">
               ~{{ runwayMonths.toFixed(1) }}
               <span class="text-muted-foreground text-sm font-medium">

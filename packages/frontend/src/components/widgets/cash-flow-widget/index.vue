@@ -30,6 +30,7 @@ import EmptyState from '../components/empty-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { buildSavingsRateLine, computeSavingsRate } from './helpers';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { useCashFlowData } from './use-cash-flow-data';
 
 defineOptions({ name: 'cash-flow-widget' });
@@ -44,6 +45,7 @@ const { widgetConfigRef, excludedCategoryIds, persistExcludedCategories } = useC
 const { includePlanned } = useIncludePlannedConfig();
 
 const { t } = useI18n();
+const { isShort } = useDashboardWidgetSize();
 const { isOn: showSavingsRateLine, setFlag: setShowSavingsRateLine } = useWidgetConfigFlag({
   key: 'showSavingsRateLine',
   saveErrorKey: 'errors.api.unexpectedError',
@@ -232,7 +234,7 @@ const savingsLineLabel = computed(() => {
     <template v-else>
       <div class="flex h-full flex-col gap-3">
         <!-- Header: net flow amount + period -->
-        <div class="mb-4">
+        <div :class="cn(!isShort && 'mb-4')">
           <div class="flex items-start justify-between gap-2">
             <div>
               <p
@@ -267,7 +269,7 @@ const savingsLineLabel = computed(() => {
                 <ArrowDownRightIcon v-else-if="netFlowDiff < 0" class="size-3" />
                 {{ netFlowDiff > 0 ? '+' : '' }}{{ netFlowDiff }}%
               </span>
-              <span class="text-muted-foreground text-[10px]">
+              <span v-if="!isShort" class="text-muted-foreground text-[10px]">
                 {{ $t('dashboard.widgets.cashFlow.vsPrevious') }}
               </span>
             </div>
@@ -292,7 +294,36 @@ const savingsLineLabel = computed(() => {
         </div>
 
         <!-- Stats grid -->
-        <div class="grid grid-cols-3 gap-3">
+        <div v-if="isShort" class="grid grid-cols-3 gap-3">
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.income') }}
+            </div>
+            <FitAmount :value="animatedIncome" :target="income" class="text-app-income-color text-amount text-sm" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.expenses') }}
+            </div>
+            <FitAmount
+              :value="animatedExpenses"
+              :target="expenses"
+              class="text-app-expense-color text-amount text-sm"
+            />
+          </div>
+          <div class="min-w-0">
+            <div class="text-muted-foreground truncate text-xs font-medium uppercase">
+              {{ $t('dashboard.widgets.cashFlow.saved') }}
+            </div>
+            <div
+              class="text-amount text-sm"
+              :class="savingsRate >= 0 ? 'text-app-income-color' : 'text-app-expense-color'"
+            >
+              {{ savingsRate }}%
+            </div>
+          </div>
+        </div>
+        <div v-else class="grid grid-cols-3 gap-3">
           <!-- Income -->
           <div class="rounded-lg border p-3">
             <div class="text-muted-foreground mb-1 text-[11px] font-medium tracking-wider uppercase">
@@ -328,7 +359,7 @@ const savingsLineLabel = computed(() => {
         </div>
 
         <!-- Trend mini bars -->
-        <div v-if="trendBars.length" class="mt-auto flex flex-col gap-1.5">
+        <div v-if="trendBars.length && !isShort" class="mt-auto flex flex-col gap-1.5">
           <div class="text-muted-foreground flex items-center justify-between gap-2 text-[11px] font-medium">
             <span class="truncate tracking-wider uppercase">
               {{ $t('dashboard.widgets.cashFlow.previousPeriodsTrend') }}

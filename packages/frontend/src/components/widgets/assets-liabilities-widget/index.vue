@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { useAccountsStore, useRootStore } from '@/stores';
 import { ScaleIcon } from '@lucide/vue';
 import { useQuery } from '@tanstack/vue-query';
-import { useScroll } from '@vueuse/core';
+import { createReusableTemplate, useScroll } from '@vueuse/core';
 import { format } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref, useTemplateRef, watch } from 'vue';
@@ -18,6 +18,7 @@ import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
 import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { type Bucket, type BucketKey, computeAssetsLiabilities, formatShareLabel } from './helpers';
 
 const BUCKETS: Record<BucketKey, { colorClass: string; labelKey: string }> = {
@@ -38,6 +39,9 @@ const accountsStore = useAccountsStore();
 const { accounts, isAccountsFetched, isAccountsError } = storeToRefs(accountsStore);
 const { baseCurrencyCode, includeCreditLimit } = useBaseBalanceTotals();
 const { formatBaseCurrency } = useFormatCurrency();
+const { isShort } = useDashboardWidgetSize();
+
+const [DefineBars, ReuseBars] = createReusableTemplate();
 
 const today = new Date();
 const { data, isFetching, isError, error, refetch } = useQuery({
@@ -119,56 +123,14 @@ const scrollAreaRef = useTemplateRef<InstanceType<typeof ScrollArea>>('scrollAre
 const scrollRef = computed<HTMLElement | null>(() => scrollAreaRef.value?.viewportRef?.viewportElement ?? null);
 const { arrivedState, measure } = useScroll(scrollRef);
 // useScroll measures on mount and on scroll only, and the scroll area mounts after the data arrives.
-watch([scrollRef, legendRows], () => measure(), { flush: 'post' });
+watch([scrollRef, legendRows, isShort], () => measure(), { flush: 'post' });
 </script>
 
 <template>
   <WidgetWrapper class="max-md:max-h-96" :is-fetching="isFetching">
     <template #title>{{ $t('dashboard.widgets.registry.assetsLiabilities.name') }}</template>
 
-    <template v-if="isInitialLoading">
-      <LoadingState />
-    </template>
-
-    <template v-else-if="isError || isAccountsError">
-      <ErrorState
-        :message="$t('dashboard.widgets.assetsLiabilities.loadFailed')"
-        @retry="
-          refetch();
-          accountsStore.refetchAccounts();
-        "
-      />
-    </template>
-
-    <template v-else-if="isEmpty">
-      <EmptyState>
-        <ScaleIcon class="size-32" />
-      </EmptyState>
-    </template>
-
-    <div v-else class="flex min-h-0 flex-1 flex-col gap-3.5">
-      <div>
-        <p class="text-muted-foreground text-xs">{{ $t('dashboard.widgets.assetsLiabilities.netWorth') }}</p>
-        <p :class="cn('text-2xl font-bold tracking-tight tabular-nums', isUnderwater && 'text-app-expense-color')">
-          {{ formatBaseCurrency(netWorth) }}
-        </p>
-        <p v-if="liabilitiesTotal === 0" class="text-muted-foreground mt-0.5 text-xs">
-          {{ $t('dashboard.widgets.assetsLiabilities.noDebt') }}
-        </p>
-        <i18n-t
-          v-else-if="assetsTotal > 0"
-          keypath="dashboard.widgets.assetsLiabilities.owesShare"
-          tag="p"
-          class="text-muted-foreground mt-0.5 text-xs"
-        >
-          <template #percent>
-            <b class="text-foreground font-bold tabular-nums">
-              {{ formatShareLabel({ part: liabilitiesTotal, total: assetsTotal }) }}
-            </b>
-          </template>
-        </i18n-t>
-      </div>
-
+    <DefineBars>
       <div class="flex flex-col gap-2.5">
         <div v-for="row in barRows" :key="row.key">
           <div class="mb-1 flex flex-wrap justify-between gap-x-2 text-xs">
@@ -205,6 +167,52 @@ watch([scrollRef, legendRows], () => measure(), { flush: 'post' });
           </div>
         </div>
       </div>
+    </DefineBars>
+
+    <template v-if="isInitialLoading">
+      <LoadingState />
+    </template>
+
+    <template v-else-if="isError || isAccountsError">
+      <ErrorState
+        :message="$t('dashboard.widgets.assetsLiabilities.loadFailed')"
+        @retry="
+          refetch();
+          accountsStore.refetchAccounts();
+        "
+      />
+    </template>
+
+    <template v-else-if="isEmpty">
+      <EmptyState>
+        <ScaleIcon class="size-32" />
+      </EmptyState>
+    </template>
+
+    <div v-else class="flex min-h-0 flex-1 flex-col gap-3.5">
+      <div v-if="!isShort">
+        <p class="text-muted-foreground text-xs">{{ $t('dashboard.widgets.assetsLiabilities.netWorth') }}</p>
+        <p :class="cn('text-2xl font-bold tracking-tight tabular-nums', isUnderwater && 'text-app-expense-color')">
+          {{ formatBaseCurrency(netWorth) }}
+        </p>
+        <p v-if="liabilitiesTotal === 0" class="text-muted-foreground mt-0.5 text-xs">
+          {{ $t('dashboard.widgets.assetsLiabilities.noDebt') }}
+        </p>
+        <i18n-t
+          v-else-if="assetsTotal > 0"
+          keypath="dashboard.widgets.assetsLiabilities.owesShare"
+          tag="p"
+          class="text-muted-foreground mt-0.5 text-xs"
+        >
+          <template #percent>
+            <b class="text-foreground font-bold tabular-nums">
+              {{ formatShareLabel({ part: liabilitiesTotal, total: assetsTotal }) }}
+            </b>
+          </template>
+        </i18n-t>
+      </div>
+
+      <ReuseBars v-if="!isShort" />
 
       <ScrollArea
         ref="scrollAreaRef"
@@ -216,6 +224,7 @@ watch([scrollRef, legendRows], () => measure(), { flush: 'post' });
         "
         viewport-class="px-2 md:overscroll-contain-if-scrollable"
       >
+        <div v-if="isShort" class="mb-3.5"><ReuseBars /></div>
         <div class="-mx-2 flex flex-col pb-1">
           <div
             v-for="row in legendRows"

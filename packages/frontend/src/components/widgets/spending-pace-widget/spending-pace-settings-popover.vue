@@ -8,6 +8,19 @@
           </header>
 
           <div class="flex flex-col p-2">
+            <div v-if="compareTabs" class="flex flex-col gap-1.5 px-2 py-2">
+              <span class="text-muted-foreground text-xs font-medium">
+                {{ $t('dashboard.widgets.spendingPace.settings.compare.label') }}
+              </span>
+              <PillTabs
+                full-width
+                size="sm"
+                :items="compareTabs"
+                :model-value="compareMode ?? ''"
+                :disabled="compareDisabled"
+                @update:model-value="(value) => emit('update:compareMode', value)"
+              />
+            </div>
             <IncludePlannedMenuItem test-id-prefix="sp" :default-value="INCLUDE_PLANNED_DEFAULT" />
             <Button
               variant="ghost"
@@ -75,6 +88,7 @@
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
+import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import WidgetSettingsPopover from '@/components/widgets/components/widget-settings-popover.vue';
 import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
 import { ArrowLeftIcon, ChevronRightIcon } from '@lucide/vue';
@@ -84,8 +98,14 @@ import { DEFAULT_SPIKE_PERCENT, INCLUDE_PLANNED_DEFAULT, SPIKE_PERCENT_MAX, SPIK
 
 const PANEL_TRANSITION_DURATION = 320;
 
-const props = defineProps<{ spikePercent: number }>();
-const emit = defineEmits<{ 'update:spikePercent': [value: number] }>();
+const props = defineProps<{
+  spikePercent: number;
+  /** Renders the comparison switch in the menu, for when the widget header has no room for it. */
+  compareTabs?: { value: string; label: string }[];
+  compareMode?: string;
+  compareDisabled?: boolean;
+}>();
+const emit = defineEmits<{ 'update:spikePercent': [value: number]; 'update:compareMode': [value: string] }>();
 
 const isOpen = ref(false);
 const view = ref<'main' | 'spikes'>('main');

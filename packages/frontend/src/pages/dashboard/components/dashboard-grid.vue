@@ -62,6 +62,8 @@ const onLayoutReady = () => requestAnimationFrame(() => (isLayoutReady.value = t
 // The library also emits layout-updated whenever the layout prop is replaced, e.g. on each resize step.
 const isDragging = ref(false);
 const onDragMove = () => {
+  // Dragging by the header would otherwise extend a text selection across every widget it passes.
+  if (!isDragging.value) window.getSelection()?.removeAllRanges();
   isDragging.value = true;
   isInteracting.value = true;
 };
@@ -96,6 +98,7 @@ const ghostCellCount = computed(
           v-for="widget in stackedWidgets"
           :key="widget.widgetId"
           :widget-config="widget"
+          stacked
           :can-remove="canRemove"
           :current-period="currentPeriod"
           @remove="(widgetId) => removeWidget({ widgetId })"
@@ -108,6 +111,7 @@ const ghostCellCount = computed(
         v-else
         :class="[
           'group/grid relative',
+          isInteracting && 'select-none',
           isLayoutReady
             ? 'motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:transition-[transform,width,height] motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:duration-200 motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:ease-out'
             : 'invisible [&_.vgl-item]:transition-none [&_.vgl-layout]:transition-none',

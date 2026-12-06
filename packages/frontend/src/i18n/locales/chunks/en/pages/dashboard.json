@@ -283,6 +283,9 @@
             "inputLabel": "Mark a day when it reaches",
             "hint": "Share of last month's total spending, 1–100%. Marks show in “vs last month” mode."
           },
+          "compare": {
+            "label": "Compare with"
+          },
           "saved": "Setting updated"
         }
       },

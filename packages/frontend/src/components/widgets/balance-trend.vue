@@ -1,14 +1,15 @@
 <template>
-  <WidgetWrapper :is-fetching="isWidgetDataFetching" class="min-h-80">
+  <WidgetWrapper :is-fetching="isWidgetDataFetching" :class="cn(!isShort && 'min-h-80')">
     <template #title>
-      <div class="flex w-full items-center gap-4">
-        <span>{{ $t('dashboard.widgets.balanceTrend.title') }}</span>
+      <div :class="cn('flex w-full items-center', isShort ? 'gap-2' : 'gap-4')">
+        <span :class="cn(isShort && 'min-w-0 truncate')">{{ $t('dashboard.widgets.balanceTrend.title') }}</span>
         <SelectField
           v-model="selectedBalanceType"
           :values="balanceTypeOptions"
           value-key="value"
           label-key="label"
-          class="w-35 text-xs"
+          :class="cn('text-xs', isShort ? 'w-24 shrink-0' : 'w-35')"
+          :size="isShort ? 'xs' : 'default'"
           :disabled="isWidgetDataFetching"
         />
       </div>
@@ -25,8 +26,31 @@
       </EmptyState>
     </template>
     <template v-else>
+      <div v-if="isShort" class="mb-2">
+        <div class="text-2xl font-bold tracking-tight">
+          {{ formatBaseCurrency(animatedBalance) }}
+        </div>
+        <div class="flex items-center gap-1.5">
+          <FitAmount
+            :value="balancesDiffAbsolute"
+            signed
+            :class="cn('flex-1 text-sm font-semibold tracking-tight', balanceDiffColorClass)"
+          />
+          <span
+            :class="
+              cn(
+                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold',
+                balanceDiffPillClass,
+              )
+            "
+          >
+            {{ balancesDiff > 0 ? '+' : '' }}{{ balancesDiff }}%
+          </span>
+        </div>
+      </div>
+
       <!-- Stats row - two columns with space between -->
-      <div class="max-xs:px-2 mb-4 flex items-start justify-between gap-4">
+      <div v-else class="max-xs:px-2 mb-4 flex items-start justify-between gap-4">
         <!-- Left: Primary value -->
         <div>
           <div class="text-2xl font-bold tracking-tight">
@@ -44,19 +68,11 @@
               :value="balancesDiffAbsolute"
               signed
               class="flex-1 text-right text-sm font-semibold tracking-tight"
-              :class="{
-                'text-app-expense-color': balancesDiff < 0,
-                'text-success-text': balancesDiff > 0,
-                'text-muted-foreground': balancesDiff === 0,
-              }"
+              :class="balanceDiffColorClass"
             />
             <span
               class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold"
-              :class="{
-                'bg-app-expense-color/15 text-app-expense-color': balancesDiff < 0,
-                'bg-success-text/15 text-success-text': balancesDiff > 0,
-                'bg-muted text-muted-foreground': balancesDiff === 0,
-              }"
+              :class="balanceDiffPillClass"
             >
               {{ balancesDiff > 0 ? '+' : '' }}{{ balancesDiff }}%
             </span>
@@ -69,7 +85,7 @@
 
       <!-- Projected balance from pending plans; the headline above stays real-money only. -->
       <i18n-t
-        v-if="projection"
+        v-if="projection && !isShort"
         keypath="dashboard.widgets.balanceTrend.projection.summary"
         :plural="projection.planCount"
         tag="div"
@@ -84,7 +100,11 @@
       </i18n-t>
 
       <Transition name="chart-fade" mode="out-in">
-        <div :key="chartKey" ref="containerRef" class="max-xs:px-2 relative min-h-44 w-full flex-1">
+        <div
+          :key="chartKey"
+          ref="containerRef"
+          :class="cn('max-xs:px-2 relative w-full flex-1', isShort ? 'min-h-0' : 'min-h-44')"
+        >
           <svg ref="svgRef" class="h-full w-full"></svg>
 
           <!-- Tooltip -->
@@ -198,12 +218,14 @@ import type { Ref } from 'vue';
 import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { cn } from '@/lib/utils';
 
 import { selectProjectedTotalAccounts, usePlannedDateLabel } from '@/composable/use-projected-balance';
 
 import { formatBalanceDelta, formatBalanceDeltaPercent, shouldDisplayBalanceDelta } from './balance-trend-delta';
 import { type BalanceProjection, buildBalanceProjection } from './balance-trend-projection';
 import BalanceTrendSettingsPopover from './components/balance-trend-settings-popover.vue';
+import { useDashboardWidgetSize } from './dashboard-widget-context';
 import { readIncludePlanned } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
 import LoadingState from './components/loading-state.vue';
@@ -250,6 +272,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { isShort } = useDashboardWidgetSize();
 
 type BalanceTypeOption = { value: BalanceTypeValue; label: string };
 
@@ -833,6 +856,31 @@ const getColors = () => {
 
 const formatAxisValue = (value: number) => formatAxisCurrency({ value, symbol: getCurrencySymbol() });
 
+const AXIS_FONT_SIZE = '11px';
+// d3's default tick size + padding (9px) plus the labels' -0.3em dx, with a pixel to spare.
+const Y_AXIS_LABEL_OFFSET_PX = 14;
+// Room for the 2px line and the spike markers at the plot edges.
+const COMPACT_MARGIN_PX = 8;
+
+const measureTextWidth = ({
+  svg,
+  texts,
+  fontSize,
+}: {
+  svg: d3.Selection<SVGSVGElement, unknown, null, undefined>;
+  texts: string[];
+  fontSize: string;
+}) => {
+  const probe = svg
+    .append('text')
+    .attr('font-family', 'sans-serif')
+    .attr('font-size', fontSize)
+    .attr('visibility', 'hidden');
+  const widest = Math.max(0, ...texts.map((text) => probe.text(text).node()!.getComputedTextLength()));
+  probe.remove();
+  return widest;
+};
+
 const renderChart = () => {
   // Both are fixed to the viewport, so a re-render would leave them at stale coordinates.
   tooltip.visible = false;
@@ -846,16 +894,42 @@ const renderChart = () => {
   const width = containerRef.value.clientWidth;
   const height = containerRef.value.clientHeight;
   const isMobile = width < 500;
+  const withAxes = !isShort.value;
 
-  // Increased margins: more space at bottom for x-axis, right for last label
-  const margin = {
-    top: 10,
-    right: isMobile ? 30 : 40,
-    bottom: 35,
-    left: isMobile ? 40 : 48,
-  };
+  // Y scale - limit to 5 ticks. Projected points count as data: a projection landing
+  // above the real maximum must not exit the plot.
+  const yValues = [...chartData.value.map((d) => d.value), ...(projection.value?.points.map((p) => p.value) ?? [])];
+  const yMin = d3.min(yValues) || 0;
+  const yMax = d3.max(yValues) || 0;
+  const yPadding = (yMax - yMin) * 0.1 || 1000;
+  const yScale = d3
+    .scaleLinear()
+    .domain([yMin - yPadding, yMax + yPadding])
+    .nice(5);
+
+  // Calculate exactly 5 tick values
+  const yDomain = yScale.domain();
+  const yTickCount = 5;
+  const yTickStep = (yDomain[1]! - yDomain[0]!) / (yTickCount - 1);
+  const yTickValues = Array.from({ length: yTickCount }, (_, i) => yDomain[0]! + i * yTickStep);
+
+  const margin = withAxes
+    ? {
+        top: 10,
+        right: isMobile ? 30 : 40,
+        bottom: 35,
+        left: Math.max(
+          isMobile ? 40 : 48,
+          Math.ceil(
+            measureTextWidth({ svg, texts: yTickValues.map(formatAxisValue), fontSize: AXIS_FONT_SIZE }) +
+              Y_AXIS_LABEL_OFFSET_PX,
+          ),
+        ),
+      }
+    : { top: COMPACT_MARGIN_PX, right: COMPACT_MARGIN_PX, bottom: COMPACT_MARGIN_PX, left: COMPACT_MARGIN_PX };
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
+  yScale.range([innerHeight, 0]);
 
   const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
@@ -872,38 +946,22 @@ const renderChart = () => {
     .domain([xAxisTicks[0]!, xAxisTicks[xAxisTicks.length - 1]!])
     .range([0, innerWidth]);
 
-  // Y scale - limit to 5 ticks. Projected points count as data: a projection landing
-  // above the real maximum must not exit the plot.
-  const yValues = [...chartData.value.map((d) => d.value), ...(projection.value?.points.map((p) => p.value) ?? [])];
-  const yMin = d3.min(yValues) || 0;
-  const yMax = d3.max(yValues) || 0;
-  const yPadding = (yMax - yMin) * 0.1 || 1000;
-  const yScale = d3
-    .scaleLinear()
-    .domain([yMin - yPadding, yMax + yPadding])
-    .nice(5)
-    .range([innerHeight, 0]);
-
-  // Calculate exactly 5 tick values
-  const yDomain = yScale.domain();
-  const yTickCount = 5;
-  const yTickStep = (yDomain[1]! - yDomain[0]!) / (yTickCount - 1);
-  const yTickValues = Array.from({ length: yTickCount }, (_, i) => yDomain[0]! + i * yTickStep);
-
   // Grid lines - exactly 5 ticks
-  g.append('g')
-    .attr('class', 'grid')
-    .call(
-      d3
-        .axisLeft(yScale)
-        .tickValues(yTickValues)
-        .tickSize(-innerWidth)
-        .tickFormat(() => ''),
-    )
-    .call((grid) => {
-      grid.select('.domain').remove();
-      grid.selectAll('.tick line').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
-    });
+  if (withAxes) {
+    g.append('g')
+      .attr('class', 'grid')
+      .call(
+        d3
+          .axisLeft(yScale)
+          .tickValues(yTickValues)
+          .tickSize(-innerWidth)
+          .tickFormat(() => ''),
+      )
+      .call((grid) => {
+        grid.select('.domain').remove();
+        grid.selectAll('.tick line').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
+      });
+  }
 
   // Create gradient for area fill
   const gradientId = `area-gradient-${chartKey.value}`;
@@ -947,40 +1005,42 @@ const renderChart = () => {
     .attr('stroke-width', 2)
     .attr('d', line);
 
-  // X axis with tick indicators
-  g.append('g')
-    .attr('class', 'x-axis')
-    .attr('transform', `translate(0,${innerHeight})`)
-    .call(
-      d3
-        .axisBottom(xScale)
-        .tickValues(xAxisTicks)
-        .tickSize(6)
-        .tickFormat((d) => {
-          const date = new Date(d as number);
-          return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        }),
-    )
-    .call((axis) => {
-      axis.select('.domain').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
-      axis.selectAll('.tick line').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
-      axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', '11px').attr('dy', '1em');
-    });
+  if (withAxes) {
+    // X axis with tick indicators
+    g.append('g')
+      .attr('class', 'x-axis')
+      .attr('transform', `translate(0,${innerHeight})`)
+      .call(
+        d3
+          .axisBottom(xScale)
+          .tickValues(xAxisTicks)
+          .tickSize(6)
+          .tickFormat((d) => {
+            const date = new Date(d as number);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          }),
+      )
+      .call((axis) => {
+        axis.select('.domain').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
+        axis.selectAll('.tick line').attr('stroke', colors.grid).attr('stroke-opacity', 0.4);
+        axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', AXIS_FONT_SIZE).attr('dy', '1em');
+      });
 
-  // Y axis - exactly 5 ticks using same values as grid
-  g.append('g')
-    .attr('class', 'y-axis')
-    .call(
-      d3
-        .axisLeft(yScale)
-        .tickValues(yTickValues)
-        .tickFormat((d) => formatAxisValue(d as number)),
-    )
-    .call((axis) => {
-      axis.select('.domain').remove();
-      axis.selectAll('.tick line').remove();
-      axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', '11px').attr('dx', '-0.3em');
-    });
+    // Y axis - exactly 5 ticks using same values as grid
+    g.append('g')
+      .attr('class', 'y-axis')
+      .call(
+        d3
+          .axisLeft(yScale)
+          .tickValues(yTickValues)
+          .tickFormat((d) => formatAxisValue(d as number)),
+      )
+      .call((axis) => {
+        axis.select('.domain').remove();
+        axis.selectAll('.tick line').remove();
+        axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', AXIS_FONT_SIZE).attr('dx', '-0.3em');
+      });
+  }
 
   // Invisible overlay for mouse tracking
   const bisect = d3.bisector<(typeof chartData.value)[0], number>((d) => d.date).left;
@@ -1247,6 +1307,17 @@ const balancesDiff = computed<number>(() => {
   return Number(percentage);
 });
 
+const balanceDiffColorClass = computed(() => ({
+  'text-app-expense-color': balancesDiff.value < 0,
+  'text-success-text': balancesDiff.value > 0,
+  'text-muted-foreground': balancesDiff.value === 0,
+}));
+const balanceDiffPillClass = computed(() => ({
+  'bg-app-expense-color/15 text-app-expense-color': balancesDiff.value < 0,
+  'bg-success-text/15 text-success-text': balancesDiff.value > 0,
+  'bg-muted text-muted-foreground': balancesDiff.value === 0,
+}));
+
 // Absolute change vs the previous period, shown next to the percentage so the
 // headline conveys how much money moved, not just the ratio. Guarded the same
 // way as balancesDiff so the amount and the percentage always agree on whether
@@ -1261,6 +1332,8 @@ useChartResizeObserver({ target: containerRef, render: renderChart });
 // flush: 'post' so the watcher runs after Vue has applied DOM updates from the
 // new data, then renderChart can read the correct container dimensions.
 watch([chartData, () => actualDataPeriod.value, currentTheme], () => renderChart(), { deep: true, flush: 'post' });
+
+watch(isShort, () => renderChart(), { flush: 'post' });
 
 watch([spikePoints, chartXAxisEnd, projection, areAmountsHidden], () => {
   renderChart();

@@ -42,6 +42,7 @@ import {
 } from './category-spending-tracker/sort-category-rows';
 import ErrorState from './components/error-state.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
+import { useDashboardWidgetSize } from './dashboard-widget-context';
 
 const { t } = useI18n();
 const { isAppInitialized } = storeToRefs(useRootStore());
@@ -49,6 +50,7 @@ const { formatBaseCurrency, formatShortBaseCurrency } = useFormatCurrency();
 const { locale } = useDateLocale();
 const { rowBars } = useGridDisplayOptions();
 const { addErrorNotification } = useNotificationCenter();
+const { isShort } = useDashboardWidgetSize();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
@@ -356,7 +358,10 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
 
     <ErrorState v-if="isError" :message="$t('errors.api.unexpectedError')" @retry="retry" />
 
-    <div v-else-if="hasNoPlan" class="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
+    <div
+      v-else-if="hasNoPlan"
+      :class="cn('flex flex-col items-center justify-center gap-3 text-center', !isShort && 'min-h-[220px]')"
+    >
       <WalletIcon class="text-muted-foreground size-10" />
       <p class="text-muted-foreground text-sm">{{ $t('dashboard.widgets.budget.empty') }}</p>
       <router-link :class="buttonVariants({ variant: 'outline', size: 'sm' })" :to="{ name: ROUTES_NAMES.budget }">
@@ -373,14 +378,16 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
           <div class="bg-muted h-3 w-20 rounded" />
         </div>
       </div>
-      <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-4 w-24 rounded" />
-          <div class="bg-muted h-5 w-14 rounded-full" />
+      <template v-if="!isShort">
+        <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="bg-muted h-4 w-24 rounded" />
+            <div class="bg-muted h-5 w-14 rounded-full" />
+          </div>
+          <div class="bg-muted h-1.5 rounded-full" />
+          <div class="bg-muted h-3 w-32 rounded" />
         </div>
-        <div class="bg-muted h-1.5 rounded-full" />
-        <div class="bg-muted h-3 w-32 rounded" />
-      </div>
+      </template>
     </div>
 
     <ScrollArea
@@ -436,7 +443,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         </div>
       </div>
 
-      <div class="divide-border/60 divide-y">
+      <div v-if="!isShort" class="divide-border/60 divide-y">
         <Line v-for="line in lines" :key="line.lineId" :line="line" />
       </div>
     </ScrollArea>

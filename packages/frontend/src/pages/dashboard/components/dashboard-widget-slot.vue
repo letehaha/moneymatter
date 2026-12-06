@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import WidgetSkeleton from '@/components/widgets/components/widget-skeleton.vue';
-import type { DashboardRemoveWidget } from '@/components/widgets/dashboard-widget-context';
+import type { DashboardRemoveWidget, DashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
 import { WIDGET_REGISTRY } from '@/components/widgets/widget-registry';
 import { cn } from '@/lib/utils';
-import { computed, defineAsyncComponent, provide, toRef } from 'vue';
+import { computed, defineAsyncComponent, provide, toRef, type Ref } from 'vue';
 
 import type { Period } from '../types';
 import type { LiveResizeRect } from '../composables/use-widget-resize';
@@ -17,6 +17,8 @@ const props = defineProps<{
   /** Drag by the header and resize from the edges; off on narrow and touch layouts. */
   editable?: boolean;
   liveRect?: LiveResizeRect | null;
+  /** One widget per row at its natural height, so it never needs a compact layout. */
+  stacked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +29,13 @@ const emit = defineEmits<{
 provide('dashboard-widget-stretch', true);
 provide('dashboard-widget-config', toRef(props, 'widgetConfig'));
 provide('dashboard-widget-draggable', toRef(props, 'editable'));
+provide<Ref<DashboardWidgetSize | null>>(
+  'dashboard-widget-size',
+  computed(() => {
+    const { w, h } = props.widgetConfig;
+    return props.stacked || w === undefined || h === undefined ? null : { w, h };
+  }),
+);
 provide(
   'dashboard-remove-widget',
   computed<DashboardRemoveWidget>(() => ({

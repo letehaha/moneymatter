@@ -10,6 +10,7 @@ import { Separator } from '@/components/lib/ui/separator';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
 import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
+import { useDashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
 import { useIncludePlannedConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { useFormatCurrency } from '@/composable/formatters';
 import { maskAmountText } from '@/js/helpers/formatters';
@@ -55,6 +56,7 @@ const props = defineProps<{
 
 const router = useRouter();
 const { formatBaseCurrency } = useFormatCurrency();
+const { isShort } = useDashboardWidgetSize();
 const { categories, categoriesMap } = storeToRefs(useCategoriesStore());
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
@@ -397,8 +399,12 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
     </template>
 
     <template v-if="isInitialLoading">
-      <div class="-mx-2 flex flex-col gap-2">
-        <div v-for="n in visibleSlots" :key="n" class="flex h-9 items-center gap-2 rounded-md px-3">
+      <div class="-mx-2 flex flex-col gap-0.5">
+        <div
+          v-for="n in visibleSlots"
+          :key="n"
+          :class="cn('flex h-9 items-center gap-2 rounded-md px-3', isShort && 'h-8')"
+        >
           <div class="bg-muted size-5 animate-pulse rounded-full" />
           <div class="bg-muted h-4 flex-1 animate-pulse rounded" :style="{ maxWidth: `${40 + ((n * 4) % 10)}%` }" />
           <div class="bg-muted ml-auto h-4 w-14 animate-pulse rounded" />
@@ -408,14 +414,14 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
 
     <template v-else>
       <ScrollArea class="-mx-2 min-h-0 flex-1">
-        <div class="@container/cst flex flex-col gap-2">
+        <div class="@container/cst flex flex-col gap-0.5">
           <!-- Customize mode: draggable rows -->
           <VueDraggable
             v-if="isCustomizing"
             v-model="draggableRows"
             handle=".drag-handle"
             :animation="200"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-0.5"
             @end="onDragEnd"
           >
             <div
@@ -457,7 +463,12 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
             <button
               v-for="item in displayRows"
               :key="item.id"
-              class="hover:bg-hover flex h-9 w-full items-center gap-2 rounded-md px-3 py-0.5 text-left transition-colors"
+              :class="
+                cn(
+                  'hover:bg-hover flex h-9 w-full items-center gap-2 rounded-md px-3 py-0.5 text-left transition-colors',
+                  isShort && 'h-8',
+                )
+              "
               @click="navigateToTransactions({ categoryId: item.id })"
             >
               <CategoryCircle :category-id="item.id" />
@@ -486,7 +497,12 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
             v-for="n in ghostSlotCount"
             :key="`ghost-${n}`"
             data-testid="cst-add-slot"
-            class="border-muted-foreground/30 hover:bg-hover text-muted-foreground mx-1 flex h-9 items-center gap-2 rounded-md border border-dashed px-2 py-0.5 transition-colors"
+            :class="
+              cn(
+                'border-muted-foreground/30 hover:bg-hover text-muted-foreground mx-1 flex h-9 items-center gap-2 rounded-md border border-dashed px-2 py-0.5 transition-colors',
+                isShort && 'h-8',
+              )
+            "
             @click="openPickerForAdd"
           >
             <PlusIcon class="size-3.5" />
