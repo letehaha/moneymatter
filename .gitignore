@@ -179,6 +179,3 @@ __pycache__/
 packages/backend/.e2e-template-cache/
 packages/docs/scripts/capture/.check/
 packages/docs/scripts/capture/.failures/
-
-# Graphify
-graphify-out/

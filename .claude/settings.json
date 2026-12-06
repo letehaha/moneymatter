@@ -23,45 +23,6 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-unused-code.py\"",
             "timeout": 120,
             "statusMessage": "Checking for unused code with knip..."
-          },
-          {
-            "type": "command",
-            "command": "G=$(command -v graphify || echo \"$HOME/.local/bin/graphify\"); [ -x \"$G\" ] && [ -f \"$CLAUDE_PROJECT_DIR/graphify-out/graph.json\" ] && (cd \"$CLAUDE_PROJECT_DIR\" && nohup \"$G\" update . >/dev/null 2>&1 &); exit 0",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/letehaha/.local/bin/graphify hook-guard search",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/letehaha/.local/bin/graphify hook-guard read",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/letehaha/.local/bin/graphify hook-guard compact",
-            "timeout": 10
           }
         ]
       }
