@@ -15,6 +15,7 @@ export default createController(schema, async ({ user, params, body }) => {
     accountId: params.id,
     transactionIds: body.transactionIds,
     confirmOverpay: body.confirmOverpay,
+    principals: body.principals,
   });
 
   return { data: { loan: await getLoanView({ userId: user.id, accountId: params.id }), linkedCount } };

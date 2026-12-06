@@ -24,6 +24,18 @@ export function roundHalfToEven(value: number): number {
   return floor % 2 === 0 ? floor : floor + 1;
 }
 
+/** One month's interest on a balance in integer minor units, accrued like the backend. */
+export function computeMonthlyInterestMinor({
+  balanceMinor,
+  interestRate,
+}: {
+  balanceMinor: number;
+  /** APR as percent, e.g. 6 for 6%. */
+  interestRate: number;
+}): number {
+  return roundHalfToEven((Math.max(0, balanceMinor) * interestRate) / 100 / MONTHS_PER_YEAR);
+}
+
 /**
  * Fixed monthly payment that fully amortizes `principal` over `termMonths` —
  * the contractual minimum of a level-payment loan. Null when there is no term.
@@ -134,7 +146,7 @@ export function computePayoffScenario({
 
   if (paymentMinor <= 0) return neverPaysOff;
 
-  const monthlyInterestMinor = roundHalfToEven((balanceMinor * interestRate) / 100 / MONTHS_PER_YEAR);
+  const monthlyInterestMinor = computeMonthlyInterestMinor({ balanceMinor, interestRate });
   // A payment that cannot cover the monthly interest never reduces principal.
   if (paymentMinor <= monthlyInterestMinor) return neverPaysOff;
 
@@ -151,7 +163,7 @@ export function computePayoffScenario({
   const points: PayoffPoint[] = [{ month: 0, date: today, balance: balanceMinor / minorPerUnit }];
   let runningMinor = balanceMinor;
   for (let month = 1; month <= monthsRemaining; month += 1) {
-    const interestMinor = roundHalfToEven((Math.max(0, runningMinor) * interestRate) / 100 / MONTHS_PER_YEAR);
+    const interestMinor = computeMonthlyInterestMinor({ balanceMinor: runningMinor, interestRate });
     totalInterestMinor += interestMinor;
     // The last payment clears whatever is left instead of a full planned payment.
     runningMinor = Math.max(0, runningMinor + interestMinor - paymentMinor);

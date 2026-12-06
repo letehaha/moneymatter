@@ -7,7 +7,7 @@
       </UiButton>
       <div v-if="loan" class="flex items-center gap-2">
         <RecordPaymentButton v-if="!loan.projection.isPaidOff" :loan="loan" />
-        <LoanActionsMenu :loan="loan" />
+        <LoanActionsMenu ref="actionsMenu" :loan="loan" />
       </div>
     </div>
 
@@ -54,7 +54,7 @@
               </CardContent>
             </Card>
             <div class="flex flex-col gap-4">
-              <RecentPayments :loan="loan" />
+              <RecentPayments :loan="loan" @link-payments="actionsMenu?.openLinkPayments()" />
               <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
             </div>
           </div>
@@ -94,7 +94,7 @@
             </CardContent>
           </Card>
 
-          <RecentPayments :loan="loan" />
+          <RecentPayments :loan="loan" @link-payments="actionsMenu?.openLinkPayments()" />
           <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
         </div>
       </div>
@@ -113,7 +113,7 @@ import { ROUTES_NAMES } from '@/routes';
 import { ACCOUNT_STATUSES } from '@bt/shared/types';
 import { useElementSize } from '@vueuse/core';
 import { ChevronDownIcon, ChevronLeftIcon } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import ArchivedBanner from './components/archived-banner.vue';
@@ -128,6 +128,8 @@ import RecentPayments from './components/recent-payments.vue';
 import RecordPaymentButton from './components/record-payment-button.vue';
 import SettledBanner from './components/settled-banner.vue';
 import SummaryCard from './components/summary-card.vue';
+
+const actionsMenu = useTemplateRef<InstanceType<typeof LoanActionsMenu>>('actionsMenu');
 
 const route = useRoute();
 const router = useRouter();

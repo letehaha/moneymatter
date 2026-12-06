@@ -13,7 +13,7 @@ export const linkLoanPaymentsTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance; unlink_loan_payment undoes one. Transactions split between categories are refused, since a transfer cannot keep splits. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
+    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance by its full amount, or only by its principal when one is given in principals; unlink_loan_payment undoes one. Transactions split between categories are refused, since a transfer cannot keep splits. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
   input: {
     loanId: recordId().describe('ID of the loan the transactions pay (from get_loans)'),
     transactionIds: shape.transactionIds.describe(
@@ -22,6 +22,9 @@ export const linkLoanPaymentsTool = defineTool({
     confirmOverpay: shape.confirmOverpay.describe(
       'Default false: payments that would push the loan past what is owed are refused. true accepts it',
     ),
+    principals: shape.principals.describe(
+      'Optional map of transaction ID to the principal part of that payment, as a decimal greater than 0 and at most the transaction amount. Only the principal lowers the loan balance; the rest (interest, escrow) stays an expense. Only for transactions in the loan currency; every key must be in transactionIds',
+    ),
   },
   run: async ({ userId, args }) => {
     const { linkedCount } = await linkLoanPayments({
@@ -29,6 +32,7 @@ export const linkLoanPaymentsTool = defineTool({
       accountId: args.loanId,
       transactionIds: args.transactionIds,
       confirmOverpay: args.confirmOverpay,
+      principals: args.principals,
     });
 
     const loan = await getLoanView({ userId, accountId: args.loanId });

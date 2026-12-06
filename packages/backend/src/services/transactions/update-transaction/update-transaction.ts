@@ -25,6 +25,7 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { assertLoanEditAllowed } from '@services/loans/assert-loan-edit-allowed';
+import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
 import { deriveImpliedDestinationAmount } from '@services/loans/implied-destination-amount';
 import {
   assertSharedWritePhase1Guards,
@@ -576,16 +577,17 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // not hold the account owner's custom currency, so its amounts round at the owner's definition.
   const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
 
-  // A base-amount edit must keep the pair in sync. Same-currency legs of a
-  // transfer are always equal, so the destination leg mirrors the base amount
-  // 1:1; with different currencies there is no exchange rate to assume, so
-  // the caller must provide destinationAmount explicitly.
+  // With different currencies there is no exchange rate to assume, so the
+  // caller must provide destinationAmount explicitly.
   if (amount !== undefined && destinationAmount === undefined) {
     const impliedDestinationAmount = deriveImpliedDestinationAmount({
       baseAmount: amount,
       destinationAmount,
       baseLegCurrencyCode: baseTransaction.currencyCode,
       destinationLegCurrencyCode: updateOppositeTxParams.currencyCode,
+      currentBaseLeg: prevData,
+      currentDestinationLeg: oppositeTx,
+      transferNature: prevData.transferNature,
     });
     if (impliedDestinationAmount === undefined) {
       throw new ValidationError({
@@ -646,6 +648,25 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // stored opposite amount so the refAmount recompute always receives a real
   // value even when the edit doesn't touch amounts (e.g. a note-only edit).
   const effectiveDestinationAmount = updateOppositeTxParams.amount ?? oppositeTx.amount;
+
+  // An edit that leaves amounts, currencies and the loan alone keeps a stored pair valid as it is.
+  const changesPair =
+    isDestinationAccountChanged ||
+    baseTransaction.currencyCode !== prevData.currencyCode ||
+    !baseTransaction.amount.equals(prevData.amount) ||
+    !effectiveDestinationAmount.equals(oppositeTx.amount);
+  if (
+    changesPair &&
+    prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+    baseTransaction.currencyCode === updateOppositeTxParams.currencyCode
+  ) {
+    await assertLoanPrincipalWithinPayment({
+      principal: effectiveDestinationAmount,
+      paymentAmount: baseTransaction.amount,
+      userId: destinationOwnerUserId,
+      currencyCode: updateOppositeTxParams.currencyCode,
+    });
+  }
 
   const { oppositeRefAmount, baseTransaction: updatedBaseTransaction } = await calcTransferTransactionRefAmount({
     userId,

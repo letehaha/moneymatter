@@ -27,6 +27,7 @@ import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
 import { assertLoanPaymentAllowed } from '@services/loans/assert-loan-payment-allowed';
+import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
 import { applyPayeeCategorization } from '@services/payees/apply-categorization';
 import { applyPayeeDefaultLocation } from '@services/payees/apply-default-location';
 import { applyPayeeDefaultTags } from '@services/payees/apply-default-tags';
@@ -122,7 +123,8 @@ type CreateOppositeTransactionParams = [
  * 2. If source tx is a non-ref, and opposite is ref - then source's
  *    refAmount should be the same as opposite. We update its value right in that
  *    helper and return it back
- * 3. If both are ref, then they both should have same refAmount
+ * 3. If both are ref, each refAmount is its own amount: a loan payment's loan leg
+ *    can carry only the principal of the cash leg
  * 4. If both are non-ref, then each of them has separate refAmount. So we don't
  *    touch source tx, and calculate refAmount for opposite tx
  *
@@ -163,8 +165,6 @@ export const calcTransferTransactionRefAmount = async ({
       refAmount: destinationAmount,
     });
     oppositeRefAmount = destinationAmount;
-  } else if (isSourceRef && isOppositeRef) {
-    oppositeRefAmount = baseTransaction.refAmount;
   } else if (!isSourceRef && !isOppositeRef) {
     oppositeRefAmount = await calculateRefAmount({
       userId,
@@ -254,6 +254,14 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
   if (!isLoanDestination && creationParams.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan) {
     throw new ValidationError({
       message: t({ key: 'transactions.transferToLoanRequiresLoanDestination' }),
+    });
+  }
+  if (isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode) {
+    await assertLoanPrincipalWithinPayment({
+      principal: destinationAmount,
+      paymentAmount: baseTransaction.amount,
+      userId: destOwnerUserId,
+      currencyCode: destAccount.currencyCode,
     });
   }
   // The nature is stamped onto both legs so loan-payment reporting can filter

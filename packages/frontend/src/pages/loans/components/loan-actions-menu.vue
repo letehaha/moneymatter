@@ -60,6 +60,8 @@ const isEditDialogOpen = ref(false);
 const isRecordPaymentOpen = ref(false);
 const isLinkPaymentsOpen = ref(false);
 
+defineExpose({ openLinkPayments: () => (isLinkPaymentsOpen.value = true) });
+
 const openEditFromLinkDialog = () => {
   isLinkPaymentsOpen.value = false;
   isEditDialogOpen.value = true;

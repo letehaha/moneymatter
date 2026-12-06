@@ -37,8 +37,8 @@ import LinkedTransactionsCard from './components/linked-transactions-card.vue';
 import SettingToggleVisibility from './components/setting-toggle-visibility.vue';
 import SharingPanel from './components/sharing-panel/sharing-panel.vue';
 
-// The main column's 35rem and the rail's 20rem, with the gap between them.
-const RAIL_MIN_PAGE_WIDTH_PX = 896;
+// The main column's 35rem and the rail's 24rem, with the gap between them.
+const RAIL_MIN_PAGE_WIDTH_PX = 960;
 
 const props = defineProps<{ account: AccountModel }>();
 
@@ -79,7 +79,7 @@ const isSettingsOpen = ref(false);
 </script>
 
 <template>
-  <div ref="pageRef" class="@container/asset flex w-full max-w-280 flex-col gap-4 p-6">
+  <div ref="pageRef" class="@container/asset flex w-full max-w-320 flex-col gap-4 p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-3">
         <AccountLogoPicker v-if="isOwner" :account-id="account.id" class="size-10" />
@@ -159,7 +159,7 @@ const isSettingsOpen = ref(false);
       </div>
     </div>
 
-    <div :class="cn('grid items-start gap-4', hasRail && 'grid-cols-[minmax(0,1fr)_20rem]')">
+    <div :class="cn('grid items-start gap-4', hasRail && 'grid-cols-[minmax(0,1fr)_24rem]')">
       <div class="flex min-w-0 flex-col gap-4">
         <WorthCard
           :account="account"

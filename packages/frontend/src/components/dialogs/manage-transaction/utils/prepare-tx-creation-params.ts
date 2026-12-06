@@ -91,7 +91,7 @@ export const prepareTxCreationParams = ({
   // // everything that is below...
   if (isTransferTx) {
     creationParams.destinationAccountId = toAccount!.id;
-    creationParams.destinationAmount = isCurrenciesDifferent ? form.targetAmount! : amount!;
+    creationParams.destinationAmount = isCurrenciesDifferent ? form.targetAmount! : (form.loanPrincipal ?? amount!);
     // Destination is loan-category → stamp transfer_to_loan so reports can
     // isolate loan payments without joining through the destination account.
     creationParams.transferNature =

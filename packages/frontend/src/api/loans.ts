@@ -90,13 +90,16 @@ interface LinkLoanPaymentsResponse {
 export const linkLoanPayments = async ({
   id,
   transactionIds,
+  principals,
   confirmOverpay,
 }: {
   id: string;
   transactionIds: string[];
+  /** Decimal loan-leg amount by transaction id; same-currency rows only. Omitted rows link at the full amount. */
+  principals?: Record<string, number>;
   confirmOverpay?: boolean;
 }): Promise<LinkLoanPaymentsResponse> => {
-  return api.post(`/loans/${id}/link-payments`, { transactionIds, confirmOverpay });
+  return api.post(`/loans/${id}/link-payments`, { transactionIds, principals, confirmOverpay });
 };
 
 interface UnlinkLoanPaymentResponse {

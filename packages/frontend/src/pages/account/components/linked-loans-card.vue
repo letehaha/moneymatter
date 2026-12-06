@@ -50,7 +50,7 @@ const { loans, isLoading, isLoadingError, refetch } = useLoansSecuredBy({
   enabled: isOwner,
   excludeArchived: true,
 });
-const { formatBaseCurrency, formatAmountByCurrencyCode } = useFormatCurrency();
+const { formatBaseCurrency, formatAmountByCurrencyCode, formatCompactLargeBaseCurrency } = useFormatCurrency();
 const { format } = useDateLocale();
 const updateLoan = useUpdateLoan();
 
@@ -126,7 +126,9 @@ const unlink = async () => {
             @select="askToUnlink({ loan })"
           >
             <UnlinkIcon class="size-4" />
-            {{ $t('pages.account.linkedLoans.unlinkLoan', { loan: loan.name }) }}
+            <span class="max-w-40 truncate" :title="loan.name">
+              {{ $t('pages.account.linkedLoans.unlinkLoan', { loan: loan.name }) }}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -170,7 +172,7 @@ const unlink = async () => {
         </div>
       </dl>
 
-      <ul :class="['grid', showTerms && 'gap-3', !hideSummary && 'mt-4 border-t pt-2']">
+      <ul :class="['grid grid-cols-1', showTerms && 'gap-3', !hideSummary && 'mt-4 border-t pt-2']">
         <li v-for="loan in loans" :key="loan.id">
           <RouterLink
             :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
@@ -183,8 +185,8 @@ const unlink = async () => {
                 {{ loan.loanDetails.lenderName }}
               </span>
             </span>
-            <span class="text-sm tabular-nums">
-              {{ formatBaseCurrency(outstandingAmount({ balance: loan.refCurrentBalance })) }}
+            <span class="shrink-0 text-sm tabular-nums">
+              {{ formatCompactLargeBaseCurrency({ amount: outstandingAmount({ balance: loan.refCurrentBalance }) }) }}
             </span>
             <ChevronRightIcon class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
           </RouterLink>

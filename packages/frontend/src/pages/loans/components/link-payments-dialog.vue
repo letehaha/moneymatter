@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { type LoanApi } from '@/api/loans';
+import { type LoanApi, getLoanBalanceHistory } from '@/api/loans';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { utcDayKey } from '@/common/utils/date';
 import { isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
+import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Checkbox } from '@/components/lib/ui/checkbox';
@@ -19,9 +22,18 @@ import { useVirtualizedInfiniteScroll } from '@/composable/virtualized-infinite-
 import { CUSTOM_BREAKPOINTS } from '@/composable/window-breakpoints';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { isApiErrorWithCode } from '@/js/errors';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
+import { estimateLinkPrincipals } from '@/pages/loans/utils/principal-estimate';
 import { captureException } from '@/lib/sentry';
-import { API_ERROR_CODES, type LoanPaymentOverpayDetails, FILTER_OPERATION, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  API_ERROR_CODES,
+  type LoanPaymentOverpayDetails,
+  FILTER_OPERATION,
+  TRANSACTION_TYPES,
+  type TransactionModel,
+} from '@bt/shared/types';
 import { SearchXIcon } from '@lucide/vue';
+import { useQuery } from '@tanstack/vue-query';
 import { parseISO } from 'date-fns';
 import { useElementSize } from '@vueuse/core';
 import { computed, reactive, ref, watch } from 'vue';
@@ -47,14 +59,71 @@ const isTransactionsPicked = computed(() => pickedTransactionsIds.size > 0);
 // The backend refuses split transactions (a loan payment is a transfer, which can't keep splits).
 const hasSplits = (tx: { splits?: unknown[] }) => (tx.splits?.length ?? 0) > 0;
 
+const pickedTxs = computed(() => flatTransactions.value.filter((tx) => pickedTransactionsIds.has(tx.id)));
+
 const pickTransaction = ({ value, index }: { value: boolean; index: number }) => {
   const items = flatTransactions.value;
   handleSelection(value, items[index]!.id, index, items, (v) => v.id);
   // A shift-click range may span split rows.
-  for (const tx of items) {
-    if (hasSplits(tx)) pickedTransactionsIds.delete(tx.id);
-  }
+  for (const tx of items) if (hasSplits(tx)) pickedTransactionsIds.delete(tx.id);
 };
+
+// Cross-currency rows link at the full converted amount, so only same-currency rows take a principal.
+const takesPrincipal = (tx: TransactionModel) =>
+  pickedTransactionsIds.has(tx.id) && tx.currencyCode === props.loan.currencyCode;
+const principalTxs = computed(() => pickedTxs.value.filter(takesPrincipal));
+const principals = reactive<Record<string, number | null>>({});
+
+const isBeforeAnchor = (tx: TransactionModel) =>
+  isLoanPaymentPreAnchor({ paymentDate: tx.time, balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate });
+const isPrincipalInvalid = (tx: TransactionModel) => {
+  const value = principals[tx.id];
+  return value != null && (value <= 0 || value > tx.amount);
+};
+// Rows before the balance-as-of date may stay empty: they link at the full amount.
+const missingPrincipalCount = computed(
+  () => principalTxs.value.filter((tx) => !isBeforeAnchor(tx) && principals[tx.id] == null).length,
+);
+const hasInvalidPrincipal = computed(() => principalTxs.value.some(isPrincipalInvalid));
+
+const loanDecimals = computed(() =>
+  getCurrencyDecimals({ code: props.loan.currencyCode, meta: props.loan.currencyMeta }),
+);
+const balanceHistoryQuery = useQuery({
+  queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.loanBalanceHistory, props.loan.id] as const),
+  queryFn: () => getLoanBalanceHistory({ id: props.loan.id }),
+  enabled: computed(() => props.open),
+  staleTime: 1000 * 60 * 5,
+});
+
+const estimatePrincipals = ({ applyEstimates }: { applyEstimates: boolean }) =>
+  estimateLinkPrincipals({
+    rows: principalTxs.value.map((tx) => ({
+      id: tx.id,
+      date: utcDayKey({ date: tx.time }),
+      amount: tx.amount,
+      principal: principals[tx.id] ?? null,
+    })),
+    balanceHistory: balanceHistoryQuery.data.value ?? [],
+    balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate,
+    plannedPayment: props.loan.loanDetails.plannedPayment,
+    interestRate: props.loan.loanDetails.interestRate,
+    decimals: loanDecimals.value,
+    applyEstimates,
+  });
+const principalEstimates = computed(() => estimatePrincipals({ applyEstimates: false }));
+const hasPrincipalEstimates = computed(() => Object.keys(principalEstimates.value).length > 0);
+const applyAllEstimates = () => Object.assign(principals, estimatePrincipals({ applyEstimates: true }));
+
+const onPrincipalInput = ({ id, value }: { id: string; value: string | number | null }) => {
+  principals[id] = typeof value === 'number' ? value : null;
+};
+const applyEstimate = ({ id }: { id: string }) => {
+  principals[id] = principalEstimates.value[id] ?? null;
+};
+
+const formatLoanAmount = (amount: number) =>
+  formatAmountByCurrencyCode({ amount, currencyCode: props.loan.currencyCode });
 
 const isOverpayConfirmOpen = ref(false);
 const overpayDetails = ref<LoanPaymentOverpayDetails | null>(null);
@@ -105,7 +174,7 @@ const preAnchorPickedCount = computed(() => {
 
 const anchorDateDisplay = computed(() => formatDate(parseISO(props.loan.loanDetails.balanceAnchorDate), 'MMM d, yyyy'));
 
-const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
+const { virtualRows, totalSize, virtualizer } = useVirtualizedInfiniteScroll({
   items: flatTransactions,
   hasNextPage: hasNextTransactionsPage,
   fetchNextPage: fetchNextTransactionPage,
@@ -115,9 +184,19 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
   getItemKey: (index) => flatTransactions.value[index]!.id,
 });
 
+const renderedRows = computed(() =>
+  virtualRows.value.map((virtualRow) => ({ virtualRow, tx: flatTransactions.value[virtualRow.index] })),
+);
+
+const measureRow = (el: Element | null) => {
+  if (el) virtualizer.value.measureElement(el as HTMLElement);
+};
+
 const isFiltersDialogOpen = ref(false);
+// A checked row hidden by a filter would need a principal the user can't see, so the selection resets.
 watch(appliedFilters, () => {
   isFiltersDialogOpen.value = false;
+  resetSelection();
 });
 
 const contentWrapperRef = ref<HTMLElement | null>(null);
@@ -127,9 +206,19 @@ const isMobileView = computed(() => contentWrapperWidth.value <= CUSTOM_BREAKPOI
 const performLink = async (confirmOverpay = false) => {
   const transactionIds = [...pickedTransactionsIds.values()];
   if (transactionIds.length === 0) return;
+  const principalsPayload: Record<string, number> = {};
+  for (const tx of principalTxs.value) {
+    const principal = principals[tx.id];
+    if (principal != null) principalsPayload[tx.id] = principal;
+  }
 
   try {
-    const { linkedCount } = await linkMutation.mutateAsync({ id: props.loan.id, transactionIds, confirmOverpay });
+    const { linkedCount } = await linkMutation.mutateAsync({
+      id: props.loan.id,
+      transactionIds,
+      principals: principalsPayload,
+      confirmOverpay,
+    });
     addNotification({
       text: t('loans.linkPayments.success', { count: linkedCount }, linkedCount),
       type: NotificationType.success,
@@ -166,6 +255,7 @@ watch(
   (open) => {
     if (!open) {
       resetSelection();
+      for (const id of Object.keys(principals)) delete principals[id];
       isOverpayConfirmOpen.value = false;
       overpayDetails.value = null;
     }
@@ -209,23 +299,38 @@ watch(
       </ScrollArea>
 
       <div class="flex min-h-0 flex-col">
-        <div class="mb-3 flex items-center gap-2 border-b pb-3">
+        <div class="mb-3 flex flex-wrap items-center gap-2 border-b pb-3">
           <span class="text-muted-foreground mr-auto text-sm">
             {{ $t('loans.linkPayments.selectedCount', { count: pickedTransactionsIds.size }) }}
           </span>
           <Button type="button" size="sm" variant="outline" :disabled="!isTransactionsPicked" @click="resetSelection">
             {{ $t('loans.linkPayments.clearSelection') }}
           </Button>
+          <Button v-if="hasPrincipalEstimates" type="button" size="sm" variant="outline" @click="applyAllEstimates">
+            {{ $t('loans.linkPayments.applyAllEstimates') }}
+          </Button>
           <Button
             type="button"
             size="sm"
-            :disabled="!isTransactionsPicked || linkMutation.isPending.value"
+            :disabled="
+              !isTransactionsPicked || missingPrincipalCount > 0 || hasInvalidPrincipal || linkMutation.isPending.value
+            "
             :loading="linkMutation.isPending.value"
             @click="performLink()"
           >
-            {{ $t('loans.linkPayments.linkSelected', { count: pickedTransactionsIds.size }) }}
+            {{
+              missingPrincipalCount > 0
+                ? $t('loans.linkPayments.fillPrincipals', { count: missingPrincipalCount }, missingPrincipalCount)
+                : $t('loans.linkPayments.linkSelected', { count: pickedTransactionsIds.size })
+            }}
           </Button>
         </div>
+        <p
+          v-if="balanceHistoryQuery.isError.value && loan.loanDetails.plannedPayment != null"
+          class="text-destructive-text mb-3 text-xs"
+        >
+          {{ $t('loans.linkPayments.estimatesUnavailable') }}
+        </p>
 
         <Callout v-if="preAnchorPickedCount > 0" class="mb-3 text-xs">
           {{
@@ -253,8 +358,10 @@ watch(
         <ScrollArea v-else-if="transactionsPages" ref="scrollAreaRef" class="min-h-0 flex-1" viewport-class="h-full">
           <div :style="{ height: `${totalSize}px`, position: 'relative' }">
             <div
-              v-for="virtualRow in virtualRows"
+              v-for="{ virtualRow, tx } in renderedRows"
               :key="String(virtualRow.key)"
+              :ref="(el) => measureRow(el as Element | null)"
+              :data-index="virtualRow.index"
               :style="{
                 position: 'absolute',
                 top: 0,
@@ -263,24 +370,61 @@ watch(
                 transform: `translateY(${virtualRow.start}px)`,
               }"
             >
-              <label
-                v-if="flatTransactions[virtualRow.index]"
-                :class="[
-                  'grid grid-cols-[min-content_minmax(0,1fr)] items-center gap-2 pr-3',
-                  hasSplits(flatTransactions[virtualRow.index]!) ? 'cursor-not-allowed' : 'cursor-pointer',
-                  { 'select-none': isShiftKeyPressed },
-                ]"
-              >
-                <Checkbox
-                  :model-value="pickedTransactionsIds.has(flatTransactions[virtualRow.index]!.id)"
-                  :disabled="hasSplits(flatTransactions[virtualRow.index]!)"
-                  @update:model-value="pickTransaction({ value: !!$event, index: virtualRow.index })"
-                />
-                <TransactionRecord
-                  :tx="flatTransactions[virtualRow.index]!"
-                  :class="{ 'pointer-events-none opacity-50': hasSplits(flatTransactions[virtualRow.index]!) }"
-                />
-              </label>
+              <template v-if="tx">
+                <label
+                  :class="[
+                    'grid grid-cols-[min-content_minmax(0,1fr)] items-center gap-2 pr-3',
+                    hasSplits(tx) ? 'cursor-not-allowed' : 'cursor-pointer',
+                    { 'select-none': isShiftKeyPressed },
+                  ]"
+                >
+                  <Checkbox
+                    :model-value="pickedTransactionsIds.has(tx.id)"
+                    :disabled="hasSplits(tx)"
+                    @update:model-value="pickTransaction({ value: !!$event, index: virtualRow.index })"
+                  />
+                  <TransactionRecord :tx="tx" :class="{ 'pointer-events-none opacity-50': hasSplits(tx) }" />
+                </label>
+                <div v-if="takesPrincipal(tx)" class="pr-3 pb-3 pl-8">
+                  <InputField
+                    :model-value="principals[tx.id] ?? null"
+                    type="number"
+                    size="sm"
+                    :decimals="loanDecimals"
+                    only-positive
+                    non-label-wrapper
+                    :label="$t('loans.linkPayments.principalLabel')"
+                    :placeholder="$t('loans.linkPayments.principalPlaceholder')"
+                    :error-message="
+                      isPrincipalInvalid(tx)
+                        ? $t('loans.linkPayments.principalRangeError', {
+                            amount: formatLoanAmount(tx.amount),
+                          })
+                        : undefined
+                    "
+                    @update:model-value="onPrincipalInput({ id: tx.id, value: $event })"
+                  >
+                    <template v-if="principalEstimates[tx.id] != null" #label-right>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        class="text-muted-foreground h-auto p-0 text-xs font-normal"
+                        @click="applyEstimate({ id: tx.id })"
+                      >
+                        {{
+                          $t('loans.linkPayments.principalEstimate', {
+                            amount: formatLoanAmount(principalEstimates[tx.id]!),
+                          })
+                        }}
+                      </Button>
+                    </template>
+                    <template #iconTrailing>
+                      <span>{{ loan.currencyCode }}</span>
+                    </template>
+                  </InputField>
+                </div>
+              </template>
               <div v-else class="flex h-13 items-center justify-center">{{ $t('transactions.list.loadingMore') }}</div>
             </div>
           </div>

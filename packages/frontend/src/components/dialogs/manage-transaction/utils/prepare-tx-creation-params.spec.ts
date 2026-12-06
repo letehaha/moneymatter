@@ -211,6 +211,22 @@ describe('prepareTxCreationParams', () => {
       });
     });
 
+    it('sends the loan principal as the destination amount of a same-currency loan payment', () => {
+      const form = createBaseForm({
+        type: FORM_TYPES.transfer,
+        toAccount: createMockAccount({
+          id: '00000000-0000-0000-0000-000000000002' as RecordId,
+          accountCategory: ACCOUNT_CATEGORIES.loan,
+        }),
+        loanPrincipal: 80,
+      });
+
+      const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
+
+      expect(result.amount).toBe(100);
+      expect(result.destinationAmount).toBe(80);
+    });
+
     it('stamps common_transfer when the destination is not a loan-category account', () => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,

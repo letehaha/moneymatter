@@ -1,4 +1,5 @@
 import { API_ERROR_CODES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 import { subYears } from 'date-fns';
@@ -93,6 +94,9 @@ const linkOnePayment = async ({
   return { loan, source, expense, loanLegId: loanLeg.id };
 };
 
+const findLegs = async ({ loanId }: { loanId: string }) =>
+  (await helpers.getTransactions({ raw: true })).filter((tx) => tx.accountId === loanId);
+
 describe('POST /loans/:id/link-payments', () => {
   it('links existing same-currency expenses as payments and reduces the loan balance', async () => {
     const loan = await createLoan({ initialBalance: 1_000 });
@@ -180,6 +184,127 @@ describe('POST /loans/:id/link-payments', () => {
     expect(loanLegs.length).toBe(2);
     loanLegs.forEach((leg) => {
       expect(leg.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
+    });
+  });
+
+  describe('per-transaction principals', () => {
+    it('lowers the balance by each principal, linking rows with and without one in one batch', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const withPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      const withoutPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+
+      const result = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [withPrincipal.id, withoutPrincipal.id],
+        principals: { [withPrincipal.id]: 200 },
+        raw: true,
+      });
+
+      expect(result.linkedCount).toBe(2);
+      expect(result.loan.currentBalance).toBe(-700);
+
+      const txs = await helpers.getTransactions({ raw: true });
+      expect(txs.find((tx) => tx.id === withPrincipal.id)!.amount).toBe(300);
+      const loanLegs = txs.filter((tx) => tx.accountId === loan.id);
+      const principalLeg = loanLegs.find(
+        (leg) => leg.transferId === txs.find((tx) => tx.id === withPrincipal.id)!.transferId,
+      )!;
+      expect(principalLeg.amount).toBe(200);
+      expect(principalLeg.refAmount).toBe(200);
+      expect(loanLegs.map((leg) => Number(leg.amount)).toSorted((a, b) => a - b)).toEqual([100, 200]);
+    });
+
+    it('rejects a principal on a cross-currency row, linking nothing', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const { account: usdAccount } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
+      const sameCurrency = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const crossCurrency = await createExpense({ accountId: usdAccount.id as RecordId, amount: 100 });
+
+      const response = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [sameCurrency.id, crossCurrency.id],
+        principals: { [crossCurrency.id]: 50 },
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect(extractError(response).code).toBe(API_ERROR_CODES.validationError);
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+    });
+
+    it('rejects a principal above the row amount, a zero principal and one for an id outside the selection, linking nothing', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const first = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      const second = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const transactionIds = [first.id, second.id];
+
+      const tooBig = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds,
+        principals: { [first.id]: 300.01 },
+      });
+      expect(tooBig.statusCode).toBe(422);
+      expect(extractError(tooBig).code).toBe(API_ERROR_CODES.validationError);
+      expect(extractError(tooBig).message).toBe(t({ key: 'transactions.loanPrincipalExceedsPayment', locale: 'en' }));
+
+      const zero = await helpers.linkLoanPayments({ id: loan.id, transactionIds, principals: { [first.id]: 0 } });
+      expect(zero.statusCode).toBe(422);
+
+      const outsider = await createExpense({ accountId: source.id as RecordId, amount: 50 });
+      const unknown = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds,
+        principals: { [outsider.id]: 10 },
+      });
+      expect(unknown.statusCode).toBe(422);
+      expect(extractError(unknown).code).toBe(API_ERROR_CODES.validationError);
+
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
+      const txs = await helpers.getTransactions({ raw: true });
+      txs.forEach((tx) => expect(tx.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer));
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+    });
+
+    it('projects overpay from the principals, not the full amounts', async () => {
+      const loan = await createLoan({ initialBalance: 500 });
+      const source = await helpers.createAccount({ raw: true });
+      const first = await createExpense({ accountId: source.id as RecordId, amount: 400 });
+      const second = await createExpense({ accountId: source.id as RecordId, amount: 400 });
+
+      const result = await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [first.id, second.id],
+        principals: { [first.id]: 200, [second.id]: 250 },
+        raw: true,
+      });
+
+      expect(result.linkedCount).toBe(2);
+      expect(result.loan.currentBalance).toBe(-50);
+    });
+
+    it('unlinking a principal-only payment restores the expense at its full amount', async () => {
+      const loan = await createLoan({ initialBalance: 1_000 });
+      const source = await helpers.createAccount({ raw: true });
+      const expense = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+      await helpers.linkLoanPayments({
+        id: loan.id,
+        transactionIds: [expense.id],
+        principals: { [expense.id]: 200 },
+        raw: true,
+      });
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+
+      const result = await helpers.unlinkLoanPayment({ id: loan.id, transactionId: expense.id, raw: true });
+
+      expect(result.loan.currentBalance).toBe(-1_000);
+      const restored = (await helpers.getTransactions({ raw: true })).find((tx) => tx.id === expense.id)!;
+      expect(restored.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(restored.amount).toBe(300);
+      expect(restored.refAmount).toBe(300);
+      expect(await findLegs({ loanId: loan.id })).toHaveLength(0);
     });
   });
 

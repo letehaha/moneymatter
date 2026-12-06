@@ -227,11 +227,13 @@ export async function createLoan({
   name,
   currencyCode,
   balance,
+  plannedPayment,
 }: {
   request: APIRequestContext;
   name: string;
   currencyCode: string;
   balance: number;
+  plannedPayment?: number;
 }) {
   return apiPost({
     request,
@@ -244,6 +246,7 @@ export async function createLoan({
       loanType: 'mortgage',
       interestRate: 6,
       startDate: '2020-06-15',
+      ...(plannedPayment !== undefined && { plannedPayment }),
     },
   });
 }

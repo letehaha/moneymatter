@@ -4,46 +4,58 @@
       <div class="flex items-center justify-between gap-2">
         <div class="text-base font-semibold">{{ $t('loans.detail.payments.title') }}</div>
 
-        <ResponsiveDialog v-if="hasMorePayments" v-model:open="isAllPaymentsOpen" dialog-content-class="max-w-lg">
-          <template #trigger>
-            <Button variant="link" size="sm" class="text-muted-foreground h-auto p-0">
-              {{ $t('loans.detail.payments.seeAll') }}
-            </Button>
-          </template>
+        <div class="flex items-center gap-3">
+          <Button
+            variant="link"
+            size="sm"
+            class="text-muted-foreground h-auto gap-1 p-0"
+            @click="emit('link-payments')"
+          >
+            <Link2Icon class="size-3.5" />
+            {{ $t('loans.actions.linkPayments') }}
+          </Button>
 
-          <template #title>{{ $t('loans.detail.payments.allTitle') }}</template>
-
-          <ScrollArea class="max-h-[60dvh]">
-            <div v-if="allPaymentsQuery.isLoading.value" class="space-y-2 py-2">
-              <div v-for="i in 5" :key="i" class="flex items-center justify-between gap-3">
-                <div class="bg-muted h-4 w-32 animate-pulse rounded" />
-                <div class="bg-muted h-4 w-20 animate-pulse rounded" />
-              </div>
-            </div>
-
-            <div v-else-if="allPaymentsQuery.error.value" class="text-destructive-text py-3 text-sm">
-              {{ $t('loans.detail.payments.loadError') }}
-            </div>
-
-            <template v-else>
-              <div class="space-y-1">
-                <TransactionRecord
-                  v-for="payment in allPayments"
-                  :key="payment.id"
-                  :tx="payment"
-                  @record-click="handleRecordClick"
-                />
-              </div>
-
-              <div v-if="allPaymentsQuery.hasNextPage.value" ref="sentinelRef" class="flex justify-center p-3">
-                <Loader2Icon
-                  v-if="allPaymentsQuery.isFetchingNextPage.value"
-                  class="text-muted-foreground size-4 animate-spin"
-                />
-              </div>
+          <ResponsiveDialog v-if="hasMorePayments" v-model:open="isAllPaymentsOpen" dialog-content-class="max-w-lg">
+            <template #trigger>
+              <Button variant="link" size="sm" class="text-muted-foreground h-auto p-0">
+                {{ $t('loans.detail.payments.seeAll') }}
+              </Button>
             </template>
-          </ScrollArea>
-        </ResponsiveDialog>
+
+            <template #title>{{ $t('loans.detail.payments.allTitle') }}</template>
+
+            <ScrollArea class="max-h-[60dvh]">
+              <div v-if="allPaymentsQuery.isLoading.value" class="space-y-2 py-2">
+                <div v-for="i in 5" :key="i" class="flex items-center justify-between gap-3">
+                  <div class="bg-muted h-4 w-32 animate-pulse rounded" />
+                  <div class="bg-muted h-4 w-20 animate-pulse rounded" />
+                </div>
+              </div>
+
+              <div v-else-if="allPaymentsQuery.error.value" class="text-destructive-text py-3 text-sm">
+                {{ $t('loans.detail.payments.loadError') }}
+              </div>
+
+              <template v-else>
+                <div class="space-y-1">
+                  <TransactionRecord
+                    v-for="payment in allPayments"
+                    :key="payment.id"
+                    :tx="payment"
+                    @record-click="handleRecordClick"
+                  />
+                </div>
+
+                <div v-if="allPaymentsQuery.hasNextPage.value" ref="sentinelRef" class="flex justify-center p-3">
+                  <Loader2Icon
+                    v-if="allPaymentsQuery.isFetchingNextPage.value"
+                    class="text-muted-foreground size-4 animate-spin"
+                  />
+                </div>
+              </template>
+            </ScrollArea>
+          </ResponsiveDialog>
+        </div>
       </div>
     </CardHeader>
     <CardContent>
@@ -95,7 +107,7 @@ import TransactionRecord from '@/components/transactions-list/transaction-record
 import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
 import { TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
-import { Loader2Icon } from '@lucide/vue';
+import { Link2Icon, Loader2Icon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { useIntersectionObserver } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
@@ -105,6 +117,7 @@ import { useI18n } from 'vue-i18n';
 import LoanPaymentDialog from './loan-payment-dialog/index.vue';
 
 const props = defineProps<{ loan: LoanApi }>();
+const emit = defineEmits<{ 'link-payments': [] }>();
 
 // Card shows only the latest few so it stays the same height as its grid neighbors; full history
 // lives in the "See all" dialog.

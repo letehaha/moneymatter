@@ -14,8 +14,10 @@ import { findTransactions } from '@models/transactions-query';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isOnOrAfterAnchorDay } from '@services/loans/anchor-day';
+import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
 import { lockLoanAccountRow, projectLoanOverpay } from '@services/loans/project-loan-overpay';
 import { assertNotInPayment } from '@services/transactions/payment-legs';
+import { roundPositiveAmount } from '@services/transactions/round-positive-amount';
 import { updateTransaction } from '@services/transactions/update-transaction';
 
 interface LinkLoanPaymentsParams {
@@ -23,6 +25,11 @@ interface LinkLoanPaymentsParams {
   /** The loan's underlying Account id. */
   accountId: string;
   transactionIds: string[];
+  /**
+   * Decimal principal per transaction id, in the loan currency. Only for rows in the loan's own
+   * currency; the rest of the row's amount stays spending. Omitted rows pay their full amount.
+   */
+  principals?: Record<string, number>;
   /**
    * A batch overshooting the owed balance first fails with a confirmation-required
    * error; re-sending with this flag proceeds (FX rounding can land a few cents over).
@@ -41,6 +48,7 @@ const linkLoanPaymentsImpl = async ({
   userId,
   accountId,
   transactionIds,
+  principals = {},
   confirmOverpay = false,
 }: LinkLoanPaymentsParams) => {
   // Row-lock the loan account so concurrent payment writes serialise against
@@ -73,6 +81,10 @@ const linkLoanPaymentsImpl = async ({
     // Stale or tampered selection — fail the whole batch rather than silently link a subset.
     throw new ValidationError({ message: t({ key: 'loans.linkPaymentsInvalidSelection' }) });
   }
+  // Matched against the stored ids so a key in another letter case is refused, never silently ignored.
+  if (Object.keys(principals).some((id) => !transactions.some((tx) => tx.id === id))) {
+    throw new ValidationError({ message: t({ key: 'loans.linkPaymentsPrincipalOutsideSelection' }) });
+  }
   await assertNotInPayment({ transactionIds });
 
   // A loan payment is a transfer, and transfers carry no splits: linking would delete them.
@@ -93,16 +105,35 @@ const linkLoanPaymentsImpl = async ({
         throw new ValidationError({ message: t({ key: 'loans.linkPaymentsInvalidSelection' }) });
       }
 
-      // Loan-side (income) amount in the loan's currency, converted at the
-      // payment's own date. Same-currency returns the amount unchanged.
-      const destinationAmount = await calculateRefAmount({
-        userId,
-        definitionOwnerUserId: userId,
-        amount: tx.amount,
-        baseCode: tx.currencyCode,
-        quoteCode: loanCurrencyCode,
-        date: tx.time,
-      });
+      const principal = principals[tx.id];
+      let destinationAmount: Money;
+      if (principal !== undefined) {
+        if (tx.currencyCode !== loanCurrencyCode) {
+          throw new ValidationError({ message: t({ key: 'loans.linkPaymentsPrincipalCrossCurrency' }) });
+        }
+        destinationAmount = await roundPositiveAmount({
+          money: Money.fromDecimal(principal),
+          userId,
+          currencyCode: loanCurrencyCode,
+        });
+        await assertLoanPrincipalWithinPayment({
+          principal: destinationAmount,
+          paymentAmount: tx.amount,
+          userId,
+          currencyCode: loanCurrencyCode,
+        });
+      } else {
+        // Loan-side (income) amount in the loan's currency, converted at the
+        // payment's own date. Same-currency returns the amount unchanged.
+        destinationAmount = await calculateRefAmount({
+          userId,
+          definitionOwnerUserId: userId,
+          amount: tx.amount,
+          baseCode: tx.currencyCode,
+          quoteCode: loanCurrencyCode,
+          date: tx.time,
+        });
+      }
 
       // Only payments dated on/after the anchor move the balance; the recompute
       // ignores earlier legs, so they're excluded from the overpay projection

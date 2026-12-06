@@ -93,17 +93,19 @@ export async function linkLoanPayments<R extends boolean | undefined = undefined
   id,
   transactionIds,
   confirmOverpay,
+  principals,
   raw,
 }: {
   id: string;
   transactionIds: string[];
   confirmOverpay?: boolean;
+  principals?: Record<string, number>;
   raw?: R;
 }) {
   return makeRequest<{ loan: LoanApiResponse; linkedCount: number }, R>({
     method: 'post',
     url: `/loans/${id}/link-payments`,
-    payload: { transactionIds, confirmOverpay },
+    payload: { transactionIds, confirmOverpay, principals },
     raw,
   });
 }

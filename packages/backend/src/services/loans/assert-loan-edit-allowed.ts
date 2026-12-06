@@ -63,9 +63,9 @@ export const assertLoanEditAllowed = async ({
     isTwoLegTransfer(prevData.transferNature) &&
     prevData.transferId &&
     (newData.destinationAmount !== undefined ||
-      // A base-leg amount edit on a same-currency pair rewrites the loan-side
-      // income leg to the same value (see `updateTransferTransaction`), so it
-      // moves the loan balance and must pass the overpay assertion too.
+      // A base-leg amount edit on an equal same-currency pair rewrites the
+      // loan-side income leg to the same value (see `updateTransferTransaction`),
+      // so it moves the loan balance and must pass the overpay assertion too.
       newData.amount !== undefined ||
       newData.destinationAccountId !== undefined ||
       // A date edit can carry the payment across the loan's balance anchor
@@ -110,10 +110,9 @@ export const assertLoanEditAllowed = async ({
         });
       }
       if (isLoanDestination) {
-        // A base-amount edit without an explicit destinationAmount rewrites the
-        // loan-side income leg 1:1 when the pair shares a currency (see
-        // `updateTransferTransaction`), so the overpay projection must use the
-        // incoming base amount. On a cross-currency pair no amount can be
+        // A base-amount edit without an explicit destinationAmount implies the
+        // loan-side amount `updateTransferTransaction` will write, so the overpay
+        // projection must use it. On a cross-currency pair no amount can be
         // implied — `updateTransferTransaction` rejects such an edit unless
         // destinationAmount is provided explicitly.
         let impliedDestinationAmount: Money | undefined;
@@ -131,6 +130,9 @@ export const assertLoanEditAllowed = async ({
             destinationAmount: newData.destinationAmount,
             baseLegCurrencyCode,
             destinationLegCurrencyCode: destAccount.currencyCode,
+            currentBaseLeg: prevData,
+            currentDestinationLeg: oppositeLeg,
+            transferNature: prevData.transferNature,
           });
         }
 

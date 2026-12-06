@@ -202,13 +202,20 @@ export const prepareTxUpdationParams = ({
         editionParams.transferNature = TRANSACTION_TRANSFER_NATURE.transfer_out_wallet;
       } else {
         editionParams.destinationAccountId = destinationAccount.id;
-        editionParams.destinationAmount = getDestinationAmount({
-          sourceTransaction: transaction,
-          isRecordPinned,
-          fromAmount: Number(form.amount),
-          toAmount: Number(form.targetAmount),
-          isCurrenciesDifferent,
-        });
+        // Omitted, the backend keeps a same-currency loan payment's principal (equal legs follow the amount).
+        const keepsLoanPrincipal =
+          !isCurrenciesDifferent && transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+        if (!isCurrenciesDifferent && form.loanPrincipal != null) {
+          editionParams.destinationAmount = form.loanPrincipal;
+        } else if (!keepsLoanPrincipal) {
+          editionParams.destinationAmount = getDestinationAmount({
+            sourceTransaction: transaction,
+            isRecordPinned,
+            fromAmount: Number(form.amount),
+            toAmount: Number(form.targetAmount),
+            isCurrenciesDifferent,
+          });
+        }
         // Nature is frozen on a live pair (the backend rejects relabeling); derive from the destination only when promoting a standalone tx to a transfer.
         if (isTwoLegTransfer(transaction.transferNature)) {
           editionParams.transferNature = transaction.transferNature;

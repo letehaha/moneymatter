@@ -27,7 +27,14 @@
       "error": "Couldn't link the selected payments. Please try again.",
       "overpayTitle": "Payments exceed the balance",
       "overpayDescription": "The selected payments add up to {amount} more than the remaining loan balance. Link them anyway?",
-      "overpayConfirmButton": "Link anyway"
+      "overpayConfirmButton": "Link anyway",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "principalRangeError": "Must be more than 0 and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Add a loan",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
 import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -24,7 +25,9 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormatCurrency } from '@/composable/formatters';
-import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
+import { getCurrencyDecimals, getSmallestCurrencyUnit, roundToDecimals } from '@/js/helpers/currency-decimals';
+import { outstandingAmount } from '@/pages/loans/utils/outstanding-amount';
+import { estimateLoanPrincipal } from '@/pages/loans/utils/principal-estimate';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
 import { helpers, minValue, required } from '@vuelidate/validators';
@@ -65,11 +68,13 @@ const form = ref<{
   account: AccountModel | null;
   amount: number | null;
   targetAmount: number | null;
+  principal: number | null;
   time: Date;
 }>({
   account: initialSourceAccount.value,
   amount: props.transaction?.amount ?? null,
   targetAmount: props.oppositeTransaction?.amount ?? null,
+  principal: props.oppositeTransaction?.amount ?? null,
   time: props.transaction ? new Date(props.transaction.time) : new Date(),
 });
 
@@ -102,9 +107,48 @@ const maxLoanPaymentAllowed = computed(() =>
 // Reuses the Loans page's TanStack Query cache to reach the loan's balance anchor date.
 const { data: loansData } = useLoans();
 
-const loanAnchorDate = computed(
-  () => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails.balanceAnchorDate,
+const loanDetails = computed(() => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails);
+const loanAnchorDate = computed(() => loanDetails.value?.balanceAnchorDate);
+
+// Untouched, the principal follows the amount: the estimate on create, the amount itself on edit.
+// An edit of unequal same-currency legs starts touched so the stored principal stays.
+const isPrincipalTouched = ref(
+  !!props.oppositeTransaction &&
+    props.oppositeTransaction.currencyCode === props.transaction?.currencyCode &&
+    props.oppositeTransaction.amount !== props.transaction?.amount,
 );
+const autoPrincipal = computed(() => {
+  const amount = Number(form.value.amount);
+  if (form.value.amount == null || !(amount > 0)) return null;
+  if (isEdit.value || !loanDetails.value) return amount;
+  return (
+    estimateLoanPrincipal({
+      outstanding: outstandingAmount({ balance: props.loanAccount.currentBalance }),
+      amount,
+      plannedPayment: loanDetails.value.plannedPayment,
+      interestRate: loanDetails.value.interestRate,
+      decimals: loanDecimals.value,
+    }) ?? amount
+  );
+});
+watch(autoPrincipal, (value) => {
+  if (!isPrincipalTouched.value) form.value.principal = value;
+});
+watch(isCurrenciesDifferent, () => {
+  isPrincipalTouched.value = false;
+  form.value.principal = autoPrincipal.value;
+});
+const onPrincipalInput = () => {
+  isPrincipalTouched.value = true;
+};
+
+const chargesAmount = computed(() => {
+  if (isCurrenciesDifferent.value || form.value.amount == null || form.value.principal == null) return 0;
+  return roundToDecimals({
+    value: Number(form.value.amount) - Number(form.value.principal),
+    decimals: loanDecimals.value,
+  });
+});
 
 // A payment dated before the anchor is already baked into the opening snapshot and
 // exempt from the overpay guard on the backend, so the client-side rule skips it too.
@@ -141,8 +185,8 @@ const isLoading = computed(
 const categoriesReady = computed(() => formattedCategories.value.length > 0);
 
 const validationRules = computed(() => {
-  // Matches the backend's row-locked overpay guard. Cross-currency validates the loan-side amount;
-  // same-currency validates Amount directly (no targetAmount field shown).
+  // Matches the backend's row-locked overpay guard on the loan-side amount: the target amount
+  // cross-currency, the principal same-currency.
   const overpayRule = helpers.withMessage(
     () =>
       t('dialogs.loanPayment.overpayError', {
@@ -167,15 +211,24 @@ const validationRules = computed(() => {
   return {
     form: {
       account: { required },
-      amount: isCurrenciesDifferent.value
-        ? {
-            required,
-            minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
-            currencyDecimal: sourceDecimal.rule.value,
-          }
+      amount: {
+        required,
+        minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
+        currencyDecimal: sourceDecimal.rule.value,
+      },
+      principal: isCurrenciesDifferent.value
+        ? {}
         : {
             required,
             minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
+            notAboveAmount: helpers.withMessage(
+              () => t('dialogs.loanPayment.principalAboveAmountError'),
+              (value: unknown) =>
+                value == null ||
+                value === '' ||
+                form.value.amount == null ||
+                Number(value) <= Number(form.value.amount),
+            ),
             notOverpay: overpayRule,
             currencyDecimal: sourceDecimal.rule.value,
           },
@@ -208,6 +261,7 @@ const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation(
 const accountErrorMessage = computed(() => getFieldErrorMessage('form.account'));
 const amountErrorMessage = computed(() => getFieldErrorMessage('form.amount'));
 const targetAmountErrorMessage = computed(() => getFieldErrorMessage('form.targetAmount'));
+const principalErrorMessage = computed(() => getFieldErrorMessage('form.principal'));
 
 // Re-fires on every Amount blur; a hand-edited loan-side value survives until Amount changes again.
 const prefillTargetAmount = () => {
@@ -252,6 +306,7 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
   toAccount: props.loanAccount,
   toPortfolio: null,
   targetAmount: isCurrenciesDifferent.value ? Number(form.value.targetAmount) : Number(form.value.amount),
+  loanPrincipal: isCurrenciesDifferent.value ? undefined : Number(form.value.principal),
   category: fallbackCategory,
   time: form.value.time,
   paymentType: paymentType.value,
@@ -271,6 +326,7 @@ const submit = () => {
   touchField('form.account');
   touchField('form.amount');
   touchField('form.targetAmount');
+  touchField('form.principal');
   if (!isFormValid('form')) return;
 
   // Transfers persist with `categoryId: null` — `fallbackCategory` only satisfies UI_FORM_STRUCT's
@@ -380,6 +436,35 @@ const unlinkPayment = () => {
       <p v-if="wouldOverdrawSource" class="text-warning-text -mt-1 px-1 text-xs">
         {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
       </p>
+
+      <FormRow v-if="!isCurrenciesDifferent">
+        <InputField
+          v-model="form.principal"
+          :label="$t('dialogs.loanPayment.principalLabel')"
+          type="number"
+          :decimals="loanDecimals"
+          only-positive
+          :placeholder="$t('dialogs.loanPayment.principalPlaceholder')"
+          :disabled="isLoading"
+          :error-message="principalErrorMessage"
+          @update:model-value="onPrincipalInput"
+          @blur="touchField('form.principal')"
+        >
+          <template #label-after>
+            <HintIcon :content="$t('dialogs.loanPayment.principalHint')" />
+          </template>
+          <template #iconTrailing>
+            <span>{{ loanCurrency }}</span>
+          </template>
+        </InputField>
+        <p v-if="chargesAmount > 0" class="text-muted-foreground mt-1.5 text-xs">
+          {{
+            $t('dialogs.loanPayment.interestAndCharges', {
+              amount: formatAmountByCurrencyCode({ amount: chargesAmount, currencyCode: loanCurrency }),
+            })
+          }}
+        </p>
+      </FormRow>
 
       <FormRow v-if="isCurrenciesDifferent">
         <InputField

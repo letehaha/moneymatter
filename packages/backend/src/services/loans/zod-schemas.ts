@@ -149,7 +149,8 @@ export type UpdateLoanBody = z.infer<typeof updateLoanBodySchema>;
 /**
  * Bulk-link expense transactions to a loan as payments (each becomes a
  * transfer-to-loan with an income leg on the loan account). `confirmOverpay`
- * acknowledges pushing the loan past its owed balance.
+ * acknowledges pushing the loan past its owed balance. `principals` maps a
+ * transaction id to the decimal part of it that reaches the loan.
  */
 export const linkLoanPaymentsBodySchema = z.object({
   transactionIds: z
@@ -160,6 +161,7 @@ export const linkLoanPaymentsBodySchema = z.object({
       message: 'transactionIds must not contain duplicates',
     }),
   confirmOverpay: z.boolean().optional(),
+  principals: z.record(recordId(), z.number().positive({ message: 'principal must be > 0' })).optional(),
 });
 
 /**
