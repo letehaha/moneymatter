@@ -1,9 +1,12 @@
 <script lang="ts" setup>
 import type { DashboardDensity } from '@/api/user-settings';
 import { Button } from '@/components/lib/ui/button';
+import { Label } from '@/components/lib/ui/label';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/lib/ui/radio-group';
 import { Separator } from '@/components/lib/ui/separator';
+import { StatusBadge } from '@/components/lib/ui/status-badge';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { PlusIcon, RotateCcwIcon, SettingsIcon, Undo2Icon, XIcon } from '@lucide/vue';
@@ -12,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 
 import { DASHBOARD_LAYOUT_KEY } from '../composables/use-dashboard-layout';
 import DashboardAddWidgetsDialog from './dashboard-add-widgets-dialog.vue';
+import DashboardPlacementPreview from './dashboard-placement-preview.vue';
 
 const {
   density,
@@ -42,8 +46,16 @@ const densityItems = computed(() => [
 ]);
 
 const placementItems = computed(() => [
-  { value: 'stack', label: t('dashboard.editMode.layout.placementStack') },
-  { value: 'free', label: t('dashboard.editMode.layout.placementFree') },
+  {
+    value: 'stack' as const,
+    label: t('dashboard.editMode.layout.placementStack'),
+    hint: t('dashboard.editMode.layout.placementStackHint'),
+  },
+  {
+    value: 'free' as const,
+    label: t('dashboard.editMode.layout.placementFree'),
+    hint: t('dashboard.editMode.layout.placementFreeHint'),
+  },
 ]);
 
 const openAddWidgets = () => {
@@ -85,7 +97,7 @@ const resetSizes = () => {
           {{ $t('dashboard.editMode.customize') }}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" class="w-80 p-0">
+      <PopoverContent align="end" class="w-88 p-0">
         <div class="flex flex-col gap-4 p-4">
           <div class="flex flex-col gap-2">
             <span class="text-muted-foreground text-xs font-medium">{{ $t('dashboard.editMode.layout.density') }}</span>
@@ -102,33 +114,58 @@ const resetSizes = () => {
             <span class="text-muted-foreground text-xs font-medium">
               {{ $t('dashboard.editMode.layout.whenMoving') }}
             </span>
-            <PillTabs
+            <RadioGroup
               :model-value="freePlacement ? 'free' : 'stack'"
-              :items="placementItems"
-              size="sm"
-              full-width
+              :aria-label="$t('dashboard.editMode.layout.whenMoving')"
+              class="-mx-2 gap-0"
               @update:model-value="(value) => setFreePlacement({ freePlacement: value === 'free' })"
-            />
+            >
+              <Label
+                v-for="item in placementItems"
+                :key="item.value"
+                :for="`dashboard-placement-${item.value}`"
+                class="flex cursor-pointer items-center gap-3 p-2 font-normal"
+              >
+                <RadioGroupItem :id="`dashboard-placement-${item.value}`" :value="item.value" />
+                <span class="grid min-w-0 flex-1 gap-0.5">
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                    {{ item.label }}
+                    <StatusBadge v-if="item.value === 'stack'" variant="info">
+                      {{ $t('dashboard.editMode.layout.recommended') }}
+                    </StatusBadge>
+                  </span>
+                  <span class="text-muted-foreground text-xs">{{ item.hint }}</span>
+                </span>
+                <DashboardPlacementPreview :mode="item.value" />
+              </Label>
+            </RadioGroup>
           </div>
         </div>
 
         <Separator />
 
-        <div class="flex flex-col p-2">
+        <div class="flex gap-2 p-4">
           <Button
-            variant="ghost"
-            size="sm"
-            class="w-full justify-start px-2"
+            variant="secondary"
+            size="xs"
+            class="flex-1"
             :disabled="availableWidgets.length === 0"
             @click="openAddWidgets"
           >
-            <PlusIcon class="text-muted-foreground size-4" />
+            <PlusIcon class="size-4" />
             {{ $t('dashboard.editMode.addWidgets') }}
           </Button>
-          <Button variant="ghost" size="sm" class="w-full justify-start px-2" @click="resetSizes">
-            <RotateCcwIcon class="text-muted-foreground size-4" />
-            {{ $t('dashboard.editMode.layout.resetSizes') }}
-          </Button>
+          <DesktopOnlyTooltip :content="$t('dashboard.editMode.layout.resetSizesHint')">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              :aria-label="$t('dashboard.editMode.layout.resetSizes')"
+              data-testid="dashboard-reset-sizes"
+              @click="resetSizes"
+            >
+              <RotateCcwIcon class="size-4" />
+            </Button>
+          </DesktopOnlyTooltip>
         </div>
       </PopoverContent>
     </Popover>

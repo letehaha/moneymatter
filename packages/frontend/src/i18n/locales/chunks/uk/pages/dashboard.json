@@ -17,8 +17,12 @@
         "densityStandard": "Стандартна",
         "whenMoving": "Під час переміщення віджета",
         "placementStack": "Притискати вгору",
+        "placementStackHint": "Віджети піднімаються вгору, щоб заповнити порожнечі",
         "placementFree": "Вільне розміщення",
-        "resetSizes": "Скинути розміри"
+        "placementFreeHint": "Віджети залишаються там, куди ви їх перемістили",
+        "recommended": "Рекомендовано",
+        "resetSizes": "Скинути розміри",
+        "resetSizesHint": "Скинути розмір кожного віджета до типового"
       }
     },
     "widgets": {

@@ -17,8 +17,12 @@
         "densityStandard": "Standard",
         "whenMoving": "When you move a widget",
         "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
         "placementFree": "Free-form",
-        "resetSizes": "Reset sizes"
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
       }
     },
     "widgets": {
