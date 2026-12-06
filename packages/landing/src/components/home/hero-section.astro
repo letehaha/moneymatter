@@ -48,8 +48,9 @@ const ISLANDS = [
   {
     key: 'realestate',
     label: 'Real estate',
-    soon: true,
-    text: 'Property value and what you still owe on it, in your net worth.',
+    text: 'Homes, land and valuables, counted in your net worth.',
+    items: ['Value history on any date', 'Linked rent, taxes and repairs', 'Equity against the mortgage'],
+    next: 'automatic valuation',
   },
   { key: 'commodities', label: 'Commodities', soon: true, text: 'Gold, silver and other metals, valued at market price.' },
   { key: 'pension', label: 'Pension', soon: true, text: 'Retirement accounts and contributions, tracked for the long run.' },
@@ -100,7 +101,7 @@ const ISLANDS = [
       <p class="sr-only">
         {
           t(
-            'Diagram: accounts, investments, liabilities and vehicles feed into MoneyMatter, which shows net worth, cash flow and insights. Real estate, commodities and pension tracking are coming soon.',
+            'Diagram: accounts, investments, liabilities, vehicles and real estate feed into MoneyMatter, which shows net worth, cash flow and insights. Commodities and pension tracking are coming soon.',
           )
         }
       </p>
@@ -298,6 +299,7 @@ const ISLANDS = [
       investments: () => rand({ min: -900, max: 1500 }),
       liabilities: () => rand({ min: 90, max: 360 }),
       vehicles: () => -rand({ min: 40, max: 160 }),
+      realestate: () => rand({ min: -300, max: 700 }),
     };
     const arrive = ({ key }: { key: string }) => {
       const last = book.worth[5];

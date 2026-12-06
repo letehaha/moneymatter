@@ -1,6 +1,7 @@
 import { tc } from '@/i18n/client';
 
-export type WidgetCard = { title: string; w: number; h: number; light: string; dark: string };
+/** `x`/`y` place a card on the demo dashboard grid; the hero wall's cards have none. */
+export type WidgetCard = { title: string; x?: number; y?: number; w: number; h: number; light: string; dark: string };
 export type Widgets = { css: string; properties: string[]; cards: WidgetCard[] };
 export type MountedWidget = { card: WidgetCard; shadow: ShadowRoot };
 
@@ -21,15 +22,19 @@ const NAMES = new Set([
   'Green Market',
   'MediaMarkt',
   'Metro Transit',
+  'NETFLIX.COM',
   'Netflix',
   "Peet's Coffee",
   'Safeway',
+  'SimpleFIN Checking',
+  'SimpleFIN Savings',
   'Spotify',
   'Sweetgreen',
+  'UBER *TRIP',
   'YouTube Premium',
 ]);
 const SAVED_OF = '{saved} of {target}';
-const SAVED_OF_EN = /^(\$[\d.]+K) of (\$[\d.]+[KM])$/;
+const SAVED_OF_EN = /^(\$[\d.,]+[kKM]?) of (\$[\d.,]+[kKM]?)$/;
 
 const widgetKey = ({ text }: { text: string }) => {
   if (SAVED_OF_EN.test(text)) return SAVED_OF;

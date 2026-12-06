@@ -203,7 +203,7 @@ export const buildIso = ({ active, t = (text) => text, winter = false } = {}) =>
   const HALF = 66;
   const PLATE = 10;
   const DOT_DUR = 4.4;
-  // SVG paints in document order, so islands are listed back to front.
+  // SVG paints in document order: islands are listed back to front, and those in front of the core (`inFront`) paint after it.
   const ISLANDS = [
     {
       key: 'investments',
@@ -255,7 +255,7 @@ export const buildIso = ({ active, t = (text) => text, winter = false } = {}) =>
       key: 'realestate',
       name: 'Real estate',
       at: [20, 390],
-      soon: true,
+      phase: 2.5,
       wire: [
         [20, 324],
         [20, 150],
@@ -283,6 +283,8 @@ export const buildIso = ({ active, t = (text) => text, winter = false } = {}) =>
       ],
     },
   ];
+
+  const inFront = ({ at: [x, y] }) => x + y > 0;
 
   const route = (points) => {
     const r = 16;
@@ -473,13 +475,11 @@ export const buildIso = ({ active, t = (text) => text, winter = false } = {}) =>
     '</defs>' +
     grid() +
     ISLANDS.map(wire).join('') +
-    ISLANDS.filter((it) => !it.soon)
+    ISLANDS.filter((it) => !inFront(it))
       .map(island)
       .join('') +
     `<g class="core">${board()}${winter ? HAT : ''}</g>` +
-    ISLANDS.filter((it) => it.soon)
-      .map(island)
-      .join('') +
+    ISLANDS.filter(inFront).map(island).join('') +
     '</svg>';
 
   return { svg, finale: finale() };
