@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Ссылка на страницу заказа, бронирования или чека",
         "externalReferenceLabel": "Внешний идентификатор",
         "externalReferencePlaceholder": "Номер заказа, счёта или бронирования",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Местоположение",
           "useCurrent": "Использовать моё местоположение",
@@ -443,6 +445,12 @@
         "description": "Эта транзакция связана с событием венчурной сделки.",
         "editHint": "Измените или отвяжите её на временной шкале событий соответствующей венчурной сделки.",
         "openVenture": "Открыть венчурную сделку"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Корректировка транспортного средства",

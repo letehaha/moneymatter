@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Выберите валюту",
       "currency": {
         "transaction": "Валюта транзакции",
-        "base": "Базовая валюта ({code})",
-        "specific": "в {code}"
+        "base": "Базовая валюта ({code})"
       },
       "accountsPlaceholder": "Выберите счета",
       "accountGroupPlaceholder": "Выберите группу счетов",

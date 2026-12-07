@@ -105,8 +105,6 @@
         "currency": "Currency:",
         "currencyNotDetected": "Could not detect statement currency. Please select the currency manually:",
         "currencyMismatch": "The statement currency ({statementCurrency}) differs from the account currency ({accountCurrency}). Transactions will be imported using the account currency.",
-        "yourCurrenciesGroup": "Your currencies",
-        "allCurrenciesGroup": "All currencies",
         "createNew": "Create new",
         "back": "Back",
         "importTransactions": "Import transactions",

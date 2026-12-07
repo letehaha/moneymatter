@@ -96,7 +96,27 @@
       "mortgage": "Immobilienkredit",
       "overdraft": "Dispokredit",
       "crypto": "Krypto",
-      "vehicle": "Fahrzeug"
+      "vehicle": "Fahrzeug",
+      "asset": "Vermögenswert"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Alltagsfinanzen",
+        "description": "Diese funktionieren alle gleich. Wähle die Bezeichnung, die passt."
+      },
+      "credit": {
+        "title": "Kredit",
+        "description": "Was du schuldest, zählt in deinem Nettovermögen als Verbindlichkeit."
+      },
+      "other": {
+        "title": "Sonstige Bestände",
+        "description": "Wie Alltagsfinanzen, können aber nicht Teil eines Budgets sein."
+      },
+      "owned": {
+        "title": "Sachwerte",
+        "description": "Dieses Konto funktioniert anders. Du legst seinen Wert nach Datum fest. Es nimmt keine Einnahmen, Ausgaben oder Umbuchungen auf und erscheint in deinem Nettovermögen als Sachwerte.",
+        "descriptionWithVehicle": "Diese funktionieren anders. Sie nehmen keine Einnahmen, Ausgaben oder Umbuchungen auf, und ihr Wert verändert sich im Laufe der Zeit: Du legst den Wert eines Vermögenswerts nach Datum fest, und ein Fahrzeug verliert von selbst an Wert."
+      }
     },
     "paymentTypes": {
       "creditCard": "Kreditkarte",
@@ -164,6 +184,7 @@
         "error": "Fehler beim Aufheben der Transaktionsverknüpfung!"
       },
       "record": {
+        "valueSetTo": "Wert auf {value} festgelegt",
         "addedByTooltip": "Diese Transaktion wurde dem Tracker von {handle} hinzugefügt",
         "addedByRule": "Durch die Regeln des Trackers hinzugefügt",
         "matchedByAi": "Durch KI zugeordnet",
@@ -261,18 +282,18 @@
       "updatedToast": "Logo aktualisiert",
       "resetToast": "Logo entfernt",
       "updateError": "Logo konnte nicht aktualisiert werden. Bitte versuche es erneut.",
-      "lettersLabel": "Buchstaben (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Farbe",
       "colorSwatchAriaLabel": "Farbe {color} verwenden",
       "customColorAriaLabel": "Benutzerdefinierte Farbe wählen",
       "lettersSelectedLabel": "Buchstaben \"{letters}\"",
       "lettersHint": "1–2 Buchstaben oder ein Emoji",
-      "chooseImage": "Bild auswählen",
-      "replaceImage": "Bild ersetzen",
       "imageHint": "Wird auf deinem Gerät quadratisch zugeschnitten und auf 200×200 skaliert.",
       "imageTooLarge": "Das Bild ist nach der Skalierung immer noch über 50 KB groß. Versuche es mit einem einfacheren Bild.",
-      "imageUnreadable": "Diese Datei konnte nicht als Bild gelesen werden."
+      "imageUnreadable": "Diese Datei konnte nicht als Bild gelesen werden.",
+      "applyLogo": "Logo übernehmen",
+      "previewEmpty": "Nichts ausgewählt",
+      "useEmojiAriaLabel": "{emoji} verwenden"
     },
     "iconPicker": {
       "searchPlaceholder": "Symbol suchen...",

@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Pridať widgety",
+      "description": "Vyberte widgety, ktoré chcete pridať na nástenku.",
+      "allAdded": "Všetky widgety už máte na nástenke."
+    },
     "editMode": {
       "customize": "Prispôsobiť",
       "addWidgets": "Pridať widgety",
-      "emptyState": "Widgety pridáte kliknutím na Prispôsobiť",
-      "removeWidget": "Odstrániť widget"
+      "emptyState": "Ak chcete pridať widgety, otvorte Prispôsobiť",
+      "removeWidget": "Odstrániť widget",
+      "layout": {
+        "density": "Hustota",
+        "densityTight": "Veľmi hustá",
+        "densityCompact": "Kompaktná",
+        "densityStandard": "Štandardná",
+        "whenMoving": "Pri presúvaní widgetu",
+        "placementStack": "Posúvať nahor",
+        "placementStackHint": "Widgety sa posunú nahor a vyplnia medzery",
+        "placementFree": "Voľné rozloženie",
+        "placementFreeHint": "Widgety zostanú tam, kam ich pustíte",
+        "recommended": "Odporúčané",
+        "resetSizes": "Obnoviť veľkosti",
+        "resetSizesHint": "Vrátiť všetky widgety na predvolenú veľkosť"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portfóliá",
           "ventures": "Rizikové kapitály",
           "vehicles": "Vozidlá",
-          "loans": "Pôžičky"
+          "loans": "Pôžičky",
+          "realAssets": "Hmotný majetok"
         },
         "tooltip": {
           "accounts": "Účty:",
@@ -28,13 +48,15 @@
           "total": "Spolu:",
           "ventures": "Rizikové kapitály:",
           "vehicles": "Vozidlá:",
-          "loans": "Pôžičky:"
+          "loans": "Pôžičky:",
+          "realAssets": "Hmotný majetok:"
         },
         "today": "Dnes",
         "vsPreviousPeriod": "vs. predchádzajúce obdobie",
         "spikePanel": {
           "accounts": "Účty",
           "portfolios": "Portfóliá",
+          "realAssets": "Hmotný majetok",
           "priceDrivenChange": "Zmena spôsobená pohybom ceny — podrobnosti o transakcii budú čoskoro k dispozícii",
           "noSignificantTransactions": "Pre tento dátum nie sú žiadne významné transakcie.",
           "seeAllTransactions": "Zobraziť všetky transakcie"
@@ -214,6 +236,7 @@
           "ventures": "Rizikové kapitály",
           "vehicles": "Vozidlá",
           "loans": "Pôžičky",
+          "realAssets": "Hmotný majetok",
           "creditAndOverdrafts": "Úvery a prečerpania"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Dni s ≥{percent} % mesačných výdavkov",
             "inputLabel": "Označiť deň, keď dosiahne",
             "hint": "Podiel na celkových výdavkoch minulého mesiaca, 1 – 100 %. Značky sa zobrazujú v režime „oproti minulému mesiacu”."
+          },
+          "compare": {
+            "label": "Porovnať s"
           },
           "saved": "Nastavenie aktualizované"
         }
@@ -334,6 +360,7 @@
         "remaining": "Nepridelené",
         "targetTooltip": "Cieľ: {value} %",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Značky",
           "tagsPlaceholder": "Vyberte značky",
           "targetsLabel": "Ciele, %",

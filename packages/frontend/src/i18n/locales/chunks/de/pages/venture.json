@@ -83,7 +83,7 @@
         "fee_payment": "Gebührenzahlung"
       },
       "cashFlowModes": {
-        "linked": "Mit bestehenden Transaktion(en) verknüpfen",
+        "linked": "Mit bestehenden Transaktionen verknüpfen",
         "out_of_wallet": "Extern (keine Transaktionen)",
         "none": "Kein Cashflow"
       },
@@ -107,7 +107,7 @@
         "pickTransaction": "Transaktion auswählen",
         "pickAnotherTransaction": "Weitere Transaktion hinzufügen",
         "removeLinkedTransaction": "Verknüpfte Transaktion entfernen",
-        "linkedSummary": "{total} über {count} Transaktion(en) verknüpft",
+        "linkedSummary": "{total} über {count} Transaktion verknüpft | {total} über {count} Transaktionen verknüpft",
         "cancel": "Abbrechen",
         "create": "Erstellen",
         "saving": "Wird gespeichert…"
@@ -115,7 +115,7 @@
       "deleteTitle": "Ereignis löschen?",
       "deleteDescription": "Dieses Ereignis wird dauerhaft entfernt. Verknüpfte Transaktionen bleiben standardmäßig erhalten.",
       "deleteConfirm": "Ereignis löschen",
-      "deleteLinkedTransactionsLabel": "Verknüpfte Transaktion(en) ebenfalls löschen"
+      "deleteLinkedTransactionsLabel": "Verknüpfte Transaktionen ebenfalls löschen"
     },
     "deals": {
       "createButton": "Deal hinzufügen",

@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Link para a página do pedido, da reserva ou do recibo",
         "externalReferenceLabel": "Referência externa",
         "externalReferencePlaceholder": "Número do pedido, da nota fiscal ou da reserva",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Local",
           "useCurrent": "Usar minha localização",
@@ -443,6 +445,12 @@
         "description": "Esta transação está vinculada a um evento de participação.",
         "editHint": "Edite ou desvincule na linha do tempo de eventos da participação relacionada.",
         "openVenture": "Abrir participação"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Ajuste de veículo",

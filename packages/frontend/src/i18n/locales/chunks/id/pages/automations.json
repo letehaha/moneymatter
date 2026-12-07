@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Pilih mata uang",
       "currency": {
         "transaction": "Mata uang transaksi",
-        "base": "Mata uang dasar ({code})",
-        "specific": "dalam {code}"
+        "base": "Mata uang dasar ({code})"
       },
       "accountsPlaceholder": "Pilih akun",
       "accountGroupPlaceholder": "Pilih grup akun",

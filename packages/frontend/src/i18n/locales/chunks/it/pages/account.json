@@ -8,10 +8,21 @@
       "logo": {
         "change": "Cambia logo",
         "dialogTitle": "Logo del conto",
-        "dialogDescription": "Cercare il logo di un marchio o scegliere lettere personalizzate.",
+        "dialogDescription": "Scegliere il logo di un marchio, impostare lettere personalizzate o caricare un'immagine propria.",
         "updatedToast": "Logo del conto aggiornato",
         "resetToast": "Logo rimosso",
         "error": "Aggiornamento del logo del conto non riuscito"
+      },
+      "valueChart": {
+        "title": "Valore nel tempo",
+        "ariaLabel": "Grafico del valore del conto nel tempo",
+        "tooltipValue": "Valore",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1A",
+          "5y": "5A",
+          "all": "Tutto"
+        }
       },
       "header": {
         "updateSuccess": "Dati del conto modificati con successo",
@@ -25,6 +36,7 @@
         "accountActions": "Azioni del conto",
         "renameAccount": "Rinomina conto",
         "adjustBalance": "Rettifica saldo",
+        "setValue": "Imposta il valore",
         "adjustBalanceTooltip": "Disponibile solo per i conti gestiti manualmente",
         "share": "Condividi conto",
         "shareBadge": {
@@ -58,6 +70,32 @@
         "successNotification": "Saldo rettificato con successo",
         "errorNotification": "Rettifica del saldo non riuscita"
       },
+      "setValueDialog": {
+        "title": "Imposta il valore",
+        "newBalance": "Valore",
+        "enterTargetBalance": "Inserire il valore",
+        "effectiveDate": "Alla data",
+        "valueHint": "È il valore alla fine del giorno scelto. La variazione rispetto al valore precedente viene calcolata automaticamente.",
+        "successNotification": "Valore salvato",
+        "errorNotification": "Impossibile salvare il valore"
+      },
+      "valueCard": {
+        "title": "Valore attuale",
+        "setValue": "Imposta il valore"
+      },
+      "valuationHistory": {
+        "title": "Storico dei valori",
+        "firstValue": "Primo valore",
+        "singleValueHint": "Impostare un nuovo valore quando cambia: la differenza comparirà qui.",
+        "empty": "Nessun valore impostato",
+        "delete": "Elimina valore",
+        "deleteTitle": "Eliminare questo valore?",
+        "deleteDescription": "Il valore del conto viene ricalcolato dai valori rimanenti.",
+        "deleteConfirm": "Elimina",
+        "deleteSuccess": "Valore eliminato",
+        "deleteError": "Impossibile eliminare il valore",
+        "loadError": "Impossibile caricare lo storico dei valori."
+      },
       "unlink": {
         "success": "Conto {accountName} scollegato con successo",
         "error": "Si è verificato un errore durante lo scollegamento del conto",
@@ -87,9 +125,7 @@
         "confirmPlaceholder": "Digitare il nome del conto per confermare",
         "dangerZone": "Zona pericolosa",
         "title": "Elimina questo conto",
-        "description": "Una volta eliminato il conto, non è possibile tornare indietro.",
-        "transactionsWarning": "Tutte le transazioni verranno eliminate.",
-        "certaintyWarning": "Procedere solo se assolutamente certi.",
+        "description": "Elimina il conto e tutte le sue transazioni. L'operazione non può essere annullata.",
         "confirmTitle": "Procedere davvero?",
         "deleteButton": "Elimina questo conto",
         "cannotUndo": "Questa azione non può essere annullata.",
@@ -97,18 +133,121 @@
         "deleteConfirm": "Eliminare davvero questo conto?",
         "noTransactions": "Nessuna transazione associata.",
         "accountNameLabel": "Nome del conto (fare clic per copiare)",
-        "removePortfolioTransfers": "Elimina anche i versamenti al portafoglio collegati a questo conto"
+        "removePortfolioTransfers": "Elimina anche i versamenti al portafoglio collegati a questo conto",
+        "securedLoans": "{count} prestito è garantito da questo asset. Resterà, ma senza il collegamento. | {count} prestiti sono garantiti da questo asset. Resteranno, ma senza il collegamento.",
+        "securedLoansLoadError": "Impossibile verificare i prestiti garantiti da questo asset. Quelli esistenti resteranno, ma senza il collegamento."
+      },
+      "asset": {
+        "gain": {
+          "title": "Plusvalenza",
+          "since": "Plusvalenza dal {date}",
+          "vsTotalCost": "rispetto al costo totale",
+          "vsPurchasePrice": "rispetto al prezzo di acquisto"
+        },
+        "equity": {
+          "yoursShare": "{pct} di proprietà",
+          "owed": "{amount} dovuti"
+        },
+        "worth": {
+          "title": "Valore",
+          "asOf": "Al {date}"
+        },
+        "purchase": {
+          "title": "Acquisto",
+          "detailsTitle": "Dettagli dell'acquisto",
+          "edit": "Modifica",
+          "price": "Prezzo di acquisto",
+          "otherCosts": "Altri costi di acquisto",
+          "add": "Aggiungi",
+          "totalCost": "Costo totale",
+          "bought": "Acquistato",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Aggiungere quanto pagato per vedere la plusvalenza. Non modifica il valore né i saldi.",
+          "addDetails": "Aggiungi dettagli dell'acquisto",
+          "dialogTitle": "Modifica acquisto",
+          "saveSuccess": "Dettagli dell'acquisto salvati",
+          "saveError": "Impossibile salvare i dettagli dell'acquisto"
+        },
+        "menu": {
+          "editPurchase": "Modifica acquisto",
+          "editLink": "Modifica collegamento",
+          "settings": "Impostazioni"
+        }
+      },
+      "linkedLoans": {
+        "title": "Prestiti",
+        "equity": "Quota di proprietà",
+        "owed": "Dovuto",
+        "loanToValue": "Rapporto prestito/valore",
+        "terms": {
+          "rate": "Tasso",
+          "monthly": "Rata mensile",
+          "payoff": "Estinzione"
+        },
+        "loadError": "Impossibile caricare i prestiti collegati",
+        "linkLoan": "Collega un prestito",
+        "empty": "Nessun prestito collegato. Collegarne uno per vedere quanto se ne possiede.",
+        "manage": "Gestisci",
+        "unlink": "Scollega",
+        "unlinkLoan": "Scollega {loan}",
+        "unlinkTitle": "Scollegare {loan}?",
+        "unlinkDescription": "Il prestito resta invariato. Semplicemente non garantisce più {asset}.",
+        "unlinkSuccess": "Prestito scollegato",
+        "unlinkError": "Impossibile scollegare il prestito",
+        "linkDialog": {
+          "title": "Collega un prestito a {asset}",
+          "description": "Un prestito garantisce un solo asset. Un asset può avere più prestiti.",
+          "notLinked": "Non collegato",
+          "linkedHere": "Già collegato qui",
+          "securesOther": "Garantisce {asset}",
+          "moveNote": "{loan} garantisce {asset}. Collegandolo qui verrà rimosso da {asset}.",
+          "moveAndLink": "Sposta e collega",
+          "link": "Collega",
+          "createLoan": "Crea un nuovo prestito",
+          "noLoans": "Non sono ancora presenti prestiti.",
+          "success": "Prestito collegato",
+          "error": "Impossibile collegare il prestito"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Entrate e uscite",
+        "empty": "Collegare entrate o uscite relative a questo asset dal modulo della transazione. I totali compariranno qui.",
+        "emptyTitle": "Nessuna transazione collegata in questo periodo",
+        "loadError": "Impossibile caricare le transazioni collegate",
+        "loadingMore": "Caricamento di altre transazioni",
+        "periods": {
+          "currentMonth": "Mese corrente",
+          "last12Months": "Ultimi 12 mesi",
+          "thisYear": "Quest'anno",
+          "previousYear": "Anno precedente",
+          "last5Years": "Ultimi 5 anni",
+          "allTime": "Sempre"
+        },
+        "in": "Entrate",
+        "out": "Uscite",
+        "net": "Netto",
+        "note": "In {currency}, convertito alla data di ogni transazione. I pagamenti del prestito sono sul prestito.",
+        "notCounted": "{count} non conteggiata: {amount} | {count} non conteggiate: {amount}",
+        "plannedTag": "Pianificata",
+        "notCountedTag": "Non conteggiata",
+        "rowActions": "Azioni sulla transazione",
+        "openTransaction": "Apri transazione",
+        "countIn": "Conteggia in entrate e uscite",
+        "countInHint": "Solo per i totali di questo asset",
+        "unlinkFrom": "Scollega da {asset}",
+        "countedUpdated": "Transazione aggiornata",
+        "unlinked": "Transazione scollegata",
+        "updateError": "Impossibile aggiornare la transazione"
       },
       "archive": {
         "title": "Archivia conto",
-        "description": "L'archiviazione conserva tutte le transazioni ma rimuove il conto dall'elenco attivo. Le connessioni bancarie e l'appartenenza ai gruppi verranno scollegate.",
+        "description": "Rimuove il conto dall'elenco attivo e ne conserva tutte le transazioni. Le connessioni bancarie e l'appartenenza ai gruppi vengono scollegate. È possibile ripristinarlo in qualsiasi momento.",
         "compareOptionsLink": "Archiviare, escludere o eliminare?",
         "archiveButton": "Archivia conto",
-        "confirmTitle": "Archivia conto",
-        "confirmDescription": "Archiviare \"{name}\"? Questa operazione:",
+        "confirmTitle": "Archiviare \"{name}\"?",
+        "confirmDescription": "Non comparirà più nella barra laterale né nella selezione dei conti. Le sue transazioni restano ed è possibile ripristinarlo in qualsiasi momento.",
         "effect": {
-          "sidebar": "Rimuove il conto dalla barra laterale e dai menu a discesa",
-          "bankSync": "Disconnette la sincronizzazione bancaria"
+          "bankSync": "La sincronizzazione bancaria viene disconnessa."
         },
         "alsoExcludeFromStats": "Escludi anche dalle statistiche",
         "success": "Conto archiviato",
@@ -366,7 +505,8 @@
         "deleteDescription": "Rimuovendo questa rettifica, il deprezzamento verrà ricalcolato a partire dalla rettifica precedente (o dall'acquisto originale, se assente). La transazione associata verrà spostata nel Cestino, da cui sarà possibile ripristinarla per 30 giorni.",
         "deleteConfirm": "Elimina",
         "deleteSuccess": "Rettifica rimossa e relativa transazione spostata nel Cestino",
-        "deleteError": "Rimozione della rettifica non riuscita"
+        "deleteError": "Rimozione della rettifica non riuscita",
+        "loadError": "Impossibile caricare lo storico delle rettifiche."
       },
       "sections": {
         "vehicle": "Veicolo",

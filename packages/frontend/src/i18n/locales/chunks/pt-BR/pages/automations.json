@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Escolha uma moeda",
       "currency": {
         "transaction": "Moeda da transação",
-        "base": "Moeda base ({code})",
-        "specific": "em {code}"
+        "base": "Moeda base ({code})"
       },
       "accountsPlaceholder": "Escolha as contas",
       "accountGroupPlaceholder": "Escolha um grupo de contas",

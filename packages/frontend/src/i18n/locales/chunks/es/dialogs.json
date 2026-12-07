@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Enlace a la página de pedido, reserva o recibo",
         "externalReferenceLabel": "Referencia externa",
         "externalReferencePlaceholder": "Número de pedido, número de factura, referencia de reserva",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Ubicación",
           "useCurrent": "Usar mi ubicación",
@@ -443,6 +445,12 @@
         "description": "Esta transacción está vinculada a un evento de venture.",
         "editHint": "Edítela o desvincúlela desde la línea de tiempo de eventos del deal de venture relacionado.",
         "openVenture": "Abrir Venture"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Ajuste de vehículo",

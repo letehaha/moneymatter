@@ -219,7 +219,6 @@
       "planLink": "Plan para FIRE",
       "addToDashboard": "Agregar al dashboard",
       "addedToDashboard": "Progreso de FIRE añadido al panel de control",
-      "addToDashboardFailed": "No se pudo agregar el widget. Vuelve a intentarlo.",
       "saveFailed": "No se han podido guardar los supuestos de FIRE. Inténtalo de nuevo para mantener los cambios.",
       "loading": "Cargando plan de FIRE",
       "loadFailed": "No se han podido cargar los datos de su plan FIRE.",
@@ -260,6 +259,7 @@
         "countsVentures": "Ventures",
         "countsVehicles": "Vehículos",
         "countsLoans": "Préstamos",
+        "countsRealAssets": "Real assets",
         "countsHint": "El efectivo y las carteras siempre se contabilizan. Los pagos de préstamos ya se consideran gastos, por lo que los préstamos están excluidos por defecto.",
         "archivedNote": "Cuenta archivada de {count} excluido de estadísticas todavía tiene {amount}. {link} | Cuentas archivadas de {count} excluidas de estadísticas todavía mantienen {amount}. {link}",
         "archivedNoteLink": "Revisar",
@@ -654,7 +654,8 @@
       "cash": "Efectivo y cuentas",
       "investments": "Inversiones",
       "vehicles": "Vehículos",
-      "ventures": "Proyectos"
+      "ventures": "Proyectos",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Todos los activos",

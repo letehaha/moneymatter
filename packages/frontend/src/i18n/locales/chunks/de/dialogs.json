@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Transaktionen neu zuweisen",
-      "description": "Diese Kategorie enthält {count} Transaktion(en). Wähle vor dem Löschen eine neue Kategorie für Transaktionen von \"{categoryName}\".",
+      "description": "Diese Kategorie enthält {count} Transaktion. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\". | Diese Kategorie enthält {count} Transaktionen. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\".",
       "newCategoryLabel": "Neue Kategorie",
       "newCategoryPlaceholder": "Kategorie auswählen",
       "cancelButton": "Abbrechen",
       "reassignButton": "Neu zuweisen & löschen",
       "reassignButtonLoading": "Wird neu zugewiesen...",
       "notifications": {
-        "success": "{count} Transaktion(en) {newCategoryName} zugewiesen",
+        "success": "{count} Transaktion {newCategoryName} neu zugeordnet | {count} Transaktionen {newCategoryName} neu zugeordnet",
         "error": "Transaktionen konnten nicht neu zugewiesen werden"
       }
     },
@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Link zur Bestellung, Buchung oder Belegseite",
         "externalReferenceLabel": "Externe Referenz",
         "externalReferencePlaceholder": "Bestellnummer, Rechnungsnummer, Buchungsreferenz",
+        "linkedAssetLabel": "Vermögenswert oder Fahrzeug",
+        "linkedAssetPlaceholder": "Wähle aus, worum es bei dieser Transaktion geht",
         "location": {
           "label": "Standort",
           "useCurrent": "Meinen Standort verwenden",
@@ -303,9 +305,9 @@
         "resetButton": "Zurücksetzen",
         "applyButton": "Anwenden",
         "noMoreTransactions": "Keine weiteren Transaktionen zum Laden",
-        "noIncomeTransactions": "Es gibt keine Einnahme-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noExpenseTransactions": "Es gibt keine Ausgabe-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noTransactions": "Es gibt keine Transaktionen zur Auswahl. Erstelle welche, um fortzufahren",
+        "noIncomeTransactions": "Es gibt keine Einnahmetransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noExpenseTransactions": "Es gibt keine Ausgabentransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noTransactions": "Es gibt keine Transaktionen zum Auswählen. Erstelle welche, um fortzufahren",
         "resetFiltersButton": "Filter zurücksetzen",
         "recommendedLabel": "Empfohlen",
         "allTransactionsLabel": "Alle Transaktionen",
@@ -385,8 +387,8 @@
         "description": "Diese Aktion verknüpft die aktuelle Transaktion [Ausgabe/Einnahme] als Rückerstattung mit einer oder mehreren bestehenden Transaktionen. Wenn sie mehrere abdeckt, weise jeder einen Anteil des Rückerstattungsbetrags zu.",
         "howItWorks": {
           "title": "Wie es funktioniert:",
-          "expenseRefund": "Für eine Ausgabenrückerstattung: Wähle die ursprüngliche(n) Einnahmentransaktion(en) aus.",
-          "incomeRefund": "Für eine Einnahmenrückerstattung: Wähle die ursprüngliche(n) Ausgabentransaktion(en) aus.",
+          "expenseRefund": "Für eine Ausgabenrückerstattung: Wähle die ursprünglichen Einnahmetransaktionen aus.",
+          "incomeRefund": "Für eine Einnahmenrückerstattung: Wähle die ursprünglichen Ausgabentransaktionen aus.",
           "noOriginal": "Du kannst jede Transaktion als Rückerstattung markieren, selbst wenn keine \"ursprüngliche\" Transaktion im System vorhanden ist. Nützlich, falls du kein Konto mit der ursprünglichen Transaktion im System hast."
         },
         "benefits": {
@@ -443,6 +445,12 @@
         "description": "Diese Transaktion ist mit einem Ereignis einer Beteiligung verknüpft.",
         "editHint": "Um die Verknüpfung zu lösen, lösche das zugehörige Ereignis aus der Ereignis-Timeline des Venture-Deals. Die Transaktion wird wieder zu einer normalen Ausgabe oder Einnahme.",
         "openVenture": "Beteiligung öffnen"
+      },
+      "valuationLinked": {
+        "title": "Bewertung",
+        "description": "Diese Zeile legt den Wert von {name} fest. Der Betrag ist die Veränderung zum vorherigen Wert und wird automatisch berechnet.",
+        "editHint": "Ändere oder lösche sie auf der Kontoseite.",
+        "openAccount": "{name} öffnen"
       },
       "vehicleLinked": {
         "title": "Fahrzeugwertanpassung",

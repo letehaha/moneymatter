@@ -38,7 +38,7 @@
             "currentBalancePlaceholder": "Leer lassen, um die importierte Gesamtsumme zu verwenden",
             "willCreateHint": "Wird in {currency} erstellt.",
             "currencyNotInFile": "Nicht in der Datei",
-            "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen – und alle Umbuchungen zu oder von ihnen – werden nicht importiert."
+            "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen – sowie alle Umbuchungen auf oder von diesem Konto – werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen – sowie alle Umbuchungen auf oder von diesen Konten – werden nicht importiert."
           },
           "categories": {
             "sectionTitle": "Kategorien"
@@ -69,22 +69,22 @@
           "warningsTitle": "Einige Dinge wurden ausgelassen",
           "warningsHint": "Diese Zeilen sind nicht Teil des Imports.",
           "warnings": {
-            "accountTypeUnsupported": "{count} Konto/Konten übersprungen",
-            "orphanRowSkipped": "{count} Transaktion(en) übersprungen",
-            "transferCounterpartNotImported": "{count} Buchungsteil(e) als extern importiert",
-            "rowLimitReached": "{count} Transaktion(en) über dem Limit wurden verworfen",
-            "accountCurrencyMissing": "Bei {count} Konto/Konten fehlte die Währung in der Datei, daher wurde deine Basiswährung verwendet – ändere sie im Schritt \"Konten\", falls das falsch ist",
-            "rowMissingDate": "{count} Transaktion(en) ohne lesbares Datum wurden übersprungen",
-            "accountNameMissing": "{count} Konto/Konten hatten keinen Namen",
-            "accountNameDuplicated": "{count} Konto/Konten teilten sich einen Namen",
-            "rowAmountUnreadable": "{count} Transaktion(en) ohne lesbaren Betrag wurden übersprungen",
-            "fileSchemaUnexpected": "{count} unerwartetes Problem/Unerwartete Probleme mit der Dateistruktur gefunden"
+            "accountTypeUnsupported": "{count} Konto übersprungen | {count} Konten übersprungen",
+            "orphanRowSkipped": "{count} Transaktion übersprungen | {count} Transaktionen übersprungen",
+            "transferCounterpartNotImported": "{count} Umbuchungsteil als nicht zugeordnet importiert | {count} Umbuchungsteile als nicht zugeordnet importiert",
+            "rowLimitReached": "{count} Transaktion über dem Limit wurde verworfen | {count} Transaktionen über dem Limit wurden verworfen",
+            "accountCurrencyMissing": "{count} Konto hatte keine Währung in der Datei, daher wurde deine Basiswährung verwendet – ändere sie im Schritt \"Konten\", falls das falsch ist | {count} Konten hatten keine Währung in der Datei, daher wurde deine Basiswährung verwendet – ändere sie im Schritt \"Konten\", falls das falsch ist",
+            "rowMissingDate": "{count} Transaktion ohne lesbares Datum wurde übersprungen | {count} Transaktionen ohne lesbares Datum wurden übersprungen",
+            "accountNameMissing": "{count} Konto hatte keinen Namen | {count} Konten hatten keinen Namen",
+            "accountNameDuplicated": "{count} Konto teilte sich einen Namen | {count} Konten teilten sich einen Namen",
+            "rowAmountUnreadable": "{count} Transaktion ohne lesbaren Betrag wurde übersprungen | {count} Transaktionen ohne lesbaren Betrag wurden übersprungen",
+            "fileSchemaUnexpected": "{count} unerwartetes Problem mit der Dateistruktur gefunden | {count} unerwartete Probleme mit der Dateistruktur gefunden"
           },
           "includeVoided": {
-            "label": "{count} stornierte Transaktion(en) importieren",
+            "label": "{count} stornierte Transaktion importieren | {count} stornierte Transaktionen importieren",
             "hint": "Microsoft Money behält stornierte Einträge im Register, rechnet sie aber nie auf deinen Saldo an. Sie werden daher mit Null importiert und als \"Storniert\" getaggt – wobei Datum, Zahlungsempfänger, Kategorie, Notiz und Schecknummer erhalten bleiben."
           },
-          "duplicatesTitle": "{count} mögliche(s) Duplikat(e)",
+          "duplicatesTitle": "{count} mögliches Duplikat | {count} mögliche Duplikate",
           "duplicatesHint": "Diese sehen bereits aus wie Transaktionen, die du hast. Wähle eine Zeile aus, um sie trotzdem zu importieren; nicht ausgewählte Duplikate werden übersprungen.",
           "back": "Zurück",
           "importing": "Starte Import…",
@@ -103,7 +103,7 @@
         "done": {
           "successTitle": "Import beendet",
           "successDescription": "Alles aus deiner Money-Datei befindet sich jetzt in deinem Konto.",
-          "partialTitle": "Mit {count} Problem(en) importiert",
+          "partialTitle": "Mit {count} Problem importiert | Mit {count} Problemen importiert",
           "partialDescription": "Die meisten Zeilen wurden übernommen. Die Liste unten zeigt, was nicht importiert wurde.",
           "emptyTitle": "Nichts Neues zu importieren",
           "emptyDescription": "Jede Zeile wurde entweder übersprungen oder befand sich bereits in deinem Buch, sodass keine Transaktionen erstellt wurden.",
@@ -122,7 +122,7 @@
           "mergedIntoPlanned": "Mit geplanten zusammengeführt",
           "balanceWarningTitle": "Einige Salden könnten fehlerhaft sein",
           "balanceWarningBody": "Wir konnten den Endsaldo nicht für jedes Konto festlegen. Überprüfe sie und passe sie bei Bedarf an.",
-          "errorsTitle": "{count} Zeile(n) konnte(n) nicht importiert werden",
+          "errorsTitle": "{count} Zeile konnte nicht importiert werden | {count} Zeilen konnten nicht importiert werden",
           "errorsOverflow": "…und {count} weitere",
           "rowPrefix": "Zeile {rowIndex}:",
           "errors": {

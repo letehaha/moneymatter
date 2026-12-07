@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Widgets hinzufügen",
+      "description": "Wähle die Widgets aus, die du deinem Dashboard hinzufügen möchtest.",
+      "allAdded": "Alle Widgets befinden sich bereits auf deinem Dashboard."
+    },
     "editMode": {
       "customize": "Anpassen",
       "addWidgets": "Widgets hinzufügen",
-      "emptyState": "Klicke auf Anpassen, um Widgets hinzuzufügen",
-      "removeWidget": "Widget entfernen"
+      "emptyState": "Öffne \"Anpassen\", um Widgets hinzuzufügen",
+      "removeWidget": "Widget entfernen",
+      "layout": {
+        "density": "Dichte",
+        "densityTight": "Eng",
+        "densityCompact": "Kompakt",
+        "densityStandard": "Standard",
+        "whenMoving": "Beim Verschieben eines Widgets",
+        "placementStack": "Nach oben stapeln",
+        "placementStackHint": "Widgets rücken nach oben, um Lücken zu füllen",
+        "placementFree": "Frei positionierbar",
+        "placementFreeHint": "Widgets bleiben dort, wo du sie ablegst",
+        "recommended": "Empfohlen",
+        "resetSizes": "Größen zurücksetzen",
+        "resetSizesHint": "Jedes Widget auf seine Standardgröße zurücksetzen"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portfolios",
           "ventures": "Beteiligungen",
           "vehicles": "Fahrzeuge",
-          "loans": "Kredite"
+          "loans": "Kredite",
+          "realAssets": "Sachwerte"
         },
         "tooltip": {
           "accounts": "Konten:",
@@ -28,13 +48,15 @@
           "total": "Gesamt:",
           "ventures": "Beteiligungen:",
           "vehicles": "Fahrzeuge:",
-          "loans": "Kredite:"
+          "loans": "Kredite:",
+          "realAssets": "Sachwerte:"
         },
         "today": "Heute",
         "vsPreviousPeriod": "gegenüber vorherigem Zeitraum",
         "spikePanel": {
           "accounts": "Konten",
           "portfolios": "Portfolios",
+          "realAssets": "Sachwerte",
           "priceDrivenChange": "Preisbedingte Änderung – Transaktionsdetails demnächst verfügbar",
           "noSignificantTransactions": "Keine wesentlichen Transaktionen für dieses Datum.",
           "seeAllTransactions": "Alle Transaktionen anzeigen"
@@ -197,8 +219,8 @@
           "good": "3+ Monate: empfohlener Bereich"
         },
         "settings": {
-          "hiddenAccountsLabel": "Hidden accounts",
-          "hiddenAccountsPlaceholder": "No hidden accounts"
+          "hiddenAccountsLabel": "Ausgeblendete Konten",
+          "hiddenAccountsPlaceholder": "Keine ausgeblendeten Konten"
         }
       },
       "assetsLiabilities": {
@@ -214,6 +236,7 @@
           "ventures": "Beteiligungen",
           "vehicles": "Fahrzeuge",
           "loans": "Kredite",
+          "realAssets": "Sachwerte",
           "creditAndOverdrafts": "Kredite & Dispos"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Tage mit ≥{percent}% der Monatsausgaben",
             "inputLabel": "Einen Tag markieren, wenn er folgendes erreicht",
             "hint": "Anteil an den Gesamtausgaben des Vormonats, 1–100%. Markierungen werden im Modus \"vs. Vormonat\" angezeigt."
+          },
+          "compare": {
+            "label": "Vergleichen mit"
           },
           "saved": "Einstellung aktualisiert"
         }
@@ -334,6 +360,7 @@
         "remaining": "Nicht zugewiesen",
         "targetTooltip": "Ziel: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Tags auswählen",
           "targetsLabel": "Ziele, %",

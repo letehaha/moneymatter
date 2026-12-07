@@ -105,8 +105,6 @@
         "currency": "Mata Uang:",
         "currencyNotDetected": "Tidak dapat mendeteksi mata uang laporan. Harap pilih mata uang secara manual:",
         "currencyMismatch": "Mata uang laporan ({statementCurrency}) berbeda dengan mata uang akun ({accountCurrency}). Transaksi akan diimpor menggunakan mata uang akun.",
-        "yourCurrenciesGroup": "Mata uang Anda",
-        "allCurrenciesGroup": "Semua mata uang",
         "createNew": "Buat Baru",
         "back": "Kembali",
         "importTransactions": "Impor Transaksi",

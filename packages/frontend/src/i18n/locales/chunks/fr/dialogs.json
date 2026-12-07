@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Lien vers la commande, la réservation ou le reçu",
         "externalReferenceLabel": "Référence externe",
         "externalReferencePlaceholder": "Numéro de commande, de facture ou de réservation",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Lieu",
           "useCurrent": "Utiliser ma position",
@@ -443,6 +445,12 @@
         "description": "Cette opération est liée à un événement d'investissement.",
         "editHint": "Modifiez-la ou dissociez-la depuis la chronologie des événements de l'investissement correspondant.",
         "openVenture": "Ouvrir l'investissement"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Ajustement de véhicule",

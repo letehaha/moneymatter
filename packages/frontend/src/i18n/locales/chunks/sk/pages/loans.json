@@ -133,7 +133,8 @@
         "accountNumber": "Číslo účtu",
         "balanceAnchor": "Zostatok k",
         "balanceAnchorTooltip": "Nesplatený zostatok je fixovaný k tomuto dátumu. Platby datované pred ním sa zachovávajú v histórii, no nemenia priebeh splácania.",
-        "actualDuration": "Skutočné trvanie"
+        "actualDuration": "Skutočné trvanie",
+        "securedBy": "Zabezpečenie"
       },
       "paidOff": {
         "bannerTitle": "{name} — úplne splatená",

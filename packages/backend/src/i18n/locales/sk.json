@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "Účet nemá externé ID z Enable Banking",
     "accountNotFoundForTransaction": "Pre túto transakciu sa nenašiel účet",
     "deleteBlockedByLoanPayments": "Tento účet má splátky pôžičky. Pred zmazaním účtu ich zmažte alebo preraďte.",
+    "valueTrackedUseSetValue": "Hodnota tohto účtu sa mení len cez Nastaviť hodnotu.",
+    "purchaseFieldsAssetOnly": "Údaje o kúpe sa dajú nastaviť len pri účtoch majetku.",
+    "assetCategoryImmutable": "Účet sa nedá zmeniť na majetok ani z majetku.",
     "deleteBlockedByTrashedLoanPayments": "Tento účet má splátky úveru v koši. Pred odstránením účtu ich natrvalo odstráňte z koša.",
     "loanBalanceUseUpdateLoan": "Nesplatený zostatok pôžičky zmeňte na jej stránke, nie v nastaveniach účtu.",
     "loanCategoryImmutable": "Kategóriu účtu pôžičky nemožno zmeniť.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Počiatočný zostatok možno zmeniť len pri manuálnych účtoch",
     "initialAndCurrentBalanceTogether": "Počiatočný zostatok a aktuálny zostatok nemožno zmeniť v rámci jednej požiadavky",
     "onlySystemAccountsCanBeLinked": "K bankovému pripojeniu možno prepojiť len ručne vytvorené účty.",
+    "valueTrackedBankLinkNotAllowed": "Účty majetku sa nedajú prepojiť s bankou.",
+    "valuationDateTooEarly": "Hodnotu nie je možné nastaviť k dátumu pred 2000-01-01.",
+    "valuationDateInFuture": "Hodnotu nie je možné nastaviť k budúcemu dátumu.",
+    "valueTrackedNegativeValue": "Hodnota majetku nemôže byť záporná.",
     "bankLinkImportStillRunning": "Import stále prebieha. Pred prepojením, zrušením prepojenia, archiváciou alebo odpojením bankového účtu počkajte na jeho dokončenie. Ak sa import zastavil, blokovanie sa samo zruší 3 hodiny po jeho spustení."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "Skupinu nemožno umiestniť do nej samej ani do niektorej z jej vlastných podskupín.",
     "parentGroupDoesNotExist": "Nadradená skupina neexistuje.",
     "accountNotFound": "Účet s týmto ID sa nenašiel.",
-    "accountGroupNotFound": "Skupina účtov s týmto ID sa nenašla."
+    "accountGroupNotFound": "Skupina účtov s týmto ID sa nenašla.",
+    "valueTrackedAccountNotAllowed": "Účty majetku sa nedajú pridať do skupín účtov."
   },
   "categories": {
     "notFound": "Kategória so zadaným ID neexistuje.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Základnú alebo opačnú transakciu sa nepodarilo nájsť",
     "linkPlannedNotAllowed": "Plánovanú transakciu nemožno prepojiť ako prevod.",
     "linkSplitTransactionNotAllowed": "Transakciu s rozdelením nemožno prepojiť ako prevod.",
+    "linkValuationNotAllowed": "Ocenenie sa nedá prepojiť ako prevod.",
+    "valuationReadonlyFields": "Sumu, typ, účet, dátum a plánovaný stav ocenenia nie je možné zmeniť. Namiesto toho nastavte hodnotu k jeho dátumu znova.",
     "invalidTagIds": "Jedno alebo viac ID značiek je neplatných, alebo nepatrí tomuto používateľovi",
     "cannotEditPortfolioLinkedTransaction": "Transakciu prepojenú s portfóliom nemožno upraviť. Najprv ju odpojte.",
     "refFieldsRequiredForTransferToPortfolio": "Pri prevodoch do portfólia musia byť nastavené referenčná mena a referenčná suma.",
     "vehicleAccountReadonly": "Tento účet sleduje vozidlo. Jeho hodnotu možno zmeniť len na stránke vozidla.",
+    "assetAccountReadonly": "Majetok neprijíma príjmy, výdavky ani prevody. Jeho hodnota sa mení len cez Nastaviť hodnotu.",
+    "linkedAssetInvalid": "Transakciu je možné prepojiť len s vlastným účtom majetku alebo vozidla.",
+    "assetTotalsFlagNeedsLink": "Z príjmov a výdavkov majetku je možné vynechať len transakciu prepojenú s týmto majetkom.",
+    "linkedAssetTransferNotAllowed": "S majetkom alebo vozidlom je možné prepojiť len príjem alebo výdavok.",
     "transferNatureChangeNotAllowed": "Druh existujúceho prevodu nemožno zmeniť. Najprv prevod odpojte a potom transakciu označte znova.",
     "transferToLoanRequiresLoanDestination": "Splátka pôžičky vyžaduje, aby cieľom bol účet pôžičky.",
     "transferToLoanRelinkRequired": "Cieľom tohto prevodu je účet pôžičky. Najprv prevod odpojte a potom výdavok označte ako splátku pôžičky.",
@@ -146,6 +160,8 @@
       "budgetConflict": "Vybrané transakcie patria k rôznym sledovačom. Pred zlúčením zjednoťte ich sledovače.",
       "groupConflict": "Vybrané transakcie patria k rôznym skupinám transakcií. Pred zlúčením zjednoťte ich skupiny.",
       "subscriptionConflict": "Vybrané transakcie sú prepojené s rôznymi predplatnými. Pred zlúčením zjednoťte ich predplatné.",
+      "assetConflict": "Vybrané transakcie sú prepojené s rôznymi majetkami alebo vozidlami. Pred zlúčením zjednoťte ich prepojenia.",
+      "assetSurvivorNotAllowed": "Ponechaná transakcia je prevod mimo peňaženky alebo súčasť platby z viacerých účtov, preto ju nie je možné prepojiť s majetkom ani vozidlom. Ponechajte inú transakciu alebo najprv odstráňte prepojenie.",
       "accountDisconnected": "Nemožno obnoviť: účet už nie je pripojený k banke.",
       "bankCheckUnsupported": "Overenie v banke je dostupné len pre účty Enable Banking.",
       "notPending": "Ako zaúčtované možno ponechať len čakajúce transakcie.",
@@ -254,6 +270,26 @@
     "must": {
       "name": "Musím",
       "description": "Nevyhnutné výdavky, ktorým sa nedá vyhnúť"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Pôžička sa nenašla.",
     "createAccountFailed": "Účet pôžičky sa nepodarilo vytvoriť",
     "deleteBlockedByPayments": "Táto pôžička má zaznamenané platby. Pred zmazaním pôžičky zmažte platby.",
+    "securedByInvalidAccount": "Úver môže byť zabezpečený len vlastným účtom majetku alebo vozidla.",
     "linkPaymentsInvalidSelection": "Niektoré vybrané transakcie nemožno prepojiť s touto pôžičkou.",
     "linkPaymentsOverpayConfirmation": "Tieto platby prevyšujú zostávajúci zostatok. Potvrdením sa pôžička splatí; rozdiel sa nevráti späť.",
     "unlinkPaymentNotFound": "Splátka pôžičky sa nenašla.",
@@ -723,6 +760,7 @@
       "communication": "Komunikácia, PC",
       "financial-expenses": "Finančné výdavky",
       "investments": "Investície",
+      "business": "Business",
       "income": "Príjmy",
       "other": "Ostatné"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Finančné investície",
         "savings": "Úspory",
         "collections": "Zbierky"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Mzda, faktúry",
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Váš prístup k {{household}} je teraz „{{permission}}“"
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }
