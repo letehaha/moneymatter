@@ -1437,4 +1437,53 @@ describe('GET /stats/pivot', () => {
     expect(result.columnTotals['2026-04']).toBe(200);
     expect(result.grandTotal).toBe(200);
   });
+
+  describe('X-Timezone day boundaries', () => {
+    const addExpense = async ({ time }: { time: string }) => {
+      const account = await helpers.createAccount({ raw: true });
+      await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({
+            accountId: account.id,
+            amount: 10,
+            transactionType: TRANSACTION_TYPES.expense,
+          }),
+          time: new Date(time).toISOString(),
+        },
+        raw: true,
+      });
+    };
+
+    const monthTotals = async ({ from, to, timezone }: { from: string; to: string; timezone?: string }) => {
+      const result = await helpers.getPivotReport({
+        from,
+        to,
+        granularity: 'monthly',
+        rowDimension: 'category',
+        measure: 'expense',
+        headers: timezone ? { 'X-Timezone': timezone } : {},
+        raw: true,
+      });
+      return result.columns.map((column) => result.columnTotals[column.key] ?? 0);
+    };
+
+    it('counts an expense on the local 1st in the month starting that day', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+
+      expect(await monthTotals({ from: '2025-01-01', to: '2025-02-28', timezone: 'Europe/Istanbul' })).toEqual([0, 10]);
+      expect(await monthTotals({ from: '2025-02-01', to: '2025-02-28', timezone: 'Europe/Istanbul' })).toEqual([10]);
+    });
+
+    it('counts an evening expense on the local last day for a negative offset', async () => {
+      await addExpense({ time: '2025-01-31T21:00:00-06:00' });
+
+      expect(await monthTotals({ from: '2025-01-01', to: '2025-01-31', timezone: 'America/Chicago' })).toEqual([10]);
+    });
+
+    it('falls back to UTC days without the header', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+
+      expect(await monthTotals({ from: '2025-01-01', to: '2025-02-28' })).toEqual([10, 0]);
+    });
+  });
 });

@@ -175,6 +175,30 @@ describe('GET /stats/cumulative', () => {
     expect(februaryExpenses.previousPeriod.total).toBe(70);
     expect(februaryIncome.currentPeriod.total).toBe(500);
   }, 60_000);
+
+  it('buckets an expense on the local 1st into the month of the X-Timezone zone', async () => {
+    const account = await helpers.createAccount({ raw: true });
+
+    await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 10,
+        transactionType: TRANSACTION_TYPES.expense,
+        time: new Date('2025-02-01T02:22:00+03:00').toISOString(),
+      }),
+      raw: true,
+    });
+
+    const expenses = await helpers.getCumulativeData({
+      from: '2025-01-01',
+      to: '2025-02-28',
+      metric: 'expenses',
+      headers: { 'X-Timezone': 'Europe/Istanbul' },
+      raw: true,
+    });
+
+    expect(periodValues(expenses)).toEqual([0, 10]);
+  });
 });
 
 const uniqueName = (prefix: string): string => `${prefix}-${generateRandomRecordId()}`;

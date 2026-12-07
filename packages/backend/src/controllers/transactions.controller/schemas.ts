@@ -64,6 +64,19 @@ const transactionDetailFieldsSchema = {
   location: locationSchema.nullish(),
 };
 
+const refundsTargetsSchema = z
+  .array(
+    z.object({
+      txId: recordId(),
+      splitId: recordId().nullish(),
+      amount: positiveAmountSchema().nullish(),
+    }),
+  )
+  .min(1)
+  .refine((targets) => new Set(targets.map((target) => target.txId)).size === targets.length, {
+    message: "Each transaction can appear only once in 'refundsTargets'",
+  });
+
 export const createTransactionBodyShape = {
   amount: nonNegativeAmountSchema(),
   commissionRate: positiveAmountSchema().optional(),
@@ -81,6 +94,7 @@ export const createTransactionBodyShape = {
   refundForTxId: recordId().optional(),
   refundForSplitId: recordId().optional(),
   refundForAmount: positiveAmountSchema().optional(),
+  refundsTargets: refundsTargetsSchema.optional(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').optional(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
   payeeId: clearableRecordId(),
@@ -100,10 +114,14 @@ export const createTransactionBodySchema = z
   .object(createTransactionBodyShape)
   .refine(
     (data) =>
-      !(data.transferNature && data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer && data.refundForTxId),
+      !(
+        data.transferNature &&
+        data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer &&
+        (data.refundForTxId || data.refundsTargets)
+      ),
     {
-      message: `Non-${TRANSACTION_TRANSFER_NATURE.not_transfer} cannot be used in "transferNature" when "refundForTxId" is used`,
-      path: ['transferNature', 'refundForTxId'],
+      message: `Non-${TRANSACTION_TRANSFER_NATURE.not_transfer} cannot be used in "transferNature" when "refundForTxId" or "refundsTargets" is used`,
+      path: ['transferNature'],
     },
   )
   .refine((data) => !(data.refundForSplitId && !data.refundForTxId), {
@@ -113,6 +131,10 @@ export const createTransactionBodySchema = z
   .refine((data) => !(data.refundForAmount !== undefined && !data.refundForTxId), {
     message: '"refundForAmount" can only be provided when "refundForTxId" is specified',
     path: ['refundForAmount', 'refundForTxId'],
+  })
+  .refine((data) => !(data.refundForTxId && data.refundsTargets), {
+    message: '"refundForTxId" and "refundsTargets" cannot be used together',
+    path: ['refundForTxId', 'refundsTargets'],
   })
   .refine(
     (data) => {
@@ -225,16 +247,7 @@ export const updateTransactionBodyShape = {
     .nullish(),
   refundsTxId: recordId().nullish(),
   refundsSplitId: recordId().nullish(),
-  refundsTargets: z
-    .array(
-      z.object({
-        txId: recordId(),
-        splitId: recordId().nullish(),
-        amount: positiveAmountSchema().nullish(),
-      }),
-    )
-    .min(1)
-    .nullish(),
+  refundsTargets: refundsTargetsSchema.nullish(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').nullish(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').nullish(),
   payeeId: clearableRecordId(),
@@ -258,15 +271,6 @@ export const updateTransactionBodySchema = z
     (data) =>
       [data.refundedByTxIds, data.refundsTxId, data.refundsTargets].filter((field) => field !== undefined).length <= 1,
     { message: "Only one of 'refundedByTxIds', 'refundsTxId' and 'refundsTargets' can be provided" },
-  )
-  .refine(
-    (data) =>
-      !data.refundsTargets ||
-      new Set(data.refundsTargets.map((target) => target.txId)).size === data.refundsTargets.length,
-    {
-      message: "Each transaction can appear only once in 'refundsTargets'",
-      path: ['refundsTargets'],
-    },
   )
   .refine(
     (data) =>

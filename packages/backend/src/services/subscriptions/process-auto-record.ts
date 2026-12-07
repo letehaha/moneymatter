@@ -81,11 +81,10 @@ export async function processAutoRecordPeriods(): Promise<ProcessResult> {
           subscriptionId: subscription.id,
           periodId: period.id,
           createTransaction: true,
-          // The booked transaction is dated at the period's dueDate (start of
-          // day UTC) rather than "now", so the user's history reads the way
-          // they scheduled it: the bill is dated when it was supposed to fall,
-          // not when the cron happened to run.
-          time: new Date(period.dueDate + 'T00:00:00Z'),
+          // Dated at the dueDate rather than "now". The user's zone is unknown here, and
+          // noon UTC is the dueDate itself in every zone from UTC-11 to UTC+11.
+          // ponytail: UTC+12 and beyond see the next day; store a per-subscription zone if that matters.
+          time: new Date(period.dueDate + 'T12:00:00Z'),
         });
         booked += 1;
       } catch (error) {

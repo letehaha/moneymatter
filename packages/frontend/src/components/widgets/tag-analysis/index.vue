@@ -9,7 +9,7 @@
     <LoadingState v-if="!isTagsFetched" />
     <div
       v-else-if="selectedTags.length === 0"
-      class="flex min-h-55 flex-1 flex-col items-center justify-center text-center"
+      :class="cn('flex flex-1 flex-col items-center justify-center text-center', !isShort && 'min-h-55')"
       data-testid="tag-analysis-no-tags"
     >
       <div class="bg-muted mb-4 flex size-12 items-center justify-center rounded-full">
@@ -27,13 +27,23 @@
     </EmptyState>
     <div v-else class="@container/tag-analysis min-h-0 flex-1">
       <div
-        class="grid h-full grid-cols-1 items-center gap-4 md:grid-rows-[minmax(0,1fr)] md:@max-md/tag-analysis:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:@max-md/tag-analysis:gap-2 @md/tag-analysis:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @md/tag-analysis:gap-6"
+        :class="
+          cn(
+            'grid h-full items-center',
+            isCompact
+              ? [
+                  'grid-rows-[minmax(0,1fr)] gap-2',
+                  isNarrow ? 'grid-cols-1' : 'grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+                ]
+              : 'grid-cols-1 gap-4 md:grid-rows-[minmax(0,1fr)] md:@max-md/tag-analysis:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:@max-md/tag-analysis:gap-2 @md/tag-analysis:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @md/tag-analysis:gap-6',
+          )
+        "
       >
         <DonutChart
           :data="chartData"
           :total-amount="summary.total"
           @category-click="openTransactions"
-          class="h-52 md:@max-md/tag-analysis:h-48 @md/tag-analysis:h-55"
+          :class="isCompact ? 'h-full' : 'h-52 md:@max-md/tag-analysis:h-48 @md/tag-analysis:h-55'"
         >
           <template v-if="summary.incomePercent !== null" #center>
             <div class="text-xl font-semibold">{{ formatPercent(summary.incomePercent) }}</div>
@@ -41,26 +51,41 @@
           </template>
         </DonutChart>
 
-        <div class="flex h-full min-h-0 flex-col">
+        <div v-if="!isNarrow" class="flex h-full min-h-0 flex-col">
           <ScrollArea class="my-auto min-h-0" viewport-class="md:overscroll-contain-if-scrollable">
-            <ul class="flex flex-col gap-2.5 py-1 pr-3 md:@max-md/tag-analysis:gap-3 @md/tag-analysis:gap-4">
+            <ul
+              :class="
+                cn(
+                  'flex flex-col py-1 pr-3',
+                  isShort ? 'gap-3' : 'gap-2.5 md:@max-md/tag-analysis:gap-3 @md/tag-analysis:gap-4',
+                )
+              "
+            >
               <li v-for="row in rows" :key="row.tagId" data-testid="tag-analysis-row">
                 <div class="flex items-center gap-2 text-sm">
                   <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: row.tag.color }" />
-                  <span class="min-w-0 flex-1 truncate md:@max-md/tag-analysis:font-medium">
+                  <span
+                    :class="
+                      cn('min-w-0 flex-1 truncate', isShort ? 'font-medium' : 'md:@max-md/tag-analysis:font-medium')
+                    "
+                  >
                     {{ row.tag.name }}
                   </span>
-                  <span class="font-medium tabular-nums md:@max-md/tag-analysis:hidden">
+                  <span v-if="!isShort" class="font-medium tabular-nums md:@max-md/tag-analysis:hidden">
                     {{ formatCompactLargeBaseCurrency({ amount: row.amount }) }}
                   </span>
                   <span
                     v-if="row.percent !== null"
                     :class="
                       cn(
-                        'w-11 text-right tabular-nums md:@max-md/tag-analysis:w-auto md:@max-md/tag-analysis:font-semibold',
+                        'text-right tabular-nums',
                         row.isOverTarget
                           ? 'text-warning-text font-medium'
                           : 'text-muted-foreground md:@max-md/tag-analysis:text-foreground',
+                        isShort
+                          ? 'font-semibold'
+                          : 'w-11 md:@max-md/tag-analysis:w-auto md:@max-md/tag-analysis:font-semibold',
+                        isShort && !row.isOverTarget && 'text-foreground',
                       )
                     "
                   >
@@ -68,11 +93,18 @@
                   </span>
                 </div>
 
-                <div class="text-muted-foreground hidden pl-4.5 text-xs tabular-nums md:@max-md/tag-analysis:block">
+                <div
+                  :class="
+                    cn(
+                      'text-muted-foreground pl-4.5 text-xs tabular-nums',
+                      !isShort && 'hidden md:@max-md/tag-analysis:block',
+                    )
+                  "
+                >
                   {{ formatCompactLargeBaseCurrency({ amount: row.amount }) }}
                 </div>
 
-                <div class="bg-muted relative mt-2 hidden h-1.5 rounded-full @md/tag-analysis:block">
+                <div v-if="!isShort" class="bg-muted relative mt-2 hidden h-1.5 rounded-full @md/tag-analysis:block">
                   <div
                     class="h-full rounded-full"
                     :style="{ width: `${Math.min(row.percent ?? 0, 100)}%`, backgroundColor: row.tag.color }"
@@ -105,6 +137,7 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import DonutChart from '@/components/common/charts/donut-chart.vue';
 import type { DonutChartItem } from '@/components/common/charts/donut-chart-item';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { useDashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
 import { ROUTES_NAMES } from '@/routes';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
@@ -134,6 +167,8 @@ const props = defineProps<{
 }>();
 
 const REMAINING_SLICE_ID = 'remaining';
+
+const { isShort, isNarrow, isCompact } = useDashboardWidgetSize();
 
 const { t } = useI18n();
 const router = useRouter();

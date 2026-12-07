@@ -73,3 +73,8 @@ export interface SidebarSectionsConfig {
 // user-settings JSONB; the backend Zod enum is built straight off this tuple.
 export const CURRENCY_DISPLAY_PREFERENCES = ['symbol', 'narrowSymbol'] as const;
 export type CurrencyDisplayPreference = (typeof CURRENCY_DISPLAY_PREFERENCES)[number];
+
+export const DASHBOARD_GRID_COLS = 12;
+export const DASHBOARD_WIDGET_MAX_H = 48;
+export const DASHBOARD_DENSITIES = ['tight', 'compact', 'standard'] as const;
+export type DashboardDensity = (typeof DASHBOARD_DENSITIES)[number];

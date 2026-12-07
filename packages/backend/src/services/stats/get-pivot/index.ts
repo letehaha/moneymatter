@@ -35,6 +35,8 @@ interface GetPivotReportParams {
   includeTransfers?: boolean;
   /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
   decimals: number;
+  /** IANA zone whose calendar days bound the range and the columns. Defaults to UTC. */
+  timezone?: string;
 }
 
 /**
@@ -59,6 +61,7 @@ export const getPivotReport = async ({
   payeeIds,
   includeTransfers,
   decimals,
+  timezone = 'UTC',
 }: GetPivotReportParams): Promise<PivotReportResultMinor> => {
   const buckets = generatePivotBuckets({ from, to, granularity });
   const columnKeys = buckets.map((bucket) => getBucketKey({ periodStart: bucket.periodStart, granularity }));
@@ -90,7 +93,7 @@ export const getPivotReport = async ({
     planned: 'exclude',
     refunds: 'ignore',
     transfers: includeTransfers ? 'include' : 'exclude',
-    window: { from, to },
+    window: { from, to, timezone },
     where: {
       transactionType: side,
       ...(accountIds && accountIds.length > 0 ? { accountId: { [Op.in]: accountIds } } : {}),
@@ -124,7 +127,7 @@ export const getPivotReport = async ({
     columns.set(columnKey, (columns.get(columnKey) ?? 0) + minor);
   };
 
-  const bucketIndexForTime = (time: Date): number => findBucketIndex({ transactionTime: time, buckets });
+  const bucketIndexForTime = (time: Date): number => findBucketIndex({ transactionTime: time, buckets, timezone });
 
   await strategy.aggregate({
     transactions,

@@ -265,6 +265,32 @@ describe('Generic Detect Duplicates Service', () => {
       expect(result).toHaveLength(3);
       expect(result.map((d) => d.index).toSorted()).toEqual([0, 1, 2]);
     });
+
+    it('matches on the calendar day of the X-Timezone zone', async () => {
+      const account = await helpers.createAccount({ raw: true });
+
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 42,
+          transactionType: TRANSACTION_TYPES.expense,
+          time: new Date('2026-12-03T21:00:00-06:00').toISOString(),
+        }),
+        raw: true,
+      });
+
+      const { duplicates } = await helpers.statementDetectDuplicates({
+        payload: {
+          accountId: account.id,
+          transactions: [{ date: '2026-12-03', description: 'Dinner', amount: 42, type: 'expense' }],
+        },
+        headers: { 'X-Timezone': 'America/Chicago' },
+        raw: true,
+      });
+
+      expect(duplicates).toHaveLength(1);
+      expect(duplicates[0]!.existingTransaction.date).toBe('2026-12-03');
+    });
   });
 
   describe('date range handling', () => {

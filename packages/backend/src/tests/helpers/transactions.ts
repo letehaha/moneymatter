@@ -107,6 +107,7 @@ interface UpdateTransactionBasePayload {
   id: RecordId;
   payload?: Omit<
     Partial<ReturnType<typeof buildTransactionPayload>>,
+    | 'refundsTargets'
     | 'splits'
     | 'originalAmount'
     | 'originalCurrencyCode'

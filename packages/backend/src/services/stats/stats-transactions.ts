@@ -1,5 +1,5 @@
 import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
-import { endOfUtcDay } from '@common/utils/date';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
 import { AccessPolicy, PlannedPolicy, findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
@@ -33,6 +33,8 @@ interface StatsWindow {
    * only when it closes a range — see `windowWhere`.
    */
   to?: string | Date;
+  /** IANA zone whose calendar days the day-string bounds name. Defaults to UTC. */
+  timezone?: string;
 }
 
 type StatsRefundsOptions =
@@ -108,13 +110,15 @@ export const excludeFromStatsWhere: WhereOptions = literal(excludeFromStatsSql()
 const windowWhere = ({ window }: { window: StatsWindow }): WhereOptions | null => {
   if (!window.from && !window.to) return null;
 
+  const { from, to, timezone = 'UTC' } = window;
   const bounds: { [Op.gte]?: Date; [Op.lte]?: Date } = {};
 
-  if (window.from) bounds[Op.gte] = new Date(window.from);
+  if (from) bounds[Op.gte] = typeof from === 'string' ? zonedDayStart({ day: from, timezone }) : new Date(from);
 
-  if (window.to) {
-    const closesRange = typeof window.to === 'string' && Boolean(window.from);
-    bounds[Op.lte] = closesRange ? endOfUtcDay({ date: window.to }) : new Date(window.to);
+  if (to) {
+    const closesRange = typeof to === 'string' && Boolean(from);
+    if (closesRange) bounds[Op.lte] = zonedDayEnd({ day: to, timezone });
+    else bounds[Op.lte] = typeof to === 'string' ? zonedDayStart({ day: to, timezone }) : new Date(to);
   }
 
   return { time: bounds };

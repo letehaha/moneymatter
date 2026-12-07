@@ -10,6 +10,7 @@
     "screenshots:missing": "node ./scripts/missing-screenshots.mjs",
     "screenshots:optimize": "node ./scripts/optimize-screenshots.mjs",
     "screenshots:landing": "node ./scripts/capture/landing-shots.mjs",
+    "screenshots:demo-widgets": "node ./scripts/capture/demo-widgets.mjs",
     "screenshots:seed": "node ./scripts/capture/seed-docs-user.mjs",
     "screenshots:check": "node ./scripts/check-screenshots.mjs",
     "ui-label": "node ./scripts/ui-label.mjs"

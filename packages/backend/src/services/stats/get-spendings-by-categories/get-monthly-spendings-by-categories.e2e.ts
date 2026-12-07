@@ -182,6 +182,31 @@ describe('[Stats] Monthly spendings by categories', () => {
     expect(sumMonth(excluded[0]!.categories).expense).toBe(0);
   });
 
+  it('buckets an expense on the local 1st into the month of the X-Timezone zone', async () => {
+    const account = await helpers.createAccount({ raw: true });
+    const category = (await helpers.getCategoriesList()).find((c) => !c.parentId)!;
+
+    await createTx({
+      accountId: account.id,
+      categoryId: category.id,
+      amount: 10,
+      time: new Date('2025-02-01T02:22:00+03:00').toISOString(),
+    });
+
+    const result = await helpers.getMonthlySpendingsByCategories({
+      from: '2025-01-01',
+      to: '2025-02-28',
+      categoryIds: [category.id],
+      headers: { 'X-Timezone': 'Europe/Istanbul' },
+      raw: true,
+    });
+
+    expect(result.map((entry) => [entry.month, entry.categories[category.id]!.expense])).toEqual([
+      ['2025-01', 0],
+      ['2025-02', 10],
+    ]);
+  });
+
   it('rejects a missing or inverted range with 422', async () => {
     const missingFrom = await helpers.makeRequest({
       method: 'get',

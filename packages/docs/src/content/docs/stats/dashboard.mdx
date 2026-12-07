@@ -14,8 +14,8 @@ Until you add your first account, the dashboard shows setup steps instead of wid
 
 <Screenshot
   src="/screenshots/stats/dashboard-overview.png"
-  alt="The dashboard with the period selector, the Customize button and the Balance trend, Latest transactions, Cash flow, Expenses structure and Categories watchlist widgets."
-  hint="Open /dashboard with the current month selected on a user profile (or demo data) with a few months of realistic data. Make sure the Balance trend, Expenses structure, Cash flow, Net worth and Categories watchlist widgets are on the dashboard. Capture the whole dashboard including the period selector and the Customize button."
+  alt="The dashboard with the period selector and the Customize button, a row of compact Net worth, Cash & accounts, Assets & liabilities and Spending pace widgets, and the Balance trend, Cash flow, Expenses structure, Trackers, Goals, Latest transactions and FIRE progress widgets below."
+  hint="Apply DEMO_LAYOUT from packages/docs/scripts/capture/demo-widgets.mjs (withDemoLayout) on the seeded docs user, sidebar collapsed. Capture the whole dashboard including the period selector and the Customize button."
 />
 
 ## Choose the period
@@ -52,34 +52,49 @@ To pick a different range:
 
 ## Customize the layout
 
-You choose which widgets appear, their size and their order.
+You arrange the dashboard right on the page: drag a widget to move it, pull its edges to resize it. Every change saves as you make it.
 
-<Steps>
+- **Move a widget**: drag it by its title bar.
+- **Resize a widget**: drag its left, right or bottom edge, or a bottom corner. Widgets snap to a grid 12 columns wide. Most widgets can shrink to 3 columns by 4 rows; **Expenses structure** and **Tag analysis** go down to 2 columns.
+- **Remove a widget**: click the gear icon on it, then **Remove widget**. You can't remove the last widget.
+- **Undo**: after a change, an **Undo** button appears next to **Customize**. It steps back through your recent changes, up to 50. Click the ✕ next to it to hide it.
 
-1. Click **Customize** at the top of the dashboard. On a phone, the button is above the widgets.
-2. To reorder, drag a widget by the dotted grip icon (⋮⋮) that appears on it.
-3. To resize, click one of the size buttons on the widget, such as **1×1** or **2×1**. Each widget offers the sizes that suit it.
-4. To remove a widget, click the red ✕ on it. You can't remove the last widget.
-5. To add a widget, click it in the **Add widgets** panel. The panel lists only widgets that aren't on your dashboard yet, since each widget can appear once.
-6. Click **Done** to save your layout, or **Cancel** to discard the changes.
+At small sizes a widget switches to a compact layout instead of cutting its content off. At 5 rows tall or less, it keeps its headline numbers and drops secondary parts, such as the previous periods trend on **Cash flow**. At 2 columns wide, **Expenses structure** and **Tag analysis** show only their chart. That lets you fit many more widgets on one screen.
 
-</Steps>
+<Screenshot
+  src="/screenshots/stats/dashboard-compact-widgets.png"
+  alt="A dashboard with a row of short widgets (Net worth, Cash & accounts, Assets & liabilities, Spending pace) in their compact layouts above full-size Balance trend, Cash flow and Expenses structure widgets."
+  hint="Run packages/docs/scripts/capture/demo-widgets.mjs's DEMO_LAYOUT on /dashboard (withDemoLayout) with the sidebar collapsed. Capture the first two rows of widgets."
+/>
+
+### The Customize menu
+
+Click **Customize** at the top of the dashboard (on a phone, it's above the widgets) for the options that apply to the whole dashboard:
+
+- **Density**: the gap between widgets, **Tight**, **Compact** or **Standard**.
+- **When you move a widget**:
+  - **Stack upward** (recommended): widgets float up to fill any gap left behind.
+  - **Free-form**: widgets stay exactly where you drop them, gaps included.
+- **Add widgets**: opens a list of the widgets that aren't on your dashboard yet, since each widget can appear once. Select one or more and click **Save**. Each new widget gets its default size in the first free spot.
+- **Reset sizes** (the ↺ button): puts every widget back to its default size, keeping their order.
 
 <Screenshot
   src="/screenshots/stats/dashboard-customize-mode.png"
-  alt="The dashboard in Customize mode, with drag handles, size buttons and remove buttons on each widget, the Add widgets panel, and Done and Cancel buttons."
-  hint="On /dashboard, click Customize. Leave at least two widgets off the dashboard so the Add widgets panel lists them. Capture the grid with the drag handles, size buttons and red ✕ visible, plus the Done and Cancel buttons."
+  alt="The Customize menu open on the dashboard, with the Density tabs, the Stack upward and Free-form options with their animated previews, the Add widgets button and the Reset sizes button."
+  hint="On /dashboard, click Customize. Capture the open menu together with the Customize button and the widgets behind it."
 />
 
 <Aside type="note" title="Good to know">
+- Moving and resizing need a mouse or trackpad, so they're off on a touch screen.
+- When the dashboard is narrower than 672 pixels, for example on a phone, widgets stack in a single column at full width. You can still add and remove them there.
 - Your layout is saved to your MoneyMatter account, not to the browser, so it's the same on every device.
-- Widget settings (the gear icon on a widget) save as soon as you change them. You don't need to click **Customize** first.
+- Widget settings (the gear icon on a widget) also save as soon as you change them.
 - A new dashboard starts with **Balance trend**, **Latest transactions**, **Recurring payments** and **Expenses structure**.
 </Aside>
 
 ## The widgets
 
-The **Add widgets** panel and the widget itself sometimes use different names. Here's how they match up.
+The **Add widgets** list and the widget itself sometimes use different names. Here's how they match up.
 
 | In **Add widgets** | On the dashboard | What it shows |
 |---|---|---|
@@ -172,7 +187,7 @@ The gear menu has **Exclude categories** and **Include planned transactions**, w
 
 Keep an eye on the categories you care about. Each row shows what came in minus what went out for that category and its subcategories: green when it's positive, red when it's negative.
 
-- Click an empty **Add category** row to pick categories in **Select categories**. You can add up to 30 categories. The widget shows 7 rows at size **1×1** and 16 at **1×2**, and the list scrolls past that, with an **Add category** row at the end.
+- Click an empty **Add category** row to pick categories in **Select categories**. You can add up to 30 categories. The widget lays out 7 category rows, or 16 when it's 12 grid rows tall or more. The list scrolls past that, with an **Add category** row at the end.
 - Click the pencil icon to edit the list: drag rows to reorder, click a row to swap its category, or click the bin icon to remove it. Click the save icon when you're done.
 - Click a row to open its transactions for the period.
 - The gear menu has **Add category** and **Include planned transactions**.
@@ -207,21 +222,23 @@ Shows how much of your credit limits you're using right now, per account and in 
 
 ### FIRE progress
 
-<Badge text="Plus" variant="tip" /> A summary of your [FIRE plan](/stats/fire-planner/): how close you are to financial independence and when you could get there. It isn't on a new dashboard. Add it from **Add widgets**, or click **Add to dashboard** on the FIRE planner page, which adds it at **1×1**.
+<Badge text="Plus" variant="tip" /> A summary of your [FIRE plan](/stats/fire-planner/): how close you are to financial independence and when you could get there. It isn't on a new dashboard. Add it from **Add widgets**, or click **Add to dashboard** on the FIRE planner page. Either way it gets its default size, 4 columns by 6 rows.
 
-The widget follows the target and assumptions you set in the planner. It shows your progress to the target, **Time to FIRE** with the month (and your age, if you've entered your birth year), and rows for **Saved**, **Next milestone** and your **FIRE number** at your withdrawal rate. At **2×1** it adds your milestones, for example "0 of 4 milestones", from **Today** to your target.
+The widget follows the target and assumptions you set in the planner. It shows your progress to the target, **Time to FIRE** with the month (and your age, if you've entered your birth year), and rows for **Saved**, **Next milestone** and your **FIRE number** at your withdrawal rate. When the widget is 8 columns wide or more, it adds your milestones, for example "0 of 4 milestones", from **Today** to your target.
 
-In **Customize** mode, the widget has **1×1** and **2×1** size buttons and a **Style** choice next to them:
+The gear icon on the widget has a **Style** choice:
 
 - **Ring** (the default): a progress ring with the percentage.
-- **Numbers**: a larger time to FIRE with a milestone line. At **2×1**, the milestone line gives way to the **Progress**, **Next milestone** and FIRE number rows and a small chart of your path.
+- **Numbers**: a larger time to FIRE with your **Progress** percentage and a milestone line. At 8 columns wide or more, it adds a small chart of your path. When there's room for the chart beside the numbers, the milestone line gives way to the **Saved**, **Next milestone** and FIRE number rows.
+
+At 5 rows tall or less, the widget switches to a compact layout: the ring (or, with **Numbers**, the percentage and a progress bar), when you could reach FIRE, and the **Saved** row.
 
 Click the widget, or the arrow icon (↗) in its top corner (**Open FIRE plan**), to open the planner. If the planner doesn't have enough data yet, the widget shows **Set up** instead. Without Plus or a running FIRE planner trial, it shows **Unlock**, which opens the planner.
 
 <Screenshot
   src="/screenshots/stats/fire-progress-widget.png"
-  alt="The FIRE progress widget at 2×1 in the Ring style: a 14% ring, Time to FIRE of 19 yrs 4 mos (January 2046 at age 54), the Saved, Next milestone and FIRE number rows, and a milestone line from Today to FIRE."
-  hint="Add the FIRE progress widget to /dashboard at size 2×1 with the Ring style, on a profile whose FIRE planner has enough history (12 months of income and expenses) and a birth year. Crop to the widget."
+  alt="The FIRE progress widget, 8 columns wide, in the Ring style: a 14% ring, Time to FIRE of 19 yrs 4 mos (January 2046 at age 54), the Saved, Next milestone and FIRE number rows, and a milestone line from Today to FIRE."
+  hint="Add the FIRE progress widget to /dashboard, resize it to 8 columns × 6 rows and keep the Ring style, on a profile whose FIRE planner has enough history (12 months of income and expenses) and a birth year. Crop to the widget."
 />
 
 ### Average tax rate
@@ -244,7 +261,7 @@ The widget always covers the last 12 months and doesn't follow the dashboard's d
 
 A summary of your [goals](/goals/overview/): each active goal with its progress bar, how much you've saved of the target, its status and its date. Paused goals are listed too. Reached and archived goals aren't. Click a goal to open it, or the arrow icon (↗) in the widget's top corner (**View all**) to open the **Goals** page.
 
-The widget comes in **1×1**, **1×2** and **2×1**. When it's wide enough, goals are laid out in two columns.
+When the widget is wide enough, goals are laid out in two columns.
 
 Goals read their accounts' balances, so accounts with **Exclude from statistics** turned on still count here. See [How progress is calculated](/goals/how-progress-is-calculated/).
 
@@ -285,7 +302,7 @@ The gear icon opens **Settings**:
 <Screenshot
   src="/screenshots/stats/recurring-payments-widget.png"
   alt="The Recurring payments widget with the monthly cost and share of income, the Next 30 days chart, and the Upcoming list with an overdue payment and a payment due within 3 days, each with a check button."
-  hint="Create the recurring payments from the /planned/recurring-payments list shot (Spotify overdue, Netflix due in 3 days, Electricity, Phone, Salary) and add some income transactions in the last 6 months. On /dashboard, keep the Recurring payments widget (Add widgets: Subscriptions & bills) at 1×1. Crop to the widget."
+  hint="Create the recurring payments from the /planned/recurring-payments list shot (Spotify overdue, Netflix due in 3 days, Electricity, Phone, Salary) and add some income transactions in the last 6 months. On /dashboard, keep the Recurring payments widget (Add widgets: Subscriptions & bills) at its default size, 4 columns × 6 rows. Crop to the widget."
 />
 
 ### Planned

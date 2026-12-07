@@ -273,6 +273,13 @@ export type PaymentLegInput =
 
 export const MAX_PAYMENT_LEGS = 4;
 
+/** A purchase a refund pays back. `amount` is the share of the refund; omitted means the whole refund. */
+export interface RefundTargetInput {
+  txId: RecordId;
+  splitId?: RecordId | null;
+  amount?: number | null;
+}
+
 export interface CreateTransactionBody {
   amount: TransactionModel['amount'];
   note?: TransactionModel['note'];
@@ -295,6 +302,8 @@ export interface CreateTransactionBody {
   refundForSplitId?: RecordId;
   // Share of this refund linked to `refundForTxId`, in this tx currency; omitted means the whole refund
   refundForAmount?: number;
+  // Links the new refund to several purchases. Cannot be combined with `refundForTxId`.
+  refundsTargets?: RefundTargetInput[];
   // Optional splits for multi-category transactions
   splits?: SplitInput[];
   // Optional tag IDs to associate with the transaction
@@ -342,7 +351,7 @@ export interface UpdateTransactionBody {
   refundedByTxIds?: (RecordId | { txId: RecordId; amount?: number | null })[] | null;
   // Splits this refund across several purchases; `amount` is the share of this tx each one covers.
   // A missing amount means the whole tx and is allowed only for a single target.
-  refundsTargets?: { txId: RecordId; splitId?: RecordId | null; amount?: number | null }[] | null;
+  refundsTargets?: RefundTargetInput[] | null;
   // Optional splits for multi-category transactions (null to clear all splits)
   splits?: SplitInput[] | null;
   // Optional tag IDs to associate with the transaction (null to clear all tags)

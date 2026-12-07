@@ -28,3 +28,59 @@ export const endOfUtcDay = ({ date }: { date: Date | string }): Date => {
   end.setUTCHours(23, 59, 59, 999);
   return end;
 };
+
+const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
+
+const wallClockFormatter = ({ timezone }: { timezone: string }): Intl.DateTimeFormat => {
+  let formatter = wallClockFormatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+    wallClockFormatters.set(timezone, formatter);
+  }
+  return formatter;
+};
+
+/** An instant whose UTC fields read as `date`'s wall-clock time in the IANA `timezone`. */
+export const toZonedWallClock = ({ date, timezone }: { date: Date; timezone: string }): Date => {
+  if (timezone === 'UTC') return date;
+
+  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
+  for (const { type, value } of wallClockFormatter({ timezone }).formatToParts(date)) parts[type] = Number(value);
+
+  return new Date(
+    Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!) +
+      date.getUTCMilliseconds(),
+  );
+};
+
+/** The instant the `YYYY-MM-DD` `day` starts in the IANA `timezone`. */
+export const zonedDayStart = ({ day, timezone }: { day: string; timezone: string }): Date => {
+  if (timezone === 'UTC') return new Date(day);
+
+  const wall = Date.parse(day);
+  const offsetAt = ({ instant }: { instant: number }) =>
+    toZonedWallClock({ date: new Date(instant), timezone }).getTime() - instant;
+  const dayMs = 24 * 60 * 60 * 1000;
+  const candidates = [wall - dayMs, wall + dayMs].map((probe) => wall - offsetAt({ instant: probe }));
+  const exact = candidates.filter((candidate) => offsetAt({ instant: candidate }) === wall - candidate);
+  // A repeated midnight starts the day at its first occurrence. A midnight skipped by a DST jump
+  // has no exact candidate: the day starts at the jump itself, the later candidate.
+  return new Date(exact.length ? Math.min(...exact) : Math.max(...candidates));
+};
+
+/** The last millisecond of the `YYYY-MM-DD` `day` in the IANA `timezone`. */
+export const zonedDayEnd = ({ day, timezone }: { day: string; timezone: string }): Date => {
+  if (timezone === 'UTC') return endOfUtcDay({ date: day });
+
+  const nextDay = toUtcDateString(new Date(Date.parse(day) + 24 * 60 * 60 * 1000));
+  return new Date(zonedDayStart({ day: nextDay, timezone }).getTime() - 1);
+};

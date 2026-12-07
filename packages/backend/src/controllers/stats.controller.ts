@@ -16,6 +16,7 @@ import {
   recordId,
   withDateOrder,
 } from '@common/lib/zod/custom-types';
+import { requestTimezone } from '@controllers/helpers/request-timezone';
 import { getBalanceHistoryReport } from '@services/stats/reports/balance-history.report';
 import { getCashFlowReport } from '@services/stats/reports/cash-flow.report';
 import { getCombinedBalanceHistoryReport } from '@services/stats/reports/combined-balance-history.report';
@@ -79,9 +80,9 @@ const spendingsByCategoriesSchema = z.object({
   ),
 });
 
-export const getSpendingsByCategories = createController(spendingsByCategoriesSchema, async ({ user, query }) => {
+export const getSpendingsByCategories = createController(spendingsByCategoriesSchema, async ({ user, query, req }) => {
   const { groupByType, type: transactionType, ...filters } = query;
-  const params = { userId: user.id, ...filters };
+  const params = { userId: user.id, ...filters, timezone: await requestTimezone({ req }) };
 
   if (groupByType) {
     return { data: await getSpendingsByCategoriesByTypeReport(params) };
@@ -102,11 +103,18 @@ const monthlySpendingsByCategoriesSchema = z.object({
 
 export const getMonthlySpendingsByCategories = createController(
   monthlySpendingsByCategoriesSchema,
-  async ({ user, query }) => {
+  async ({ user, query, req }) => {
     const { from, to, categoryIds, excludePlanned } = query;
 
     return {
-      data: await getMonthlySpendingsByCategoriesReport({ userId: user.id, from, to, categoryIds, excludePlanned }),
+      data: await getMonthlySpendingsByCategoriesReport({
+        userId: user.id,
+        from,
+        to,
+        categoryIds,
+        excludePlanned,
+        timezone: await requestTimezone({ req }),
+      }),
     };
   },
 );
@@ -122,8 +130,8 @@ const expensesAmountSchema = z.object({
   ),
 });
 
-export const getExpensesAmountForPeriod = createController(expensesAmountSchema, async ({ user, query }) => ({
-  data: await getExpensesAmountForPeriodReport({ userId: user.id, ...query }),
+export const getExpensesAmountForPeriod = createController(expensesAmountSchema, async ({ user, query, req }) => ({
+  data: await getExpensesAmountForPeriodReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 const combinedBalanceHistorySchema = z.object({
@@ -149,8 +157,8 @@ const cashFlowSchema = z.object({
   ),
 });
 
-export const getCashFlow = createController(cashFlowSchema, async ({ user, query }) => ({
-  data: await getCashFlowReport({ userId: user.id, ...query }),
+export const getCashFlow = createController(cashFlowSchema, async ({ user, query, req }) => ({
+  data: await getCashFlowReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 const netWorthDriversSchema = z.object({
@@ -223,8 +231,8 @@ const pivotReportSchema = z.object({
   ),
 });
 
-export const getPivotReport = createController(pivotReportSchema, async ({ user, query }) => ({
-  data: await getPivotTableReport({ userId: user.id, ...query }),
+export const getPivotReport = createController(pivotReportSchema, async ({ user, query, req }) => ({
+  data: await getPivotTableReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 export const getEarliestTransactionDate = createController(z.object({}), async ({ user }) => ({
@@ -244,6 +252,6 @@ const cumulativeDataSchema = z.object({
   ),
 });
 
-export const getCumulativeData = createController(cumulativeDataSchema, async ({ user, query }) => ({
-  data: await getCumulativeDataReport({ userId: user.id, ...query }),
+export const getCumulativeData = createController(cumulativeDataSchema, async ({ user, query, req }) => ({
+  data: await getCumulativeDataReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));

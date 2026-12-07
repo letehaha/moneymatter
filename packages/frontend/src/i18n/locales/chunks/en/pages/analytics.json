@@ -219,7 +219,6 @@
       "planLink": "Plan for FIRE",
       "addToDashboard": "Add to dashboard",
       "addedToDashboard": "FIRE progress added to your dashboard",
-      "addToDashboardFailed": "Couldn't add the widget. Try again.",
       "saveFailed": "Couldn't save your FIRE assumptions. Try again to keep your changes.",
       "loading": "Loading FIRE plan",
       "loadFailed": "Couldn't load the data for your FIRE plan.",

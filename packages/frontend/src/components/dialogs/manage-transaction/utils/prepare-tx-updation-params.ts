@@ -21,6 +21,7 @@ import {
 } from '../helpers';
 import { type FormSplit, type RefundWithSplit, UI_FORM_STRUCT } from '../types';
 import { resolvePaymentLegsUpdate } from './payment-legs';
+import { toRefundsTargets } from './refund-shares';
 import { resolveFormLocation } from './resolve-form-location';
 
 /**
@@ -56,16 +57,6 @@ const formSplitsToApiSplits = ({
 
   return validSplits;
 };
-
-// A zero share is what an amount change leaves for a purchase the refund no longer reaches.
-const toRefundsTargets = ({ links }: { links: RefundWithSplit[] }) =>
-  links
-    .filter((link) => link.amount !== 0)
-    .map((link) => ({
-      txId: link.transaction.id,
-      splitId: (link.splitId ?? null) as RecordId | null,
-      amount: link.amount ?? null,
-    }));
 
 const toRefundedByTxIds = ({ links }: { links: RefundWithSplit[] }) =>
   links

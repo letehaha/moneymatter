@@ -130,12 +130,14 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   to,
   categoryIds,
   excludePlanned,
+  headers,
   raw,
 }: {
   from: string;
   to: string;
   categoryIds?: string[];
   excludePlanned?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams({ from, to });
@@ -145,6 +147,7 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   return helpers.makeRequest<MonthlySpendingsByCategoriesByType, R>({
     method: 'get',
     url: `/stats/spendings-by-categories/monthly?${params.toString()}`,
+    headers,
     raw,
   });
 }
@@ -207,6 +210,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   excludedCategoryIds,
   excludePlanned,
   alignToPayday,
+  headers,
   raw,
 }: {
   from: string;
@@ -222,6 +226,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   excludedCategoryIds?: string[];
   excludePlanned?: boolean;
   alignToPayday?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -240,6 +245,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   const result = await helpers.makeRequest<GetCashFlowResponse, R>({
     method: 'get',
     url: `/stats/cash-flow?${params.toString()}`,
+    headers,
     raw,
   });
 
@@ -356,6 +362,7 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   categoryIds,
   payeeIds,
   includeTransfers,
+  headers,
   raw,
 }: {
   from: string;
@@ -367,6 +374,7 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   categoryIds?: string[];
   payeeIds?: string[];
   includeTransfers?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -383,6 +391,7 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   const result = await helpers.makeRequest<GetPivotReportResponse, R>({
     method: 'get',
     url: `/stats/pivot?${params.toString()}`,
+    headers,
     raw,
   });
 
@@ -401,6 +410,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   excludedTagIds,
   categoryIds,
   excludedCategoryIds,
+  headers,
   raw,
 }: {
   from: string;
@@ -414,6 +424,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   excludedTagIds?: string[];
   categoryIds?: string[];
   excludedCategoryIds?: string[];
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -430,6 +441,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   const result = await helpers.makeRequest<GetCumulativeResponse, R>({
     method: 'get',
     url: `/stats/cumulative?${params.toString()}`,
+    headers,
     raw,
   });
 

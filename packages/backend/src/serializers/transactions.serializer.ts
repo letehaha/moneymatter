@@ -12,6 +12,7 @@ import type {
   ImportSource,
   PaymentLegInput,
   RecordId,
+  RefundTargetInput,
   TransactionLocation,
   TransactionPaymentPart,
 } from '@bt/shared/types';
@@ -27,6 +28,7 @@ import {
   isPreBookingStatus,
 } from '@services/bank-data-providers/enablebanking/utils/transaction-metadata';
 import type { PaymentLegParam, PaymentPart } from '@services/transactions/payment-legs';
+import type { CreateTransactionParams } from '@services/transactions/types';
 
 // ============================================================================
 // Response Types
@@ -155,6 +157,7 @@ interface CreateTransactionRequest {
   refundForTxId?: string;
   refundForSplitId?: string;
   refundForAmount?: number;
+  refundsTargets?: RefundTargetInput[];
   splits?: Array<{
     categoryId: RecordId;
     amount: number; // decimal from API
@@ -194,9 +197,7 @@ interface CreateTransactionInternal {
   destinationTransactionId?: string;
   categoryId?: RecordId;
   transferNature: TRANSACTION_TRANSFER_NATURE;
-  refundsTxId?: string;
-  refundsSplitId?: string;
-  refundsAmount?: Money;
+  refundsTargets?: CreateTransactionParams['refundsTargets'];
   splits?: Array<{
     categoryId: RecordId;
     amount: Money;
@@ -422,9 +423,19 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     destinationTransactionId: req.destinationTransactionId,
     categoryId: req.categoryId,
     transferNature: req.transferNature,
-    refundsTxId: req.refundForTxId,
-    refundsSplitId: req.refundForSplitId,
-    refundsAmount: req.refundForAmount !== undefined ? Money.fromDecimal(req.refundForAmount) : undefined,
+    refundsTargets: req.refundForTxId
+      ? [
+          {
+            txId: req.refundForTxId,
+            splitId: req.refundForSplitId,
+            amount: req.refundForAmount !== undefined ? Money.fromDecimal(req.refundForAmount) : undefined,
+          },
+        ]
+      : req.refundsTargets?.map((target) => ({
+          txId: target.txId,
+          splitId: target.splitId ?? undefined,
+          amount: target.amount != null ? Money.fromDecimal(target.amount) : undefined,
+        })),
     splits: req.splits?.map((split) => ({
       categoryId: split.categoryId,
       amount: Money.fromDecimal(split.amount),

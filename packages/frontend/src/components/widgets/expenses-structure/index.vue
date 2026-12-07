@@ -15,7 +15,7 @@
             <span class="truncate">{{ drilledCategory.name }}</span>
           </Button>
         </DesktopOnlyTooltip>
-        <template v-else>{{ widgetTitle }}</template>
+        <span v-else :class="cn(isNarrow && 'truncate')">{{ widgetTitle }}</span>
 
         <ExcludedCountBadge v-if="hasExcludedStats" :count="excludedCategoryIds.length" test-id="es-excluded-badge" />
       </div>
@@ -23,7 +23,7 @@
 
     <template v-if="widgetConfigRef" #action>
       <DesktopOnlyTooltip
-        v-if="!isDataEmpty && transactionsLink"
+        v-if="!isNarrow && !isDataEmpty && transactionsLink"
         :content="$t('dashboard.widgets.expensesStructure.seeTransactions')"
       >
         <span class="inline-flex">
@@ -38,7 +38,10 @@
         </span>
       </DesktopOnlyTooltip>
 
-      <DesktopOnlyTooltip v-if="!isDataEmpty" :content="$t('dashboard.widgets.expensesStructure.openInAnalytics')">
+      <DesktopOnlyTooltip
+        v-if="!isNarrow && !isDataEmpty"
+        :content="$t('dashboard.widgets.expensesStructure.openInAnalytics')"
+      >
         <span class="inline-flex">
           <router-link
             :class="buttonVariants({ variant: 'ghost', size: 'icon-sm', class: 'text-muted-foreground' })"
@@ -66,11 +69,29 @@
           />
         </div>
         <IncludePlannedMenuItem test-id-prefix="es" />
+        <template v-if="isNarrow && !isDataEmpty">
+          <router-link
+            v-if="transactionsLink"
+            :class="buttonVariants({ variant: 'ghost', size: 'sm', class: 'w-full justify-start px-2' })"
+            :to="transactionsLink"
+            data-testid="es-see-transactions"
+          >
+            <ListIcon class="text-muted-foreground size-4" />
+            {{ $t('dashboard.widgets.expensesStructure.seeTransactions') }}
+          </router-link>
+          <router-link
+            :class="buttonVariants({ variant: 'ghost', size: 'sm', class: 'w-full justify-start px-2' })"
+            :to="analyticsLink"
+          >
+            <ArrowUpRightIcon class="text-muted-foreground size-4" />
+            {{ $t('dashboard.widgets.expensesStructure.openInAnalytics') }}
+          </router-link>
+        </template>
       </ExcludeCategoriesMenu>
     </template>
 
     <!-- Stats row - two columns with space between -->
-    <div v-if="!showError" class="mb-4 flex items-start justify-between gap-4">
+    <div v-if="!showError && !isCompact" class="mb-4 flex items-start justify-between gap-4">
       <!-- Left: Primary value -->
       <div>
         <div class="text-2xl font-bold tracking-tight">
@@ -118,14 +139,14 @@
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>
-        <ChartPieIcon class="size-32" />
+        <ChartPieIcon v-if="!isCompact" class="size-32" />
       </EmptyState>
     </template>
     <template v-else>
       <DonutChart
         :data="chartData"
         :total-amount="totalAmount"
-        :class="cn('transition-opacity', isPlaceholderData && 'opacity-50')"
+        :class="cn('transition-opacity', isCompact && 'h-auto min-h-0 flex-1', isPlaceholderData && 'opacity-50')"
         clickable="drillable"
         @category-click="drilledCategoryId = $event.categoryId"
       />
@@ -144,6 +165,7 @@ import { Button, buttonVariants } from '@/components/lib/ui/button';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
+import { useDashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
 import { useIncludePlannedConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { useFormatCurrency } from '@/composable';
 import { cn } from '@/lib/utils';
@@ -171,6 +193,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { isShort, isNarrow, isCompact } = useDashboardWidgetSize();
 const { formatBaseCurrency } = useFormatCurrency();
 const { categoriesMap } = storeToRefs(useCategoriesStore());
 

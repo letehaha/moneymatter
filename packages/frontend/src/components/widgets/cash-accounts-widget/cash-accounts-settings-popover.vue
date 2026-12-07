@@ -1,37 +1,28 @@
 <template>
-  <Popover>
-    <PopoverTrigger as-child>
-      <Button size="icon-sm" variant="ghost" :disabled="!userSettings" :aria-label="$t('common.actions.settings')">
-        <SettingsIcon class="text-muted-foreground size-4" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent class="w-80 overflow-hidden p-0" align="end">
-      <header class="border-b px-3 py-2 text-sm font-medium">
-        {{ $t('common.actions.settings') }}
-      </header>
+  <WidgetSettingsPopover content-class="w-80" :disabled="!userSettings">
+    <header class="border-b px-3 py-2 text-sm font-medium">
+      {{ $t('common.actions.settings') }}
+    </header>
 
-      <div class="p-4">
-        <AccountMultiSelectField
-          :label="$t('dashboard.widgets.cashAccounts.settings.hiddenAccountsLabel')"
-          :placeholder="$t('dashboard.widgets.cashAccounts.settings.hiddenAccountsPlaceholder')"
-          :filter-accounts="(account) => isCashAccount({ account })"
-          :model-value="selectedIds"
-          @update:model-value="(ids) => onSelect({ ids })"
-        />
-      </div>
-    </PopoverContent>
-  </Popover>
+    <div class="p-4">
+      <AccountMultiSelectField
+        :label="$t('dashboard.widgets.cashAccounts.settings.hiddenAccountsLabel')"
+        :placeholder="$t('dashboard.widgets.cashAccounts.settings.hiddenAccountsPlaceholder')"
+        :filter-accounts="(account) => isCashAccount({ account })"
+        :model-value="selectedIds"
+        @update:model-value="(ids) => onSelect({ ids })"
+      />
+    </div>
+  </WidgetSettingsPopover>
 </template>
 
 <script lang="ts" setup>
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import AccountMultiSelectField from '@/components/fields/account-multi-select-field.vue';
-import { Button } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import WidgetSettingsPopover from '@/components/widgets/components/widget-settings-popover.vue';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
-import { SettingsIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { type Ref, computed, inject, ref } from 'vue';
 

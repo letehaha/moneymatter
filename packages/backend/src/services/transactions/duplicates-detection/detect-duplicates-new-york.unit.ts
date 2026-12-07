@@ -25,18 +25,24 @@ beforeEach(() => {
 });
 
 describe('detectDuplicates date window under America/New_York', () => {
-  it('ends the window the day after the latest transaction across spring-forward', async () => {
-    await detectDuplicates({
-      userId: 1,
-      accountId: 'acc',
-      transactions: [
-        { date: '2026-03-06', amount: 10, type: 'expense' },
-        { date: '2026-03-08 14:00:00', amount: 20, type: 'expense' },
-      ],
-    });
+  const transactions = [
+    { date: '2026-03-06', amount: 10, type: 'expense' as const },
+    { date: '2026-03-08 14:00:00', amount: 20, type: 'expense' as const },
+  ];
+
+  it('spans whole UTC days by default, whatever the server zone', async () => {
+    await detectDuplicates({ userId: 1, accountId: 'acc', transactions });
 
     expect(findWithFiltersMock).toHaveBeenCalledWith(
-      expect.objectContaining({ startDate: '2026-03-06', endDate: '2026-03-09' }),
+      expect.objectContaining({ startDate: '2026-03-06T00:00:00.000Z', endDate: '2026-03-08T23:59:59.999Z' }),
+    );
+  });
+
+  it('spans whole local days of the given zone across spring-forward', async () => {
+    await detectDuplicates({ userId: 1, accountId: 'acc', transactions, timezone: 'America/New_York' });
+
+    expect(findWithFiltersMock).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: '2026-03-06T05:00:00.000Z', endDate: '2026-03-09T03:59:59.999Z' }),
     );
   });
 });

@@ -1,8 +1,9 @@
-import { type Locator, type Page, expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 import { completeOnboarding } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
+import { addDashboardWidgets, boxOf } from '../../helpers/dashboard';
 import {
   ACCOUNT_CATEGORY,
   createAccountOfCategory,
@@ -61,21 +62,6 @@ const STRIP_LABELS = ['Target', 'Saved', 'Left', 'Needs', 'Pace'] as const;
 async function openDashboard({ page }: { page: Page }) {
   await page.goto('/dashboard');
   await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 15_000 });
-}
-
-async function saveLayout({ page }: { page: Page }) {
-  const saved = page.waitForResponse(
-    (response) => response.url().includes('/api/v1/user/settings') && response.request().method() !== 'GET',
-  );
-  await page.getByRole('button', { name: 'Done' }).click();
-  expect((await saved).ok()).toBe(true);
-  await expect(page.getByRole('button', { name: 'Customize' })).toBeVisible({ timeout: 30_000 });
-}
-
-async function boxOf({ locator }: { locator: Locator }) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('Element not measurable');
-  return box;
 }
 
 async function expectWidgetRow({
@@ -181,10 +167,8 @@ test.describe('Goals navigation, dashboard widget, deep links and mobile', () =>
     await test.step('Widget added from Customize shows "Create a goal" with no goals (docs dashboard#goals)', async () => {
       await openDashboard({ page });
       await expect(goalsWidget({ page })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Customize' }).click();
-      await page.getByRole('button', { name: /^Goals/ }).click();
+      await addDashboardWidgets({ page, widgetIds: ['goals'] });
       await expect(goalsWidget({ page })).toBeVisible();
-      await saveLayout({ page });
 
       await page.reload();
       const create = goalsWidget({ page }).getByRole('link', { name: 'Create a goal' });

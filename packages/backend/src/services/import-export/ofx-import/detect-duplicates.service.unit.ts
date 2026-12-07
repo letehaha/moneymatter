@@ -113,6 +113,30 @@ describe('detectOfxDuplicates', () => {
     findWithFilters.mockResolvedValue([]);
   });
 
+  it('matches fallback rows on the calendar day of the given zone', async () => {
+    const base = parsedResult({});
+    readOfxUpload.mockResolvedValue({
+      ...base,
+      transactions: [{ ...base.transactions[0]!, date: '2026-12-03T18:00:00.000Z' }],
+    });
+    const existing = { ...transaction({}), time: '2026-12-04T03:00:00.000Z' };
+    findWithFilters.mockResolvedValue([existing]);
+    const detectIn = ({ timezone }: { timezone?: string }) =>
+      detectOfxDuplicates({
+        userId: 1,
+        uploadId: generateRandomRecordId(),
+        accountMapping: { [SOURCE_ACCOUNT_KEY]: { action: 'link-existing', accountId: ACCOUNT_ID } },
+        timezone,
+      });
+
+    expect((await detectIn({ timezone: 'America/Chicago' })).duplicates).toEqual([
+      expect.objectContaining({
+        existingTransaction: expect.objectContaining({ id: existing.id, date: '2026-12-03' }),
+      }),
+    ]);
+    expect((await detectIn({})).duplicates).toEqual([]);
+  });
+
   it('matches a FITID-derived originalId with full confidence', async () => {
     readOfxUpload.mockResolvedValue(parsedResult({ originalId: 'fitid-hash' }));
     const existing = transaction({ originalId: 'fitid-hash' });

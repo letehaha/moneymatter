@@ -117,6 +117,10 @@
   --color-account-crypto: var(--account-crypto);
   --color-account-vehicle: var(--account-vehicle);
 
+  --color-tile-teal: var(--tile-teal);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-red: var(--tile-red);
+
   --color-subscription-type-subscription: var(--subscription-type-subscription);
   --color-subscription-type-bill: var(--subscription-type-bill);
   --color-subscription-type-installment: var(--subscription-type-installment);
@@ -391,6 +395,11 @@
     --account-crypto: rgb(234, 88, 12);
     --account-vehicle: rgb(79, 70, 229);
 
+    /* Plain decorative colors with no meaning, e.g. the tiles in layout previews. */
+    --tile-teal: rgb(45, 140, 130);
+    --tile-blue: rgb(59, 108, 230);
+    --tile-red: rgb(220, 80, 80);
+
     /*
       Per-recurring-payment-type identity colors: one hue per type, shared by the type badge and
       the summary card's composition bar and legend dots.
@@ -518,6 +527,10 @@
     --account-investment: rgb(167, 139, 250);
     --account-crypto: rgb(251, 146, 60);
     --account-vehicle: rgb(129, 140, 248);
+
+    --tile-teal: rgb(78, 160, 150);
+    --tile-blue: rgb(96, 140, 250);
+    --tile-red: rgb(235, 100, 100);
 
     /*
       Per-recurring-payment-type identity colors, brighter variants for contrast on the near-black
