@@ -101,9 +101,10 @@ const now = new Date();
 const payMonth = computed(() => getPayMonth({ now, payday: payday.value }));
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
-const saveWidgetConfig = inject<
-  ((params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>) | null
->('dashboard-save-widget-config', null);
+const saveWidgetConfig = inject<((params: { id: string; config: Record<string, unknown> }) => Promise<void>) | null>(
+  'dashboard-save-widget-config',
+  null,
+);
 
 const pendingConfig = ref<Partial<{ compare: CompareMode; spikePercent: number }>>({});
 const compareMode = computed<CompareMode>(
@@ -121,7 +122,7 @@ const saveConfig = async ({ patch }: { patch: typeof pendingConfig.value }): Pro
   const saveId = ++latestSaveId;
   pendingConfig.value = { ...pendingConfig.value, ...patch };
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { ...pendingConfig.value } });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { ...pendingConfig.value } });
     return true;
   } catch (error) {
     captureException({ error, context: { scope: `${SENTRY_SCOPE}:persist-settings` } });

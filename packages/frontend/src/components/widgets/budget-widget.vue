@@ -54,9 +54,7 @@ const { isShort } = useDashboardWidgetSize();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const [DefineRing, Ring] = createReusableTemplate<{ strokeWidth: number; showTick?: boolean }>();
 const [DefineLine, Line] = createReusableTemplate<{ line: BudgetPlanPeriodViewLine }>();
@@ -178,7 +176,7 @@ const setSortBy = async ({ value }: { value: BudgetSort }) => {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
 
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { sortBy: value } });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { sortBy: value } });
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error(error);

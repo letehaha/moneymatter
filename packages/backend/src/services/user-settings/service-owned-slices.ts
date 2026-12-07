@@ -1,4 +1,6 @@
+import { assignDashboardWidgetIds } from '@bt/shared/types';
 import { DASHBOARD_GRID_POSITION_KEYS, type SettingsSchema } from '@models/user-settings.model';
+import groupBy from 'lodash/groupBy';
 import mergeWith from 'lodash/mergeWith';
 import omit from 'lodash/omit';
 
@@ -31,7 +33,7 @@ export const mergeIntoStoredSettings = ({
   ) as SettingsSchema;
 
   if (merged.dashboard?.widgets) {
-    merged.dashboard.widgets = keepStoredGridPositions({
+    merged.dashboard.widgets = restoreFromStoredWidgets({
       widgets: merged.dashboard.widgets,
       storedWidgets: stored.dashboard?.widgets ?? [],
     });
@@ -43,21 +45,38 @@ export const mergeIntoStoredSettings = ({
 type DashboardWidget = NonNullable<SettingsSchema['dashboard']>['widgets'][number];
 
 /**
- * Shipped iOS builds send widgets with only `colSpan`/`rowSpan`, so a widget with no grid
- * position keeps the one stored under its `widgetId`, or the web layout would be wiped.
+ * Shipped iOS builds send widgets with only `widgetId`, `colSpan`, `rowSpan` and `config`. A widget
+ * without an `id` takes the `id` and grid position of the stored widget of its type at the same
+ * place among that type's widgets, or the web layout would be wiped.
  */
-const keepStoredGridPositions = ({
+const restoreFromStoredWidgets = ({
   widgets,
   storedWidgets,
 }: {
   widgets: DashboardWidget[];
   storedWidgets: DashboardWidget[];
-}): DashboardWidget[] =>
-  widgets.map((widget) => {
-    if (DASHBOARD_GRID_POSITION_KEYS.some((key) => widget[key] !== undefined)) return widget;
+}): DashboardWidget[] => {
+  const storedByType = groupBy(storedWidgets, (widget) => widget.widgetId);
+  const seenByType: Record<string, number> = {};
+  const incomingIds = new Set(widgets.flatMap((widget) => (widget.id ? [widget.id] : [])));
 
-    const stored = storedWidgets.find((candidate) => candidate.widgetId === widget.widgetId);
-    if (!stored || DASHBOARD_GRID_POSITION_KEYS.some((key) => stored[key] === undefined)) return widget;
+  const restored = widgets.map((widget) => {
+    const index = seenByType[widget.widgetId] ?? 0;
+    seenByType[widget.widgetId] = index + 1;
+    if (widget.id) return widget;
 
-    return { ...widget, x: stored.x, y: stored.y, w: stored.w, h: stored.h };
+    const stored = storedByType[widget.widgetId]?.[index];
+    if (!stored) return widget;
+
+    const hasPosition = DASHBOARD_GRID_POSITION_KEYS.some((key) => widget[key] !== undefined);
+    const storedHasPosition = DASHBOARD_GRID_POSITION_KEYS.every((key) => stored[key] !== undefined);
+
+    return {
+      ...widget,
+      ...(stored.id && !incomingIds.has(stored.id) && { id: stored.id }),
+      ...(!hasPosition && storedHasPosition && { x: stored.x, y: stored.y, w: stored.w, h: stored.h }),
+    };
   });
+
+  return assignDashboardWidgetIds({ widgets: restored });
+};

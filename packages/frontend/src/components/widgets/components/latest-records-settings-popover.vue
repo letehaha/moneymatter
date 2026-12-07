@@ -182,9 +182,7 @@ const { t } = useI18n({ useScope: 'global' });
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const { isUpdating } = useUserSettings();
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const isOpen = ref(false);
 type View = 'main' | 'exclusions';
@@ -244,7 +242,7 @@ function goTo(target: View) {
 
 async function persistConfig(patch: Record<string, unknown>) {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
-  await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: patch });
+  await saveWidgetConfig({ id: widgetConfigRef.value.id, config: patch });
 }
 
 async function onTagsVariantChange(value: string) {

@@ -84,14 +84,18 @@ describe('Apply onboarding setup answers', () => {
     expect((await helpers.getOnboarding({ raw: true })).setup).toEqual(result);
   });
 
-  it('points the one tag analysis at need/want/must when it is picked with another set', async () => {
+  it('adds a separate tag analysis for need/want/must when it is picked with another set', async () => {
     await helpers.applyOnboardingSetup({ answers: { ...SKIPPED, tagSets: ['priority', 'travel'] }, raw: true });
 
-    const widgets = await tagAnalysisWidgets();
-    expect(widgets).toHaveLength(1);
-    const expectedTagIds = await tagIdsByName({ names: ['Want', 'Need', 'Must'] });
-    expect(expectedTagIds).toHaveLength(3);
-    expect((widgets![0]!.config!.tagIds as string[]).toSorted()).toEqual(expectedTagIds.toSorted());
+    const widgets = (await tagAnalysisWidgets())!;
+    expect(widgets.map((widget) => widget.id)).toEqual(['tag-analysis', 'tag-analysis-2']);
+
+    const priorityTagIds = await tagIdsByName({ names: ['Want', 'Need', 'Must'] });
+    expect(priorityTagIds).toHaveLength(3);
+    expect((widgets[0]!.config!.tagIds as string[]).toSorted()).toEqual(priorityTagIds.toSorted());
+
+    const travelTagIds = await tagIdsByName({ names: ['Travel', 'Project'] });
+    expect((widgets[1]!.config!.tagIds as string[]).toSorted()).toEqual(travelTagIds.toSorted());
   });
 
   it('changes nothing when every question was skipped', async () => {

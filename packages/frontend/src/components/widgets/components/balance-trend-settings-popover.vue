@@ -263,9 +263,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { getCurrencySymbol } = useFormatCurrency();
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 const notifyIncludePlannedSaveError = useIncludePlannedSaveError();
 
 const FIT_TO_LATEST_DATA_DEFAULT = true;
@@ -373,7 +371,7 @@ function goTo(target: View) {
 
 async function persistConfig(patch: Record<string, unknown>) {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
-  await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: patch });
+  await saveWidgetConfig({ id: widgetConfigRef.value.id, config: patch });
 }
 
 function resetSpikeDefaults() {

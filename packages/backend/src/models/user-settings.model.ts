@@ -167,6 +167,8 @@ export const DASHBOARD_GRID_POSITION_KEYS = ['x', 'y', 'w', 'h'] as const;
 const ZodDashboardWidgetSchema = z
   .object({
     widgetId: z.string(),
+    // Absent from shipped iOS builds; filled in when merged into stored settings, and on the web's read.
+    id: z.string().min(1).max(100).optional(),
     // Span-only entries have no position; the frontend places them on read.
     colSpan: z.number().int().min(1).max(3).optional(),
     rowSpan: z.number().int().min(1).max(2).optional(),
@@ -208,8 +210,13 @@ const ZodDashboardWidgetSchema = z
     }
   });
 
+const ZodDashboardWidgetsSchema = z.array(ZodDashboardWidgetSchema).superRefine((widgets, ctx) => {
+  const ids = widgets.flatMap((widget) => (widget.id ? [widget.id] : []));
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Widget ids must be unique' });
+});
+
 const ZodDashboardSettingsSchema = z.object({
-  widgets: z.array(ZodDashboardWidgetSchema).default([]),
+  widgets: ZodDashboardWidgetsSchema.default([]),
   density: z.enum(DASHBOARD_DENSITIES).optional(),
   freePlacement: z.boolean().optional(),
 });
@@ -497,7 +504,7 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   notifications: ZodNotificationPreferencesSchema.strict().optional(),
-  dashboard: ZodDashboardSettingsSchema.extend({ widgets: z.array(ZodDashboardWidgetSchema).optional() }).optional(),
+  dashboard: ZodDashboardSettingsSchema.extend({ widgets: ZodDashboardWidgetsSchema.optional() }).optional(),
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: z
     .object({

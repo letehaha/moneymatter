@@ -56,17 +56,12 @@ const resolveTagIds = ({ tags, tagSets, locale }: { tags: TagRow[]; tagSets: Set
     .map((tag) => tag.id);
 };
 
-const buildDashboardWidgets = ({ plan, tags, locale }: { plan: SetupPlan; tags: TagRow[]; locale: string }) => {
-  // The dashboard identifies a widget by its `widgetId`, so only the first tag analysis is kept.
-  let hasTagAnalysis = false;
-  return plan.widgets?.flatMap(({ tagSets, ...widget }) => {
+const buildDashboardWidgets = ({ plan, tags, locale }: { plan: SetupPlan; tags: TagRow[]; locale: string }) =>
+  plan.widgets?.flatMap(({ tagSets, ...widget }) => {
     if (!tagSets) return [widget];
-    const tagIds = hasTagAnalysis ? [] : resolveTagIds({ tags, tagSets, locale });
-    if (!tagIds.length) return [];
-    hasTagAnalysis = true;
-    return [{ ...widget, config: { tagIds } }];
+    const tagIds = resolveTagIds({ tags, tagSets, locale });
+    return tagIds.length ? [{ ...widget, config: { tagIds } }] : [];
   });
-};
 
 const loadCategories = ({ userId }: { userId: number }): Promise<CategoryRow[]> =>
   Categories.findAll({

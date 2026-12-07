@@ -17,7 +17,10 @@ import type {
 } from '@bt/shared/types';
 
 export interface DashboardWidgetConfig {
+  /** The widget type, a `WIDGET_REGISTRY` key. */
   widgetId: string;
+  /** This widget on the dashboard; a type can appear more than once. */
+  id: string;
   colSpan?: number;
   rowSpan?: number;
   x?: number;
@@ -28,6 +31,9 @@ export interface DashboardWidgetConfig {
 }
 
 export type PlacedDashboardWidget = DashboardWidgetConfig & { x: number; y: number; w: number; h: number };
+
+/** Widgets saved before widget ids existed, or by shipped iOS builds, have no `id`. */
+export type StoredDashboardWidget = Omit<DashboardWidgetConfig, 'id'> & { id?: string };
 
 export type { DashboardDensity };
 
@@ -103,7 +109,7 @@ export interface IosAddExpenseSettings {
 export interface UserSettingsSchema {
   locale?: SupportedLocale;
   dashboard?: {
-    widgets: DashboardWidgetConfig[];
+    widgets: StoredDashboardWidget[];
     /** Gap between widgets. Standard when unset. */
     density?: DashboardDensity;
     /** Widgets stay where they are dropped instead of stacking upward. Off when unset. */

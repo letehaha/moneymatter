@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTagShares, readTagAnalysisConfig } from './tag-analysis-config';
 
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'tag-analysis', colSpan: 2, config });
+const widgetConfig = (config?: Record<string, unknown>) => ({
+  widgetId: 'tag-analysis',
+  id: 'tag-analysis',
+  colSpan: 2,
+  config,
+});
 
 describe('readTagAnalysisConfig', () => {
   it('falls back to defaults when nothing is stored', () => {
-    const expected = { tagIds: [], targets: {}, includeTransfers: false, percentBase: 'tags' };
+    const expected = { title: '', tagIds: [], targets: {}, includeTransfers: false, percentBase: 'tags' };
 
     expect(readTagAnalysisConfig({ widgetConfig: widgetConfig() })).toEqual(expected);
     expect(readTagAnalysisConfig({ widgetConfig: null })).toEqual(expected);
@@ -16,6 +21,7 @@ describe('readTagAnalysisConfig', () => {
     expect(
       readTagAnalysisConfig({
         widgetConfig: widgetConfig({
+          title: '  Needs vs wants ',
           tagIds: ['need', 'want'],
           targets: { need: 50, want: 30 },
           includeTransfers: true,
@@ -23,6 +29,7 @@ describe('readTagAnalysisConfig', () => {
         }),
       }),
     ).toEqual({
+      title: 'Needs vs wants',
       tagIds: ['need', 'want'],
       targets: { need: 50, want: 30 },
       includeTransfers: true,
@@ -34,13 +41,14 @@ describe('readTagAnalysisConfig', () => {
     expect(
       readTagAnalysisConfig({
         widgetConfig: widgetConfig({
+          title: 42,
           tagIds: ['need', 5, null],
           targets: { need: 120, want: -1, save: '20', other: 20 },
           includeTransfers: 'true',
           percentBase: 'expenses',
         }),
       }),
-    ).toEqual({ tagIds: ['need'], targets: { other: 20 }, includeTransfers: false, percentBase: 'tags' });
+    ).toEqual({ title: '', tagIds: ['need'], targets: { other: 20 }, includeTransfers: false, percentBase: 'tags' });
   });
 });
 

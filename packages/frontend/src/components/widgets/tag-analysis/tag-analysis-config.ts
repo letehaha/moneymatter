@@ -3,6 +3,8 @@ import type { DashboardWidgetConfig } from '@/api/user-settings';
 type TagAnalysisPercentBase = 'tags' | 'income';
 
 interface TagAnalysisConfig {
+  /** Empty when the user kept the default title. */
+  title: string;
   tagIds: string[];
   targets: Record<string, number>;
   includeTransfers: boolean;
@@ -39,6 +41,7 @@ export const readTagAnalysisConfig = ({
   const rawTargets = config?.targets;
 
   return {
+    title: typeof config?.title === 'string' ? config.title.trim() : '',
     tagIds: Array.isArray(rawTagIds) ? rawTagIds.filter((id): id is string => typeof id === 'string') : [],
     targets:
       rawTargets && typeof rawTargets === 'object'

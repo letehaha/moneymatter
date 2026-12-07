@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  remove: [widgetId: string];
+  remove: [id: string];
   'resize-start': [payload: { edge: ResizeEdge; event: PointerEvent }];
 }>();
 
@@ -40,7 +40,7 @@ provide(
   'dashboard-remove-widget',
   computed<DashboardRemoveWidget>(() => ({
     disabled: !props.canRemove,
-    remove: () => emit('remove', props.widgetConfig.widgetId),
+    remove: () => emit('remove', props.widgetConfig.id),
   })),
 );
 

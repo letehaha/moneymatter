@@ -9,6 +9,16 @@
 
           <div class="flex flex-col p-2">
             <div class="px-2 py-2">
+              <InputField
+                v-model="draftTitle"
+                :label="$t('dashboard.widgets.tagAnalysis.settings.titleLabel')"
+                :placeholder="$t('dashboard.widgets.tagAnalysis.title')"
+                :maxlength="MAX_TITLE_LENGTH"
+                @update:model-value="persistTitle"
+              />
+            </div>
+
+            <div class="px-2 py-2">
               <TagSelectField
                 :label="$t('dashboard.widgets.tagAnalysis.settings.tagsLabel')"
                 :placeholder="$t('dashboard.widgets.tagAnalysis.settings.tagsPlaceholder')"
@@ -117,8 +127,9 @@ import { useI18n } from 'vue-i18n';
 
 import { readTagAnalysisConfig } from './tag-analysis-config';
 
-const TARGET_SAVE_DEBOUNCE_MS = 600;
+const SAVE_DEBOUNCE_MS = 600;
 const MAX_TARGET_PERCENT = 100;
+const MAX_TITLE_LENGTH = 60;
 
 const { t } = useI18n();
 const { addErrorNotification } = useNotificationCenter();
@@ -126,9 +137,7 @@ const { tagsMap } = storeToRefs(useTagsStore());
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const { isOn: includeTransfers, setFlag: setIncludeTransfers } = useWidgetConfigFlag({
   key: 'includeTransfers',
@@ -149,10 +158,12 @@ const percentBaseItems = computed<PillTabItem[]>(() => [
 
 const view = ref<'main' | 'targets'>('main');
 const draftTargets = ref<Record<string, number>>({});
+const draftTitle = ref<string | number | null>('');
 watch(isOpen, (open) => {
   if (open) {
     view.value = 'main';
     draftTargets.value = { ...config.value.targets };
+    draftTitle.value = config.value.title;
   }
 });
 
@@ -167,15 +178,20 @@ const persist = async ({ patch }: { patch: Record<string, unknown> }) => {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
 
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: patch });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: patch });
   } catch {
     addErrorNotification(t('errors.api.unexpectedError'));
   }
 };
 
+const persistTitle = useDebounceFn(
+  () => persist({ patch: { title: String(draftTitle.value ?? '').trim() } }),
+  SAVE_DEBOUNCE_MS,
+);
+
 const persistTargets = useDebounceFn(
   () => persist({ patch: { targets: { ...draftTargets.value } } }),
-  TARGET_SAVE_DEBOUNCE_MS,
+  SAVE_DEBOUNCE_MS,
 );
 
 const onTargetInput = ({ tagId, value }: { tagId: string; value: string | number | null }) => {

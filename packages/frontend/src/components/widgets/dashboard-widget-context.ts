@@ -39,9 +39,10 @@ export function useDashboardWidgetContext() {
   const widgetConfig = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
   const isDraggable = inject<Ref<boolean>>('dashboard-widget-draggable', ref(false));
   const removeWidget = inject<Ref<DashboardRemoveWidget | null>>('dashboard-remove-widget', ref(null));
-  const saveWidgetConfig = inject<
-    ((params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>) | null
-  >('dashboard-save-widget-config', null);
+  const saveWidgetConfig = inject<((params: { id: string; config: Record<string, unknown> }) => Promise<void>) | null>(
+    'dashboard-save-widget-config',
+    null,
+  );
 
   const configOptions = computed(() =>
     widgetConfig?.value ? (WIDGET_REGISTRY[widgetConfig.value.widgetId]?.configOptions ?? []) : [],

@@ -20,7 +20,7 @@ export const widgetMinSize = ({ widgetId }: { widgetId: string }) => ({
 
 /** The resized card's pixel box, relative to its grid-snapped box. */
 export interface LiveResizeRect {
-  widgetId: string;
+  id: string;
   left: number;
   width: number;
   height: number;
@@ -48,11 +48,11 @@ export function useWidgetResize({
   const liveRect = ref<LiveResizeRect | null>(null);
   let endActiveResize: (() => void) | null = null;
 
-  const startResize = ({ widgetId, edge, event }: { widgetId: string; edge: ResizeEdge; event: PointerEvent }) => {
+  const startResize = ({ id, edge, event }: { id: string; edge: ResizeEdge; event: PointerEvent }) => {
     if (endActiveResize) return;
     // A private copy: grid-layout-plus mutates the live items in place.
     const snapshot = widgets.value.map((widget) => ({ ...widget }));
-    const start = snapshot.find((widget) => widget.widgetId === widgetId);
+    const start = snapshot.find((widget) => widget.id === id);
     if (!start || event.button !== 0) return;
 
     event.preventDefault();
@@ -61,7 +61,7 @@ export function useWidgetResize({
 
     const colStep = (gridWidth.value + gapPx.value) / DASHBOARD_GRID_COLS;
     const rowStep = DASHBOARD_ROW_HEIGHT_PX + gapPx.value;
-    const { minW, minH } = widgetMinSize({ widgetId });
+    const { minW, minH } = widgetMinSize({ widgetId: start.widgetId });
     const startLeft = start.x * colStep;
     const startRight = startLeft + start.w * colStep - gapPx.value;
     const startHeight = start.h * rowStep - gapPx.value;
@@ -94,7 +94,7 @@ export function useWidgetResize({
             max: DASHBOARD_WIDGET_MAX_H * rowStep - gapPx.value,
           })
         : startHeight;
-      liveRect.value = { widgetId, left: left - rect.x * colStep, width: right - left, height };
+      liveRect.value = { id, left: left - rect.x * colStep, width: right - left, height };
 
       const rectKey = `${rect.x}:${rect.w}:${rect.h}`;
       if (rectKey === lastRect) return;
@@ -102,7 +102,7 @@ export function useWidgetResize({
       // Widgets the step leaves in place keep their object, so they do not re-render.
       widgets.value = keepUnchangedWidgets({
         previous: widgets.value,
-        next: resizeWidget({ widgets: snapshot, widgetId, rect, stackUpward: stackUpward.value }),
+        next: resizeWidget({ widgets: snapshot, id, rect, stackUpward: stackUpward.value }),
       });
     };
 

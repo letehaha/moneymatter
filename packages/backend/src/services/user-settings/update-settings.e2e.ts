@@ -2,6 +2,9 @@ import { describe, expect, it } from '@jest/globals';
 import { DEFAULT_SETTINGS, SettingsSchema } from '@models/user-settings.model';
 import * as helpers from '@tests/helpers';
 
+const withTypeIds = <T extends { widgetId: string }>(widgets: T[]) =>
+  widgets.map((widget) => ({ ...widget, id: widget.widgetId }));
+
 describe('Update user settings', () => {
   it('returns the seeded defaults before any update', async () => {
     const settings = await helpers.getUserSettings({ raw: true });
@@ -66,7 +69,16 @@ describe('Update user settings', () => {
     expect(updatedSettings.dashboard?.widgets[1]?.config).toBeUndefined();
 
     const fetchedSettings = await helpers.getUserSettings({ raw: true });
-    expect(fetchedSettings.dashboard).toStrictEqual(newSettings.dashboard);
+    const expectedIds = [
+      'subscriptions-overview',
+      'balance-trend',
+      'balance-trend-2',
+      'balance-trend-3',
+      'some-other-widget',
+    ];
+    expect(fetchedSettings.dashboard!.widgets).toStrictEqual(
+      newSettings.dashboard!.widgets.map((widget, index) => ({ ...widget, id: expectedIds[index] })),
+    );
     expect(fetchedSettings.dashboard?.widgets[1]?.config).toBeUndefined();
   });
 
@@ -81,7 +93,7 @@ describe('Update user settings', () => {
       await helpers.updateUserSettings({ raw: true, settings: { locale: 'en', dashboard: { widgets } } });
 
       const fetched = await helpers.getUserSettings({ raw: true });
-      expect(fetched.dashboard!.widgets).toStrictEqual(widgets);
+      expect(fetched.dashboard!.widgets).toStrictEqual(withTypeIds(widgets));
     });
 
     it('replaces a span-only layout with a reordered grid layout', async () => {
@@ -105,7 +117,7 @@ describe('Update user settings', () => {
       await helpers.updateUserSettings({ raw: true, settings: { locale: 'en', dashboard: { widgets: gridWidgets } } });
 
       const fetched = await helpers.getUserSettings({ raw: true });
-      expect(fetched.dashboard!.widgets).toStrictEqual(gridWidgets);
+      expect(fetched.dashboard!.widgets).toStrictEqual(withTypeIds(gridWidgets));
     });
 
     it('rejects positions outside the 12-column grid', async () => {
@@ -141,7 +153,11 @@ describe('Update user settings', () => {
       await helpers.patchUserSettings({ raw: true, patch: { dashboard: { widgets: movedWidgets } } });
 
       const fetched = await helpers.getUserSettings({ raw: true });
-      expect(fetched.dashboard).toStrictEqual({ widgets: movedWidgets, density: 'tight', freePlacement: true });
+      expect(fetched.dashboard).toStrictEqual({
+        widgets: withTypeIds(movedWidgets),
+        density: 'tight',
+        freePlacement: true,
+      });
     });
 
     it('rejects an unknown density or a non-boolean free placement', async () => {
@@ -182,10 +198,10 @@ describe('Update user settings', () => {
         },
       });
 
-      const expectedWidgets = [
+      const expectedWidgets = withTypeIds([
         { widgetId: 'latest-records', colSpan: 1, rowSpan: 2, x: 8, y: 0, w: 4, h: 12 },
         { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1, config: { spikesEnabled: false }, x: 0, y: 0, w: 8, h: 6 },
-      ];
+      ]);
       expect(patched.dashboard!.widgets).toStrictEqual(expectedWidgets);
 
       const fetched = await helpers.getUserSettings({ raw: true });
@@ -212,10 +228,112 @@ describe('Update user settings', () => {
       });
 
       const fetched = await helpers.getUserSettings({ raw: true });
-      expect(fetched.dashboard!.widgets).toStrictEqual([
-        { widgetId: 'balance-trend', colSpan: 3, rowSpan: 1, x: 0, y: 0, w: 12, h: 6 },
-        { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+      expect(fetched.dashboard!.widgets).toStrictEqual(
+        withTypeIds([
+          { widgetId: 'balance-trend', colSpan: 3, rowSpan: 1, x: 0, y: 0, w: 12, h: 6 },
+          { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+        ]),
+      );
+    });
+
+    it('keeps the ids and positions of repeated widgets saved without ids, in order of their type', async () => {
+      await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'tag-analysis', id: 'tag-analysis', x: 0, y: 0, w: 4, h: 6, config: { tagIds: ['1'] } },
+              { widgetId: 'balance-trend', id: 'balance-trend', x: 4, y: 0, w: 8, h: 6 },
+              { widgetId: 'tag-analysis', id: 'tag-analysis-2', x: 0, y: 6, w: 6, h: 6, config: { tagIds: ['2'] } },
+            ],
+          },
+        },
+      });
+
+      const patched = await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1 },
+              { widgetId: 'tag-analysis', colSpan: 1, rowSpan: 1, config: { tagIds: ['1'], title: 'Priorities' } },
+              { widgetId: 'tag-analysis', colSpan: 1, rowSpan: 1, config: { tagIds: ['2'] } },
+              { widgetId: 'tag-analysis', colSpan: 1, rowSpan: 1 },
+            ],
+          },
+        },
+      });
+
+      expect(patched.dashboard!.widgets).toStrictEqual([
+        { widgetId: 'balance-trend', id: 'balance-trend', colSpan: 2, rowSpan: 1, x: 4, y: 0, w: 8, h: 6 },
+        {
+          widgetId: 'tag-analysis',
+          id: 'tag-analysis',
+          colSpan: 1,
+          rowSpan: 1,
+          config: { tagIds: ['1'], title: 'Priorities' },
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 6,
+        },
+        {
+          widgetId: 'tag-analysis',
+          id: 'tag-analysis-2',
+          colSpan: 1,
+          rowSpan: 1,
+          config: { tagIds: ['2'] },
+          x: 0,
+          y: 6,
+          w: 6,
+          h: 6,
+        },
+        { widgetId: 'tag-analysis', id: 'tag-analysis-3', colSpan: 1, rowSpan: 1 },
       ]);
+    });
+
+    it('does not reuse a stored id that a widget in the same save already carries', async () => {
+      await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'tag-analysis', id: 'tag-analysis', x: 0, y: 0, w: 4, h: 6 },
+              { widgetId: 'tag-analysis', id: 'tag-analysis-2', x: 4, y: 0, w: 4, h: 6 },
+            ],
+          },
+        },
+      });
+
+      const patched = await helpers.patchUserSettings({
+        raw: true,
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'tag-analysis', id: 'tag-analysis-2', x: 4, y: 0, w: 4, h: 6 },
+              { widgetId: 'tag-analysis', x: 0, y: 0, w: 4, h: 6 },
+            ],
+          },
+        },
+      });
+
+      expect(patched.dashboard!.widgets.map((widget) => widget.id)).toStrictEqual(['tag-analysis-2', 'tag-analysis']);
+    });
+
+    it('rejects two widgets with the same id', async () => {
+      const res = await helpers.patchUserSettings({
+        patch: {
+          dashboard: {
+            widgets: [
+              { widgetId: 'tag-analysis', id: 'tag-analysis', x: 0, y: 0, w: 4, h: 6 },
+              { widgetId: 'tag-analysis', id: 'tag-analysis', x: 4, y: 0, w: 4, h: 6 },
+            ],
+          },
+        },
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect((await helpers.getUserSettings({ raw: true })).dashboard).toBeUndefined();
     });
 
     it('rejects a partial grid position', async () => {

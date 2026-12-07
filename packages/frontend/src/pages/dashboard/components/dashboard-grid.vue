@@ -96,12 +96,12 @@ const ghostCellCount = computed(
       <div v-if="isStacked" class="grid grid-cols-1" :style="{ gap }">
         <DashboardWidgetSlot
           v-for="widget in stackedWidgets"
-          :key="widget.widgetId"
+          :key="widget.id"
           :widget-config="widget"
           stacked
           :can-remove="canRemove"
           :current-period="currentPeriod"
-          @remove="(widgetId) => removeWidget({ widgetId })"
+          @remove="(id) => removeWidget({ id })"
         />
       </div>
 
@@ -147,7 +147,7 @@ const ghostCellCount = computed(
             :y="widget.y"
             :w="widget.w"
             :h="widget.h"
-            :class="liveRect?.widgetId === widget.i && 'z-(--z-over-default)'"
+            :class="liveRect?.id === widget.i && 'z-(--z-over-default)'"
             drag-allow-from=".widget-drag-handle"
             :drag-ignore-from="DRAG_IGNORE_FROM"
             @move="onDragMove"
@@ -157,9 +157,9 @@ const ghostCellCount = computed(
               :can-remove="canRemove"
               :current-period="currentPeriod"
               :editable="isEditable"
-              :live-rect="liveRect?.widgetId === widget.i ? liveRect : null"
-              @remove="(widgetId) => removeWidget({ widgetId })"
-              @resize-start="({ edge, event }) => startResize({ widgetId: widget.widgetId, edge, event })"
+              :live-rect="liveRect?.id === widget.i ? liveRect : null"
+              @remove="(id) => removeWidget({ id })"
+              @resize-start="({ edge, event }) => startResize({ id: widget.id, edge, event })"
             />
           </GridItem>
         </GridLayout>

@@ -1,4 +1,4 @@
-import type { DashboardDensity, DashboardWidgetConfig, PlacedDashboardWidget } from '@/api/user-settings';
+import type { DashboardDensity, PlacedDashboardWidget, StoredDashboardWidget } from '@/api/user-settings';
 import { DASHBOARD_GRID_COLS, DASHBOARD_WIDGET_MAX_H } from '@bt/shared/types';
 
 export { DASHBOARD_GRID_COLS, DASHBOARD_WIDGET_MAX_H };
@@ -12,14 +12,16 @@ const LEGACY_SPAN_H = 6;
 const toSpan = ({ value, fallback, max }: { value: number; fallback: number; max: number }) =>
   Number.isFinite(value) ? clamp({ value, min: 1, max }) : fallback;
 
-const isPlaced = (widget: DashboardWidgetConfig): widget is PlacedDashboardWidget =>
+type Rect = Pick<PlacedDashboardWidget, 'x' | 'y' | 'w' | 'h'>;
+
+const isPlaced = <T extends StoredDashboardWidget>(widget: T): widget is T & Rect =>
   widget.x !== undefined && widget.y !== undefined && widget.w !== undefined && widget.h !== undefined;
 
 /**
  * Gives every widget a grid position. Widgets that have one keep it; the rest are placed
  * first-fit in array order, scanning rows top to bottom and columns left to right.
  */
-export function placeWidgets({ widgets }: { widgets: DashboardWidgetConfig[] }): PlacedDashboardWidget[] {
+export function placeWidgets<T extends StoredDashboardWidget>({ widgets }: { widgets: T[] }): (T & Rect)[] {
   const occupied = new Set<string>();
 
   const cells = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => {
@@ -64,8 +66,6 @@ export function placeWidgets({ widgets }: { widgets: DashboardWidgetConfig[] }):
 export const sortByPosition = <T extends PlacedDashboardWidget>({ widgets }: { widgets: T[] }): T[] =>
   [...widgets].sort((a, b) => a.y - b.y || a.x - b.x);
 
-type Rect = Pick<PlacedDashboardWidget, 'x' | 'y' | 'w' | 'h'>;
-
 const overlaps = ({ a, b }: { a: Rect; b: Rect }) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -75,9 +75,9 @@ export function compactUpward<T extends PlacedDashboardWidget>({ widgets }: { wi
   for (const widget of sortByPosition({ widgets })) {
     let y = widget.y;
     while (y > 0 && ![...compacted.values()].some((other) => overlaps({ a: { ...widget, y: y - 1 }, b: other }))) y--;
-    compacted.set(widget.widgetId, { ...widget, y });
+    compacted.set(widget.id, { ...widget, y });
   }
-  return widgets.map((widget) => compacted.get(widget.widgetId)!);
+  return widgets.map((widget) => compacted.get(widget.id)!);
 }
 
 export type ResizeEdge = 'w' | 'e' | 's' | 'sw' | 'se';
@@ -118,29 +118,29 @@ export function resizeRect({
 /** Gives one widget a new rect and pushes whatever it now covers further down. */
 export function resizeWidget<T extends PlacedDashboardWidget>({
   widgets,
-  widgetId,
+  id,
   rect,
   stackUpward,
 }: {
   widgets: T[];
-  widgetId: string;
+  id: string;
   rect: Rect;
   stackUpward: boolean;
 }): T[] {
   const settled = new Map<string, T>();
-  const resized = widgets.find((widget) => widget.widgetId === widgetId);
+  const resized = widgets.find((widget) => widget.id === id);
   if (!resized) return widgets;
-  settled.set(widgetId, { ...resized, ...rect });
+  settled.set(id, { ...resized, ...rect });
 
   for (const widget of sortByPosition({ widgets })) {
-    if (widget.widgetId === widgetId) continue;
+    if (widget.id === id) continue;
     const blockerAt = (y: number) => [...settled.values()].find((other) => overlaps({ a: { ...widget, y }, b: other }));
     let y = widget.y;
     for (let blocker = blockerAt(y); blocker; blocker = blockerAt(y)) y = blocker.y + blocker.h;
-    settled.set(widget.widgetId, { ...widget, y });
+    settled.set(widget.id, { ...widget, y });
   }
 
-  const result = widgets.map((widget) => settled.get(widget.widgetId)!);
+  const result = widgets.map((widget) => settled.get(widget.id)!);
   return stackUpward ? compactUpward({ widgets: result }) : result;
 }
 
@@ -152,14 +152,14 @@ export const keepUnchangedWidgets = <T extends PlacedDashboardWidget>({
   previous: T[];
   next: T[];
 }): T[] => {
-  const previousById = new Map(previous.map((widget) => [widget.widgetId, widget]));
+  const previousById = new Map(previous.map((widget) => [widget.id, widget]));
   return next.map((widget) => {
-    const before = previousById.get(widget.widgetId);
+    const before = previousById.get(widget.id);
     return before && before.x === widget.x && before.y === widget.y && before.w === widget.w && before.h === widget.h
       ? before
       : widget;
   });
 };
 
-export const toStoredWidget = ({ widgetId, x, y, w, h, config }: PlacedDashboardWidget): PlacedDashboardWidget =>
-  config ? { widgetId, x, y, w, h, config } : { widgetId, x, y, w, h };
+export const toStoredWidget = ({ widgetId, id, x, y, w, h, config }: PlacedDashboardWidget): PlacedDashboardWidget =>
+  config ? { widgetId, id, x, y, w, h, config } : { widgetId, id, x, y, w, h };
