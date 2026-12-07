@@ -136,6 +136,7 @@ const ZodOnboardingStateSchema = z.object({
   isDismissed: z.boolean().default(false),
   dismissedAt: z.iso.datetime().nullable().default(null),
   setup: ZodOnboardingSetupSchema.optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 // Schema for partial updates - no defaults so only provided fields are included
@@ -143,6 +144,7 @@ export const ZodOnboardingStateUpdateSchema = z.object({
   completedTasks: z.array(z.string()).optional(),
   isDismissed: z.boolean().optional(),
   dismissedAt: z.iso.datetime().nullable().optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 export type OnboardingStateSchema = z.infer<typeof ZodOnboardingStateSchema>;

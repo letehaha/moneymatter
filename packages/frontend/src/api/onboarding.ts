@@ -6,6 +6,7 @@ interface OnboardingState {
   isDismissed: boolean;
   dismissedAt: string | null;
   setup?: { answers: SetupAnswers; completedAt: string };
+  featureTourClosedAt?: string;
 }
 
 export const getOnboardingState = async (): Promise<OnboardingState> => {

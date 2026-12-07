@@ -35,6 +35,9 @@ type AnalyticsEvent =
   // Onboarding funnel
   | { event: 'onboarding_visited' }
   | { event: 'onboarding_completed'; properties: { base_currency: string } }
+  | { event: 'feature_tour_opened' }
+  | { event: 'feature_tour_closed'; properties: { slide_index: number; slide_count: number; finished: boolean } }
+  | { event: 'feature_tour_sidebar_toggled'; properties: { slide: string; visible: boolean } }
   // Account creation funnel
   | { event: 'account_creation_opened' }
   | { event: 'account_created'; properties: { currency: string } }
