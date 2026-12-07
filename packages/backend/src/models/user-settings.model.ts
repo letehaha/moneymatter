@@ -115,19 +115,22 @@ const ZodNotificationPreferencesSchema = z.object({
   invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
 });
 
-// Onboarding state schema for Quick Start feature
+const uniqueList = <T extends z.ZodType>(item: T) =>
+  z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Values must be unique' });
+
 export const ZodSetupAnswersSchema = z.object({
-  goals: z.array(z.enum(SETUP_GOALS)).max(SETUP_GOALS.length),
-  holdings: z.array(z.enum(SETUP_HOLDINGS)).max(SETUP_HOLDINGS.length),
-  tagSets: z.array(z.enum(SETUP_TAG_SETS)).max(SETUP_TAG_SETS.length),
+  goals: uniqueList(z.enum(SETUP_GOALS)),
+  holdings: uniqueList(z.enum(SETUP_HOLDINGS)),
+  tagSets: uniqueList(z.enum(SETUP_TAG_SETS)),
 });
 
-// Kept for the first-dashboard experience; `completedAt` makes the setup apply run once.
+// The setup answers, applied once; `completedAt` marks the setup done.
 const ZodOnboardingSetupSchema = z.object({
   answers: ZodSetupAnswersSchema,
   completedAt: z.iso.datetime(),
 });
 
+// Onboarding state schema for Quick Start feature
 const ZodOnboardingStateSchema = z.object({
   completedTasks: z.array(z.string()).default([]),
   isDismissed: z.boolean().default(false),

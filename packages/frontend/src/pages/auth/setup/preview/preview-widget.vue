@@ -196,7 +196,7 @@ const muted = 'bg-muted h-1.5 rounded-full';
       </div>
       <div
         v-for="(row, index) in [
-          { share: 'w-1/4', tone: 'bg-success-text' },
+          { share: 'w-1/4', tone: 'bg-success' },
           { share: 'w-3/5', tone: 'bg-warning-text' },
         ]"
         :key="index"
@@ -250,7 +250,7 @@ const muted = 'bg-muted h-1.5 rounded-full';
         <span class="bg-primary w-[30%]" />
         <span class="bg-muted-foreground/50 w-[16%]" />
         <span class="bg-tile-orange w-[8%]" />
-        <span class="bg-success-text flex-1 rounded-r-full" />
+        <span class="bg-success flex-1 rounded-r-full" />
       </div>
       <div class="flex h-2 shrink-0 gap-0.5">
         <span class="bg-app-expense-color w-[38%] rounded-l-full" />

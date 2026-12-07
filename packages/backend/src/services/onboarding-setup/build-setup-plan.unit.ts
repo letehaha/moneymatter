@@ -16,12 +16,12 @@ describe('buildSetupPlan', () => {
     });
   });
 
-  it('keeps loan categories for the debt goal, while the sidebar follows the holdings alone', () => {
-    const plan = buildSetupPlan({ answers: { ...SKIPPED, goals: ['debt'], holdings: ['bank'] } });
+  it('keeps loan categories and shows loans and investments for the debt and invest goals', () => {
+    const plan = buildSetupPlan({ answers: { ...SKIPPED, goals: ['debt', 'invest'], holdings: ['bank'] } });
 
     expect(plan.removeCategories).not.toContainEqual({ parentKey: 'housing', key: 'mortgage' });
     expect(plan.removeCategories).toContainEqual({ parentKey: null, key: 'vehicle' });
-    expect(plan.sidebar).toEqual({ loans: false, investments: false, venture: false, assets: false, vehicles: false });
+    expect(plan.sidebar).toEqual({ loans: true, investments: true, venture: false, assets: false, vehicles: false });
   });
 
   it('adds the Business category for a business holding', () => {
@@ -43,6 +43,23 @@ describe('buildSetupPlan', () => {
       'assets-liabilities',
       'credit-utilization',
       'tag-analysis',
+    ]);
+  });
+
+  it('gives need/want/must a tag analysis of its own, and the other sets a shared second one', () => {
+    const plan = buildSetupPlan({ answers: { ...SKIPPED, tagSets: ['travel', 'priority', 'business'] } });
+
+    expect(plan.widgets?.filter((w) => w.widgetId === 'tag-analysis')).toEqual([
+      { widgetId: 'tag-analysis', tagSets: ['priority'] },
+      { widgetId: 'tag-analysis', tagSets: ['travel', 'business'] },
+    ]);
+  });
+
+  it('adds one shared tag analysis when need/want/must is not picked', () => {
+    const plan = buildSetupPlan({ answers: { ...SKIPPED, tagSets: ['travel'] } });
+
+    expect(plan.widgets?.filter((w) => w.widgetId === 'tag-analysis')).toEqual([
+      { widgetId: 'tag-analysis', tagSets: ['travel'] },
     ]);
   });
 

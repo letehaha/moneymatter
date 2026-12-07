@@ -142,13 +142,7 @@ const dimmed = computed(() => props.focus === 'tags');
       </div>
     </div>
 
-    <div
-      v-for="cell in cells"
-      :key="cell.key"
-      :data-preview-key="cell.key"
-      :data-preview-widget="cell.filled ? cell.widgetId : undefined"
-      class="relative"
-    >
+    <div v-for="cell in cells" :key="cell.key" class="relative">
       <Transition name="preview-pop">
         <div
           v-if="cell.filled"

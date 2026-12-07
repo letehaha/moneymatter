@@ -4,6 +4,7 @@ export interface SetupWidget {
   widgetId: string;
   colSpan?: number;
   rowSpan?: number;
+  tagSets?: SetupTagSet[];
 }
 
 export interface SetupPlan {
@@ -34,10 +35,14 @@ const buildWidgets = ({ goals, holdings, tagSets }: SetupAnswers): SetupWidget[]
     ...(goals.includes('save') ? ['goals'] : []),
     ...(goals.includes('invest') || goals.includes('debt') ? ['net-worth', 'assets-liabilities'] : []),
     ...(holdings.includes('credit') ? ['credit-utilization'] : []),
-    ...(tagSets.length ? ['tag-analysis'] : []),
-  ];
+  ].map((widgetId): SetupWidget => ({ widgetId }));
 
-  return added.length ? [...SETUP_BASE_WIDGETS, ...added.map((widgetId) => ({ widgetId }))] : null;
+  // Need/want/must gets a tag analysis of its own; the other sets share a second one.
+  const otherTagSets = tagSets.filter((set) => set !== 'priority');
+  if (tagSets.includes('priority')) added.push({ widgetId: 'tag-analysis', tagSets: ['priority'] });
+  if (otherTagSets.length) added.push({ widgetId: 'tag-analysis', tagSets: otherTagSets });
+
+  return added.length ? [...SETUP_BASE_WIDGETS, ...added] : null;
 };
 
 /** Every skipped question leaves its area exactly as seeded. */
@@ -58,8 +63,8 @@ export function buildSetupPlan({ answers }: { answers: SetupAnswers }): SetupPla
 
   const sidebar = holdings.length
     ? {
-        loans: holdings.includes('loans'),
-        investments: holdings.includes('invest'),
+        loans: hasLoans,
+        investments: holdings.includes('invest') || goals.includes('invest'),
         venture: holdings.includes('venture'),
         assets: holdings.includes('property'),
         vehicles: holdings.includes('vehicle'),

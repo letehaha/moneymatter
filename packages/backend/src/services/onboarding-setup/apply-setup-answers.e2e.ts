@@ -1,5 +1,5 @@
 import type { CategoryModel, SetupAnswers } from '@bt/shared/types';
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 
@@ -18,7 +18,18 @@ const findCategory = ({
   return categories.find((c) => c.key === key && (c.parentId ?? null) === (parent?.id ?? null));
 };
 
+const tagIdsByName = async ({ names }: { names: string[] }) =>
+  (await helpers.getTags({ raw: true })).filter((tag) => names.includes(tag.name)).map((tag) => tag.id);
+
+const tagAnalysisWidgets = async () =>
+  (await helpers.getUserSettings({ raw: true })).dashboard?.widgets.filter((w) => w.widgetId === 'tag-analysis');
+
 describe('Apply onboarding setup answers', () => {
+  // Apply runs only before the base currency is picked, so every case starts as a fresh signup.
+  beforeEach(async () => {
+    global.APP_AUTH_COOKIES = (await helpers.signUpSecondUser()).cookies;
+  });
+
   it('applies the answers to categories, tags, sidebar and dashboard', async () => {
     const answers: SetupAnswers = {
       goals: ['budget', 'save'],
@@ -35,6 +46,7 @@ describe('Apply onboarding setup answers', () => {
     expect(findCategory({ categories, parentKey: 'housing', key: 'mortgage' })).toBeUndefined();
     expect(findCategory({ categories, parentKey: 'income', key: 'wage-invoices' })).toBeDefined();
     expect(findCategory({ categories, parentKey: null, key: 'other' })).toBeDefined();
+    expect(findCategory({ categories, parentKey: null, key: 'food' })).toBeDefined();
     expect(findCategory({ categories, parentKey: 'business', key: 'equipment' })).toBeDefined();
 
     const tagNames = (await helpers.getTags({ raw: true })).map((t) => t.name);
@@ -62,7 +74,24 @@ describe('Apply onboarding setup answers', () => {
       'tag-analysis',
     ]);
 
+    const expectedTagIds = await tagIdsByName({
+      names: ['Travel', 'Project', 'Business', 'Tax-deductible', 'Reimbursable'],
+    });
+    expect(expectedTagIds).toHaveLength(5);
+    const [tagAnalysis] = (await tagAnalysisWidgets())!;
+    expect((tagAnalysis!.config!.tagIds as string[]).toSorted()).toEqual(expectedTagIds.toSorted());
+
     expect((await helpers.getOnboarding({ raw: true })).setup).toEqual(result);
+  });
+
+  it('points the one tag analysis at need/want/must when it is picked with another set', async () => {
+    await helpers.applyOnboardingSetup({ answers: { ...SKIPPED, tagSets: ['priority', 'travel'] }, raw: true });
+
+    const widgets = await tagAnalysisWidgets();
+    expect(widgets).toHaveLength(1);
+    const expectedTagIds = await tagIdsByName({ names: ['Want', 'Need', 'Must'] });
+    expect(expectedTagIds).toHaveLength(3);
+    expect((widgets![0]!.config!.tagIds as string[]).toSorted()).toEqual(expectedTagIds.toSorted());
   });
 
   it('changes nothing when every question was skipped', async () => {
@@ -79,22 +108,6 @@ describe('Apply onboarding setup answers', () => {
     expect(settingsAfter.sidebarSections).toEqual(settingsBefore.sidebarSections);
     expect(settingsAfter.sidebarNav).toEqual(settingsBefore.sidebarNav);
     expect(settingsAfter.dashboard).toEqual(settingsBefore.dashboard);
-  });
-
-  it('keeps a category that already has records', async () => {
-    const account = await helpers.createAccount({ raw: true });
-    const fuel = findCategory({ categories: await helpers.getCategoriesList(), parentKey: 'vehicle', key: 'fuel' });
-    await helpers.createTransaction({
-      payload: helpers.buildTransactionPayload({ accountId: account.id, categoryId: fuel!.id }),
-      raw: true,
-    });
-
-    await helpers.applyOnboardingSetup({ answers: { ...SKIPPED, holdings: ['bank'] }, raw: true });
-
-    const categories = await helpers.getCategoriesList();
-    expect(findCategory({ categories, parentKey: 'vehicle', key: 'fuel' })).toBeDefined();
-    expect(findCategory({ categories, parentKey: null, key: 'vehicle' })).toBeDefined();
-    expect(findCategory({ categories, parentKey: 'vehicle', key: 'parking' })).toBeUndefined();
   });
 
   it('shows every sidebar section when every holding is picked', async () => {
@@ -128,24 +141,6 @@ describe('Apply onboarding setup answers', () => {
     expect(settings.sidebarNav).toEqual({ loans: false, investments: true, venture: false });
   });
 
-  it('keeps a priority tag that is already on a record', async () => {
-    const account = await helpers.createAccount({ raw: true });
-    const [transaction] = await helpers.createTransaction({
-      payload: helpers.buildTransactionPayload({ accountId: account.id }),
-      raw: true,
-    });
-    const need = (await helpers.getTags({ raw: true })).find((tag) => tag.name === 'Need');
-    await helpers.addTransactionsToTag({ tagId: need!.id, transactionIds: [transaction!.id], raw: true });
-
-    await helpers.applyOnboardingSetup({ answers: { ...SKIPPED, tagSets: ['travel'] }, raw: true });
-
-    const tagNames = (await helpers.getTags({ raw: true })).map((tag) => tag.name);
-    expect(tagNames).toContain('Need');
-    expect(tagNames).not.toContain('Want');
-    expect(tagNames).not.toContain('Must');
-    expect(tagNames).toEqual(expect.arrayContaining(['Travel', 'Project']));
-  });
-
   it('applies only one of two concurrent requests', async () => {
     const answers: SetupAnswers = { ...SKIPPED, holdings: ['business'] };
 
@@ -157,25 +152,6 @@ describe('Apply onboarding setup answers', () => {
     expect(responses.map((response) => response.statusCode).toSorted()).toEqual([200, ERROR_CODES.ConflictError]);
     const businessMains = (await helpers.getCategoriesList()).filter((c) => !c.parentId && c.key === 'business');
     expect(businessMains).toHaveLength(1);
-  });
-
-  it('applies for a new user who has not picked a base currency yet', async () => {
-    const { cookies } = await helpers.signUpSecondUser();
-
-    await helpers.asUser({
-      cookies,
-      fn: async () => {
-        const response = await helpers.applyOnboardingSetup({
-          answers: { ...SKIPPED, holdings: ['business'], tagSets: ['travel'] },
-        });
-        expect(response.statusCode).toBe(200);
-
-        const categories = await helpers.getCategoriesList();
-        expect(findCategory({ categories, parentKey: null, key: 'food' })).toBeDefined();
-        expect(findCategory({ categories, parentKey: null, key: 'business' })).toBeDefined();
-        expect(findCategory({ categories, parentKey: null, key: 'vehicle' })).toBeUndefined();
-      },
-    });
   });
 
   it('rejects a second apply', async () => {
@@ -195,6 +171,30 @@ describe('Apply onboarding setup answers', () => {
     });
 
     expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+  });
+
+  it('rejects a repeated answer', async () => {
+    const response = await helpers.applyOnboardingSetup({ answers: { ...SKIPPED, tagSets: ['travel', 'travel'] } });
+
+    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getOnboarding({ raw: true })).setup).toBeUndefined();
+  });
+
+  it('rejects a user who already picked a base currency, and changes nothing', async () => {
+    await helpers.setBaseCurrencyForActiveUser({ currencyCode: 'USD' });
+    const categoriesBefore = await helpers.getCategoriesList();
+    const tagsBefore = await helpers.getTags({ raw: true });
+    const settingsBefore = await helpers.getUserSettings({ raw: true });
+
+    const response = await helpers.applyOnboardingSetup({
+      answers: { goals: ['track'], holdings: ['bank', 'business'], tagSets: ['travel'] },
+    });
+
+    expect(response.statusCode).toBe(ERROR_CODES.ConflictError);
+    expect(await helpers.getCategoriesList()).toEqual(categoriesBefore);
+    expect(await helpers.getTags({ raw: true })).toEqual(tagsBefore);
+    expect(await helpers.getUserSettings({ raw: true })).toEqual(settingsBefore);
+    expect((await helpers.getOnboarding({ raw: true })).setup).toBeUndefined();
   });
 });
 

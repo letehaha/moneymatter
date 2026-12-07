@@ -15,7 +15,7 @@ const emit = defineEmits<{ goTo: [step: number] }>();
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col">
+  <div class="flex min-h-full flex-col">
     <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-5 md:px-10">
       <div class="flex shrink-0 items-center gap-2.5 text-lg font-bold">
         <img src="/img/logo.svg" alt="" class="size-7" />

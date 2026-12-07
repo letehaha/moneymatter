@@ -2,7 +2,7 @@ import { requestContext } from '@common/request-context';
 import { createController } from '@controllers/helpers/controller-factory';
 import { ZodOnboardingStateUpdateSchema, ZodSetupAnswersSchema } from '@models/user-settings.model';
 import { applySetupAnswers } from '@services/onboarding-setup/apply-setup-answers.service';
-import { getSetupCatalog } from '@services/onboarding-setup/get-setup-catalog';
+import { getSetupCatalog } from '@services/onboarding-setup/get-setup-catalog.service';
 import * as onboardingService from '@services/user-settings/onboarding';
 import { z } from 'zod';
 

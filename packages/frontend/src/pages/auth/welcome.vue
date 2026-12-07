@@ -12,7 +12,7 @@ import { trackAnalyticsEvent } from '@/lib/posthog';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { useCategoriesStore, useCurrenciesStore, useUserStore } from '@/stores';
+import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useUserStore } from '@/stores';
 import { useTagsStore } from '@/stores/tags';
 import { API_ERROR_CODES, type SetupAnswers } from '@bt/shared/types';
 import { ArrowLeftIcon, ArrowRightIcon } from '@lucide/vue';
@@ -60,6 +60,7 @@ const { addErrorNotification } = useNotificationCenter();
 const { getCurrencyName } = useCurrencyName();
 const categoriesStore = useCategoriesStore();
 const tagsStore = useTagsStore();
+const accountsStore = useAccountsStore();
 const currenciesStore = useCurrenciesStore();
 const { user, canSeeBilling, trialDaysLeft } = storeToRefs(useUserStore());
 const isDesktop = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiDesktop, { direction: 'up', wait: 0 });
@@ -79,7 +80,7 @@ const question = computed(() => SETUP_QUESTIONS.find((item) => item.id === stepI
 const isSummary = computed(() => flow.value.step === SUMMARY_STEP);
 const stepNames = computed(() => STEPS.map((id) => t(`auth.welcome.steps.${id}`)));
 
-const { data: allCurrencies, isLoading: isCurrenciesLoading, isError: isCurrenciesError } = useAllCurrencies();
+const { data: allCurrencies, isPlaceholderData: isCurrenciesLoading, isError: isCurrenciesError } = useAllCurrencies();
 const currencies = computed(() => allCurrencies.value ?? []);
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const currencySuggestion = computed(() =>
@@ -112,7 +113,7 @@ const toggle = ({ value }: { value: string }) => {
 };
 
 const goTo = ({ step }: { step: number }) => {
-  if (step === flow.value.step || step < 0 || step > SUMMARY_STEP) return;
+  if (isFinishing.value || step === flow.value.step || step < 0 || step > SUMMARY_STEP) return;
   const target = SETUP_QUESTIONS.find((item) => item.id === STEPS[step]);
   if (target && !flow.value.suggested.includes(target.id)) {
     flow.value.answers = {
@@ -220,6 +221,7 @@ const finish = async () => {
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.userSettings }),
     categoriesStore.loadCategories({ force: true }),
     tagsStore.loadTags(),
+    accountsStore.refetchAccounts(),
   ]);
   sessionStorage.removeItem(storageKey);
   await openDashboard().catch(fail);
@@ -387,32 +389,17 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       </div>
     </section>
 
-    <div
-      :class="
-        cn(
-          'order-first lg:contents',
-          !isSummary && 'bg-background sticky top-0 z-20 -mx-4 px-4 py-2 md:-mx-10 md:px-10 lg:static',
-        )
-      "
-    >
-      <AppPreview
-        :class="
-          cn(
-            'lg:aspect-[992/832] lg:max-h-[calc(100dvh-9rem)] lg:flex-1 lg:self-center',
-            isSummary ? 'h-80' : 'h-56',
-            'lg:h-auto',
-          )
-        "
-        :shown="shownPreview"
-        :committed="committedPreview"
-        :focus="question?.focus ?? 'all'"
-        :currency-code="flow.currency"
-        :catalog="catalog"
-        :title="$t(`auth.welcome.preview.titles.${stepId}`)"
-        :layout="isDesktop ? 'panel' : 'strip'"
-        :is-final="isSummary"
-      />
-    </div>
+    <AppPreview
+      v-if="isDesktop"
+      class="aspect-[992/832] max-h-[calc(100dvh-9rem)] flex-1 self-center"
+      :shown="shownPreview"
+      :committed="committedPreview"
+      :focus="question?.focus ?? 'all'"
+      :currency-code="flow.currency"
+      :catalog="catalog"
+      :title="$t(`auth.welcome.preview.titles.${stepId}`)"
+      :is-final="isSummary"
+    />
   </OnboardingShell>
 </template>
 

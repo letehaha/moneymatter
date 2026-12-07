@@ -47,6 +47,7 @@ describe('buildPreview', () => {
       'credit-utilization',
       'tag-analysis',
     ]);
+    expect(preview.widgets.at(-1)).toMatchObject({ key: 'tag-analysis-more', tagSets: ['travel'] });
   });
 
   it('gives need/want/must a tag analysis of its own, and the other sets a shared second one', () => {

@@ -51,17 +51,14 @@ export function buildPreview({
     ...(sidebar.venture ? (['venture'] as const) : []),
   ];
 
-  // Need/want/must gets a tag analysis of its own; the other sets share a second one.
-  const tagGroups = [
-    { key: 'tag-analysis', tagSets: answers.tagSets.filter((set) => set === 'priority') },
-    { key: 'tag-analysis-more', tagSets: answers.tagSets.filter((set) => set !== 'priority') },
-  ].filter((group) => group.tagSets.length);
-
   return {
-    widgets: (plan.widgets ?? SETUP_BASE_WIDGETS).flatMap(({ widgetId, colSpan, rowSpan }) => {
-      const widget = { key: widgetId, widgetId, colSpan: colSpan ?? 1, rowSpan: rowSpan ?? 1 };
-      return widgetId === 'tag-analysis' ? tagGroups.map((group) => ({ ...widget, ...group })) : [widget];
-    }),
+    widgets: (plan.widgets ?? SETUP_BASE_WIDGETS).map(({ widgetId, colSpan, rowSpan, tagSets }) => ({
+      key: tagSets && !tagSets.includes('priority') ? `${widgetId}-more` : widgetId,
+      widgetId,
+      colSpan: colSpan ?? 1,
+      rowSpan: rowSpan ?? 1,
+      ...(tagSets && { tagSets }),
+    })),
     sections,
     navLinks,
     tagSets: plan.tagSets ?? (settled.tagSets ? ['priority'] : []),

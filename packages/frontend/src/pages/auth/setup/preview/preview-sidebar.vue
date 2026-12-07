@@ -116,12 +116,7 @@ const sections = computed(() =>
       </Transition>
     </div>
 
-    <div
-      v-for="section in sections"
-      :key="section.key"
-      :data-preview-key="`section:${section.key}`"
-      class="relative h-8.5"
-    >
+    <div v-for="section in sections" :key="section.key" class="relative h-8.5">
       <Transition name="preview-pop">
         <div
           v-if="section.shown"
