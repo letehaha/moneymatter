@@ -7,6 +7,8 @@ import {
   CreateAIConnectionBody,
   FireSettings,
   FireSettingsSnapshot,
+  SetupAnswers,
+  SetupCatalog,
   ListAIConnectionModelsBody,
   ListAIConnectionModelsResponse,
   TestAIConnectionBody,
@@ -16,6 +18,7 @@ import {
 } from '@bt/shared/types';
 import UserSettings, { type StoredConnection } from '@models/user-settings.model';
 import Users from '@models/users.model';
+import { applySetupAnswers as apiApplySetupAnswers } from '@root/services/onboarding-setup/apply-setup-answers.service';
 import { getUserSettings as apiGetUserSettings } from '@root/services/user-settings/get-user-settings';
 import {
   getOnboardingState as apiGetOnboardingState,
@@ -95,6 +98,36 @@ export async function updateOnboarding<R extends boolean | undefined = undefined
     url: '/user/settings/onboarding',
     payload: onboardingState,
     raw,
+  });
+}
+
+export async function applyOnboardingSetup<R extends boolean | undefined = undefined>({
+  raw,
+  answers,
+}: {
+  answers: SetupAnswers;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof apiApplySetupAnswers>>, R>({
+    method: 'post',
+    url: '/user/settings/onboarding/setup',
+    payload: { answers },
+    raw,
+  });
+}
+
+export async function getOnboardingSetupCatalog<R extends boolean | undefined = undefined>({
+  raw,
+  headers,
+}: {
+  raw?: R;
+  headers?: Record<string, string>;
+} = {}) {
+  return makeRequest<SetupCatalog, R>({
+    method: 'get',
+    url: '/user/settings/onboarding/setup/catalog',
+    raw,
+    headers,
   });
 }
 

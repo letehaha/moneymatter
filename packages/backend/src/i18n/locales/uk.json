@@ -274,6 +274,26 @@
     "must": {
       "name": "Обов'язково",
       "description": "Необхідні витрати, яких не уникнути"
+    },
+    "travel": {
+      "name": "Подорожі",
+      "description": "Поїздки та відпустки"
+    },
+    "project": {
+      "name": "Проєкт",
+      "description": "Ремонти, події та інші разові проєкти"
+    },
+    "business": {
+      "name": "Бізнес",
+      "description": "Витрати на ваш бізнес або роботу"
+    },
+    "tax-deductible": {
+      "name": "Податки",
+      "description": "Витрати, які можна врахувати в податковій декларації"
+    },
+    "reimbursable": {
+      "name": "З відшкодуванням",
+      "description": "Витрати, які вам хтось компенсує"
     }
   },
   "investments": {
@@ -748,6 +768,7 @@
       "communication": "Зв'язок, ПК",
       "financial-expenses": "Фінансові витрати",
       "investments": "Інвестиції",
+      "business": "Бізнес",
       "income": "Дохід",
       "other": "Інше"
     },
@@ -827,6 +848,11 @@
         "financial-investments": "Фінансові інвестиції",
         "savings": "Заощадження",
         "collections": "Колекції"
+      },
+      "business": {
+        "software-services": "Програми та сервіси",
+        "equipment": "Обладнання",
+        "accounting-legal": "Бухгалтерія та юридичні послуги"
       },
       "income": {
         "wage-invoices": "Зарплата, рахунки",
@@ -1018,5 +1044,8 @@
     "householdPermissionChangedNotification": {
       "title": "Ваш доступ до {{household}} тепер «{{permission}}»"
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Налаштування вже завершено."
   }
 }

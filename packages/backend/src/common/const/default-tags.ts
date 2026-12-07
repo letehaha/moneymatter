@@ -18,19 +18,36 @@ const DEFAULT_TAG_KEYS = Object.freeze({
  * They have no special protection or system status.
  */
 const DEFAULT_TAG_STRUCTURE = Object.freeze([
-  { key: DEFAULT_TAG_KEYS.want, color: '#16a34a', icon: 'sparkles' },
-  { key: DEFAULT_TAG_KEYS.need, color: '#c35a04', icon: 'target' },
-  { key: DEFAULT_TAG_KEYS.must, color: '#c11401', icon: 'circle-alert' },
+  { key: DEFAULT_TAG_KEYS.want, color: '#16a34a', icon: 'sparkle-20-filled' },
+  { key: DEFAULT_TAG_KEYS.need, color: '#c35a04', icon: 'target-20-filled' },
+  { key: DEFAULT_TAG_KEYS.must, color: '#dc2626', icon: 'warning-20-filled' },
 ] as const);
 
 /**
- * Get translated default tags for a given locale.
- * Returns tag structure with names and descriptions resolved via i18n.
+ * Starter tag sets offered by the setup questions. `priority` is the set every signup
+ * already gets; the others are created only when picked.
  */
-export function getTranslatedDefaultTags({ locale }: { locale: string }) {
-  return DEFAULT_TAG_STRUCTURE.map((tag) => ({
-    // The demo seeder attaches these tags to generated transactions after
-    // creation, so it needs a locale-independent handle here.
+const SETUP_TAG_SET_STRUCTURE = Object.freeze({
+  priority: DEFAULT_TAG_STRUCTURE,
+  travel: [
+    { key: 'travel', color: '#0284c7', icon: 'airplane-20-filled' },
+    { key: 'project', color: '#db2777', icon: 'wrench-screwdriver-20-filled' },
+  ],
+  business: [
+    { key: 'business', color: '#9333ea', icon: 'briefcase-20-filled' },
+    { key: 'tax-deductible', color: '#0f766e', icon: 'receipt-money-20-filled' },
+    { key: 'reimbursable', color: '#64748b', icon: 'arrow-undo-20-filled' },
+  ],
+} as const);
+
+export function getTranslatedSetupTagSet({
+  set,
+  locale,
+}: {
+  set: keyof typeof SETUP_TAG_SET_STRUCTURE;
+  locale: string;
+}) {
+  return SETUP_TAG_SET_STRUCTURE[set].map((tag) => ({
     key: tag.key,
     name: t({ key: `defaultTags.${tag.key}.name`, locale }),
     description: t({ key: `defaultTags.${tag.key}.description`, locale }),
@@ -38,3 +55,10 @@ export function getTranslatedDefaultTags({ locale }: { locale: string }) {
     icon: tag.icon,
   }));
 }
+
+export const getTranslatedDefaultTags = ({ locale }: { locale: string }) =>
+  getTranslatedSetupTagSet({ set: 'priority', locale });
+
+/** Tags carry no stable key, so a seeded default is recognised by its seeded color and icon. */
+export const isSeededDefaultTag = ({ color, icon }: { color: string; icon: string | null }) =>
+  DEFAULT_TAG_STRUCTURE.some((tag) => tag.color === color && tag.icon === icon);

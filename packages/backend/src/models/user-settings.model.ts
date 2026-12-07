@@ -31,6 +31,10 @@ import {
   RecordId,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
+  SETUP_GOALS,
+  SETUP_HOLDINGS,
+  SETUP_TAG_SETS,
+  type SetupAnswers,
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
@@ -112,10 +116,23 @@ const ZodNotificationPreferencesSchema = z.object({
 });
 
 // Onboarding state schema for Quick Start feature
+export const ZodSetupAnswersSchema = z.object({
+  goals: z.array(z.enum(SETUP_GOALS)).max(SETUP_GOALS.length),
+  holdings: z.array(z.enum(SETUP_HOLDINGS)).max(SETUP_HOLDINGS.length),
+  tagSets: z.array(z.enum(SETUP_TAG_SETS)).max(SETUP_TAG_SETS.length),
+});
+
+// Kept for the first-dashboard experience; `completedAt` makes the setup apply run once.
+const ZodOnboardingSetupSchema = z.object({
+  answers: ZodSetupAnswersSchema,
+  completedAt: z.iso.datetime(),
+});
+
 const ZodOnboardingStateSchema = z.object({
   completedTasks: z.array(z.string()).default([]),
   isDismissed: z.boolean().default(false),
   dismissedAt: z.iso.datetime().nullable().default(null),
+  setup: ZodOnboardingSetupSchema.optional(),
 });
 
 // Schema for partial updates - no defaults so only provided fields are included
@@ -633,6 +650,9 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;
 
 /**
  * Compile-time drift guard: a stored connection and the `AIConnectionInfo` the API returns
