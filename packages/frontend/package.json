@@ -1,6 +1,6 @@
 {
   "name": "budget-tracker-fe",
-  "version": "0.35.1",
+  "version": "0.35.2",
   "private": true,
   "type": "module",
   "scripts": {
