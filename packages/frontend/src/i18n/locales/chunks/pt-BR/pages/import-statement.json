@@ -105,8 +105,6 @@
         "currency": "Moeda:",
         "currencyNotDetected": "Não foi possível identificar a moeda do extrato. Escolha a moeda manualmente:",
         "currencyMismatch": "A moeda do extrato ({statementCurrency}) é diferente da moeda da conta ({accountCurrency}). As transações serão importadas na moeda da conta.",
-        "yourCurrenciesGroup": "Suas moedas",
-        "allCurrenciesGroup": "Todas as moedas",
         "createNew": "Criar nova",
         "back": "Voltar",
         "importTransactions": "Importar transações",

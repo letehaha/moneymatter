@@ -13,6 +13,17 @@
         "resetToast": "Logo eliminado",
         "error": "Se produjo un error al intentar actualizar el logo de la cuenta"
       },
+      "valueChart": {
+        "title": "Value over time",
+        "ariaLabel": "Chart of the account value over time",
+        "tooltipValue": "Value",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1Y",
+          "5y": "5Y",
+          "all": "All"
+        }
+      },
       "header": {
         "updateSuccess": "Datos de la cuenta actualizados correctamente",
         "updateError": "Se produjo un error al intentar actualizar la cuenta",
@@ -25,6 +36,7 @@
         "accountActions": "Acciones de la cuenta",
         "renameAccount": "Renombrar cuenta",
         "adjustBalance": "Ajustar saldo",
+        "setValue": "Set value",
         "adjustBalanceTooltip": "Solo disponible para cuentas administradas manualmente",
         "share": "Compartir cuenta",
         "shareBadge": {
@@ -58,6 +70,32 @@
         "successNotification": "Saldo ajustado correctamente",
         "errorNotification": "Error al ajustar el saldo"
       },
+      "setValueDialog": {
+        "title": "Set value",
+        "newBalance": "Value",
+        "enterTargetBalance": "Enter the value",
+        "effectiveDate": "As of",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
+        "successNotification": "Value saved",
+        "errorNotification": "Couldn't save the value"
+      },
+      "valueCard": {
+        "title": "Current value",
+        "setValue": "Set value"
+      },
+      "valuationHistory": {
+        "title": "Value history",
+        "firstValue": "First value",
+        "singleValueHint": "Set a new value when it changes, and the difference shows up here.",
+        "empty": "No values set yet",
+        "delete": "Delete value",
+        "deleteTitle": "Delete this value?",
+        "deleteDescription": "The account's value is worked out again from the values that remain.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Value deleted",
+        "deleteError": "Couldn't delete the value",
+        "loadError": "Couldn't load the value history."
+      },
       "unlink": {
         "success": "Cuenta {accountName} desvinculada correctamente",
         "error": "Se produjo un error al intentar desvincular la cuenta",
@@ -88,8 +126,6 @@
         "dangerZone": "Zona de peligro",
         "title": "Eliminar esta cuenta",
         "description": "Una vez que elimine la cuenta, no hay vuelta atrás.",
-        "transactionsWarning": "Todas las transacciones serán eliminadas.",
-        "certaintyWarning": "Por favor, asegúrese.",
         "confirmTitle": "¿Está absolutamente seguro?",
         "deleteButton": "Eliminar esta cuenta",
         "cannotUndo": "Esta acción no se puede deshacer.",
@@ -97,7 +133,111 @@
         "deleteConfirm": "¿Realmente desea eliminar esta cuenta?",
         "noTransactions": "No tiene transacciones asociadas.",
         "accountNameLabel": "Nombre de la cuenta (haga clic para copiar)",
-        "removePortfolioTransfers": "Eliminar también los registros de aportaciones a carteras vinculados a esta cuenta"
+        "removePortfolioTransfers": "Eliminar también los registros de aportaciones a carteras vinculados a esta cuenta",
+        "securedLoans": "{count} loan is secured by this. It stays, without the link. | {count} loans are secured by this. They stay, without the link.",
+        "securedLoansLoadError": "Couldn't check for loans secured by this. Any that exist will stay, without the link."
+      },
+      "asset": {
+        "gain": {
+          "title": "Gain",
+          "since": "Gain since {date}",
+          "vsTotalCost": "vs total cost",
+          "vsPurchasePrice": "vs purchase price"
+        },
+        "equity": {
+          "yoursShare": "{pct} yours",
+          "owed": "{amount} owed"
+        },
+        "worth": {
+          "title": "Worth",
+          "asOf": "As of {date}"
+        },
+        "purchase": {
+          "title": "Purchase",
+          "detailsTitle": "Purchase details",
+          "edit": "Edit",
+          "price": "Purchase price",
+          "otherCosts": "Other purchase costs",
+          "add": "Add",
+          "totalCost": "Total cost",
+          "bought": "Bought",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Add what you paid to see the gain. It doesn't change the value or your balances.",
+          "addDetails": "Add purchase details",
+          "dialogTitle": "Edit purchase",
+          "saveSuccess": "Purchase details saved",
+          "saveError": "Couldn't save the purchase details"
+        },
+        "menu": {
+          "editPurchase": "Edit purchase",
+          "editLink": "Edit link",
+          "settings": "Settings"
+        }
+      },
+      "linkedLoans": {
+        "title": "Loans",
+        "equity": "Equity",
+        "owed": "Owed",
+        "loanToValue": "Loan to value",
+        "terms": {
+          "rate": "Rate",
+          "monthly": "Monthly",
+          "payoff": "Payoff"
+        },
+        "loadError": "Couldn't load linked loans",
+        "linkLoan": "Link a loan",
+        "empty": "No loans linked. Link one to see how much of it you own.",
+        "manage": "Manage",
+        "unlink": "Unlink",
+        "unlinkLoan": "Unlink {loan}",
+        "unlinkTitle": "Unlink {loan}?",
+        "unlinkDescription": "The loan stays as it is. It just no longer secures {asset}.",
+        "unlinkSuccess": "Loan unlinked",
+        "unlinkError": "Couldn't unlink the loan",
+        "linkDialog": {
+          "title": "Link a loan to {asset}",
+          "description": "A loan secures one asset. An asset can have several loans.",
+          "notLinked": "Not linked",
+          "linkedHere": "Already linked here",
+          "securesOther": "Secures {asset}",
+          "moveNote": "{loan} secures {asset}. Linking it here removes it from {asset}.",
+          "moveAndLink": "Move and link",
+          "link": "Link",
+          "createLoan": "Create a new loan",
+          "noLoans": "You don't have any loans yet.",
+          "success": "Loan linked",
+          "error": "Couldn't link the loan"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Money in and out",
+        "empty": "Link income or expenses about this asset from the transaction form. Their totals show up here.",
+        "emptyTitle": "No linked transactions in this period",
+        "loadError": "Couldn't load linked transactions",
+        "loadingMore": "Loading more transactions",
+        "periods": {
+          "currentMonth": "Current month",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "previousYear": "Previous year",
+          "last5Years": "Last 5 years",
+          "allTime": "All time"
+        },
+        "in": "In",
+        "out": "Out",
+        "net": "Net",
+        "note": "In {currency}, converted on each transaction's date. Loan payments are on the loan.",
+        "notCounted": "{count} not counted: {amount} | {count} not counted: {amount}",
+        "plannedTag": "Planned",
+        "notCountedTag": "Not counted",
+        "rowActions": "Transaction actions",
+        "openTransaction": "Open transaction",
+        "countIn": "Count in money in and out",
+        "countInHint": "Only for this asset's totals",
+        "unlinkFrom": "Unlink from {asset}",
+        "countedUpdated": "Transaction updated",
+        "unlinked": "Transaction unlinked",
+        "updateError": "Couldn't update the transaction"
       },
       "archive": {
         "title": "Archivar cuenta",
@@ -107,7 +247,6 @@
         "confirmTitle": "Archivar cuenta",
         "confirmDescription": "¿Está seguro de que desea archivar \"{name}\"? Esto hará lo siguiente:",
         "effect": {
-          "sidebar": "Eliminar la cuenta de la barra lateral y los menús desplegables",
           "bankSync": "Desconectar la sincronización bancaria"
         },
         "alsoExcludeFromStats": "Excluir también de las estadísticas",
@@ -366,7 +505,8 @@
         "deleteDescription": "Al eliminar este reemplazo se restablece la depreciación al reemplazo anterior (o a la compra original si no hay ninguno). La transacción asociada será eliminada.",
         "deleteConfirm": "Eliminar",
         "deleteSuccess": "Reemplazo eliminado",
-        "deleteError": "Error al eliminar el reemplazo"
+        "deleteError": "Error al eliminar el reemplazo",
+        "loadError": "Couldn't load the override history."
       },
       "sections": {
         "vehicle": "Vehículo",

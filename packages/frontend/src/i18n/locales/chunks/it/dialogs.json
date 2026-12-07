@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Link alla pagina dell'ordine, della prenotazione o della ricevuta",
         "externalReferenceLabel": "Riferimento esterno",
         "externalReferencePlaceholder": "Numero d'ordine, numero di fattura, riferimento della prenotazione",
+        "linkedAssetLabel": "Asset o veicolo",
+        "linkedAssetPlaceholder": "Selezionare a cosa si riferisce questa transazione",
         "location": {
           "label": "Posizione",
           "useCurrent": "Usa la mia posizione",
@@ -443,6 +445,12 @@
         "description": "Questa transazione è collegata a un evento di venture capital.",
         "editHint": "Per scollegarla, eliminare il relativo evento dalla cronologia degli eventi dell'operazione di venture capital. La transazione tornerà a essere una normale spesa o entrata.",
         "openVenture": "Apri operazione"
+      },
+      "valuationLinked": {
+        "title": "Valutazione",
+        "description": "Questa riga imposta il valore di {name}. L'importo è la variazione rispetto al valore precedente, calcolata automaticamente.",
+        "editHint": "Modificarla o eliminarla dalla pagina del conto.",
+        "openAccount": "Apri {name}"
       },
       "vehicleLinked": {
         "title": "Rettifica del veicolo",

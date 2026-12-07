@@ -133,7 +133,8 @@
         "accountNumber": "Numéro de compte",
         "balanceAnchor": "Solde au",
         "balanceAnchorTooltip": "Le solde restant dû est fixé à cette date. Les paiements antérieurs sont conservés pour l'historique mais ne modifient pas la progression du remboursement.",
-        "actualDuration": "Durée réelle"
+        "actualDuration": "Durée réelle",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "{name} — entièrement remboursé",

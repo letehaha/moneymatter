@@ -105,8 +105,6 @@
         "currency": "Währung:",
         "currencyNotDetected": "Währung des Kontoauszugs konnte nicht erkannt werden. Bitte wähle die Währung manuell aus:",
         "currencyMismatch": "Die Währung des Kontoauszugs ({statementCurrency}) weicht von der Kontowährung ({accountCurrency}) ab. Transaktionen werden in der Kontowährung importiert.",
-        "yourCurrenciesGroup": "Deine Währungen",
-        "allCurrenciesGroup": "Alle Währungen",
         "createNew": "Neu erstellen",
         "back": "Zurück",
         "importTransactions": "Transaktionen importieren",

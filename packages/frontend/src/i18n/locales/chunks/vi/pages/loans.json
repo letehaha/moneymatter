@@ -133,7 +133,8 @@
         "accountNumber": "Account number",
         "balanceAnchor": "Balance as of",
         "balanceAnchorTooltip": "The outstanding balance is fixed as of this date. Payments dated before it are kept for history but don't change the Paid progress.",
-        "actualDuration": "Actual duration"
+        "actualDuration": "Actual duration",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "{name} — paid off in full",

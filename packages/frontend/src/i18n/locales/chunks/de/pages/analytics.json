@@ -219,7 +219,6 @@
       "planLink": "FIRE planen",
       "addToDashboard": "Zum Dashboard hinzufügen",
       "addedToDashboard": "FIRE-Fortschritt zu deinem Dashboard hinzugefügt",
-      "addToDashboardFailed": "Widget konnte nicht hinzugefügt werden. Versuche es erneut.",
       "saveFailed": "Deine FIRE-Annahmen konnten nicht gespeichert werden. Versuche es erneut, um deine Änderungen zu behalten.",
       "loading": "Lade FIRE-Plan",
       "loadFailed": "Die Daten für deinen FIRE-Plan konnten nicht geladen werden.",
@@ -259,8 +258,9 @@
         "countsPortfolios": "Investment-Portfolios",
         "countsVentures": "Beteiligungen",
         "countsVehicles": "Fahrzeuge",
-        "countsLoans": "Kredite",
-        "countsHint": "Kontoguthaben und Portfolios werden immer berücksichtigt. Kreditrückzahlungen gelten bereits als Ausgaben, daher sind Kredite standardmäßig ausgeschlossen.",
+        "countsLoans": "Weitere Kredite",
+        "countsRealAssets": "Sachwerte",
+        "countsHint": "Kontoguthaben und Portfolios zählen immer. Kreditrückzahlungen zählen bereits als Ausgaben, daher sind Kredite standardmäßig deaktiviert. Ein Kredit, der mit einem Vermögenswert oder Fahrzeug verknüpft ist, zählt zusammen mit diesem.",
         "archivedNote": "{count} aus den Statistiken ausgeschlossenes archiviertes Konto hält noch {amount}. {link} | {count} aus den Statistiken ausgeschlossene archivierte Konten halten noch {amount}. {link}",
         "archivedNoteLink": "Überprüfen",
         "presetLabel": "{label} · ≈{real} real ({nominal} nominal, {inflation} US-Inflation)",
@@ -654,7 +654,8 @@
       "cash": "Kontoguthaben",
       "investments": "Investments",
       "vehicles": "Fahrzeuge",
-      "ventures": "Beteiligungen"
+      "ventures": "Beteiligungen",
+      "realAssets": "Sachwerte"
     },
     "assetFilter": {
       "all": "Alle Vermögenswerte",

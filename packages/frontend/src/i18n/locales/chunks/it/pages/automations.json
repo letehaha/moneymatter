@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Selezionare una valuta",
       "currency": {
         "transaction": "Valuta della transazione",
-        "base": "Valuta di base ({code})",
-        "specific": "in {code}"
+        "base": "Valuta di base ({code})"
       },
       "accountsPlaceholder": "Selezionare i conti",
       "accountGroupPlaceholder": "Selezionare un gruppo di conti",

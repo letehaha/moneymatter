@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Customize",
       "addWidgets": "Add widgets",
-      "emptyState": "Click Customize to add widgets",
-      "removeWidget": "Remove widget"
+      "emptyState": "Open Customize to add widgets",
+      "removeWidget": "Remove widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portfolios",
           "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "Loans"
+          "loans": "Loans",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Accounts:",
@@ -28,13 +48,15 @@
           "total": "Total:",
           "ventures": "Ventures:",
           "vehicles": "Vehicles:",
-          "loans": "Loans:"
+          "loans": "Loans:",
+          "realAssets": "Real assets:"
         },
         "today": "Today",
         "vsPreviousPeriod": "vs previous period",
         "spikePanel": {
           "accounts": "Accounts",
           "portfolios": "Portfolios",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Price-driven change — transaction details coming soon",
           "noSignificantTransactions": "No significant transactions for this date.",
           "seeAllTransactions": "See all transactions"
@@ -214,6 +236,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehicles",
           "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Days with ≥{percent}% of the month's spending",
             "inputLabel": "Mark a day when it reaches",
             "hint": "Share of last month's total spending, 1–100%. Marks show in “vs last month” mode."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Setting updated"
         }
@@ -334,6 +360,7 @@
         "remaining": "Unallocated",
         "targetTooltip": "Target: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Select tags",
           "targetsLabel": "Targets, %",

@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Währung auswählen",
       "currency": {
         "transaction": "Transaktionswährung",
-        "base": "Basiswährung ({code})",
-        "specific": "in {code}"
+        "base": "Basiswährung ({code})"
       },
       "accountsPlaceholder": "Konten auswählen",
       "accountGroupPlaceholder": "Kontogruppe auswählen",

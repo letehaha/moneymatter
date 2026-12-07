@@ -34,7 +34,7 @@
       "exchangeRate": {
         "ratePlaceholder": "0.00",
         "successfullyUpdated": "Erfolgreich aktualisiert.",
-        "balancesNotRefreshed": "{count} Kontostand/Kontostände konnten noch nicht mit dem neuen Kurs aktualisiert werden — sie werden automatisch aktualisiert, sobald ein Kurs verfügbar ist.",
+        "balancesNotRefreshed": "{count} Kontostand konnte noch nicht mit dem neuen Kurs aktualisiert werden – er wird automatisch aktualisiert, sobald ein Kurs verfügbar ist. | {count} Kontostände konnten noch nicht mit dem neuen Kurs aktualisiert werden – sie werden automatisch aktualisiert, sobald ein Kurs verfügbar ist.",
         "errors": {
           "unexpectedError": "Unerwarteter Fehler",
           "updateFailed": "Unerwarteter Fehler. Währung wurde nicht aktualisiert."

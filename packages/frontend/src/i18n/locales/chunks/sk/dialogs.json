@@ -114,6 +114,8 @@
         "externalUrlPlaceholder": "Odkaz na stránku objednávky, rezervácie alebo účtenky",
         "externalReferenceLabel": "Externý odkaz",
         "externalReferencePlaceholder": "Číslo objednávky, číslo faktúry, referencia rezervácie",
+        "linkedAssetLabel": "Majetok alebo vozidlo",
+        "linkedAssetPlaceholder": "Vyberte, čoho sa táto transakcia týka",
         "location": {
           "label": "Poloha",
           "useCurrent": "Použiť moju polohu",
@@ -443,6 +445,12 @@
         "description": "Táto transakcia je prepojená s udalosťou v rizikovom kapitáli.",
         "editHint": "Ak chcete zrušiť prepojenie, zmažte jej udalosť na časovej osi udalostí obchodu. Transakcia sa potom vráti na bežný výdavok alebo príjem.",
         "openVenture": "Otvoriť Rizikový kapitál"
+      },
+      "valuationLinked": {
+        "title": "Ocenenie",
+        "description": "Tento riadok nastavuje hodnotu položky {name}. Jeho suma je zmena oproti predchádzajúcej hodnote a vypočíta sa automaticky.",
+        "editHint": "Zmeniť alebo zmazať ho môžete na stránke účtu.",
+        "openAccount": "Otvoriť {name}"
       },
       "vehicleLinked": {
         "title": "Úprava hodnoty vozidla",

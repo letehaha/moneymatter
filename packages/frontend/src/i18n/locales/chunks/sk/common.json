@@ -96,7 +96,27 @@
       "mortgage": "Hypotéka",
       "overdraft": "Kontokorent",
       "crypto": "Kryptomeny",
-      "vehicle": "Vozidlo"
+      "vehicle": "Vozidlo",
+      "asset": "Majetok"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Bežné peniaze",
+        "description": "Všetky fungujú rovnako. Vyberte názov, ktorý sedí."
+      },
+      "credit": {
+        "title": "Úver",
+        "description": "Dlžná suma sa v čistom majetku započíta ako dlh."
+      },
+      "other": {
+        "title": "Ďalšie prostriedky",
+        "description": "Ako bežné peniaze, no nemôžu byť súčasťou rozpočtu."
+      },
+      "owned": {
+        "title": "Veci, ktoré vlastníte",
+        "description": "Tento funguje inak. Jeho hodnotu nastavujete k dátumu. Neprijíma príjmy, výdavky ani prevody a v čistom majetku sa zobrazuje ako Hmotný majetok.",
+        "descriptionWithVehicle": "Tieto fungujú inak. Neprijímajú príjmy, výdavky ani prevody a ich hodnota sa časom mení: hodnotu majetku nastavujete k dátumu a vozidlo stráca hodnotu samo."
+      }
     },
     "paymentTypes": {
       "creditCard": "Kreditná karta",
@@ -164,6 +184,7 @@
         "error": "Transakcie sa nepodarilo odpojiť!"
       },
       "record": {
+        "valueSetTo": "Hodnota nastavená na {value}",
         "addedByTooltip": "Túto transakciu priradil k sledovaču používateľ {handle}",
         "addedByRule": "Pridané pravidlami sledovača",
         "matchedByAi": "Priradené pomocou AI",
@@ -261,18 +282,18 @@
       "updatedToast": "Logo aktualizované",
       "resetToast": "Logo odstránené",
       "updateError": "Logo sa nepodarilo aktualizovať. Skúste to znova.",
-      "lettersLabel": "Písmená (1-2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Farba",
       "colorSwatchAriaLabel": "Použiť farbu {color}",
       "customColorAriaLabel": "Vybrať vlastnú farbu",
       "lettersSelectedLabel": "Písmená “{letters}”",
       "lettersHint": "1 – 2 písmená alebo emoji",
-      "chooseImage": "Vyberte obrázok",
-      "replaceImage": "Nahradiť obrázok",
       "imageHint": "Na vašom zariadení sa oreže na štvorec a zmení veľkosť na 200×200.",
       "imageTooLarge": "Obrázok má po zmenšení stále viac než 50 KB. Skúste jednoduchší obrázok.",
-      "imageUnreadable": "Tento súbor sa nepodarilo prečítať ako obrázok."
+      "imageUnreadable": "Tento súbor sa nepodarilo prečítať ako obrázok.",
+      "applyLogo": "Použiť logo",
+      "previewEmpty": "Nič nie je vybrané",
+      "useEmojiAriaLabel": "Použiť {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Hľadať ikony...",

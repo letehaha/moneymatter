@@ -133,7 +133,8 @@
         "accountNumber": "Nomor akun",
         "balanceAnchor": "Saldo per",
         "balanceAnchorTooltip": "Saldo terutang ditetapkan pada tanggal ini. Pembayaran sebelum tanggal ini disimpan untuk riwayat tetapi tidak mengubah progres Pembayaran.",
-        "actualDuration": "Durasi aktual"
+        "actualDuration": "Durasi aktual",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "{name} — lunas penuh",

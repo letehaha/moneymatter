@@ -57,7 +57,7 @@
         "done": {
           "successTitle": "Import abgeschlossen",
           "successDescription": "Deine Wallet-Daten wurden erfolgreich importiert.",
-          "partialTitle": "Mit {count} Fehler(n) importiert",
+          "partialTitle": "Mit {count} Fehler importiert | Mit {count} Fehlern importiert",
           "partialDescription": "Einige Zeilen wurden erfolgreich importiert, bei anderen sind jedoch Fehler aufgetreten.",
           "allFailedTitle": "Import fehlgeschlagen",
           "allFailedDescription": "Es wurden keine Zeilen importiert. Überprüfe die Fehler unten und versuche es erneut.",
@@ -71,7 +71,7 @@
           "outOfWalletImported": "Externe Buchungen importiert",
           "mergedIntoPlanned": "Mit geplanten zusammengeführt",
           "duplicatesSkipped": "Duplikate übersprungen",
-          "errorsTitle": "{count} Zeilen fehlgeschlagen | {count} Zeile fehlgeschlagen | {count} Zeilen fehlgeschlagen",
+          "errorsTitle": "{count} Zeile fehlgeschlagen | {count} Zeilen fehlgeschlagen",
           "errorsOverflow": "+{count} weitere",
           "errors": {
             "rowImportFailed": "Diese Zeile konnte nicht importiert werden.",
@@ -98,7 +98,7 @@
             "currentBalanceLabel": "Aktueller Saldo (optional)",
             "currentBalancePlaceholder": "Leer lassen, um die importierte Gesamtsumme zu verwenden",
             "willCreateHint": "Erstellt ein neues {currency}-Konto",
-            "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen – sowie alle Transfers von oder zu ihnen – werden nicht importiert."
+            "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen – sowie alle Umbuchungen auf oder von diesem Konto – werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen – sowie alle Umbuchungen auf oder von diesen Konten – werden nicht importiert."
           },
           "categories": {
             "sectionTitle": "Kategorien"
@@ -125,9 +125,9 @@
           "outOfWallet": "Extern",
           "duplicatesSkipped": "Duplikate übersprungen",
           "willImport": "Zu importieren",
-          "warningsTitle": "{count} Warnung(en)",
+          "warningsTitle": "{count} Warnung | {count} Warnungen",
           "rowPrefix": "Zeile {rowIndex}:",
-          "duplicatesTitle": "{count} mögliche(s) Duplikat(e)",
+          "duplicatesTitle": "{count} mögliches Duplikat | {count} mögliche Duplikate",
           "duplicatesHint": "Ausgewählte Zeilen werden trotzdem importiert; nicht ausgewählte Duplikate werden übersprungen.",
           "back": "Zurück",
           "importButton": "{count} Transaktionen importieren",

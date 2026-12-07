@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "У счёта нет внешнего ID Enable Banking",
     "accountNotFoundForTransaction": "Счёт для этой транзакции не найден",
     "deleteBlockedByLoanPayments": "У этого счёта есть платежи по кредиту. Удалите или переназначьте их перед удалением счёта.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
     "deleteBlockedByTrashedLoanPayments": "У этого аккаунта есть платежи в Корзине. Удалите их, прежде чем удалять аккаунт.",
     "loanBalanceUseUpdateLoan": "Изменяйте остаток задолженности по кредиту на странице кредита, а не в настройках счёта.",
     "loanCategoryImmutable": "Категорию кредитного счёта нельзя изменить.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Начальный баланс может быть изменен только для ручных учетных записей",
     "initialAndCurrentBalanceTogether": "Начальный баланс и текущий баланс не могут быть изменены в одном запросе",
     "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "An asset's value can't be negative.",
     "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "Группа не может быть размещена внутри самой себя или одной из своих подгрупп.",
     "parentGroupDoesNotExist": "Родительская группа не существует.",
     "accountNotFound": "Счёт с таким id не найден.",
-    "accountGroupNotFound": "Группа счетов с таким id не найдена."
+    "accountGroupNotFound": "Группа счетов с таким id не найдена.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Категория с указанным id не существует.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Не удалось найти основную или противоположную транзакцию",
     "linkPlannedNotAllowed": "Запланированную транзакцию нельзя связать как перевод.",
     "linkSplitTransactionNotAllowed": "Транзакцию с разбиениями нельзя связать как перевод.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "Один или несколько ID тегов недействительны или не принадлежат этому пользователю",
     "cannotEditPortfolioLinkedTransaction": "Нельзя редактировать транзакцию, связанную с портфелем. Сначала отвяжите её.",
     "refFieldsRequiredForTransferToPortfolio": "Для транзакций перевода в портфель необходимо указать валюту и сумму в валюте учёта.",
     "vehicleAccountReadonly": "Этот счёт отслеживает транспортное средство. Его стоимость можно изменить только на странице транспортного средства.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Нельзя изменить вид существующего перевода. Сначала отвяжите перевод, затем снова отметьте транзакцию.",
     "transferToLoanRequiresLoanDestination": "Для платежа по кредиту счёт назначения должен быть кредитным счётом.",
     "transferToLoanRelinkRequired": "Счёт назначения этого перевода является кредитным. Сначала отвяжите перевод, затем отметьте расход как платёж по кредиту.",
@@ -146,6 +160,8 @@
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
       "subscriptionConflict": "The selected transactions are linked to different subscriptions. Align their subscriptions before merging.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Can't restore: the account is no longer connected to the bank.",
       "bankCheckUnsupported": "Checking with the bank is only available for Enable Banking accounts.",
       "notPending": "Only pending transactions can be kept as booked.",
@@ -254,6 +270,26 @@
     "must": {
       "name": "Необходимо",
       "description": "Обязательные расходы, которых нельзя избежать"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Кредит не найден.",
     "createAccountFailed": "Не удалось создать кредитный счёт",
     "deleteBlockedByPayments": "Для этого кредита зарегистрированы платежи. Удалите платежи перед удалением кредита.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Некоторые выбранные транзакции нельзя связать с этим кредитом.",
     "linkPaymentsOverpayConfirmation": "Эти платежи превышают оставшуюся задолженность. После подтверждения кредит будет погашен полностью; переплата не будет возвращена.",
     "unlinkPaymentNotFound": "Платёж по кредиту не найден.",
@@ -723,6 +760,7 @@
       "communication": "Связь и компьютер",
       "financial-expenses": "Финансовые расходы",
       "investments": "Инвестиции",
+      "business": "Business",
       "income": "Доходы",
       "other": "Другое"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Финансовые инвестиции",
         "savings": "Сбережения",
         "collections": "Коллекции"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Зарплата и счета",
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Your access to {{household}} is now \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

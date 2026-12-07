@@ -133,7 +133,8 @@
         "accountNumber": "Номер счёта",
         "balanceAnchor": "Баланс на дату",
         "balanceAnchorTooltip": "Остаток задолженности зафиксирован на эту дату. Платежи до неё сохраняются в истории, но не влияют на прогресс погашения.",
-        "actualDuration": "Фактическая длительность"
+        "actualDuration": "Фактическая длительность",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "{name} — полностью погашен",

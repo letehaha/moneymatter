@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Sélectionner une devise",
       "currency": {
         "transaction": "Devise de l'opération",
-        "base": "Devise principale ({code})",
-        "specific": "en {code}"
+        "base": "Devise principale ({code})"
       },
       "accountsPlaceholder": "Sélectionner des comptes",
       "accountGroupPlaceholder": "Sélectionner un groupe de comptes",

@@ -96,7 +96,27 @@
       "mortgage": "Hipoteca",
       "overdraft": "Descubierto",
       "crypto": "Cripto",
-      "vehicle": "Vehículo"
+      "vehicle": "Vehículo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Tarjeta de crédito",
@@ -164,6 +184,7 @@
         "error": "Error al desvincular las transacciones"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "{handle} adjuntó esta transacción al presupuesto",
         "addedByRule": "Agregado por las reglas del rastreador",
         "matchedByAi": "Coincidencia por IA",
@@ -261,18 +282,18 @@
       "updatedToast": "Logo actualizado",
       "resetToast": "Logo eliminado",
       "updateError": "No se pudo actualizar el logo. Vuelve a intentarlo.",
-      "lettersLabel": "Letras (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Color",
       "colorSwatchAriaLabel": "Usar color {color}",
       "customColorAriaLabel": "Elegir un color personalizado",
       "lettersSelectedLabel": "Letras “{letters}”",
       "lettersHint": "1–2 letras o un emoji",
-      "chooseImage": "Elige una imagen",
-      "replaceImage": "Reemplazar imagen",
       "imageHint": "Recortado a un cuadrado y redimensionado a 200×200 en tu dispositivo.",
       "imageTooLarge": "La imagen tiene aún más de 50 KB después de cambiar el tamaño. Prueba con una imagen más sencilla.",
-      "imageUnreadable": "No se ha podido leer {name} como una imagen."
+      "imageUnreadable": "No se ha podido leer {name} como una imagen.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Buscar iconos...",

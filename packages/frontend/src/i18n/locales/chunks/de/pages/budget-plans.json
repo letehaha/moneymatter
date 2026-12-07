@@ -249,7 +249,7 @@
       "activity": "Aktivität",
       "available": "Verfügbar",
       "overrideBadge": "Manuell",
-      "autoCoverBadge": "auto-cover",
+      "autoCoverBadge": "Auto-Cover",
       "autoCoverAmountBadge": "+{amount} auto",
       "carryBadge": {
         "floor": "Übernimmt Überschuss",
@@ -326,9 +326,9 @@
       "rolloverLabel": "Übertrag",
       "rolloverPlaceholder": "Übertragsregel auswählen",
       "rolloverHint": "Gilt ab diesem Zeitraum",
-      "autoCoverLabel": "Cover overspending automatically",
-      "autoCoverHint": "When this line goes over, the missing amount is assigned to it from Ready to assign. Applies from this period on.",
-      "autoCoverPastHint": "Can't be changed in a past period.",
+      "autoCoverLabel": "Überziehungen automatisch ausgleichen",
+      "autoCoverHint": "Wenn diese Zeile überzogen wird, wird der fehlende Betrag aus \"Noch zu verteilen\" zugewiesen. Gilt ab diesem Zeitraum.",
+      "autoCoverPastHint": "Kann in einem vergangenen Zeitraum nicht geändert werden.",
       "enterHint": "Zum Speichern Enter drücken",
       "useBaseline": "Baseline verwenden",
       "saved": "Zuweisung gespeichert",
@@ -475,7 +475,7 @@
       "collapse": "Seitenpanel einklappen",
       "breakdown": "Aufschlüsselung",
       "carriedOver": "Übertragen",
-      "autoCovered": "Auto-covered",
+      "autoCovered": "Automatisch ausgeglichen",
       "pace": "Ausgabentempo",
       "spent": "Ausgegeben",
       "elapsed": "Vergangene Zeit",
@@ -504,8 +504,8 @@
       "lineTransactions": {
         "title": "Transaktionen",
         "empty": "Keine Transaktionen in diesem Zeitraum",
-        "viewAll": "See all",
-        "openTransactions": "Go to Transactions to filter"
+        "viewAll": "Alle anzeigen",
+        "openTransactions": "Zu Transaktionen wechseln, um zu filtern"
       },
       "averages": {
         "title": "Durchschnitte",

@@ -133,7 +133,8 @@
         "accountNumber": "Kontonummer",
         "balanceAnchor": "Saldo vom",
         "balanceAnchorTooltip": "Der offene Saldo ist zu diesem Datum festgelegt. Frühere Zahlungen werden im Verlauf aufbewahrt, ändern aber nicht den Fortschritt.",
-        "actualDuration": "Tatsächliche Dauer"
+        "actualDuration": "Tatsächliche Dauer",
+        "securedBy": "Besichert durch"
       },
       "paidOff": {
         "bannerTitle": "{name} – vollständig abbezahlt",

@@ -60,6 +60,7 @@
       "noPortfolios": "Noch keine Portfolios",
       "ventures": "Beteiligungen",
       "cars": "Fahrzeuge",
+      "assets": "Vermögenswerte",
       "loans": "Kredite",
       "collapseNavigation": "Navigation einklappen",
       "viaHousehold": "Geteilt über den Haushalt von {handle}",
@@ -84,7 +85,7 @@
       "synchronizing": "Wird synchronisiert...",
       "syncedTime": "Synchronisiert {time}",
       "connectBank": "Bank verbinden",
-      "syncingAccounts": "{count} Konten werden synchronisiert",
+      "syncingAccounts": "{count} Konto wird synchronisiert | {count} Konten werden synchronisiert",
       "stuck": "Synchronisierung hängt",
       "failed": "Synchronisierung fehlgeschlagen, einige Konten erfordern Aufmerksamkeit"
     },

@@ -96,7 +96,27 @@
       "mortgage": "Ипотека",
       "overdraft": "Овердрафт",
       "crypto": "Криптовалюта",
-      "vehicle": "Транспортное средство"
+      "vehicle": "Транспортное средство",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Кредитная карта",
@@ -164,6 +184,7 @@
         "error": "Не удалось отвязать транзакции!"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "Эта транзакция была прикреплена к бюджету пользователем {handle}",
         "addedByRule": "Added by the tracker's rules",
         "matchedByAi": "Matched by AI",
@@ -261,18 +282,18 @@
       "updatedToast": "Логотип обновлён",
       "resetToast": "Логотип удалён",
       "updateError": "Не удалось обновить логотип. Повторите попытку.",
-      "lettersLabel": "Буквы (1–2)",
       "lettersPlaceholder": "АБ",
       "colorLabel": "Цвет",
       "colorSwatchAriaLabel": "Использовать цвет {color}",
       "customColorAriaLabel": "Выбрать свой цвет",
       "lettersSelectedLabel": "Буквы «{letters}»",
       "lettersHint": "1-2 буквы или эмодзи",
-      "chooseImage": "Выбрать изображение",
-      "replaceImage": "Заменить изображение",
       "imageHint": "Cropped to a square and resized to 200×200 on your device.",
       "imageTooLarge": "Изображение всё ещё больше 50 КБ после изменения размера. Попробуйте более простое изображение.",
-      "imageUnreadable": "Этот файл не может быть прочитан как изображение."
+      "imageUnreadable": "Этот файл не может быть прочитан как изображение.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Поиск значков...",
