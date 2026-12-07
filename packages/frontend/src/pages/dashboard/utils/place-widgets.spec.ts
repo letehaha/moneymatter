@@ -86,16 +86,16 @@ describe('sortByPosition / toStoredWidget', () => {
   it('orders row by row and keeps only stored fields', () => {
     const sorted = sortByPosition({
       widgets: [
-        { widgetId: 'b', x: 6, y: 0, w: 6, h: 2, colSpan: 2 },
-        { widgetId: 'c', x: 0, y: 2, w: 12, h: 2, config: { k: 'v' } },
-        { widgetId: 'a', x: 0, y: 0, w: 6, h: 2 },
+        { widgetId: 'b', id: 'b', x: 6, y: 0, w: 6, h: 2, colSpan: 2 },
+        { widgetId: 'c', id: 'c', x: 0, y: 2, w: 12, h: 2, config: { k: 'v' } },
+        { widgetId: 'a', id: 'a', x: 0, y: 0, w: 6, h: 2 },
       ],
     });
 
     expect(sorted.map(toStoredWidget)).toEqual([
-      { widgetId: 'a', x: 0, y: 0, w: 6, h: 2 },
-      { widgetId: 'b', x: 6, y: 0, w: 6, h: 2 },
-      { widgetId: 'c', x: 0, y: 2, w: 12, h: 2, config: { k: 'v' } },
+      { widgetId: 'a', id: 'a', x: 0, y: 0, w: 6, h: 2 },
+      { widgetId: 'b', id: 'b', x: 6, y: 0, w: 6, h: 2 },
+      { widgetId: 'c', id: 'c', x: 0, y: 2, w: 12, h: 2, config: { k: 'v' } },
     ]);
   });
 });
@@ -104,9 +104,9 @@ describe('compactUpward', () => {
   it('floats widgets up into free rows and keeps the array order', () => {
     const compacted = compactUpward({
       widgets: [
-        { widgetId: 'low', x: 0, y: 10, w: 6, h: 2 },
-        { widgetId: 'top', x: 0, y: 3, w: 12, h: 2 },
-        { widgetId: 'side', x: 8, y: 9, w: 4, h: 4 },
+        { widgetId: 'low', id: 'low', x: 0, y: 10, w: 6, h: 2 },
+        { widgetId: 'top', id: 'top', x: 0, y: 3, w: 12, h: 2 },
+        { widgetId: 'side', id: 'side', x: 8, y: 9, w: 4, h: 4 },
       ],
     });
 
@@ -139,13 +139,13 @@ describe('resizeRect', () => {
 
 describe('resizeWidget', () => {
   const widgets = [
-    { widgetId: 'left', x: 0, y: 0, w: 4, h: 6 },
-    { widgetId: 'grown', x: 4, y: 0, w: 4, h: 6 },
-    { widgetId: 'below', x: 0, y: 6, w: 4, h: 6 },
+    { widgetId: 'left', id: 'left', x: 0, y: 0, w: 4, h: 6 },
+    { widgetId: 'grown', id: 'grown', x: 4, y: 0, w: 4, h: 6 },
+    { widgetId: 'below', id: 'below', x: 0, y: 6, w: 4, h: 6 },
   ];
 
   it('keeps the resized widget in place when it grows left and pushes the neighbour down', () => {
-    const resized = resizeWidget({ widgets, widgetId: 'grown', rect: { x: 2, y: 0, w: 6, h: 6 }, stackUpward: false });
+    const resized = resizeWidget({ widgets, id: 'grown', rect: { x: 2, y: 0, w: 6, h: 6 }, stackUpward: false });
 
     expect(positions(resized)).toEqual([
       { widgetId: 'left', x: 0, y: 6, w: 4, h: 6 },
@@ -155,7 +155,7 @@ describe('resizeWidget', () => {
   });
 
   it('lets the rest float back up when stacking upward', () => {
-    const resized = resizeWidget({ widgets, widgetId: 'grown', rect: { x: 4, y: 0, w: 4, h: 3 }, stackUpward: true });
+    const resized = resizeWidget({ widgets, id: 'grown', rect: { x: 4, y: 0, w: 4, h: 3 }, stackUpward: true });
 
     expect(positions(resized)).toEqual([
       { widgetId: 'left', x: 0, y: 0, w: 4, h: 6 },
@@ -163,12 +163,31 @@ describe('resizeWidget', () => {
       { widgetId: 'below', x: 0, y: 6, w: 4, h: 6 },
     ]);
   });
+
+  it('tells apart two widgets of the same type', () => {
+    const twins = [
+      { widgetId: 'tag-analysis', id: 'tag-analysis', x: 0, y: 0, w: 4, h: 6 },
+      { widgetId: 'tag-analysis', id: 'tag-analysis-2', x: 0, y: 6, w: 4, h: 6 },
+    ];
+
+    const resized = resizeWidget({
+      widgets: twins,
+      id: 'tag-analysis',
+      rect: { x: 0, y: 0, w: 4, h: 8 },
+      stackUpward: false,
+    });
+
+    expect(resized.map(({ id, y, h }) => ({ id, y, h }))).toEqual([
+      { id: 'tag-analysis', y: 0, h: 8 },
+      { id: 'tag-analysis-2', y: 8, h: 6 },
+    ]);
+  });
 });
 
 describe('keepUnchangedWidgets', () => {
   it('keeps the previous object of a widget whose rect is the same', () => {
-    const still = { widgetId: 'still', x: 0, y: 0, w: 4, h: 6 };
-    const moved = { widgetId: 'moved', x: 4, y: 0, w: 4, h: 6 };
+    const still = { widgetId: 'still', id: 'still', x: 0, y: 0, w: 4, h: 6 };
+    const moved = { widgetId: 'moved', id: 'moved', x: 4, y: 0, w: 4, h: 6 };
     const next = [{ ...still }, { ...moved, y: 6 }];
 
     const kept = keepUnchangedWidgets({ previous: [still, moved], next });

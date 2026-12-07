@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "Le compte n'a pas d'identifiant externe Enable Banking",
     "accountNotFoundForTransaction": "Compte introuvable pour cette opération",
     "deleteBlockedByLoanPayments": "Ce compte est associé à des remboursements de prêt. Supprimez-les ou réaffectez-les avant de supprimer le compte.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
     "deleteBlockedByTrashedLoanPayments": "This account has loan payments in Trash. Delete them permanently from Trash before deleting the account.",
     "loanBalanceUseUpdateLoan": "Modifiez le capital restant dû d'un prêt depuis sa page dédiée, et non depuis les paramètres du compte.",
     "loanCategoryImmutable": "La catégorie d'un compte de prêt ne peut pas être modifiée.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Le solde initial ne peut être modifié que pour les comptes manuels",
     "initialAndCurrentBalanceTogether": "Le solde initial et le solde actuel ne peuvent pas être modifiés dans la même requête",
     "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "An asset's value can't be negative.",
     "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "Un groupe ne peut pas être placé dans lui-même ni dans l'un de ses sous-groupes.",
     "parentGroupDoesNotExist": "Le groupe parent n'existe pas.",
     "accountNotFound": "Le compte avec cet identifiant est introuvable.",
-    "accountGroupNotFound": "Le groupe de comptes avec cet identifiant est introuvable."
+    "accountGroupNotFound": "Le groupe de comptes avec cet identifiant est introuvable.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "La catégorie avec l'identifiant fourni n'existe pas.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Impossible de trouver l'opération de base ou l'opération opposée",
     "linkPlannedNotAllowed": "Une opération prévisionnelle ne peut pas être liée comme virement.",
     "linkSplitTransactionNotAllowed": "Une opération ventilée ne peut pas être liée comme virement.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "Un ou plusieurs identifiants d'étiquette sont invalides ou n'appartiennent pas à cet utilisateur",
     "cannotEditPortfolioLinkedTransaction": "Impossible de modifier une opération liée à un portefeuille. Dissociez-la d'abord.",
     "refFieldsRequiredForTransferToPortfolio": "La devise de référence et le montant de référence doivent être renseignés pour les opérations de virement vers un portefeuille.",
     "vehicleAccountReadonly": "Ce compte assure le suivi d'un véhicule. Sa valeur ne peut être modifiée que depuis la page du véhicule.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Impossible de modifier la nature d'un virement existant. Dissociez d'abord le virement, puis qualifiez à nouveau l'opération.",
     "transferToLoanRequiresLoanDestination": "Un remboursement d'emprunt nécessite un compte de prêt comme compte de destination.",
     "transferToLoanRelinkRequired": "Ce virement est destiné à un compte d'emprunt. Dissociez d'abord le virement, puis marquez la dépense comme un remboursement de prêt.",
@@ -146,6 +160,8 @@
       "budgetConflict": "Les opérations sélectionnées appartiennent à des suivis différents. Harmonisez leurs suivis avant de fusionner.",
       "groupConflict": "Les opérations sélectionnées appartiennent à des groupes d'opérations différents. Harmonisez leurs groupes avant de fusionner.",
       "subscriptionConflict": "Les opérations sélectionnées sont associées à des abonnements différents. Harmonisez leurs abonnements avant de fusionner.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Restauration impossible : le compte n'est plus connecté à la banque.",
       "bankCheckUnsupported": "La vérification auprès de la banque est disponible uniquement pour les comptes Enable Banking.",
       "notPending": "Seules les opérations en attente peuvent être conservées comme comptabilisées.",
@@ -254,6 +270,26 @@
     "must": {
       "name": "Indispensable",
       "description": "Dépenses incontournables et essentielles"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Prêt introuvable.",
     "createAccountFailed": "Échec de la création du compte de prêt",
     "deleteBlockedByPayments": "Ce prêt comporte des remboursements enregistrés. Supprimez les remboursements avant de supprimer le prêt.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Certaines opérations sélectionnées ne peuvent pas être associées à ce prêt.",
     "linkPaymentsOverpayConfirmation": "Ces remboursements dépassent le capital restant dû. En confirmant, le prêt sera soldé ; le trop-perçu ne sera pas restitué.",
     "unlinkPaymentNotFound": "Remboursement de prêt introuvable.",
@@ -723,6 +760,7 @@
       "communication": "Télécoms, multimédia",
       "financial-expenses": "Frais financiers",
       "investments": "Investissements",
+      "business": "Business",
       "income": "Revenus",
       "other": "Autre"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Placements financiers",
         "savings": "Épargne",
         "collections": "Collections"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Salaires, factures",
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Your access to {{household}} is now \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

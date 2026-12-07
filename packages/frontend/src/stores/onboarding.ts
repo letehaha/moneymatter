@@ -4,7 +4,9 @@ import {
 } from '@/api/onboarding';
 import { config } from '@/common/config';
 import { i18n } from '@/i18n';
+import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes/constants';
+import type { SetupAnswers } from '@bt/shared/types';
 import { defineStore, storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
@@ -145,18 +147,20 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const expandedCategories = ref<string[]>([]);
   const isLoading = ref(false);
   const isInitialized = ref(false);
+  const setupAnswers = ref<SetupAnswers | null>(null);
+  const featureTourClosedAt = ref<string | null>(null);
 
-  const shouldHideBankLinking = () => isDemo.value || config.isBankLinkingDisabled;
+  const isBankLinkingHidden = computed(() => isDemo.value || config.isBankLinkingDisabled);
 
   const getFilteredCategories = () =>
-    RAW_CATEGORIES.map((raw) => translateCategory({ raw, hideBankLinking: shouldHideBankLinking() })).filter(
+    RAW_CATEGORIES.map((raw) => translateCategory({ raw, hideBankLinking: isBankLinkingHidden.value })).filter(
       (category) => category.tasks.length > 0,
     );
 
   // Helper to get filtered raw tasks (for counting)
   const getFilteredRawTasks = () => {
     const tasks = RAW_CATEGORIES.flatMap((c) => c.tasks);
-    return shouldHideBankLinking() ? tasks.filter((t) => !t.needsBankLinking) : tasks;
+    return isBankLinkingHidden.value ? tasks.filter((t) => !t.needsBankLinking) : tasks;
   };
 
   // Getters
@@ -178,6 +182,10 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   const shouldShowTrigger = computed(() => !isDismissed.value && isInitialized.value);
 
+  const shouldShowFeatureTour = computed(
+    () => !!setupAnswers.value && isInitialized.value && !featureTourClosedAt.value && !isDemo.value,
+  );
+
   const isTaskCompleted = (taskId: string): boolean => completedTasks.value.includes(taskId);
 
   const getCategoryProgress = (categoryId: string): { completed: number; total: number } => {
@@ -194,6 +202,21 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     return progress.completed === progress.total;
   };
 
+  // Auto-open panel on first visit if not dismissed and not all complete.
+  // Demo users land on a data-rich dashboard — starting collapsed avoids
+  // shrinking the page content on first impression.
+  const autoOpenPanel = () => {
+    if (isDismissed.value || completedCount.value >= totalTasks.value || isDemo.value) return;
+    isPanelOpen.value = true;
+
+    const firstIncompleteCategory = categories.value.find((category) =>
+      category.tasks.some((task) => !completedTasks.value.includes(task.id)),
+    );
+    if (firstIncompleteCategory) {
+      expandedCategories.value = [firstIncompleteCategory.id];
+    }
+  };
+
   // Actions
   const fetchOnboardingState = async () => {
     isLoading.value = true;
@@ -202,23 +225,12 @@ export const useOnboardingStore = defineStore('onboarding', () => {
       completedTasks.value = data.completedTasks;
       isDismissed.value = data.isDismissed;
       dismissedAt.value = data.dismissedAt;
+      setupAnswers.value = data.setup?.answers ?? null;
+      featureTourClosedAt.value = data.featureTourClosedAt ?? null;
       isInitialized.value = true;
 
-      // Auto-open panel on first visit if not dismissed and not all complete.
-      // Demo users land on a data-rich dashboard — starting collapsed avoids
-      // shrinking the page content on first impression.
-      if (!data.isDismissed && completedCount.value < totalTasks.value && !isDemo.value) {
-        isPanelOpen.value = true;
-
-        // Expand the first category that has incomplete tasks
-        const firstIncompleteCategory = categories.value.find((category) => {
-          const hasIncompleteTasks = category.tasks.some((task) => !completedTasks.value.includes(task.id));
-          return hasIncompleteTasks;
-        });
-        if (firstIncompleteCategory) {
-          expandedCategories.value = [firstIncompleteCategory.id];
-        }
-      }
+      // The tour opens the panel once it closes, so two overlays never stack on mobile.
+      if (!shouldShowFeatureTour.value) autoOpenPanel();
     } catch (error) {
       console.error('Failed to fetch onboarding state:', error);
     } finally {
@@ -262,6 +274,18 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     }
   };
 
+  const closeFeatureTour = async () => {
+    const now = new Date().toISOString();
+    featureTourClosedAt.value = now;
+    autoOpenPanel();
+
+    try {
+      await updateOnboardingStateApi({ state: { featureTourClosedAt: now } });
+    } catch (error) {
+      captureException({ error, context: { scope: 'onboarding:closeFeatureTour' } });
+    }
+  };
+
   const reopen = async () => {
     isDismissed.value = false;
     dismissedAt.value = null;
@@ -299,6 +323,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     isPanelOpen.value = false;
     expandedCategories.value = [];
     isInitialized.value = false;
+    setupAnswers.value = null;
+    featureTourClosedAt.value = null;
   };
 
   return {
@@ -310,6 +336,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     expandedCategories,
     isLoading,
     isInitialized,
+    setupAnswers,
 
     // Getters
     categories,
@@ -320,6 +347,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     isAllComplete,
     remainingCount,
     shouldShowTrigger,
+    shouldShowFeatureTour,
+    isBankLinkingHidden,
     isTaskCompleted,
     getCategoryProgress,
     isCategoryExpanded,
@@ -328,6 +357,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     // Actions
     fetchOnboardingState,
     completeTask,
+    closeFeatureTour,
     dismissPermanently,
     reopen,
     toggleCategory,

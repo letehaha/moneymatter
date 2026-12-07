@@ -49,9 +49,7 @@ watch(isSettingsOpen, (open) => {
   if (!open) setTimeout(() => (settingsView.value = 'main'), PANEL_SLIDE_MS);
 });
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 const { t } = useI18n();
 const { addErrorNotification } = useNotificationCenter();
 
@@ -59,7 +57,7 @@ const onWindowChange = async ({ months }: { months: string }) => {
   settingsView.value = 'main';
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { months } });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { months } });
   } catch (error) {
     if (error instanceof ApiErrorResponseError) {
       addErrorNotification(error.data.message ?? error.message);

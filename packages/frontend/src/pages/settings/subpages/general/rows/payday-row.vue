@@ -1,5 +1,9 @@
 <template>
-  <SettingRow :label="$t('settings.general.payday.label')" :description="$t('settings.general.payday.description')">
+  <SettingRow
+    setting-id="payday"
+    :label="$t('settings.general.payday.label')"
+    :description="$t('settings.general.payday.description')"
+  >
     <SelectField
       :model-value="selectedPayday"
       :values="paydayOptions"
@@ -19,7 +23,7 @@ import { CASH_FLOW_PERIOD_STORAGE_KEYS } from '@/pages/analytics/utils';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const MAX_PAYDAY = 28;
 

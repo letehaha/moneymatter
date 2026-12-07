@@ -2,13 +2,13 @@
   "accounts": {
     "title": "Akun",
     "createAccount": "Buat akun",
-    "createVehicle": "Tambah kendaraan",
-    "actionsMenu": "Tindakan akun",
+    "addAsset": "Add asset",
     "sections": {
       "archived": "Diarsipkan",
       "manual": "Akun manual",
       "sharedWithMe": "Dibagikan dengan saya",
       "vehicles": "Kendaraan",
+      "assets": "Assets",
       "bankConnections": "Koneksi Bank"
     },
     "empty": {
@@ -22,6 +22,7 @@
       "assets": "Aset",
       "liabilities": "Kewajiban",
       "vehicles": "Kendaraan",
+      "realAssets": "Real assets",
       "projected": "Proyeksi {amount} · {count} entri terencana hingga {date} | Proyeksi {amount} · {count} entri terencana hingga {date}"
     },
     "sharedBy": "Dibagikan oleh {handle}",

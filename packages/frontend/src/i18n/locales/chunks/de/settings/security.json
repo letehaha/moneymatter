@@ -32,7 +32,7 @@
         "passkeys": {
           "title": "Passkeys",
           "noPasskeys": "Keine Passkeys registriert",
-          "passkeyCount": "{count} Passkey(s) registriert",
+          "passkeyCount": "{count} Passkey registriert | {count} Passkeys registriert",
           "addButton": "Passkey hinzufügen",
           "passkeyName": "Passkey",
           "added": "Hinzugefügt am {date}",
@@ -190,20 +190,20 @@
       },
       "backup": {
         "automatic": {
-          "title": "Automatic backups",
-          "description": "A backup is saved every night after a day you used the app. The latest {count} are kept.",
-          "emptyTitle": "No automatic backups yet",
-          "empty": "The first one appears the night after you use the app.",
-          "loadFailed": "Couldn't load your automatic backups.",
+          "title": "Automatische Backups",
+          "description": "Jede Nacht nach einem Tag, an dem du die App genutzt hast, wird ein Backup gespeichert. Die letzten {count} werden aufbewahrt.",
+          "emptyTitle": "Noch keine automatischen Backups",
+          "empty": "Das erste erscheint in der Nacht, nachdem du die App genutzt hast.",
+          "loadFailed": "Deine automatischen Backups konnten nicht geladen werden.",
           "kinds": {
-            "preRestore": "Before restore"
+            "preRestore": "Vor der Wiederherstellung"
           },
           "actions": {
-            "menuLabel": "Backup actions",
-            "download": "Download",
-            "restore": "Restore"
+            "menuLabel": "Backup-Aktionen",
+            "download": "Herunterladen",
+            "restore": "Wiederherstellen"
           },
-          "downloadFailed": "Couldn't download this backup."
+          "downloadFailed": "Dieses Backup konnte nicht heruntergeladen werden."
         },
         "download": {
           "title": "Sicherung herunterladen",
@@ -236,29 +236,29 @@
           "fileTooLarge": "Diese Sicherung ist zu groß für eine Wiederherstellung (max. {max}).",
           "readFailed": "Diese Datei konnte nicht gelesen werden. Bitte versuche es erneut.",
           "preview": {
-            "title": "What restoring changes",
-            "loading": "Comparing with your current data…",
-            "failed": "Couldn't compare this backup with your current data. You can still restore it.",
-            "match": "Your transactions, accounts, payees and tags match this backup. Other data, such as budgets and settings, may still differ.",
-            "other": "Everything else, such as budgets, categories and settings, also returns to this backup's state.",
+            "title": "Was durch das Wiederherstellen geändert wird",
+            "loading": "Vergleich mit deinen aktuellen Daten...",
+            "failed": "Dieses Backup konnte nicht mit deinen aktuellen Daten verglichen werden. Du kannst es trotzdem wiederherstellen.",
+            "match": "Deine Transaktionen, Konten, Zahlungsempfänger und Tags stimmen mit diesem Backup überein. Andere Daten, wie z.B. Budgets und Einstellungen, können dennoch abweichen.",
+            "other": "Alles andere, wie z.B. Budgets, Kategorien und Einstellungen, kehrt ebenfalls in den Zustand dieses Backups zurück.",
             "tables": {
-              "transactions": "Transactions",
-              "accounts": "Accounts",
-              "payees": "Payees",
+              "transactions": "Transaktionen",
+              "accounts": "Konten",
+              "payees": "Zahlungsempfänger",
               "tags": "Tags"
             },
-            "added": "{count} added since the backup will be removed",
-            "removed": "{count} deleted since the backup will come back",
-            "changed": "{count} changed since the backup will be reverted"
+            "added": "{count}, die seit dem Backup hinzugefügt wurden, werden entfernt",
+            "removed": "{count}, die seit dem Backup gelöscht wurden, werden wiederhergestellt",
+            "changed": "{count}, die seit dem Backup geändert wurden, werden zurückgesetzt"
           },
           "confirm": {
             "title": "Aus Sicherung wiederherstellen?",
             "warning": "Dies ersetzt ALLE deine aktuellen Daten",
             "description": "Alles, was sich derzeit in deinem Konto befindet, wird dauerhaft gelöscht und durch den Inhalt dieser Sicherung ersetzt. Dies kann nicht rückgängig gemacht werden.",
             "selectedFile": "Ausgewählte Datei: {name}",
-            "selectedBackup": "Backup from {date}",
-            "safetyNet": "Your current data is saved as a \"Before restore\" backup first, so you can go back to it.",
-            "attachmentsLost": "Attachments deleted since this backup was made can't be brought back, because their files are gone.",
+            "selectedBackup": "Backup vom {date}",
+            "safetyNet": "Deine aktuellen Daten werden zuerst als \"Vor der Wiederherstellung\"-Backup gespeichert, damit du darauf zurückgreifen kannst.",
+            "attachmentsLost": "Anhänge, die seit der Erstellung dieses Backups gelöscht wurden, können nicht wiederhergestellt werden, da ihre Dateien nicht mehr vorhanden sind.",
             "confirmLabel": "Wiederherstellen",
             "reconnectTitle": "Richte dies nach der Wiederherstellung erneut ein",
             "reconnectBankConnections": "Verbinde deine Bankverbindungen neu",
@@ -304,7 +304,7 @@
             "invalidRowDropped": "{count} \"{table}\"-Zeile verworfen, die die Validierung nicht bestanden hat. | {count} \"{table}\"-Zeilen verworfen, die die Validierung nicht bestanden haben.",
             "foreignReferenceNulled": "\"{column}\" bei {count} Zeile in \"{table}\" geleert, die auf Daten außerhalb dieses Backups verwies. | \"{column}\" bei {count} Zeilen in \"{table}\" geleert, die auf Daten außerhalb dieses Backups verwiesen.",
             "rateSourceHeadersDropped": "Eine HTTP-Kursquelle wurde ohne ihre Request-Header wiederhergestellt, da diese nie in einem Backup enthalten sind. Gib sie in den Kursquellen-Einstellungen dieser Währung erneut ein, da die Kurse sonst nicht mehr aktualisiert werden. | {count} HTTP-Kursquellen wurden ohne ihre Request-Header wiederhergestellt, da diese nie in einem Backup enthalten sind. Gib sie in den Kursquellen-Einstellungen der jeweiligen Währung erneut ein, da die Kurse sonst nicht mehr aktualisiert werden.",
-            "attachmentFileMissing": "{count} attachment wasn't restored because its file is no longer stored. | {count} attachments weren't restored because their files are no longer stored.",
+            "attachmentFileMissing": "{count} Anhang wurde nicht wiederhergestellt, weil seine Datei nicht mehr gespeichert ist. | {count} Anhänge wurden nicht wiederhergestellt, weil ihre Dateien nicht mehr gespeichert sind.",
             "unknown": "Einige Daten im Backup wurden während der Wiederherstellung übersprungen oder angepasst."
           },
           "failed": {
@@ -326,7 +326,7 @@
             "dismiss": "Schließen"
           }
         },
-        "attachmentsNotIncluded": "Transaktionsanhänge (Belege, Rechnungen und andere Dateien) sind nicht in Sicherungen enthalten und werden nicht wiederhergestellt."
+        "attachmentsNotIncluded": "Anhangdateien (Belege, Rechnungen und andere Dokumente) werden nicht in Backups gespeichert. Eine Wiederherstellung stellt jeden Anhang wieder her, dessen Datei noch in deinem Konto gespeichert ist."
       }
     }
   }

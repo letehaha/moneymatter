@@ -22,6 +22,8 @@ export interface WidgetDefinition {
   component: () => Promise<{ default: Component }>;
   needsPeriod: boolean;
   configOptions?: WidgetConfigOption[];
+  /** Can be added more than once, each copy with its own config. */
+  multiInstance?: boolean;
 }
 
 export const FIRE_WIDGET_ID = 'fire-progress';
@@ -66,6 +68,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     minW: 2,
     component: () => import('@/components/widgets/tag-analysis/index.vue'),
     needsPeriod: true,
+    multiInstance: true,
   },
   'latest-records': {
     id: 'latest-records',
@@ -215,8 +218,8 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
 };
 
 export const DEFAULT_DASHBOARD_LAYOUT: PlacedDashboardWidget[] = [
-  { widgetId: 'balance-trend', x: 0, y: 0, w: 8, h: 6 },
-  { widgetId: 'latest-records', x: 8, y: 0, w: 4, h: 12 },
-  { widgetId: 'subscriptions-overview', x: 0, y: 6, w: 4, h: 6 },
-  { widgetId: 'spending-categories', x: 4, y: 6, w: 4, h: 6 },
+  { widgetId: 'balance-trend', id: 'balance-trend', x: 0, y: 0, w: 8, h: 6 },
+  { widgetId: 'latest-records', id: 'latest-records', x: 8, y: 0, w: 4, h: 12 },
+  { widgetId: 'subscriptions-overview', id: 'subscriptions-overview', x: 0, y: 6, w: 4, h: 6 },
+  { widgetId: 'spending-categories', id: 'spending-categories', x: 4, y: 6, w: 4, h: 6 },
 ];

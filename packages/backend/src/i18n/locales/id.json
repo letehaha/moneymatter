@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "Akun tidak memiliki ID eksternal dari Enable Banking",
     "accountNotFoundForTransaction": "Akun tidak ditemukan untuk transaksi ini",
     "deleteBlockedByLoanPayments": "Akun ini memiliki pembayaran pinjaman. Hapus atau alihkan pembayaran tersebut sebelum menghapus akun.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
     "deleteBlockedByTrashedLoanPayments": "This account has loan payments in Trash. Delete them permanently from Trash before deleting the account.",
     "loanBalanceUseUpdateLoan": "Ubah saldo pinjaman dari halaman pinjaman, bukan dari pengaturan akun.",
     "loanCategoryImmutable": "Kategori akun pinjaman tidak dapat diubah.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
     "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request",
     "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "An asset's value can't be negative.",
     "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "A group can't be placed inside itself or one of its own subgroups.",
     "parentGroupDoesNotExist": "Grup induk tidak ada.",
     "accountNotFound": "Akun dengan id tersebut tidak ditemukan.",
-    "accountGroupNotFound": "Grup akun dengan id tersebut tidak ditemukan."
+    "accountGroupNotFound": "Grup akun dengan id tersebut tidak ditemukan.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Kategori dengan id yang diberikan tidak ada.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Tidak dapat menemukan transaksi dasar atau transaksi lawan",
     "linkPlannedNotAllowed": "Transaksi terencana tidak dapat ditautkan sebagai transfer.",
     "linkSplitTransactionNotAllowed": "Transaksi yang memiliki split tidak dapat ditautkan sebagai transfer.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "Satu atau lebih ID tag tidak valid atau bukan milik pengguna ini",
     "cannotEditPortfolioLinkedTransaction": "Tidak dapat mengedit transaksi yang terhubung ke portofolio. Lepaskan tautannya terlebih dahulu.",
     "refFieldsRequiredForTransferToPortfolio": "Mata uang referensi dan jumlah referensi harus diisi untuk transaksi transfer ke portofolio.",
     "vehicleAccountReadonly": "Akun ini melacak kendaraan. Nilainya hanya dapat diubah dari halaman kendaraan.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Tidak dapat mengubah jenis transfer yang sudah ada. Lepaskan tautan transfer terlebih dahulu, lalu tandai transaksi lagi.",
     "transferToLoanRequiresLoanDestination": "Pembayaran pinjaman memerlukan tujuan berupa akun pinjaman.",
     "transferToLoanRelinkRequired": "Tujuan transfer ini adalah akun pinjaman. Lepaskan tautan transfer terlebih dahulu, lalu tandai pengeluaran sebagai pembayaran pinjaman.",
@@ -146,6 +160,8 @@
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
       "subscriptionConflict": "The selected transactions are linked to different subscriptions. Align their subscriptions before merging.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Can't restore: the account is no longer connected to the bank.",
       "bankCheckUnsupported": "Checking with the bank is only available for Enable Banking accounts.",
       "notPending": "Only pending transactions can be kept as booked.",
@@ -254,6 +270,26 @@
     "must": {
       "name": "Prioritas",
       "description": "Pengeluaran esensial yang tidak dapat dihindari"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Pinjaman tidak ditemukan.",
     "createAccountFailed": "Gagal membuat akun pinjaman",
     "deleteBlockedByPayments": "Pinjaman ini memiliki pembayaran yang tercatat. Hapus pembayaran tersebut sebelum menghapus pinjaman.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Beberapa transaksi yang dipilih tidak dapat ditautkan ke pinjaman ini.",
     "linkPaymentsOverpayConfirmation": "Pembayaran ini melebihi sisa saldo. Mengonfirmasi akan melunasi pinjaman; kelebihannya tidak akan dikembalikan.",
     "unlinkPaymentNotFound": "Pembayaran pinjaman tidak ditemukan.",
@@ -723,6 +760,7 @@
       "communication": "Komunikasi, PC",
       "financial-expenses": "Biaya keuangan",
       "investments": "Investasi",
+      "business": "Business",
       "income": "Pemasukan",
       "other": "Lainnya"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Investasi keuangan",
         "savings": "Tabungan",
         "collections": "Koleksi"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Gaji, invoice",
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Your access to {{household}} is now \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

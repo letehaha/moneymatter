@@ -133,7 +133,8 @@
         "accountNumber": "Numero di conto",
         "balanceAnchor": "Saldo al",
         "balanceAnchorTooltip": "Il saldo residuo è fissato a questa data. I pagamenti con data precedente vengono conservati come storico ma non modificano l'avanzamento Pagato.",
-        "actualDuration": "Durata effettiva"
+        "actualDuration": "Durata effettiva",
+        "securedBy": "Garantito da"
       },
       "paidOff": {
         "bannerTitle": "{name}: estinto completamente",

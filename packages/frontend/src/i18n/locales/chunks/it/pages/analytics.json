@@ -219,7 +219,6 @@
       "planLink": "Pianifica il FIRE",
       "addToDashboard": "Aggiungi alla dashboard",
       "addedToDashboard": "Avanzamento FIRE aggiunto alla dashboard",
-      "addToDashboardFailed": "Impossibile aggiungere il widget. Riprovare.",
       "saveFailed": "Impossibile salvare le ipotesi FIRE. Riprovare per mantenere le modifiche.",
       "loading": "Caricamento del piano FIRE",
       "loadFailed": "Impossibile caricare i dati del piano FIRE.",
@@ -259,8 +258,9 @@
         "countsPortfolios": "Portafogli di investimento",
         "countsVentures": "Venture capital",
         "countsVehicles": "Veicoli",
-        "countsLoans": "Prestiti & Finanziamenti",
-        "countsHint": "Contanti e portafogli contano sempre. Le rate dei prestiti contano già come spesa, quindi i prestiti sono esclusi per impostazione predefinita.",
+        "countsLoans": "Altri prestiti",
+        "countsRealAssets": "Asset reali",
+        "countsHint": "Contanti e portafogli contano sempre. Le rate dei prestiti contano già come spesa, quindi i prestiti sono esclusi per impostazione predefinita. Un prestito collegato a un asset o a un veicolo conta insieme a esso.",
         "archivedNote": "{count} conto archiviato escluso dalle statistiche contiene ancora {amount}. {link} | {count} conti archiviati esclusi dalle statistiche contengono ancora {amount}. {link}",
         "archivedNoteLink": "Revisiona",
         "presetLabel": "{label} · ≈{real} reale ({nominal} nominale, {inflation} inflazione USA)",
@@ -654,7 +654,8 @@
       "cash": "Liquidità e conti",
       "investments": "Investimenti",
       "vehicles": "Veicoli",
-      "ventures": "Venture capital"
+      "ventures": "Venture capital",
+      "realAssets": "Asset reali"
     },
     "assetFilter": {
       "all": "Tutti gli asset",

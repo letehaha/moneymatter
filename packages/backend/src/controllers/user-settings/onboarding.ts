@@ -1,5 +1,8 @@
+import { requestContext } from '@common/request-context';
 import { createController } from '@controllers/helpers/controller-factory';
-import { ZodOnboardingStateUpdateSchema } from '@models/user-settings.model';
+import { ZodOnboardingStateUpdateSchema, ZodSetupAnswersSchema } from '@models/user-settings.model';
+import { applySetupAnswers } from '@services/onboarding-setup/apply-setup-answers.service';
+import { getSetupCatalog } from '@services/onboarding-setup/get-setup-catalog.service';
 import * as onboardingService from '@services/user-settings/onboarding';
 import { z } from 'zod';
 
@@ -45,3 +48,24 @@ export const updateOnboarding = createController(
     return { data };
   },
 );
+
+/**
+ * POST /user/settings/onboarding/setup
+ * Applies the setup answers; runs once per user.
+ */
+export const applyOnboardingSetup = createController(
+  z.object({ body: z.object({ answers: ZodSetupAnswersSchema }) }),
+  async ({ user, body }) => {
+    const data = await applySetupAnswers({ userId: user.id, answers: body.answers });
+
+    return { data };
+  },
+);
+
+/**
+ * GET /user/settings/onboarding/setup/catalog
+ * Translated categories and tag sets the setup can add, for the onboarding preview.
+ */
+export const getOnboardingSetupCatalog = createController(z.object({}), async () => ({
+  data: getSetupCatalog({ locale: requestContext.getLocale() }),
+}));

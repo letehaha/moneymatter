@@ -32,7 +32,7 @@ describe('isCashAccount', () => {
 });
 
 describe('readHiddenAccountIds', () => {
-  const widget = { widgetId: 'cash-accounts', colSpan: 1, rowSpan: 1 };
+  const widget = { widgetId: 'cash-accounts', id: 'cash-accounts', colSpan: 1, rowSpan: 1 };
 
   it('hides nothing when the config is missing or malformed', () => {
     expect(readHiddenAccountIds({ widgetConfig: null })).toEqual([]);

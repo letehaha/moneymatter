@@ -61,9 +61,7 @@ export const useWidgetConfigFlag = ({
 }) => {
   const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
   const saveWidgetConfig =
-    inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-      'dashboard-save-widget-config',
-    );
+    inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
   const notifySaveError = useConfigSaveError({ fallbackKey: saveErrorKey });
 
@@ -76,7 +74,7 @@ export const useWidgetConfigFlag = ({
 
     try {
       await saveWidgetConfig({
-        widgetId: widgetConfigRef.value.widgetId,
+        id: widgetConfigRef.value.id,
         config: { [key]: value },
       });
     } catch (error) {

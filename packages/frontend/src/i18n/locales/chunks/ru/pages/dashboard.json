@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Настроить",
       "addWidgets": "Добавить виджеты",
       "emptyState": "Нажмите «Настроить», чтобы добавить виджеты",
-      "removeWidget": "Удалить виджет"
+      "removeWidget": "Удалить виджет",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Портфели",
           "ventures": "Венчурные инвестиции",
           "vehicles": "Транспорт",
-          "loans": "Кредиты"
+          "loans": "Кредиты",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Счета:",
@@ -28,13 +48,15 @@
           "total": "Итого:",
           "ventures": "Венчурные инвестиции:",
           "vehicles": "Транспорт:",
-          "loans": "Кредиты:"
+          "loans": "Кредиты:",
+          "realAssets": "Real assets:"
         },
         "today": "Сегодня",
         "vsPreviousPeriod": "по сравнению с предыдущим периодом",
         "spikePanel": {
           "accounts": "Счета",
           "portfolios": "Портфели",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Изменение из-за цены — сведения о транзакциях появятся позже",
           "noSignificantTransactions": "На эту дату нет значимых транзакций.",
           "seeAllTransactions": "Показать все транзакции"
@@ -214,6 +236,7 @@
           "ventures": "Ventures",
           "vehicles": "Транспорт",
           "loans": "Кредиты",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Кредиты и овердрафты"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Days with ≥{percent}% of the month's spending",
             "inputLabel": "Отметить день, когда достигнет",
             "hint": "Доля от общих расходов за прошлый месяц (1–100%). Отображается в режиме \"по сравнению с прошлым месяцем\"."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Setting updated"
         }
@@ -334,6 +360,7 @@
         "remaining": "Unallocated",
         "targetTooltip": "Target: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Select tags",
           "targetsLabel": "Targets, %",

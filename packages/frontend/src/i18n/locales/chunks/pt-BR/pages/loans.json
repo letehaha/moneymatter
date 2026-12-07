@@ -133,7 +133,8 @@
         "accountNumber": "Número do contrato",
         "balanceAnchor": "Saldo de referência em",
         "balanceAnchorTooltip": "O saldo devedor fica fixado nesta data. Os pagamentos anteriores a ela são mantidos no histórico, mas não mudam o progresso de “Pago”.",
-        "actualDuration": "Duração real"
+        "actualDuration": "Duração real",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "Empréstimo “{name}” — totalmente quitado",

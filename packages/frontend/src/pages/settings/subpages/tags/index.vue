@@ -1,16 +1,16 @@
 <template>
-  <div class="max-w-150">
-    <Card class="px-2 py-4">
-      <div class="relative mb-4 flex items-center justify-between px-4 py-2">
-        <h3 class="text-lg font-semibold">{{ $t('settings.tags.title') }}</h3>
-
-        <Button variant="outline" size="sm" class="gap-1.5" @click="openCreateDialog">
+  <SettingsPage :title="$t('settings.tags.title')">
+    <template #actions>
+      <div data-setting-id="add-tag" class="-m-1 rounded-lg p-1">
+        <Button variant="outline" size="sm" @click="openCreateDialog">
           <PlusIcon class="size-4" />
           {{ $t('settings.tags.addButton') }}
         </Button>
       </div>
+    </template>
 
-      <div class="mt-4 grid px-4 sm:gap-2">
+    <SettingsSection>
+      <div class="grid gap-2 p-2">
         <template v-if="isLoading">
           <div class="text-muted-foreground py-8 text-center">
             {{ $t('common.actions.loading') }}
@@ -20,7 +20,7 @@
           <div
             v-for="tag in tags"
             :key="tag.id"
-            class="hover:bg-hover flex cursor-pointer items-center gap-3 rounded-md py-2 transition-colors sm:px-3"
+            class="hover:bg-hover flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 transition-colors"
             @click="openEditDialog(tag)"
           >
             <div
@@ -51,7 +51,7 @@
           </div>
         </template>
       </div>
-    </Card>
+    </SettingsSection>
 
     <TagFormDialog
       v-model:open="dialogState.isOpen"
@@ -60,14 +60,15 @@
       @saved="handleTagSaved"
       @deleted="handleTagDeleted"
     />
-  </div>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
 import TagIcon from '@/components/common/icons/tag-icon.vue';
 import TagFormDialog from '@/components/dialogs/tag-form-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Card } from '@/components/lib/ui/card';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useTagsStore } from '@/stores';
 import { TagModel } from '@bt/shared/types';
 import { BellIcon, ChevronRightIcon, PlusIcon } from '@lucide/vue';

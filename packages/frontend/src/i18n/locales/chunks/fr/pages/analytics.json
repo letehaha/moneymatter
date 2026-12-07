@@ -219,7 +219,6 @@
       "planLink": "Planifier l'indépendance financière (FIRE)",
       "addToDashboard": "Ajouter au tableau de bord",
       "addedToDashboard": "Progression FIRE ajoutée à votre tableau de bord",
-      "addToDashboardFailed": "Impossible d'ajouter le widget. Veuillez réessayer.",
       "saveFailed": "Impossible d'enregistrer vos hypothèses FIRE. Réessayez pour conserver vos modifications.",
       "loading": "Chargement du plan FIRE…",
       "loadFailed": "Impossible de charger les données de votre plan FIRE.",
@@ -260,6 +259,7 @@
         "countsVentures": "Projets & participations",
         "countsVehicles": "Véhicules",
         "countsLoans": "Prêts & emprunts",
+        "countsRealAssets": "Real assets",
         "countsHint": "Les liquidités et portefeuilles sont toujours inclus. Les remboursements d'emprunts comptant déjà comme des dépenses, les prêts sont exclus par défaut.",
         "archivedNote": "{count} compte archivé exclu des statistiques contient encore {amount}. {link} | {count} comptes archivés exclus des statistiques contiennent encore {amount}. {link}",
         "archivedNoteLink": "Examiner",
@@ -654,7 +654,8 @@
       "cash": "Disponibilités et comptes",
       "investments": "Investissements",
       "vehicles": "Véhicules",
-      "ventures": "Participations"
+      "ventures": "Participations",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Tous les actifs",

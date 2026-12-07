@@ -133,7 +133,8 @@
         "accountNumber": "Número de cuenta",
         "balanceAnchor": "Saldo a fecha de",
         "balanceAnchorTooltip": "El saldo pendiente está fijado a esta fecha. Los pagos anteriores a ella se conservan en el historial pero no modifican el progreso de pago.",
-        "actualDuration": "Duración real"
+        "actualDuration": "Duración real",
+        "securedBy": "Secured by"
       },
       "paidOff": {
         "bannerTitle": "{name} — pagado en su totalidad",

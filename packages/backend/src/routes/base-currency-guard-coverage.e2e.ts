@@ -79,6 +79,8 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'PUT /api/v1/user/settings/ai/custom-instructions',
   'PUT /api/v1/user/settings/ai/features/:feature',
   'PUT /api/v1/user/settings/onboarding',
+  // Runs once, and only before the user has picked a base currency.
+  'POST /api/v1/user/settings/onboarding/setup',
   'PUT /api/v1/user/update',
 
   // Invoice matching, receipt and message extraction store nothing. The invoice and receipt

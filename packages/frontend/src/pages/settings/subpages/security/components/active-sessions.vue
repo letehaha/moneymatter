@@ -1,20 +1,24 @@
 <template>
-  <div class="space-y-6">
-    <div>
-      <h3 class="mb-1 text-lg font-medium">{{ $t('settings.security.activeSessions.title') }}</h3>
-      <p class="text-muted-foreground text-sm">{{ $t('settings.security.activeSessions.description') }}</p>
-    </div>
+  <SettingsSection
+    setting-id="active-sessions"
+    :title="$t('settings.security.activeSessions.title')"
+    :description="$t('settings.security.activeSessions.description')"
+  >
+    <template v-if="!isLoading && !loadFailed && otherSessions.length > 0" #actions>
+      <Button variant="destructive" size="xs" @click="handleRevokeAll">
+        <LogOutIcon class="size-4" />
+        {{ $t('settings.security.activeSessions.revokeAllButton') }}
+      </Button>
+    </template>
 
-    <!-- Loading state -->
     <div v-if="isLoading" class="flex items-center justify-center py-8">
       <Loader2Icon class="text-muted-foreground size-6 animate-spin" />
     </div>
 
-    <!-- Load failed: never shown as an empty list -->
     <div
       v-else-if="loadFailed"
       data-testid="sessions-load-error"
-      class="border-destructive/30 bg-destructive/5 flex flex-col items-center gap-3 rounded-lg border px-4 py-8 text-center"
+      class="flex flex-col items-center gap-3 px-4 py-8 text-center"
     >
       <p class="text-destructive-text text-sm">{{ $t('settings.security.activeSessions.loadError') }}</p>
       <Button data-testid="sessions-retry" variant="outline" size="sm" @click="retryLoad">
@@ -22,78 +26,66 @@
       </Button>
     </div>
 
+    <p v-else-if="sessions.length === 0" class="text-muted-foreground px-4 py-8 text-center text-sm">
+      {{ $t('settings.security.activeSessions.noSessions') }}
+    </p>
+
     <template v-else>
-      <!-- Session list -->
-      <div class="space-y-3">
-        <div
-          v-for="session in sessions"
-          :key="session.id"
-          data-testid="session-item"
-          :class="['border-border rounded-lg border p-4', session.isCurrent && 'border-primary/50 bg-primary/5']"
-        >
-          <div class="flex items-start justify-between">
-            <div class="flex items-start gap-3">
-              <div class="bg-muted flex size-10 items-center justify-center rounded-lg">
-                <component :is="getDeviceIcon(session.userAgent)" class="text-muted-foreground size-5" />
-              </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <p class="font-medium">{{ parseUserAgent(session.userAgent) }}</p>
-                  <span
-                    v-if="session.isCurrent"
-                    class="bg-primary/10 text-primary-text rounded-full px-2 py-0.5 text-xs font-medium"
-                  >
-                    {{ $t('settings.security.activeSessions.currentBadge') }}
-                  </span>
-                </div>
-                <p class="text-muted-foreground text-sm">
-                  {{ session.ipAddress || $t('settings.security.activeSessions.unknownLocation') }}
-                </p>
-                <p class="text-muted-foreground text-xs">
-                  {{
-                    $t('settings.security.activeSessions.lastActive', {
-                      date: formatDate(session.updatedAt || session.createdAt),
-                    })
-                  }}
-                </p>
-              </div>
-            </div>
-            <Button
-              v-if="!session.isCurrent"
-              variant="ghost-destructive"
-              size="sm"
-              :disabled="isRevokingSession === session.token"
-              @click="handleRevokeSession(session.token)"
-            >
-              <Loader2Icon v-if="isRevokingSession === session.token" class="size-4 animate-spin" />
-              <LogOutIcon v-else class="size-4" />
-            </Button>
-          </div>
+      <div
+        v-for="session in sessions"
+        :key="session.id"
+        data-testid="session-item"
+        :class="cn('flex items-center gap-3 px-4 py-3', session.isCurrent && 'bg-primary/5')"
+      >
+        <div class="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
+          <component :is="getDeviceIcon(session.userAgent)" class="text-muted-foreground size-4" />
         </div>
-      </div>
-
-      <!-- No sessions message -->
-      <p v-if="sessions.length === 0" class="text-muted-foreground py-8 text-center text-sm">
-        {{ $t('settings.security.activeSessions.noSessions') }}
-      </p>
-
-      <!-- Revoke all button -->
-      <div v-if="otherSessions.length > 0" class="border-t pt-4">
-        <Button variant="destructive" @click="handleRevokeAll">
-          <LogOutIcon class="size-4" />
-          {{ $t('settings.security.activeSessions.revokeAllButton') }}
-        </Button>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-sm font-medium">{{ parseUserAgent(session.userAgent) }}</p>
+            <span
+              v-if="session.isCurrent"
+              class="bg-primary/10 text-primary-text rounded-full px-2 py-0.5 text-xs font-medium"
+            >
+              {{ $t('settings.security.activeSessions.currentBadge') }}
+            </span>
+          </div>
+          <p class="text-muted-foreground text-xs">
+            {{ session.ipAddress || $t('settings.security.activeSessions.unknownLocation') }}
+            ·
+            {{
+              $t('settings.security.activeSessions.lastActive', {
+                date: formatDate(session.updatedAt || session.createdAt),
+              })
+            }}
+          </p>
+        </div>
+        <DesktopOnlyTooltip v-if="!session.isCurrent" :content="$t('settings.security.activeSessions.revokeButton')">
+          <Button
+            variant="ghost-destructive"
+            size="icon-sm"
+            :aria-label="$t('settings.security.activeSessions.revokeButton')"
+            :disabled="isRevokingSession === session.token"
+            @click="handleRevokeSession(session.token)"
+          >
+            <Loader2Icon v-if="isRevokingSession === session.token" class="size-4 animate-spin" />
+            <LogOutIcon v-else class="size-4" />
+          </Button>
+        </DesktopOnlyTooltip>
       </div>
     </template>
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { getAuthSessions } from '@/api/user';
 import { Button } from '@/components/lib/ui/button';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { UnexpectedError, getAuthErrorMessage } from '@/js/errors';
 import { authClient, getSession } from '@/lib/auth-client';
+import { cn } from '@/lib/utils';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import type { AuthSessionInfo } from '@bt/shared/types';
 import { Loader2Icon, LogOutIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from '@lucide/vue';
 import { format } from 'date-fns';

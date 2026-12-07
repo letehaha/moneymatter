@@ -1,58 +1,65 @@
 <template>
-  <div class="flex max-w-4xl flex-col gap-6">
-    <Card>
-      <CardHeader class="border-b">
-        <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.general.title') }}</h2>
-        <p class="text-sm opacity-80">{{ $t('settings.general.description') }}</p>
-      </CardHeader>
+  <SettingsPage :title="$t('settings.general.title')" :description="$t('settings.general.description')">
+    <SettingsSection :title="$t('settings.general.sections.budget')">
+      <PaydayRow />
+      <CreditLimitRow />
+    </SettingsSection>
 
-      <CardContent class="mt-6 flex flex-col gap-6">
-        <PaydayRow />
-        <Separator />
-        <CreditLimitRow />
-        <Separator />
-        <template v-if="!config.isBankLinkingDisabled">
-          <BankSyncRows />
-          <Separator />
-        </template>
-        <CategoryRows />
-        <Separator />
-        <AccountDropdownRows />
-        <Separator />
-        <IosAddExpenseRows />
-        <Separator />
-        <QuickStartRow />
-        <Separator />
-        <TransactionRows />
-      </CardContent>
-    </Card>
+    <SettingsSection v-if="!config.isBankLinkingDisabled" :title="$t('settings.general.sections.bankSync')">
+      <BankSyncRows />
+    </SettingsSection>
 
-    <Card>
-      <CardHeader class="border-b">
-        <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.notifications.title') }}</h2>
-        <p class="text-sm opacity-80">{{ $t('settings.notifications.description') }}</p>
-      </CardHeader>
+    <SettingsSection :title="$t('settings.general.sections.categories')">
+      <CategoryRows />
+    </SettingsSection>
 
-      <CardContent class="mt-6 flex flex-col gap-6">
-        <NotificationChannelRows category="watchlistAlerts" />
-        <Separator />
-        <div class="flex flex-col gap-4">
-          <UnrealizedLossAlertRows />
-          <NotificationChannelRows category="unrealizedLoss" />
-        </div>
-        <Separator />
-        <NotificationChannelRows category="subscriptionReminders" />
-        <Separator />
-        <NotificationChannelRows category="invitations" />
-      </CardContent>
-    </Card>
-  </div>
+    <SettingsSection :title="$t('settings.general.sections.transactions')">
+      <TransactionRows />
+    </SettingsSection>
+
+    <SettingsSection
+      setting-id="transaction-fields"
+      :title="$t('settings.general.transactionFields.label')"
+      :description="$t('settings.general.transactionFields.description')"
+    >
+      <TransactionFieldRows />
+    </SettingsSection>
+
+    <SettingsSection :title="$t('settings.general.sections.accounts')">
+      <AccountDropdownRows />
+    </SettingsSection>
+
+    <SettingsSection
+      setting-id="ios-add-expense"
+      :title="$t('settings.general.iosAddExpense.label')"
+      :description="$t('settings.general.iosAddExpense.description')"
+    >
+      <IosAddExpenseRows />
+    </SettingsSection>
+
+    <SettingsSection :title="$t('settings.general.sections.other')">
+      <QuickStartRow />
+    </SettingsSection>
+
+    <SettingsSection
+      :title="$t('settings.notifications.title')"
+      :description="$t('settings.notifications.description')"
+    >
+      <NotificationChannelRows category="watchlistAlerts" />
+      <div>
+        <UnrealizedLossAlertRows />
+        <NotificationChannelRows category="unrealizedLoss" />
+      </div>
+      <NotificationChannelRows category="subscriptionReminders" />
+      <NotificationChannelRows category="invitations" />
+    </SettingsSection>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
 import { config } from '@/common/config';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
-import { Separator } from '@/components/lib/ui/separator';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 
 import AccountDropdownRows from './rows/account-dropdown-rows.vue';
 import BankSyncRows from './rows/bank-sync-rows.vue';
@@ -62,6 +69,7 @@ import IosAddExpenseRows from './rows/ios-add-expense-rows.vue';
 import NotificationChannelRows from './rows/notification-channel-rows.vue';
 import PaydayRow from './rows/payday-row.vue';
 import QuickStartRow from './rows/quick-start-row.vue';
+import TransactionFieldRows from './rows/transaction-field-rows.vue';
 import TransactionRows from './rows/transaction-rows.vue';
 import UnrealizedLossAlertRows from './rows/unrealized-loss-alert-rows.vue';
 </script>

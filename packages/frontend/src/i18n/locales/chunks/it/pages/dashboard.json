@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Aggiungi widget",
+      "description": "Scegliere i widget da aggiungere alla dashboard.",
+      "allAdded": "Tutti i widget sono già nella dashboard."
+    },
     "editMode": {
       "customize": "Personalizza",
       "addWidgets": "Aggiungi widget",
-      "emptyState": "Fare clic su Personalizza per aggiungere widget",
-      "removeWidget": "Rimuovi widget"
+      "emptyState": "Aprire Personalizza per aggiungere widget",
+      "removeWidget": "Rimuovi widget",
+      "layout": {
+        "density": "Densità",
+        "densityTight": "Stretta",
+        "densityCompact": "Compatta",
+        "densityStandard": "Standard",
+        "whenMoving": "Quando si sposta un widget",
+        "placementStack": "Impila verso l'alto",
+        "placementStackHint": "I widget salgono per riempire gli spazi vuoti",
+        "placementFree": "Libera",
+        "placementFreeHint": "I widget restano dove vengono rilasciati",
+        "recommended": "Consigliato",
+        "resetSizes": "Ripristina dimensioni",
+        "resetSizesHint": "Riportare ogni widget alla dimensione predefinita"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portafogli",
           "ventures": "Venture capital",
           "vehicles": "Veicoli",
-          "loans": "Prestiti & Finanziamenti"
+          "loans": "Prestiti & Finanziamenti",
+          "realAssets": "Asset reali"
         },
         "tooltip": {
           "accounts": "Conti:",
@@ -28,13 +48,15 @@
           "total": "Totale:",
           "ventures": "Venture capital:",
           "vehicles": "Veicoli:",
-          "loans": "Prestiti:"
+          "loans": "Prestiti:",
+          "realAssets": "Asset reali:"
         },
         "today": "Oggi",
         "vsPreviousPeriod": "rispetto al periodo precedente",
         "spikePanel": {
           "accounts": "Conti",
           "portfolios": "Portafogli",
+          "realAssets": "Asset reali",
           "priceDrivenChange": "Variazione dovuta ai prezzi: dettagli delle transazioni in arrivo",
           "noSignificantTransactions": "Nessuna transazione significativa per questa data.",
           "seeAllTransactions": "Vedi tutte le transazioni"
@@ -214,6 +236,7 @@
           "ventures": "Venture capital",
           "vehicles": "Veicoli",
           "loans": "Prestiti & Finanziamenti",
+          "realAssets": "Asset reali",
           "creditAndOverdrafts": "Credito e scoperti"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Giorni con ≥{percent}% della spesa del mese",
             "inputLabel": "Segnalare un giorno quando raggiunge",
             "hint": "Quota della spesa totale del mese scorso, 1–100%. Gli indicatori compaiono nella modalità «rispetto al mese scorso»."
+          },
+          "compare": {
+            "label": "Confronta con"
           },
           "saved": "Impostazione aggiornata"
         }
@@ -334,6 +360,7 @@
         "remaining": "Non assegnato",
         "targetTooltip": "Obiettivo: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Etichette",
           "tagsPlaceholder": "Selezionare le etichette",
           "targetsLabel": "Obiettivi, %",

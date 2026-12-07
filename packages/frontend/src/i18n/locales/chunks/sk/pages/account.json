@@ -8,10 +8,21 @@
       "logo": {
         "change": "Zmeniť logo",
         "dialogTitle": "Logo účtu",
-        "dialogDescription": "Vyhľadajte logo spoločnosti alebo si vyberte vlastné písmená.",
+        "dialogDescription": "Vyberte logo firmy, nastavte vlastné písmená alebo nahrajte vlastný obrázok.",
         "updatedToast": "Logo účtu aktualizované",
         "resetToast": "Logo odstránené",
         "error": "Aktualizácia loga účtu zlyhala"
+      },
+      "valueChart": {
+        "title": "Hodnota v čase",
+        "ariaLabel": "Graf hodnoty účtu v čase",
+        "tooltipValue": "Hodnota",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1R",
+          "5y": "5R",
+          "all": "Všetko"
+        }
       },
       "header": {
         "updateSuccess": "Údaje účtu boli úspešne zmenené",
@@ -25,6 +36,7 @@
         "accountActions": "Operácie s účtom",
         "renameAccount": "Premenovať účet",
         "adjustBalance": "Nastaviť zostatok",
+        "setValue": "Nastaviť hodnotu",
         "adjustBalanceTooltip": "K dispozícii iba pre ručne spravované účty",
         "share": "Zdieľať účet",
         "shareBadge": {
@@ -58,6 +70,32 @@
         "successNotification": "Zostatok bol úspešne upravený",
         "errorNotification": "Úprava zostatku zlyhala"
       },
+      "setValueDialog": {
+        "title": "Nastaviť hodnotu",
+        "newBalance": "Hodnota",
+        "enterTargetBalance": "Zadajte hodnotu",
+        "effectiveDate": "K dátumu",
+        "valueHint": "Ide o hodnotu na konci vybraného dňa. Zmena oproti predchádzajúcej hodnote sa vypočíta automaticky.",
+        "successNotification": "Hodnota je uložená",
+        "errorNotification": "Hodnotu sa nepodarilo uložiť"
+      },
+      "valueCard": {
+        "title": "Aktuálna hodnota",
+        "setValue": "Nastaviť hodnotu"
+      },
+      "valuationHistory": {
+        "title": "História hodnoty",
+        "firstValue": "Prvá hodnota",
+        "singleValueHint": "Keď sa hodnota zmení, nastavte novú a rozdiel sa zobrazí tu.",
+        "empty": "Zatiaľ nie sú nastavené žiadne hodnoty",
+        "delete": "Zmazať hodnotu",
+        "deleteTitle": "Zmazať túto hodnotu?",
+        "deleteDescription": "Hodnota účtu sa znova vypočíta zo zostávajúcich hodnôt.",
+        "deleteConfirm": "Zmazať",
+        "deleteSuccess": "Hodnota je zmazaná",
+        "deleteError": "Hodnotu sa nepodarilo zmazať",
+        "loadError": "Históriu hodnoty sa nepodarilo načítať."
+      },
       "unlink": {
         "success": "Účet {accountName} bol úspešne odpojený",
         "error": "Pri pokuse o odpojenie účtu došlo k chybe",
@@ -87,9 +125,7 @@
         "confirmPlaceholder": "Zadajte názov účtu na potvrdenie",
         "dangerZone": "Nebezpečná zóna",
         "title": "Zmazať tento účet",
-        "description": "Po zmazaní účtu už niet cesty späť.",
-        "transactionsWarning": "Dôjde k zmazaniu všetkých transakcií.",
-        "certaintyWarning": "Dobre si to premyslite, prosím.",
+        "description": "Zmaže účet aj všetky jeho transakcie. Túto akciu nie je možné vrátiť späť.",
         "confirmTitle": "Naozaj to chcete urobiť?",
         "deleteButton": "Zmazať tento účet",
         "cannotUndo": "Túto akciu nie je možné vrátiť späť.",
@@ -97,18 +133,121 @@
         "deleteConfirm": "Naozaj chcete zmazať tento účet?",
         "noTransactions": "S týmto účtom nie sú spojené žiadne transakcie.",
         "accountNameLabel": "Názov účtu (kliknutím skopírujete)",
-        "removePortfolioTransfers": "Zmazať aj záznamy o príspevkoch do portfólia prepojené s týmto účtom"
+        "removePortfolioTransfers": "Zmazať aj záznamy o príspevkoch do portfólia prepojené s týmto účtom",
+        "securedLoans": "{count} úver je zabezpečený týmto majetkom. Zostane, ale bez prepojenia. | {count} úvery sú zabezpečené týmto majetkom. Zostanú, ale bez prepojenia. | {count} úverov je zabezpečených týmto majetkom. Zostanú, ale bez prepojenia.",
+        "securedLoansLoadError": "Nepodarilo sa overiť úvery zabezpečené týmto majetkom. Ak nejaké existujú, zostanú, ale bez prepojenia."
+      },
+      "asset": {
+        "gain": {
+          "title": "Zisk",
+          "since": "Zisk od {date}",
+          "vsTotalCost": "oproti celkovým nákladom",
+          "vsPurchasePrice": "oproti kúpnej cene"
+        },
+        "equity": {
+          "yoursShare": "{pct} patrí vám",
+          "owed": "dlžná suma {amount}"
+        },
+        "worth": {
+          "title": "Hodnota",
+          "asOf": "K {date}"
+        },
+        "purchase": {
+          "title": "Kúpa",
+          "detailsTitle": "Údaje o kúpe",
+          "edit": "Upraviť",
+          "price": "Kúpna cena",
+          "otherCosts": "Ďalšie náklady na kúpu",
+          "add": "Pridať",
+          "totalCost": "Celkové náklady",
+          "bought": "Kúpené",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Zadajte, koľko ste zaplatili, a uvidíte zisk. Nemení to hodnotu ani vaše zostatky.",
+          "addDetails": "Pridať údaje o kúpe",
+          "dialogTitle": "Upraviť kúpu",
+          "saveSuccess": "Údaje o kúpe sú uložené",
+          "saveError": "Údaje o kúpe sa nepodarilo uložiť"
+        },
+        "menu": {
+          "editPurchase": "Upraviť kúpu",
+          "editLink": "Upraviť prepojenie",
+          "settings": "Nastavenia"
+        }
+      },
+      "linkedLoans": {
+        "title": "Úvery",
+        "equity": "Vlastný podiel",
+        "owed": "Dlžná suma",
+        "loanToValue": "Pomer úveru k hodnote",
+        "terms": {
+          "rate": "Úrok",
+          "monthly": "Mesačne",
+          "payoff": "Splatenie"
+        },
+        "loadError": "Prepojené úvery sa nepodarilo načítať",
+        "linkLoan": "Prepojiť úver",
+        "empty": "Nie sú prepojené žiadne úvery. Prepojte úver a uvidíte, aká časť vám patrí.",
+        "manage": "Spravovať",
+        "unlink": "Zrušiť prepojenie",
+        "unlinkLoan": "Zrušiť prepojenie: {loan}",
+        "unlinkTitle": "Zrušiť prepojenie: {loan}?",
+        "unlinkDescription": "Úver zostane bez zmeny, len už nebude zabezpečený položkou {asset}.",
+        "unlinkSuccess": "Prepojenie úveru je zrušené",
+        "unlinkError": "Prepojenie úveru sa nepodarilo zrušiť",
+        "linkDialog": {
+          "title": "Prepojiť úver: {asset}",
+          "description": "Úver môže byť zabezpečený jedným majetkom. Jeden majetok môže zabezpečovať viac úverov.",
+          "notLinked": "Neprepojené",
+          "linkedHere": "Už prepojené tu",
+          "securesOther": "Zabezpečený: {asset}",
+          "moveNote": "Úver {loan} je zabezpečený položkou {asset}. Ak ho prepojíte tu, prepojenie s položkou {asset} sa zruší.",
+          "moveAndLink": "Presunúť a prepojiť",
+          "link": "Prepojiť",
+          "createLoan": "Vytvoriť nový úver",
+          "noLoans": "Zatiaľ nemáte žiadne úvery.",
+          "success": "Úver je prepojený",
+          "error": "Úver sa nepodarilo prepojiť"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Príjmy a výdavky",
+        "empty": "Príjmy alebo výdavky súvisiace s týmto majetkom prepojte vo formulári transakcie. Ich súčty sa zobrazia tu.",
+        "emptyTitle": "V tomto období nie sú žiadne prepojené transakcie",
+        "loadError": "Prepojené transakcie sa nepodarilo načítať",
+        "loadingMore": "Načítavajú sa ďalšie transakcie",
+        "periods": {
+          "currentMonth": "Aktuálny mesiac",
+          "last12Months": "Posledných 12 mesiacov",
+          "thisYear": "Tento rok",
+          "previousYear": "Predchádzajúci rok",
+          "last5Years": "Posledných 5 rokov",
+          "allTime": "Celé obdobie"
+        },
+        "in": "Príjmy",
+        "out": "Výdavky",
+        "net": "Rozdiel",
+        "note": "V mene {currency}, prepočítané ku dňu každej transakcie. Splátky úveru sú pri úvere.",
+        "notCounted": "{count} nezapočítaná: {amount} | {count} nezapočítané: {amount} | {count} nezapočítaných: {amount}",
+        "plannedTag": "Plánovaná",
+        "notCountedTag": "Nezapočítaná",
+        "rowActions": "Akcie transakcie",
+        "openTransaction": "Otvoriť transakciu",
+        "countIn": "Započítať do príjmov a výdavkov",
+        "countInHint": "Len pre súčty tohto majetku",
+        "unlinkFrom": "Zrušiť prepojenie s položkou {asset}",
+        "countedUpdated": "Transakcia je aktualizovaná",
+        "unlinked": "Prepojenie transakcie je zrušené",
+        "updateError": "Transakciu sa nepodarilo aktualizovať"
       },
       "archive": {
         "title": "Archivovať účet",
-        "description": "Archiváciou sa zachovajú všetky transakcie, ale účet sa odstráni z vášho aktívneho zoznamu. Bankové pripojenia a členstvá v skupinách sa odpoja.",
+        "description": "Odstráni účet zo zoznamu aktívnych účtov a ponechá všetky jeho transakcie. Prepojenia s bankou a členstvo v skupinách sa zrušia. Z archívu ho môžete kedykoľvek obnoviť.",
         "compareOptionsLink": "Archivovať, vylúčiť alebo zmazať?",
         "archiveButton": "Archivovať účet",
-        "confirmTitle": "Archivovať účet",
-        "confirmDescription": "Naozaj chcete archivovať „{name}“? Archivácia:",
+        "confirmTitle": "Archivovať „{name}“?",
+        "confirmDescription": "Zmizne z bočného panela aj z výberu účtov. Jeho transakcie zostanú a z archívu ho môžete kedykoľvek obnoviť.",
         "effect": {
-          "sidebar": "Odstráni účet z bočného panela a rozbaľovacích zoznamov",
-          "bankSync": "Odpojí bankovú synchronizáciu"
+          "bankSync": "Synchronizácia s bankou sa preruší."
         },
         "alsoExcludeFromStats": "Vylúčiť aj zo štatistík",
         "success": "Účet archivovaný",
@@ -366,7 +505,8 @@
         "deleteDescription": "Odstránením tejto úpravy sa odpisy znova viažu na predchádzajúcu úpravu (alebo na pôvodný nákup, ak žiadna nie je). Súvisiaca transakcia sa presunie do koša, kde ju môžete 30 dní obnoviť.",
         "deleteConfirm": "Vymazať",
         "deleteSuccess": "Úprava odstránená a jej transakcia presunutá do koša",
-        "deleteError": "Úpravu sa nepodarilo odstrániť"
+        "deleteError": "Úpravu sa nepodarilo odstrániť",
+        "loadError": "Históriu ručných úprav sa nepodarilo načítať."
       },
       "sections": {
         "vehicle": "Vozidlo",

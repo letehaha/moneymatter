@@ -1,5 +1,6 @@
 <template>
   <SettingRow
+    setting-id="credit-limit"
     :label="$t('settings.general.creditLimit.label')"
     :description="$t('settings.general.creditLimit.description')"
     docs-path="/settings/general-settings/#include-credit-limits-in-balance"
@@ -21,7 +22,7 @@ import { useQueryClient } from '@tanstack/vue-query';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const queryClient = useQueryClient();

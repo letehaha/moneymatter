@@ -96,7 +96,27 @@
       "mortgage": "Financiamento imobiliário",
       "overdraft": "Cheque especial",
       "crypto": "Cripto",
-      "vehicle": "Veículo"
+      "vehicle": "Veículo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Cartão de crédito",
@@ -164,6 +184,7 @@
         "error": "Não foi possível desvincular as transações"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "Esta transação foi adicionada ao acompanhamento por {handle}",
         "addedByRule": "Adicionada pelas regras do acompanhamento",
         "matchedByAi": "Encontrada pela IA",
@@ -261,18 +282,18 @@
       "updatedToast": "Logo updated",
       "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Letras (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Cor",
       "colorSwatchAriaLabel": "Usar a cor {color}",
       "customColorAriaLabel": "Escolher uma cor personalizada",
       "lettersSelectedLabel": "Letras “{letters}”",
       "lettersHint": "1–2 letras ou um emoji",
-      "chooseImage": "Escolher imagem",
-      "replaceImage": "Substituir imagem",
       "imageHint": "Recortada em formato quadrado e redimensionada para 200×200 no seu dispositivo.",
       "imageTooLarge": "A imagem continua com mais de 50 KB depois de redimensionada. Tente uma imagem mais simples.",
-      "imageUnreadable": "Não foi possível ler esse arquivo como imagem."
+      "imageUnreadable": "Não foi possível ler esse arquivo como imagem.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Buscar ícones...",

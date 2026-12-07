@@ -1,22 +1,13 @@
 <template>
-  <Card class="@container/data-mgmt max-w-4xl">
-    <CardHeader class="border-b">
-      <h2 class="mb-2 text-2xl font-semibold text-balance">
-        {{ $t('settings.dataManagement.title') }}
-      </h2>
-      <p class="text-sm opacity-80">{{ $t('settings.dataManagement.description') }}</p>
-    </CardHeader>
-
-    <CardContent class="mt-6 flex flex-col gap-6">
-      <RouterTabs :items="tabs" />
-      <router-view />
-    </CardContent>
-  </Card>
+  <SettingsPage :title="$t('settings.dataManagement.title')" :description="$t('settings.dataManagement.description')">
+    <RouterTabs :items="tabs" />
+    <router-view />
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { RouterTabs, type RouterTabItem } from '@/components/lib/ui/router-tabs';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { DownloadIcon, UploadIcon } from '@lucide/vue';
 import { computed } from 'vue';

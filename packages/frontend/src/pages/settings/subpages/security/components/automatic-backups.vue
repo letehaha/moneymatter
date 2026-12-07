@@ -14,6 +14,7 @@ import { BackupDownloadFailedError, useStoredBackupDownload, useStoredBackups } 
 import { useDateLocale } from '@/composable/use-date-locale';
 import { isApiErrorWithCode } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useUserStore } from '@/stores';
 import { API_ERROR_CODES, FEATURES, STORED_BACKUP_RETENTION, type StoredBackup } from '@bt/shared/types';
 import { DatabaseBackupIcon, DownloadIcon, EllipsisIcon, RotateCcwIcon } from '@lucide/vue';
@@ -50,26 +51,24 @@ const handleDownload = ({ id }: { id: string }) => {
 </script>
 
 <template>
-  <section class="@container/auto-backups flex flex-col gap-3">
-    <div>
-      <h3 class="font-medium">{{ $t('settings.security.backup.automatic.title') }}</h3>
-      <p class="text-muted-foreground mt-0.5 text-sm">
-        {{ $t('settings.security.backup.automatic.description', { count: STORED_BACKUP_RETENTION.daily }) }}
-      </p>
-    </div>
-
-    <div v-if="isLoading" class="divide-border divide-y overflow-hidden rounded-lg border">
-      <div v-for="i in SKELETON_ROW_COUNT" :key="i" class="flex items-center gap-4 px-4 py-3.5">
+  <SettingsSection
+    setting-id="automatic-backups"
+    class="@container/auto-backups"
+    :title="$t('settings.security.backup.automatic.title')"
+    :description="$t('settings.security.backup.automatic.description', { count: STORED_BACKUP_RETENTION.daily })"
+  >
+    <template v-if="isLoading">
+      <div v-for="i in SKELETON_ROW_COUNT" :key="i" class="flex items-center gap-4 px-4 py-3">
         <div class="bg-muted h-4 w-40 animate-pulse rounded" />
         <div class="bg-muted ml-auto h-4 w-14 animate-pulse rounded" />
       </div>
-    </div>
+    </template>
 
-    <p v-else-if="isError && !backups" class="text-muted-foreground text-sm">
+    <p v-else-if="isError && !backups" class="text-muted-foreground px-4 py-3 text-sm">
       {{ $t('settings.security.backup.automatic.loadFailed') }}
     </p>
 
-    <div v-else-if="!backups?.length" class="flex flex-col items-center py-8 text-center">
+    <div v-else-if="!backups?.length" class="flex flex-col items-center px-4 py-8 text-center">
       <div class="bg-muted mb-4 flex size-12 items-center justify-center rounded-full">
         <DatabaseBackupIcon class="text-muted-foreground size-6" aria-hidden="true" />
       </div>
@@ -77,7 +76,7 @@ const handleDownload = ({ id }: { id: string }) => {
       <p class="text-muted-foreground max-w-md text-sm">{{ $t('settings.security.backup.automatic.empty') }}</p>
     </div>
 
-    <ul v-else class="divide-border divide-y overflow-hidden rounded-lg border">
+    <ul v-else class="divide-y">
       <li v-for="backup in backups" :key="backup.id" class="flex items-center gap-3 px-4 py-3">
         <div
           class="flex min-w-0 flex-1 flex-col gap-0.5 @sm/auto-backups:flex-row @sm/auto-backups:items-center @sm/auto-backups:justify-between @sm/auto-backups:gap-3"
@@ -121,5 +120,5 @@ const handleDownload = ({ id }: { id: string }) => {
         </DropdownMenu>
       </li>
     </ul>
-  </section>
+  </SettingsSection>
 </template>

@@ -11,6 +11,7 @@ const I18N_CHUNKS = [
   'dialogs',
   'forms',
   'errors',
+  'feature-tour',
   // Auth pages
   'auth/sign-in',
   'auth/sign-up',

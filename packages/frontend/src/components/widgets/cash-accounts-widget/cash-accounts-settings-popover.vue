@@ -34,9 +34,7 @@ const { data: userSettings } = useUserSettings();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 // The saved config updates only after the request succeeds, so quick toggles build on an unsaved draft.
 const draftIds = ref<string[] | null>(null);
@@ -66,7 +64,7 @@ const onSelect = async ({ ids }: { ids: string[] }) => {
   try {
     while (draftIds.value) {
       const hiddenAccountIds: string[] = draftIds.value;
-      await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { hiddenAccountIds } });
+      await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { hiddenAccountIds } });
       if (draftIds.value === hiddenAccountIds) draftIds.value = null;
     }
   } catch (error) {

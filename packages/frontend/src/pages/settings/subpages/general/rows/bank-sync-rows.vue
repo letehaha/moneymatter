@@ -1,5 +1,6 @@
 <template>
   <SettingRow
+    setting-id="manual-transfer-matching"
     :label="$t('settings.general.manualTransferMatching.label')"
     :description="$t('settings.general.manualTransferMatching.description')"
     docs-path="/settings/general-settings/#match-transfers-with-manual-accounts"
@@ -11,9 +12,8 @@
     />
   </SettingRow>
 
-  <Separator />
-
   <SettingRow
+    setting-id="pending-bank-transactions"
     :label="$t('settings.general.pendingBankTransactions.label')"
     :description="
       $t(
@@ -30,9 +30,8 @@
     />
   </SettingRow>
 
-  <Separator />
-
   <SettingRow
+    setting-id="bank-sync-schedule"
     label-id="bank-sync-schedule-label"
     :label="$t('settings.general.bankSyncSchedule.label')"
     :description="$t('settings.general.bankSyncSchedule.description')"
@@ -54,7 +53,6 @@
 <script setup lang="ts">
 import { config } from '@/common/config';
 import SelectField from '@/components/fields/select-field.vue';
-import { Separator } from '@/components/lib/ui/separator';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
@@ -63,7 +61,7 @@ import { format, parseISO } from 'date-fns';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();

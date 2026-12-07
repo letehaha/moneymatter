@@ -84,9 +84,9 @@ export const useSetBaseCurrency = () => {
 
   return useMutation({
     mutationFn: (currencyCode: string) => setBaseUserCurrency(currencyCode),
-    onSuccess: () => {
-      // Update Pinia store to ensure route guards work correctly
-      currenciesStore.loadBaseCurrency({ force: true });
+    // Awaited so the route guards see the new base currency before the caller navigates.
+    onSuccess: async () => {
+      await currenciesStore.loadBaseCurrency({ force: true });
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.baseCurrency });
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.userCurrencies });
     },

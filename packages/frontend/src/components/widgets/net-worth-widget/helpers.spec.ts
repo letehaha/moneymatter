@@ -21,7 +21,12 @@ const ALL_INCLUDED: NetWorthIncludeSettings = { includeVentures: true, includeVe
 
 const ALL_EXCLUDED: NetWorthIncludeSettings = { includeVentures: false, includeVehicles: false, includeLoans: false };
 
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'net-worth', colSpan: 1, config });
+const widgetConfig = (config?: Record<string, unknown>) => ({
+  widgetId: 'net-worth',
+  id: 'net-worth',
+  colSpan: 1,
+  config,
+});
 
 const point = ({
   date,

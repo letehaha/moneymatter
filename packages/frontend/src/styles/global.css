@@ -120,6 +120,11 @@
   --color-tile-teal: var(--tile-teal);
   --color-tile-blue: var(--tile-blue);
   --color-tile-red: var(--tile-red);
+  --color-tile-purple: var(--tile-purple);
+  --color-tile-green: var(--tile-green);
+  --color-tile-orange: var(--tile-orange);
+  --color-tile-pink: var(--tile-pink);
+  --color-tile-yellow: var(--tile-yellow);
 
   --color-subscription-type-subscription: var(--subscription-type-subscription);
   --color-subscription-type-bill: var(--subscription-type-bill);
@@ -223,6 +228,53 @@
 @media (prefers-reduced-motion: reduce) {
   .feedback-pulse {
     animation: none;
+  }
+}
+
+/* Settings search: the opened setting glows, then fades back to its own colors. An animation, not a
+   transition on [data-setting-id], so theme switches stay instant. */
+@keyframes setting-search-highlight {
+  0%,
+  65% {
+    background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+}
+
+[data-setting-id][data-search-highlight] {
+  animation: setting-search-highlight 2000ms ease-out;
+}
+
+/* Onboarding preview: pieces land with a light spring and leave with a fade. */
+.preview-pop-enter-active {
+  transition:
+    transform 420ms linear(0, 0.22 8%, 0.66 20%, 0.96 33%, 1.03 44%, 1.01 60%, 1),
+    opacity 150ms ease-out;
+}
+.preview-pop-leave-active {
+  transition: opacity 150ms ease-out;
+}
+.preview-pop-enter-from {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.preview-pop-leave-to {
+  opacity: 0;
+}
+
+/* Finishing onboarding grows the preview panel into the dashboard layout. */
+.onboarding-handoff [data-onboarding-handoff] {
+  view-transition-name: onboarding-handoff;
+}
+::view-transition-group(onboarding-handoff) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-pop-enter-active,
+  .preview-pop-leave-active {
+    transition: none;
   }
 }
 
@@ -399,6 +451,11 @@
     --tile-teal: rgb(45, 140, 130);
     --tile-blue: rgb(59, 108, 230);
     --tile-red: rgb(220, 80, 80);
+    --tile-purple: rgb(124, 92, 214);
+    --tile-green: rgb(34, 139, 94);
+    --tile-orange: rgb(214, 112, 30);
+    --tile-pink: rgb(206, 72, 128);
+    --tile-yellow: rgb(176, 136, 10);
 
     /*
       Per-recurring-payment-type identity colors: one hue per type, shared by the type badge and
@@ -531,6 +588,11 @@
     --tile-teal: rgb(78, 160, 150);
     --tile-blue: rgb(96, 140, 250);
     --tile-red: rgb(235, 100, 100);
+    --tile-purple: rgb(155, 127, 230);
+    --tile-green: rgb(69, 184, 132);
+    --tile-orange: rgb(232, 149, 74);
+    --tile-pink: rgb(224, 103, 154);
+    --tile-yellow: rgb(220, 183, 64);
 
     /*
       Per-recurring-payment-type identity colors, brighter variants for contrast on the near-black

@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Sesuaikan",
       "addWidgets": "Tambah widget",
       "emptyState": "Klik Sesuaikan untuk menambah widget",
-      "removeWidget": "Remove widget"
+      "removeWidget": "Remove widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portofolio",
           "ventures": "Ventura",
           "vehicles": "Kendaraan",
-          "loans": "Pinjaman"
+          "loans": "Pinjaman",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Akun:",
@@ -28,13 +48,15 @@
           "total": "Total:",
           "ventures": "Ventura:",
           "vehicles": "Kendaraan:",
-          "loans": "Pinjaman:"
+          "loans": "Pinjaman:",
+          "realAssets": "Real assets:"
         },
         "today": "Hari ini",
         "vsPreviousPeriod": "vs periode sebelumnya",
         "spikePanel": {
           "accounts": "Akun",
           "portfolios": "Portofolio",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Perubahan didorong harga — detail transaksi segera hadir",
           "noSignificantTransactions": "Tidak ada transaksi signifikan untuk tanggal ini.",
           "seeAllTransactions": "Lihat semua transaksi"
@@ -214,6 +236,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehicles",
           "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },
@@ -259,6 +282,9 @@
             "summary": "Days with ≥{percent}% of the month's spending",
             "inputLabel": "Mark a day when it reaches",
             "hint": "Share of last month's total spending, 1–100%. Marks show in “vs last month” mode."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Setting updated"
         }
@@ -334,6 +360,7 @@
         "remaining": "Unallocated",
         "targetTooltip": "Target: {value}%",
         "settings": {
+          "titleLabel": "Title",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Select tags",
           "targetsLabel": "Targets, %",

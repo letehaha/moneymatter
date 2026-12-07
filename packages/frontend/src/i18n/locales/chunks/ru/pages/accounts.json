@@ -2,13 +2,13 @@
   "accounts": {
     "title": "Счета",
     "createAccount": "Создать счёт",
-    "createVehicle": "Добавить транспортное средство",
-    "actionsMenu": "Действия со счётом",
+    "addAsset": "Add asset",
     "sections": {
       "archived": "Архивные",
       "manual": "Счета с ручным управлением",
       "sharedWithMe": "Предоставленные мне",
       "vehicles": "Транспортные средства",
+      "assets": "Assets",
       "bankConnections": "Банковские подключения"
     },
     "empty": {
@@ -22,6 +22,7 @@
       "assets": "Активы",
       "liabilities": "Обязательства",
       "vehicles": "Транспортные средства",
+      "realAssets": "Real assets",
       "projected": "Прогноз {amount} · {count} запланированная запись до {date} | Прогноз {amount} · {count} запланированные записи до {date} | Прогноз {amount} · {count} запланированных записей до {date}"
     },
     "sharedBy": "Предоставлено пользователем {handle}",

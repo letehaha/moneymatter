@@ -31,7 +31,7 @@
           "transfers": "Umbuchungen",
           "dateRange": "Zeitraum: {from} → {to}",
           "accountsHelper": "Bestätige für jedes YNAB-Konto die Währung.",
-          "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen – und alle Umbuchungen zu oder von ihnen – werden nicht importiert.",
+          "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen – sowie alle Umbuchungen auf oder von diesem Konto – werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen – sowie alle Umbuchungen auf oder von diesen Konten – werden nicht importiert.",
           "warningsTitle": "Warnungen",
           "rowPrefix": "Zeile {rowIndex}:",
           "startOver": "Von vorn beginnen",

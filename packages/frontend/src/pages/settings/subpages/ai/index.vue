@@ -1,33 +1,26 @@
 <template>
-  <Card class="max-w-4xl">
-    <CardHeader class="border-b">
-      <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.ai.title') }}</h2>
-      <p class="text-sm opacity-80">{{ $t('settings.ai.description') }}</p>
-    </CardHeader>
+  <SettingsPage :title="$t('settings.ai.title')" :description="$t('settings.ai.description')">
+    <RouterTabs :items="tabs">
+      <template #trailing="{ item }">
+        <DesktopOnlyTooltip
+          v-if="item.value === ROUTES_NAMES.settingsAiModels && hasInvalidConnections"
+          :content="$t('settings.ai.tabs.invalidConnectionsTooltip')"
+        >
+          <TriangleAlertIcon class="text-destructive-text ml-1 size-4" />
+        </DesktopOnlyTooltip>
+      </template>
+    </RouterTabs>
 
-    <CardContent class="mt-6 flex flex-col gap-6">
-      <RouterTabs :items="tabs">
-        <template #trailing="{ item }">
-          <DesktopOnlyTooltip
-            v-if="item.value === ROUTES_NAMES.settingsAiModels && hasInvalidConnections"
-            :content="$t('settings.ai.tabs.invalidConnectionsTooltip')"
-          >
-            <TriangleAlertIcon class="text-destructive-text ml-1 size-4" />
-          </DesktopOnlyTooltip>
-        </template>
-      </RouterTabs>
-
-      <router-view />
-    </CardContent>
-  </Card>
+    <router-view />
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { RouterTabs, type RouterTabItem } from '@/components/lib/ui/router-tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useAiConnectionsList } from '@/composable/data-queries/use-ai-connections';
 import { trackAnalyticsEvent } from '@/lib/posthog';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { BrainIcon, PlugIcon, SparklesIcon, TriangleAlertIcon } from '@lucide/vue';
 import { computed, onMounted } from 'vue';

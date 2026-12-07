@@ -31,6 +31,10 @@ import {
   RecordId,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
+  SETUP_GOALS,
+  SETUP_HOLDINGS,
+  SETUP_TAG_SETS,
+  type SetupAnswers,
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
@@ -111,11 +115,28 @@ const ZodNotificationPreferencesSchema = z.object({
   invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
 });
 
+const uniqueList = <T extends z.ZodType>(item: T) =>
+  z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Values must be unique' });
+
+export const ZodSetupAnswersSchema = z.object({
+  goals: uniqueList(z.enum(SETUP_GOALS)),
+  holdings: uniqueList(z.enum(SETUP_HOLDINGS)),
+  tagSets: uniqueList(z.enum(SETUP_TAG_SETS)),
+});
+
+// The setup answers, applied once; `completedAt` marks the setup done.
+const ZodOnboardingSetupSchema = z.object({
+  answers: ZodSetupAnswersSchema,
+  completedAt: z.iso.datetime(),
+});
+
 // Onboarding state schema for Quick Start feature
 const ZodOnboardingStateSchema = z.object({
   completedTasks: z.array(z.string()).default([]),
   isDismissed: z.boolean().default(false),
   dismissedAt: z.iso.datetime().nullable().default(null),
+  setup: ZodOnboardingSetupSchema.optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 // Schema for partial updates - no defaults so only provided fields are included
@@ -123,6 +144,7 @@ export const ZodOnboardingStateUpdateSchema = z.object({
   completedTasks: z.array(z.string()).optional(),
   isDismissed: z.boolean().optional(),
   dismissedAt: z.iso.datetime().nullable().optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 export type OnboardingStateSchema = z.infer<typeof ZodOnboardingStateSchema>;
@@ -147,6 +169,8 @@ export const DASHBOARD_GRID_POSITION_KEYS = ['x', 'y', 'w', 'h'] as const;
 const ZodDashboardWidgetSchema = z
   .object({
     widgetId: z.string(),
+    // Absent from shipped iOS builds; filled in when merged into stored settings, and on the web's read.
+    id: z.string().min(1).max(100).optional(),
     // Span-only entries have no position; the frontend places them on read.
     colSpan: z.number().int().min(1).max(3).optional(),
     rowSpan: z.number().int().min(1).max(2).optional(),
@@ -188,8 +212,13 @@ const ZodDashboardWidgetSchema = z
     }
   });
 
+const ZodDashboardWidgetsSchema = z.array(ZodDashboardWidgetSchema).superRefine((widgets, ctx) => {
+  const ids = widgets.flatMap((widget) => (widget.id ? [widget.id] : []));
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Widget ids must be unique' });
+});
+
 const ZodDashboardSettingsSchema = z.object({
-  widgets: z.array(ZodDashboardWidgetSchema).default([]),
+  widgets: ZodDashboardWidgetsSchema.default([]),
   density: z.enum(DASHBOARD_DENSITIES).optional(),
   freePlacement: z.boolean().optional(),
 });
@@ -477,7 +506,7 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   notifications: ZodNotificationPreferencesSchema.strict().optional(),
-  dashboard: ZodDashboardSettingsSchema.extend({ widgets: z.array(ZodDashboardWidgetSchema).optional() }).optional(),
+  dashboard: ZodDashboardSettingsSchema.extend({ widgets: ZodDashboardWidgetsSchema.optional() }).optional(),
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: z
     .object({
@@ -633,6 +662,9 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;
 
 /**
  * Compile-time drift guard: a stored connection and the `AIConnectionInfo` the API returns

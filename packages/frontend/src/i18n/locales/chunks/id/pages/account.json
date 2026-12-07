@@ -13,6 +13,17 @@
         "resetToast": "Logo dihapus",
         "error": "Gagal memperbarui logo akun"
       },
+      "valueChart": {
+        "title": "Value over time",
+        "ariaLabel": "Chart of the account value over time",
+        "tooltipValue": "Value",
+        "ranges": {
+          "3m": "3M",
+          "1y": "1Y",
+          "5y": "5Y",
+          "all": "All"
+        }
+      },
       "header": {
         "updateSuccess": "Data akun berhasil diubah",
         "updateError": "Terjadi kesalahan saat mencoba memperbarui akun",
@@ -25,6 +36,7 @@
         "accountActions": "Tindakan akun",
         "renameAccount": "Ubah nama akun",
         "adjustBalance": "Sesuaikan saldo",
+        "setValue": "Set value",
         "adjustBalanceTooltip": "Hanya tersedia untuk akun yang dikelola secara manual",
         "share": "Bagikan akun",
         "shareBadge": {
@@ -58,6 +70,32 @@
         "successNotification": "Saldo berhasil disesuaikan",
         "errorNotification": "Gagal menyesuaikan saldo"
       },
+      "setValueDialog": {
+        "title": "Set value",
+        "newBalance": "Value",
+        "enterTargetBalance": "Enter the value",
+        "effectiveDate": "As of",
+        "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
+        "successNotification": "Value saved",
+        "errorNotification": "Couldn't save the value"
+      },
+      "valueCard": {
+        "title": "Current value",
+        "setValue": "Set value"
+      },
+      "valuationHistory": {
+        "title": "Value history",
+        "firstValue": "First value",
+        "singleValueHint": "Set a new value when it changes, and the difference shows up here.",
+        "empty": "No values set yet",
+        "delete": "Delete value",
+        "deleteTitle": "Delete this value?",
+        "deleteDescription": "The account's value is worked out again from the values that remain.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Value deleted",
+        "deleteError": "Couldn't delete the value",
+        "loadError": "Couldn't load the value history."
+      },
       "unlink": {
         "success": "Akun {accountName} berhasil dilepaskan",
         "error": "Terjadi kesalahan saat mencoba melepaskan akun",
@@ -88,8 +126,6 @@
         "dangerZone": "Zona berbahaya",
         "title": "Hapus akun ini",
         "description": "Setelah Anda menghapus akun, tidak ada jalan kembali.",
-        "transactionsWarning": "Semua transaksi akan dihapus.",
-        "certaintyWarning": "Harap pastikan.",
         "confirmTitle": "Apakah Anda benar-benar yakin?",
         "deleteButton": "Hapus akun ini",
         "cannotUndo": "Tindakan ini tidak dapat dibatalkan.",
@@ -97,7 +133,111 @@
         "deleteConfirm": "Apakah Anda benar-benar ingin menghapus akun ini?",
         "noTransactions": "Anda tidak memiliki transaksi yang terkait.",
         "accountNameLabel": "Nama akun (klik untuk salin)",
-        "removePortfolioTransfers": "Hapus juga catatan kontribusi portofolio yang terkait dengan akun ini"
+        "removePortfolioTransfers": "Hapus juga catatan kontribusi portofolio yang terkait dengan akun ini",
+        "securedLoans": "{count} loan is secured by this. It stays, without the link. | {count} loans are secured by this. They stay, without the link.",
+        "securedLoansLoadError": "Couldn't check for loans secured by this. Any that exist will stay, without the link."
+      },
+      "asset": {
+        "gain": {
+          "title": "Gain",
+          "since": "Gain since {date}",
+          "vsTotalCost": "vs total cost",
+          "vsPurchasePrice": "vs purchase price"
+        },
+        "equity": {
+          "yoursShare": "{pct} yours",
+          "owed": "{amount} owed"
+        },
+        "worth": {
+          "title": "Worth",
+          "asOf": "As of {date}"
+        },
+        "purchase": {
+          "title": "Purchase",
+          "detailsTitle": "Purchase details",
+          "edit": "Edit",
+          "price": "Purchase price",
+          "otherCosts": "Other purchase costs",
+          "add": "Add",
+          "totalCost": "Total cost",
+          "bought": "Bought",
+          "boughtValue": "{date}, {relative}",
+          "empty": "Add what you paid to see the gain. It doesn't change the value or your balances.",
+          "addDetails": "Add purchase details",
+          "dialogTitle": "Edit purchase",
+          "saveSuccess": "Purchase details saved",
+          "saveError": "Couldn't save the purchase details"
+        },
+        "menu": {
+          "editPurchase": "Edit purchase",
+          "editLink": "Edit link",
+          "settings": "Settings"
+        }
+      },
+      "linkedLoans": {
+        "title": "Loans",
+        "equity": "Equity",
+        "owed": "Owed",
+        "loanToValue": "Loan to value",
+        "terms": {
+          "rate": "Rate",
+          "monthly": "Monthly",
+          "payoff": "Payoff"
+        },
+        "loadError": "Couldn't load linked loans",
+        "linkLoan": "Link a loan",
+        "empty": "No loans linked. Link one to see how much of it you own.",
+        "manage": "Manage",
+        "unlink": "Unlink",
+        "unlinkLoan": "Unlink {loan}",
+        "unlinkTitle": "Unlink {loan}?",
+        "unlinkDescription": "The loan stays as it is. It just no longer secures {asset}.",
+        "unlinkSuccess": "Loan unlinked",
+        "unlinkError": "Couldn't unlink the loan",
+        "linkDialog": {
+          "title": "Link a loan to {asset}",
+          "description": "A loan secures one asset. An asset can have several loans.",
+          "notLinked": "Not linked",
+          "linkedHere": "Already linked here",
+          "securesOther": "Secures {asset}",
+          "moveNote": "{loan} secures {asset}. Linking it here removes it from {asset}.",
+          "moveAndLink": "Move and link",
+          "link": "Link",
+          "createLoan": "Create a new loan",
+          "noLoans": "You don't have any loans yet.",
+          "success": "Loan linked",
+          "error": "Couldn't link the loan"
+        }
+      },
+      "linkedTransactions": {
+        "title": "Money in and out",
+        "empty": "Link income or expenses about this asset from the transaction form. Their totals show up here.",
+        "emptyTitle": "No linked transactions in this period",
+        "loadError": "Couldn't load linked transactions",
+        "loadingMore": "Loading more transactions",
+        "periods": {
+          "currentMonth": "Current month",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "previousYear": "Previous year",
+          "last5Years": "Last 5 years",
+          "allTime": "All time"
+        },
+        "in": "In",
+        "out": "Out",
+        "net": "Net",
+        "note": "In {currency}, converted on each transaction's date. Loan payments are on the loan.",
+        "notCounted": "{count} not counted: {amount} | {count} not counted: {amount}",
+        "plannedTag": "Planned",
+        "notCountedTag": "Not counted",
+        "rowActions": "Transaction actions",
+        "openTransaction": "Open transaction",
+        "countIn": "Count in money in and out",
+        "countInHint": "Only for this asset's totals",
+        "unlinkFrom": "Unlink from {asset}",
+        "countedUpdated": "Transaction updated",
+        "unlinked": "Transaction unlinked",
+        "updateError": "Couldn't update the transaction"
       },
       "archive": {
         "title": "Arsipkan Akun",
@@ -107,7 +247,6 @@
         "confirmTitle": "Arsipkan Akun",
         "confirmDescription": "Yakin ingin mengarsipkan \"{name}\"? Ini akan:",
         "effect": {
-          "sidebar": "Hapus akun dari sidebar dan dropdown",
           "bankSync": "Putuskan sinkronisasi bank"
         },
         "alsoExcludeFromStats": "Juga kecualikan dari statistik",
@@ -366,7 +505,8 @@
         "deleteDescription": "Menghapus timpaan ini akan menambatkan kembali depresiasi ke timpaan sebelumnya (atau pembelian awal jika tidak ada). Transaksi terkait akan dihapus.",
         "deleteConfirm": "Hapus",
         "deleteSuccess": "Timpaan dihapus",
-        "deleteError": "Gagal menghapus timpaan"
+        "deleteError": "Gagal menghapus timpaan",
+        "loadError": "Couldn't load the override history."
       },
       "sections": {
         "vehicle": "Kendaraan",

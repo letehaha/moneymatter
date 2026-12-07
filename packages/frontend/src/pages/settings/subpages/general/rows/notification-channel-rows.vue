@@ -1,14 +1,15 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <div>
     <SettingRow
       v-if="category !== 'unrealizedLoss'"
+      :setting-id="`notifications-${category}`"
       :label="$t(`settings.notifications.categories.${category}.label`)"
       :description="$t(`settings.notifications.categories.${category}.description`)"
     >
       <Switch :model-value="isOn" :disabled="isPatching" @update:model-value="save({ enabled: $event })" />
     </SettingRow>
 
-    <div v-if="isOn" class="flex flex-wrap gap-x-6 gap-y-2">
+    <div v-if="isOn" class="flex flex-wrap gap-x-6 gap-y-2 px-4 pb-3">
       <label
         v-for="channel in channels"
         :key="channel"
@@ -40,7 +41,7 @@ import {
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 type Channel = 'inApp' | 'push' | 'email';
 

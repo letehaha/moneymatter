@@ -234,7 +234,7 @@
       },
       "outOfWallet": "Extern",
       "hint": "Klicke auf eine Zelle, um sie zu bearbeiten, oder auf ↗, um die vollständige Transaktion zu öffnen. Wähle Zeilen aus, um sie gesammelt zu bearbeiten.",
-      "plannedRows": "{count} geplante Transaktionen",
+      "plannedRows": "{count} geplante Transaktion | {count} geplante Transaktionen",
       "emptyTitle": "Keine Transaktionen entsprechen diesen Filtern",
       "emptyDescription": "Versuche, die Filter anzupassen oder zurückzusetzen.",
       "columnConfig": {

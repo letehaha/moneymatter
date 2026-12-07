@@ -96,7 +96,27 @@
       "mortgage": "Mutuo",
       "overdraft": "Scoperto",
       "crypto": "Crypto",
-      "vehicle": "Veicolo"
+      "vehicle": "Veicolo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Denaro di tutti i giorni",
+        "description": "Funzionano tutti allo stesso modo. Scegliere il nome più adatto."
+      },
+      "credit": {
+        "title": "Credito",
+        "description": "Quanto dovuto conta come debito nel patrimonio netto."
+      },
+      "other": {
+        "title": "Altri beni",
+        "description": "Come il denaro di tutti i giorni, ma non possono far parte di un Budget."
+      },
+      "owned": {
+        "title": "Beni di proprietà",
+        "description": "Questo funziona in modo diverso. Il valore si imposta per data. Non accetta entrate, uscite o trasferimenti e compare come Asset reali nel patrimonio netto.",
+        "descriptionWithVehicle": "Questi funzionano in modo diverso. Non accettano entrate, uscite o trasferimenti e il loro valore cambia nel tempo: il valore di un asset si imposta per data, mentre un veicolo si deprezza da solo."
+      }
     },
     "paymentTypes": {
       "creditCard": "Carta di credito",
@@ -164,6 +184,7 @@
         "error": "Impossibile scollegare le transazioni!"
       },
       "record": {
+        "valueSetTo": "Valore impostato a {value}",
         "addedByTooltip": "Questa transazione è stata associata al tracker da {handle}",
         "addedByRule": "Aggiunta dalle regole del tracker",
         "matchedByAi": "Abbinato dall'IA",
@@ -261,18 +282,18 @@
       "updatedToast": "Logo aggiornato",
       "resetToast": "Logo rimosso",
       "updateError": "Impossibile aggiornare il logo. Riprovare.",
-      "lettersLabel": "Lettere (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Colore",
       "colorSwatchAriaLabel": "Usa il colore {color}",
       "customColorAriaLabel": "Scegli un colore personalizzato",
       "lettersSelectedLabel": "Lettere «{letters}»",
       "lettersHint": "1–2 lettere o un'emoji",
-      "chooseImage": "Scegli immagine",
-      "replaceImage": "Sostituisci immagine",
       "imageHint": "Ritagliata in un quadrato e ridimensionata a 200×200 sul dispositivo.",
       "imageTooLarge": "Dopo il ridimensionamento l'immagine supera ancora i 50 KB. Provare con un'immagine più semplice.",
-      "imageUnreadable": "Impossibile leggere il file come immagine."
+      "imageUnreadable": "Impossibile leggere il file come immagine.",
+      "applyLogo": "Applica logo",
+      "previewEmpty": "Nessuna selezione",
+      "useEmojiAriaLabel": "Usa {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Cercare un'icona...",

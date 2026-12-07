@@ -55,7 +55,7 @@ const hasContent = computed(() => configOptions.value.length > 0 || !!removeWidg
 
 const saveOption = ({ key, value }: { key: string; value: string }) => {
   if (!widgetConfig?.value || !saveWidgetConfig) return;
-  void saveWidgetConfig({ widgetId: widgetConfig.value.widgetId, config: { [key]: value } });
+  void saveWidgetConfig({ id: widgetConfig.value.id, config: { [key]: value } });
 };
 
 const remove = () => {

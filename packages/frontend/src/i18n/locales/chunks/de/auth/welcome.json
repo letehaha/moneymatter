@@ -1,20 +1,176 @@
 {
   "auth": {
     "welcome": {
-      "title": "Basiswährung auswählen",
-      "description": "Deine Basiswährung sollte idealerweise die Währung sein, die du am häufigsten verwendest. Alle Transaktionen in anderen Währungen werden auf Basis dieser Währung berechnet.",
-      "submitButton": "Währung bestätigen",
-      "trialStarted": "Dein kostenloser Testzeitraum hat begonnen, alles ist für {count} Tag freigeschaltet. {link} | Dein kostenloser Testzeitraum hat begonnen, alles ist für {count} Tage freigeschaltet. {link}",
+      "progressLabel": "Setup progress",
+      "goToStep": "Go to step {current}: {name}",
+      "progress": "{current} of {total} · {name}",
+      "steps": {
+        "currency": "Currency",
+        "goals": "Goals",
+        "holdings": "What you have",
+        "tagSets": "Labels",
+        "summary": "Your setup"
+      },
       "logout": "Abmelden",
-      "labels": {
-        "baseCurrency": "Basiswährung"
+      "skipSetup": "Skip setup",
+      "back": "Back",
+      "continue": "Continue",
+      "skip": "Skip",
+      "currency": {
+        "kicker": "Welcome to MoneyMatter",
+        "title": "Which currency do you use most?",
+        "subtitle": "Totals, charts and budgets are shown in it. Accounts can still be in any currency.",
+        "suggested": "Suggested",
+        "reasons": {
+          "timeZoneAndLanguage": "{code} is suggested for your time zone ({zone}) and browser language.",
+          "timeZone": "{code} is suggested for your time zone ({zone}).",
+          "language": "{code} is suggested for your browser language."
+        },
+        "otherLabel": "Other currency",
+        "otherPlaceholder": "Search all currencies",
+        "loading": "Loading currencies...",
+        "tip": "Not sure? Pick the one you're paid in. You can change it later in Settings.",
+        "errors": {
+          "load": "Couldn't load the currency list. Try again later."
+        }
       },
-      "placeholders": {
-        "loading": "Laden..."
+      "questions": {
+        "goals": {
+          "kicker": "Your goals",
+          "title": "What should MoneyMatter help you with?",
+          "subtitle": "Pick all that apply. Each one adds to your dashboard.",
+          "options": {
+            "track": {
+              "label": "See where money goes",
+              "hint": "Cash flow, month by month"
+            },
+            "budget": {
+              "label": "Stick to a budget",
+              "hint": "Monthly limits and pace"
+            },
+            "save": {
+              "label": "Save for something",
+              "hint": "Goals and progress"
+            },
+            "debt": {
+              "label": "Pay off debt",
+              "hint": "Loans and payoff"
+            },
+            "invest": {
+              "label": "Grow my net worth",
+              "hint": "Investments and assets"
+            }
+          }
+        },
+        "holdings": {
+          "kicker": "Your money",
+          "title": "Which of these do you have?",
+          "subtitle": "Each one adds a section to your sidebar.",
+          "options": {
+            "bank": {
+              "label": "Bank accounts and cash",
+              "hint": "Current, savings, wallet"
+            },
+            "credit": {
+              "label": "Credit cards",
+              "hint": "Limits and utilization"
+            },
+            "loans": {
+              "label": "Loans or mortgage",
+              "hint": "What's left to pay"
+            },
+            "invest": {
+              "label": "Investments or crypto",
+              "hint": "Portfolios and holdings"
+            },
+            "property": {
+              "label": "Property",
+              "hint": "Home, land, valuables"
+            },
+            "vehicle": {
+              "label": "A car",
+              "hint": "Value, fuel, service"
+            },
+            "venture": {
+              "label": "Startup stakes",
+              "hint": "Venture investments"
+            },
+            "business": {
+              "label": "Freelance or own business",
+              "hint": "Adds a Business category"
+            }
+          }
+        },
+        "tagSets": {
+          "kicker": "Your labels",
+          "title": "How do you like to label spending?",
+          "subtitle": "Each set adds its tags, plus a chart that splits your spending by them.",
+          "options": {
+            "priority": {
+              "label": "Need, want, must",
+              "hint": "Judge each purchase"
+            },
+            "travel": {
+              "label": "Travel and projects",
+              "hint": "Trips, renovations, events"
+            },
+            "business": {
+              "label": "Business and taxes",
+              "hint": "Business, tax-deductible, reimbursable"
+            }
+          }
+        }
       },
-      "errors": {
-        "unableToLoadCurrencies": "Währungsliste konnte nicht geladen werden. Versuche es später erneut.",
-        "unableToSetCurrency": "Unerwarteter Fehler. Basiswährung konnte nicht festgelegt werden. Bitte versuche es später erneut oder kontaktiere den Support."
+      "reasons": {
+        "bank": "Ticked for you: most people start here",
+        "debt": "Ticked because you want to pay off debt",
+        "invest": "Ticked because you want to grow your net worth",
+        "priority": "Ticked for you: our default set",
+        "business": "Suggested because you freelance"
+      },
+      "summary": {
+        "kicker": "All set",
+        "title": "Here's what we built",
+        "subtitle": "Set up in {currency}.",
+        "dashboard": "Dashboard",
+        "sidebar": "Sidebar",
+        "categories": "Categories",
+        "tags": "Tags",
+        "widgetsStandard": "{count} widgets, the standard layout",
+        "widgetsForGoals": "{count} widgets, for: {goals}",
+        "allSections": "Every section",
+        "categoriesCount": "{count} categories",
+        "withBusiness": "Including Business, for your freelance work",
+        "edit": "Edit",
+        "editLabel": "Edit {section}",
+        "configurable": "Everything stays configurable: you can change the currency, categories, tags, widgets and sidebar at any time in Settings.",
+        "trial": "Your free trial is on: {count} day left, everything unlocked. | Your free trial is on: {count} days left, everything unlocked.",
+        "finish": "Open my dashboard",
+        "errors": {
+          "apply": "Couldn't save your setup. Try again."
+        }
+      },
+      "preview": {
+        "label": "Preview of your app, built from your answers",
+        "titles": {
+          "currency": "Preview: your app",
+          "goals": "Preview: your dashboard",
+          "holdings": "Preview: your sidebar",
+          "tagSets": "Preview: transactions and tags",
+          "summary": "Your MoneyMatter"
+        },
+        "records": {
+          "groceries": "Groceries",
+          "cinema": "Cinema",
+          "rent": "Rent",
+          "flight": "Flight to Lisbon",
+          "tiles": "Bathroom tiles",
+          "laptopStand": "Laptop stand"
+        },
+        "accounts": {
+          "main": "Main account",
+          "creditCard": "Credit card"
+        }
       }
     },
     "oauthCallback": {

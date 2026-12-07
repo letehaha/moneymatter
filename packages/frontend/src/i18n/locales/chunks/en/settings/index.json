@@ -18,8 +18,19 @@
       "general": "General",
       "payees": "Payees",
       "planBilling": "Plan & billing",
-      "collapse": "Collapse",
-      "resize": "Resize navigation"
+      "resize": "Resize navigation",
+      "label": "Settings sections"
+    },
+    "search": {
+      "placeholder": "Search settings",
+      "resultsCount": "1 result for “{query}” | {count} results for “{query}”",
+      "keyboardHint": "↑↓ to move · Enter to open · Esc to clear",
+      "empty": {
+        "title": "No settings match “{query}”",
+        "description": "Check the spelling or try a shorter word. Search looks at setting names and descriptions.",
+        "clear": "Clear search",
+        "openDocs": "Open help docs"
+      }
     },
     "backToSettings": "Back to settings"
   }

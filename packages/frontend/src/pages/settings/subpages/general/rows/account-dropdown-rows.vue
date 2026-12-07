@@ -1,5 +1,6 @@
 <template>
   <SettingRow
+    setting-id="default-account"
     :label="$t('settings.general.accountDropdowns.defaultAccount.label')"
     :description="$t('settings.general.accountDropdowns.defaultAccount.description')"
   >
@@ -14,9 +15,8 @@
     />
   </SettingRow>
 
-  <Separator />
-
   <SettingRow
+    setting-id="show-archived-accounts"
     :label="$t('settings.general.accountDropdowns.showArchived.label')"
     :description="$t('settings.general.accountDropdowns.showArchived.description')"
   >
@@ -30,7 +30,6 @@
 
 <script setup lang="ts">
 import AccountSelectField from '@/components/fields/account-select-field.vue';
-import { Separator } from '@/components/lib/ui/separator';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
 import { filterDropdownAccounts, useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
@@ -40,7 +39,7 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();

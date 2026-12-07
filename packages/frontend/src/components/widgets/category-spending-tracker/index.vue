@@ -61,9 +61,7 @@ const { categories, categoriesMap } = storeToRefs(useCategoriesStore());
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const selectedCategoryIds = computed<string[]>(() => {
   const ids = widgetConfigRef?.value?.config?.selectedCategoryIds;
@@ -185,7 +183,7 @@ const saveConfig = async ({ config }: { config: Record<string, unknown> }) => {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
 
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config });
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error(error);

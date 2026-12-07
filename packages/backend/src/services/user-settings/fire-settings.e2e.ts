@@ -156,7 +156,7 @@ describe('FIRE settings slice', () => {
     await helpers.patchUserSettings({ raw: true, patch: { fire: { coastTargetAge: 60 } } });
 
     const fetched = await helpers.getUserSettings({ raw: true });
-    expect(fetched.dashboard?.widgets).toStrictEqual(widgets);
+    expect(fetched.dashboard?.widgets).toStrictEqual(widgets.map((widget) => ({ ...widget, id: widget.widgetId })));
     expect(fetched.fire).toStrictEqual({ coastTargetAge: 60 });
   });
 

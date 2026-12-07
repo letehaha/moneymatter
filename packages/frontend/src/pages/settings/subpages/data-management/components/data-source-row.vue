@@ -2,7 +2,7 @@
   <component
     :is="tag"
     v-bind="linkProps"
-    class="group focus-visible:ring-ring/25 hover:bg-hover flex items-center gap-4 px-4 py-3.5 transition-colors duration-200 focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset"
+    class="group focus-visible:ring-ring/25 hover:bg-hover flex items-center gap-4 px-4 py-3 transition-colors duration-200 focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset"
   >
     <div
       :class="
@@ -24,7 +24,7 @@
 
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="flex items-center gap-2">
-        <span class="truncate font-medium">{{ title }}</span>
+        <span class="truncate text-sm font-medium">{{ title }}</span>
         <span
           v-if="badge"
           class="bg-primary/10 text-primary-text shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
@@ -32,7 +32,7 @@
           {{ badge }}
         </span>
       </div>
-      <span v-if="description" class="text-muted-foreground mt-0.5 truncate text-sm">
+      <span v-if="description" class="text-muted-foreground mt-0.5 truncate text-xs">
         {{ description }}
       </span>
     </div>

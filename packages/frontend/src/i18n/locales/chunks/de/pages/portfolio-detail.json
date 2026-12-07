@@ -63,12 +63,12 @@
         "realized": "Realisiert",
         "costBasis": "Anschaffungskosten",
         "cash": "Cash",
-        "timeWeighted": "Time-weighted",
+        "timeWeighted": "Zeitgewichtet",
         "timeWeightedHint": {
-          "title": "How profitable your picks were",
-          "growth": "The compounded growth of your investments over the period, with deposits and withdrawals taken out.",
-          "notMoney": "It's not the return on your money, which is the gain under Total value. +50% on $100 counts the same as +50% on $100,000, so the two can differ a lot.",
-          "compare": "Use it to compare your picks with a market index or another portfolio."
+          "title": "Wie profitabel deine Auswahl war",
+          "growth": "Das aufgezinste Wachstum deiner Investments über den Zeitraum, bereinigt um Einzahlungen und Auszahlungen.",
+          "notMoney": "Es ist nicht die Rendite auf dein Geld – das ist der Gewinn unter Gesamtwert. +50% auf 100 € zählen genauso wie +50% auf 100.000 €, daher können beide stark voneinander abweichen.",
+          "compare": "Nutze es, um deine Auswahl mit einem Marktindex oder einem anderen Portfolio zu vergleichen."
         }
       }
     },

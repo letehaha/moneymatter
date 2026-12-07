@@ -1,12 +1,11 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- MCP Server Info -->
-    <div>
-      <h3 class="mb-2 text-lg font-medium">{{ $t('settings.aiIntegrations.mcpServer.title') }}</h3>
-      <p class="text-muted-foreground mb-4 text-sm leading-relaxed">
-        {{ $t('settings.aiIntegrations.mcpServer.description') }}
-      </p>
-
+    <SettingsSection
+      setting-id="ai-mcp-server"
+      :title="$t('settings.aiIntegrations.mcpServer.title')"
+      :description="$t('settings.aiIntegrations.mcpServer.description')"
+      content-class="p-4"
+    >
       <div class="bg-muted flex items-center gap-2 rounded-lg p-3">
         <code class="flex-1 truncate text-sm">{{ mcpServerUrl }}</code>
         <DesktopOnlyTooltip :content="$t('settings.aiIntegrations.mcpServer.copyTooltip')">
@@ -16,135 +15,119 @@
           </UiButton>
         </DesktopOnlyTooltip>
       </div>
-    </div>
+    </SettingsSection>
 
-    <Separator />
-
-    <!-- Quick Connect Buttons -->
-    <div>
-      <h3 class="mb-2 text-lg font-medium">{{ $t('settings.aiIntegrations.quickConnect.title') }}</h3>
-      <p class="text-muted-foreground mb-4 text-sm leading-relaxed">
-        {{ $t('settings.aiIntegrations.quickConnect.description') }}
-      </p>
-
-      <div class="flex flex-col gap-4">
-        <!-- Claude -->
-        <Collapsible v-model:open="isClaudeOpen">
-          <div class="border-border rounded-lg border">
-            <div class="flex items-center justify-between p-4">
-              <div class="flex items-center gap-2">
-                <ClaudeLogo class="size-7" />
-                <span class="font-medium">Claude</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <UiButton variant="outline" size="sm" @click="openClaudeSettings">
-                  {{ $t('settings.aiIntegrations.quickConnect.openSettings') }}
-                  <ExternalLinkIcon class="size-3" />
-                </UiButton>
-                <CollapsibleTrigger as-child>
-                  <UiButton variant="ghost" size="icon-sm">
-                    <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isClaudeOpen }" />
-                  </UiButton>
-                </CollapsibleTrigger>
-              </div>
-            </div>
-            <CollapsibleContent>
-              <div class="border-border border-t px-4 pt-3 pb-4">
-                <ol class="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.createConnector" tag="li">
-                    <template #icon>
-                      <strong class="text-foreground">+</strong>
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.selectCustom" tag="li">
-                    <template #action>
-                      <strong class="text-foreground">
-                        {{ $t('settings.aiIntegrations.actions.addCustomConnector') }}
-                      </strong>
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.enterName" tag="li">
-                    <template #value>
-                      <ClickToCopy value="MoneyMatter" />
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.pasteUrl" tag="li">
-                    <template #value>
-                      <ClickToCopy :value="mcpServerUrl" />
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.finish" tag="li">
-                    <template #action>
-                      <strong class="text-foreground">{{ $t('settings.aiIntegrations.actions.add') }}</strong>
-                    </template>
-                  </i18n-t>
-                  <li>{{ $t('settings.aiIntegrations.quickConnect.claude.steps.authorize') }}</li>
-                </ol>
-              </div>
-            </CollapsibleContent>
+    <SettingsSection
+      setting-id="ai-quick-connect"
+      :title="$t('settings.aiIntegrations.quickConnect.title')"
+      :description="$t('settings.aiIntegrations.quickConnect.description')"
+    >
+      <Collapsible v-model:open="isClaudeOpen">
+        <div class="flex items-center justify-between px-4 py-3">
+          <div class="flex items-center gap-2">
+            <ClaudeLogo class="size-7" />
+            <span class="text-sm font-medium">Claude</span>
           </div>
-        </Collapsible>
-
-        <!-- ChatGPT -->
-        <Collapsible v-model:open="isChatGptOpen">
-          <div class="border-border rounded-lg border">
-            <div class="flex items-center justify-between p-4">
-              <div class="flex items-center gap-2">
-                <OpenAiLogo class="size-8" />
-                <span class="font-medium">ChatGPT</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <UiButton variant="outline" size="sm" @click="openChatGptSettings">
-                  {{ $t('settings.aiIntegrations.quickConnect.openSettings') }}
-                  <ExternalLinkIcon class="size-3" />
-                </UiButton>
-                <CollapsibleTrigger as-child>
-                  <UiButton variant="ghost" size="icon-sm">
-                    <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isChatGptOpen }" />
-                  </UiButton>
-                </CollapsibleTrigger>
-              </div>
-            </div>
-            <CollapsibleContent>
-              <div class="border-border border-t px-4 pt-3 pb-4">
-                <ol class="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.addConnector" tag="li">
-                    <template #action>
-                      <strong class="text-foreground">
-                        {{ $t('settings.aiIntegrations.actions.addConnector') }}
-                      </strong>
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.pasteUrl" tag="li">
-                    <template #value>
-                      <ClickToCopy :value="mcpServerUrl" />
-                    </template>
-                  </i18n-t>
-                  <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.clickAdd" tag="li">
-                    <template #action>
-                      <strong class="text-foreground">{{ $t('settings.aiIntegrations.actions.add') }}</strong>
-                    </template>
-                  </i18n-t>
-                  <li>{{ $t('settings.aiIntegrations.quickConnect.chatgpt.steps.authorize') }}</li>
-                </ol>
-              </div>
-            </CollapsibleContent>
+          <div class="flex items-center gap-2">
+            <UiButton variant="outline" size="sm" @click="openClaudeSettings">
+              {{ $t('settings.aiIntegrations.quickConnect.openSettings') }}
+              <ExternalLinkIcon class="size-3" />
+            </UiButton>
+            <CollapsibleTrigger as-child>
+              <UiButton variant="ghost" size="icon-sm">
+                <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isClaudeOpen }" />
+              </UiButton>
+            </CollapsibleTrigger>
           </div>
-        </Collapsible>
-      </div>
-    </div>
+        </div>
+        <CollapsibleContent>
+          <div class="border-border border-t px-4 pt-3 pb-4">
+            <ol class="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.createConnector" tag="li">
+                <template #icon>
+                  <strong class="text-foreground">+</strong>
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.selectCustom" tag="li">
+                <template #action>
+                  <strong class="text-foreground">
+                    {{ $t('settings.aiIntegrations.actions.addCustomConnector') }}
+                  </strong>
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.enterName" tag="li">
+                <template #value>
+                  <ClickToCopy value="MoneyMatter" />
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.pasteUrl" tag="li">
+                <template #value>
+                  <ClickToCopy :value="mcpServerUrl" />
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.claude.steps.finish" tag="li">
+                <template #action>
+                  <strong class="text-foreground">{{ $t('settings.aiIntegrations.actions.add') }}</strong>
+                </template>
+              </i18n-t>
+              <li>{{ $t('settings.aiIntegrations.quickConnect.claude.steps.authorize') }}</li>
+            </ol>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
 
-    <Separator />
+      <Collapsible v-model:open="isChatGptOpen">
+        <div class="flex items-center justify-between px-4 py-3">
+          <div class="flex items-center gap-2">
+            <OpenAiLogo class="size-8" />
+            <span class="text-sm font-medium">ChatGPT</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <UiButton variant="outline" size="sm" @click="openChatGptSettings">
+              {{ $t('settings.aiIntegrations.quickConnect.openSettings') }}
+              <ExternalLinkIcon class="size-3" />
+            </UiButton>
+            <CollapsibleTrigger as-child>
+              <UiButton variant="ghost" size="icon-sm">
+                <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isChatGptOpen }" />
+              </UiButton>
+            </CollapsibleTrigger>
+          </div>
+        </div>
+        <CollapsibleContent>
+          <div class="border-border border-t px-4 pt-3 pb-4">
+            <ol class="text-muted-foreground list-decimal space-y-2 pl-5 text-sm">
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.addConnector" tag="li">
+                <template #action>
+                  <strong class="text-foreground">
+                    {{ $t('settings.aiIntegrations.actions.addConnector') }}
+                  </strong>
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.pasteUrl" tag="li">
+                <template #value>
+                  <ClickToCopy :value="mcpServerUrl" />
+                </template>
+              </i18n-t>
+              <i18n-t keypath="settings.aiIntegrations.quickConnect.chatgpt.steps.clickAdd" tag="li">
+                <template #action>
+                  <strong class="text-foreground">{{ $t('settings.aiIntegrations.actions.add') }}</strong>
+                </template>
+              </i18n-t>
+              <li>{{ $t('settings.aiIntegrations.quickConnect.chatgpt.steps.authorize') }}</li>
+            </ol>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </SettingsSection>
 
-    <!-- Active connectors -->
-    <div>
-      <h3 class="mb-2 text-lg font-medium">{{ $t('settings.aiIntegrations.connectedApps.title') }}</h3>
-      <p class="text-muted-foreground mb-4 text-sm leading-relaxed">
-        {{ $t('settings.aiIntegrations.connectedApps.description') }}
-      </p>
-
-      <div v-if="isLoading" class="flex flex-col gap-3">
-        <div v-for="i in 2" :key="i" class="border-border flex items-center justify-between rounded-lg border p-4">
+    <SettingsSection
+      setting-id="ai-connected-apps"
+      :title="$t('settings.aiIntegrations.connectedApps.title')"
+      :description="$t('settings.aiIntegrations.connectedApps.description')"
+    >
+      <template v-if="isLoading">
+        <div v-for="i in 2" :key="i" class="flex items-center justify-between px-4 py-3">
           <div class="flex-1 space-y-2">
             <div class="bg-muted/50 h-5 w-36 animate-pulse rounded" />
             <div class="bg-muted/30 h-3 w-48 animate-pulse rounded" />
@@ -152,7 +135,7 @@
           </div>
           <div class="bg-muted/40 h-9 w-16 animate-pulse rounded" />
         </div>
-      </div>
+      </template>
 
       <div v-else-if="!connectedApps?.length" class="text-muted-foreground py-8 text-center text-sm">
         <PlugIcon class="text-muted-foreground mx-auto mb-2 size-8" />
@@ -160,14 +143,10 @@
         <p class="mt-1">{{ $t('settings.aiIntegrations.connectedApps.emptyDescription') }}</p>
       </div>
 
-      <div v-else class="flex flex-col gap-3">
-        <div
-          v-for="app in connectedApps"
-          :key="app.clientId"
-          class="border-border flex items-center justify-between rounded-lg border p-4"
-        >
+      <template v-else>
+        <div v-for="app in connectedApps" :key="app.clientId" class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0 flex-1">
-            <div class="font-medium">{{ app.name || app.clientId }}</div>
+            <div class="text-sm font-medium">{{ app.name || app.clientId }}</div>
             <div class="text-muted-foreground mt-1 text-xs">
               {{ $t('settings.aiIntegrations.connectedApps.connectedAt', { date: formatDate(app.connectedAt) }) }}
               <span v-if="app.lastUsedAt">
@@ -184,8 +163,8 @@
             {{ $t('settings.aiIntegrations.connectedApps.revoke') }}
           </UiButton>
         </div>
-      </div>
-    </div>
+      </template>
+    </SettingsSection>
   </div>
 
   <ResponsiveAlertDialog
@@ -207,7 +186,6 @@ import ClickToCopy from '@/components/common/click-to-copy.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
-import { Separator } from '@/components/lib/ui/separator';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
@@ -215,6 +193,7 @@ import { MCP_TOOLSET_LABELS } from '@/common/const/mcp-toolsets';
 import { HIDDEN_OAUTH_SCOPES } from '@/common/const/oauth-scopes';
 import { useClipboard } from '@vueuse/core';
 import { useDateLocale } from '@/composable/use-date-locale';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import ClaudeLogo from '@/assets/icons/logos/claude.svg';
 import OpenAiLogo from '@/assets/icons/logos/openai.svg';
 import { MCP_OPTIONAL_TOOLSETS, mcpToolsetScope } from '@bt/shared/types';

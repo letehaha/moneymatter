@@ -4,6 +4,7 @@ import ClickToCopy from '@/components/common/click-to-copy.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { useNotificationCenter } from '@/components/notification-center';
 import { ROUTES_NAMES } from '@/routes';
@@ -59,17 +60,16 @@ const handleOpenChange = (open: boolean) => {
 </script>
 
 <template>
-  <div class="flex flex-col justify-between gap-4 @md/danger-zone:flex-row @md/danger-zone:items-center">
-    <div>
-      <p class="mb-2 font-bold">{{ $t('settings.security.deleteAccount.title') }}</p>
-      <i18n-t keypath="settings.security.deleteAccount.warningFull" tag="p" class="text-sm">
+  <SettingRow setting-id="delete-account" :label="$t('settings.security.deleteAccount.title')">
+    <template #description>
+      <i18n-t keypath="settings.security.deleteAccount.warningFull">
         <template #strong>
           <b>{{ $t('settings.security.deleteAccount.warningStrong') }}</b>
         </template>
       </i18n-t>
-    </div>
+    </template>
 
-    <Button variant="destructive" class="shrink-0" :disabled="isDeleting" @click="isDialogOpen = true">
+    <Button variant="destructive" size="sm" class="shrink-0" :disabled="isDeleting" @click="isDialogOpen = true">
       <Loader2Icon v-if="isDeleting" class="size-4 animate-spin" />
       {{
         isDeleting
@@ -133,5 +133,5 @@ const handleOpenChange = (open: boolean) => {
         class="border-destructive focus-visible:outline-destructive"
       />
     </ResponsiveAlertDialog>
-  </div>
+  </SettingRow>
 </template>

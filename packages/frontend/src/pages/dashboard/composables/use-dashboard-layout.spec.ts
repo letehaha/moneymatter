@@ -1,4 +1,4 @@
-import type { DashboardWidgetConfig, PlacedDashboardWidget, UserSettingsSchema } from '@/api/user-settings';
+import type { PlacedDashboardWidget, StoredDashboardWidget, UserSettingsSchema } from '@/api/user-settings';
 import { DEFAULT_DASHBOARD_LAYOUT } from '@/components/widgets/widget-registry';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
@@ -21,11 +21,11 @@ const savePatchToCache = async (patch: UserSettingsSchema) => {
 const lastPatchedWidgets = () => patchAsync.mock.calls.at(-1)![0].dashboard.widgets;
 
 const TWO_WIDGETS: PlacedDashboardWidget[] = [
-  { widgetId: 'taxes', x: 0, y: 0, w: 4, h: 6, config: { months: '6' } },
-  { widgetId: 'net-worth', x: 4, y: 0, w: 4, h: 6 },
+  { widgetId: 'taxes', id: 'taxes', x: 0, y: 0, w: 4, h: 6, config: { months: '6' } },
+  { widgetId: 'net-worth', id: 'net-worth', x: 4, y: 0, w: 4, h: 6 },
 ];
 
-const loadLayout = async ({ widgets = TWO_WIDGETS }: { widgets?: DashboardWidgetConfig[] } = {}) => {
+const loadLayout = async ({ widgets = TWO_WIDGETS }: { widgets?: StoredDashboardWidget[] } = {}) => {
   settings.value = { dashboard: { widgets: structuredClone(widgets) } };
   const layout = useDashboardLayout();
   await nextTick();
@@ -44,7 +44,7 @@ describe('useDashboardLayout', () => {
 
     layout.layout.value[1]!.y = 6;
     await layout.commit();
-    expect(lastPatchedWidgets()[1]).toEqual({ widgetId: 'net-worth', x: 4, y: 6, w: 4, h: 6 });
+    expect(lastPatchedWidgets()[1]).toEqual({ widgetId: 'net-worth', id: 'net-worth', x: 4, y: 6, w: 4, h: 6 });
     expect(layout.canUndo.value).toBe(true);
 
     await layout.undo();
@@ -56,7 +56,7 @@ describe('useDashboardLayout', () => {
   it('restores a removed widget with its config on undo', async () => {
     const layout = await loadLayout();
 
-    await layout.removeWidget({ widgetId: 'taxes' });
+    await layout.removeWidget({ id: 'taxes' });
     expect(lastPatchedWidgets()).toEqual([TWO_WIDGETS[1]]);
 
     await layout.undo();
@@ -68,7 +68,7 @@ describe('useDashboardLayout', () => {
 
     layout.layout.value[1]!.y = 6;
     await layout.commit();
-    await layout.saveWidgetConfigDirect({ widgetId: 'taxes', config: { months: '3' } });
+    await layout.saveWidgetConfigDirect({ id: 'taxes', config: { months: '3' } });
     expect(lastPatchedWidgets()[0].config).toEqual({ months: '3' });
 
     await layout.undo();
@@ -79,7 +79,7 @@ describe('useDashboardLayout', () => {
     const layout = await loadLayout();
 
     layout.layout.value[1]!.y = 9;
-    await layout.saveWidgetConfigDirect({ widgetId: 'taxes', config: { months: '3' } });
+    await layout.saveWidgetConfigDirect({ id: 'taxes', config: { months: '3' } });
 
     expect(lastPatchedWidgets()[1]).toEqual(TWO_WIDGETS[1]);
     expect(layout.canUndo.value).toBe(false);
@@ -87,13 +87,13 @@ describe('useDashboardLayout', () => {
 
   it('saves config on top of the default layout when no layout is saved yet', async () => {
     const layout = await loadLayout({ widgets: [] });
-    const widgetId = DEFAULT_DASHBOARD_LAYOUT[0]!.widgetId;
+    const id = DEFAULT_DASHBOARD_LAYOUT[0]!.id;
 
-    await layout.saveWidgetConfigDirect({ widgetId, config: { spikesEnabled: false } });
+    await layout.saveWidgetConfigDirect({ id, config: { spikesEnabled: false } });
 
     const widgets = lastPatchedWidgets();
     expect(widgets).toHaveLength(DEFAULT_DASHBOARD_LAYOUT.length);
-    expect(widgets.find((w: { widgetId: string }) => w.widgetId === widgetId).config).toEqual({
+    expect(widgets.find((w: { id: string }) => w.id === id).config).toEqual({
       spikesEnabled: false,
     });
   });
@@ -121,7 +121,7 @@ describe('useDashboardLayout', () => {
     const layout = await loadLayout();
     patchAsync.mockRejectedValueOnce(new Error('offline'));
 
-    expect(await layout.removeWidget({ widgetId: 'taxes' })).toBe(false);
+    expect(await layout.removeWidget({ id: 'taxes' })).toBe(false);
 
     expect(layout.layout.value.map(({ widgetId }) => widgetId)).toEqual(['taxes', 'net-worth']);
     expect(layout.canUndo.value).toBe(false);
@@ -155,19 +155,19 @@ describe('useDashboardLayout', () => {
   it('does not save a layout change made before settings load', async () => {
     settings.value = null;
     const layout = useDashboardLayout();
-    const widgetId = layout.layout.value[0]!.widgetId;
+    const id = layout.layout.value[0]!.id;
 
-    expect(await layout.removeWidget({ widgetId })).toBe(false);
+    expect(await layout.removeWidget({ id })).toBe(false);
 
     expect(patchAsync).not.toHaveBeenCalled();
-    expect(layout.layout.value.map((w) => w.widgetId)).toContain(widgetId);
+    expect(layout.layout.value.map((w) => w.id)).toContain(id);
   });
 
   it('rejects a failed config save while a failed layout save resolves false', async () => {
     const layout = await loadLayout();
     const error = new Error('offline');
     patchAsync.mockRejectedValueOnce(error);
-    await expect(layout.saveWidgetConfigDirect({ widgetId: 'taxes', config: { months: '3' } })).rejects.toBe(error);
+    await expect(layout.saveWidgetConfigDirect({ id: 'taxes', config: { months: '3' } })).rejects.toBe(error);
 
     patchAsync.mockRejectedValueOnce(error);
     layout.layout.value[1]!.y = 6;
@@ -186,10 +186,34 @@ describe('useDashboardLayout', () => {
     await layout.resetWidgetSizes();
 
     expect(lastPatchedWidgets()).toEqual([
-      { widgetId: 'latest-records', x: 0, y: 0, w: 4, h: 6 },
-      { widgetId: 'taxes', x: 4, y: 0, w: 4, h: 6 },
-      { widgetId: 'balance-trend', x: 0, y: 6, w: 8, h: 6, config: { spikesEnabled: false } },
+      { widgetId: 'latest-records', id: 'latest-records', x: 0, y: 0, w: 4, h: 6 },
+      { widgetId: 'taxes', id: 'taxes', x: 4, y: 0, w: 4, h: 6 },
+      { widgetId: 'balance-trend', id: 'balance-trend', x: 0, y: 6, w: 8, h: 6, config: { spikesEnabled: false } },
     ]);
+  });
+
+  it('adds a repeatable widget again under its own id and saves its config apart', async () => {
+    const layout = await loadLayout({
+      widgets: [{ widgetId: 'tag-analysis', x: 0, y: 0, w: 4, h: 6, config: { tagIds: ['1'] } }],
+    });
+    expect(layout.availableWidgets.value.map((def) => def.id)).toContain('tag-analysis');
+
+    await layout.addWidgets({ widgetIds: ['tag-analysis'] });
+    await layout.saveWidgetConfigDirect({ id: 'tag-analysis-2', config: { tagIds: ['2'] } });
+
+    expect(lastPatchedWidgets().map(({ id, config }: PlacedDashboardWidget) => ({ id, config }))).toEqual([
+      { id: 'tag-analysis', config: { tagIds: ['1'] } },
+      { id: 'tag-analysis-2', config: { tagIds: ['2'] } },
+    ]);
+
+    await layout.removeWidget({ id: 'tag-analysis' });
+    expect(lastPatchedWidgets().map(({ id }: PlacedDashboardWidget) => id)).toEqual(['tag-analysis-2']);
+  });
+
+  it('offers a single-instance widget only while it is not on the dashboard', async () => {
+    const layout = await loadLayout();
+
+    expect(layout.availableWidgets.value.map((def) => def.id)).not.toContain('taxes');
   });
 
   it('saves density and placement as undoable steps', async () => {
@@ -213,7 +237,7 @@ describe('useDashboardLayout.clearUndo', () => {
 
   it('forgets the undo history and keeps the saved layout', async () => {
     const layout = await loadLayout();
-    await layout.removeWidget({ widgetId: 'taxes' });
+    await layout.removeWidget({ id: 'taxes' });
 
     layout.clearUndo();
 

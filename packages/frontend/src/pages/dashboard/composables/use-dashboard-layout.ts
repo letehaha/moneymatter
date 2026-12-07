@@ -1,14 +1,15 @@
-import type { DashboardDensity, DashboardWidgetConfig, PlacedDashboardWidget } from '@/api/user-settings';
+import type { DashboardDensity, PlacedDashboardWidget, StoredDashboardWidget } from '@/api/user-settings';
 import { DEFAULT_DASHBOARD_LAYOUT, WIDGET_REGISTRY } from '@/components/widgets/widget-registry';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { trackAnalyticsEvent } from '@/lib/posthog';
+import { assignDashboardWidgetIds } from '@bt/shared/types';
 import { useLocalStorage } from '@vueuse/core';
 import { cloneDeep, isEqual } from 'lodash-es';
 import { computed, type InjectionKey, ref, watch } from 'vue';
 
 import { compactUpward, placeWidgets, sortByPosition, toStoredWidget } from '../utils/place-widgets';
 
-/** `i` is the item id grid-layout-plus tracks; it mirrors `widgetId`. */
+/** `i` is the item id grid-layout-plus tracks; it mirrors `id`. */
 export type DraftDashboardWidget = PlacedDashboardWidget & { i: string };
 
 export interface DashboardLayoutSnapshot {
@@ -19,17 +20,19 @@ export interface DashboardLayoutSnapshot {
 
 const UNDO_LIMIT = 50;
 
-const toDraft = (widget: PlacedDashboardWidget): DraftDashboardWidget => ({ ...cloneDeep(widget), i: widget.widgetId });
+const toDraft = (widget: PlacedDashboardWidget): DraftDashboardWidget => ({ ...cloneDeep(widget), i: widget.id });
 
-const toSnapshotWidgets = ({ widgets }: { widgets: DashboardWidgetConfig[] }) =>
+const toSnapshotWidgets = ({ widgets }: { widgets: StoredDashboardWidget[] }) =>
   sortByPosition({
-    widgets: placeWidgets({ widgets: widgets.filter((w) => Object.hasOwn(WIDGET_REGISTRY, w.widgetId)) }),
+    widgets: placeWidgets({
+      widgets: assignDashboardWidgetIds({ widgets: widgets.filter((w) => Object.hasOwn(WIDGET_REGISTRY, w.widgetId)) }),
+    }),
   }).map(toStoredWidget);
 
 export function useDashboardLayout() {
   const { data: settings, patchAsync } = useUserSettings();
 
-  const cachedLayout = useLocalStorage<DashboardWidgetConfig[]>('dashboard-layout', DEFAULT_DASHBOARD_LAYOUT);
+  const cachedLayout = useLocalStorage<StoredDashboardWidget[]>('dashboard-layout', DEFAULT_DASHBOARD_LAYOUT);
   const cachedWidgets = Array.isArray(cachedLayout.value) ? cachedLayout.value : DEFAULT_DASHBOARD_LAYOUT;
   const cachedDensity = useLocalStorage<DashboardDensity>('dashboard-density', 'standard');
   const cachedFreePlacement = useLocalStorage('dashboard-free-placement', false);
@@ -62,8 +65,8 @@ export function useDashboardLayout() {
   const freePlacement = computed(() => committed.value.freePlacement);
   const canUndo = computed(() => undoStack.value.length > 0);
   const availableWidgets = computed(() => {
-    const currentIds = new Set(layout.value.map((w) => w.widgetId));
-    return Object.values(WIDGET_REGISTRY).filter((def) => !currentIds.has(def.id));
+    const placedTypes = new Set(layout.value.map((w) => w.widgetId));
+    return Object.values(WIDGET_REGISTRY).filter((def) => def.multiInstance || !placedTypes.has(def.id));
   });
 
   const applySnapshot = ({ snapshot }: { snapshot: DashboardLayoutSnapshot }) => {
@@ -142,11 +145,11 @@ export function useDashboardLayout() {
     if (!previous) return Promise.resolve(false);
     undoStack.value = undoStack.value.slice(0, -1);
 
-    const currentConfigs = new Map(committed.value.widgets.map((w) => [w.widgetId, w.config]));
+    const currentConfigs = new Map(committed.value.widgets.map((w) => [w.id, w.config]));
     const snapshot: DashboardLayoutSnapshot = {
       ...previous,
       widgets: previous.widgets.map((w) =>
-        currentConfigs.has(w.widgetId) ? toStoredWidget({ ...w, config: currentConfigs.get(w.widgetId) }) : w,
+        currentConfigs.has(w.id) ? toStoredWidget({ ...w, config: currentConfigs.get(w.id) }) : w,
       ),
     };
     layout.value = snapshot.widgets.map(toDraft);
@@ -157,8 +160,8 @@ export function useDashboardLayout() {
     undoStack.value = [];
   };
 
-  const removeWidget = ({ widgetId }: { widgetId: string }) => {
-    const remaining = layout.value.filter((w) => w.widgetId !== widgetId);
+  const removeWidget = ({ id }: { id: string }) => {
+    const remaining = layout.value.filter((w) => w.id !== id);
     layout.value = committed.value.freePlacement ? remaining : compactUpward({ widgets: remaining });
     return commit();
   };
@@ -168,7 +171,9 @@ export function useDashboardLayout() {
       const def = WIDGET_REGISTRY[widgetId];
       return def ? [{ widgetId, w: def.defaultW, h: def.defaultH }] : [];
     });
-    layout.value = placeWidgets({ widgets: [...layout.value, ...added] }).map(toDraft);
+    layout.value = placeWidgets({ widgets: assignDashboardWidgetIds({ widgets: [...layout.value, ...added] }) }).map(
+      toDraft,
+    );
     return commit();
   };
 
@@ -181,22 +186,24 @@ export function useDashboardLayout() {
 
   /** Default sizes, re-placed first-fit in row order; configs are kept. */
   const resetWidgetSizes = () => {
-    const resized = sortByPosition({ widgets: layout.value }).map(({ widgetId, config }) => {
+    const resized = sortByPosition({ widgets: layout.value }).map(({ widgetId, id, config }) => {
       const def = WIDGET_REGISTRY[widgetId]!;
-      return { widgetId, w: def.defaultW, h: def.defaultH, ...(config && { config }) };
+      return { widgetId, id, w: def.defaultW, h: def.defaultH, ...(config && { config }) };
     });
     layout.value = placeWidgets({ widgets: resized }).map(toDraft);
     return commit();
   };
 
   /** Not undoable, and built from `committed` so an in-progress gesture never leaks into the save. */
-  const saveWidgetConfigDirect = ({ widgetId, config }: { widgetId: string; config: Record<string, unknown> }) => {
+  const saveWidgetConfigDirect = ({ id, config }: { id: string; config: Record<string, unknown> }) => {
     if (!isReady.value) return Promise.resolve();
+    const target = layout.value.find((widget) => widget.id === id);
+    if (!target) return Promise.reject(new Error(`Dashboard widget ${id} is not on the dashboard`));
     const merge = <T extends PlacedDashboardWidget>(widget: T): T =>
-      widget.widgetId === widgetId ? { ...widget, config: { ...widget.config, ...config } } : widget;
+      widget.id === id ? { ...widget, config: { ...widget.config, ...config } } : widget;
 
     layout.value = layout.value.map(merge);
-    trackAnalyticsEvent({ event: 'dashboard_widget_config_saved', properties: { widget_id: widgetId } });
+    trackAnalyticsEvent({ event: 'dashboard_widget_config_saved', properties: { widget_id: target.widgetId } });
     return persist({ snapshot: { ...committed.value, widgets: committed.value.widgets.map(merge) } });
   };
 

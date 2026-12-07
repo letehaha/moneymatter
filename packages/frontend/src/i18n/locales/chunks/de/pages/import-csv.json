@@ -97,7 +97,7 @@
           "backToMapping": "Zurück zur Zuordnung",
           "importing": "Wird importiert...",
           "importButton": "{count} Transaktionen importieren",
-          "unpriceableTitle": "{count} Zeile(n) können nicht bewertet werden – kein Wechselkurs gefunden",
+          "unpriceableTitle": "{count} Zeile kann nicht bewertet werden – kein Wechselkurs gefunden | {count} Zeilen können nicht bewertet werden – kein Wechselkurs gefunden",
           "unpriceableDescription": "Diese Zeilen verwenden eine Währung, für die kein Wechselkurs gespeichert ist und die nicht in deine Basiswährung umgerechnet werden kann. Du musst sie überspringen oder den Import abbrechen.",
           "unpriceableWillBeSkipped": "nicht bewertbare werden übersprungen",
           "currency": "Währung",
@@ -259,7 +259,7 @@
           "currentBalanceLabel": "Aktueller Saldo",
           "currentBalancePlaceholder": "0.00",
           "currentBalanceHint": "Der Saldo, den dieses Konto aktuell aufweist – der Import setzt das Konto auf genau diesen Wert. Leer lassen, um die Summe der importierten Transaktionen zu verwenden.",
-          "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen werden nicht importiert."
+          "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen werden nicht importiert."
         },
         "categories": {
           "sectionTitle": "Kategoriezuordnung",

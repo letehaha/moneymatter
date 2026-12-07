@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "Il conto non ha un ID esterno di Enable Banking",
     "accountNotFoundForTransaction": "Conto non trovato per questa transazione",
     "deleteBlockedByLoanPayments": "Questo conto ha pagamenti di prestito collegati. Eliminarli o riassegnarli prima di eliminare il conto.",
+    "valueTrackedUseSetValue": "Il valore di questo conto cambia solo tramite Imposta il valore.",
+    "purchaseFieldsAssetOnly": "I dettagli dell'acquisto si possono impostare solo sui conti asset.",
+    "assetCategoryImmutable": "Un conto non può essere trasformato in asset né un asset in un altro tipo di conto.",
     "deleteBlockedByTrashedLoanPayments": "Questo conto ha pagamenti del prestito nel Cestino. Eliminarli definitivamente dal Cestino prima di eliminare il conto.",
     "loanBalanceUseUpdateLoan": "Modificare il saldo residuo di un prestito dalla relativa pagina del prestito, non dalle impostazioni del conto.",
     "loanCategoryImmutable": "La categoria di un conto di prestito non può essere modificata.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Il saldo iniziale può essere modificato solo per i conti a gestione manuale",
     "initialAndCurrentBalanceTogether": "Saldo iniziale e saldo corrente non possono essere modificati nella stessa richiesta",
     "onlySystemAccountsCanBeLinked": "Solo i conti creati manualmente possono essere collegati a una connessione bancaria.",
+    "valueTrackedBankLinkNotAllowed": "I conti asset non possono essere collegati a una banca.",
+    "valuationDateTooEarly": "Non è possibile impostare un valore per una data precedente al 2000-01-01.",
+    "valuationDateInFuture": "Non è possibile impostare un valore per una data futura.",
+    "valueTrackedNegativeValue": "Il valore di un asset non può essere negativo.",
     "bankLinkImportStillRunning": "È ancora in corso un'importazione. Attendere che termini prima di collegare, scollegare, archiviare o disconnettere un conto bancario. Se l'importazione si è interrotta, questo blocco si rimuove da solo 3 ore dopo il suo avvio."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "Un gruppo non può essere collocato all'interno di se stesso o di uno dei suoi sottogruppi.",
     "parentGroupDoesNotExist": "Il gruppo genitore non esiste.",
     "accountNotFound": "Non è stato trovato un conto con tale ID.",
-    "accountGroupNotFound": "Non è stato trovato un gruppo di conti con tale ID."
+    "accountGroupNotFound": "Non è stato trovato un gruppo di conti con tale ID.",
+    "valueTrackedAccountNotAllowed": "I conti asset non possono essere aggiunti ai gruppi di conti."
   },
   "categories": {
     "notFound": "La categoria con l'ID indicato non esiste.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Impossibile trovare la transazione di origine o quella complementare",
     "linkPlannedNotAllowed": "Una transazione pianificata non può essere collegata come trasferimento.",
     "linkSplitTransactionNotAllowed": "Una transazione con suddivisioni non può essere collegata come trasferimento.",
+    "linkValuationNotAllowed": "Una valutazione non può essere collegata come trasferimento.",
+    "valuationReadonlyFields": "Importo, tipo, conto, data e stato pianificato di una valutazione non possono essere modificati. Impostare di nuovo il valore per quella data.",
     "invalidTagIds": "Uno o più ID di etichetta non sono validi o non appartengono a questo utente",
     "cannotEditPortfolioLinkedTransaction": "Impossibile modificare una transazione collegata a un portafoglio. Scollegarla prima.",
     "refFieldsRequiredForTransferToPortfolio": "Per i trasferimenti verso un portafoglio è necessario impostare valuta e importo di riferimento.",
     "vehicleAccountReadonly": "Questo conto monitora un veicolo. Il suo valore può essere modificato solo dalla pagina del veicolo.",
+    "assetAccountReadonly": "Un asset non accetta entrate, uscite o trasferimenti. Il suo valore cambia solo tramite Imposta il valore.",
+    "linkedAssetInvalid": "Una transazione può essere collegata solo a uno dei propri conti asset o veicolo.",
+    "assetTotalsFlagNeedsLink": "Solo una transazione collegata a un asset può essere esclusa dalle entrate e uscite dell'asset.",
+    "linkedAssetTransferNotAllowed": "Solo un'entrata o un'uscita può essere collegata a un asset o a un veicolo.",
     "transferNatureChangeNotAllowed": "Impossibile cambiare il tipo di un trasferimento esistente. Scollegare prima il trasferimento, quindi contrassegnare di nuovo la transazione.",
     "transferToLoanRequiresLoanDestination": "Il pagamento di un prestito richiede che la destinazione sia un conto di prestito.",
     "transferToLoanRelinkRequired": "La destinazione di questo trasferimento è un conto di prestito. Scollegare prima il trasferimento, quindi contrassegnare l'uscita come pagamento del prestito.",
@@ -146,6 +160,8 @@
       "budgetConflict": "Le transazioni selezionate appartengono a tracker diversi. Allineare i tracker prima di unirle.",
       "groupConflict": "Le transazioni selezionate appartengono a gruppi di transazioni diversi. Allineare i gruppi prima di unirle.",
       "subscriptionConflict": "Le transazioni selezionate sono collegate ad abbonamenti diversi. Allineare gli abbonamenti prima di unirle.",
+      "assetConflict": "Le transazioni selezionate sono collegate ad asset o veicoli diversi. Allineare i collegamenti prima di unirle.",
+      "assetSurvivorNotAllowed": "La transazione da mantenere è un trasferimento fuori dai conti o fa parte di un pagamento su più conti, quindi non può essere collegata a un asset o a un veicolo. Mantenere un'altra transazione o rimuovere prima il collegamento.",
       "accountDisconnected": "Impossibile ripristinare: il conto non è più collegato alla banca.",
       "bankCheckUnsupported": "La verifica con la banca è disponibile solo per i conti Enable Banking.",
       "notPending": "Solo le transazioni in sospeso possono essere mantenute come contabilizzate.",
@@ -254,6 +270,26 @@
     "must": {
       "name": "Obblighi",
       "description": "Spese essenziali e inevitabili"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Prestito non trovato.",
     "createAccountFailed": "Creazione del conto di prestito non riuscita",
     "deleteBlockedByPayments": "Questo prestito ha pagamenti registrati. Eliminare i pagamenti prima di eliminare il prestito.",
+    "securedByInvalidAccount": "Un prestito può essere garantito solo da uno dei propri conti asset o veicolo.",
     "linkPaymentsInvalidSelection": "Alcune transazioni selezionate non possono essere collegate a questo prestito.",
     "linkPaymentsOverpayConfirmation": "Questi pagamenti superano il saldo residuo. Confermando, il prestito verrà estinto; l'eccedenza non verrà riaccreditata.",
     "unlinkPaymentNotFound": "Pagamento del prestito non trovato.",
@@ -723,6 +760,7 @@
       "communication": "Comunicazione, PC",
       "financial-expenses": "Spese finanziarie",
       "investments": "Investimenti",
+      "business": "Business",
       "income": "Entrate",
       "other": "Altro"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Investimenti finanziari",
         "savings": "Risparmi",
         "collections": "Collezionismo"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Stipendio & Fatture",
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Il livello di accesso a {{household}} è ora \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

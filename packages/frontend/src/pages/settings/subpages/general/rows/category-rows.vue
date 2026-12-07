@@ -1,5 +1,6 @@
 <template>
   <SettingRow
+    setting-id="savings-categories"
     :label="$t('settings.general.savingsCategories.label')"
     :description="$t('settings.general.savingsCategories.description')"
     docs-path="/stats/how-stats-are-calculated/#savings-categories"
@@ -14,9 +15,8 @@
     </div>
   </SettingRow>
 
-  <Separator />
-
   <SettingRow
+    setting-id="tax-categories"
     :label="$t('settings.general.taxCategories.label')"
     :description="$t('settings.general.taxCategories.description')"
   >
@@ -29,9 +29,8 @@
     </div>
   </SettingRow>
 
-  <Separator />
-
   <SettingRow
+    setting-id="income-categories"
     :label="$t('settings.general.incomeCategories.label')"
     :description="$t('settings.general.incomeCategories.description')"
   >
@@ -45,7 +44,8 @@
   </SettingRow>
 
   <SettingRow
-    class="pl-4"
+    setting-id="filter-categories-by-type"
+    class="pl-8"
     :class="{ 'opacity-60': !incomeCategoryIds.length }"
     :label="$t('settings.general.filterCategoriesByType.label')"
     :description="$t('settings.general.filterCategoriesByType.description')"
@@ -61,7 +61,6 @@
 <script setup lang="ts">
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import CategoryMultiSelectField from '@/components/fields/category-multi-select-field.vue';
-import { Separator } from '@/components/lib/ui/separator';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
@@ -69,7 +68,7 @@ import { useQueryClient } from '@tanstack/vue-query';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const queryClient = useQueryClient();

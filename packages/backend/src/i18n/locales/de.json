@@ -12,6 +12,9 @@
     "accountNoExternalIdEnableBanking": "Konto hat keine externe ID von Enable Banking aktivieren",
     "accountNotFoundForTransaction": "Konto für diese Transaktion nicht gefunden",
     "deleteBlockedByLoanPayments": "Dieses Konto hat Kreditrückzahlungen. Löschen oder neu zuweisen, bevor das Konto gelöscht wird.",
+    "valueTrackedUseSetValue": "Der Wert dieses Kontos ändert sich nur über \"Wert festlegen\".",
+    "purchaseFieldsAssetOnly": "Kaufdetails können nur für Vermögenskonten festgelegt werden.",
+    "assetCategoryImmutable": "Ein Konto kann nicht in ein Vermögenskonto oder von einem Vermögenskonto geändert werden.",
     "deleteBlockedByTrashedLoanPayments": "Dieses Konto enthält Kreditrückzahlungen im Papierkorb. Lösche diese unwiderruflich aus dem Papierkorb, bevor du das Konto löschst.",
     "loanBalanceUseUpdateLoan": "Passe den Restbetrag des Kredits direkt auf dessen Detailseite an, nicht in den Kontoeinstellungen.",
     "loanCategoryImmutable": "Die Kategorie eines Kreditkontos kann nicht geändert werden.",
@@ -19,6 +22,10 @@
     "initialBalanceOnlySystem": "Der Startsaldo kann nur für manuelle Konten geändert werden",
     "initialAndCurrentBalanceTogether": "Startsaldo und aktueller Saldo können nicht in derselben Anfrage geändert werden",
     "onlySystemAccountsCanBeLinked": "Nur manuell erstellte Konten können mit einer Bankverbindung verknüpft werden.",
+    "valueTrackedBankLinkNotAllowed": "Vermögenskonten können nicht mit einer Bank verknüpft werden.",
+    "valuationDateTooEarly": "Ein Wert kann nicht für ein Datum vor dem 2000-01-01 festgelegt werden.",
+    "valuationDateInFuture": "Ein Wert kann nicht für ein zukünftiges Datum festgelegt werden.",
+    "valueTrackedNegativeValue": "Der Wert eines Vermögenswerts kann nicht negativ sein.",
     "bankLinkImportStillRunning": "Ein Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ein Bankkonto verknüpfst, die Verknüpfung aufhebst, es archivierst oder trennst. Falls der Import abgebrochen wurde, wird diese Sperre 3 Stunden nach Importstart automatisch aufgehoben."
   },
   "balanceAdjustment": {
@@ -34,7 +41,8 @@
     "parentGroupCycle": "Eine Gruppe kann nicht in sich selbst oder in eine ihrer eigenen Untergruppen platziert werden.",
     "parentGroupDoesNotExist": "Übergeordnete Gruppe existiert nicht.",
     "accountNotFound": "Konto mit dieser ID wurde nicht gefunden.",
-    "accountGroupNotFound": "Kontengruppe mit dieser ID wurde nicht gefunden."
+    "accountGroupNotFound": "Kontengruppe mit dieser ID wurde nicht gefunden.",
+    "valueTrackedAccountNotAllowed": "Vermögenskonten können nicht zu Kontogruppen hinzugefügt werden."
   },
   "categories": {
     "notFound": "Kategorie mit der angegebenen ID existiert nicht.",
@@ -81,10 +89,16 @@
     "linkCannotFind": "Basis- oder Gegenbuchung konnte nicht gefunden werden",
     "linkPlannedNotAllowed": "Eine geplante Transaktion kann nicht als Umbuchung verknüpft werden.",
     "linkSplitTransactionNotAllowed": "Eine Transaktion mit Aufteilungen kann nicht als Umbuchung verknüpft werden.",
+    "linkValuationNotAllowed": "Eine Bewertung kann nicht als Umbuchung verknüpft werden.",
+    "valuationReadonlyFields": "Betrag, Typ, Konto, Datum und geplanter Status einer Bewertung können nicht geändert werden. Lege den Wert stattdessen für sein Datum erneut fest.",
     "invalidTagIds": "Eine oder mehrere Tag-IDs sind ungültig oder gehören nicht zu diesem Nutzer",
     "cannotEditPortfolioLinkedTransaction": "Transaktion, die mit einem Portfolio verknüpft ist, kann nicht bearbeitet werden. Hebe zuerst die Verknüpfung auf.",
     "refFieldsRequiredForTransferToPortfolio": "Referenzwährung und Referenzbetrag müssen für Portfolio-Umbuchungen festgelegt sein.",
     "vehicleAccountReadonly": "Dieses Konto führt ein Fahrzeug. Dessen Wert kann nur auf der Fahrzeug-Seite geändert werden.",
+    "assetAccountReadonly": "Ein Vermögenswert akzeptiert keine Einnahmen, Ausgaben oder Umbuchungen. Sein Wert ändert sich nur über \"Wert festlegen\".",
+    "linkedAssetInvalid": "Eine Transaktion kann nur mit einem deiner eigenen Vermögens- oder Fahrzeugkonten verknüpft werden.",
+    "assetTotalsFlagNeedsLink": "Nur eine mit einem Vermögenswert verknüpfte Transaktion kann von den Ein- und Auszahlungen des Vermögenswerts ausgenommen werden.",
+    "linkedAssetTransferNotAllowed": "Nur eine Einnahme oder Ausgabe kann mit einem Vermögenswert oder Fahrzeug verknüpft werden.",
     "transferNatureChangeNotAllowed": "Art der Umbuchung kann bei einer bestehenden Umbuchung nicht geändert werden. Hebe zuerst die Verknüpfung auf und markiere die Transaktion dann erneut.",
     "transferToLoanRequiresLoanDestination": "Für eine Kreditrückzahlung muss das Ziel ein Kreditkonto sein.",
     "transferToLoanRelinkRequired": "Das Ziel dieser Umbuchung ist ein Kreditkonto. Hebe zuerst die Verknüpfung der Umbuchung auf und markiere die Ausgabe dann als Kreditrückzahlung.",
@@ -146,6 +160,8 @@
       "budgetConflict": "Die ausgewählten Transaktionen gehören zu verschiedenen Trackern. Gleiche ihre Tracker vor dem Zusammenführen an.",
       "groupConflict": "Die ausgewählten Transaktionen gehören zu unterschiedlichen Transaktionsgruppen. Passe ihre Gruppen vor dem Zusammenführen an.",
       "subscriptionConflict": "Die ausgewählten Transaktionen sind mit unterschiedlichen Abonnements verknüpft. Passe ihre Abonnements vor dem Zusammenführen an.",
+      "assetConflict": "Die ausgewählten Transaktionen sind mit unterschiedlichen Vermögenswerten oder Fahrzeugen verknüpft. Gleiche ihre Verknüpfungen vor dem Zusammenführen ab.",
+      "assetSurvivorNotAllowed": "Die Transaktion, die du behältst, ist eine Umbuchung außerhalb des Wallets oder Teil einer Zahlung über mehrere Konten und kann daher nicht mit einem Vermögenswert oder Fahrzeug verknüpft werden. Behalte eine andere Transaktion oder entferne zuerst die Verknüpfung.",
       "accountDisconnected": "Wiederherstellung nicht möglich: Das Konto ist nicht mehr mit der Bank verbunden.",
       "bankCheckUnsupported": "Die Überprüfung mit der Bank ist nur für Enable Banking-Konten verfügbar.",
       "notPending": "Nur ausstehende Transaktionen können als gebucht behalten werden.",
@@ -206,7 +222,7 @@
     "lineCategoriesOverlap": "Eine andere Zeile dieses Plans deckt eine dieser Kategorien in diesem Zeitraum bereits ab.",
     "periodNotFound": "Budgetzeitraum nicht gefunden.",
     "periodOutsideLifetime": "Dieser Zeitraum liegt außerhalb der Laufzeit der Budgetzeile.",
-    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
+    "autoCoverPastPeriod": "Auto-Cover kann in einem Zeitraum, der bereits beendet ist, nicht geändert werden. Ändere es im aktuellen Zeitraum oder in einem späteren Zeitraum.",
     "groupNotFound": "Zeilengruppe nicht gefunden.",
     "groupNotEmpty": "Verschiebe oder archiviere die Zeilen in dieser Gruppe, bevor du sie löschst.",
     "layoutInvalid": "Das Layout muss jede Gruppe des Plans einmal und jede Zeile des Plans höchstens einmal aufführen.",
@@ -238,7 +254,7 @@
       },
       "existenceCheck": {
         "title": "Tag-Aktivitätsübersicht",
-        "message": "Du hast {{count}} Transaktion(en) mit dem Tag \"{{tagName}}\" versehen"
+        "message": "Du hast Transaktionen, die mit \"{{tagName}}\" getaggt sind"
       }
     }
   },
@@ -254,6 +270,26 @@
     "must": {
       "name": "Pflicht",
       "description": "Unvermeidbare Grundausgaben"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -326,6 +362,7 @@
     "loanNotFound": "Kredit nicht gefunden.",
     "createAccountFailed": "Erstellen des Kreditkontos fehlgeschlagen",
     "deleteBlockedByPayments": "Für diesen Kredit sind Zahlungen erfasst. Lösche die Zahlungen, bevor du den Kredit löschst.",
+    "securedByInvalidAccount": "Ein Kredit kann nur durch eines deiner eigenen Vermögens- oder Fahrzeugkonten besichert werden.",
     "linkPaymentsInvalidSelection": "Einige ausgewählte Transaktionen können nicht mit diesem Kredit verknüpft werden.",
     "linkPaymentsOverpayConfirmation": "Diese Zahlungen übersteigen den Restbetrag. Eine Bestätigung tilgt den Kredit vollständig; der Überschuss wird nicht gutgeschrieben.",
     "unlinkPaymentNotFound": "Kreditrückzahlung nicht gefunden.",
@@ -371,7 +408,7 @@
     "fromMustBeValidDate": "\"Von\" muss eine gültige Datumszeichenkette sein",
     "toMustBeValidDate": "\"Bis\" muss eine gültige Datumszeichenkette sein",
     "reconciliationOnlyForEnableBanking": "Abstimmung ist nur für Enable Banking-Verbindungen verfügbar",
-    "transactionLoadingQueued": "Laden der Transaktionen eingereiht. Geschätzte Dauer: {{minutes}} Minute(n)",
+    "transactionLoadingQueued": "Laden der Transaktionen in der Warteschlange. Geschätzte Dauer: {{minutes}} Min.",
     "noValidAccountIds": "Keine der ausgewählten Konto-IDs ist gültig",
     "accountCurrencyNotSupported": "Kontowährung \"{{currency}}\" wird von diesem System nicht unterstützt.",
     "periodLoadNotSupported": "Das Laden von Transaktionen für einen benutzerdefinierten Zeitraum wird von diesem Anbieter nicht unterstützt.",
@@ -723,6 +760,7 @@
       "communication": "Kommunikation & IT",
       "financial-expenses": "Finanzausgaben",
       "investments": "Investitionen",
+      "business": "Business",
       "income": "Einnahmen",
       "other": "Sonstiges"
     },
@@ -802,6 +840,11 @@
         "financial-investments": "Finanzinvestitionen",
         "savings": "Ersparnisse",
         "collections": "Sammlungen"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Gehalt & Rechnungen",
@@ -953,7 +996,7 @@
       }
     },
     "stored": {
-      "notFound": "This backup no longer exists."
+      "notFound": "Dieses Backup existiert nicht mehr."
     }
   },
   "dataExport": {
@@ -991,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Dein Zugriff auf {{household}} lautet jetzt \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

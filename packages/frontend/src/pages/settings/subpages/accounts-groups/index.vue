@@ -1,17 +1,12 @@
 <template>
-  <Card class="@container/account-groups max-w-4xl">
-    <CardHeader
-      class="flex flex-col gap-4 border-b @sm/account-groups:flex-row @sm/account-groups:items-start @sm/account-groups:justify-between"
-    >
-      <div class="min-w-0">
-        <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.accountGroups.page.title') }}</h2>
-        <p class="text-sm opacity-80">
-          {{ $t('settings.accountGroups.page.description') }}
-          <DocsLink path="/accounts/account-groups/" />
-        </p>
-      </div>
+  <SettingsPage class="@container/account-groups max-w-4xl" :title="$t('settings.accountGroups.page.title')">
+    <template #description>
+      {{ $t('settings.accountGroups.page.description') }}
+      <DocsLink path="/accounts/account-groups/" />
+    </template>
 
-      <div class="@sm/account-groups:shrink-0">
+    <template #actions>
+      <div data-setting-id="create-account-group" class="-m-1 rounded-lg p-1">
         <CreateAccountGroupDialog>
           <Button type="button" size="sm">
             <PlusIcon class="size-4" />
@@ -19,19 +14,17 @@
           </Button>
         </CreateAccountGroupDialog>
       </div>
-    </CardHeader>
+    </template>
 
-    <CardContent class="mt-6">
-      <AccountGroupsList />
-    </CardContent>
-  </Card>
+    <AccountGroupsList />
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
 import DocsLink from '@/components/common/docs-link.vue';
 import CreateAccountGroupDialog from '@/components/dialogs/account-groups/create-account-group-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { PlusIcon } from '@lucide/vue';
 
 import AccountGroupsList from './list.vue';

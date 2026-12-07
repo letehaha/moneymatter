@@ -1,6 +1,6 @@
 <template>
   <WidgetWrapper :is-fetching="isFetching" data-testid="widget-tag-analysis">
-    <template #title>{{ $t('dashboard.widgets.tagAnalysis.title') }}</template>
+    <template #title>{{ config.title || $t('dashboard.widgets.tagAnalysis.title') }}</template>
 
     <template v-if="widgetConfigRef" #action>
       <TagAnalysisSettingsPopover />

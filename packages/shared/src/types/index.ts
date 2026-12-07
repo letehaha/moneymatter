@@ -5,6 +5,7 @@ export * from './type-testing';
 
 export * from './users';
 export * from './user-settings';
+export * from './onboarding-setup';
 export * from './currencies';
 export * from './accounts';
 export * from './categories';

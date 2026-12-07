@@ -1,37 +1,32 @@
 <template>
-  <div class="flex flex-col gap-4">
-    <div>
-      <h3 class="text-lg font-semibold">{{ $t('payees.ignoredNames.title') }}</h3>
-      <p class="text-muted-foreground mt-1 text-sm">{{ $t('payees.ignoredNames.description') }}</p>
-    </div>
-
-    <div class="flex flex-col gap-2 @sm:flex-row">
+  <SettingsSection
+    setting-id="payees-ignored-names"
+    :title="$t('payees.ignoredNames.title')"
+    :description="$t('payees.ignoredNames.description')"
+  >
+    <div class="flex flex-col gap-2 px-4 py-3 @sm:flex-row">
       <InputField
         v-model="newRawName"
         :placeholder="$t('payees.ignoredNames.addPlaceholder')"
+        size="sm"
         class="flex-1"
         @keydown.enter="handleAdd"
       />
-      <UiButton
-        variant="outline"
-        class="px-3"
-        :disabled="!newRawName.trim() || addMut.isPending.value"
-        @click="handleAdd"
-      >
+      <UiButton variant="outline" size="sm" :disabled="!newRawName.trim() || addMut.isPending.value" @click="handleAdd">
         <PlusIcon class="size-4" />
         {{ $t('payees.ignoredNames.addButton') }}
       </UiButton>
     </div>
 
-    <div v-if="isLoading" class="text-muted-foreground py-4 text-center text-sm">
+    <div v-if="isLoading" class="text-muted-foreground px-4 py-6 text-center text-sm">
       {{ $t('common.loading') }}
     </div>
 
-    <div v-else-if="list.length === 0" class="text-muted-foreground py-4 text-center text-sm">
+    <div v-else-if="list.length === 0" class="text-muted-foreground px-4 py-6 text-center text-sm">
       {{ $t('payees.ignoredNames.empty') }}
     </div>
 
-    <ul v-else class="grid gap-1">
+    <ul v-else class="grid gap-1 px-4 py-3">
       <li
         v-for="row in list"
         :key="row.id"
@@ -58,17 +53,17 @@
         </DesktopOnlyTooltip>
       </li>
     </ul>
+  </SettingsSection>
 
-    <ResponsiveAlertDialog
-      v-model:open="forceConflictOpen"
-      :confirm-label="$t('payees.ignoredNames.forceConfirm')"
-      confirm-variant="destructive"
-      @confirm="handleForce"
-    >
-      <template #title>{{ $t('payees.ignoredNames.conflictTitle') }}</template>
-      <template #description>{{ $t('payees.ignoredNames.conflictDescription', { name: pendingRawName }) }}</template>
-    </ResponsiveAlertDialog>
-  </div>
+  <ResponsiveAlertDialog
+    v-model:open="forceConflictOpen"
+    :confirm-label="$t('payees.ignoredNames.forceConfirm')"
+    confirm-variant="destructive"
+    @confirm="handleForce"
+  >
+    <template #title>{{ $t('payees.ignoredNames.conflictTitle') }}</template>
+    <template #description>{{ $t('payees.ignoredNames.conflictDescription', { name: pendingRawName }) }}</template>
+  </ResponsiveAlertDialog>
 </template>
 
 <script setup lang="ts">
@@ -79,6 +74,7 @@ import InputField from '@/components/fields/input-field.vue';
 import { Button as UiButton } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { PlusIcon, Trash2Icon } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';

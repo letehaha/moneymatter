@@ -1,6 +1,7 @@
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="divide-y">
     <SettingRow
+      setting-id="unrealized-loss-alert"
       :label="$t('settings.general.unrealizedLossAlert.label')"
       :description="$t('settings.general.unrealizedLossAlert.description')"
     >
@@ -13,6 +14,7 @@
 
     <template v-if="config.enabled">
       <SettingRow
+        class="pl-8"
         :label="$t('settings.general.unrealizedLossAlert.percentLabel')"
         :description="$t('settings.general.unrealizedLossAlert.percentDescription')"
       >
@@ -33,6 +35,7 @@
       </SettingRow>
 
       <SettingRow
+        class="pl-8"
         :label="$t('settings.general.unrealizedLossAlert.amountLabel')"
         :description="$t('settings.general.unrealizedLossAlert.amountDescription')"
       >
@@ -70,7 +73,7 @@ import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 type ThresholdKey = keyof typeof UNREALIZED_LOSS_ALERT_LIMITS;
 

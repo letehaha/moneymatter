@@ -144,8 +144,7 @@
       "currencyPlaceholder": "Vyberte menu",
       "currency": {
         "transaction": "Mena transakcie",
-        "base": "Základná mena ({code})",
-        "specific": "v {code}"
+        "base": "Základná mena ({code})"
       },
       "accountsPlaceholder": "Vyberte účty",
       "accountGroupPlaceholder": "Vyberte skupinu účtov",

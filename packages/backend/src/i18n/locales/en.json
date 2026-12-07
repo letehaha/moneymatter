@@ -270,6 +270,26 @@
     "must": {
       "name": "Must",
       "description": "Essential expenses that cannot be avoided"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -740,6 +760,7 @@
       "communication": "Communication, PC",
       "financial-expenses": "Financial expenses",
       "investments": "Investments",
+      "business": "Business",
       "income": "Income",
       "other": "Other"
     },
@@ -819,6 +840,11 @@
         "financial-investments": "Financial investments",
         "savings": "Savings",
         "collections": "Collections"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Wage, invoices",
@@ -1008,5 +1034,8 @@
     "householdPermissionChangedNotification": {
       "title": "Your access to {{household}} is now \"{{permission}}\""
     }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }
