@@ -633,7 +633,7 @@ const routes: RouteRecordRaw[] = [
         name: ROUTES_NAMES.welcome,
         beforeEnter: redirectRouteGuard,
         component: () => import('@/pages/auth/welcome.vue'),
-        meta: { i18nChunks: ['auth/welcome', 'forms'] },
+        meta: { i18nChunks: ['auth/welcome', 'forms', 'layout', 'pages/dashboard'], ownsLanguageSelector: true },
       },
       {
         path: '/auth/callback',

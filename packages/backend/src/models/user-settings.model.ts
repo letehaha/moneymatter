@@ -31,6 +31,10 @@ import {
   RecordId,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
+  SETUP_GOALS,
+  SETUP_HOLDINGS,
+  SETUP_TAG_SETS,
+  type SetupAnswers,
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
@@ -111,11 +115,27 @@ const ZodNotificationPreferencesSchema = z.object({
   invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
 });
 
+const uniqueList = <T extends z.ZodType>(item: T) =>
+  z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Values must be unique' });
+
+export const ZodSetupAnswersSchema = z.object({
+  goals: uniqueList(z.enum(SETUP_GOALS)),
+  holdings: uniqueList(z.enum(SETUP_HOLDINGS)),
+  tagSets: uniqueList(z.enum(SETUP_TAG_SETS)),
+});
+
+// The setup answers, applied once; `completedAt` marks the setup done.
+const ZodOnboardingSetupSchema = z.object({
+  answers: ZodSetupAnswersSchema,
+  completedAt: z.iso.datetime(),
+});
+
 // Onboarding state schema for Quick Start feature
 const ZodOnboardingStateSchema = z.object({
   completedTasks: z.array(z.string()).default([]),
   isDismissed: z.boolean().default(false),
   dismissedAt: z.iso.datetime().nullable().default(null),
+  setup: ZodOnboardingSetupSchema.optional(),
 });
 
 // Schema for partial updates - no defaults so only provided fields are included
@@ -633,6 +653,9 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;
 
 /**
  * Compile-time drift guard: a stored connection and the `AIConnectionInfo` the API returns

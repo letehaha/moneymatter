@@ -53,7 +53,12 @@ import {
   setFeatureConfigController,
 } from '@controllers/user-settings/ai-feature-settings';
 import getUserSettings from '@controllers/user-settings/get-settings';
-import { getOnboarding, updateOnboarding } from '@controllers/user-settings/onboarding';
+import {
+  applyOnboardingSetup,
+  getOnboarding,
+  getOnboardingSetupCatalog,
+  updateOnboarding,
+} from '@controllers/user-settings/onboarding';
 import patchUserSettings from '@controllers/user-settings/patch-settings';
 import updateUserSettings from '@controllers/user-settings/update-settings';
 import {
@@ -176,6 +181,8 @@ router.patch('/settings', requireFireSettingsAccess, patchUserSettings);
 // Onboarding (Quick Start)
 router.get('/settings/onboarding', getOnboarding);
 router.put('/settings/onboarding', updateOnboarding);
+router.post('/settings/onboarding/setup', applyOnboardingSetup);
+router.get('/settings/onboarding/setup/catalog', getOnboardingSetupCatalog);
 
 // AI connections (the user's own models)
 router.get('/settings/ai/connections', getConnectionsController);

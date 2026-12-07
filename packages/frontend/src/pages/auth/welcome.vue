@@ -1,135 +1,433 @@
 <script lang="ts" setup>
-import CurrencySelectField from '@/components/fields/currency-select-field.vue';
-import FormWrapper from '@/components/fields/form-wrapper.vue';
+import { applyOnboardingSetup, getOnboardingSetupCatalog } from '@/api/onboarding';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import Button from '@/components/lib/ui/button/Button.vue';
+import { useNotificationCenter } from '@/components/notification-center';
 import { useLogout } from '@/composable/actions/logout';
 import { useAllCurrencies, useBaseCurrency, useSetBaseCurrency } from '@/composable/data-queries/currencies';
+import { useCurrencyName } from '@/composable/formatters';
+import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
+import { isApiErrorWithCode } from '@/js/errors';
 import { trackAnalyticsEvent } from '@/lib/posthog';
+import { captureException } from '@/lib/sentry';
+import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { useUserStore } from '@/stores';
-import { CurrencyModel } from '@bt/shared/types';
-import { ExternalLinkIcon } from '@lucide/vue';
+import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useUserStore } from '@/stores';
+import { useTagsStore } from '@/stores/tags';
+import { API_ERROR_CODES, type SetupAnswers } from '@bt/shared/types';
+import { ArrowLeftIcon, ArrowRightIcon } from '@lucide/vue';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useEventListener, useSessionStorage } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-onMounted(() => {
-  trackAnalyticsEvent({ event: 'onboarding_visited' });
+import ChoiceTile from './components/choice-tile.vue';
+import OnboardingShell from './components/onboarding-shell.vue';
+import { suggestCurrency } from './helpers/suggest-currency';
+import CurrencyStep from './setup/currency-step.vue';
+import AppPreview from './setup/preview/app-preview.vue';
+import { buildPreview } from './setup/preview/build-preview';
+import { type QuestionId, SETUP_QUESTIONS, suggestAnswers, suggestionReasonKey } from './setup/questions';
+import SetupSummary from './setup/setup-summary.vue';
+
+const STEPS = ['currency', 'goals', 'holdings', 'tagSets', 'summary'] as const;
+const SUMMARY_STEP = STEPS.length - 1;
+
+interface FlowState {
+  step: number;
+  maxStep: number;
+  currency: string | null;
+  answers: SetupAnswers;
+  /** Questions whose suggested answers were already ticked, so revisiting keeps the user's own picks. */
+  suggested: QuestionId[];
+}
+
+const createFlow = (): FlowState => ({
+  step: 0,
+  maxStep: 0,
+  currency: null,
+  answers: { goals: [], holdings: [], tagSets: [] },
+  suggested: [],
 });
 
 const router = useRouter();
-const logoutHandler = useLogout();
-const { t } = useI18n();
-// Plan & billing sits behind the base-currency guard, so the only reachable plan page is the landing one.
-const PRICING_URL = 'https://moneymatter.app/#pricing';
-const { canSeeBilling, trialDaysLeft } = storeToRefs(useUserStore());
+const { t, locale } = useI18n();
+const queryClient = useQueryClient();
+const logout = useLogout();
+const { addErrorNotification } = useNotificationCenter();
+const { getCurrencyName } = useCurrencyName();
+const categoriesStore = useCategoriesStore();
+const tagsStore = useTagsStore();
+const accountsStore = useAccountsStore();
+const currenciesStore = useCurrenciesStore();
+const { user, canSeeBilling, trialDaysLeft } = storeToRefs(useUserStore());
+const isDesktop = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiDesktop, { direction: 'up', wait: 0 });
 
-const selectedCurrency = ref<string | null>(null);
-const formError = ref<string | null>(null);
-const forwardToDashboard = () => {
-  router.push({ name: ROUTES_NAMES.home });
+const storageKey = `onboarding-flow:${user.value?.id ?? 'guest'}`;
+const flow = useSessionStorage<FlowState>(storageKey, createFlow(), { mergeDefaults: true });
+const direction = ref<'forward' | 'back'>('forward');
+const pointerHovered = ref<string | null>(null);
+const keyboardFocused = ref<string | null>(null);
+const hovered = computed(() => pointerHovered.value ?? keyboardFocused.value);
+const isFinishing = ref(false);
+const currencyStep = useTemplateRef('currencyStep');
+const shell = useTemplateRef('shell');
+
+const stepId = computed(() => STEPS[flow.value.step] ?? 'currency');
+const question = computed(() => SETUP_QUESTIONS.find((item) => item.id === stepId.value));
+const isSummary = computed(() => flow.value.step === SUMMARY_STEP);
+const stepNames = computed(() => STEPS.map((id) => t(`auth.welcome.steps.${id}`)));
+
+const { data: allCurrencies, isPlaceholderData: isCurrenciesLoading, isError: isCurrenciesError } = useAllCurrencies();
+const currencies = computed(() => allCurrencies.value ?? []);
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const currencySuggestion = computed(() =>
+  suggestCurrency({ locales: navigator.languages, timeZone, available: currencies.value.map((c) => c.code) }),
+);
+const currencyLabel = computed(() => {
+  const code = flow.value.currency;
+  if (!code) return '';
+  return `${code}, ${getCurrencyName({ code, fallbackName: currencies.value.find((c) => c.code === code)?.currency })}`;
+});
+
+const { data: catalog } = useQuery({
+  queryKey: [...VUE_QUERY_CACHE_KEYS.onboardingSetupCatalog, locale],
+  queryFn: getOnboardingSetupCatalog,
+  staleTime: Infinity,
+});
+
+const answerList = ({ id }: { id: QuestionId }) => flow.value.answers[id] as string[];
+const isSelected = ({ value }: { value: string }) =>
+  !!question.value && answerList({ id: question.value.id }).includes(value);
+
+const toggle = ({ value }: { value: string }) => {
+  if (!question.value) return;
+  const { id } = question.value;
+  const list = answerList({ id });
+  flow.value.answers = {
+    ...flow.value.answers,
+    [id]: list.includes(value) ? list.filter((item) => item !== value) : [...list, value],
+  };
 };
 
-const { data: allCurrencies, isLoading: isCurrenciesLoading, isError: isErrorLoadingCurrencies } = useAllCurrencies();
-const { data: baseCurrency } = useBaseCurrency();
-const { mutate: setBaseCurrency, isPending: isSubmitting } = useSetBaseCurrency();
+const goTo = ({ step }: { step: number }) => {
+  if (isFinishing.value || step === flow.value.step || step < 0 || step > SUMMARY_STEP) return;
+  const target = SETUP_QUESTIONS.find((item) => item.id === STEPS[step]);
+  if (target && !flow.value.suggested.includes(target.id)) {
+    flow.value.answers = {
+      ...flow.value.answers,
+      ...suggestAnswers({ question: target.id, answers: flow.value.answers }),
+    };
+    flow.value.suggested = [...flow.value.suggested, target.id];
+  }
+  direction.value = step > flow.value.step ? 'forward' : 'back';
+  pointerHovered.value = null;
+  keyboardFocused.value = null;
+  flow.value.step = step;
+  flow.value.maxStep = Math.max(flow.value.maxStep, step);
+  shell.value?.$el.scrollIntoView({ block: 'start' });
+};
 
-// Sort currencies with priority currencies first (USD, EUR, UAH, PLN)
-const currencies = computed(() => {
-  if (!allCurrencies.value || allCurrencies.value.length === 0) return [];
+const settled = computed(() => ({
+  holdings: flow.value.maxStep > STEPS.indexOf('holdings'),
+  tagSets: flow.value.maxStep > STEPS.indexOf('tagSets'),
+}));
+const committedPreview = computed(() => buildPreview({ answers: flow.value.answers, settled: settled.value }));
+const shownPreview = computed(() => {
+  const value = hovered.value;
+  if (!question.value || !value || isSelected({ value })) return committedPreview.value;
+  const { id } = question.value;
+  return buildPreview({
+    answers: { ...flow.value.answers, [id]: [...answerList({ id }), value] },
+    settled: settled.value,
+  });
+});
 
-  const priorityCurrencies = ['USD', 'EUR', 'UAH', 'PLN'];
-  const priority: CurrencyModel[] = [];
-  const others: CurrencyModel[] = [];
+const heading = computed(() => {
+  if (isSummary.value) {
+    return {
+      kicker: t('auth.welcome.summary.kicker'),
+      title: t('auth.welcome.summary.title'),
+      subtitle: t('auth.welcome.summary.subtitle', { currency: currencyLabel.value }),
+    };
+  }
+  const prefix = question.value ? `auth.welcome.questions.${question.value.id}` : 'auth.welcome.currency';
+  return { kicker: t(`${prefix}.kicker`), title: t(`${prefix}.title`), subtitle: t(`${prefix}.subtitle`) };
+});
 
-  allCurrencies.value.forEach((currency) => {
-    if (priorityCurrencies.includes(currency.code)) {
-      priority.push(currency);
-    } else {
-      others.push(currency);
+const reasonFor = ({ value }: { value: string }) => {
+  if (!question.value) return null;
+  const key = suggestionReasonKey({ question: question.value.id, value, answers: flow.value.answers });
+  return key ? t(key) : null;
+};
+
+// Touch taps leave hover and focus behind, so only a mouse or keyboard previews an option.
+const isFocusVisible = ({ event }: { event: FocusEvent }) =>
+  event.target instanceof HTMLElement && event.target.matches(':focus-visible');
+
+const showSkip = computed(() => !!question.value && answerList({ id: question.value.id }).length === 0);
+const canContinue = computed(() => !!flow.value.currency && !isFinishing.value);
+
+const openDashboard = async () => {
+  const navigate = () => router.replace({ name: ROUTES_NAMES.home });
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await navigate();
+    return;
+  }
+  // The preview panel and the dashboard layout share a view-transition name, so the panel grows into the app.
+  document.documentElement.classList.add('onboarding-handoff');
+  const transition = document.startViewTransition(async () => {
+    await navigate();
+    await nextTick();
+  });
+  try {
+    await transition.finished;
+  } finally {
+    document.documentElement.classList.remove('onboarding-handoff');
+  }
+};
+
+const { mutateAsync: setBaseCurrency } = useSetBaseCurrency();
+
+const finish = async () => {
+  const code = flow.value.currency;
+  if (!code) return;
+  isFinishing.value = true;
+  const fail = (error: unknown) => {
+    captureException({ error, context: { scope: 'onboarding:finish' } });
+    isFinishing.value = false;
+    addErrorNotification(t('auth.welcome.summary.errors.apply'));
+  };
+
+  try {
+    await applyOnboardingSetup({ answers: flow.value.answers });
+  } catch (error) {
+    // A conflict means an earlier attempt already applied the setup.
+    if (!isApiErrorWithCode(error, API_ERROR_CODES.conflict)) return fail(error);
+  }
+
+  if (!currenciesStore.isBaseCurrencyExists) {
+    try {
+      await setBaseCurrency(code);
+    } catch (error) {
+      return fail(error);
     }
-  });
+    trackAnalyticsEvent({ event: 'onboarding_completed', properties: { base_currency: code } });
+  }
 
-  // Sort priority currencies by their order in the priorityCurrencies array
-  priority.sort((a, b) => priorityCurrencies.indexOf(a.code) - priorityCurrencies.indexOf(b.code));
-
-  return [...priority, ...others];
-});
-
-watch(selectedCurrency, () => (formError.value = null));
-watch(currencies, () => (selectedCurrency.value = currencies.value[0]?.code ?? null));
-watch(isErrorLoadingCurrencies, () => (formError.value = t('auth.welcome.errors.unableToLoadCurrencies')));
-watch(baseCurrency, (value) => {
-  if (value) forwardToDashboard();
-});
-
-const isFormDisabled = computed(() => isCurrenciesLoading.value || isSubmitting.value);
-
-const submitBaseCurrency = () => {
-  if (!selectedCurrency.value) return;
-
-  formError.value = null;
-  setBaseCurrency(selectedCurrency.value, {
-    onSuccess: () => {
-      trackAnalyticsEvent({
-        event: 'onboarding_completed',
-        properties: { base_currency: selectedCurrency.value! },
-      });
-      forwardToDashboard();
-    },
-    onError: () => {
-      formError.value = t('auth.welcome.errors.unableToSetCurrency');
-    },
-  });
+  await Promise.allSettled([
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.userSettings }),
+    categoriesStore.loadCategories({ force: true }),
+    tagsStore.loadTags(),
+    accountsStore.refetchAccounts(),
+  ]);
+  sessionStorage.removeItem(storageKey);
+  await openDashboard().catch(fail);
 };
+
+const next = () => {
+  if (!canContinue.value) return;
+  if (isSummary.value) finish();
+  else goTo({ step: flow.value.step + 1 });
+};
+
+watch(currencySuggestion, (suggestion) => (flow.value.currency ??= suggestion?.code ?? null), { immediate: true });
+watch(isCurrenciesError, (isError) => isError && addErrorNotification(t('auth.welcome.currency.errors.load')));
+
+// Someone who already has a base currency finished onboarding before; the setup runs once per user.
+const { data: baseCurrency } = useBaseCurrency();
+watch(
+  baseCurrency,
+  (value) => {
+    if (value && !isFinishing.value) router.replace({ name: ROUTES_NAMES.home });
+  },
+  { immediate: true },
+);
+
+onMounted(() => trackAnalyticsEvent({ event: 'onboarding_visited' }));
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+  const target = event.target instanceof HTMLElement ? event.target : null;
+  if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="listbox"]')) return;
+
+  const digit = Number.parseInt(event.key, 10);
+  if (digit >= 1 && digit <= 9) {
+    if (flow.value.step === 0) currencyStep.value?.select({ index: digit - 1 });
+    const option = question.value?.options[digit - 1];
+    if (option) toggle({ value: option.value });
+    return;
+  }
+  if (event.key === 'Enter' && !target?.closest('button, a')) {
+    event.preventDefault();
+    next();
+  }
+});
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col px-4">
-    <div class="flex justify-end px-6 pt-4 pr-40">
-      <Button theme="primary" class="sidebar__logout" @click="logoutHandler"> {{ $t('auth.welcome.logout') }} </Button>
-    </div>
+  <OnboardingShell
+    ref="shell"
+    :step="flow.step"
+    :max-step="flow.maxStep"
+    :step-names="stepNames"
+    @go-to="(step) => goTo({ step })"
+  >
+    <template #action>
+      <Button v-if="flow.step === 0" variant="link" class="text-muted-foreground" @click="logout">
+        {{ $t('auth.welcome.logout') }}
+      </Button>
+      <Button
+        v-else-if="!isSummary"
+        variant="link"
+        class="text-muted-foreground max-md:hidden"
+        @click="goTo({ step: SUMMARY_STEP })"
+      >
+        {{ $t('auth.welcome.skipSetup') }}
+      </Button>
+    </template>
 
-    <div class="flex flex-auto items-center justify-center">
-      <div class="max-w-112.5">
-        <h1 class="text-center">{{ $t('auth.welcome.title') }}</h1>
+    <section :class="cn('flex min-w-0 flex-col gap-6 lg:shrink-0', isSummary ? 'lg:w-105' : 'lg:w-140')">
+      <div class="flex flex-1 flex-col justify-center">
+        <Transition :name="`step-${direction}`" mode="out-in">
+          <div :key="flow.step" class="flex flex-col gap-4 md:gap-6">
+            <div>
+              <span class="text-primary-text text-sm font-semibold">{{ heading.kicker }}</span>
+              <h1 id="onboarding-step-title" class="my-1 text-2xl font-bold tracking-tight md:my-2 md:text-3xl">
+                {{ heading.title }}
+              </h1>
+              <p class="text-muted-foreground text-sm md:text-base">{{ heading.subtitle }}</p>
+            </div>
 
-        <form-wrapper :error="formError">
-          <div class="my-6">
-            <CurrencySelectField
-              :key="currencies.length"
-              v-model="selectedCurrency"
+            <CurrencyStep
+              v-if="flow.step === 0"
+              ref="currencyStep"
+              v-model="flow.currency"
               :currencies="currencies"
-              :placeholder="$t('auth.welcome.placeholders.loading')"
-              :label="$t('auth.welcome.labels.baseCurrency')"
-              :disabled="isFormDisabled"
+              :suggestion="currencySuggestion"
+              :time-zone="timeZone"
+              :is-loading="isCurrenciesLoading"
+            />
+
+            <div v-else-if="question" class="@container/options">
+              <div
+                role="group"
+                aria-labelledby="onboarding-step-title"
+                :class="
+                  cn(
+                    'grid gap-2 md:gap-2.5',
+                    question.columns === 2 && '@md/options:auto-rows-fr @md/options:grid-cols-2',
+                  )
+                "
+              >
+                <ChoiceTile
+                  v-for="(option, index) in question.options"
+                  :key="option.value"
+                  :label="$t(`auth.welcome.questions.${question.id}.options.${option.value}.label`)"
+                  :hint="$t(`auth.welcome.questions.${question.id}.options.${option.value}.hint`)"
+                  :reason="reasonFor({ value: option.value })"
+                  :tone="option.tone"
+                  kind="checkbox"
+                  :shortcut="index + 1"
+                  :selected="isSelected({ value: option.value })"
+                  @click="toggle({ value: option.value })"
+                  @pointerenter="
+                    (event: PointerEvent) => event.pointerType === 'mouse' && (pointerHovered = option.value)
+                  "
+                  @pointerleave="pointerHovered = null"
+                  @focus="(event: FocusEvent) => (keyboardFocused = isFocusVisible({ event }) ? option.value : null)"
+                  @blur="keyboardFocused === option.value && (keyboardFocused = null)"
+                >
+                  <template #icon><component :is="option.icon" class="size-5" /></template>
+                </ChoiceTile>
+              </div>
+            </div>
+
+            <SetupSummary
+              v-else
+              :answers="flow.answers"
+              :preview="committedPreview"
+              :catalog="catalog"
+              :trial-days-left="canSeeBilling ? trialDaysLeft : null"
+              @edit="(id) => goTo({ step: STEPS.indexOf(id) })"
             />
           </div>
-          <p class="mt-3 mb-14 text-sm">
-            {{ $t('auth.welcome.description') }}
-          </p>
-          <Button class="w-full" :disabled="isFormDisabled" @click="submitBaseCurrency">
-            {{ $t('auth.welcome.submitButton') }}
-          </Button>
-        </form-wrapper>
-
-        <p v-if="canSeeBilling && trialDaysLeft !== null" class="text-muted-foreground mt-6 text-center text-sm">
-          <i18n-t keypath="auth.welcome.trialStarted" :plural="trialDaysLeft" tag="span">
-            <template #link>
-              <a
-                :href="PRICING_URL"
-                target="_blank"
-                rel="noopener"
-                class="text-primary-text inline-flex items-center gap-1 font-semibold underline underline-offset-2"
-              >
-                {{ $t('billing.seePlans') }}
-                <ExternalLinkIcon class="size-3.5" />
-              </a>
-            </template>
-          </i18n-t>
-        </p>
+        </Transition>
       </div>
-    </div>
-  </div>
+
+      <div
+        class="bg-background sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-10 md:px-10 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
+      >
+        <Button
+          v-if="flow.step > 0"
+          variant="secondary"
+          size="lg"
+          :disabled="isFinishing"
+          @click="goTo({ step: flow.step - 1 })"
+        >
+          <ArrowLeftIcon class="size-4" />
+          {{ $t('auth.welcome.back') }}
+        </Button>
+        <span v-else />
+        <div class="flex items-center gap-4">
+          <Button
+            v-if="showSkip"
+            variant="link"
+            size="lg"
+            class="text-muted-foreground"
+            @click="goTo({ step: flow.step + 1 })"
+          >
+            {{ $t('auth.welcome.skip') }}
+          </Button>
+          <Button size="lg" :disabled="!canContinue" :loading="isFinishing" @click="next">
+            {{ isSummary ? $t('auth.welcome.summary.finish') : $t('auth.welcome.continue') }}
+            <ArrowRightIcon v-if="!isFinishing" class="size-4" />
+          </Button>
+        </div>
+      </div>
+    </section>
+
+    <AppPreview
+      v-if="isDesktop"
+      class="aspect-[992/832] max-h-[calc(100dvh-9rem)] flex-1 self-center"
+      :shown="shownPreview"
+      :committed="committedPreview"
+      :focus="question?.focus ?? 'all'"
+      :currency-code="flow.currency"
+      :catalog="catalog"
+      :title="$t(`auth.welcome.preview.titles.${stepId}`)"
+      :is-final="isSummary"
+    />
+  </OnboardingShell>
 </template>
+
+<style scoped>
+.step-forward-enter-active,
+.step-forward-leave-active,
+.step-back-enter-active,
+.step-back-leave-active {
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
+}
+.step-forward-enter-from,
+.step-back-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+.step-forward-leave-to,
+.step-back-enter-from {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-forward-enter-from,
+  .step-forward-leave-to,
+  .step-back-enter-from,
+  .step-back-leave-to {
+    transform: none;
+  }
+}
+</style>
