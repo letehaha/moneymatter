@@ -1,29 +1,25 @@
 <template>
-  <Card class="@container/currencies max-w-4xl">
-    <CardHeader class="flex flex-col gap-2 border-b">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="min-w-0 text-2xl font-semibold">{{ $t('settings.currencies.page.title') }}</h2>
+  <SettingsPage class="@container/currencies max-w-4xl" :title="$t('settings.currencies.page.title')">
+    <template #description>
+      {{ $t('settings.currencies.page.description') }}
+      <HowItWorksPopover />
+    </template>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <AddCustomCurrency />
-          <AddNewCurrency />
-        </div>
+    <template #actions>
+      <div data-setting-id="add-custom-currency" class="-m-1 rounded-lg p-1">
+        <AddCustomCurrency />
       </div>
+      <div data-setting-id="add-currency" class="-m-1 rounded-lg p-1">
+        <AddNewCurrency />
+      </div>
+    </template>
 
-      <p class="text-sm opacity-80">
-        {{ $t('settings.currencies.page.description') }}
-        <HowItWorksPopover />
-      </p>
-    </CardHeader>
-
-    <CardContent class="mt-6">
-      <CurrenciesList />
-    </CardContent>
-  </Card>
+    <CurrenciesList />
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 
 import AddCustomCurrency from './add-custom-currency.vue';
 import AddNewCurrency from './add-new-currency.vue';

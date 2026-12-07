@@ -1,12 +1,11 @@
 <template>
   <div ref="wrapperRef" class="@container/payees-table">
-    <div class="rounded-md border">
+    <div class="bg-card rounded-md border">
       <PayeesBulkActions class="hidden @3xl/payees-table:flex" :selected-ids="selectedIds" @clear="clearSelection" />
 
       <!-- Compact-only toolbar: select mode + sort (column headers handle sorting on wide layouts) -->
-      <!-- Sticks below the app header plus the settings BackLink (py-2 + text-sm line = 2.25rem) -->
       <div
-        class="bg-card sticky top-[calc(var(--header-height)+2.25rem)] z-(--z-navbar) flex min-h-11 items-center justify-between gap-2 rounded-t-md border-b px-3 py-1.5 text-xs @3xl/payees-table:hidden"
+        class="bg-card sticky top-[var(--header-height)] z-(--z-navbar) flex min-h-11 items-center justify-between gap-2 rounded-t-md border-b px-3 py-1.5 text-xs @3xl/payees-table:hidden"
       >
         <template v-if="selecting">
           <label class="flex cursor-pointer items-center gap-3">

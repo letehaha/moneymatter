@@ -1,13 +1,13 @@
 <template>
-  <div class="border-destructive @container/danger-zone grid gap-6 rounded-xl border p-4">
-    <p class="text-xl font-medium">{{ $t('settings.security.dangerZone') }}</p>
+  <SettingsSection :title="$t('settings.security.dangerZone')" content-class="border-destructive/50">
     <WipeDataSection />
-    <div class="border-destructive/40 border-t" />
     <DeleteAccountSection />
-  </div>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
+
 import DeleteAccountSection from '../components/delete-account-section.vue';
 import WipeDataSection from '../components/wipe-data-section.vue';
 

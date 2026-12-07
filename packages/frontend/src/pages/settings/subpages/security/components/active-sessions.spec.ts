@@ -15,6 +15,17 @@ vi.mock('@/lib/auth-client', () => ({
   getSession: mockGetSession,
   authClient: { revokeSession: mockRevokeSession, revokeOtherSessions: mockRevokeOtherSessions },
 }));
+vi.mock('@/components/lib/ui/tooltip', async () => {
+  const { defineComponent } = await import('vue');
+  return {
+    DesktopOnlyTooltip: defineComponent({
+      setup:
+        (_, { slots }) =>
+        () =>
+          slots.default?.(),
+    }),
+  };
+});
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({ addErrorNotification: vi.fn(), addSuccessNotification: vi.fn() }),
 }));

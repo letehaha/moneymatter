@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-lg border p-3" :class="{ 'border-destructive/50 bg-destructive/5': isInvalid }">
+  <div class="px-4 py-3" :class="{ 'bg-destructive/5 border-l-destructive border-l-2': isInvalid }">
     <div class="flex items-start gap-3">
       <Loader2Icon v-if="isTestingConnection" class="text-muted-foreground mt-0.5 size-5 shrink-0 animate-spin" />
       <CredentialStatus

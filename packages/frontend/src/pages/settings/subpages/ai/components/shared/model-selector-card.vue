@@ -1,12 +1,12 @@
 <template>
-  <Collapsible v-slot="{ open }" class="@container/feature-header rounded-lg border">
+  <Collapsible v-slot="{ open }" class="@container/feature-header">
     <div class="flex items-center">
       <CollapsibleTrigger class="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
         <ChevronRightIcon class="size-4 shrink-0 transition-transform" :class="{ 'rotate-90': open }" />
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <component :is="displayInfo.icon" class="text-muted-foreground size-4 shrink-0" />
-            <h4 class="font-medium">{{ $t(displayInfo.nameKey) }}</h4>
+            <h4 class="text-sm font-medium">{{ $t(displayInfo.nameKey) }}</h4>
             <!-- Stops the tap from also toggling the card -->
             <span v-if="featureStatus.servedBy" class="inline-flex" @click.stop>
               <ApiKeySourceBadge :using-user-key="featureStatus.usingUserKey" />
@@ -16,7 +16,7 @@
               {{ $t(fitWarningKey) }}
             </span>
           </div>
-          <p class="text-muted-foreground text-sm">{{ $t(displayInfo.descriptionKey) }}</p>
+          <p class="text-muted-foreground text-xs">{{ $t(displayInfo.descriptionKey) }}</p>
         </div>
 
         <span
@@ -178,7 +178,7 @@ const FIT_WARNING_KEYS: Record<ModelFitWarning, string> = {
 };
 
 const FIT_WARNING_BADGE_CLASS =
-  'bg-warning/12 text-warning-text inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold';
+  'bg-warning/12 text-warning-text inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold';
 
 const fitWarningKey = computed(() => {
   const warning = fit.value?.verdict === 'gaps' ? fit.value.warning : null;

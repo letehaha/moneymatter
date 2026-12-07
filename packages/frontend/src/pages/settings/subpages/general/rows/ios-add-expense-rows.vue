@@ -1,42 +1,31 @@
 <template>
-  <div class="flex flex-col gap-3">
-    <div>
-      <div class="text-sm font-medium">{{ $t('settings.general.iosAddExpense.label') }}</div>
-      <p class="text-muted-foreground mt-1 text-xs leading-relaxed">
-        {{ $t('settings.general.iosAddExpense.description') }}
-      </p>
-    </div>
+  <SettingRow
+    setting-id="ios-show-bank-accounts"
+    :label="$t('settings.general.iosAddExpense.showBankAccounts.label')"
+    :description="$t('settings.general.iosAddExpense.showBankAccounts.description')"
+  >
+    <Switch
+      :model-value="showBankAccounts"
+      :disabled="isPatching || !userSettings"
+      @update:model-value="handleShowBankAccountsToggle"
+    />
+  </SettingRow>
 
-    <div class="divide-y rounded-md border">
-      <SettingRow
-        class="px-4 py-3"
-        :label="$t('settings.general.iosAddExpense.showBankAccounts.label')"
-        :description="$t('settings.general.iosAddExpense.showBankAccounts.description')"
-      >
-        <Switch
-          :model-value="showBankAccounts"
-          :disabled="isPatching || !userSettings"
-          @update:model-value="handleShowBankAccountsToggle"
-        />
-      </SettingRow>
-
-      <SettingRow
-        class="px-4 py-3"
-        :label="$t('settings.general.iosAddExpense.hiddenCategories.label')"
-        :description="$t('settings.general.iosAddExpense.hiddenCategories.description')"
-      >
-        <div class="w-64 shrink-0">
-          <CategoryMultiSelectField
-            :model-value="excludedCategoryIds"
-            cover-subtree
-            :placeholder="$t('settings.general.iosAddExpense.hiddenCategories.placeholder')"
-            :disabled="isPatching || !userSettings"
-            @update:model-value="handleExcludedCategoriesChange"
-          />
-        </div>
-      </SettingRow>
+  <SettingRow
+    setting-id="ios-hidden-categories"
+    :label="$t('settings.general.iosAddExpense.hiddenCategories.label')"
+    :description="$t('settings.general.iosAddExpense.hiddenCategories.description')"
+  >
+    <div class="w-64 shrink-0">
+      <CategoryMultiSelectField
+        :model-value="excludedCategoryIds"
+        cover-subtree
+        :placeholder="$t('settings.general.iosAddExpense.hiddenCategories.placeholder')"
+        :disabled="isPatching || !userSettings"
+        @update:model-value="handleExcludedCategoriesChange"
+      />
     </div>
-  </div>
+  </SettingRow>
 </template>
 
 <script setup lang="ts">
@@ -48,7 +37,7 @@ import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import SettingRow from './setting-row.vue';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();

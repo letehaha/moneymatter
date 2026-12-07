@@ -347,7 +347,10 @@ const routes: RouteRecordRaw[] = [
             'settings/ai',
             'settings/security',
             'settings/admin',
+            'settings/ai-integrations',
+            'settings/plan-billing',
             'pages/shared-with-me',
+            'pages/household',
           ],
         },
         children: [

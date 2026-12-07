@@ -1,12 +1,7 @@
 <template>
-  <Card class="max-w-4xl">
-    <CardHeader class="border-b">
-      <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.language.title') }}</h2>
-      <p class="text-sm opacity-80">{{ $t('settings.language.description') }}</p>
-    </CardHeader>
-
-    <CardContent class="mt-6 space-y-6">
-      <div class="flex flex-wrap gap-2">
+  <SettingsPage :title="$t('settings.language.title')" :description="$t('settings.language.description')">
+    <SettingsSection setting-id="language">
+      <div class="flex flex-wrap gap-2 p-4">
         <Button
           v-for="locale in maintainedLocales"
           :key="locale.value"
@@ -19,28 +14,30 @@
           <span>{{ locale.native }}</span>
         </Button>
       </div>
+    </SettingsSection>
 
-      <div v-if="communityLocales.length" class="space-y-2.5">
-        <h3 class="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
-          {{ $t('settings.language.community.title') }}
-        </h3>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            v-for="locale in communityLocales"
-            :key="locale.value"
-            :variant="currentLocale === locale.value ? 'default' : 'outline'"
-            size="sm"
-            :disabled="isUpdating"
-            @click="handleLocaleChange(locale.value)"
-          >
-            <img :src="locale.flagSrc" :alt="locale.native" class="h-4 w-5.5 rounded-sm object-cover" />
-            <span>{{ locale.native }}</span>
-          </Button>
-        </div>
-        <p class="text-muted-foreground max-w-prose text-[13px]">{{ $t('settings.language.community.hint') }}</p>
+    <SettingsSection
+      v-if="communityLocales.length"
+      :title="$t('settings.language.community.title')"
+      :description="$t('settings.language.community.hint')"
+    >
+      <div class="flex flex-wrap gap-2 p-4">
+        <Button
+          v-for="locale in communityLocales"
+          :key="locale.value"
+          :variant="currentLocale === locale.value ? 'default' : 'outline'"
+          size="sm"
+          :disabled="isUpdating"
+          @click="handleLocaleChange(locale.value)"
+        >
+          <img :src="locale.flagSrc" :alt="locale.native" class="h-4 w-5.5 rounded-sm object-cover" />
+          <span>{{ locale.native }}</span>
+        </Button>
       </div>
+    </SettingsSection>
 
-      <div class="bg-muted/40 @container grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 rounded-lg border p-4">
+    <SettingsSection>
+      <div class="@container grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 p-4">
         <LanguagesIcon class="text-primary-text mt-0.5 size-5 shrink-0" />
 
         <h3 class="text-sm font-medium">{{ $t('settings.language.contribute.title') }}</h3>
@@ -82,16 +79,17 @@
           </Button>
         </div>
       </div>
-    </CardContent>
-  </Card>
+    </SettingsSection>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
 import Button from '@/components/lib/ui/button/Button.vue';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { FLAG_SRCS, getCurrentLocale, setLocale } from '@/i18n';
 import { trackAnalyticsEvent } from '@/lib/posthog';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { COMMUNITY_LOCALES, LOCALE_NAMES, SUPPORTED_LOCALES, type SupportedLocale } from '@bt/shared/i18n/locales';
 import { ExternalLinkIcon, LanguagesIcon } from '@lucide/vue';

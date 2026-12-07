@@ -1,20 +1,13 @@
 <template>
-  <Card class="@container/export-configure max-w-4xl">
-    <CardHeader class="border-b">
-      <RouterLink
-        :to="{ name: ROUTES_NAMES.settingsDataManagementExport }"
-        class="text-muted-foreground hover:text-foreground mb-3 inline-flex w-fit items-center gap-1 text-sm transition-colors"
-      >
-        <ChevronLeftIcon class="size-4" />
-        {{ $t('settings.dataManagement.export.form.back') }}
-      </RouterLink>
-      <h2 class="mb-2 text-2xl font-semibold text-balance">
-        {{ $t('settings.dataManagement.export.form.title') }}
-      </h2>
-      <p class="text-sm opacity-80">{{ $t('settings.dataManagement.export.form.description') }}</p>
-    </CardHeader>
-
-    <CardContent class="mt-6 flex flex-col gap-8" :aria-busy="isPending">
+  <SettingsPage
+    :title="$t('settings.dataManagement.export.form.title')"
+    :description="$t('settings.dataManagement.export.form.description')"
+    :back-to="{
+      to: { name: ROUTES_NAMES.settingsDataManagementExport },
+      label: $t('settings.dataManagement.export.form.back'),
+    }"
+  >
+    <Card class="@container/export-configure flex flex-col gap-8 p-6" :aria-busy="isPending">
       <PlanRestricted :feature="FEATURES.data_export" />
 
       <section>
@@ -170,8 +163,8 @@
           </Button>
         </DemoRestricted>
       </div>
-    </CardContent>
-  </Card>
+    </Card>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
@@ -179,7 +172,7 @@ import PlanRestricted from '@/components/billing/plan-restricted.vue';
 import DemoRestricted from '@/components/demo/demo-restricted.vue';
 import AccountMultiSelectField from '@/components/fields/account-multi-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import { Card } from '@/components/lib/ui/card';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DateSelectorDialog } from '@/components/lib/ui/date-selector';
 import { Label } from '@/components/lib/ui/label';
@@ -189,6 +182,7 @@ import { DataExportDownloadFailedError, useDataExport } from '@/composable/data-
 import { type Period } from '@/composable/use-period-navigation';
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
 import { useUserStore } from '@/stores';
@@ -201,15 +195,7 @@ import {
   type ExportFormat,
   type ExportGroup,
 } from '@bt/shared/types';
-import {
-  ArrowRightLeftIcon,
-  CalendarIcon,
-  ChevronLeftIcon,
-  RepeatIcon,
-  TrendingUpIcon,
-  WalletIcon,
-  XIcon,
-} from '@lucide/vue';
+import { ArrowRightLeftIcon, CalendarIcon, RepeatIcon, TrendingUpIcon, WalletIcon, XIcon } from '@lucide/vue';
 import { endOfMonth, format as formatDate, startOfMonth } from 'date-fns';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

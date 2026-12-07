@@ -62,6 +62,7 @@
         "noSessions": "No active sessions found",
         "loadError": "We couldn't load your active sessions.",
         "revokeAllButton": "Sign out of all other sessions",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Unknown device",
           "unknownBrowser": "Unknown browser"

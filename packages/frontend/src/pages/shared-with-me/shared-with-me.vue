@@ -3,6 +3,7 @@ import { type SharedWithMeRow, leaveShare, listReceivedShareInvitations, listSha
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { useNotificationCenter } from '@/components/notification-center';
 import { ApiErrorResponseError } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes';
@@ -135,11 +136,7 @@ const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.lengt
 </script>
 
 <template>
-  <div>
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-      <h1 class="text-2xl tracking-wider">{{ $t('pages.sharedWithMe.title') }}</h1>
-    </div>
-
+  <SettingsPage :title="$t('pages.sharedWithMe.title')">
     <template v-if="sharesQuery.isLoading.value || receivedInvitationsQuery.isLoading.value">
       <div class="grid gap-3">
         <div v-for="i in 3" :key="i" class="bg-muted h-20 w-full animate-pulse rounded-lg" />
@@ -162,8 +159,8 @@ const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.lengt
 
     <template v-else>
       <div class="grid gap-6">
-        <section v-if="pendingReceivedInvitations.length" class="grid gap-3">
-          <h2 class="xs:text-lg text-base font-semibold">{{ $t('pages.sharedWithMe.pending.heading') }}</h2>
+        <section v-if="pendingReceivedInvitations.length" class="grid gap-2">
+          <h3 class="text-sm font-semibold">{{ $t('pages.sharedWithMe.pending.heading') }}</h3>
 
           <div class="grid gap-3">
             <div
@@ -199,10 +196,10 @@ const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.lengt
         </section>
 
         <template v-for="(rows, type) in groupedShares" :key="type">
-          <section v-if="rows.length" class="grid gap-3">
-            <h2 class="xs:text-lg text-base font-semibold">
+          <section v-if="rows.length" class="grid gap-2">
+            <h3 class="text-sm font-semibold">
               {{ $t(SECTION_LABEL_KEY_BY_RESOURCE_TYPE[type]) }}
-            </h2>
+            </h3>
 
             <div class="grid gap-3">
               <div
@@ -271,5 +268,5 @@ const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.lengt
         }}
       </template>
     </ResponsiveAlertDialog>
-  </div>
+  </SettingsPage>
 </template>

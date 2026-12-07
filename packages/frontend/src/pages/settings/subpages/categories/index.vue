@@ -1,23 +1,21 @@
 <template>
   <div>
-    <Card class="max-w-2xl">
-      <CardHeader class="flex flex-col gap-2 border-b">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="min-w-0 text-2xl font-semibold">{{ $t('settings.categories.title') }}</h2>
+    <SettingsPage :title="$t('settings.categories.title')">
+      <template #description>
+        {{ $t('settings.categories.description') }}
+        <DocsLink path="/transactions/categories/" />
+      </template>
 
-          <Button variant="default" size="sm" class="gap-1.5" @click="openEditDialog()">
+      <template #actions>
+        <div data-setting-id="add-category" class="-m-1 rounded-lg p-1">
+          <Button variant="default" size="sm" @click="openEditDialog()">
             <PlusIcon class="size-4" />
             {{ $t('settings.categories.addButton') }}
           </Button>
         </div>
+      </template>
 
-        <p class="text-sm opacity-80">
-          {{ $t('settings.categories.description') }}
-          <DocsLink path="/transactions/categories/" />
-        </p>
-      </CardHeader>
-
-      <CardContent class="mt-6">
+      <div>
         <!-- The toolbar is sticky and scrolls over the tree, so every state it can take needs an
              opaque background. It is a single non-wrapping row with truncating text: state changes
              swap the message but must never change the toolbar height, or the tree shifts mid-drag. -->
@@ -111,7 +109,7 @@
           </div>
         </div>
 
-        <div class="grid gap-2">
+        <SettingsSection content-class="p-2">
           <template v-if="localCategories.length">
             <Accordion
               :categories="localCategories"
@@ -142,9 +140,9 @@
               {{ $t('settings.categories.empty') }}
             </div>
           </template>
-        </div>
-      </CardContent>
-    </Card>
+        </SettingsSection>
+      </div>
+    </SettingsPage>
 
     <CategoryFormDialog
       v-model:open="dialogState.isOpen"
@@ -205,13 +203,14 @@ import {
   AlertDialogTitle,
 } from '@/components/lib/ui/alert-dialog';
 import { Button } from '@/components/lib/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { useCategoriesStore } from '@/stores';
 import { buildCategoriesObjectGraph, findFormattedCategoryById } from '@/stores/categories/helpers';

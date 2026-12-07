@@ -1,136 +1,127 @@
 <template>
-  <Card class="@container/plan-billing max-w-4xl">
-    <CardHeader class="border-b">
-      <h2 class="mb-2 text-2xl font-semibold">
-        {{ $t('settings.planBilling.title') }}
-      </h2>
-      <p class="text-sm opacity-80">
-        {{ $t('settings.planBilling.description') }}
-      </p>
-    </CardHeader>
+  <SettingsPage
+    class="@container/plan-billing max-w-4xl"
+    :title="$t('settings.planBilling.title')"
+    :description="$t('settings.planBilling.description')"
+  >
+    <section
+      v-if="view.status"
+      :class="
+        cn(
+          'grid gap-3.5 rounded-lg border p-5',
+          view.status.tone === 'info' && 'border-primary/45 bg-primary/5',
+          view.status.tone === 'warning' && 'border-warning-text/45 bg-warning-text/5',
+          view.status.tone === 'destructive' && 'border-destructive-text/45 bg-destructive-text/5',
+        )
+      "
+      aria-live="polite"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <div class="grid min-w-0 flex-1 gap-1.5">
+          <span class="text-muted-foreground text-xs font-bold tracking-wider uppercase">
+            {{ $t('settings.planBilling.currentPlanEyebrow') }}
+          </span>
+          <div class="flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight">
+            <span>{{ view.status.title }}</span>
+            <StatusBadge v-if="view.status.badge" :variant="view.status.badge.variant">
+              {{ view.status.badge.label }}
+            </StatusBadge>
+          </div>
+          <div v-if="view.status.meta.length" class="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span v-for="item in view.status.meta" :key="item">{{ item }}</span>
+          </div>
+        </div>
 
-    <CardContent class="mt-6 space-y-6">
-      <section
-        v-if="view.status"
+        <div
+          v-if="view.hasAppStoreSubscription || view.hasStripeSubscription"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <Button
+            v-if="view.hasAppStoreSubscription"
+            size="sm"
+            variant="outline"
+            as="a"
+            :href="EXTERNAL_URLS.appStoreSubscriptions"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ $t('settings.planBilling.manageInAppStore') }}
+          </Button>
+          <Button
+            v-if="view.hasStripeSubscription"
+            size="sm"
+            :variant="view.status.tone === 'destructive' ? 'default' : 'outline'"
+            :disabled="opening !== null"
+            @click="openPortal()"
+          >
+            <LoaderCircleIcon v-if="opening === 'portal'" class="size-4 animate-spin" />
+            {{
+              view.status.tone === 'destructive'
+                ? $t('settings.planBilling.updatePaymentMethod')
+                : $t('settings.planBilling.manageBilling')
+            }}
+          </Button>
+        </div>
+      </div>
+
+      <div v-if="view.trialProgress">
+        <div class="bg-muted-foreground/20 h-1.5 overflow-hidden rounded-full">
+          <div
+            :class="cn('h-full rounded-full', view.trialProgress.urgent ? 'bg-warning-text' : 'bg-primary')"
+            :style="{ width: `${view.trialProgress.percent}%` }"
+          />
+        </div>
+        <div class="text-muted-foreground mt-1.5 flex justify-between text-xs tabular-nums">
+          <span>
+            {{
+              $t('settings.planBilling.current.trialProgress', {
+                used: view.trialProgress.used,
+                total: view.trialProgress.total,
+              })
+            }}
+          </span>
+          <span>{{ $t('settings.planBilling.current.trial', view.trialProgress.left) }}</span>
+        </div>
+      </div>
+
+      <p
+        v-if="view.status.note || showReadOnlyHelp"
         :class="
           cn(
-            'grid gap-3.5 rounded-lg border p-5',
-            view.status.tone === 'info' && 'border-primary/45 bg-primary/5',
-            view.status.tone === 'warning' && 'border-warning-text/45 bg-warning-text/5',
-            view.status.tone === 'destructive' && 'border-destructive-text/45 bg-destructive-text/5',
+            'text-sm',
+            view.status.tone === 'destructive' ? 'text-destructive-text' : 'text-muted-foreground',
+            view.status.tone === 'warning' && 'text-warning-text',
           )
         "
-        aria-live="polite"
       >
-        <div class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
-          <div class="grid min-w-0 flex-1 gap-1.5">
-            <span class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase">
-              {{ $t('settings.planBilling.currentPlanEyebrow') }}
-            </span>
-            <div class="flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight">
-              <span>{{ view.status.title }}</span>
-              <StatusBadge v-if="view.status.badge" :variant="view.status.badge.variant">
-                {{ view.status.badge.label }}
-              </StatusBadge>
-            </div>
-            <div v-if="view.status.meta.length" class="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <span v-for="item in view.status.meta" :key="item">{{ item }}</span>
-            </div>
-          </div>
+        {{ view.status.note }}
+        <DocsLink v-if="showReadOnlyHelp" path="/settings/plans-and-billing/#read-only-mode">
+          {{ $t('settings.planBilling.current.readOnlyHelp') }}
+        </DocsLink>
+      </p>
+    </section>
 
-          <div
-            v-if="view.hasAppStoreSubscription || view.hasStripeSubscription"
-            class="flex flex-wrap items-center gap-2"
-          >
-            <Button
-              v-if="view.hasAppStoreSubscription"
-              size="sm"
-              variant="outline"
-              as="a"
-              :href="EXTERNAL_URLS.appStoreSubscriptions"
-              target="_blank"
-              rel="noopener"
-            >
-              {{ $t('settings.planBilling.manageInAppStore') }}
-            </Button>
-            <Button
-              v-if="view.hasStripeSubscription"
-              size="sm"
-              :variant="view.status.tone === 'destructive' ? 'default' : 'outline'"
-              :disabled="opening !== null"
-              @click="openPortal()"
-            >
-              <LoaderCircleIcon v-if="opening === 'portal'" class="size-4 animate-spin" />
-              {{
-                view.status.tone === 'destructive'
-                  ? $t('settings.planBilling.updatePaymentMethod')
-                  : $t('settings.planBilling.manageBilling')
-              }}
-            </Button>
-          </div>
-        </div>
+    <section
+      v-if="view.promotion"
+      class="border-warning-text/45 bg-warning-text/10 flex items-center gap-4 rounded-lg border px-4 py-3.5"
+    >
+      <span class="bg-warning-text text-background flex size-10 shrink-0 items-center justify-center rounded-md">
+        <TagIcon class="size-5" />
+      </span>
+      <div class="grid min-w-0 flex-1 gap-0.5">
+        <strong class="font-bold">{{ view.promotion.title }}</strong>
+        <span class="text-muted-foreground text-sm">{{ view.promotion.subtitle }}</span>
+      </div>
+      <span class="bg-warning-text text-background shrink-0 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums">
+        −{{ view.promotion.percentOff }}%
+      </span>
+    </section>
 
-        <div v-if="view.trialProgress">
-          <div class="bg-muted-foreground/20 h-1.5 overflow-hidden rounded-full">
-            <div
-              :class="cn('h-full rounded-full', view.trialProgress.urgent ? 'bg-warning-text' : 'bg-primary')"
-              :style="{ width: `${view.trialProgress.percent}%` }"
-            />
-          </div>
-          <div class="text-muted-foreground mt-1.5 flex justify-between text-xs tabular-nums">
-            <span>
-              {{
-                $t('settings.planBilling.current.trialProgress', {
-                  used: view.trialProgress.used,
-                  total: view.trialProgress.total,
-                })
-              }}
-            </span>
-            <span>{{ $t('settings.planBilling.current.trial', view.trialProgress.left) }}</span>
-          </div>
-        </div>
-
-        <p
-          v-if="view.status.note || showReadOnlyHelp"
-          :class="
-            cn(
-              'text-sm',
-              view.status.tone === 'destructive' ? 'text-destructive-text' : 'text-muted-foreground',
-              view.status.tone === 'warning' && 'text-warning-text',
-            )
-          "
-        >
-          {{ view.status.note }}
-          <DocsLink v-if="showReadOnlyHelp" path="/settings/plans-and-billing/#read-only-mode">
-            {{ $t('settings.planBilling.current.readOnlyHelp') }}
-          </DocsLink>
-        </p>
-      </section>
-
-      <section
-        v-if="view.promotion"
-        class="border-warning-text/45 bg-warning-text/10 flex items-center gap-4 rounded-lg border px-4 py-3.5"
-      >
-        <span class="bg-warning-text text-background flex size-10 shrink-0 items-center justify-center rounded-md">
-          <TagIcon class="size-5" />
-        </span>
-        <div class="grid min-w-0 flex-1 gap-0.5">
-          <strong class="font-bold">{{ view.promotion.title }}</strong>
-          <span class="text-muted-foreground text-sm">{{ view.promotion.subtitle }}</span>
-        </div>
-        <span
-          class="bg-warning-text text-background shrink-0 rounded-full px-3 py-1 text-sm font-extrabold tabular-nums"
-        >
-          −{{ view.promotion.percentOff }}%
-        </span>
-      </section>
-
+    <div class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2.5">
           <PillTabs v-model="selectedCycle" :items="cycleItems" size="sm" />
-          <span
-            class="text-success-text bg-success-text/15 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
-          >
+          <span class="text-success-text bg-success-text/15 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums">
             {{ $t('settings.planBilling.saveUpTo', { percent: MAX_YEARLY_SAVINGS_PERCENT }) }}
           </span>
         </div>
@@ -143,7 +134,7 @@
           :key="card.tier"
           :class="
             cn(
-              'relative flex flex-col gap-3.5 rounded-lg border p-5',
+              'bg-card relative flex flex-col gap-3.5 rounded-lg border p-5',
               card.comingSoon && 'border-muted-foreground/45 bg-hatched border-dashed',
               card.view?.isRecommended && 'border-primary ring-primary ring-1 ring-inset',
               card.view?.isCurrent && 'border-success-text/50',
@@ -158,7 +149,7 @@
           </span>
           <span
             v-if="card.comingSoon"
-            class="bg-muted text-muted-foreground absolute -top-2.5 left-4 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+            class="bg-muted text-muted-foreground absolute -top-2.5 left-4 rounded-full border px-2 py-0.5 text-xs font-semibold"
           >
             {{ $t('settings.planBilling.planned') }}
           </span>
@@ -274,30 +265,30 @@
       <p class="text-muted-foreground text-xs">
         {{ $t('settings.planBilling.priceNote') }}
       </p>
+    </div>
 
-      <section class="grid gap-3 border-t pt-6">
-        <div>
-          <h3 class="font-semibold">{{ $t('settings.planBilling.gift.title') }}</h3>
-          <p class="text-muted-foreground text-sm">{{ $t('settings.planBilling.gift.description') }}</p>
+    <SettingsSection
+      setting-id="gift-code"
+      :title="$t('settings.planBilling.gift.title')"
+      :description="$t('settings.planBilling.gift.description')"
+    >
+      <form class="flex flex-wrap gap-2 p-4" @submit.prevent="handleRedeem">
+        <div class="min-w-0 flex-1 basis-56">
+          <InputField
+            v-model="giftCode"
+            size="sm"
+            :placeholder="$t('settings.planBilling.gift.placeholder')"
+            :aria-label="$t('settings.planBilling.gift.title')"
+            :autofocus="Boolean(giftCode)"
+          />
         </div>
-        <form class="flex flex-wrap gap-2" @submit.prevent="handleRedeem">
-          <div class="min-w-0 flex-1 basis-56">
-            <InputField
-              v-model="giftCode"
-              size="sm"
-              :placeholder="$t('settings.planBilling.gift.placeholder')"
-              :aria-label="$t('settings.planBilling.gift.title')"
-              :autofocus="Boolean(giftCode)"
-            />
-          </div>
-          <Button type="submit" size="sm" :disabled="redeeming || !giftCode.trim()">
-            <LoaderCircleIcon v-if="redeeming" class="size-4 animate-spin" />
-            {{ $t('settings.planBilling.gift.redeem') }}
-          </Button>
-        </form>
-      </section>
-    </CardContent>
-  </Card>
+        <Button type="submit" size="sm" :disabled="redeeming || !giftCode.trim()">
+          <LoaderCircleIcon v-if="redeeming" class="size-4 animate-spin" />
+          {{ $t('settings.planBilling.gift.redeem') }}
+        </Button>
+      </form>
+    </SettingsSection>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
@@ -312,7 +303,6 @@ import {
 import DocsLink from '@/components/common/docs-link.vue';
 import InputField from '@/components/fields/input-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
-import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { StatusBadge } from '@/components/lib/ui/status-badge';
 import { useNotificationCenter } from '@/components/notification-center';
@@ -321,6 +311,8 @@ import { extractApiErrorMessage, isApiErrorWithCode } from '@/js/errors';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';

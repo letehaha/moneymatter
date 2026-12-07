@@ -62,6 +62,7 @@
         "noSessions": "Активних сесій не знайдено",
         "loadError": "Не вдалося завантажити активні сесії.",
         "revokeAllButton": "Вийти з усіх інших сесій",
+        "revokeButton": "Вийти з цієї сесії",
         "deviceTypes": {
           "unknownDevice": "Невідомий пристрій",
           "unknownBrowser": "Невідомий браузер"
