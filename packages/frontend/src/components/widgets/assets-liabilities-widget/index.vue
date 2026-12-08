@@ -16,13 +16,16 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import AssetsLiabilitiesSkeleton from '../skeletons/assets-liabilities-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { type Bucket, type BucketKey, computeAssetsLiabilities, formatShareLabel } from './helpers';
 
 const BUCKETS: Record<BucketKey, { colorClass: string; labelKey: string }> = {
-  investments: { colorClass: 'bg-primary', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.investments' },
+  investments: {
+    colorClass: 'bg-account-investment',
+    labelKey: 'dashboard.widgets.assetsLiabilities.buckets.investments',
+  },
   cash: { colorClass: 'bg-app-income-color', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.cash' },
   ventures: { colorClass: 'bg-warning', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.ventures' },
   vehicles: { colorClass: 'bg-muted-foreground', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.vehicles' },
@@ -170,7 +173,7 @@ watch([scrollRef, legendRows, isShort], () => measure(), { flush: 'post' });
     </DefineBars>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <AssetsLiabilitiesSkeleton />
     </template>
 
     <template v-else-if="isError || isAccountsError">

@@ -1,7 +1,7 @@
 <template>
   <div :class="cn('flex max-w-3xl flex-col gap-6', attrs.class as string)">
     <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1 basis-64">
         <div class="flex items-center gap-1">
           <DesktopOnlyTooltip v-if="back" :content="back.label">
             <Button as-child variant="ghost" size="icon-sm" class="-ml-2 shrink-0">

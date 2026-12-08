@@ -175,74 +175,79 @@ const quickPresets = computed<DateSelectorPreset[]>(() => [
         {{ $t('optimizations.transferSuggestions.outOfWalletSwitch') }}
       </label>
 
-      <Popover v-if="aiBlocker">
-        <PopoverTrigger as-child>
-          <Button variant="secondary" size="sm" :class="cn(chipClass, 'text-muted-foreground hover:text-foreground')">
-            <LockIcon class="size-4" />
-            {{ $t('optimizations.transferSuggestions.aiReview.label') }}
-            <span :class="cn('rounded px-1.5 py-0.5 text-xs font-bold', blockerView.pillClass)">
-              {{ blockerView.pill }}
-            </span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" class="grid w-80 gap-2 text-sm">
-          <p class="font-semibold">{{ $t(`optimizations.transferSuggestions.aiReview.blocked.${aiBlocker}.title`) }}</p>
-          <p class="text-muted-foreground">
-            {{ $t(`optimizations.transferSuggestions.aiReview.blocked.${aiBlocker}.body`, { date: resetDate }) }}
-          </p>
-          <Button as-child size="sm" class="mt-1 justify-self-start">
-            <RouterLink :to="{ name: blockerView.ctaRoute }">{{ blockerView.ctaLabel }}</RouterLink>
-          </Button>
-        </PopoverContent>
-      </Popover>
-      <TooltipProvider v-else>
-        <Tooltip :open="showNudge">
-          <TooltipTrigger as-child>
-            <label
-              :for="aiReviewId"
-              :class="cn(chipClass, aiReview && 'border-primary/50 bg-primary/10')"
-              @pointerenter="isNudgeSeen = true"
-              @focusin="isNudgeSeen = true"
-              @pointerleave="isNudgeDismissed = true"
-              @focusout="isNudgeDismissed = true"
-            >
-              <Switch :id="aiReviewId" v-model="aiReview" />
-              <SparklesIcon class="text-primary-text size-4" />
+      <!-- One unit, so the help icon never wraps onto a line of its own. -->
+      <div class="flex items-center gap-2">
+        <Popover v-if="aiBlocker">
+          <PopoverTrigger as-child>
+            <Button variant="secondary" size="sm" :class="cn(chipClass, 'text-muted-foreground hover:text-foreground')">
+              <LockIcon class="size-4" />
               {{ $t('optimizations.transferSuggestions.aiReview.label') }}
-            </label>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" class="flex items-center gap-1.5">
-            <SparklesIcon class="text-primary-text size-4 shrink-0" />
-            {{ $t('optimizations.transferSuggestions.aiReview.nudge') }}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+              <span :class="cn('rounded px-1.5 py-0.5 text-xs font-bold', blockerView.pillClass)">
+                {{ blockerView.pill }}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" class="grid w-80 gap-2 text-sm">
+            <p class="font-semibold">
+              {{ $t(`optimizations.transferSuggestions.aiReview.blocked.${aiBlocker}.title`) }}
+            </p>
+            <p class="text-muted-foreground">
+              {{ $t(`optimizations.transferSuggestions.aiReview.blocked.${aiBlocker}.body`, { date: resetDate }) }}
+            </p>
+            <Button as-child size="sm" class="mt-1 justify-self-start">
+              <RouterLink :to="{ name: blockerView.ctaRoute }">{{ blockerView.ctaLabel }}</RouterLink>
+            </Button>
+          </PopoverContent>
+        </Popover>
+        <TooltipProvider v-else>
+          <Tooltip :open="showNudge">
+            <TooltipTrigger as-child>
+              <label
+                :for="aiReviewId"
+                :class="cn(chipClass, aiReview && 'border-primary/50 bg-primary/10')"
+                @pointerenter="isNudgeSeen = true"
+                @focusin="isNudgeSeen = true"
+                @pointerleave="isNudgeDismissed = true"
+                @focusout="isNudgeDismissed = true"
+              >
+                <Switch :id="aiReviewId" v-model="aiReview" />
+                <SparklesIcon class="text-primary-text size-4" />
+                {{ $t('optimizations.transferSuggestions.aiReview.label') }}
+              </label>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" class="flex items-center gap-1.5">
+              <SparklesIcon class="text-primary-text size-4 shrink-0" />
+              {{ $t('optimizations.transferSuggestions.aiReview.nudge') }}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
 
-      <AiUsageBadge v-if="!aiBlocker" :feature="AI_FEATURE.transferMatching" />
+        <AiUsageBadge v-if="!aiBlocker" :feature="AI_FEATURE.transferMatching" />
 
-      <Popover>
-        <PopoverTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="text-muted-foreground rounded-full"
-            :aria-label="$t('optimizations.transferSuggestions.aiReview.about')"
-          >
-            <CircleHelpIcon class="size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" class="grid w-80 gap-2 text-sm">
-          <p class="font-semibold">{{ $t('optimizations.transferSuggestions.aiReview.label') }}</p>
-          <p class="text-muted-foreground">{{ $t('optimizations.transferSuggestions.aiReview.description') }}</p>
-          <i18n-t keypath="optimizations.transferSuggestions.aiReview.cost" tag="p" class="text-muted-foreground">
-            <template #link>
-              <RouterLink :to="{ name: ROUTES_NAMES.settingsAi }" :class="linkClass">
-                {{ $t('optimizations.transferSuggestions.aiReview.aiSettingsLink') }}
-              </RouterLink>
-            </template>
-          </i18n-t>
-        </PopoverContent>
-      </Popover>
+        <Popover>
+          <PopoverTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="text-muted-foreground rounded-full"
+              :aria-label="$t('optimizations.transferSuggestions.aiReview.about')"
+            >
+              <CircleHelpIcon class="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" class="grid w-80 gap-2 text-sm">
+            <p class="font-semibold">{{ $t('optimizations.transferSuggestions.aiReview.label') }}</p>
+            <p class="text-muted-foreground">{{ $t('optimizations.transferSuggestions.aiReview.description') }}</p>
+            <i18n-t keypath="optimizations.transferSuggestions.aiReview.cost" tag="p" class="text-muted-foreground">
+              <template #link>
+                <RouterLink :to="{ name: ROUTES_NAMES.settingsAi }" :class="linkClass">
+                  {{ $t('optimizations.transferSuggestions.aiReview.aiSettingsLink') }}
+                </RouterLink>
+              </template>
+            </i18n-t>
+          </PopoverContent>
+        </Popover>
+      </div>
 
       <Button :disabled="isLoading" size="sm" class="ml-auto px-4 @max-2xl/scanbar:order-first" @click="$emit('scan')">
         <LoaderCircleIcon v-if="isLoading" class="size-4 animate-spin" />

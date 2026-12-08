@@ -28,7 +28,7 @@
       :title="$t('pages.importExport.ofxImport.leaseExpired.title')"
     >
       <p>{{ $t('pages.importExport.ofxImport.leaseExpired.description') }}</p>
-      <Button variant="destructive" size="sm" class="mt-3" @click="store.reset()">{{
+      <Button variant="outline" size="sm" class="mt-3" @click="store.reset()">{{
         $t('pages.importExport.ofxImport.leaseExpired.action')
       }}</Button>
     </Callout>

@@ -24,12 +24,6 @@ export const TAB_ENTRIES: SettingsSearchEntry[] = [
     labelKey: 'settings.security.tabs.password',
   }),
   tab({
-    id: 'tab-security-backup',
-    page: 'security',
-    routeName: ROUTES_NAMES.settingsSecurityBackup,
-    labelKey: 'settings.security.tabs.backup',
-  }),
-  tab({
     id: 'tab-security-danger-zone',
     page: 'security',
     routeName: ROUTES_NAMES.settingsSecurityDanger,

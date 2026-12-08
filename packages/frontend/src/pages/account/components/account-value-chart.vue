@@ -36,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { Button } from '@/components/lib/ui/button';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
@@ -311,7 +311,7 @@ watch(
     () => props.account.currencyCode,
     () => props.account.currencyMeta,
     () => props.costLine,
-    currentTheme,
+    themeSignature,
     locale,
     areAmountsHidden,
   ],

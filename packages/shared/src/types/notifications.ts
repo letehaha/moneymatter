@@ -357,6 +357,8 @@ export interface NotificationPreferences {
   subscriptionReminders?: NotificationChannelPreferences;
   /** No email: the invitation email is the invitation itself. */
   invitations?: Omit<NotificationChannelPreferences, 'email'>;
+  /** Release notes; in-app only, so a single switch. */
+  appUpdates?: Pick<NotificationChannelPreferences, 'enabled'>;
 }
 
 export type NotificationCategory = keyof NotificationPreferences;
@@ -367,6 +369,7 @@ export const NOTIFICATION_PREFERENCE_DEFAULTS = {
   unrealizedLoss: { inApp: true, push: true, email: false },
   subscriptionReminders: { enabled: true, inApp: true, push: true, email: true },
   invitations: { enabled: true, inApp: true, push: true },
+  appUpdates: { enabled: true },
 } as const satisfies { [K in NotificationCategory]-?: Required<NonNullable<NotificationPreferences[K]>> };
 
 export const NOTIFICATION_TYPE_CATEGORIES: Partial<Record<NotificationType, NotificationCategory>> = {

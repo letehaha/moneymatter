@@ -34,13 +34,10 @@ const setup = async ({ monthsAgo = 2 }: { monthsAgo?: number } = {}) => {
   return { account, food, groceries, transport, planId: plan.id, periods, line };
 };
 
-const view = ({ planId, period, timezone }: { planId: string; period: Period; timezone?: string }) =>
-  helpers.getBudgetPlanPeriodView({
-    planId,
-    periodId: period.id,
-    headers: timezone ? { 'X-Timezone': timezone } : {},
-    raw: true,
-  });
+const view = async ({ planId, period, timezone }: { planId: string; period: Period; timezone?: string }) => {
+  await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
+  return helpers.getBudgetPlanPeriodView({ planId, periodId: period.id, raw: true });
+};
 
 interface TxParams {
   accountId: RecordId;
@@ -130,7 +127,7 @@ describe('Budget plan period view: activity attribution', () => {
     expect((await view({ planId, period: periods[1]! })).lines[0]!.activity).toBe(-20);
   });
 
-  describe('X-Timezone day boundaries', () => {
+  describe('stored timezone day boundaries', () => {
     const setupLocalFirstOfMonthExpense = async () => {
       const ctx = await setup();
       await expense({
@@ -150,7 +147,7 @@ describe('Budget plan period view: activity attribution', () => {
       expect((await view({ planId, period: periods[0]!, timezone })).lines[0]!.activity).toBe(0);
     });
 
-    it('falls back to UTC days without the header', async () => {
+    it('falls back to UTC days without a stored timezone', async () => {
       const { planId, periods } = await setupLocalFirstOfMonthExpense();
 
       expect((await view({ planId, period: periods[0]! })).lines[0]!.activity).toBe(-10);
@@ -164,16 +161,6 @@ describe('Budget plan period view: activity attribution', () => {
 
         expect((await view({ planId, period: periods[1]!, timezone })).lines[0]!.activity).toBe(-10);
         expect((await view({ planId, period: periods[0]!, timezone })).lines[0]!.activity).toBe(0);
-      },
-    );
-
-    it.each([{ timezone: 'garbage/Zone' }, { timezone: '+03:00' }])(
-      'falls back to UTC days for an unusable $timezone header',
-      async ({ timezone }) => {
-        const { planId, periods } = await setupLocalFirstOfMonthExpense();
-
-        expect((await view({ planId, period: periods[0]!, timezone })).lines[0]!.activity).toBe(-10);
-        expect((await view({ planId, period: periods[1]!, timezone })).lines[0]!.activity).toBe(0);
       },
     );
   });

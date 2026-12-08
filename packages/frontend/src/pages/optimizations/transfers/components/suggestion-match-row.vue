@@ -7,6 +7,8 @@ import type { TransactionModel, BulkTransferScanMatch } from '@bt/shared/types';
 import { LinkIcon, LoaderCircleIcon, SparklesIcon, XIcon } from '@lucide/vue';
 import { computed } from 'vue';
 
+import { getConfidenceColors } from './scan-items';
+
 const props = defineProps<{
   match: BulkTransferScanMatch;
   isLinking: boolean;
@@ -19,18 +21,9 @@ const emit = defineEmits<{
   'record-click': [value: TransactionModel, oppositeTx: TransactionModel | undefined];
 }>();
 
-const CONFIDENCE_HIGH = 75;
-const CONFIDENCE_MEDIUM = 50;
-
-function getConfidenceColors(confidence: number): { bg: string; text: string } {
-  if (confidence >= CONFIDENCE_HIGH) return { bg: 'bg-success-text', text: 'text-success-text' };
-  if (confidence >= CONFIDENCE_MEDIUM) return { bg: 'bg-warning-text', text: 'text-warning-text' };
-  return { bg: 'bg-destructive-text', text: 'text-destructive-text' };
-}
-
 const isBusy = computed(() => props.isLinking || props.isSkipping);
 
-const confidenceColors = computed(() => getConfidenceColors(props.match.confidence));
+const confidenceColors = computed(() => getConfidenceColors({ confidence: props.match.confidence }));
 
 function handleRecordClick([tx, oppositeTx]: [TransactionModel, TransactionModel | undefined]) {
   emit('record-click', tx, oppositeTx);
@@ -55,7 +48,7 @@ function handleRecordClick([tx, oppositeTx]: [TransactionModel, TransactionModel
 
       <!-- Actions -->
       <div class="flex shrink-0 justify-end gap-1 @[500px]/match:col-start-3 @[500px]/match:row-start-1">
-        <Button variant="soft-destructive" size="sm" :disabled="isBusy" class="gap-1.5" @click.stop="$emit('skip')">
+        <Button variant="outline" size="sm" :disabled="isBusy" class="gap-1.5" @click.stop="$emit('skip')">
           <LoaderCircleIcon v-if="isSkipping" class="size-3.5 animate-spin" />
           <XIcon v-else class="size-3.5" />
 

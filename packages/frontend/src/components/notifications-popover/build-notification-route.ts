@@ -76,7 +76,7 @@ export const buildNotificationRoute = (notification: NotificationStruct): Notifi
       if (!payload?.token) return null;
       return {
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe, query: { invitation_token: payload.token } },
+        to: { name: ROUTES_NAMES.settingsSharing, query: { invitation_token: payload.token } },
       };
     }
 
@@ -86,19 +86,12 @@ export const buildNotificationRoute = (notification: NotificationStruct): Notifi
     case NOTIFICATION_TYPES.householdExpired:
     case NOTIFICATION_TYPES.householdLeft:
     case NOTIFICATION_TYPES.householdMemberAccountDeleted:
-      return {
-        kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsHousehold },
-      };
-
     case NOTIFICATION_TYPES.householdPermissionChanged:
     case NOTIFICATION_TYPES.householdRevoked:
     case NOTIFICATION_TYPES.householdOwnerAccountDeleted:
-      // Recipient-side notifications — land on /shared-with-me where the recipient
-      // sees the household row (or its absence after revoke/owner-delete).
       return {
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe },
+        to: { name: ROUTES_NAMES.settingsSharing },
       };
 
     case NOTIFICATION_TYPES.trackerAlert: {

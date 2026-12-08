@@ -1,5 +1,6 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { getTrends } from '@services/budget-plans/get-trends';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -26,12 +27,12 @@ export const getBudgetPlanTrendsTool = defineTool({
       .optional()
       .describe(`How many periods to return, 1 to ${MAX_COUNT} (default ${DEFAULT_COUNT})`),
   },
-  run: ({ userId, args }) =>
+  run: async ({ userId, args }) =>
     getTrends({
       userId,
       planId: args.planId,
       until: args.until,
       count: args.count ?? DEFAULT_COUNT,
-      timezone: 'UTC',
+      timezone: await getUserTimezone({ userId }),
     }),
 });

@@ -1,4 +1,4 @@
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { TRANSACTION_TYPES, TRANSFER_SCORE_FILTERS } from '@bt/shared/types';
 import { dateRange, recordId, withDateOrder } from '@common/lib/zod/custom-types';
 import { z } from 'zod';
 
@@ -36,10 +36,19 @@ export const bulkScanBodySchema = withDateOrder(
     offset: z.number().int().min(0).optional().default(0),
     includeOutOfWallet: z.boolean().optional().default(false),
     aiReview: z.boolean().optional().default(false),
+    minConfidence: z.number().int().min(0).max(100).optional().default(TRANSFER_SCORE_FILTERS.all),
   }),
 );
 
 export const dismissBodySchema = z.object({
   expenseTransactionId: recordId(),
   incomeTransactionId: recordId(),
+});
+
+const DISMISSALS_DEFAULT_LIMIT = 20;
+const DISMISSALS_MAX_LIMIT = 50;
+
+export const listDismissalsQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(DISMISSALS_MAX_LIMIT).optional().default(DISMISSALS_DEFAULT_LIMIT),
+  offset: z.coerce.number().int().min(0).optional().default(0),
 });

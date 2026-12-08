@@ -62,7 +62,7 @@
 
             <i18n-t keypath="analytics.fire.assumptions.savingsNote" tag="p" class="text-muted-foreground text-xs">
               <template #link>
-                <RouterLink :to="{ name: ROUTES_NAMES.settingsGeneral }" class="text-primary-text hover:underline">
+                <RouterLink :to="{ name: ROUTES_NAMES.settingsTransactions }" class="text-primary-text hover:underline">
                   {{ $t('analytics.fire.assumptions.savingsNoteLink') }}
                 </RouterLink>
               </template>

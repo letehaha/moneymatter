@@ -42,6 +42,7 @@ import {
 } from './category-spending-tracker/sort-category-rows';
 import ErrorState from './components/error-state.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
+import BudgetSkeleton from './skeletons/budget-skeleton.vue';
 import { useDashboardWidgetSize } from './dashboard-widget-context';
 
 const { t } = useI18n();
@@ -99,7 +100,6 @@ const retry = () => {
 const RING_RADIUS = 15;
 const HEADLINE_RING_STROKE = 3;
 const HEADER_RING_STROKE = 6;
-const SKELETON_ROWS = 3;
 
 const spend = computed(() => (view.value ? periodSpend({ header: view.value.header }) : { funded: 0, percent: 0 }));
 const spentPercent = computed(() => spend.value.percent);
@@ -367,26 +367,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
       </router-link>
     </div>
 
-    <div v-else-if="!view" class="animate-pulse" aria-hidden="true">
-      <div class="flex items-center gap-5 pb-3">
-        <div class="border-muted size-28 shrink-0 rounded-full border-[9px]" />
-        <div class="grid gap-2">
-          <div class="bg-muted h-8 w-28 rounded" />
-          <div class="bg-muted h-4 w-24 rounded" />
-          <div class="bg-muted h-3 w-20 rounded" />
-        </div>
-      </div>
-      <template v-if="!isShort">
-        <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-          <div class="flex items-center justify-between gap-3">
-            <div class="bg-muted h-4 w-24 rounded" />
-            <div class="bg-muted h-5 w-14 rounded-full" />
-          </div>
-          <div class="bg-muted h-1.5 rounded-full" />
-          <div class="bg-muted h-3 w-32 rounded" />
-        </div>
-      </template>
-    </div>
+    <BudgetSkeleton v-else-if="!view" />
 
     <ScrollArea
       v-else

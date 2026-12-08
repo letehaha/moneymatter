@@ -159,6 +159,17 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).currencyDisplay).toBe('symbol');
   });
 
+  it('stores a timezone under its canonical name and rejects an unknown one', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBeUndefined();
+
+    const patched = await helpers.patchUserSettings({ raw: true, patch: { timezone: 'america/new_york' } });
+    expect(patched.timezone).toBe('America/New_York');
+
+    const invalid = await helpers.patchUserSettings({ patch: { timezone: 'Mars/Olympus' } });
+    expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('America/New_York');
+  });
+
   it('replaces arrays wholesale instead of appending', async () => {
     await helpers.patchUserSettings({
       raw: true,
@@ -240,6 +251,69 @@ describe('Patch user settings', () => {
     const rejected = await helpers.patchUserSettings({ patch: { showPayeeLogos: 'no' } });
     expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
     expect((await helpers.getUserSettings({ raw: true })).showPayeeLogos).toBe(false);
+  });
+
+  it('persists colorTheme, merges partial patches, clears a custom dark accent with null', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
+
+    await helpers.patchUserSettings({
+      raw: true,
+      patch: {
+        colorTheme: {
+          light: 'custom',
+          custom: { accent: '#2a6f6a', darkAccent: '#5fb8b0', background: 'warm', strength: 'medium' },
+        },
+      },
+    });
+    const patched = await helpers.patchUserSettings({
+      raw: true,
+      patch: { colorTheme: { separateDark: true, dark: 'ink', custom: { darkAccent: null } } },
+    });
+
+    expect(patched.colorTheme).toStrictEqual({
+      light: 'custom',
+      dark: 'ink',
+      separateDark: true,
+      custom: { accent: '#2a6f6a', darkAccent: null, background: 'warm', strength: 'medium' },
+    });
+  });
+
+  it('keeps colorTheme through a full update that omits it', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { colorTheme: { light: 'teal' } } });
+    await helpers.updateUserSettings({ raw: true, settings: { locale: 'uk' } });
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toStrictEqual({ light: 'teal' });
+  });
+
+  it('rejects an unknown theme and a color that is not #rrggbb', async () => {
+    await helpers.patchUserSettings({ raw: true, patch: { colorTheme: { light: 'teal' } } });
+
+    const unknownTheme = await helpers.patchUserSettings({ patch: { colorTheme: { light: 'neon' } } });
+    expect(unknownTheme.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const badColor = await helpers.patchUserSettings({
+      patch: {
+        colorTheme: {
+          custom: { accent: 'red;}body{display:none', darkAccent: null, background: 'plain', strength: 'subtle' },
+        },
+      },
+    });
+    expect(badColor.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toStrictEqual({ light: 'teal' });
+  });
+
+  it('rejects selecting the custom theme without custom colors', async () => {
+    const res = await helpers.patchUserSettings({ patch: { colorTheme: { light: 'custom' } } });
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
+  });
+
+  it('rejects a partial custom theme when no custom colors are stored yet', async () => {
+    const res = await helpers.patchUserSettings({
+      patch: { colorTheme: { light: 'custom', custom: { darkAccent: '#5fb8b0' } } },
+    });
+    expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).colorTheme).toBeUndefined();
   });
 
   it('persists includeSharedAccountsInSidebarTotal and rejects a non-boolean', async () => {

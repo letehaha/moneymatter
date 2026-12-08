@@ -80,7 +80,7 @@
               }}
             </UiButton>
             <UiButton
-              variant="destructive"
+              variant="soft-destructive"
               size="sm"
               class="flex-1"
               :disabled="isRowBusy(portfolio.id)"

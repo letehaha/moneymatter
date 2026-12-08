@@ -1,5 +1,6 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { getPeriodView } from '@services/budget-plans/get-period-view';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 
 import { defineTool } from '../define-tool';
 
@@ -13,5 +14,11 @@ export const getBudgetPlanPeriodTool = defineTool({
     planId: recordId().describe('Budget plan ID (from list_budget_plans)'),
     periodId: recordId().describe('Period ID (from list_budget_plan_periods)'),
   },
-  run: ({ userId, args }) => getPeriodView({ userId, planId: args.planId, periodId: args.periodId, timezone: 'UTC' }),
+  run: async ({ userId, args }) =>
+    getPeriodView({
+      userId,
+      planId: args.planId,
+      periodId: args.periodId,
+      timezone: await getUserTimezone({ userId }),
+    }),
 });

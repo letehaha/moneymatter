@@ -176,7 +176,7 @@ describe('GET /stats/cumulative', () => {
     expect(februaryIncome.currentPeriod.total).toBe(500);
   }, 60_000);
 
-  it('buckets an expense on the local 1st into the month of the X-Timezone zone', async () => {
+  it('buckets an expense on the local 1st into the month of the stored timezone', async () => {
     const account = await helpers.createAccount({ raw: true });
 
     await helpers.createTransaction({
@@ -189,11 +189,11 @@ describe('GET /stats/cumulative', () => {
       raw: true,
     });
 
+    await helpers.patchUserSettings({ patch: { timezone: 'Europe/Istanbul' } });
     const expenses = await helpers.getCumulativeData({
       from: '2025-01-01',
       to: '2025-02-28',
       metric: 'expenses',
-      headers: { 'X-Timezone': 'Europe/Istanbul' },
       raw: true,
     });
 

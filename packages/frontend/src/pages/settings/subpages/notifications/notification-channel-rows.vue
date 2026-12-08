@@ -9,7 +9,7 @@
       <Switch :model-value="isOn" :disabled="isPatching" @update:model-value="save({ enabled: $event })" />
     </SettingRow>
 
-    <div v-if="isOn" class="flex flex-wrap gap-x-6 gap-y-2 px-4 pb-3">
+    <div v-if="isOn && hasChannelSettings" class="flex flex-wrap gap-x-6 gap-y-2 px-4 pb-3">
       <label
         v-for="channel in channels"
         :key="channel"
@@ -59,6 +59,8 @@ const channelsOn = computed(() =>
   getNotificationChannels({ category: props.category, preferences: userSettings.value?.notifications }),
 );
 const channels: Channel[] = ['inApp', 'push', 'email'];
+// A category with no channel of its own (app updates are in-app only) is just its switch.
+const hasChannelSettings = channels.some((channel) => channel in NOTIFICATION_PREFERENCE_DEFAULTS[props.category]);
 // Always on: a channel the category has no setting for (the invitation email is the invitation itself),
 // and in-app while push is on.
 const isLocked = (channel: Channel) =>

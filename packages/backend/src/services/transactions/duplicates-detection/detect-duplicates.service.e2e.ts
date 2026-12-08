@@ -266,7 +266,7 @@ describe('Generic Detect Duplicates Service', () => {
       expect(result.map((d) => d.index).toSorted()).toEqual([0, 1, 2]);
     });
 
-    it('matches on the calendar day of the X-Timezone zone', async () => {
+    it('matches on the calendar day of the stored timezone', async () => {
       const account = await helpers.createAccount({ raw: true });
 
       await helpers.createTransaction({
@@ -279,12 +279,12 @@ describe('Generic Detect Duplicates Service', () => {
         raw: true,
       });
 
+      await helpers.patchUserSettings({ patch: { timezone: 'America/Chicago' } });
       const { duplicates } = await helpers.statementDetectDuplicates({
         payload: {
           accountId: account.id,
           transactions: [{ date: '2026-12-03', description: 'Dinner', amount: 42, type: 'expense' }],
         },
-        headers: { 'X-Timezone': 'America/Chicago' },
         raw: true,
       });
 

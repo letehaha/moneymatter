@@ -795,7 +795,7 @@ const openLineDialog = ({
                   </Button>
                   <DesktopOnlyTooltip :content="$t('budgetPlans.unbudgeted.ignore')" :disabled="!isNarrow">
                     <Button
-                      variant="soft-destructive"
+                      variant="secondary"
                       :size="isNarrow ? 'icon-sm' : 'sm'"
                       :class="isNarrow && 'size-9'"
                       :disabled="!plan || isIgnoringCategory"

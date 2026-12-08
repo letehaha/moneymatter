@@ -1,6 +1,6 @@
 {
   "name": "budget-tracker-fe",
-  "version": "0.35.2",
+  "version": "0.35.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -40,6 +40,7 @@
     "@vueuse/core": "^14.3.0",
     "better-auth": "^1.7.20",
     "class-variance-authority": "0.7.1",
+    "cldr-dates-full": "^49.0.0",
     "clsx": "^2.1.1",
     "d3": "^7.9.0",
     "date-fns": "4.3.0",

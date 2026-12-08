@@ -127,7 +127,7 @@
 <script setup lang="ts">
 import { type MetricType, isGoodChange, percentChange } from '@/common/utils/analytics-metric';
 import { isRemainderRow } from '@/common/utils/category-tree';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import {
   ChartTooltip,
   ChartTooltipDivider,
@@ -874,7 +874,7 @@ function handleTooltipMouseLeave() {
 
 useResizeObserver(containerRef, renderChart);
 
-watch([chartData, () => props.metric, locale, () => props.filters, currentTheme, areAmountsHidden], renderChart, {
+watch([chartData, () => props.metric, locale, () => props.filters, themeSignature, areAmountsHidden], renderChart, {
   deep: true,
   flush: 'post',
 });

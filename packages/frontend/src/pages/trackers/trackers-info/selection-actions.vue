@@ -22,7 +22,7 @@ const emit = defineEmits<{
   <span class="text-sm font-medium tabular-nums">
     {{ $t('pages.budgets.transactionsList.selected', { count }) }}
   </span>
-  <Button variant="soft-destructive" size="sm" class="ml-auto" :disabled="isUnlinking" @click="emit('unlink')">
+  <Button variant="outline" size="sm" class="ml-auto" :disabled="isUnlinking" @click="emit('unlink')">
     <UnlinkIcon class="size-4" />
     {{ $t('pages.budgets.transactionsList.unlink') }}
   </Button>

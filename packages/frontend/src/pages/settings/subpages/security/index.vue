@@ -9,7 +9,7 @@
 import { RouterTabs, type RouterTabItem } from '@/components/lib/ui/router-tabs';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { ROUTES_NAMES } from '@/routes';
-import { DatabaseBackupIcon, KeyRoundIcon, LockIcon, MonitorSmartphoneIcon, TriangleAlertIcon } from '@lucide/vue';
+import { KeyRoundIcon, LockIcon, MonitorSmartphoneIcon, TriangleAlertIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -34,11 +34,6 @@ const tabs = computed<RouterTabItem[]>(() => [
     value: ROUTES_NAMES.settingsSecurityPassword,
     label: t('settings.security.tabs.password'),
     icon: LockIcon,
-  },
-  {
-    value: ROUTES_NAMES.settingsSecurityBackup,
-    label: t('settings.security.tabs.backup'),
-    icon: DatabaseBackupIcon,
   },
   {
     value: ROUTES_NAMES.settingsSecurityDanger,

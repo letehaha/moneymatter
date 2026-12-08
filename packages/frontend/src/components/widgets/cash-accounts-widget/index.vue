@@ -27,7 +27,7 @@ import { type Ref, computed, inject, useTemplateRef, watch } from 'vue';
 import { formatBalanceDeltaPercent } from '../balance-trend-delta';
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import CashAccountsSkeleton from '../skeletons/cash-accounts-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import CashAccountsSettingsPopover from './cash-accounts-settings-popover.vue';
@@ -198,7 +198,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <CashAccountsSkeleton />
     </template>
 
     <template v-else-if="isAccountsError">

@@ -251,7 +251,7 @@ describe('buildNotificationRoute', () => {
   });
 
   describe('household_invitation_received', () => {
-    it('returns SPA route to shared-with-me with invitation_token query when token present', () => {
+    it('returns SPA route to sharing with invitation_token query when token present', () => {
       const route = buildNotificationRoute(
         baseNotification({
           type: NOTIFICATION_TYPES.householdInvitationReceived,
@@ -269,7 +269,7 @@ describe('buildNotificationRoute', () => {
 
       expect(route).toEqual({
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe, query: { invitation_token: 'tok-xyz' } },
+        to: { name: ROUTES_NAMES.settingsSharing, query: { invitation_token: 'tok-xyz' } },
       });
     });
 
@@ -294,11 +294,11 @@ describe('buildNotificationRoute', () => {
       NOTIFICATION_TYPES.householdExpired,
       NOTIFICATION_TYPES.householdLeft,
       NOTIFICATION_TYPES.householdMemberAccountDeleted,
-    ])('returns SPA route to settings → household for type "%s"', (type) => {
+    ])('returns SPA route to settings → sharing for type "%s"', (type) => {
       const route = buildNotificationRoute(baseNotification({ type, payload: {} }));
       expect(route).toEqual({
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsHousehold },
+        to: { name: ROUTES_NAMES.settingsSharing },
       });
     });
   });
@@ -308,11 +308,11 @@ describe('buildNotificationRoute', () => {
       NOTIFICATION_TYPES.householdPermissionChanged,
       NOTIFICATION_TYPES.householdRevoked,
       NOTIFICATION_TYPES.householdOwnerAccountDeleted,
-    ])('returns SPA route to /shared-with-me for type "%s"', (type) => {
+    ])('returns SPA route to settings → sharing for recipient-side type "%s"', (type) => {
       const route = buildNotificationRoute(baseNotification({ type, payload: {} }));
       expect(route).toEqual({
         kind: 'spa',
-        to: { name: ROUTES_NAMES.settingsSharedWithMe },
+        to: { name: ROUTES_NAMES.settingsSharing },
       });
     });
   });

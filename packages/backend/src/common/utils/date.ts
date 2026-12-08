@@ -23,6 +23,10 @@ export const toUtcDateString = (date: Date | string): string => {
 export const toZonedDateString = ({ date, timezone }: { date: Date; timezone: string }): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(date);
 
+/** The calendar day of `date` in the zone furthest ahead (UTC+14): no user's local day is later. */
+export const latestDateString = ({ date }: { date: Date }): string =>
+  toZonedDateString({ date, timezone: 'Etc/GMT-14' });
+
 export const endOfUtcDay = ({ date }: { date: Date | string }): Date => {
   const end = new Date(date);
   end.setUTCHours(23, 59, 59, 999);
@@ -84,3 +88,20 @@ export const zonedDayEnd = ({ day, timezone }: { day: string; timezone: string }
   const nextDay = toUtcDateString(new Date(Date.parse(day) + 24 * 60 * 60 * 1000));
   return new Date(zonedDayStart({ day: nextDay, timezone }).getTime() - 1);
 };
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The instant for a value that carries a `YYYY-MM-DD` date but no time. It falls on that date both
+ * in `timezone` and in UTC, so the user's local day and every UTC-day rule (daily balances, bank
+ * link cutoffs) agree. Midway through the overlap of the two days: 12:00 UTC shifted by half the offset.
+ */
+export const dateOnlyToInstant = ({ day, timezone }: { day: string; timezone: string }): Date => {
+  const utcNoon = Date.parse(`${day}T12:00:00Z`);
+  const offset = toZonedWallClock({ date: new Date(utcNoon), timezone }).getTime() - utcNoon;
+  return new Date(utcNoon - offset / 2);
+};
+
+/** A provider date: date-only values through `dateOnlyToInstant`, anything else parsed as is. */
+export const parseProviderDate = ({ value, timezone }: { value: string; timezone: string }): Date =>
+  DATE_ONLY.test(value) ? dateOnlyToInstant({ day: value, timezone }) : new Date(value);

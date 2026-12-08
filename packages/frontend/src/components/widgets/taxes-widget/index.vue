@@ -25,7 +25,7 @@ import { type Ref, computed, inject, ref, watch } from 'vue';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import TaxesSkeleton from '../skeletons/taxes-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { OTHER_SEGMENT_ID, buildTaxSummary, withDirectChildren } from './build-tax-summary';
 
@@ -274,7 +274,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     </template>
 
     <template v-else-if="isSettingsPending || (hasTaxCategories && !summary)">
-      <LoadingState />
+      <TaxesSkeleton />
     </template>
 
     <div
@@ -291,7 +291,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
       </p>
       <router-link
         :class="buttonVariants({ variant: 'outline', size: 'sm', class: 'mt-2' })"
-        :to="{ name: ROUTES_NAMES.settingsGeneral }"
+        :to="{ name: ROUTES_NAMES.settingsTransactions }"
       >
         {{ $t('dashboard.widgets.taxes.noCategories.action') }}
       </router-link>
@@ -306,7 +306,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     <div v-else-if="summary" class="flex h-full flex-col gap-3">
       <div class="flex items-baseline justify-between gap-2">
         <div>
-          <span class="text-primary-text text-2xl font-bold tracking-tight tabular-nums">
+          <span class="text-foreground text-2xl font-bold tracking-tight tabular-nums">
             {{ formatRate({ rate: summary.current.rate }) }}
           </span>
           <span class="text-muted-foreground ml-1.5 text-xs">{{ $t('dashboard.widgets.taxes.ofIncome') }}</span>

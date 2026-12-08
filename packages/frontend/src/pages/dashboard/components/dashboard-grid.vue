@@ -114,7 +114,7 @@ const ghostCellCount = computed(
           isInteracting && 'select-none',
           isLayoutReady
             ? 'motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:transition-[transform,width,height] motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:duration-200 motion-safe:[&_.vgl-item:not(.vgl-item--dragging,.vgl-item--placeholder)]:ease-out'
-            : 'invisible [&_.vgl-item]:transition-none [&_.vgl-layout]:transition-none',
+            : 'invisible [&_.vgl-item]:transition-none! [&_.vgl-layout]:transition-none!',
         ]"
         :data-interacting="isInteracting || undefined"
         :style="{ margin: `-${gap}` }"

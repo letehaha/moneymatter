@@ -1,6 +1,6 @@
 /** Brand names and amounts the tour illustrations show; categories resolve from the user's own seeded ones by key. */
 
-interface SampleBrand {
+export interface SampleBrand {
   name: string;
   domain: string | null;
 }

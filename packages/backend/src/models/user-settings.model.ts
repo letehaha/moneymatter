@@ -5,8 +5,13 @@ import {
   AI_FEATURE,
   AI_PROVIDER,
   CATEGORY_ORDER_ROOT_KEY,
+  COLOR_THEME_BACKGROUNDS,
+  COLOR_THEME_HEX_PATTERN,
+  COLOR_THEME_IDS,
+  COLOR_THEME_STRENGTHS,
   CURRENCY_DISPLAY_PREFERENCES,
   type CategoryMappingPreset,
+  type ColorThemeSettings,
   DASHBOARD_DENSITIES,
   DASHBOARD_GRID_COLS,
   DASHBOARD_WIDGET_MAX_H,
@@ -113,6 +118,7 @@ const ZodNotificationPreferencesSchema = z.object({
     .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, email: optionalFlag })
     .optional(),
   invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
+  appUpdates: z.strictObject({ enabled: optionalFlag }).optional(),
 });
 
 const uniqueList = <T extends z.ZodType>(item: T) =>
@@ -231,6 +237,23 @@ const ZodSidebarSectionsSchema = z.object({
   vehicles: z.boolean().default(true),
   loans: z.boolean().default(true),
   assets: z.boolean().default(true),
+});
+
+const ZodColorThemeHexSchema = z.string().regex(COLOR_THEME_HEX_PATTERN);
+
+const ZodCustomColorThemeSchema = z.object({
+  accent: ZodColorThemeHexSchema,
+  darkAccent: ZodColorThemeHexSchema.nullable(),
+  background: z.enum(COLOR_THEME_BACKGROUNDS),
+  strength: z.enum(COLOR_THEME_STRENGTHS),
+});
+
+// No `.default()`: the PATCH deep merge would write defaults over stored values.
+const ZodColorThemeSchema = z.object({
+  light: z.enum(COLOR_THEME_IDS).optional(),
+  dark: z.enum(COLOR_THEME_IDS).optional(),
+  separateDark: z.boolean().optional(),
+  custom: ZodCustomColorThemeSchema.optional(),
 });
 
 // Optional links under the sidebar's Accounts nav group; each is visible when unset.
@@ -407,6 +430,8 @@ const ZodFireSettingsSnapshotSchema = z.object({
   fire: ZodFireSettingsSchema,
 });
 
+const ZodTimezoneSchema = z.string().min(1).max(64);
+
 // Day of month a pay period starts on; 1 (calendar month) when unset. Capped at 28 so every month has it.
 const ZodPaydaySchema = z.number().int().min(1).max(28);
 
@@ -482,11 +507,18 @@ export const ZodSettingsSchema = z.object({
   // Stored only: the frontend sorts by it, falling back to alphabetical for unlisted categories.
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid())).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.refine(
+    (theme) => !!theme.custom || (theme.light !== 'custom' && theme.dark !== 'custom'),
+    { message: 'A custom color theme needs its custom colors' },
+  ).optional(),
   fire: ZodFireSettingsSchema.optional(),
   // Server-owned, oldest first: written by the PATCH that changes `fire`.
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  // The user's IANA zone: decides which day transactions, reminders and analytics fall on.
+  // While unset, a request's valid `X-Timezone` header is used and stored (shipped iOS builds send it).
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsSchema = z.infer<typeof ZodSettingsSchema>;
@@ -579,9 +611,11 @@ export const ZodSettingsPatchSchema = z.object({
   incomeCategoryIds: z.array(z.uuid()).optional(),
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid()).optional()).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.extend({ custom: ZodCustomColorThemeSchema.partial().optional() }).optional(),
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsPatchSchema = z.infer<typeof ZodSettingsPatchSchema>;
@@ -662,6 +696,9 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type ColorThemeSchemaIsInSync = Expect<Equals<z.infer<typeof ZodColorThemeSchema>, ColorThemeSettings>>;
 
 /** @public exported only so the assertion isn't flagged as unused. */
 export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;

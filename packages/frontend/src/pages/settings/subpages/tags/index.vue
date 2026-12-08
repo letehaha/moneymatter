@@ -2,7 +2,7 @@
   <SettingsPage :title="$t('settings.tags.title')">
     <template #actions>
       <div data-setting-id="add-tag" class="-m-1 rounded-lg p-1">
-        <Button variant="outline" size="sm" @click="openCreateDialog">
+        <Button size="sm" @click="openCreateDialog">
           <PlusIcon class="size-4" />
           {{ $t('settings.tags.addButton') }}
         </Button>

@@ -93,7 +93,7 @@ import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
 import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-position';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { areAmountsHidden } from '@/js/helpers/formatters';
 import type { NetWorthDriversGranularity } from '@bt/shared/types';
 import { useResizeObserver } from '@vueuse/core';
@@ -394,7 +394,7 @@ useResizeObserver(containerRef, renderChart);
 
 // `flush: 'post'` so the container has been laid out with the new data before
 // the render reads its dimensions — the stat cards above can change height.
-watch([() => props.points, () => props.granularity, currentTheme, areAmountsHidden], renderChart, {
+watch([() => props.points, () => props.granularity, themeSignature, areAmountsHidden], renderChart, {
   deep: true,
   flush: 'post',
 });

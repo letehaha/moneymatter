@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import {
   ChartTooltip,
   ChartTooltipDivider,
@@ -445,7 +445,7 @@ useResizeObserver(containerRef, renderChart);
 
 // flush: 'post' lets the SVG container mount/resize before the first draw so it
 // reads correct dimensions; deep watch picks up in-place model mutations.
-watch([() => props.model, () => props.granularity, locale, currentTheme, areAmountsHidden], renderChart, {
+watch([() => props.model, () => props.granularity, locale, themeSignature, areAmountsHidden], renderChart, {
   deep: true,
   flush: 'post',
 });

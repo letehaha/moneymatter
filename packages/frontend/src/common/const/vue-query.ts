@@ -248,6 +248,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // optimizations
   bulkTransferScan: [transactionChange, 'bulk-transfer-scan'] as const,
+  transferSuggestionDismissals: [transactionChange, 'transfer-suggestion-dismissals'] as const,
 
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,
@@ -304,6 +305,11 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   shareInvitationsReceived: ['share', 'invitations-received'] as const,
   shareMembers: ['share', 'members'] as const,
   sharedWithMe: ['share', 'shared-with-me'] as const,
+
+  // security settings; never add these to the persisted whitelist
+  authAccounts: ['auth', 'accounts'] as const,
+  authPasskeys: ['auth', 'passkeys'] as const,
+  authSessions: ['auth', 'sessions'] as const,
 
   // categories
   // Full accessible-categories list (own + every category on an account the caller can

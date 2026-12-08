@@ -1438,7 +1438,7 @@ describe('GET /stats/pivot', () => {
     expect(result.grandTotal).toBe(200);
   });
 
-  describe('X-Timezone day boundaries', () => {
+  describe('stored timezone day boundaries', () => {
     const addExpense = async ({ time }: { time: string }) => {
       const account = await helpers.createAccount({ raw: true });
       await helpers.createTransaction({
@@ -1455,13 +1455,13 @@ describe('GET /stats/pivot', () => {
     };
 
     const monthTotals = async ({ from, to, timezone }: { from: string; to: string; timezone?: string }) => {
+      await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
       const result = await helpers.getPivotReport({
         from,
         to,
         granularity: 'monthly',
         rowDimension: 'category',
         measure: 'expense',
-        headers: timezone ? { 'X-Timezone': timezone } : {},
         raw: true,
       });
       return result.columns.map((column) => result.columnTotals[column.key] ?? 0);
@@ -1480,7 +1480,7 @@ describe('GET /stats/pivot', () => {
       expect(await monthTotals({ from: '2025-01-01', to: '2025-01-31', timezone: 'America/Chicago' })).toEqual([10]);
     });
 
-    it('falls back to UTC days without the header', async () => {
+    it('falls back to UTC days without a stored timezone', async () => {
       await addExpense({ time: '2025-02-01T02:22:00+03:00' });
 
       expect(await monthTotals({ from: '2025-01-01', to: '2025-02-28' })).toEqual([10, 0]);

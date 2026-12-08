@@ -20,11 +20,10 @@ import { useI18n } from 'vue-i18n';
 
 import ErrorState from '../components/error-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import GoalsSkeleton from '../skeletons/goals-skeleton.vue';
 import { useWidgetConfigFlag } from '../use-include-planned-config';
 
 defineOptions({ name: 'goals-widget' });
-
-const SKELETON_ROWS = 3;
 
 const { t } = useI18n();
 const { formatWholeOrCompactAmount } = useFormatCurrency();
@@ -106,19 +105,7 @@ const groups = computed(() => {
 
     <ErrorState v-if="isError" :message="$t('errors.api.unexpectedError')" @retry="refetch" />
 
-    <div v-else-if="isPending" class="grid animate-pulse @xl:grid-cols-2 @xl:gap-x-6" aria-busy="true">
-      <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-4 w-32 rounded" />
-          <div class="bg-muted h-4 w-10 rounded" />
-        </div>
-        <div class="bg-muted h-1.5 rounded-full" />
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-3 w-24 rounded" />
-          <div class="bg-muted h-3 w-16 rounded" />
-        </div>
-      </div>
-    </div>
+    <GoalsSkeleton v-else-if="isPending" />
 
     <div v-else-if="!groups.length" class="flex h-full flex-col items-center justify-center gap-2 text-center">
       <span class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">

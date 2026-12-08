@@ -146,7 +146,7 @@
                   emphasis
                 />
                 <CreateAccountDialog :default-category="ACCOUNT_CATEGORIES.asset">
-                  <UiButton size="sm" variant="outline">
+                  <UiButton size="sm">
                     <PlusIcon class="size-4" />
                     {{ $t('accounts.addAsset') }}
                   </UiButton>

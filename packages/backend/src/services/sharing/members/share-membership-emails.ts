@@ -16,7 +16,7 @@ const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
 const RESOURCE_OWNER_MANAGE_PATHS: Record<ResourceType, string> = {
   account: '/accounts',
   tracker: '/planned/trackers',
-  household: '/settings/household',
+  household: '/settings/sharing',
 };
 
 const RESOURCE_OWNER_MANAGE_CTA: Record<ResourceType, string> = {
@@ -53,7 +53,7 @@ export const sendShareRevokedEmail = async ({
     return null;
   }
 
-  const sharedWithMeUrl = `${appUrl}/shared-with-me`;
+  const sharedWithMeUrl = `${appUrl}/settings/sharing`;
   const html = buildShareRevokedHtml({
     ownerDisplayName,
     resourceTypeLabel: RESOURCE_TYPE_LABELS[resourceType],

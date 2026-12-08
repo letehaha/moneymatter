@@ -22,7 +22,7 @@ const isOpen = ref(false);
 
 <template>
   <LoanPaymentDialog v-if="loanAccount" v-model:open="isOpen" :loan-account="loanAccount">
-    <Button variant="outline" size="sm">
+    <Button size="sm">
       <PlusIcon class="size-4" />
       {{ $t('loans.detail.recordPayment') }}
     </Button>

@@ -34,6 +34,9 @@ import {
   type BulkTransferScanBody,
   type BulkTransferScanResponse,
   type DismissTransferSuggestionBody,
+  type ListTransferSuggestionDismissalsQuery,
+  type ListTransferSuggestionDismissalsResponse,
+  type RestoreTransferSuggestionBody,
   type GetTrashResponse,
   type TrashActionBody,
   type RestoreTrashResponse,
@@ -275,4 +278,13 @@ export const bulkScanTransferRecommendations = async (
 
 export const dismissTransferSuggestion = async (params: DismissTransferSuggestionBody): Promise<void> => {
   await api.post('/transactions/transfer-recommendations/dismiss', params);
+};
+
+export const listTransferSuggestionDismissals = (
+  params: ListTransferSuggestionDismissalsQuery,
+): Promise<ListTransferSuggestionDismissalsResponse> =>
+  api.get('/transactions/transfer-recommendations/dismissals', params);
+
+export const restoreTransferSuggestion = async (payload: RestoreTransferSuggestionBody): Promise<void> => {
+  await api.delete('/transactions/transfer-recommendations/dismissals', { data: payload });
 };

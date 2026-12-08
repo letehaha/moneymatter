@@ -69,7 +69,13 @@ const handleOpenChange = (open: boolean) => {
       </i18n-t>
     </template>
 
-    <Button variant="destructive" size="sm" class="shrink-0" :disabled="isDeleting" @click="isDialogOpen = true">
+    <Button
+      variant="outline-destructive"
+      size="sm"
+      class="shrink-0"
+      :disabled="isDeleting"
+      @click="isDialogOpen = true"
+    >
       <Loader2Icon v-if="isDeleting" class="size-4 animate-spin" />
       {{
         isDeleting

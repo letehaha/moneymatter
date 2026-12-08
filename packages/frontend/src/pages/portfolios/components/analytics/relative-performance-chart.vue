@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { formatSignedPercent } from '@/common/utils/percentage';
 import type { SecurityLogoSource } from '@/common/utils/security-logo-url';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
@@ -331,7 +331,7 @@ const renderChart = () => {
 
 useResizeObserver(containerRef, renderChart);
 
-watch([visibleLines, locale, currentTheme], renderChart, { flush: 'post' });
+watch([visibleLines, locale, themeSignature], renderChart, { flush: 'post' });
 </script>
 
 <template>

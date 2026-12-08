@@ -31,6 +31,7 @@ export const detectDuplicatesController = createController(
   async ({ user, body, req }) => {
     const { fileContent, delimiter, columnMapping, accountMapping, categoryMapping, timezone } = body;
 
+    const matchTimezone = await requestTimezone({ req });
     const result = await detectDuplicates({
       userId: user.id,
       fileContent,
@@ -38,8 +39,8 @@ export const detectDuplicatesController = createController(
       columnMapping,
       accountMapping,
       categoryMapping,
-      timezone,
-      matchTimezone: await requestTimezone({ req }),
+      timezone: timezone ?? matchTimezone,
+      matchTimezone,
     });
 
     return {

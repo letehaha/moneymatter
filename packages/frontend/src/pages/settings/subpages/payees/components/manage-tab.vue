@@ -26,12 +26,7 @@
         </template>
       </InputField>
       <DesktopOnlyTooltip :content="$t('payees.newPayeeButton')">
-        <UiButton
-          variant="outline"
-          class="shrink-0 px-3"
-          :aria-label="$t('payees.newPayeeButton')"
-          @click="openCreateDialog"
-        >
+        <UiButton class="shrink-0 px-3" :aria-label="$t('payees.newPayeeButton')" @click="openCreateDialog">
           <PlusIcon class="size-4" />
           <span class="hidden @3xl/payees-page:inline">{{ $t('payees.newPayeeButton') }}</span>
         </UiButton>

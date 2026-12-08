@@ -1,3 +1,10 @@
+<script lang="ts">
+import type { Component } from 'vue';
+
+// Shared across mounts: a resolved async component renders synchronously, so returning to the dashboard has no blank frame.
+const asyncComponents = new Map<string, Component>();
+</script>
+
 <script lang="ts" setup>
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import WidgetSkeleton from '@/components/widgets/components/widget-skeleton.vue';
@@ -67,11 +74,23 @@ const cardStyle = computed(() =>
 const def = computed(() => WIDGET_REGISTRY[props.widgetConfig.widgetId]);
 
 const asyncComponent = computed(() => {
-  if (!def.value) return null;
-  return defineAsyncComponent({
-    loader: def.value.component,
-    loadingComponent: WidgetSkeleton,
-  });
+  const widgetId = props.widgetConfig.widgetId;
+  const loadWidget = def.value?.component;
+  if (!loadWidget) return null;
+  let component = asyncComponents.get(widgetId);
+  if (!component) {
+    component = defineAsyncComponent({
+      // A failed import is dropped so the next mount retries it instead of reusing the rejection.
+      loader: () =>
+        loadWidget().catch((error) => {
+          asyncComponents.delete(widgetId);
+          throw error;
+        }),
+      loadingComponent: WidgetSkeleton,
+    });
+    asyncComponents.set(widgetId, component);
+  }
+  return component;
 });
 
 const componentProps = computed(() => {

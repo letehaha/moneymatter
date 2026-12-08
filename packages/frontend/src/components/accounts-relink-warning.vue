@@ -1,7 +1,7 @@
 <template>
   <Popover.Popover v-if="accountsNeedingRelink.length > 0">
     <Popover.PopoverTrigger as-child>
-      <Button variant="destructive" :size="isCompactView ? 'icon-sm' : 'sm'">
+      <Button variant="outline" :size="isCompactView ? 'icon-sm' : 'sm'">
         <AlertTriangleIcon class="size-4" />
         <span class="hidden lg:inline">{{ $t('relinkWarning.buttonLabel', accountsNeedingRelink.length) }}</span>
       </Button>

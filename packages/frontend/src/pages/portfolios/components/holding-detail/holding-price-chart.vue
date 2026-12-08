@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import {
   ChartTooltip,
   ChartTooltipDivider,
@@ -333,7 +333,7 @@ watch(
     () => props.currencyCode,
     () => props.height,
     locale,
-    currentTheme,
+    themeSignature,
     areAmountsHidden,
   ],
   renderChart,

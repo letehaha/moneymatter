@@ -1,4 +1,9 @@
-import { BulkTransferScanResponse, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import {
+  BulkTransferScanResponse,
+  ListTransferSuggestionDismissalsResponse,
+  TRANSACTION_TYPES,
+  TransactionModel,
+} from '@bt/shared/types';
 import * as helpers from '@tests/helpers';
 
 import { MakeRequestReturn } from './common';
@@ -29,6 +34,7 @@ interface BulkScanTransferRecommendationsParams {
   offset?: number;
   includeOutOfWallet?: boolean;
   aiReview?: boolean;
+  minConfidence?: number;
 }
 
 export function dismissTransferSuggestion<R extends boolean | undefined = undefined>({
@@ -54,6 +60,38 @@ export function bulkScanTransferRecommendations<R extends boolean | undefined = 
   return helpers.makeRequest<BulkTransferScanResponse, R>({
     method: 'post',
     url: '/transactions/transfer-recommendations/bulk-scan',
+    payload: params,
+    raw,
+  });
+}
+
+export function listTransferSuggestionDismissals<R extends boolean | undefined = undefined>({
+  raw,
+  ...params
+}: {
+  limit?: number;
+  offset?: number;
+  raw?: R;
+} = {}): Promise<MakeRequestReturn<ListTransferSuggestionDismissalsResponse, R>> {
+  return helpers.makeRequest<ListTransferSuggestionDismissalsResponse, R>({
+    method: 'get',
+    url: '/transactions/transfer-recommendations/dismissals',
+    payload: params,
+    raw,
+  });
+}
+
+export function restoreTransferSuggestion<R extends boolean | undefined = undefined>({
+  raw,
+  ...params
+}: {
+  expenseTransactionId: string;
+  incomeTransactionId: string;
+  raw?: R;
+}): Promise<MakeRequestReturn<void, R>> {
+  return helpers.makeRequest<void, R>({
+    method: 'delete',
+    url: '/transactions/transfer-recommendations/dismissals',
     payload: params,
     raw,
   });

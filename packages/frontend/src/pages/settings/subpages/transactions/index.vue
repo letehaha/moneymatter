@@ -1,12 +1,8 @@
 <template>
-  <SettingsPage :title="$t('settings.general.title')" :description="$t('settings.general.description')">
+  <SettingsPage :title="$t('settings.transactions.title')" :description="$t('settings.transactions.description')">
     <SettingsSection :title="$t('settings.general.sections.budget')">
       <PaydayRow />
       <CreditLimitRow />
-    </SettingsSection>
-
-    <SettingsSection v-if="!config.isBankLinkingDisabled" :title="$t('settings.general.sections.bankSync')">
-      <BankSyncRows />
     </SettingsSection>
 
     <SettingsSection :title="$t('settings.general.sections.categories')">
@@ -36,40 +32,18 @@
     >
       <IosAddExpenseRows />
     </SettingsSection>
-
-    <SettingsSection :title="$t('settings.general.sections.other')">
-      <QuickStartRow />
-    </SettingsSection>
-
-    <SettingsSection
-      :title="$t('settings.notifications.title')"
-      :description="$t('settings.notifications.description')"
-    >
-      <NotificationChannelRows category="watchlistAlerts" />
-      <div>
-        <UnrealizedLossAlertRows />
-        <NotificationChannelRows category="unrealizedLoss" />
-      </div>
-      <NotificationChannelRows category="subscriptionReminders" />
-      <NotificationChannelRows category="invitations" />
-    </SettingsSection>
   </SettingsPage>
 </template>
 
 <script setup lang="ts">
-import { config } from '@/common/config';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 
 import AccountDropdownRows from './rows/account-dropdown-rows.vue';
-import BankSyncRows from './rows/bank-sync-rows.vue';
 import CategoryRows from './rows/category-rows.vue';
 import CreditLimitRow from './rows/credit-limit-row.vue';
 import IosAddExpenseRows from './rows/ios-add-expense-rows.vue';
-import NotificationChannelRows from './rows/notification-channel-rows.vue';
 import PaydayRow from './rows/payday-row.vue';
-import QuickStartRow from './rows/quick-start-row.vue';
 import TransactionFieldRows from './rows/transaction-field-rows.vue';
 import TransactionRows from './rows/transaction-rows.vue';
-import UnrealizedLossAlertRows from './rows/unrealized-loss-alert-rows.vue';
 </script>

@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import {
   ChartTooltip,
@@ -618,7 +618,7 @@ watch(
     () => props.averageOwed,
     () => props.zoomLiabilitiesScale,
     locale,
-    currentTheme,
+    themeSignature,
     areAmountsHidden,
   ],
   renderChart,

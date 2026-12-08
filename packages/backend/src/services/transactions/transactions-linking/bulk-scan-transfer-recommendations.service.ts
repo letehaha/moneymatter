@@ -1,4 +1,11 @@
-import { SORT_DIRECTIONS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  SORT_DIRECTIONS,
+  TRANSACTION_TRANSFER_NATURE,
+  TRANSACTION_TYPES,
+  TRANSFER_SCORE_FILTERS,
+  type TransferScoreFilter,
+  type TransferSuggestionPair,
+} from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import Transactions from '@models/transactions.model';
 import { getDismissalsForUser } from '@models/transfer-suggestion-dismissals.model';
@@ -12,13 +19,12 @@ import {
 import { addDays, endOfDay, startOfDay, subDays } from 'date-fns';
 
 import { MS_PER_DAY, RECOMMENDATION_DAYS_RANGE, RECOMMENDATION_PERCENT_RANGE } from './constants';
+import { calculateConfidence } from './transfer-confidence';
 
 const MAX_MATCHES_PER_EXPENSE = 4;
 /** Below this the pair is a coincidence of amount and date, not worth showing. */
-const MIN_CONFIDENCE = 50;
-const CONFIDENCE_WEIGHT_AMOUNT = 50;
-const CONFIDENCE_WEIGHT_DATE = 30;
-const CONFIDENCE_WEIGHT_CURRENCY = 20;
+const MIN_CONFIDENCE = TRANSFER_SCORE_FILTERS.all;
+const EXACT_CONFIDENCE = TRANSFER_SCORE_FILTERS.exact;
 
 interface BulkScanMatch {
   transaction: Transactions;
@@ -34,11 +40,46 @@ interface BulkScanItem {
 interface BulkScanResult {
   total: number;
   items: BulkScanItem[];
+  counts: Record<TransferScoreFilter, number>;
+  exactPairs: TransferSuggestionPair[];
 }
 
 const verdictRank = (match: { ai?: TransferPairReview }) => (match.ai?.verdict === 'likely' ? 0 : 1);
 
-const emptyResult = (): BulkScanResult => ({ total: 0, items: [] });
+const emptyResult = (): BulkScanResult => ({
+  total: 0,
+  items: [],
+  counts: countByScoreFilter({ items: [] }),
+  exactPairs: [],
+});
+
+function countByScoreFilter({ items }: { items: BulkScanItem[] }): Record<TransferScoreFilter, number> {
+  const countAtOrAbove = ({ floor }: { floor: number }) =>
+    items.filter(({ matches }) => matches.some((match) => match.confidence >= floor)).length;
+  return {
+    all: countAtOrAbove({ floor: TRANSFER_SCORE_FILTERS.all }),
+    high: countAtOrAbove({ floor: TRANSFER_SCORE_FILTERS.high }),
+    exact: countAtOrAbove({ floor: TRANSFER_SCORE_FILTERS.exact }),
+  };
+}
+
+/**
+ * Linking runs as one database transaction, so a batch that uses an income twice would fail whole.
+ * An expense with several 100% matches is left for the user to pick from.
+ */
+function findExactPairs({ items }: { items: BulkScanItem[] }): TransferSuggestionPair[] {
+  const exactByExpense = items.map(({ expense, matches }) => ({
+    expenseId: expense.id,
+    incomeIds: matches.filter((match) => match.confidence >= EXACT_CONFIDENCE).map((match) => match.transaction.id),
+  }));
+  const timesIncomeIsExact = new Map<string, number>();
+  for (const { incomeIds } of exactByExpense) {
+    for (const id of incomeIds) timesIncomeIsExact.set(id, (timesIncomeIsExact.get(id) ?? 0) + 1);
+  }
+  return exactByExpense
+    .filter(({ incomeIds }) => incomeIds.length === 1 && timesIncomeIsExact.get(incomeIds[0]!) === 1)
+    .map(({ expenseId, incomeIds }) => ({ expenseId, incomeId: incomeIds[0]! }));
+}
 
 function isEligibleCandidate({
   tx,
@@ -54,38 +95,6 @@ function isEligibleCandidate({
   );
 }
 
-function calculateConfidence({
-  expenseRefAmount,
-  matchRefAmount,
-  expenseTime,
-  matchTime,
-  expenseCurrency,
-  matchCurrency,
-}: {
-  expenseRefAmount: Money;
-  matchRefAmount: Money;
-  expenseTime: Date;
-  matchTime: Date;
-  expenseCurrency: string;
-  matchCurrency: string;
-}): number {
-  // Amount proximity: 50% weight
-  const maxAmountDiff = expenseRefAmount.multiply(RECOMMENDATION_PERCENT_RANGE).toNumber();
-  const actualAmountDiff = matchRefAmount.subtract(expenseRefAmount).abs().toNumber();
-  const amountScore =
-    maxAmountDiff > 0 ? CONFIDENCE_WEIGHT_AMOUNT * (1 - actualAmountDiff / maxAmountDiff) : CONFIDENCE_WEIGHT_AMOUNT;
-
-  // Date proximity: 30% weight
-  const maxDaysDiff = RECOMMENDATION_DAYS_RANGE;
-  const actualDaysDiff = Math.abs(expenseTime.getTime() - matchTime.getTime()) / MS_PER_DAY;
-  const dateScore = CONFIDENCE_WEIGHT_DATE * (1 - Math.min(actualDaysDiff, maxDaysDiff) / maxDaysDiff);
-
-  // Currency match: 20% weight
-  const currencyScore = expenseCurrency === matchCurrency ? CONFIDENCE_WEIGHT_CURRENCY : 0;
-
-  return Math.round(amountScore + dateScore + currencyScore);
-}
-
 /**
  * Scans the expenses of a date range for incomes on other accounts that could be the other leg
  * of a transfer (±10% in base currency, ±14 days), scores each pair and leaves out the pairs the
@@ -99,6 +108,7 @@ export async function bulkScanTransferRecommendations({
   offset,
   includeOutOfWallet,
   aiReview,
+  minConfidence,
 }: {
   userId: number;
   from: string;
@@ -107,6 +117,7 @@ export async function bulkScanTransferRecommendations({
   offset: number;
   includeOutOfWallet: boolean;
   aiReview: boolean;
+  minConfidence: number;
 }): Promise<BulkScanResult> {
   const dateFromParsed = startOfDay(new Date(from));
   const dateToParsed = endOfDay(new Date(to));
@@ -244,6 +255,17 @@ export async function bulkScanTransferRecommendations({
       .filter(({ matches }) => matches.length > 0);
   }
 
+  const counts = countByScoreFilter({ items: results });
+  const exactPairs = findExactPairs({ items: results });
+  const filtered = results
+    .map(({ expense, matches }) => ({ expense, matches: matches.filter((match) => match.confidence >= minConfidence) }))
+    .filter(({ matches }) => matches.length > 0);
+
   // 6. Apply pagination. A reviewed scan answers in one page, so paging never re-runs the AI.
-  return { total: results.length, items: aiReview ? results : results.slice(offset, offset + limit) };
+  return {
+    total: filtered.length,
+    items: aiReview ? filtered : filtered.slice(offset, offset + limit),
+    counts,
+    exactPairs,
+  };
 }

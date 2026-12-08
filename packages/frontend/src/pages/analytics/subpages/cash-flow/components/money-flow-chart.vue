@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
@@ -849,7 +849,7 @@ const renderChart = () => {
 
 useResizeObserver(containerRef, renderChart);
 watch(
-  [() => props.flow, () => props.period, categories, locale, currentTheme, baseCurrency, areAmountsHidden],
+  [() => props.flow, () => props.period, categories, locale, themeSignature, baseCurrency, areAmountsHidden],
   renderChart,
   { deep: true },
 );

@@ -1,5 +1,6 @@
 import { ACCOUNT_STATUSES, BANK_PROVIDER_TYPE, DEACTIVATION_REASON } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
+import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
@@ -2366,6 +2367,23 @@ describe('Enable Banking Data Provider E2E', () => {
         raw: true,
       });
       expect(txAfterThirdSync.length).toBe(1);
+    });
+  });
+
+  describe("Owner's timezone", () => {
+    it("dates a date-only row on the bank's day in the owner's timezone", async () => {
+      const timezone = 'Pacific/Auckland';
+      const bookingDate = utcDateDaysAgo(2);
+      await helpers.patchUserSettings({ raw: true, patch: { timezone } });
+      helpers.enablebanking.setFixedTransactions([
+        { entryReference: 'zoned_entry_ref', amount: '25.00', currency: 'EUR', isExpense: true, bookingDate },
+      ]);
+
+      const { accountId } = await setupActiveConnection();
+
+      const [synced] = await helpers.getTransactions({ accountIds: [accountId], raw: true });
+      expect(toZonedDateString({ date: new Date(synced!.time), timezone })).toBe(bookingDate);
+      expect(toUtcDateString(new Date(synced!.time))).toBe(bookingDate);
     });
   });
 

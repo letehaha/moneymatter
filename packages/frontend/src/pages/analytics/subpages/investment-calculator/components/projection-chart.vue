@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
@@ -389,5 +389,5 @@ const sampleDataForRendering = (data: ProjectionDataPoint[]): ProjectionDataPoin
 
 useResizeObserver(containerRef, renderChart);
 
-watch([() => props.data, () => props.indicatorLabel, currentTheme, areAmountsHidden], renderChart, { deep: true });
+watch([() => props.data, () => props.indicatorLabel, themeSignature, areAmountsHidden], renderChart, { deep: true });
 </script>

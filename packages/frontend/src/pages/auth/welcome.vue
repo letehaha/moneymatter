@@ -1,20 +1,30 @@
 <script lang="ts" setup>
 import { applyOnboardingSetup, getOnboardingSetupCatalog } from '@/api/onboarding';
+import { patchUserSettings } from '@/api/user-settings';
+import { applyColorTheme } from '@/common/utils/color-theme';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useLogout } from '@/composable/actions/logout';
 import { useAllCurrencies, useBaseCurrency, useSetBaseCurrency } from '@/composable/data-queries/currencies';
 import { useCurrencyName } from '@/composable/formatters';
+import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { isApiErrorWithCode } from '@/js/errors';
+import { getDeviceTimezone } from '@/js/helpers';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useUserStore } from '@/stores';
 import { useTagsStore } from '@/stores/tags';
-import { API_ERROR_CODES, type SetupAnswers } from '@bt/shared/types';
+import {
+  API_ERROR_CODES,
+  COLOR_THEME_PRESETS,
+  type ColorThemePreset,
+  DEFAULT_COLOR_THEME,
+  type SetupAnswers,
+} from '@bt/shared/types';
 import { ArrowLeftIcon, ArrowRightIcon } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useEventListener, useSessionStorage } from '@vueuse/core';
@@ -31,14 +41,18 @@ import AppPreview from './setup/preview/app-preview.vue';
 import { buildPreview } from './setup/preview/build-preview';
 import { type QuestionId, SETUP_QUESTIONS, suggestAnswers, suggestionReasonKey } from './setup/questions';
 import SetupSummary from './setup/setup-summary.vue';
+import ThemeStep from './setup/theme-step.vue';
+import TimezoneStep from './setup/timezone-step.vue';
 
-const STEPS = ['currency', 'goals', 'holdings', 'tagSets', 'summary'] as const;
+const STEPS = ['currency', 'timezone', 'theme', 'goals', 'holdings', 'tagSets', 'summary'] as const;
 const SUMMARY_STEP = STEPS.length - 1;
 
 interface FlowState {
   step: number;
   maxStep: number;
   currency: string | null;
+  timezone: string | null;
+  colorTheme: ColorThemePreset;
   answers: SetupAnswers;
   /** Questions whose suggested answers were already ticked, so revisiting keeps the user's own picks. */
   suggested: QuestionId[];
@@ -48,6 +62,8 @@ const createFlow = (): FlowState => ({
   step: 0,
   maxStep: 0,
   currency: null,
+  timezone: getDeviceTimezone(),
+  colorTheme: DEFAULT_COLOR_THEME,
   answers: { goals: [], holdings: [], tagSets: [] },
   suggested: [],
 });
@@ -67,12 +83,14 @@ const isDesktop = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiDesktop, { direction
 
 const storageKey = `onboarding-flow:${user.value?.id ?? 'guest'}`;
 const flow = useSessionStorage<FlowState>(storageKey, createFlow(), { mergeDefaults: true });
+if (!COLOR_THEME_PRESETS.includes(flow.value.colorTheme)) flow.value.colorTheme = DEFAULT_COLOR_THEME;
 const direction = ref<'forward' | 'back'>('forward');
 const pointerHovered = ref<string | null>(null);
 const keyboardFocused = ref<string | null>(null);
 const hovered = computed(() => pointerHovered.value ?? keyboardFocused.value);
 const isFinishing = ref(false);
 const currencyStep = useTemplateRef('currencyStep');
+const themeStep = useTemplateRef('themeStep');
 const shell = useTemplateRef('shell');
 
 const stepId = computed(() => STEPS[flow.value.step] ?? 'currency');
@@ -82,7 +100,7 @@ const stepNames = computed(() => STEPS.map((id) => t(`auth.welcome.steps.${id}`)
 
 const { data: allCurrencies, isPlaceholderData: isCurrenciesLoading, isError: isCurrenciesError } = useAllCurrencies();
 const currencies = computed(() => allCurrencies.value ?? []);
-const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timeZone = getDeviceTimezone();
 const currencySuggestion = computed(() =>
   suggestCurrency({ locales: navigator.languages, timeZone, available: currencies.value.map((c) => c.code) }),
 );
@@ -153,7 +171,8 @@ const heading = computed(() => {
       subtitle: t('auth.welcome.summary.subtitle', { currency: currencyLabel.value }),
     };
   }
-  const prefix = question.value ? `auth.welcome.questions.${question.value.id}` : 'auth.welcome.currency';
+  let prefix = `auth.welcome.${stepId.value}`;
+  if (question.value) prefix = `auth.welcome.questions.${question.value.id}`;
   return { kicker: t(`${prefix}.kicker`), title: t(`${prefix}.title`), subtitle: t(`${prefix}.subtitle`) };
 });
 
@@ -168,7 +187,7 @@ const isFocusVisible = ({ event }: { event: FocusEvent }) =>
   event.target instanceof HTMLElement && event.target.matches(':focus-visible');
 
 const showSkip = computed(() => !!question.value && answerList({ id: question.value.id }).length === 0);
-const canContinue = computed(() => !!flow.value.currency && !isFinishing.value);
+const canContinue = computed(() => !!flow.value.currency && !!flow.value.timezone && !isFinishing.value);
 
 const openDashboard = async () => {
   const navigate = () => router.replace({ name: ROUTES_NAMES.home });
@@ -200,6 +219,19 @@ const finish = async () => {
     isFinishing.value = false;
     addErrorNotification(t('auth.welcome.summary.errors.apply'));
   };
+
+  try {
+    // Cached before the base currency exists, so app.vue never sees an onboarded user without a zone.
+    queryClient.setQueryData(
+      VUE_QUERY_CACHE_KEYS.userSettings,
+      await patchUserSettings({
+        ...(flow.value.timezone ? { timezone: flow.value.timezone } : {}),
+        colorTheme: { light: flow.value.colorTheme },
+      }),
+    );
+  } catch (error) {
+    return fail(error);
+  }
 
   try {
     await applyOnboardingSetup({ answers: flow.value.answers });
@@ -234,6 +266,16 @@ const next = () => {
 };
 
 watch(currencySuggestion, (suggestion) => (flow.value.currency ??= suggestion?.code ?? null), { immediate: true });
+// Once the theme step is reached the pick previews live, and is reapplied after app.vue applies
+// the loaded settings on a reload. Before that, an onboarded user being redirected keeps their theme.
+const { data: userSettings } = useUserSettings();
+watch(
+  [() => flow.value.colorTheme, () => flow.value.maxStep, userSettings],
+  ([light, maxStep, settings]) => {
+    if (settings && maxStep >= STEPS.indexOf('theme')) applyColorTheme({ settings: { light } });
+  },
+  { immediate: true },
+);
 watch(isCurrenciesError, (isError) => isError && addErrorNotification(t('auth.welcome.currency.errors.load')));
 
 // Someone who already has a base currency finished onboarding before; the setup runs once per user.
@@ -256,6 +298,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   const digit = Number.parseInt(event.key, 10);
   if (digit >= 1 && digit <= 9) {
     if (flow.value.step === 0) currencyStep.value?.select({ index: digit - 1 });
+    if (stepId.value === 'theme') themeStep.value?.select({ index: digit - 1 });
     const option = question.value?.options[digit - 1];
     if (option) toggle({ value: option.value });
     return;
@@ -311,6 +354,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
               :is-loading="isCurrenciesLoading"
             />
 
+            <TimezoneStep v-else-if="stepId === 'timezone'" v-model="flow.timezone" :disabled="isFinishing" />
+
+            <ThemeStep v-else-if="stepId === 'theme'" ref="themeStep" v-model="flow.colorTheme" />
+
             <div v-else-if="question" class="@container/options">
               <div
                 role="group"
@@ -318,7 +365,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 :class="
                   cn(
                     'grid gap-2 md:gap-2.5',
-                    question.columns === 2 && '@md/options:auto-rows-fr @md/options:grid-cols-2',
+                    question.columns === 2 &&
+                      '@md/options:auto-rows-fr @md/options:grid-cols-2 @md/options:**:data-[slot=reason]:hidden',
                   )
                 "
               >

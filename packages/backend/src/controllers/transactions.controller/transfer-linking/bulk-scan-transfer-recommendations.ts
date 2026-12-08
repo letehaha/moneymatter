@@ -1,4 +1,4 @@
-import type { BulkTransferScanMatch } from '@bt/shared/types';
+import type { BulkTransferScanMatch, BulkTransferScanResponse } from '@bt/shared/types';
 import { createController } from '@controllers/helpers/controller-factory';
 import { serializeTransaction, TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import { bulkScanTransferRecommendations } from '@services/transactions/transactions-linking/bulk-scan-transfer-recommendations.service';
@@ -14,8 +14,7 @@ interface BulkScanItem {
   matches: BulkScanMatch[];
 }
 
-interface BulkScanResponse {
-  total: number;
+interface BulkScanResponse extends Pick<BulkTransferScanResponse, 'total' | 'counts' | 'exactPairs'> {
   items: BulkScanItem[];
 }
 
@@ -26,11 +25,13 @@ const schema = z.object({
 export default createController(
   schema,
   async ({ user, body }) => {
-    const { total, items } = await bulkScanTransferRecommendations({ userId: user.id, ...body });
+    const { total, items, counts, exactPairs } = await bulkScanTransferRecommendations({ userId: user.id, ...body });
 
     return {
       data: {
         total,
+        counts,
+        exactPairs,
         items: items.map((item) => ({
           expense: serializeTransaction(item.expense),
           matches: item.matches.map((match) => ({

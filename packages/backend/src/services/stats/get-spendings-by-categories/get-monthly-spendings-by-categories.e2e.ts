@@ -182,7 +182,7 @@ describe('[Stats] Monthly spendings by categories', () => {
     expect(sumMonth(excluded[0]!.categories).expense).toBe(0);
   });
 
-  it('buckets an expense on the local 1st into the month of the X-Timezone zone', async () => {
+  it('buckets an expense on the local 1st into the month of the stored timezone', async () => {
     const account = await helpers.createAccount({ raw: true });
     const category = (await helpers.getCategoriesList()).find((c) => !c.parentId)!;
 
@@ -193,11 +193,11 @@ describe('[Stats] Monthly spendings by categories', () => {
       time: new Date('2025-02-01T02:22:00+03:00').toISOString(),
     });
 
+    await helpers.patchUserSettings({ patch: { timezone: 'Europe/Istanbul' } });
     const result = await helpers.getMonthlySpendingsByCategories({
       from: '2025-01-01',
       to: '2025-02-28',
       categoryIds: [category.id],
-      headers: { 'X-Timezone': 'Europe/Istanbul' },
       raw: true,
     });
 

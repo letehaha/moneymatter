@@ -93,7 +93,7 @@ const handlePrimaryOpenChange = (open: boolean) => {
       </i18n-t>
     </template>
 
-    <Button variant="destructive" size="sm" class="shrink-0" @click="isPrimaryOpen = true">
+    <Button variant="outline-destructive" size="sm" class="shrink-0" @click="isPrimaryOpen = true">
       <Trash2Icon class="size-4" />
       {{ $t('settings.security.wipeData.button') }}
     </Button>

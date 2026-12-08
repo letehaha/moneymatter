@@ -132,7 +132,7 @@
     </div>
 
     <template v-if="isWidgetDataFetching && !hasData">
-      <LoadingState />
+      <SpendingCategoriesSkeleton />
     </template>
     <template v-else-if="showError">
       <ErrorState :message="$t('errors.api.unexpectedError')" @retry="refetch()" />
@@ -178,7 +178,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import SpendingCategoriesSkeleton from '../skeletons/spending-categories-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 
 import { buildTrail, buildWidgetAnalyticsLink, getLevelTransactionCategoryIds, isDrillStale } from './drill-down';

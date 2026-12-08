@@ -51,7 +51,7 @@
           <!-- Loading skeleton: known leg renders on its side (source left, dest
                right); the still-loading opposite leg is a placeholder. -->
           <div class="mb-1 flex items-center gap-1.5">
-            <div v-if="ownLegIsIncome" class="h-4 w-20 animate-pulse rounded bg-white/10"></div>
+            <div v-if="ownLegIsIncome" class="bg-muted h-4 w-20 animate-pulse rounded"></div>
             <template v-else>
               <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-5 shrink-0" />
               <span class="text-sm font-medium tracking-wide">
@@ -65,10 +65,10 @@
                 {{ accountFrom?.name }}
               </span>
             </template>
-            <div v-else class="h-4 w-20 animate-pulse rounded bg-white/10"></div>
+            <div v-else class="bg-muted h-4 w-20 animate-pulse rounded"></div>
           </div>
           <div class="flex items-center gap-3 text-sm">
-            <div v-if="ownLegIsIncome" class="h-4 w-16 animate-pulse rounded bg-white/10"></div>
+            <div v-if="ownLegIsIncome" class="bg-muted h-4 w-16 animate-pulse rounded"></div>
             <span v-else class="text-amount text-app-expense-color"
               ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
             /></span>
@@ -79,7 +79,7 @@
                 :amount="transferDestinationLeg.amount"
                 :owner="transferDestinationLeg"
             /></span>
-            <div v-else class="h-4 w-16 animate-pulse rounded bg-white/10"></div>
+            <div v-else class="bg-muted h-4 w-16 animate-pulse rounded"></div>
           </div>
         </template>
         <div v-else-if="shouldShowGroupedTransfer && compact" class="min-w-0">
@@ -151,7 +151,7 @@
               class="size-5 shrink-0"
             />
             <component :is="linkTarget.icon" v-else :size="14" class="text-app-transfer-color shrink-0" />
-            <div v-if="linkTarget.isLoading" class="h-4 w-16 animate-pulse rounded bg-white/10" />
+            <div v-if="linkTarget.isLoading" class="bg-muted h-4 w-16 animate-pulse rounded" />
             <template v-else>
               <span
                 class="line-clamp-1 text-sm tracking-wider"

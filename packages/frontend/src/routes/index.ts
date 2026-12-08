@@ -1,3 +1,4 @@
+import { config } from '@/common/config';
 import { i18nChunkGuard } from '@/i18n/route-guard';
 import { RESET_PASSWORD_PATH } from '@/lib/reset-password-token';
 import type { RouteRecordRaw } from 'vue-router';
@@ -500,10 +501,30 @@ const routes: RouteRecordRaw[] = [
             meta: { i18nChunks: ['settings/language'] },
           },
           {
-            path: 'general',
-            name: ROUTES_NAMES.settingsGeneral,
-            component: () => import('@/pages/settings/subpages/general/index.vue'),
+            path: 'transactions',
+            name: ROUTES_NAMES.settingsTransactions,
+            component: () => import('@/pages/settings/subpages/transactions/index.vue'),
             meta: { i18nChunks: ['settings/general'] },
+          },
+          { path: 'general', redirect: { name: ROUTES_NAMES.settingsTransactions } },
+          {
+            path: 'notifications',
+            name: ROUTES_NAMES.settingsNotifications,
+            component: () => import('@/pages/settings/subpages/notifications/index.vue'),
+            meta: { i18nChunks: ['settings/general'] },
+          },
+          {
+            path: 'bank-sync',
+            name: ROUTES_NAMES.settingsBankSync,
+            beforeEnter: () => (config.isBankLinkingDisabled ? { name: ROUTES_NAMES.settings } : true),
+            component: () => import('@/pages/settings/subpages/bank-sync/index.vue'),
+            meta: { i18nChunks: ['settings/general'] },
+          },
+          {
+            path: 'backup',
+            name: ROUTES_NAMES.settingsBackup,
+            component: () => import('@/pages/settings/subpages/backup/index.vue'),
+            meta: { i18nChunks: ['settings/security'] },
           },
           {
             path: 'admin',
@@ -560,11 +581,7 @@ const routes: RouteRecordRaw[] = [
                 name: ROUTES_NAMES.settingsSecurityPassword,
                 component: () => import('@/pages/settings/subpages/security/pages/password.vue'),
               },
-              {
-                path: 'backup',
-                name: ROUTES_NAMES.settingsSecurityBackup,
-                component: () => import('@/pages/settings/subpages/security/pages/backup.vue'),
-              },
+              { path: 'backup', redirect: { name: ROUTES_NAMES.settingsBackup } },
               {
                 path: 'danger',
                 name: ROUTES_NAMES.settingsSecurityDanger,
@@ -577,17 +594,13 @@ const routes: RouteRecordRaw[] = [
             redirect: { name: ROUTES_NAMES.settingsAiConnectedApps },
           },
           {
-            path: 'shared-with-me',
-            name: ROUTES_NAMES.settingsSharedWithMe,
-            component: () => import('@/pages/shared-with-me/shared-with-me.vue'),
-            meta: { i18nChunks: ['pages/shared-with-me'] },
+            path: 'sharing',
+            name: ROUTES_NAMES.settingsSharing,
+            component: () => import('@/pages/settings/subpages/sharing/index.vue'),
+            meta: { i18nChunks: ['pages/shared-with-me', 'pages/household'] },
           },
-          {
-            path: 'household',
-            name: ROUTES_NAMES.settingsHousehold,
-            component: () => import('@/pages/settings/subpages/household/index.vue'),
-            meta: { i18nChunks: ['pages/household'] },
-          },
+          { path: 'shared-with-me', redirect: { name: ROUTES_NAMES.settingsSharing } },
+          { path: 'household', redirect: { name: ROUTES_NAMES.settingsSharing } },
         ],
       },
     ],

@@ -18,7 +18,7 @@
       <BalanceTrendSettingsPopover :is-projection-active="projection !== null" />
     </template>
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <BalanceTrendSkeleton />
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>
@@ -201,7 +201,7 @@ import {
   useSpikeDetection,
 } from '@/composable/charts/use-spike-detection';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { localDayStart } from '@/common/utils/date';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
 import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
@@ -228,7 +228,7 @@ import BalanceTrendSettingsPopover from './components/balance-trend-settings-pop
 import { useDashboardWidgetSize } from './dashboard-widget-context';
 import { readIncludePlanned } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
-import LoadingState from './components/loading-state.vue';
+import BalanceTrendSkeleton from './skeletons/balance-trend-skeleton.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {
@@ -1331,7 +1331,7 @@ useChartResizeObserver({ target: containerRef, render: renderChart });
 
 // flush: 'post' so the watcher runs after Vue has applied DOM updates from the
 // new data, then renderChart can read the correct container dimensions.
-watch([chartData, () => actualDataPeriod.value, currentTheme], () => renderChart(), { deep: true, flush: 'post' });
+watch([chartData, () => actualDataPeriod.value, themeSignature], () => renderChart(), { deep: true, flush: 'post' });
 
 watch(isShort, () => renderChart(), { flush: 'post' });
 

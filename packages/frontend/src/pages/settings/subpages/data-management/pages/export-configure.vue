@@ -52,7 +52,7 @@
           </DateSelectorDialog>
           <Button
             v-if="selectedPeriod"
-            variant="soft-destructive"
+            variant="ghost"
             size="icon"
             :disabled="isPending"
             :aria-label="$t('settings.dataManagement.export.dateRange.clear')"

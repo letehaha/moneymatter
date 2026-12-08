@@ -64,7 +64,7 @@ const unlinkAccount = async () => {
       @accept="unlinkAccount"
     >
       <template #trigger>
-        <Button variant="destructive" :disabled="isAccountUnlinking">
+        <Button variant="outline-destructive" :disabled="isAccountUnlinking">
           <Unlink class="size-4" />
           <template v-if="isAccountUnlinking"> {{ t('pages.account.unlink.unlinkingButton') }} </template>
           <template v-else> {{ t('pages.account.unlink.unlinkButton') }} </template>

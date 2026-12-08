@@ -7,4 +7,10 @@ export const LANGUAGE_ENTRIES: SettingsSearchEntry[] = [
     labelKey: 'settings.language.title',
     descriptionKey: 'settings.language.description',
   },
+  {
+    id: 'timezone',
+    page: 'language',
+    labelKey: 'settings.general.timezone.label',
+    descriptionKey: 'settings.general.timezone.description',
+  },
 ];
