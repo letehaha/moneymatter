@@ -321,6 +321,23 @@
         "kept": "Залишено",
         "removedRows": "{count} видалена транзакція | {count} видалені транзакції | {count} видалених транзакцій"
       }
+    },
+    "illustration": {
+      "before": "До",
+      "after": "Після",
+      "expense": "Витрата",
+      "income": "Дохід",
+      "transfer": "Переказ",
+      "duplicate": "Дублікат",
+      "pending": "В обробці",
+      "removed": "Видалено",
+      "amountOver": "Більше ніж {amount}",
+      "categories": {
+        "groceries": "Продукти",
+        "fuel": "Пальне",
+        "taxi": "Таксі",
+        "salary": "Зарплата"
+      }
     }
   }
 }

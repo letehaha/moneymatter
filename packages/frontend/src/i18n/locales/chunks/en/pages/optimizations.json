@@ -321,6 +321,23 @@
         "kept": "Kept",
         "removedRows": "{count} removed transaction | {count} removed transactions"
       }
+    },
+    "illustration": {
+      "before": "Before",
+      "after": "After",
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer",
+      "duplicate": "Duplicate",
+      "pending": "Pending",
+      "removed": "Removed",
+      "amountOver": "Over {amount}",
+      "categories": {
+        "groceries": "Groceries",
+        "fuel": "Fuel",
+        "taxi": "Taxi",
+        "salary": "Salary"
+      }
     }
   }
 }
