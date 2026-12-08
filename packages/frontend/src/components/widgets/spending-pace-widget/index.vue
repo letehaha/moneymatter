@@ -31,7 +31,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import SpendingPaceSkeleton from '../skeletons/spending-pace-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { useIncludePlannedConfig } from '../use-include-planned-config';
@@ -425,7 +425,7 @@ const isEmpty = computed(() => !hasHistory.value && pace.value.spent === 0);
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <SpendingPaceSkeleton />
     </template>
 
     <template v-else-if="isError">

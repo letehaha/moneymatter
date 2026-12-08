@@ -36,6 +36,7 @@ import { useRouter } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
 
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import CategorySpendingTrackerSkeleton from '../skeletons/category-spending-tracker-skeleton.vue';
 import CategoryPickerDialog from './category-picker-dialog.vue';
 import CategoryTrendSparkline from './category-trend-sparkline.vue';
 import {
@@ -396,19 +397,7 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
       </WidgetSettingsPopover>
     </template>
 
-    <template v-if="isInitialLoading">
-      <div class="-mx-2 flex flex-col gap-0.5">
-        <div
-          v-for="n in visibleSlots"
-          :key="n"
-          :class="cn('flex h-9 items-center gap-2 rounded-md px-3', isShort && 'h-8')"
-        >
-          <div class="bg-muted size-5 animate-pulse rounded-full" />
-          <div class="bg-muted h-4 flex-1 animate-pulse rounded" :style="{ maxWidth: `${40 + ((n * 4) % 10)}%` }" />
-          <div class="bg-muted ml-auto h-4 w-14 animate-pulse rounded" />
-        </div>
-      </div>
-    </template>
+    <CategorySpendingTrackerSkeleton v-if="isInitialLoading" />
 
     <template v-else>
       <ScrollArea class="-mx-2 min-h-0 flex-1">

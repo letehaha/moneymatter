@@ -15,7 +15,7 @@ import { CircleCheckIcon, InfoIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
-import CreditUtilizationSkeleton from './components/credit-utilization-skeleton.vue';
+import CreditUtilizationSkeleton from './skeletons/credit-utilization-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 
 defineOptions({ name: 'credit-utilization-widget' });

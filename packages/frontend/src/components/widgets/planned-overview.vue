@@ -20,7 +20,7 @@ import { computed, useTemplateRef } from 'vue';
 
 import EmptyState from './components/empty-state.vue';
 import ErrorState from './components/error-state.vue';
-import LoadingState from './components/loading-state.vue';
+import PlannedOverviewSkeleton from './skeletons/planned-overview-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 
 defineOptions({ name: 'planned-overview-widget' });
@@ -111,7 +111,7 @@ const retry = () => {
     </template>
 
     <template v-else-if="isInitialLoading">
-      <LoadingState />
+      <PlannedOverviewSkeleton />
     </template>
 
     <template v-else-if="isEmpty">

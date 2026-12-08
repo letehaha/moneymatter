@@ -46,7 +46,7 @@ import { useI18n } from 'vue-i18n';
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
 import EmptyState from './components/empty-state.vue';
 import ErrorState from './components/error-state.vue';
-import LoadingState from './components/loading-state.vue';
+import SubscriptionsOverviewSkeleton from './skeletons/subscriptions-overview-skeleton.vue';
 import SubscriptionsOverviewSettingsPopover from './components/subscriptions-overview-settings-popover.vue';
 import UpcomingPaymentsStrip from './components/upcoming-payments-strip.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
@@ -280,7 +280,7 @@ function payPeriod({ subscription }: { subscription: SubscriptionListItem }) {
     </template>
 
     <template v-else-if="isInitialLoading">
-      <LoadingState />
+      <SubscriptionsOverviewSkeleton />
     </template>
 
     <template v-else-if="isEmpty && !isFetching">

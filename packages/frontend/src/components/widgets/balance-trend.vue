@@ -18,7 +18,7 @@
       <BalanceTrendSettingsPopover :is-projection-active="projection !== null" />
     </template>
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <BalanceTrendSkeleton />
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>
@@ -228,7 +228,7 @@ import BalanceTrendSettingsPopover from './components/balance-trend-settings-pop
 import { useDashboardWidgetSize } from './dashboard-widget-context';
 import { readIncludePlanned } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
-import LoadingState from './components/loading-state.vue';
+import BalanceTrendSkeleton from './skeletons/balance-trend-skeleton.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {

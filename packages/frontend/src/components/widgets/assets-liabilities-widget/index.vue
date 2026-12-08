@@ -16,7 +16,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import AssetsLiabilitiesSkeleton from '../skeletons/assets-liabilities-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { type Bucket, type BucketKey, computeAssetsLiabilities, formatShareLabel } from './helpers';
@@ -170,7 +170,7 @@ watch([scrollRef, legendRows, isShort], () => measure(), { flush: 'post' });
     </DefineBars>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <AssetsLiabilitiesSkeleton />
     </template>
 
     <template v-else-if="isError || isAccountsError">

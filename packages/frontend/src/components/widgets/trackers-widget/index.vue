@@ -21,12 +21,11 @@ import { computed } from 'vue';
 
 import ErrorState from '../components/error-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
+import TrackersSkeleton from '../skeletons/trackers-skeleton.vue';
 import { sortTrackerRows } from './tracker-rows';
 
 const { isAppInitialized } = storeToRefs(useRootStore());
 const { formatBaseCurrency } = useFormatCurrency();
-
-const SKELETON_ROWS = 4;
 
 const listQuery = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.trackersList, TRACKER_STATUSES.active],
@@ -93,19 +92,7 @@ const retry = () => {
 
     <ErrorState v-if="isError" :message="$t('errors.api.unexpectedError')" @retry="retry" />
 
-    <div v-else-if="isLoading" class="animate-pulse" aria-hidden="true">
-      <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-4 w-28 rounded" />
-          <div class="bg-muted h-4 w-10 rounded" />
-        </div>
-        <div class="bg-muted h-1.5 rounded-full" />
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-3 w-24 rounded" />
-          <div class="bg-muted h-3 w-16 rounded" />
-        </div>
-      </div>
-    </div>
+    <TrackersSkeleton v-else-if="isLoading" />
 
     <div v-else-if="!rows.length" class="flex min-h-55 flex-col items-center justify-center gap-3 text-center">
       <TargetIcon class="text-muted-foreground size-10" />
