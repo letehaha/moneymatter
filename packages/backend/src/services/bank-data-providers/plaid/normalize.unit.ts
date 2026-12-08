@@ -67,20 +67,27 @@ it('does not expose investments or accounts without a supported currency code', 
 });
 
 it('inverts Plaid transaction signs to represent spending and refunds correctly', () => {
-  expect(normalizePlaidTransaction({ transaction: purchase, accountCurrency: 'USD' })).toMatchObject({
+  expect(normalizePlaidTransaction({ transaction: purchase, accountCurrency: 'USD', timezone: 'UTC' })).toMatchObject({
     originalId: 'plaid-purchase',
-    time: new Date('2026-02-03T00:00:00.000Z'),
+    time: new Date('2026-02-03T12:00:00.000Z'),
     amount: -12.34,
     rawMerchantName: 'Coffee Shop',
   });
   expect(
-    normalizePlaidTransaction({ transaction: { ...purchase, amount: -12.34 }, accountCurrency: 'USD' })?.amount,
+    normalizePlaidTransaction({ transaction: { ...purchase, amount: -12.34 }, accountCurrency: 'USD', timezone: 'UTC' })
+      ?.amount,
   ).toBe(12.34);
 });
 
 it('skips pending transactions and refuses to post a different currency as account currency', () => {
-  expect(normalizePlaidTransaction({ transaction: { ...purchase, pending: true }, accountCurrency: 'USD' })).toBeNull();
   expect(
-    normalizePlaidTransaction({ transaction: { ...purchase, iso_currency_code: 'CAD' }, accountCurrency: 'USD' }),
+    normalizePlaidTransaction({ transaction: { ...purchase, pending: true }, accountCurrency: 'USD', timezone: 'UTC' }),
+  ).toBeNull();
+  expect(
+    normalizePlaidTransaction({
+      transaction: { ...purchase, iso_currency_code: 'CAD' },
+      accountCurrency: 'USD',
+      timezone: 'UTC',
+    }),
   ).toBeNull();
 });

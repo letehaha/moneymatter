@@ -6,6 +6,7 @@
       "progress": "{current} of {total} · {name}",
       "steps": {
         "currency": "Currency",
+        "timezone": "Timezone",
         "goals": "Goals",
         "holdings": "What you have",
         "tagSets": "Labels",
@@ -33,6 +34,15 @@
         "errors": {
           "load": "Couldn't load the currency list. Try again later."
         }
+      },
+      "timezone": {
+        "kicker": "Your timezone",
+        "title": "Where are you based?",
+        "subtitle": "We use your timezone to put bank-synced and manual transactions on the right day and to show your analytics correctly.",
+        "fieldLabel": "Timezone",
+        "placeholder": "Search timezones",
+        "localTime": "It's {time} there now.",
+        "tip": "You can change it later in Settings → General."
       },
       "questions": {
         "goals": {
@@ -154,6 +164,7 @@
         "label": "Preview of your app, built from your answers",
         "titles": {
           "currency": "Preview: your app",
+          "timezone": "Preview: your transactions",
           "goals": "Preview: your dashboard",
           "holdings": "Preview: your sidebar",
           "tagSets": "Preview: transactions and tags",

@@ -159,6 +159,17 @@ describe('Patch user settings', () => {
     expect((await helpers.getUserSettings({ raw: true })).currencyDisplay).toBe('symbol');
   });
 
+  it('stores a timezone under its canonical name and rejects an unknown one', async () => {
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBeUndefined();
+
+    const patched = await helpers.patchUserSettings({ raw: true, patch: { timezone: 'america/new_york' } });
+    expect(patched.timezone).toBe('America/New_York');
+
+    const invalid = await helpers.patchUserSettings({ patch: { timezone: 'Mars/Olympus' } });
+    expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('America/New_York');
+  });
+
   it('replaces arrays wholesale instead of appending', async () => {
     await helpers.patchUserSettings({
       raw: true,

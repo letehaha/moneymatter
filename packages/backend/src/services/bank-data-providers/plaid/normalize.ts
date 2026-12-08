@@ -1,5 +1,6 @@
 import { isCurrencyCodeFormat } from '@common/lib/currency-code-format';
 import { Money } from '@common/types/money';
+import { parseProviderDate } from '@common/utils/date';
 import { logger } from '@js/utils';
 
 import type { ProviderAccount, SyncedTransactionRow } from '../types';
@@ -29,9 +30,12 @@ export const normalizePlaidAccount = ({ account }: { account: PlaidAccount }): P
 export const normalizePlaidTransaction = ({
   transaction,
   accountCurrency,
+  timezone,
 }: {
   transaction: PlaidTransaction;
   accountCurrency: string;
+  /** The account owner's zone, which places Plaid's date-only `date` on their local day. */
+  timezone: string;
 }): SyncedTransactionRow | null => {
   if (transaction.pending) return null;
   if (transaction.iso_currency_code !== accountCurrency) {
@@ -44,7 +48,7 @@ export const normalizePlaidTransaction = ({
 
   return {
     originalId: transaction.transaction_id,
-    time: new Date(`${transaction.date}T00:00:00.000Z`),
+    time: parseProviderDate({ value: transaction.date, timezone }),
     // Plaid uses positive amounts for outflows; MoneyMatter's ingestion uses negatives.
     amount: -transaction.amount,
     note: transaction.name,

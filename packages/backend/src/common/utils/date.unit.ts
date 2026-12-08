@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { toUtcDateString, toZonedWallClock, zonedDayEnd, zonedDayStart } from './date';
+import {
+  dateOnlyToInstant,
+  parseProviderDate,
+  toUtcDateString,
+  toZonedWallClock,
+  zonedDayEnd,
+  zonedDayStart,
+} from './date';
 
 describe('toUtcDateString', () => {
   describe('Date input', () => {
@@ -117,5 +124,36 @@ describe('zoned day helpers', () => {
     expect(
       toZonedWallClock({ date: new Date('2025-01-31T21:00:00-06:00'), timezone: 'America/Chicago' }).toISOString(),
     ).toBe('2025-01-31T21:00:00.000Z');
+  });
+});
+
+describe('date-only values', () => {
+  const instant = ({ day, timezone }: { day: string; timezone: string }) => dateOnlyToInstant({ day, timezone });
+
+  it('lands on the date both locally and in UTC', () => {
+    for (const timezone of ['UTC', 'America/Los_Angeles', 'Pacific/Auckland', 'Pacific/Kiritimati', 'Etc/GMT+12']) {
+      for (const day of ['2025-01-31', '2025-07-15']) {
+        const result = instant({ day, timezone });
+        expect(toUtcDateString(result)).toBe(day);
+        expect(toZonedWallClock({ date: result, timezone }).toISOString().slice(0, 10)).toBe(day);
+      }
+    }
+  });
+
+  it('sits midway between the two days', () => {
+    expect(instant({ day: '2025-01-31', timezone: 'UTC' }).toISOString()).toBe('2025-01-31T12:00:00.000Z');
+    expect(instant({ day: '2025-01-31', timezone: 'America/Los_Angeles' }).toISOString()).toBe(
+      '2025-01-31T16:00:00.000Z',
+    );
+    expect(instant({ day: '2025-01-31', timezone: 'Pacific/Auckland' }).toISOString()).toBe('2025-01-31T05:30:00.000Z');
+  });
+
+  it('parses only date-only provider values through the zone', () => {
+    expect(parseProviderDate({ value: '2025-01-31', timezone: 'Pacific/Auckland' }).toISOString()).toBe(
+      '2025-01-31T05:30:00.000Z',
+    );
+    expect(parseProviderDate({ value: '2025-01-31T09:15:00+13:00', timezone: 'Pacific/Auckland' }).toISOString()).toBe(
+      '2025-01-30T20:15:00.000Z',
+    );
   });
 });

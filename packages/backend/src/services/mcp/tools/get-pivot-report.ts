@@ -1,6 +1,7 @@
 import { PIVOT_GRANULARITIES, PIVOT_MEASURES, PIVOT_ROW_DIMENSIONS } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
 import { getPivotTableReport } from '@services/stats/reports/pivot.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -34,6 +35,7 @@ export const getPivotReportTool = defineTool({
       accountIds: args.accountIds,
       categoryIds: args.categoryIds,
       payeeIds: args.payeeIds,
+      timezone: await getUserTimezone({ userId }),
     });
   },
 });

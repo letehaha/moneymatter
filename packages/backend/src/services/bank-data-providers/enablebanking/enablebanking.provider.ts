@@ -12,6 +12,7 @@ import {
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { toMoneyColumnValue } from '@common/types/money-column';
+import { parseProviderDate } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
@@ -29,6 +30,7 @@ import { syncLegsOfMains } from '@services/transactions/payment-legs';
 import { accountHasPlannedRows } from '@services/transactions/planned-matching';
 import { getExchangeRate } from '@services/user-exchange-rate/get-exchange-rate.service';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { addDays, subDays } from 'date-fns';
 import { Op, Sequelize } from 'sequelize';
 
@@ -658,6 +660,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     }
 
     const apiClient = new EnableBankingApiClient(credentials);
+    const timezone = await getUserTimezone({ userId: (await this.getConnection(connectionId)).userId });
 
     // Get all transactions for the date range
     const transactions = await apiClient.getAllTransactions(accountApiUid, {
@@ -691,7 +694,9 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
       // Get the transaction date using priority-based selection
       const transactionDateString = getTransactionDateString({ tx });
-      const transactionDate = transactionDateString ? new Date(transactionDateString) : new Date();
+      const transactionDate = transactionDateString
+        ? parseProviderDate({ value: transactionDateString, timezone })
+        : new Date();
 
       let amount: Money;
       try {

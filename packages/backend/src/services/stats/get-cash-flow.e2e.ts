@@ -190,7 +190,7 @@ describe('GET /stats/cash-flow', () => {
     expect(categoryEntry!.color).toBe('#AABBCC');
   });
 
-  describe('X-Timezone day boundaries', () => {
+  describe('stored timezone day boundaries', () => {
     const TWO_MONTHS = { from: '2025-01-01', to: '2025-02-28', granularity: 'monthly' as const };
 
     const addExpense = async ({ time }: { time: string }) => {
@@ -209,11 +209,8 @@ describe('GET /stats/cash-flow', () => {
     };
 
     const expensesPerPeriod = async ({ range, timezone }: { range: typeof RANGE; timezone?: string }) => {
-      const result = await helpers.getCashFlow({
-        ...range,
-        headers: timezone ? { 'X-Timezone': timezone } : {},
-        raw: true,
-      });
+      await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
+      const result = await helpers.getCashFlow({ ...range, raw: true });
       return result.periods.map((period) => period.expenses);
     };
 
@@ -236,10 +233,23 @@ describe('GET /stats/cash-flow', () => {
       expect(await expensesPerPeriod({ range: TWO_MONTHS, timezone: 'America/Chicago' })).toEqual([10, 0]);
     });
 
-    it('falls back to UTC days without the header', async () => {
+    it('falls back to UTC days without a stored timezone', async () => {
       await addExpense({ time: '2025-02-01T02:22:00+03:00' });
 
       expect(await expensesPerPeriod({ range: TWO_MONTHS })).toEqual([10, 0]);
+    });
+
+    it('uses and stores the X-Timezone header without a stored timezone, and the stored one over it', async () => {
+      await addExpense({ time: '2025-02-01T02:22:00+03:00' });
+      const headers = { 'X-Timezone': 'Europe/Istanbul' };
+
+      const fromHeader = await helpers.getCashFlow({ ...TWO_MONTHS, headers, raw: true });
+      expect(fromHeader.periods.map((period) => period.expenses)).toEqual([0, 10]);
+      expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('Europe/Istanbul');
+
+      await helpers.patchUserSettings({ patch: { timezone: 'UTC' } });
+      const fromStored = await helpers.getCashFlow({ ...TWO_MONTHS, headers, raw: true });
+      expect(fromStored.periods.map((period) => period.expenses)).toEqual([10, 0]);
     });
   });
 });

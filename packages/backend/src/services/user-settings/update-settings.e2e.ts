@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import { ERROR_CODES } from '@js/errors';
 import { DEFAULT_SETTINGS, SettingsSchema } from '@models/user-settings.model';
 import * as helpers from '@tests/helpers';
 
@@ -34,6 +35,18 @@ describe('Update user settings', () => {
 
     expect(overridden).toMatchObject(overridingSettings);
     expect(await helpers.getUserSettings({ raw: true })).toMatchObject(overridingSettings);
+  });
+
+  it('stores a timezone under its canonical name and rejects an unknown one', async () => {
+    const updated = await helpers.updateUserSettings({
+      raw: true,
+      settings: { locale: 'en', timezone: 'america/new_york' },
+    });
+    expect(updated.timezone).toBe('America/New_York');
+
+    const invalid = await helpers.updateUserSettings({ settings: { locale: 'en', timezone: 'Mars/Olympus' } });
+    expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await helpers.getUserSettings({ raw: true })).timezone).toBe('America/New_York');
   });
 
   it('saves every accepted widget config shape', async () => {

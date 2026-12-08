@@ -190,6 +190,8 @@ export interface UserSettingsSchema {
   /** Custom category order: parent id (or `CATEGORY_ORDER_ROOT_KEY`) → child ids in display order. */
   categoryOrder?: CategoryOrder;
   currencyDisplay?: CurrencyDisplayPreference;
+  /** The user's IANA zone: decides which day transactions, reminders and analytics fall on. */
+  timezone?: string;
   fire?: FireSettings;
   /** Server-written monthly FIRE settings snapshots, read by the pace comparison. */
   fireHistory?: FireSettingsSnapshot[];

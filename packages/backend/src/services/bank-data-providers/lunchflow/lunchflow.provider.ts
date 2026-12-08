@@ -2,11 +2,13 @@ import type { RecordId } from '@bt/shared/types';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { parseProviderDate } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { BadRequestError, ForbiddenError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 
 import { PROVIDER_TO_ACCOUNT_TYPE } from '../types';
 import { clampSyncStartToLink } from '../utils/clamp-sync-start-to-link';
@@ -245,6 +247,7 @@ export class LunchFlowProvider extends BaseBankDataProvider {
         // since the newest stored row: LunchFlow sends the whole feed every sync, and a row
         // the bank reveals later under an earlier date would be dropped for good.
         const hasHistory = (await findSyncAnchor({ account, to: new Date() })) !== null;
+        const timezone = await getUserTimezone({ userId: connection.userId });
         const createFromDate = hasHistory ? clampSyncStartToLink({ account, from: new Date(0) }) : new Date(0);
 
         const { createdTransactionIds, mergedIntoPlannedCount, skippedPreLinkCount } = await persistSyncedTransactions({
@@ -254,7 +257,7 @@ export class LunchFlowProvider extends BaseBankDataProvider {
           checkpoint: this.createBaseCurrencyLockCheckpoint({ userId: connection.userId }),
           rows: postedTransactions.map((tx) => ({
             originalId: tx.id!,
-            time: new Date(tx.date),
+            time: parseProviderDate({ value: tx.date, timezone }),
             amount: tx.amount,
             note: tx.description || tx.merchant || '',
             externalData: {

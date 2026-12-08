@@ -2,6 +2,7 @@
   <SettingsPage :title="$t('settings.general.title')" :description="$t('settings.general.description')">
     <SettingsSection :title="$t('settings.general.sections.budget')">
       <PaydayRow />
+      <TimezoneRow />
       <CreditLimitRow />
     </SettingsSection>
 
@@ -69,6 +70,7 @@ import IosAddExpenseRows from './rows/ios-add-expense-rows.vue';
 import NotificationChannelRows from './rows/notification-channel-rows.vue';
 import PaydayRow from './rows/payday-row.vue';
 import QuickStartRow from './rows/quick-start-row.vue';
+import TimezoneRow from './rows/timezone-row.vue';
 import TransactionFieldRows from './rows/transaction-field-rows.vue';
 import TransactionRows from './rows/transaction-rows.vue';
 import UnrealizedLossAlertRows from './rows/unrealized-loss-alert-rows.vue';

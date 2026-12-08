@@ -493,6 +493,12 @@ describe('Tag Reminders API', () => {
 describe('Tag Reminders Check Service', () => {
   let testUserId: number;
 
+  // Scheduled reminders go out from 07:00 local; the test user has no stored zone, so UTC.
+  const middayToday = () => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
+  };
+
   beforeEach(async () => {
     const user = await Users.findOne({ where: { username: 'test1' } });
     testUserId = user!.id;
@@ -541,7 +547,7 @@ describe('Tag Reminders Check Service', () => {
 
       const verdictFor = async ({ id }: { id: string }) => {
         const dbReminder = await TagReminders.findByPk(id);
-        return shouldCheckReminderToday({ reminder: dbReminder! });
+        return shouldCheckReminderToday({ reminder: dbReminder!, localNow: new Date() });
       };
 
       // Real-time reminders fire when transactions get tagged, so the daily cron skips them.
@@ -579,21 +585,25 @@ describe('Tag Reminders Check Service', () => {
         Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
 
       const monthlyReminder = await TagReminders.findByPk(monthly.id);
-      const monthlyDays = daysBetween(getDateRangeForScheduledReminder({ reminder: monthlyReminder! }));
+      const monthlyDays = daysBetween(
+        getDateRangeForScheduledReminder({ reminder: monthlyReminder!, now: new Date(), timezone: 'UTC' }),
+      );
 
       expect(monthlyDays).toBeGreaterThanOrEqual(28);
       expect(monthlyDays).toBeLessThanOrEqual(31);
 
       const weeklyReminder = await TagReminders.findByPk(weekly.id);
-      const weeklyDays = daysBetween(getDateRangeForScheduledReminder({ reminder: weeklyReminder! }));
+      const weeklyDays = daysBetween(
+        getDateRangeForScheduledReminder({ reminder: weeklyReminder!, now: new Date(), timezone: 'UTC' }),
+      );
 
       expect(weeklyDays).toBeGreaterThanOrEqual(6);
       expect(weeklyDays).toBeLessThanOrEqual(7);
 
-      const realTimeRange = getDateRangeForRealTimeReminder();
+      const realTimeRange = getDateRangeForRealTimeReminder({ now: new Date(), timezone: 'UTC' });
 
-      expect(realTimeRange.from.getDate()).toBe(1);
-      expect(realTimeRange.to.getDate()).toBe(new Date().getDate());
+      expect(realTimeRange.from.getUTCDate()).toBe(1);
+      expect(realTimeRange.to.getUTCDate()).toBe(new Date().getUTCDate());
     });
   });
 
@@ -642,12 +652,48 @@ describe('Tag Reminders Check Service', () => {
         raw: true,
       });
 
-      const result = await checkScheduledReminders();
+      const result = await checkScheduledReminders({ now: middayToday() });
 
       const checkResult = result.results.find((r) => r.tagName === 'Pagination Sum Test');
 
       expect(checkResult?.transactionCount).toBe(25);
       expect(checkResult?.triggered).toBe(true);
+    });
+  });
+
+  describe("checkScheduledReminders - the owner's local day", () => {
+    const createDailyReminder = async ({ tagName }: { tagName: string }) => {
+      const tag = await helpers.createTag({ payload: helpers.buildTagPayload({ name: tagName }), raw: true });
+      await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: helpers.buildTagReminderPayload({
+          type: TAG_REMINDER_TYPES.existenceCheck,
+          frequency: TAG_REMINDER_FREQUENCIES.daily,
+          settings: {},
+          isEnabled: true,
+        }),
+        raw: true,
+      });
+    };
+    const atUtcHour = ({ hour }: { hour: number }) => new Date(middayToday().getTime() + (hour - 12) * 60 * 60 * 1000);
+    const wasChecked = async ({ tagName, now }: { tagName: string; now: Date }) =>
+      (await checkScheduledReminders({ now })).results.some((r) => r.tagName === tagName);
+
+    it('checks from 07:00 local and once a day', async () => {
+      await createDailyReminder({ tagName: 'Local Day Tag' });
+
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 6 }) })).toBe(false);
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 7 }) })).toBe(true);
+      expect(await wasChecked({ tagName: 'Local Day Tag', now: atUtcHour({ hour: 13 }) })).toBe(false);
+    });
+
+    it("reads the hour in the owner's stored timezone", async () => {
+      await helpers.patchUserSettings({ raw: true, patch: { timezone: 'Etc/GMT+12' } });
+      await createDailyReminder({ tagName: 'Zoned Day Tag' });
+
+      // 12:00 UTC is midnight at UTC-12: too early there.
+      expect(await wasChecked({ tagName: 'Zoned Day Tag', now: atUtcHour({ hour: 12 }) })).toBe(false);
+      expect(await wasChecked({ tagName: 'Zoned Day Tag', now: atUtcHour({ hour: 19 }) })).toBe(true);
     });
   });
 
@@ -741,7 +787,7 @@ describe('Tag Reminders Check Service', () => {
         raw: true,
       });
 
-      const result = await checkScheduledReminders();
+      const result = await checkScheduledReminders({ now: middayToday() });
       const outcomeFor = ({ tagName }: { tagName: string }) => result.results.find((r) => r.tagName === tagName);
 
       expect(result.totalChecked).toBe(3);

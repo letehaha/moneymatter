@@ -10,6 +10,7 @@ import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-too
 
 // Block the real services, whose import chains build queues at module scope and would open
 // Redis connections in a unit test.
+jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: async () => 'UTC' }));
 jest.mock('@services/budget-plans/line-goals', () => ({
   setLineGoal: jest.fn(),
   deleteLineGoal: jest.fn(),

@@ -1,5 +1,6 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { listPeriods } from '@services/budget-plans/list-periods';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -25,7 +26,7 @@ export const listBudgetPlanPeriodsTool = defineTool({
     offset: z.number().int().min(0).optional().describe('How many of the newest periods to skip (default 0)'),
   },
   run: async ({ userId, args }) => {
-    const all = await listPeriods({ userId, planId: args.planId, timezone: 'UTC' });
+    const all = await listPeriods({ userId, planId: args.planId, timezone: await getUserTimezone({ userId }) });
     const newestFirst = all.toReversed();
     const offset = args.offset ?? 0;
 

@@ -6,27 +6,32 @@ import {
   TagReminderNotificationPayload,
 } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { toUtcDateString, toZonedDateString, toZonedWallClock, zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { logger } from '@js/utils/logger';
 import TagReminders from '@models/tag-reminders.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import * as notificationsService from '@services/notifications';
+import { getUserTimezones } from '@services/user-settings/get-user-timezone';
 
 import { getEnabledScheduledReminders, updateReminderCheckTimes } from './index';
 
+// Scheduled reminders go out on the first hourly run at or after this local hour.
+const LOCAL_SEND_HOUR = 7;
+
 /**
- * Check if a reminder should be triggered today based on its frequency.
+ * Check if a reminder should be triggered on the day `localNow` falls on. `localNow` is the
+ * owner's wall clock (`toZonedWallClock`), so its UTC fields read as their local date.
  */
-export function shouldCheckReminderToday({ reminder }: { reminder: TagReminders }): boolean {
-  const now = new Date();
-  const today = now.getDate();
-  const currentDayOfWeek = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
+export function shouldCheckReminderToday({ reminder, localNow }: { reminder: TagReminders; localNow: Date }): boolean {
+  const today = localNow.getUTCDate();
+  const currentDayOfWeek = localNow.getUTCDay(); // 0 = Sunday, 1 = Monday, etc.
+  const currentMonth = localNow.getUTCMonth();
+  const currentYear = localNow.getUTCFullYear();
 
   if (!reminder.frequency) {
-    // Real-time reminders should NOT be checked by the daily cron
+    // Real-time reminders should NOT be checked by the scheduled cron
     // They are triggered immediately when transactions are tagged
     return false;
   }
@@ -45,7 +50,7 @@ export function shouldCheckReminderToday({ reminder }: { reminder: TagReminders 
     case TAG_REMINDER_FREQUENCIES.yearly: {
       // Check on specific day of month
       const effectiveDay = reminder.dayOfMonth ?? 1;
-      const lastDayOfMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const lastDayOfMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 0)).getUTCDate();
       const targetDay = Math.min(effectiveDay, lastDayOfMonth);
 
       if (today !== targetDay) {
@@ -71,72 +76,77 @@ export function shouldCheckReminderToday({ reminder }: { reminder: TagReminders 
 }
 
 /**
- * Get the date range for a scheduled reminder based on its frequency.
+ * Get the date range for a scheduled reminder based on its frequency, in whole days of the
+ * owner's `timezone` ending today.
  */
-export function getDateRangeForScheduledReminder({ reminder }: { reminder: TagReminders }): { from: Date; to: Date } {
-  const now = new Date();
-  const to = new Date(now);
-  to.setHours(23, 59, 59, 999);
-
-  const from = new Date(now);
-  from.setHours(0, 0, 0, 0);
+export function getDateRangeForScheduledReminder({
+  reminder,
+  now,
+  timezone,
+}: {
+  reminder: TagReminders;
+  now: Date;
+  timezone: string;
+}): { from: Date; to: Date } {
+  const today = toZonedDateString({ date: now, timezone });
+  const from = new Date(`${today}T00:00:00.000Z`);
 
   if (!reminder.frequency) {
     // No frequency means real-time - use current month
-    from.setDate(1);
-    return { from, to };
+    from.setUTCDate(1);
+  } else {
+    switch (reminder.frequency) {
+      case TAG_REMINDER_FREQUENCIES.daily:
+        // Look back 1 day
+        from.setUTCDate(from.getUTCDate() - 1);
+        break;
+
+      case TAG_REMINDER_FREQUENCIES.weekly:
+        // A 7-day span ending today
+        from.setUTCDate(from.getUTCDate() - 6);
+        break;
+
+      case TAG_REMINDER_FREQUENCIES.monthly:
+        // Look back 1 month, then adjust by 1 to get proper month span
+        from.setUTCMonth(from.getUTCMonth() - 1);
+        from.setUTCDate(from.getUTCDate() + 1);
+        break;
+
+      case TAG_REMINDER_FREQUENCIES.quarterly:
+        // Look back 3 months, then adjust by 1 to get proper quarter span
+        from.setUTCMonth(from.getUTCMonth() - 3);
+        from.setUTCDate(from.getUTCDate() + 1);
+        break;
+
+      case TAG_REMINDER_FREQUENCIES.yearly:
+        // Look back 1 year
+        from.setUTCFullYear(from.getUTCFullYear() - 1);
+        break;
+
+      default:
+        // Fallback: look back 1 day
+        from.setUTCDate(from.getUTCDate() - 1);
+    }
   }
 
-  switch (reminder.frequency) {
-    case TAG_REMINDER_FREQUENCIES.daily:
-      // Look back 1 day
-      from.setDate(from.getDate() - 1);
-      break;
-
-    case TAG_REMINDER_FREQUENCIES.weekly:
-      // Look back 7 days, then adjust by 1 to get a 7-day span (not 8)
-      from.setDate(from.getDate() - 7);
-      from.setDate(from.getDate() + 1);
-      break;
-
-    case TAG_REMINDER_FREQUENCIES.monthly:
-      // Look back 1 month, then adjust by 1 to get proper month span
-      from.setMonth(from.getMonth() - 1);
-      from.setDate(from.getDate() + 1);
-      break;
-
-    case TAG_REMINDER_FREQUENCIES.quarterly:
-      // Look back 3 months, then adjust by 1 to get proper quarter span
-      from.setMonth(from.getMonth() - 3);
-      from.setDate(from.getDate() + 1);
-      break;
-
-    case TAG_REMINDER_FREQUENCIES.yearly:
-      // Look back 1 year
-      from.setFullYear(from.getFullYear() - 1);
-      break;
-
-    default:
-      // Fallback: look back 1 day
-      from.setDate(from.getDate() - 1);
-  }
-
-  return { from, to };
+  return {
+    from: zonedDayStart({ day: toUtcDateString(from), timezone }),
+    to: zonedDayEnd({ day: today, timezone }),
+  };
 }
 
 /**
- * Get the date range for real-time reminders.
- * Uses current calendar month (1st to today).
+ * Get the date range for real-time reminders: the owner's current calendar month, 1st to today.
  */
-export function getDateRangeForRealTimeReminder(): { from: Date; to: Date } {
-  const now = new Date();
-  const to = new Date(now);
-  to.setHours(23, 59, 59, 999);
-
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  from.setHours(0, 0, 0, 0);
-
-  return { from, to };
+export function getDateRangeForRealTimeReminder({ now, timezone }: { now: Date; timezone: string }): {
+  from: Date;
+  to: Date;
+} {
+  const today = toZonedDateString({ date: now, timezone });
+  return {
+    from: zonedDayStart({ day: `${today.slice(0, 8)}01`, timezone }),
+    to: zonedDayEnd({ day: today, timezone }),
+  };
 }
 
 interface CheckResult {
@@ -325,9 +335,11 @@ interface CheckRemindersResult {
 
 /**
  * Check all enabled scheduled reminders.
- * This is the main function called by the daily cron job.
+ * This is the main function called by the hourly cron job.
  */
-export async function checkScheduledReminders(): Promise<CheckRemindersResult> {
+export async function checkScheduledReminders({
+  now = new Date(),
+}: { now?: Date } = {}): Promise<CheckRemindersResult> {
   logger.info('Starting scheduled tag reminders check');
 
   const result: CheckRemindersResult = {
@@ -341,10 +353,20 @@ export async function checkScheduledReminders(): Promise<CheckRemindersResult> {
   try {
     const reminders = await getEnabledScheduledReminders();
     logger.info(`Found ${reminders.length} enabled scheduled reminders`);
+    const timezones = await getUserTimezones({ userIds: [...new Set(reminders.map(({ userId }) => userId))] });
 
     for (const reminder of reminders) {
-      // Check if this reminder should be checked today
-      if (!shouldCheckReminderToday({ reminder })) {
+      const timezone = timezones.get(reminder.userId)!;
+      const localNow = toZonedWallClock({ date: now, timezone });
+      const checkedToday =
+        !!reminder.lastCheckedAt &&
+        toZonedDateString({ date: new Date(reminder.lastCheckedAt), timezone }) === toUtcDateString(localNow);
+
+      if (
+        localNow.getUTCHours() < LOCAL_SEND_HOUR ||
+        checkedToday ||
+        !shouldCheckReminderToday({ reminder, localNow })
+      ) {
         result.skipped++;
         continue;
       }
@@ -352,28 +374,23 @@ export async function checkScheduledReminders(): Promise<CheckRemindersResult> {
       result.totalChecked++;
 
       try {
-        const { from, to } = getDateRangeForScheduledReminder({ reminder });
+        const { from, to } = getDateRangeForScheduledReminder({ reminder, now, timezone });
         logger.info(`Checking reminder ${reminder.id} for date range: ${from.toISOString()} - ${to.toISOString()}`);
 
         const checkResult = await checkReminder({ reminder, from, to });
         result.results.push(checkResult);
 
-        const now = new Date();
+        // Written before notifying: `lastCheckedAt` is the only dedupe across hourly runs.
+        await updateReminderCheckTimes({
+          id: reminder.id,
+          lastCheckedAt: now,
+          ...(checkResult.triggered && { lastTriggeredAt: now }),
+        });
 
         if (checkResult.triggered) {
           result.triggered++;
           await createReminderNotification({ reminder, checkResult });
-          await updateReminderCheckTimes({
-            id: reminder.id,
-            lastCheckedAt: now,
-            lastTriggeredAt: now,
-          });
           logger.info(`Reminder ${reminder.id} triggered: ${checkResult.reason}`);
-        } else {
-          await updateReminderCheckTimes({
-            id: reminder.id,
-            lastCheckedAt: now,
-          });
         }
       } catch (error) {
         result.errors++;
@@ -418,9 +435,11 @@ export async function checkRealTimeReminders({
     results: [],
   };
 
-  const { from, to } = getDateRangeForRealTimeReminder();
+  const now = new Date();
+  const timezones = await getUserTimezones({ userIds: [...new Set(reminders.map(({ userId }) => userId))] });
 
   for (const reminder of reminders) {
+    const { from, to } = getDateRangeForRealTimeReminder({ now, timezone: timezones.get(reminder.userId)! });
     // Check 24h cooldown
     if (reminder.lastTriggeredAt) {
       const timeSinceLastTrigger = Date.now() - new Date(reminder.lastTriggeredAt).getTime();
@@ -436,15 +455,15 @@ export async function checkRealTimeReminders({
       const checkResult = await checkReminder({ reminder, from, to });
       result.results.push(checkResult);
 
-      const now = new Date();
+      const checkedAt = new Date();
 
       if (checkResult.triggered) {
         result.triggered++;
         await createReminderNotification({ reminder, checkResult });
         await updateReminderCheckTimes({
           id: reminder.id,
-          lastCheckedAt: now,
-          lastTriggeredAt: now,
+          lastCheckedAt: checkedAt,
+          lastTriggeredAt: checkedAt,
         });
         logger.info(`Real-time reminder ${reminder.id} triggered: ${checkResult.reason}`);
       }

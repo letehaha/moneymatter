@@ -23,6 +23,13 @@
         "placeholder": "Select day",
         "successNotification": "Pay cycle start updated"
       },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
+      },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
         "description": "Get one notification when a holding's loss crosses either threshold. Checked daily after market prices update; it won't repeat until the holding recovers.",

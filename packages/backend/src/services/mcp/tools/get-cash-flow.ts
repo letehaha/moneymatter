@@ -1,5 +1,6 @@
 import { recordId } from '@common/lib/zod/custom-types';
 import { getCashFlowReport } from '@services/stats/reports/cash-flow.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -21,7 +22,7 @@ export const getCashFlowTool = defineTool({
       .optional()
       .describe('Cut periods at the configured payday instead of calendar months. Default: false'),
   },
-  run: ({ userId, args }) =>
+  run: async ({ userId, args }) =>
     getCashFlowReport({
       userId,
       from: args.startDate,
@@ -30,5 +31,6 @@ export const getCashFlowTool = defineTool({
       accountId: args.accountId,
       categoryIds: args.categoryIds,
       alignToPayday: args.alignToPayday,
+      timezone: await getUserTimezone({ userId }),
     }),
 });

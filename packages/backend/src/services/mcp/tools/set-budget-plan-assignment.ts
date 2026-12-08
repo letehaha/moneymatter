@@ -2,6 +2,7 @@ import { FEATURES } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
 import { setAssignment } from '@services/budget-plans/set-assignment';
 import { setAssignmentBodyFields, setAssignmentBodySchema } from '@services/budget-plans/zod-schemas';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 
 import { defineTool } from '../define-tool';
 
@@ -31,6 +32,13 @@ export const setBudgetPlanAssignmentTool = defineTool({
   },
   run: async ({ userId, args }) => {
     const { planId, periodId, lineId, ...body } = args;
-    return setAssignment({ userId, planId, periodId, lineId, ...setAssignmentBodySchema.parse(body), timezone: 'UTC' });
+    return setAssignment({
+      userId,
+      planId,
+      periodId,
+      lineId,
+      ...setAssignmentBodySchema.parse(body),
+      timezone: await getUserTimezone({ userId }),
+    });
   },
 });

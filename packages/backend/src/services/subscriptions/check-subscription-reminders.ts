@@ -7,6 +7,7 @@ import {
   getNotificationChannels,
 } from '@bt/shared/types';
 import { moneyToApiDecimalOrNull } from '@common/types/money';
+import { latestDateString, toZonedDateString } from '@common/utils/date';
 import { logger } from '@js/utils/logger';
 import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
@@ -16,6 +17,7 @@ import Subscriptions from '@models/subscriptions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import * as notificationsService from '@services/notifications';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getUserTimezones } from '@services/user-settings/get-user-timezone';
 import { Op } from 'sequelize';
 
 import { convertSubscriptionAmountToAccountCurrency } from './convert-subscription-amount';
@@ -39,25 +41,38 @@ interface CheckResult {
  * `(periodId, remindBeforePreset)` dedup table keeps re-runs idempotent.
  */
 export async function checkSubscriptionReminders(): Promise<CheckResult> {
-  const today = new Date().toISOString().split('T')[0]!;
-  const overdueUpdated = await markOverduePeriods({ today });
-  const remindersSent = await sendRemindBeforeNotifications({ today });
+  const now = new Date();
+  const overdueUpdated = await markOverduePeriods({ now });
+  const remindersSent = await sendRemindBeforeNotifications({ now });
 
   return { overdueUpdated, remindersSent };
 }
 
 /**
- * Find all upcoming periods whose due date has passed and mark them overdue.
+ * Find all upcoming periods whose due date has passed in the owner's timezone and mark them overdue.
  */
-async function markOverduePeriods({ today }: { today: string }): Promise<number> {
+async function markOverduePeriods({ now }: { now: Date }): Promise<number> {
+  const candidates = await SubscriptionPeriods.findAll({
+    where: {
+      status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+      dueDate: { [Op.lt]: latestDateString({ date: now }) },
+    },
+    attributes: ['id', 'dueDate'],
+    include: [{ model: Subscriptions, attributes: ['userId'], required: true }],
+  });
+  const timezones = await getUserTimezones({
+    userIds: [...new Set(candidates.map(({ subscription }) => subscription.userId))],
+  });
+  const pastDueIds = candidates
+    .filter(
+      ({ dueDate, subscription }) =>
+        dueDate < toZonedDateString({ date: now, timezone: timezones.get(subscription.userId)! }),
+    )
+    .map(({ id }) => id);
+
   const [updatedCount] = await SubscriptionPeriods.update(
     { status: SUBSCRIPTION_PERIOD_STATUSES.overdue },
-    {
-      where: {
-        status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
-        dueDate: { [Op.lt]: today },
-      },
-    },
+    { where: { id: { [Op.in]: pastDueIds }, status: SUBSCRIPTION_PERIOD_STATUSES.upcoming } },
   );
 
   if (updatedCount > 0) {
@@ -128,7 +143,7 @@ async function describeSubscription({
  * email-only retry on a later run: the email is re-queued without re-firing the
  * in-app notification.
  */
-async function sendRemindBeforeNotifications({ today }: { today: string }): Promise<number> {
+async function sendRemindBeforeNotifications({ now }: { now: Date }): Promise<number> {
   let sent = 0;
   const userContexts = new Map<number, { email: boolean; baseCurrencyCode: string | null }>();
   const getUserContext = async ({ userId }: { userId: number }) => {
@@ -166,7 +181,11 @@ async function sendRemindBeforeNotifications({ today }: { today: string }): Prom
     ],
   });
 
+  const timezones = await getUserTimezones({ userIds: [...new Set(subscriptions.map(({ userId }) => userId))] });
+
   for (const subscription of subscriptions) {
+    const today = toZonedDateString({ date: now, timezone: timezones.get(subscription.userId)! });
+
     for (const period of subscription.periods) {
       for (const preset of subscription.remindBefore) {
         try {
