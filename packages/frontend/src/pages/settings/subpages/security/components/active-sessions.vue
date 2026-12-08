@@ -5,7 +5,7 @@
     :description="$t('settings.security.activeSessions.description')"
   >
     <template v-if="!isLoading && !loadFailed && otherSessions.length > 0" #actions>
-      <Button variant="destructive" size="xs" @click="handleRevokeAll">
+      <Button variant="outline-destructive" size="xs" @click="handleRevokeAll">
         <LogOutIcon class="size-4" />
         {{ $t('settings.security.activeSessions.revokeAllButton') }}
       </Button>

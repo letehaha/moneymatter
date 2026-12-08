@@ -2248,7 +2248,7 @@ onUnmounted(() => {
         class="min-w-25"
         :disabled="isFormFieldsDisabled"
         :aria-label="$t('dialogs.manageTransaction.form.deleteAriaLabel')"
-        variant="destructive"
+        variant="soft-destructive"
         @click="isDeleteConfirmOpen = true"
       >
         <Trash2Icon class="size-4" />

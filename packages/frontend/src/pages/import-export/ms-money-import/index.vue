@@ -39,7 +39,7 @@
       :title="$t('pages.importExport.msMoneyImport.leaseExpired.title')"
     >
       <p>{{ $t('pages.importExport.msMoneyImport.leaseExpired.description') }}</p>
-      <Button variant="destructive" size="sm" class="mt-3" @click="store.reset()">
+      <Button variant="outline" size="sm" class="mt-3" @click="store.reset()">
         {{ $t('pages.importExport.msMoneyImport.leaseExpired.action') }}
       </Button>
     </Callout>

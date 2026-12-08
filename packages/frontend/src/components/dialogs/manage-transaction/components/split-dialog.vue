@@ -335,7 +335,7 @@ const handleClearAll = () => {
       <Button variant="outline" class="mr-auto w-full sm:w-auto" @click="handleCancel">
         {{ $t('dialogs.manageTransaction.splitDialog.cancelButton') }}
       </Button>
-      <Button v-if="hasExistingSplits" variant="destructive" @click="handleClearAll">
+      <Button v-if="hasExistingSplits" variant="soft-destructive" @click="handleClearAll">
         {{ $t('dialogs.manageTransaction.splitDialog.removeSplitsButton') }}
       </Button>
       <Button :disabled="!isValid" class="w-full sm:w-auto" @click="handleSave">

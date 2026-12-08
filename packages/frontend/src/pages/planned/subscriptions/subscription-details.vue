@@ -537,7 +537,7 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
               : $t('planned.subscriptions.resumeSubscription')
           }}
         </Button>
-        <Button variant="destructive" size="sm" @click="isDeleteDialogOpen = true">
+        <Button variant="outline-destructive" size="sm" @click="isDeleteDialogOpen = true">
           <Trash2Icon class="size-4" />
           {{ $t('planned.subscriptions.deleteSubscription') }}
         </Button>

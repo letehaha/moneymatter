@@ -48,7 +48,7 @@ function handleRecordClick([tx, oppositeTx]: [TransactionModel, TransactionModel
 
       <!-- Actions -->
       <div class="flex shrink-0 justify-end gap-1 @[500px]/match:col-start-3 @[500px]/match:row-start-1">
-        <Button variant="soft-destructive" size="sm" :disabled="isBusy" class="gap-1.5" @click.stop="$emit('skip')">
+        <Button variant="outline" size="sm" :disabled="isBusy" class="gap-1.5" @click.stop="$emit('skip')">
           <LoaderCircleIcon v-if="isSkipping" class="size-3.5 animate-spin" />
           <XIcon v-else class="size-3.5" />
 

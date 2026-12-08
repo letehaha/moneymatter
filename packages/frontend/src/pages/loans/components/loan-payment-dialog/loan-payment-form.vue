@@ -28,7 +28,7 @@ import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/curre
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
 import { helpers, minValue, required } from '@vuelidate/validators';
-import { HandCoinsIcon, InfoIcon } from '@lucide/vue';
+import { HandCoinsIcon, InfoIcon, Trash2Icon, UnlinkIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { DialogClose, DialogTitle } from 'reka-ui';
 import { storeToRefs } from 'pinia';
@@ -427,10 +427,12 @@ const unlinkPayment = () => {
 
       <div class="flex items-center justify-between pt-6">
         <div v-if="isEdit" class="flex gap-2">
-          <Button class="min-w-25" variant="destructive" :disabled="isLoading" @click="isDeleteConfirmOpen = true">
+          <Button variant="soft-destructive" :disabled="isLoading" @click="isDeleteConfirmOpen = true">
+            <Trash2Icon class="size-4" />
             {{ $t('dialogs.manageTransaction.form.deleteButton') }}
           </Button>
-          <Button class="min-w-25" variant="destructive" :disabled="isLoading" @click="isUnlinkConfirmOpen = true">
+          <Button variant="outline" :disabled="isLoading" @click="isUnlinkConfirmOpen = true">
+            <UnlinkIcon class="size-4" />
             {{ $t('dialogs.loanPayment.unlinkButton') }}
           </Button>
         </div>

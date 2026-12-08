@@ -55,7 +55,7 @@
               {{ $t('syncStatusTooltip.affectedAccounts', connection.accountsCount) }}
             </div>
           </div>
-          <Button as-child size="sm" variant="destructive" class="shrink-0">
+          <Button as-child size="sm" variant="outline" class="shrink-0">
             <RouterLink
               :to="{ name: ROUTES_NAMES.accountIntegrationDetails, params: { connectionId: connection.connectionId } }"
             >
