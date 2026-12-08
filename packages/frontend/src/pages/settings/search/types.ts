@@ -1,6 +1,5 @@
 export interface SettingsSearchContext {
   isSelfHost: boolean;
-  isBankLinkingDisabled: boolean;
 }
 
 /**

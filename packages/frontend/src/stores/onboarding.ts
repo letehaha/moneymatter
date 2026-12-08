@@ -103,7 +103,7 @@ const RAW_CATEGORIES: RawCategory[] = [
     id: 'sharing',
     icon: 'users',
     tasks: [
-      { id: 'invite-household-member', route: ROUTES_NAMES.settingsHousehold },
+      { id: 'invite-household-member', route: ROUTES_NAMES.settingsSharing },
       { id: 'share-account', route: ROUTES_NAMES.accounts },
     ],
   },

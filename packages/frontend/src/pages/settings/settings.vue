@@ -231,7 +231,7 @@ const isAdmin = computed(() => user.value?.isAdmin ?? false);
 
 const isOnChildRoute = computed(() => route.name !== ROUTES_NAMES.settings);
 
-// On wide layout, redirect to first Personal tab if on root settings
+// On wide layout, open Appearance when landing on the settings root.
 watch(
   [isCompactLayout, () => route.name],
   ([compact, routeName]) => {
@@ -244,7 +244,10 @@ watch(
 
 const visiblePages = computed(() =>
   SETTINGS_PAGES.filter(
-    (page) => (page.requires !== 'billing' || canSeeBilling.value) && (page.requires !== 'admin' || isAdmin.value),
+    (page) =>
+      (page.requires !== 'billing' || canSeeBilling.value) &&
+      (page.requires !== 'admin' || isAdmin.value) &&
+      (page.requires !== 'bankLinking' || !config.isBankLinkingDisabled),
   ),
 );
 

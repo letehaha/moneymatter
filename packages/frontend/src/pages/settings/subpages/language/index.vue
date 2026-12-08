@@ -80,6 +80,10 @@
         </div>
       </div>
     </SettingsSection>
+
+    <SettingsSection :title="$t('settings.language.region.title')">
+      <TimezoneRow />
+    </SettingsSection>
   </SettingsPage>
 </template>
 
@@ -94,6 +98,8 @@ import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { COMMUNITY_LOCALES, LOCALE_NAMES, SUPPORTED_LOCALES, type SupportedLocale } from '@bt/shared/i18n/locales';
 import { ExternalLinkIcon, LanguagesIcon } from '@lucide/vue';
 import { ref } from 'vue';
+
+import TimezoneRow from './timezone-row.vue';
 
 const { data: userSettings, mutateAsync, isUpdating } = useUserSettings();
 

@@ -9,7 +9,7 @@ import { SETTINGS_SEARCH_ENTRIES } from './index';
 vi.mock('@/composable/data-queries/user-settings', () => ({ useUserSettings: vi.fn() }));
 
 const sources = Object.values(
-  import.meta.glob<string>(['../../**/*.vue', '../../../shared-with-me/**/*.vue'], {
+  import.meta.glob<string>('../../**/*.vue', {
     query: '?raw',
     import: 'default',
     eager: true,

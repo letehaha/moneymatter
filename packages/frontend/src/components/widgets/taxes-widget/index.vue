@@ -291,7 +291,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
       </p>
       <router-link
         :class="buttonVariants({ variant: 'outline', size: 'sm', class: 'mt-2' })"
-        :to="{ name: ROUTES_NAMES.settingsGeneral }"
+        :to="{ name: ROUTES_NAMES.settingsTransactions }"
       >
         {{ $t('dashboard.widgets.taxes.noCategories.action') }}
       </router-link>

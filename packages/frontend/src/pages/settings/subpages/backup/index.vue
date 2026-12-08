@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-6">
+  <SettingsPage :title="$t('settings.backup.title')" :description="$t('settings.backup.description')">
     <PlanRestricted :feature="FEATURES.backup_export" />
 
     <SettingsSection>
@@ -120,7 +120,7 @@
     <input ref="fileInput" type="file" accept=".zip,application/zip" class="hidden" @change="handleFileSelected" />
 
     <RestoreBackupDialog v-model:open="isRestoreOpen" :source="restoreSource" />
-  </div>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
@@ -135,6 +135,7 @@ import { fileToBase64 } from '@/common/utils/file-to-base64';
 import { BackupDownloadFailedError, type RestoreSource, useBackupDownload } from '@/composable/data-queries/backup';
 import { ApiErrorResponseError, isApiErrorWithCode } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useUserStore } from '@/stores';
 import { API_ERROR_CODES, FEATURES, type StoredBackup } from '@bt/shared/types';
@@ -142,11 +143,11 @@ import { AlertTriangleIcon, DownloadIcon, KeyRoundIcon, LandmarkIcon, LoaderCirc
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import AutomaticBackups from '../components/automatic-backups.vue';
-import RestoreBackupDialog from '../components/restore-backup-dialog.vue';
+import AutomaticBackups from './components/automatic-backups.vue';
+import RestoreBackupDialog from './components/restore-backup-dialog.vue';
 
 defineOptions({
-  name: 'settings-security-backup',
+  name: 'settings-backup',
 });
 
 const { t } = useI18n();

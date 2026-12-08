@@ -9,6 +9,11 @@
         <Loader2Icon class="text-muted-foreground size-6 animate-spin" />
       </div>
 
+      <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 px-4 py-8 text-center">
+        <p class="text-destructive-text text-sm">{{ $t('settings.security.loadError') }}</p>
+        <Button variant="outline" size="sm" @click="retryLoad">{{ $t('common.actions.retry') }}</Button>
+      </div>
+
       <template v-else>
         <div v-for="provider in visibleProviders" :key="provider" class="flex items-center gap-3 px-4 py-3">
           <div class="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
@@ -19,11 +24,9 @@
             <p v-if="getAccountByProvider(provider)" class="text-muted-foreground truncate text-xs">
               {{
                 $t('settings.security.loginMethods.oauth.connectedAs', {
-                  email:
-                    getAccountByProvider(provider)?.email ||
-                    $t('settings.security.loginMethods.oauth.accountName', {
-                      provider: getProviderName({ provider }),
-                    }),
+                  email: $t('settings.security.loginMethods.oauth.accountName', {
+                    provider: getProviderName({ provider }),
+                  }),
                 })
               }}
             </p>
@@ -165,7 +168,7 @@
       </template>
     </SettingsSection>
 
-    <p v-if="!isLoading && !canDisconnect && hasAnyOAuthAccount" class="text-muted-foreground text-sm">
+    <p v-if="!isLoading && !loadFailed && !canDisconnect && hasAnyOAuthAccount" class="text-muted-foreground text-sm">
       <AlertTriangleIcon class="mr-1 inline size-4" />
       {{ $t('settings.security.loginMethods.warningOneMethod') }}
     </p>
@@ -224,6 +227,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useAuthFeatures } from '@/composable';
 import { UnexpectedError, getAuthErrorMessage } from '@/js/errors';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import { authClient } from '@/lib/auth-client';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useAuthStore, useUserStore } from '@/stores';
@@ -243,9 +247,12 @@ import {
 } from '@lucide/vue';
 import { format } from 'date-fns';
 import { storeToRefs } from 'pinia';
+import { useQuery } from '@tanstack/vue-query';
 import { type Component, computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+
+import { useAuthAccounts } from '../use-auth-accounts';
 
 const providerIcons: Record<OAUTH_PROVIDER, Component> = {
   [OAUTH_PROVIDER.google]: GoogleIcon,
@@ -260,13 +267,6 @@ interface Passkey {
   createdAt: Date;
 }
 
-interface Account {
-  id: string;
-  providerId: string;
-  accountId: string;
-  email?: string;
-}
-
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
@@ -275,7 +275,6 @@ const { isDemo } = storeToRefs(userStore);
 const { t } = useI18n();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 
-const isLoading = ref(true);
 const isConnecting = ref(false);
 const isDisconnecting = ref(false);
 const providerToDisconnect = ref<OAUTH_PROVIDER | null>(null);
@@ -286,9 +285,28 @@ const editingPasskeyId = ref<string | null>(null);
 const editingName = ref('');
 const isRenamingPasskey = ref(false);
 
-const accounts = ref<Account[]>([]);
-const passkeys = ref<Passkey[]>([]);
-const hasPassword = ref(false);
+const { query: accountsQuery, accounts, hasPassword } = useAuthAccounts();
+const passkeysQuery = useQuery({
+  queryKey: VUE_QUERY_CACHE_KEYS.authPasskeys,
+  queryFn: async (): Promise<Passkey[]> => {
+    const { data, error } = await authClient.passkey.listUserPasskeys();
+    if (error) throw new UnexpectedError(error.message, error);
+    return data;
+  },
+});
+const passkeys = computed(() => passkeysQuery.data.value ?? []);
+const loadFailed = computed(
+  () =>
+    (accountsQuery.isError.value && !accountsQuery.data.value) ||
+    (passkeysQuery.isError.value && !passkeysQuery.data.value),
+);
+const isLoading = computed(
+  () =>
+    accountsQuery.isPending.value ||
+    passkeysQuery.isPending.value ||
+    (loadFailed.value && (accountsQuery.isFetching.value || passkeysQuery.isFetching.value)),
+);
+const retryLoad = () => Promise.all([accountsQuery.refetch(), passkeysQuery.refetch()]);
 
 const getAccountByProvider = (provider: OAUTH_PROVIDER) => accounts.value.find((a) => a.providerId === provider);
 
@@ -310,30 +328,6 @@ const loginMethodCount = computed(() => {
 const canDisconnect = computed(() => loginMethodCount.value > 1);
 
 const formatDate = (dateStr: string | Date) => format(new Date(dateStr), 'P');
-
-const loadAccounts = async () => {
-  try {
-    const result = await authClient.listAccounts();
-    if (result.data) {
-      accounts.value = result.data;
-      // Check if user has a password (credential account)
-      hasPassword.value = result.data.some((a: Account) => a.providerId === 'credential');
-    }
-  } catch (e) {
-    console.error('Failed to load accounts:', e);
-  }
-};
-
-const loadPasskeys = async () => {
-  try {
-    const result = await authClient.passkey.listUserPasskeys();
-    if (result.data) {
-      passkeys.value = result.data;
-    }
-  } catch (e) {
-    console.error('Failed to load passkeys:', e);
-  }
-};
 
 const handleConnectOAuth = async ({ provider }: { provider: OAUTH_PROVIDER }) => {
   const providerName = getProviderName({ provider });
@@ -375,7 +369,7 @@ const handleDisconnectOAuth = async () => {
       t('settings.security.loginMethods.notifications.oauthDisconnectSuccess', { provider: providerName }),
     );
     providerToDisconnect.value = null;
-    await loadAccounts();
+    await accountsQuery.refetch();
   } catch (error) {
     addErrorNotification(
       await getAuthErrorMessage({
@@ -394,7 +388,7 @@ const handleAddPasskey = async () => {
     isAddingPasskey.value = true;
     await authStore.registerPasskey();
     addSuccessNotification(t('settings.security.loginMethods.notifications.passkeyAddSuccess'));
-    await loadPasskeys();
+    await passkeysQuery.refetch();
   } catch (error) {
     addErrorNotification(
       await getAuthErrorMessage({
@@ -421,7 +415,7 @@ const handleRenamePasskey = async (passkeyId: string) => {
     const { error } = await authClient.passkey.updatePasskey({ id: passkeyId, name });
     if (error) throw new UnexpectedError(error.message, error);
     editingPasskeyId.value = null;
-    await loadPasskeys();
+    await passkeysQuery.refetch();
   } catch (error) {
     addErrorNotification(
       await getAuthErrorMessage({
@@ -444,7 +438,7 @@ const handleDeletePasskey = async () => {
     if (error) throw new UnexpectedError(error.message, error);
     addSuccessNotification(t('settings.security.loginMethods.notifications.passkeyRemoveSuccess'));
     passkeyToDelete.value = null;
-    await loadPasskeys();
+    await passkeysQuery.refetch();
   } catch (error) {
     addErrorNotification(
       await getAuthErrorMessage({
@@ -457,7 +451,7 @@ const handleDeletePasskey = async () => {
   }
 };
 
-onMounted(async () => {
+onMounted(() => {
   // Check for OAuth error from callback redirect
   const oauthError = route.query.oauth_error as string | undefined;
   if (oauthError) {
@@ -465,9 +459,5 @@ onMounted(async () => {
     // Clean up the URL without triggering a navigation
     router.replace({ query: {} });
   }
-
-  isLoading.value = true;
-  await Promise.all([loadAccounts(), loadPasskeys()]);
-  isLoading.value = false;
 });
 </script>

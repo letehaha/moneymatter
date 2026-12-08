@@ -113,6 +113,7 @@ const ZodNotificationPreferencesSchema = z.object({
     .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, email: optionalFlag })
     .optional(),
   invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
+  appUpdates: z.strictObject({ enabled: optionalFlag }).optional(),
 });
 
 const uniqueList = <T extends z.ZodType>(item: T) =>

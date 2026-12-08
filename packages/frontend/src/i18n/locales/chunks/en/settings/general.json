@@ -1,11 +1,8 @@
 {
   "settings": {
     "general": {
-      "title": "General",
-      "description": "Control how your financial data is calculated and displayed across the app.",
       "sections": {
         "budget": "Budget and balances",
-        "bankSync": "Bank sync",
         "categories": "Categories",
         "transactions": "Transactions",
         "accounts": "Account lists",
@@ -157,6 +154,14 @@
         "errorNotification": "Failed to update default payment type"
       }
     },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
     "notifications": {
       "title": "Notifications",
       "description": "Choose which alerts reach you, and where.",
@@ -178,6 +183,10 @@
         "invitations": {
           "label": "Invitations",
           "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
         }
       }
     }

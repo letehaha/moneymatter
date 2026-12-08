@@ -1,5 +1,6 @@
 import { NOTIFICATION_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
+import { ERROR_CODES } from '@js/errors';
 import Notifications from '@models/notifications.model';
 import * as helpers from '@tests/helpers';
 
@@ -89,6 +90,31 @@ describe('Release Notifications Webhook', () => {
       expect(prereleaseResponse.status).toBe(200);
       expect(prereleaseResponse.body.message).toBe('Draft/prerelease ignored');
       await expectNoChangelogNotifications();
+    });
+
+    it('skips users who turned app updates off, and notifies them again once turned back on', async () => {
+      const off = await helpers.patchUserSettings({ patch: { notifications: { appUpdates: { enabled: false } } } });
+      expect(off.statusCode).toBe(200);
+
+      const skipped = await helpers.sendGitHubWebhook({
+        payload: helpers.createReleasePayload({ tagName: 'v4.0.0', name: 'v4.0.0' }),
+      });
+      expect(skipped.status).toBe(200);
+      expect(await Notifications.count({ where: { type: NOTIFICATION_TYPES.changelog } })).toBe(0);
+
+      await helpers.patchUserSettings({ patch: { notifications: { appUpdates: { enabled: true } } } });
+
+      const sent = await helpers.sendGitHubWebhook({
+        payload: helpers.createReleasePayload({ tagName: 'v4.0.1', name: 'v4.0.1' }),
+      });
+      expect(sent.body.notifiedUsers).toBe(1);
+    });
+
+    it('rejects an app updates preference with channels it does not have', async () => {
+      const response = await helpers.patchUserSettings({
+        patch: { notifications: { appUpdates: { email: true } } },
+      });
+      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
     });
 
     it('skips duplicate notifications for the same version', async () => {

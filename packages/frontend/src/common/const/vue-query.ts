@@ -306,6 +306,11 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   shareMembers: ['share', 'members'] as const,
   sharedWithMe: ['share', 'shared-with-me'] as const,
 
+  // security settings; never add these to the persisted whitelist
+  authAccounts: ['auth', 'accounts'] as const,
+  authPasskeys: ['auth', 'passkeys'] as const,
+  authSessions: ['auth', 'sessions'] as const,
+
   // categories
   // Full accessible-categories list (own + every category on an account the caller can
   // read). Backs the categories Pinia store; kept separate from the per-account key.

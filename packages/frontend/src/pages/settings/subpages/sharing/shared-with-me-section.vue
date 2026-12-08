@@ -3,8 +3,8 @@ import { type SharedWithMeRow, leaveShare, listReceivedShareInvitations, listSha
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
-import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import { useNotificationCenter } from '@/components/notification-center';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ApiErrorResponseError } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes';
 import { RESOURCE_TYPES, type ResourceType, SHARE_INVITATION_STATUSES, type SharePermission } from '@bt/shared/types';
@@ -60,7 +60,7 @@ const pendingReceivedInvitations = computed(() =>
 // mismatch error handling that already lives inside the dialog.
 const reviewInvitation = (token: string) => {
   router.push({
-    name: route.name ?? ROUTES_NAMES.settingsSharedWithMe,
+    name: route.name ?? ROUTES_NAMES.settingsSharing,
     query: { ...route.query, invitation_token: token },
   });
 };
@@ -69,13 +69,18 @@ const reviewInvitation = (token: string) => {
 // (template binds to `:is`, `:to`, and `:class`).
 type DisplayableRow = SharedWithMeRow & { route: ReturnType<typeof routeForRow> };
 
+// Households have their own section on the Sharing page.
+const nonHouseholdShares = computed(() =>
+  (sharesQuery.data.value ?? []).filter((row) => row.resourceType !== RESOURCE_TYPES.household),
+);
+
 const groupedShares = computed(() => {
   const groups: Record<ResourceType, DisplayableRow[]> = {
     [RESOURCE_TYPES.account]: [],
     [RESOURCE_TYPES.household]: [],
     [RESOURCE_TYPES.tracker]: [],
   };
-  for (const row of sharesQuery.data.value ?? []) {
+  for (const row of nonHouseholdShares.value) {
     (groups[row.resourceType] ??= []).push({ ...row, route: routeForRow(row) });
   }
   return groups;
@@ -120,135 +125,112 @@ const routeForRow = (row: SharedWithMeRow) => {
   if (row.resourceType === RESOURCE_TYPES.account) {
     return { name: ROUTES_NAMES.account, params: { id: row.resourceId } };
   }
-  if (row.resourceType === RESOURCE_TYPES.household) {
-    // Household rows route to Settings → Household where the member can review their
-    // membership and leave from a single place. The shared-with-me page itself still
-    // offers a Leave action inline, so the link is purely an entry to the manage UI.
-    return { name: ROUTES_NAMES.settingsHousehold };
-  }
   if (row.resourceType === RESOURCE_TYPES.tracker) {
     return { name: ROUTES_NAMES.plannedTrackerDetails, params: { id: row.resourceId } };
   }
   return null;
 };
 
-const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.length && !sharesQuery.data.value?.length);
+const isLoading = computed(() => sharesQuery.isLoading.value || receivedInvitationsQuery.isLoading.value);
+const isLoadError = computed(() => sharesQuery.isError.value || receivedInvitationsQuery.isError.value);
+const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.length && !nonHouseholdShares.value.length);
 </script>
 
 <template>
-  <SettingsPage :title="$t('pages.sharedWithMe.title')">
-    <template v-if="sharesQuery.isLoading.value || receivedInvitationsQuery.isLoading.value">
-      <div class="grid gap-3">
-        <div v-for="i in 3" :key="i" class="bg-muted h-20 w-full animate-pulse rounded-lg" />
+  <div class="flex flex-col gap-6">
+    <SettingsSection v-if="isLoading" :title="$t('pages.sharedWithMe.title')">
+      <div class="grid gap-2 p-4">
+        <div v-for="i in 2" :key="i" class="bg-muted h-12 w-full animate-pulse rounded-md" />
       </div>
-    </template>
+    </SettingsSection>
 
-    <template v-else-if="sharesQuery.isError.value || receivedInvitationsQuery.isError.value">
-      <p class="text-destructive-text text-sm">{{ $t('pages.sharedWithMe.loadError') }}</p>
-    </template>
+    <SettingsSection v-else-if="isLoadError" :title="$t('pages.sharedWithMe.title')">
+      <p class="text-destructive-text px-4 py-3 text-sm">{{ $t('pages.sharedWithMe.loadError') }}</p>
+    </SettingsSection>
 
-    <template v-else-if="isEverythingEmpty">
-      <div class="py-12 text-center">
-        <div class="mb-4">
-          <UsersIcon class="text-muted-foreground mx-auto size-12" />
+    <SettingsSection v-else-if="isEverythingEmpty" :title="$t('pages.sharedWithMe.title')">
+      <div class="flex flex-col items-center gap-2 px-4 py-6 text-center">
+        <div class="bg-muted flex size-10 items-center justify-center rounded-full">
+          <UsersIcon class="text-muted-foreground size-5" />
         </div>
-        <h3 class="text-foreground mb-2 text-lg font-medium">{{ $t('pages.sharedWithMe.empty.title') }}</h3>
-        <p class="text-muted-foreground">{{ $t('pages.sharedWithMe.empty.description') }}</p>
+        <p class="text-sm font-medium">{{ $t('pages.sharedWithMe.empty.title') }}</p>
+        <p class="text-muted-foreground text-sm">{{ $t('pages.sharedWithMe.empty.description') }}</p>
       </div>
-    </template>
+    </SettingsSection>
 
     <template v-else>
-      <div class="grid gap-6">
-        <section v-if="pendingReceivedInvitations.length" class="grid gap-2">
-          <h3 class="text-sm font-semibold">{{ $t('pages.sharedWithMe.pending.heading') }}</h3>
-
-          <div class="grid gap-3">
-            <div
-              v-for="invitation in pendingReceivedInvitations"
-              :key="invitation.id"
-              class="border-border bg-card flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"
-            >
-              <div class="flex min-w-0 flex-1 items-center gap-3">
-                <div
-                  class="bg-primary/10 text-primary-text flex size-10 shrink-0 items-center justify-center rounded-full"
-                >
-                  <MailIcon class="size-5" />
-                </div>
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-medium">
-                    {{ invitation.resourceName ?? $t('pages.sharedWithMe.unnamedResource') }}
-                  </p>
-                  <p class="text-muted-foreground truncate text-xs">
-                    <template v-if="invitation.owner">
-                      {{ $t('pages.sharedWithMe.sharedBy', { handle: `@${invitation.owner.username}` }) }}
-                      ·
-                    </template>
-                    {{ permissionLabel(invitation) }}
-                  </p>
-                </div>
-              </div>
-
-              <Button variant="default" size="sm" @click="reviewInvitation(invitation.token)">
-                {{ $t('pages.sharedWithMe.pending.review') }}
-              </Button>
+      <SettingsSection v-if="pendingReceivedInvitations.length" :title="$t('pages.sharedWithMe.pending.heading')">
+        <div
+          v-for="invitation in pendingReceivedInvitations"
+          :key="invitation.id"
+          class="flex flex-col gap-3 px-4 py-3 @sm/sharing:flex-row @sm/sharing:items-center"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <div class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full">
+              <MailIcon class="size-4" />
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">
+                {{ invitation.resourceName ?? $t('pages.sharedWithMe.unnamedResource') }}
+              </p>
+              <p class="text-muted-foreground truncate text-xs">
+                <template v-if="invitation.owner">
+                  {{ $t('pages.sharedWithMe.sharedBy', { handle: `@${invitation.owner.username}` }) }}
+                  ·
+                </template>
+                {{ permissionLabel(invitation) }}
+              </p>
             </div>
           </div>
-        </section>
 
-        <template v-for="(rows, type) in groupedShares" :key="type">
-          <section v-if="rows.length" class="grid gap-2">
-            <h3 class="text-sm font-semibold">
-              {{ $t(SECTION_LABEL_KEY_BY_RESOURCE_TYPE[type]) }}
-            </h3>
+          <Button variant="default" size="sm" @click="reviewInvitation(invitation.token)">
+            {{ $t('pages.sharedWithMe.pending.review') }}
+          </Button>
+        </div>
+      </SettingsSection>
 
-            <div class="grid gap-3">
+      <template v-for="(rows, type) in groupedShares" :key="type">
+        <SettingsSection v-if="rows.length" :title="$t(SECTION_LABEL_KEY_BY_RESOURCE_TYPE[type])">
+          <div
+            v-for="row in rows"
+            :key="row.shareId"
+            class="flex flex-col gap-3 px-4 py-3 @sm/sharing:flex-row @sm/sharing:items-center"
+          >
+            <component
+              :is="row.route ? 'router-link' : 'div'"
+              :to="row.route ?? undefined"
+              class="flex min-w-0 flex-1 items-center gap-3"
+              :class="row.route ? 'hover:opacity-80' : ''"
+            >
               <div
-                v-for="row in rows"
-                :key="row.shareId"
-                class="border-border bg-card flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"
+                class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full"
               >
-                <component
-                  :is="row.route ? 'router-link' : 'div'"
-                  :to="row.route ?? undefined"
-                  class="flex min-w-0 flex-1 items-center gap-3"
-                  :class="row.route ? 'hover:opacity-80' : ''"
-                >
-                  <div
-                    class="bg-primary/10 text-primary-text flex size-10 shrink-0 items-center justify-center rounded-full"
-                  >
-                    <component :is="ICON_BY_RESOURCE_TYPE[row.resourceType]" class="size-5" />
-                  </div>
-                  <div class="min-w-0">
-                    <p class="truncate text-sm font-medium">
-                      {{ row.resourceName ?? $t('pages.sharedWithMe.unnamedResource') }}
-                    </p>
-                    <p class="text-muted-foreground truncate text-xs">
-                      <template v-if="row.resourceType === RESOURCE_TYPES.household">
-                        {{ $t('pages.sharedWithMe.viaHousehold', { handle: `@${row.owner.username}` }) }}
-                      </template>
-                      <template v-else>
-                        {{ $t('pages.sharedWithMe.sharedBy', { handle: `@${row.owner.username}` }) }}
-                      </template>
-                      ·
-                      {{ permissionLabel(row) }}
-                    </p>
-                  </div>
-                </component>
-
-                <Button
-                  variant="soft-destructive"
-                  size="sm"
-                  :disabled="leaveMutation.isPending.value"
-                  @click="openLeave(row)"
-                >
-                  <LogOutIcon class="size-4" />
-                  {{ $t('pages.sharedWithMe.leave') }}
-                </Button>
+                <component :is="ICON_BY_RESOURCE_TYPE[row.resourceType]" class="size-4" />
               </div>
-            </div>
-          </section>
-        </template>
-      </div>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium">
+                  {{ row.resourceName ?? $t('pages.sharedWithMe.unnamedResource') }}
+                </p>
+                <p class="text-muted-foreground truncate text-xs">
+                  {{ $t('pages.sharedWithMe.sharedBy', { handle: `@${row.owner.username}` }) }}
+                  ·
+                  {{ permissionLabel(row) }}
+                </p>
+              </div>
+            </component>
+
+            <Button
+              variant="soft-destructive"
+              size="sm"
+              :disabled="leaveMutation.isPending.value"
+              @click="openLeave(row)"
+            >
+              <LogOutIcon class="size-4" />
+              {{ $t('pages.sharedWithMe.leave') }}
+            </Button>
+          </div>
+        </SettingsSection>
+      </template>
     </template>
 
     <ResponsiveAlertDialog
@@ -268,5 +250,5 @@ const isEverythingEmpty = computed(() => !pendingReceivedInvitations.value.lengt
         }}
       </template>
     </ResponsiveAlertDialog>
-  </SettingsPage>
+  </div>
 </template>

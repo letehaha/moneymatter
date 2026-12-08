@@ -20,7 +20,6 @@ import { Button } from '@/components/lib/ui/button';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useCopyInviteLink } from '@/composable/use-copy-invite-link';
 import { extractApiErrorMessage } from '@/js/errors';
-import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { useUserStore } from '@/stores';
 import { useOnboardingStore } from '@/stores/onboarding';
@@ -297,58 +296,52 @@ watch(permissionOptions, (next) => {
 </script>
 
 <template>
-  <SettingsPage
-    class="@container/household"
-    :title="$t('pages.household.title')"
-    :description="$t('pages.household.description')"
-  >
-    <div class="flex flex-col gap-3">
-      <SettingsSection
-        setting-id="household-invite"
-        :title="$t('pages.household.myHousehold.title')"
-        :description="$t('pages.household.myHousehold.description')"
-      >
-        <form class="grid gap-3 p-4 @sm/household:grid-cols-[1fr_auto_auto]" @submit.prevent="submitInvite">
-          <InputField
-            v-model="inviteEmail"
-            type="email"
-            :placeholder="$t('pages.household.invite.emailPlaceholder')"
-            :label="$t('pages.household.invite.emailLabel')"
-          />
-          <SelectField
-            v-model="invitePermission"
-            :values="permissionOptions"
-            :label="$t('pages.household.invite.permissionLabel')"
-            label-key="label"
-            value-key="value"
-          />
-          <SelectField
-            v-if="showsWriteScope"
-            v-model="inviteWriteScope"
-            :values="writeScopeOptions"
-            :label="$t('pages.household.invite.writeScopeLabel')"
-            label-key="label"
-            value-key="value"
-          />
-          <Button
-            type="submit"
-            :disabled="!isInviteEmailValid || inviteMutation.isPending.value || isDemo"
-            class="@sm/household:col-span-3"
-          >
-            <MailIcon class="size-4" />
-            {{ $t('pages.household.invite.submit') }}
-          </Button>
-        </form>
-      </SettingsSection>
+  <div class="flex flex-col gap-6">
+    <SettingsSection
+      setting-id="household-invite"
+      :title="$t('pages.household.myHousehold.title')"
+      :description="$t('pages.household.myHousehold.description')"
+    >
+      <form class="grid gap-3 p-4 @sm/sharing:grid-cols-[1fr_auto_auto]" @submit.prevent="submitInvite">
+        <InputField
+          v-model="inviteEmail"
+          type="email"
+          :placeholder="$t('pages.household.invite.emailPlaceholder')"
+          :label="$t('pages.household.invite.emailLabel')"
+        />
+        <SelectField
+          v-model="invitePermission"
+          :values="permissionOptions"
+          :label="$t('pages.household.invite.permissionLabel')"
+          label-key="label"
+          value-key="value"
+        />
+        <SelectField
+          v-if="showsWriteScope"
+          v-model="inviteWriteScope"
+          :values="writeScopeOptions"
+          :label="$t('pages.household.invite.writeScopeLabel')"
+          label-key="label"
+          value-key="value"
+        />
+        <Button
+          type="submit"
+          :disabled="!isInviteEmailValid || inviteMutation.isPending.value || isDemo"
+          class="@sm/sharing:col-span-3"
+        >
+          <MailIcon class="size-4" />
+          {{ $t('pages.household.invite.submit') }}
+        </Button>
+      </form>
 
-      <div v-if="membersQuery.isLoading.value" class="grid gap-2">
-        <div v-for="i in 2" :key="i" class="bg-muted h-14 w-full animate-pulse rounded-md" />
+      <div v-if="membersQuery.isLoading.value" class="grid gap-2 p-4">
+        <div v-for="i in 2" :key="i" class="bg-muted h-12 w-full animate-pulse rounded-md" />
       </div>
-      <div v-else-if="membersQuery.isError.value" class="text-destructive-text text-sm">
+      <p v-else-if="membersQuery.isError.value" class="text-destructive-text px-4 py-3 text-sm">
         {{ $t('pages.household.loadMembersError') }}
-      </div>
+      </p>
       <template v-else>
-        <div v-if="ownerMember" class="border-border bg-card/60 flex items-center gap-3 rounded-md border p-3">
+        <div v-if="ownerMember" class="flex items-center gap-3 px-4 py-3">
           <div class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full">
             {{ ownerMember.user.username.slice(0, 1).toUpperCase() }}
           </div>
@@ -358,150 +351,140 @@ watch(permissionOptions, (next) => {
           </div>
         </div>
 
-        <div v-if="!recipientMembers.length && !pendingInvitations.length" class="text-muted-foreground py-4 text-sm">
+        <p
+          v-if="!recipientMembers.length && !pendingInvitations.length"
+          class="text-muted-foreground px-4 py-3 text-sm"
+        >
           {{ $t('pages.household.noMembers') }}
-        </div>
-        <ul v-else class="grid gap-2">
-          <li
-            v-for="member in recipientMembers"
-            :key="`member-${member.shareId ?? member.user.id}`"
-            class="border-border bg-card flex flex-col gap-3 rounded-md border p-3 @sm/household:flex-row @sm/household:items-center"
-          >
-            <div class="flex min-w-0 flex-1 items-center gap-3">
-              <div
-                class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full"
+        </p>
+        <div
+          v-for="member in recipientMembers"
+          :key="`member-${member.shareId ?? member.user.id}`"
+          class="flex flex-col gap-3 px-4 py-3 @sm/sharing:flex-row @sm/sharing:items-center"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <div class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full">
+              {{ member.user.username.slice(0, 1).toUpperCase() }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">@{{ member.user.username }}</p>
+              <p class="text-muted-foreground text-xs">
+                {{ permissionLabel(member.permission) }}
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <DemoRestricted feature="household_change_permission">
+              <Button
+                v-if="member.permission !== SHARE_PERMISSIONS.read"
+                size="sm"
+                variant="outline"
+                :disabled="changePermissionMutation.isPending.value || isDemo"
+                @click="changePermissionMutation.mutate({ userId: member.user.id, permission: SHARE_PERMISSIONS.read })"
               >
-                {{ member.user.username.slice(0, 1).toUpperCase() }}
-              </div>
-              <div class="min-w-0">
-                <p class="truncate text-sm font-medium">@{{ member.user.username }}</p>
-                <p class="text-muted-foreground text-xs">
-                  {{ permissionLabel(member.permission) }}
-                </p>
-              </div>
+                {{ $t('pages.household.permissionChange.setRead') }}
+              </Button>
+              <Button
+                v-else
+                size="sm"
+                variant="outline"
+                :disabled="changePermissionMutation.isPending.value || isDemo"
+                @click="
+                  changePermissionMutation.mutate({ userId: member.user.id, permission: SHARE_PERMISSIONS.write })
+                "
+              >
+                {{ $t('pages.household.permissionChange.setWrite') }}
+              </Button>
+            </DemoRestricted>
+            <DemoRestricted feature="household_revoke_member">
+              <Button
+                size="sm"
+                variant="soft-destructive"
+                :disabled="revokeMutation.isPending.value || isDemo"
+                @click="openRevoke(member)"
+              >
+                <UserMinusIcon class="size-4" />
+                {{ $t('pages.household.revoke.action') }}
+              </Button>
+            </DemoRestricted>
+          </div>
+        </div>
+        <div
+          v-for="invitation in pendingInvitations"
+          :key="`invite-${invitation.id}`"
+          class="flex flex-col gap-3 px-4 py-3 @sm/sharing:flex-row @sm/sharing:items-center"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <div class="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+              <MailIcon class="size-4" />
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <DemoRestricted feature="household_change_permission">
-                <Button
-                  v-if="member.permission !== SHARE_PERMISSIONS.read"
-                  size="sm"
-                  variant="outline"
-                  :disabled="changePermissionMutation.isPending.value || isDemo"
-                  @click="
-                    changePermissionMutation.mutate({ userId: member.user.id, permission: SHARE_PERMISSIONS.read })
-                  "
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">{{ invitation.inviteeEmail }}</p>
+              <p class="text-muted-foreground text-xs">
+                <span>{{ permissionLabel(invitation.permission) }}</span>
+                <span
+                  class="bg-muted text-muted-foreground ml-2 rounded-full px-2 py-0.5 text-xs tracking-wide uppercase"
                 >
-                  {{ $t('pages.household.permissionChange.setRead') }}
-                </Button>
-                <Button
-                  v-else
-                  size="sm"
-                  variant="outline"
-                  :disabled="changePermissionMutation.isPending.value || isDemo"
-                  @click="
-                    changePermissionMutation.mutate({ userId: member.user.id, permission: SHARE_PERMISSIONS.write })
-                  "
-                >
-                  {{ $t('pages.household.permissionChange.setWrite') }}
-                </Button>
-              </DemoRestricted>
-              <DemoRestricted feature="household_revoke_member">
-                <Button
-                  size="sm"
-                  variant="soft-destructive"
-                  :disabled="revokeMutation.isPending.value || isDemo"
-                  @click="openRevoke(member)"
-                >
-                  <UserMinusIcon class="size-4" />
-                  {{ $t('pages.household.revoke.action') }}
-                </Button>
-              </DemoRestricted>
+                  {{ $t('pages.household.pending.badge') }}
+                </span>
+              </p>
+              <p v-if="!invitation.emailConfigured" class="text-warning-text text-xs">
+                {{ $t('common.sharing.emailNotSent') }}
+              </p>
             </div>
-          </li>
-          <li
-            v-for="invitation in pendingInvitations"
-            :key="`invite-${invitation.id}`"
-            class="border-border bg-card flex flex-col gap-3 rounded-md border p-3 @sm/household:flex-row @sm/household:items-center"
-          >
-            <div class="flex min-w-0 flex-1 items-center gap-3">
-              <div class="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
-                <MailIcon class="size-4" />
-              </div>
-              <div class="min-w-0">
-                <p class="truncate text-sm font-medium">{{ invitation.inviteeEmail }}</p>
-                <p class="text-muted-foreground text-xs">
-                  <span>{{ permissionLabel(invitation.permission) }}</span>
-                  <span
-                    class="bg-muted text-muted-foreground ml-2 rounded-full px-2 py-0.5 text-xs tracking-wide uppercase"
-                  >
-                    {{ $t('pages.household.pending.badge') }}
-                  </span>
-                </p>
-                <p v-if="!invitation.emailConfigured" class="text-warning-text text-xs">
-                  {{ $t('common.sharing.emailNotSent') }}
-                </p>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              @click="copyInviteLink({ token: invitation.token, resourceType: invitation.resourceType })"
+            >
+              <CopyIcon class="size-4" />
+              {{ $t('common.actions.copyInviteLink') }}
+            </Button>
+            <DemoRestricted v-if="invitation.emailConfigured" feature="household_resend_invite">
               <Button
                 size="sm"
                 variant="outline"
-                @click="copyInviteLink({ token: invitation.token, resourceType: invitation.resourceType })"
+                :loading="resendInviteMutation.isPending.value"
+                :disabled="resendInviteMutation.isPending.value || isDemo"
+                @click="resendInviteMutation.mutate(invitation.id)"
               >
-                <CopyIcon class="size-4" />
-                {{ $t('common.actions.copyInviteLink') }}
+                <RotateCwIcon class="size-4" />
+                {{ $t('pages.household.pending.resend') }}
               </Button>
-              <DemoRestricted v-if="invitation.emailConfigured" feature="household_resend_invite">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  :loading="resendInviteMutation.isPending.value"
-                  :disabled="resendInviteMutation.isPending.value || isDemo"
-                  @click="resendInviteMutation.mutate(invitation.id)"
-                >
-                  <RotateCwIcon class="size-4" />
-                  {{ $t('pages.household.pending.resend') }}
-                </Button>
-              </DemoRestricted>
-              <DemoRestricted feature="household_cancel_invite">
-                <Button
-                  size="sm"
-                  variant="soft-destructive"
-                  :disabled="cancelInviteMutation.isPending.value || isDemo"
-                  @click="openCancelInvite(invitation)"
-                >
-                  <XIcon class="size-4" />
-                  {{ $t('pages.household.pending.cancel') }}
-                </Button>
-              </DemoRestricted>
-            </div>
-          </li>
-        </ul>
+            </DemoRestricted>
+            <DemoRestricted feature="household_cancel_invite">
+              <Button
+                size="sm"
+                variant="soft-destructive"
+                :disabled="cancelInviteMutation.isPending.value || isDemo"
+                @click="openCancelInvite(invitation)"
+              >
+                <XIcon class="size-4" />
+                {{ $t('pages.household.pending.cancel') }}
+              </Button>
+            </DemoRestricted>
+          </div>
+        </div>
       </template>
-    </div>
+    </SettingsSection>
 
-    <section class="flex flex-col gap-2">
-      <div>
-        <h3 class="text-sm font-semibold">{{ $t('pages.household.imIn.title') }}</h3>
-        <p class="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-          {{ $t('pages.household.imIn.description') }}
-        </p>
+    <SettingsSection :title="$t('pages.household.imIn.title')" :description="$t('pages.household.imIn.description')">
+      <div v-if="sharedWithMeQuery.isLoading.value" class="grid gap-2 p-4">
+        <div v-for="i in 2" :key="`sw-${i}`" class="bg-muted h-12 w-full animate-pulse rounded-md" />
       </div>
-
-      <div v-if="sharedWithMeQuery.isLoading.value" class="grid gap-2">
-        <div v-for="i in 2" :key="`sw-${i}`" class="bg-muted h-14 w-full animate-pulse rounded-md" />
-      </div>
-      <div v-else-if="sharedWithMeQuery.isError.value" class="text-destructive-text py-4 text-sm">
+      <p v-else-if="sharedWithMeQuery.isError.value" class="text-destructive-text px-4 py-3 text-sm">
         {{ $t('pages.household.imIn.loadError') }}
-      </div>
-      <div v-else-if="!householdsImIn.length" class="text-muted-foreground py-4 text-sm">
+      </p>
+      <p v-else-if="!householdsImIn.length" class="text-muted-foreground px-4 py-3 text-sm">
         {{ $t('pages.household.imIn.empty') }}
-      </div>
-      <ul v-else class="grid gap-2">
-        <li
+      </p>
+      <template v-else>
+        <div
           v-for="row in householdsImIn"
           :key="row.shareId"
-          class="border-border bg-card flex flex-col gap-3 rounded-md border p-3 @sm/household:flex-row @sm/household:items-center"
+          class="flex flex-col gap-3 px-4 py-3 @sm/sharing:flex-row @sm/sharing:items-center"
         >
           <div class="flex min-w-0 flex-1 items-center gap-3">
             <div class="bg-primary/10 text-primary-text flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -527,9 +510,9 @@ watch(permissionOptions, (next) => {
               {{ $t('pages.household.leave.action') }}
             </Button>
           </DemoRestricted>
-        </li>
-      </ul>
-    </section>
+        </div>
+      </template>
+    </SettingsSection>
 
     <ResponsiveAlertDialog
       v-model:open="revokeOpen"
@@ -569,5 +552,5 @@ watch(permissionOptions, (next) => {
         {{ $t('pages.household.pending.cancelDescription', { email: cancelInviteTarget?.inviteeEmail ?? '' }) }}
       </template>
     </ResponsiveAlertDialog>
-  </SettingsPage>
+  </div>
 </template>

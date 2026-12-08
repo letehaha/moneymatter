@@ -13,7 +13,6 @@
         "budget": "Трекери, якими поділилися з вами"
       },
       "sharedBy": "Ділиться: {handle}",
-      "viaHousehold": "Через сім'ю {handle}",
       "unnamedResource": "Без назви",
       "permissions": {
         "read": "Лише перегляд",

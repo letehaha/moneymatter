@@ -107,6 +107,10 @@
         />
       </SettingRow>
     </SettingsSection>
+
+    <SettingsSection :title="$t('settings.general.sections.other')">
+      <QuickStartRow />
+    </SettingsSection>
   </SettingsPage>
 </template>
 
@@ -125,6 +129,8 @@ import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { InfoIcon, MonitorIcon, MoonStarIcon, SunIcon } from '@lucide/vue';
 import { type Component } from 'vue';
+
+import QuickStartRow from './quick-start-row.vue';
 
 const { sidebarSections, toggleSection, isUpdating } = useSidebarSections();
 const {

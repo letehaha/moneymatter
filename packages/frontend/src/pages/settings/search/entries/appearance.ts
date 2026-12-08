@@ -88,4 +88,10 @@ export const APPEARANCE_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.appearance.header.description',
     isVisible: ({ isSelfHost }) => isSelfHost,
   },
+  {
+    id: 'quick-start',
+    page,
+    labelKey: 'settings.general.quickStart.label',
+    descriptionKey: 'settings.general.quickStart.description',
+  },
 ];

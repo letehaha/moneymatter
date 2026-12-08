@@ -8,10 +8,6 @@ const loginMethodsTab = {
   routeName: ROUTES_NAMES.settingsSecurityLoginMethods,
   tabLabelKey: 'settings.security.tabs.loginMethods',
 };
-const backupTab = {
-  routeName: ROUTES_NAMES.settingsSecurityBackup,
-  tabLabelKey: 'settings.security.tabs.backup',
-};
 const dangerZoneTab = {
   routeName: ROUTES_NAMES.settingsSecurityDanger,
   tabLabelKey: 'settings.security.tabs.dangerZone',
@@ -47,27 +43,6 @@ export const SECURITY_ENTRIES: SettingsSearchEntry[] = [
     tabLabelKey: 'settings.security.tabs.password',
     labelKey: 'settings.security.passwordSection.title',
     descriptionKey: 'settings.security.passwordSection.descriptionChange',
-  },
-  {
-    id: 'download-backup',
-    page,
-    ...backupTab,
-    labelKey: 'settings.security.backup.download.title',
-    descriptionKey: 'settings.security.backup.download.description',
-  },
-  {
-    id: 'restore-backup',
-    page,
-    ...backupTab,
-    labelKey: 'settings.security.backup.restore.title',
-    descriptionKey: 'settings.security.backup.restore.description',
-  },
-  {
-    id: 'automatic-backups',
-    page,
-    ...backupTab,
-    labelKey: 'settings.security.backup.automatic.title',
-    isVisible: ({ isSelfHost }) => !isSelfHost,
   },
   {
     id: 'wipe-data',

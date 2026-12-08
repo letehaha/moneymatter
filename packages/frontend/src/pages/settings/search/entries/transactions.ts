@@ -1,8 +1,8 @@
 import type { SettingsSearchEntry } from '../types';
 
-const page = 'general';
+const page = 'transactions';
 
-export const GENERAL_ENTRIES: SettingsSearchEntry[] = [
+export const TRANSACTIONS_ENTRIES: SettingsSearchEntry[] = [
   {
     id: 'payday',
     page,
@@ -10,40 +10,10 @@ export const GENERAL_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.general.payday.description',
   },
   {
-    id: 'timezone',
-    page,
-    labelKey: 'settings.general.timezone.label',
-    descriptionKey: 'settings.general.timezone.description',
-  },
-  {
     id: 'credit-limit',
     page,
     labelKey: 'settings.general.creditLimit.label',
     descriptionKey: 'settings.general.creditLimit.description',
-  },
-  {
-    id: 'manual-transfer-matching',
-    page,
-    labelKey: 'settings.general.manualTransferMatching.label',
-    descriptionKey: 'settings.general.manualTransferMatching.description',
-    isVisible: ({ isBankLinkingDisabled }) => !isBankLinkingDisabled,
-  },
-  {
-    id: 'pending-bank-transactions',
-    page,
-    labelKey: 'settings.general.pendingBankTransactions.label',
-    descriptionKey: ({ isSelfHost }) =>
-      isSelfHost
-        ? 'settings.general.pendingBankTransactions.descriptionSelfHost'
-        : 'settings.general.pendingBankTransactions.description',
-    isVisible: ({ isBankLinkingDisabled }) => !isBankLinkingDisabled,
-  },
-  {
-    id: 'bank-sync-schedule',
-    page,
-    labelKey: 'settings.general.bankSyncSchedule.label',
-    descriptionKey: 'settings.general.bankSyncSchedule.description',
-    isVisible: ({ isBankLinkingDisabled }) => !isBankLinkingDisabled,
   },
   {
     id: 'savings-categories',
@@ -122,35 +92,5 @@ export const GENERAL_ENTRIES: SettingsSearchEntry[] = [
     page,
     labelKey: 'settings.general.iosAddExpense.hiddenCategories.label',
     descriptionKey: 'settings.general.iosAddExpense.hiddenCategories.description',
-  },
-  {
-    id: 'quick-start',
-    page,
-    labelKey: 'settings.general.quickStart.label',
-    descriptionKey: 'settings.general.quickStart.description',
-  },
-  {
-    id: 'notifications-watchlistAlerts',
-    page,
-    labelKey: 'settings.notifications.categories.watchlistAlerts.label',
-    descriptionKey: 'settings.notifications.categories.watchlistAlerts.description',
-  },
-  {
-    id: 'unrealized-loss-alert',
-    page,
-    labelKey: 'settings.general.unrealizedLossAlert.label',
-    descriptionKey: 'settings.general.unrealizedLossAlert.description',
-  },
-  {
-    id: 'notifications-subscriptionReminders',
-    page,
-    labelKey: 'settings.notifications.categories.subscriptionReminders.label',
-    descriptionKey: 'settings.notifications.categories.subscriptionReminders.description',
-  },
-  {
-    id: 'notifications-invitations',
-    page,
-    labelKey: 'settings.notifications.categories.invitations.label',
-    descriptionKey: 'settings.notifications.categories.invitations.description',
   },
 ];

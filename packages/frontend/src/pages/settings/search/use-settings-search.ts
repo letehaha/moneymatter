@@ -29,7 +29,6 @@ export const useSettingsSearch = ({ query, pages }: { query: Ref<string>; pages:
   const items = computed<SettingsSearchItem[]>(() => {
     const context: SettingsSearchContext = {
       isSelfHost: config.isSelfHost,
-      isBankLinkingDisabled: config.isBankLinkingDisabled,
     };
     const pageByName = new Map(pages.value.map((page) => [page.name, page]));
     const groupLabel = ({ page }: { page: SettingsPageDefinition }) =>
