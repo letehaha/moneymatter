@@ -7,6 +7,8 @@ const props = defineProps<{
   modelValue: string;
   swatches: string[];
   label: string;
+  /** Shrinks the swatches so all of them share one row of the available width. */
+  singleRow?: boolean;
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
@@ -17,11 +19,12 @@ const ringClass = ({ selected }: { selected: boolean }) =>
   cn(
     'rounded-full ring-offset-2 ring-offset-(--color-dialog) transition-shadow',
     selected ? 'ring-primary ring-2' : 'hover:ring-border hover:ring-2',
+    props.singleRow && 'aspect-square size-auto max-w-10 min-w-0 flex-1',
   );
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="label" class="-m-1 flex flex-wrap gap-3 p-1">
+  <div role="radiogroup" :aria-label="label" :class="cn('-m-1 p-1', singleRow ? 'flex gap-2' : 'flex flex-wrap gap-3')">
     <Button
       v-for="swatch in swatches"
       :key="swatch"
@@ -37,8 +40,8 @@ const ringClass = ({ selected }: { selected: boolean }) =>
     <label
       :class="
         cn(
-          ringClass({ selected: isCustomPick }),
           'focus-within:ring-ring relative size-10 cursor-pointer focus-within:ring-2',
+          ringClass({ selected: isCustomPick }),
         )
       "
       :style="{

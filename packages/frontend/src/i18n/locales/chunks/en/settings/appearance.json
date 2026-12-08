@@ -34,7 +34,6 @@
         "dialog": {
           "title": "Create your theme",
           "description": "Choose an accent and a background. Dark mode gets a matching version automatically.",
-          "preview": "Preview",
           "accent": "Accent",
           "background": "Background",
           "backgrounds": {
@@ -49,9 +48,9 @@
             "medium": "Medium",
             "strong": "Strong"
           },
+          "separateDarkAccent": "Separate dark mode accent",
+          "separateDarkAccentHint": "When off, dark mode uses a lighter shade of your accent.",
           "darkAccent": "Dark mode accent",
-          "darkAccentAuto": "Automatic",
-          "darkAccentChoose": "Choose",
           "pickAnyColor": "Pick any color",
           "save": "Save theme"
         },

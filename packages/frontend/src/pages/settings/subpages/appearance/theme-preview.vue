@@ -33,12 +33,15 @@ const vars = computed(() => (props.theme ? buildThemeVars({ theme: props.theme, 
     :style="vars"
   >
     <div class="bg-card text-card-foreground flex flex-col gap-3 rounded-lg border p-4 shadow-(--card-shadow)">
-      <div>
-        <p class="text-sm font-semibold">{{ $t('settings.appearance.colorTheme.preview.title') }}</p>
-        <p class="text-muted-foreground text-xs">
-          {{ $t('settings.appearance.colorTheme.preview.description') }}
-          <span class="text-primary-text font-medium">{{ $t('settings.appearance.colorTheme.preview.link') }}</span>
-        </p>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm font-semibold">{{ $t('settings.appearance.colorTheme.preview.title') }}</p>
+          <p class="text-muted-foreground text-xs">
+            {{ $t('settings.appearance.colorTheme.preview.description') }}
+            <span class="text-primary-text font-medium">{{ $t('settings.appearance.colorTheme.preview.link') }}</span>
+          </p>
+        </div>
+        <slot name="actions" />
       </div>
 
       <div class="flex items-baseline gap-2">
@@ -58,7 +61,7 @@ const vars = computed(() => (props.theme ? buildThemeVars({ theme: props.theme, 
       </svg>
 
       <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <Button size="sm">
             <PlusIcon class="size-4" />
             {{ $t('settings.appearance.colorTheme.preview.primaryButton') }}
