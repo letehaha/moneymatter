@@ -10,6 +10,12 @@ export const GENERAL_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.general.payday.description',
   },
   {
+    id: 'timezone',
+    page,
+    labelKey: 'settings.general.timezone.label',
+    descriptionKey: 'settings.general.timezone.description',
+  },
+  {
     id: 'credit-limit',
     page,
     labelKey: 'settings.general.creditLimit.label',

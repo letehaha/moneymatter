@@ -6,6 +6,7 @@ import {
   SUBSCRIPTION_TYPES,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { latestDateString, toZonedDateString, toZonedWallClock } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -130,7 +131,7 @@ describe('Subscription auto-record cron', () => {
       expect(tx!.amount).toBe(12.5);
     });
 
-    it('dates the booked transaction at noon UTC on the period dueDate, so every zone within ±11h sees that day', async () => {
+    it('dates the booked transaction at noon UTC on the period dueDate when the owner has no stored timezone', async () => {
       const account = await helpers.createAccount({ raw: true });
       const dueDate = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
@@ -145,6 +146,52 @@ describe('Subscription auto-record cron', () => {
       const txs = await helpers.getTransactions({ accountIds: [account.id], raw: true });
       expect(txs.length).toBe(1);
       expect(new Date(txs[0]!.time).toISOString()).toBe(`${dueDate}T12:00:00.000Z`);
+    });
+
+    it("dates the booked transaction on the dueDate both in the owner's stored timezone and in UTC", async () => {
+      const timezone = 'America/Los_Angeles';
+      await helpers.patchUserSettings({ raw: true, patch: { timezone } });
+      const account = await helpers.createAccount({ raw: true });
+      const dueDate = format(subDays(new Date(), 3), 'yyyy-MM-dd');
+
+      await createAutoRecordSubscription({ name: 'Zoned', accountId: account.id, periodDueDate: dueDate });
+      await processAutoRecordPeriods();
+
+      const txs = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+      expect(txs.length).toBe(1);
+      const time = new Date(txs[0]!.time);
+      expect(toZonedWallClock({ date: time, timezone }).toISOString().slice(0, 10)).toBe(dueDate);
+      expect(time.toISOString().slice(0, 10)).toBe(dueDate);
+    });
+
+    it("waits for the dueDate to arrive in the owner's timezone", async () => {
+      await helpers.patchUserSettings({ raw: true, patch: { timezone: 'Etc/GMT+12' } });
+      const account = await helpers.createAccount({ raw: true });
+
+      await createAutoRecordSubscription({
+        name: 'Not yet due locally',
+        accountId: account.id,
+        periodDueDate: latestDateString({ date: new Date() }),
+      });
+      await processAutoRecordPeriods();
+
+      expect(await countTransactionsForAccount({ accountId: account.id })).toBe(0);
+    });
+
+    it("books a period due on the owner's local today in a zone ahead of UTC", async () => {
+      const timezone = 'Pacific/Kiritimati';
+      await helpers.patchUserSettings({ raw: true, patch: { timezone } });
+      const account = await helpers.createAccount({ raw: true });
+
+      await createAutoRecordSubscription({
+        name: 'Due locally today',
+        accountId: account.id,
+        periodDueDate: toZonedDateString({ date: new Date(), timezone }),
+      });
+      const result = await processAutoRecordPeriods();
+
+      expect(result.booked).toBe(1);
+      expect(await countTransactionsForAccount({ accountId: account.id })).toBe(1);
     });
   });
 

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { applyOnboardingSetup, getOnboardingSetupCatalog } from '@/api/onboarding';
+import { patchUserSettings } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const/vue-query';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { useNotificationCenter } from '@/components/notification-center';
@@ -8,6 +9,7 @@ import { useAllCurrencies, useBaseCurrency, useSetBaseCurrency } from '@/composa
 import { useCurrencyName } from '@/composable/formatters';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { isApiErrorWithCode } from '@/js/errors';
+import { getDeviceTimezone } from '@/js/helpers';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
@@ -31,14 +33,16 @@ import AppPreview from './setup/preview/app-preview.vue';
 import { buildPreview } from './setup/preview/build-preview';
 import { type QuestionId, SETUP_QUESTIONS, suggestAnswers, suggestionReasonKey } from './setup/questions';
 import SetupSummary from './setup/setup-summary.vue';
+import TimezoneStep from './setup/timezone-step.vue';
 
-const STEPS = ['currency', 'goals', 'holdings', 'tagSets', 'summary'] as const;
+const STEPS = ['currency', 'timezone', 'goals', 'holdings', 'tagSets', 'summary'] as const;
 const SUMMARY_STEP = STEPS.length - 1;
 
 interface FlowState {
   step: number;
   maxStep: number;
   currency: string | null;
+  timezone: string | null;
   answers: SetupAnswers;
   /** Questions whose suggested answers were already ticked, so revisiting keeps the user's own picks. */
   suggested: QuestionId[];
@@ -48,6 +52,7 @@ const createFlow = (): FlowState => ({
   step: 0,
   maxStep: 0,
   currency: null,
+  timezone: getDeviceTimezone(),
   answers: { goals: [], holdings: [], tagSets: [] },
   suggested: [],
 });
@@ -82,7 +87,7 @@ const stepNames = computed(() => STEPS.map((id) => t(`auth.welcome.steps.${id}`)
 
 const { data: allCurrencies, isPlaceholderData: isCurrenciesLoading, isError: isCurrenciesError } = useAllCurrencies();
 const currencies = computed(() => allCurrencies.value ?? []);
-const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timeZone = getDeviceTimezone();
 const currencySuggestion = computed(() =>
   suggestCurrency({ locales: navigator.languages, timeZone, available: currencies.value.map((c) => c.code) }),
 );
@@ -153,7 +158,8 @@ const heading = computed(() => {
       subtitle: t('auth.welcome.summary.subtitle', { currency: currencyLabel.value }),
     };
   }
-  const prefix = question.value ? `auth.welcome.questions.${question.value.id}` : 'auth.welcome.currency';
+  let prefix = `auth.welcome.${stepId.value === 'timezone' ? 'timezone' : 'currency'}`;
+  if (question.value) prefix = `auth.welcome.questions.${question.value.id}`;
   return { kicker: t(`${prefix}.kicker`), title: t(`${prefix}.title`), subtitle: t(`${prefix}.subtitle`) };
 });
 
@@ -168,7 +174,7 @@ const isFocusVisible = ({ event }: { event: FocusEvent }) =>
   event.target instanceof HTMLElement && event.target.matches(':focus-visible');
 
 const showSkip = computed(() => !!question.value && answerList({ id: question.value.id }).length === 0);
-const canContinue = computed(() => !!flow.value.currency && !isFinishing.value);
+const canContinue = computed(() => !!flow.value.currency && !!flow.value.timezone && !isFinishing.value);
 
 const openDashboard = async () => {
   const navigate = () => router.replace({ name: ROUTES_NAMES.home });
@@ -200,6 +206,18 @@ const finish = async () => {
     isFinishing.value = false;
     addErrorNotification(t('auth.welcome.summary.errors.apply'));
   };
+
+  try {
+    // Cached before the base currency exists, so app.vue never sees an onboarded user without a zone.
+    if (flow.value.timezone) {
+      queryClient.setQueryData(
+        VUE_QUERY_CACHE_KEYS.userSettings,
+        await patchUserSettings({ timezone: flow.value.timezone }),
+      );
+    }
+  } catch (error) {
+    return fail(error);
+  }
 
   try {
     await applyOnboardingSetup({ answers: flow.value.answers });
@@ -311,6 +329,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
               :is-loading="isCurrenciesLoading"
             />
 
+            <TimezoneStep v-else-if="stepId === 'timezone'" v-model="flow.timezone" :disabled="isFinishing" />
+
             <div v-else-if="question" class="@container/options">
               <div
                 role="group"
@@ -318,7 +338,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 :class="
                   cn(
                     'grid gap-2 md:gap-2.5',
-                    question.columns === 2 && '@md/options:auto-rows-fr @md/options:grid-cols-2',
+                    question.columns === 2 &&
+                      '@md/options:auto-rows-fr @md/options:grid-cols-2 @md/options:**:data-[slot=reason]:hidden',
                   )
                 "
               >

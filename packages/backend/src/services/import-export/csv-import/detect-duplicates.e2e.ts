@@ -280,7 +280,7 @@ describe('Detect Duplicates endpoint', () => {
       });
     });
 
-    it('matches a row to an existing transaction on the same calendar day of the X-Timezone zone', async () => {
+    it('matches a row to an existing transaction on the same calendar day of the stored timezone', async () => {
       const account = await helpers.createAccount({ raw: true });
       await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
@@ -292,6 +292,7 @@ describe('Detect Duplicates endpoint', () => {
         raw: true,
       });
 
+      await helpers.patchUserSettings({ patch: { timezone: 'America/Chicago' } });
       const result = await helpers.detectDuplicates({
         payload: {
           fileContent: `Date,Amount,Description,Category,Currency,Type,Account
@@ -304,7 +305,6 @@ describe('Detect Duplicates endpoint', () => {
           categoryMapping: {},
           timezone: 'America/Chicago',
         },
-        headers: { 'X-Timezone': 'America/Chicago' },
         raw: true,
       });
 

@@ -9,10 +9,12 @@ import { getTrends } from '@services/budget-plans/get-trends';
 import { listPeriods } from '@services/budget-plans/list-periods';
 import { getSuggestionContext } from '@services/budget-plans/suggested-lines';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
 
 // Block the real services, whose import chains build queues at module scope and would open
 // Redis connections in a unit test.
+jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: jest.fn() }));
 jest.mock('@services/budget-plans/get-plan', () => ({ getPlan: jest.fn(), listPlans: jest.fn() }));
 jest.mock('@services/budget-plans/list-periods', () => ({ listPeriods: jest.fn() }));
 jest.mock('@services/budget-plans/get-period-view', () => ({ getPeriodView: jest.fn() }));
@@ -114,6 +116,7 @@ const makePeriods = (count: number) =>
 beforeEach(() => {
   jest.resetAllMocks();
   lockCheck.mockResolvedValue(false);
+  jest.mocked(getUserTimezone).mockResolvedValue('UTC');
 });
 
 describe('list_budget_plans', () => {
@@ -276,6 +279,15 @@ describe('list_budget_plan_periods', () => {
     expect(listPeriodsService).toHaveBeenCalledWith({ timezone: 'UTC', userId: 42, planId: PLAN_ID });
     expect(data.total).toBe(30);
     expect(data.periods).toEqual(periods.slice(6).toReversed());
+  });
+
+  it("passes the caller's stored timezone to the service", async () => {
+    jest.mocked(getUserTimezone).mockResolvedValue('Pacific/Auckland');
+    listPeriodsService.mockResolvedValue(makePeriods(1) as never);
+
+    await call({ tool, args: { planId: PLAN_ID } });
+
+    expect(listPeriodsService).toHaveBeenCalledWith({ timezone: 'Pacific/Auckland', userId: 42, planId: PLAN_ID });
   });
 
   it('pages back through older periods with offset and limit', async () => {

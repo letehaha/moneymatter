@@ -306,13 +306,12 @@ describe('Budget plan assignment writes', () => {
 
   it('counts a period as ended from its end date, on the day of the request timezone', async () => {
     const { planId, periods, line, current } = await setup();
-    const switchOn = ({ headers }: { headers?: object } = {}) =>
+    const switchOn = () =>
       helpers.setBudgetAssignment({
         planId,
         periodId: periods[current - 1]!.id,
         lineId: line.id,
         payload: { scope: 'from_here', autoCover: true },
-        headers,
       });
 
     await helpers.atBudgetMonthsAgo({
@@ -320,7 +319,8 @@ describe('Budget plan assignment writes', () => {
       at: '01T05:00:00.000Z',
       fn: async () => {
         expect((await switchOn()).statusCode).toBe(ERROR_CODES.ConflictError);
-        expect((await switchOn({ headers: { 'X-Timezone': 'America/Los_Angeles' } })).statusCode).toBe(200);
+        await helpers.patchUserSettings({ patch: { timezone: 'America/Los_Angeles' } });
+        expect((await switchOn()).statusCode).toBe(200);
       },
     });
   });

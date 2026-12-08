@@ -5,6 +5,7 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { describe, expect, it, jest } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import Accounts from '@models/accounts.model';
@@ -525,6 +526,30 @@ describe('Plaid transaction sync', () => {
     const rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
     expect(rows.map((row) => row.originalId)).toEqual(['stable']);
     expect(await helpers.getAccount({ id: account.id, raw: true })).toMatchObject({ currentBalance: 107.45 });
+  });
+
+  it("dates rows on the bank's day in the owner's timezone and keeps a stored time through a modification", async () => {
+    const timezone = 'Pacific/Auckland';
+    await helpers.patchUserSettings({ raw: true, patch: { timezone } });
+    const upstream = mockProvider();
+    const row = posted({ id: 'zoned' });
+    upstream.sync = () => page({ cursor: 'initial', added: [row] });
+    const { connectionId } = await connect();
+    const account = await mapChecking({ connectionId });
+
+    const [synced] = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+    expect(toZonedDateString({ date: new Date(synced!.time), timezone })).toBe(row.date);
+    expect(toUtcDateString(new Date(synced!.time))).toBe(row.date);
+
+    // A row stored before the zone mattered (00:00 UTC) keeps its time when Plaid changes only the amount.
+    const storedTime = new Date(`${row.date}T00:00:00.000Z`);
+    await Transactions.update({ time: storedTime }, { where: { id: synced!.id }, hooks: false });
+    upstream.sync = () => page({ cursor: 'changed', modified: [{ ...row, amount: 15 }] });
+    await api.syncTransactionsForAccount({ connectionId, accountId: account.id, raw: true });
+
+    const [modified] = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+    expect(modified).toMatchObject({ amount: 15 });
+    expect(new Date(modified!.time).toISOString()).toBe(storedTime.toISOString());
   });
 
   it('updates booked amounts, hides provider removals, and preserves a linked transfer', async () => {

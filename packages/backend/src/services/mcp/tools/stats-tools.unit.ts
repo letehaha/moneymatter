@@ -30,10 +30,12 @@ import { getSpendingsByCategories } from '@services/stats/get-spendings-by-categ
 import { getTotalBalance } from '@services/stats/get-total-balance';
 import { getVentureContributions } from '@services/stats/get-venture-contributions';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
 import { z } from 'zod';
 
 // Block the real services: their import chains load models and open database pools.
+jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: jest.fn() }));
 jest.mock('@models/users-currencies.model', () => ({ getBaseCurrency: jest.fn() }));
 // EUR's decimals by default (set in `beforeEach`), so the minor units the stubs return below are cents.
 jest.mock('@common/lib/currency-precision', () => ({ getReportBaseCurrencyDecimals: jest.fn() }));
@@ -132,6 +134,7 @@ const setSettings = ({ includeCreditLimitInStats }: { includeCreditLimitInStats:
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(getUserTimezone).mockResolvedValue('UTC');
   baseCurrencyOf.mockResolvedValue({ currencyCode: 'EUR' } as Awaited<ReturnType<typeof getBaseCurrency>>);
   baseDecimalsOf.mockResolvedValue(2);
   setSettings({ includeCreditLimitInStats: false });
@@ -217,6 +220,13 @@ describe('enum and date input schemas', () => {
 
     expect(accepts({ name, args: { ...args, from: '2026-13-45', to: '2026-03-31' } })).toBe(false);
     expect(accepts({ name, args: { ...args, from: '2026-01-01' } })).toBe(false);
+  });
+
+  it.each(['get_expenses_for_period', 'get_spending_by_categories'])('%s takes days, not datetimes', (name) => {
+    expect(accepts({ name, args: {} })).toBe(true);
+    expect(accepts({ name, args: { startDate: '2026-01-01', endDate: '2026-01-31' } })).toBe(true);
+    expect(accepts({ name, args: { startDate: '2026-01-01T00:00:00Z' } })).toBe(false);
+    expect(accepts({ name, args: { endDate: '2026-02-30' } })).toBe(false);
   });
 
   it.each([
@@ -514,6 +524,7 @@ describe('get_pivot_report', () => {
       categoryIds: [ID_2],
       payeeIds: [ID_3],
       decimals: 2,
+      timezone: 'UTC',
     });
     expect(data.grandTotal).toBe(1.25);
     expect(data.rows[0]).toMatchObject({ total: 1.25, values: { '2026-01': 1.25 } });
@@ -563,6 +574,7 @@ describe('get_cumulative_stats', () => {
       categoryIds: [ID_2],
       excludedCategoryIds: [ID_3],
       decimals: 2,
+      timezone: 'UTC',
     });
     expect(data.currentPeriod).toMatchObject({ total: 2, data: [{ value: 2, periodValue: 2 }] });
   });
@@ -612,6 +624,7 @@ describe('existing stats tools through the report functions', () => {
       accountId: ID_1,
       categoryIds: [ID_2],
       decimals: 2,
+      timezone: 'UTC',
     });
     expect(data.totals).toEqual({ income: 3, expenses: 1.2, netFlow: 1.8, savingsRate: 60 });
   });
@@ -630,8 +643,26 @@ describe('existing stats tools through the report functions', () => {
       to: '2026-01-31',
       excludedCategoryIds: [ID_1],
       decimals: 2,
+      timezone: 'UTC',
     });
     expect(data.totalExpenses).toBe(45.67);
+  });
+
+  it('get_expenses_for_period defaults to the current month in the user timezone', async () => {
+    jest.useFakeTimers({ now: new Date('2026-01-31T12:00:00Z') });
+    jest.mocked(getUserTimezone).mockResolvedValue('Pacific/Kiritimati');
+    expenses.mockResolvedValue(0);
+
+    try {
+      const { data } = await call({ name: 'get_expenses_for_period', args: {} });
+
+      expect(expenses).toHaveBeenCalledWith(
+        expect.objectContaining({ from: '2026-02-01', to: '2026-02-01', timezone: 'Pacific/Kiritimati' }),
+      );
+      expect(data.period).toEqual({ startDate: '2026-02-01', endDate: '2026-02-01' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('get_spending_by_categories sums the decimal amounts with Money', async () => {
@@ -657,6 +688,7 @@ describe('existing stats tools through the report functions', () => {
       transactionType: TRANSACTION_TYPES.expense,
       categoryIds: [ID_1, ID_2],
       decimals: 2,
+      timezone: 'UTC',
     });
     expect(data.categories).toEqual([
       { id: ID_1, name: 'Food', color: '#111', amount: 1 },

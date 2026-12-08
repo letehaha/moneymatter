@@ -66,10 +66,10 @@ const pool = async ({
   period: Period;
   timezone?: string;
 }): Promise<BudgetPlanPool> => {
+  await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
   const result = await helpers.getBudgetPlanPeriodView({
     planId,
     periodId: period.id,
-    headers: timezone ? { 'X-Timezone': timezone } : {},
     raw: true,
   });
   const value = result.pool!;
@@ -329,7 +329,7 @@ describe('Budget plan pool: flow', () => {
     expect((await pool({ planId, period: periods[1]! })).flow.leftOver).toBe(1380);
   });
 
-  it('puts income in the period of its local day under X-Timezone', async () => {
+  it('puts income in the period of its local day under the stored timezone', async () => {
     const { planId, periods, account, salary } = await setup();
     await tx({
       accountId: account.id,

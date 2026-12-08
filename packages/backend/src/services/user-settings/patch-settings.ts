@@ -4,6 +4,7 @@ import {
   FIRE_VIEW_KEYS,
   type FireSettings,
 } from '@bt/shared/types';
+import { normalizeTimezoneOrThrow } from '@common/lib/timezone';
 import { ValidationError } from '@js/errors';
 import { type SettingsPatchSchema, type SettingsSchema, ZodSettingsSchema } from '@models/user-settings.model';
 import isEqual from 'lodash/isEqual';
@@ -47,6 +48,10 @@ const recordFireHistory = ({
 export const patchUserSettings = withTransaction(
   async ({ userId, patch }: { userId: number; patch: SettingsPatchSchema }): Promise<RedactedSettingsSchema> => {
     const safePatch = stripServiceOwnedSlices({ settings: patch });
+
+    if (safePatch.timezone !== undefined) {
+      safePatch.timezone = await normalizeTimezoneOrThrow({ zone: safePatch.timezone });
+    }
 
     // Ensure the row exists (race-safe), then serialize the read-modify-write:
     // FOR UPDATE when it already existed, or exclusive-by-being-uncommitted

@@ -187,7 +187,7 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
     expect(result.nextDate).toBe(inDate);
   });
 
-  it('dates a planned transaction by its local day under X-Timezone', async () => {
+  it('dates a planned transaction by its local day under the stored timezone', async () => {
     const { planId, account, next, afterNext } = await setup();
     const lastDay = plusDays({ date: afterNext.startDate, days: -1 });
     const [planned] = await helpers.createPlannedTransaction({
@@ -199,13 +199,10 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
       },
       raw: true,
     });
-    const scheduled = ({ periodId, timezone }: { periodId: string; timezone?: string }) =>
-      helpers.getBudgetPlanScheduled({
-        planId,
-        periodId,
-        headers: timezone ? { 'X-Timezone': timezone } : {},
-        raw: true,
-      });
+    const scheduled = async ({ periodId, timezone }: { periodId: string; timezone?: string }) => {
+      await helpers.patchUserSettings({ patch: { timezone: timezone ?? 'UTC' } });
+      return helpers.getBudgetPlanScheduled({ planId, periodId, raw: true });
+    };
     const timezone = 'Europe/Istanbul';
 
     expect((await scheduled({ periodId: next.id, timezone })).items).toEqual([]);

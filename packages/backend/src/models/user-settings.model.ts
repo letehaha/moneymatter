@@ -407,6 +407,8 @@ const ZodFireSettingsSnapshotSchema = z.object({
   fire: ZodFireSettingsSchema,
 });
 
+const ZodTimezoneSchema = z.string().min(1).max(64);
+
 // Day of month a pay period starts on; 1 (calendar month) when unset. Capped at 28 so every month has it.
 const ZodPaydaySchema = z.number().int().min(1).max(28);
 
@@ -487,6 +489,9 @@ export const ZodSettingsSchema = z.object({
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  // The user's IANA zone: decides which day transactions, reminders and analytics fall on.
+  // While unset, a request's valid `X-Timezone` header is used and stored (shipped iOS builds send it).
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsSchema = z.infer<typeof ZodSettingsSchema>;
@@ -582,6 +587,7 @@ export const ZodSettingsPatchSchema = z.object({
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsPatchSchema = z.infer<typeof ZodSettingsPatchSchema>;
