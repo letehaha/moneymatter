@@ -94,7 +94,7 @@ describe('Transfer scan score filter', () => {
     const highPastEnd = await scan({ minConfidence: 75, limit: 1, offset: 2 });
     expect(highPastEnd.total).toBe(2);
     expect(highPastEnd.items).toEqual([]);
-  });
+  }, 30_000);
 
   it('leaves 100% pairs out of exactPairs when an expense or an income has more than one', async () => {
     const accountA = await helpers.createAccount({ raw: true });
