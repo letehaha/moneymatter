@@ -36,6 +36,13 @@ export const listTransferSuggestionsTool = defineTool({
       .boolean()
       .optional()
       .describe('Also offer expenses and incomes marked as transfers out of the wallet (default false)'),
+    minConfidence: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .optional()
+      .describe('Leave out matches scoring below this, 0 to 100 (default 50, the lowest score a scan offers)'),
   },
   run: async ({ userId, args }) => {
     const body = bulkScanBodySchema.parse(args);

@@ -31,6 +31,8 @@ import deleteSplit from '@controllers/transactions.controller/splits/delete-spli
 import bulkScanTransferRecommendations from '@controllers/transactions.controller/transfer-linking/bulk-scan-transfer-recommendations';
 import dismissTransferSuggestion from '@controllers/transactions.controller/transfer-linking/dismiss-transfer-suggestion';
 import getTransferRecommendations from '@controllers/transactions.controller/transfer-linking/get-transfer-recommendations';
+import listTransferSuggestionDismissals from '@controllers/transactions.controller/transfer-linking/list-transfer-suggestion-dismissals';
+import restoreTransferSuggestion from '@controllers/transactions.controller/transfer-linking/restore-transfer-suggestion';
 import unlinkTransferTransactions from '@controllers/transactions.controller/transfer-linking/unlink-transfer-transactions';
 import * as trash from '@controllers/transactions.controller/trash';
 import unlinkFromPortfolio from '@controllers/transactions.controller/unlink-from-portfolio';
@@ -66,6 +68,8 @@ router.get('/summary', getTransactionsSummary);
 router.get('/transfer-recommendations', getTransferRecommendations);
 router.post('/transfer-recommendations/bulk-scan', checkBaseCurrencyLock, bulkScanTransferRecommendations);
 router.post('/transfer-recommendations/dismiss', checkBaseCurrencyLock, dismissTransferSuggestion);
+router.get('/transfer-recommendations/dismissals', listTransferSuggestionDismissals);
+router.delete('/transfer-recommendations/dismissals', checkBaseCurrencyLock, restoreTransferSuggestion);
 router.post('/refund', checkBaseCurrencyLock, createRefund);
 // Reads the uploaded invoice and ranks candidates; nothing is stored, so no base-currency lock.
 router.post(

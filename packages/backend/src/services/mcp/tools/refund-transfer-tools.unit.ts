@@ -369,6 +369,7 @@ describe('list_transfer_suggestions', () => {
       offset: 0,
       includeOutOfWallet: false,
       aiReview: false,
+      minConfidence: 50,
     });
     expect(data.total).toBe(1);
     expect(data.items[0]!.expense).toMatchObject({ id: ID_1, payee: { id: PAYEE_ID, name: 'Starbucks' } });
@@ -377,7 +378,7 @@ describe('list_transfer_suggestions', () => {
   });
 
   it('passes the page and the out-of-wallet switch through', async () => {
-    bulkScan.mockResolvedValue({ total: 0, items: [] });
+    bulkScan.mockResolvedValue({ total: 0, items: [], counts: { all: 0, high: 0, exact: 0 }, exactPairs: [] });
 
     const data = await call({ tool, args: { ...RANGE, limit: 5, offset: 10, includeOutOfWallet: true } });
 
@@ -388,6 +389,7 @@ describe('list_transfer_suggestions', () => {
       offset: 10,
       includeOutOfWallet: true,
       aiReview: false,
+      minConfidence: 50,
     });
     expect(data).toEqual({ total: 0, items: [] });
   });
@@ -413,7 +415,7 @@ describe('list_transfer_suggestions', () => {
   });
 
   it('needs no scope: a read-only user may scan', async () => {
-    bulkScan.mockResolvedValue({ total: 0, items: [] });
+    bulkScan.mockResolvedValue({ total: 0, items: [], counts: { all: 0, high: 0, exact: 0 }, exactPairs: [] });
 
     await call({ tool, args: RANGE, extra: READ });
 

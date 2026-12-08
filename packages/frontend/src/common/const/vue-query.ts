@@ -248,6 +248,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
 
   // optimizations
   bulkTransferScan: [transactionChange, 'bulk-transfer-scan'] as const,
+  transferSuggestionDismissals: [transactionChange, 'transfer-suggestion-dismissals'] as const,
 
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,

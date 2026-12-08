@@ -112,6 +112,17 @@ export interface BulkTransferScanBody {
   includeOutOfWallet?: boolean;
   /** Has the AI drop unrelated pairs. The response then holds every match at once, unpaginated. */
   aiReview?: boolean;
+  /** Leaves out matches scoring below this; an expense left with none drops out. Default 50. */
+  minConfidence?: number;
+}
+
+/** Score floors of the scan's quick filters. `all` is the lowest score a scan ever offers. */
+export const TRANSFER_SCORE_FILTERS = { all: 50, high: 75, exact: 100 } as const;
+export type TransferScoreFilter = keyof typeof TRANSFER_SCORE_FILTERS;
+
+export interface TransferSuggestionPair {
+  expenseId: RecordId;
+  incomeId: RecordId;
 }
 
 export const TRANSFER_AI_VERDICTS = ['likely', 'possible', 'unlikely'] as const;
@@ -132,10 +143,33 @@ export interface BulkTransferScanItem {
 export interface BulkTransferScanResponse {
   total: number;
   items: BulkTransferScanItem[];
+  /** Expenses with at least one match at each filter's floor, whatever `minConfidence` was asked. */
+  counts: Record<TransferScoreFilter, number>;
+  /** 100% pairs that can be linked together: the expense has one such match and the income no other. */
+  exactPairs: TransferSuggestionPair[];
 }
 
 // Transfer Suggestion Dismissals
 export interface DismissTransferSuggestionBody {
   expenseTransactionId: RecordId;
   incomeTransactionId: RecordId;
+}
+
+export type RestoreTransferSuggestionBody = DismissTransferSuggestionBody;
+
+export interface ListTransferSuggestionDismissalsQuery {
+  limit?: number;
+  offset?: number;
+}
+
+export interface TransferSuggestionDismissal {
+  expense: TransactionModel;
+  income: TransactionModel;
+  confidence: number;
+  dismissedAt: string;
+}
+
+export interface ListTransferSuggestionDismissalsResponse {
+  total: number;
+  items: TransferSuggestionDismissal[];
 }

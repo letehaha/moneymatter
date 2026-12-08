@@ -5,7 +5,12 @@ import { Checkbox } from '@/components/lib/ui/checkbox';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { formatUIAmount } from '@/js/helpers';
 import { useAccountsStore } from '@/stores';
-import type { TransactionModel, BulkTransferScanItem, BulkTransferScanMatch } from '@bt/shared/types';
+import type {
+  TransactionModel,
+  BulkTransferScanItem,
+  BulkTransferScanMatch,
+  TransferSuggestionPair,
+} from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { useLocalStorage } from '@vueuse/core';
 import { format } from 'date-fns';
@@ -23,8 +28,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  link: [{ expenseId: string; incomeId: string }];
-  skip: [{ expenseId: string; incomeId: string }];
+  link: [TransferSuggestionPair];
+  skip: [TransferSuggestionPair];
   'record-click': [value: TransactionModel, oppositeTx: TransactionModel | undefined];
 }>();
 
