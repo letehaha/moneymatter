@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { type MetricType } from '@/common/utils/analytics-metric';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
@@ -359,7 +359,7 @@ function handleMouseLeave() {
 useResizeObserver(containerRef, renderChart);
 
 watch(
-  [() => props.currentPeriodData, () => props.previousPeriodData, () => props.metric, currentTheme, areAmountsHidden],
+  [() => props.currentPeriodData, () => props.previousPeriodData, () => props.metric, themeSignature, areAmountsHidden],
   renderChart,
   { deep: true },
 );

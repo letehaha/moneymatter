@@ -74,6 +74,47 @@ export interface SidebarSectionsConfig {
 export const CURRENCY_DISPLAY_PREFERENCES = ['symbol', 'narrowSymbol'] as const;
 export type CurrencyDisplayPreference = (typeof CURRENCY_DISPLAY_PREFERENCES)[number];
 
+export const COLOR_THEME_PRESETS = [
+  'violet',
+  'midnight',
+  'iris',
+  'ink',
+  'slate',
+  'teal',
+  'sunset',
+  'ruby',
+  'amber',
+] as const;
+export type ColorThemePreset = (typeof COLOR_THEME_PRESETS)[number];
+export const DEFAULT_COLOR_THEME: ColorThemePreset = 'violet';
+export const COLOR_THEME_IDS = [...COLOR_THEME_PRESETS, 'custom'] as const;
+export type ColorThemeId = (typeof COLOR_THEME_IDS)[number];
+
+export const COLOR_THEME_BACKGROUNDS = ['plain', 'warm', 'cool', 'accent'] as const;
+export type ColorThemeBackground = (typeof COLOR_THEME_BACKGROUNDS)[number];
+export const COLOR_THEME_STRENGTHS = ['subtle', 'medium', 'strong'] as const;
+export type ColorThemeStrength = (typeof COLOR_THEME_STRENGTHS)[number];
+
+export const COLOR_THEME_HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+
+export interface CustomColorTheme {
+  accent: string;
+  /** `null` derives the dark-mode accent from `accent`. */
+  darkAccent: string | null;
+  background: ColorThemeBackground;
+  strength: ColorThemeStrength;
+}
+
+// Account-wide; light/dark/system mode stays per device. The backend Zod schema is asserted to
+// infer exactly this shape.
+export interface ColorThemeSettings {
+  light?: ColorThemeId;
+  /** Read only while `separateDark` is on; otherwise `light` covers both modes. */
+  dark?: ColorThemeId;
+  separateDark?: boolean;
+  custom?: CustomColorTheme;
+}
+
 export const DASHBOARD_GRID_COLS = 12;
 export const DASHBOARD_WIDGET_MAX_H = 48;
 export const DASHBOARD_DENSITIES = ['tight', 'compact', 'standard'] as const;

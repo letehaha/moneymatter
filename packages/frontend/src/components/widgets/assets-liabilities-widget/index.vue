@@ -22,7 +22,10 @@ import { useDashboardWidgetSize } from '../dashboard-widget-context';
 import { type Bucket, type BucketKey, computeAssetsLiabilities, formatShareLabel } from './helpers';
 
 const BUCKETS: Record<BucketKey, { colorClass: string; labelKey: string }> = {
-  investments: { colorClass: 'bg-primary', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.investments' },
+  investments: {
+    colorClass: 'bg-account-investment',
+    labelKey: 'dashboard.widgets.assetsLiabilities.buckets.investments',
+  },
   cash: { colorClass: 'bg-app-income-color', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.cash' },
   ventures: { colorClass: 'bg-warning', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.ventures' },
   vehicles: { colorClass: 'bg-muted-foreground', labelKey: 'dashboard.widgets.assetsLiabilities.buckets.vehicles' },

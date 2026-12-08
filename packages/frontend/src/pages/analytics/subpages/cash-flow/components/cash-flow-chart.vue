@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import {
   ChartTooltip,
   ChartTooltipDivider,
@@ -519,7 +519,7 @@ watch(
     () => props.showMovingAverage,
     () => props.highlightedPeriod,
     locale,
-    currentTheme,
+    themeSignature,
     areAmountsHidden,
   ],
   renderChart,

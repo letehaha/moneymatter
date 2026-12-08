@@ -11,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+import { applyColorTheme } from '@/common/utils/color-theme';
 import BaseCurrencyChangeOverlay from '@/components/common/base-currency-change-overlay.vue';
 import ImportBatchDeleteOverlay from '@/components/common/import-batch-delete-overlay.vue';
 import RestoreInProgressOverlay from '@/components/common/restore-in-progress-overlay.vue';
@@ -50,6 +51,13 @@ watch(
   () => userSettings.value?.currencyDisplay,
   (value) => {
     currencyDisplayPreference.value = value ?? 'symbol';
+  },
+  { immediate: true },
+);
+watch(
+  userSettings,
+  (settings) => {
+    if (settings) applyColorTheme({ settings: settings.colorTheme });
   },
   { immediate: true },
 );

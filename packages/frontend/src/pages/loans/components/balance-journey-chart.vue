@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { type LoanApi, getLoanBalanceHistory } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import HintIcon from '@/components/common/hint-icon.vue';
 import { formatAxisCurrency } from '@/composable/charts/format-axis-currency';
@@ -198,5 +198,5 @@ const { render } = usePayoffChartRender({
 });
 
 useResizeObserver(containerRef, render);
-watch([renderableLines, currentTheme, areAmountsHidden], render, { deep: true });
+watch([renderableLines, themeSignature, areAmountsHidden], render, { deep: true });
 </script>

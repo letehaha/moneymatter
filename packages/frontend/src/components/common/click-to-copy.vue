@@ -33,7 +33,7 @@ const copyToClipboard = async ({ value }: { value: string }) => {
     type="button"
     :class="
       cn(
-        'bg-muted inline-flex w-min max-w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-white/10',
+        'bg-muted hover:bg-hover inline-flex w-min max-w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 transition-colors',
         $attrs.class as string,
       )
     "

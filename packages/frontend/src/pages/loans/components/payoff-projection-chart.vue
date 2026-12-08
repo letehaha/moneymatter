@@ -151,7 +151,7 @@
 
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
@@ -457,5 +457,5 @@ const { render } = usePayoffChartRender({
 useResizeObserver(containerRef, render);
 // Re-render off the debounced value so the curve only redraws once the user
 // settles on an amount, not on every keystroke.
-watch([() => props.loan, debouncedCustomPayment, currentTheme, areAmountsHidden], render, { deep: true });
+watch([() => props.loan, debouncedCustomPayment, themeSignature, areAmountsHidden], render, { deep: true });
 </script>

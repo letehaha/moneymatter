@@ -11,14 +11,15 @@ withDefaults(
     hint?: string;
     /** Why the option is preticked; shown only while it is selected. */
     reason?: string | null;
-    tone: Tone;
+    /** Tints the icon; without it the icon slot renders as is. */
+    tone?: Tone;
     selected: boolean;
     /** Checkbox for multi-select, radio for single-select. */
     kind: 'checkbox' | 'radio';
     /** Number key that toggles the option. */
     shortcut?: number;
   }>(),
-  { hint: undefined, reason: null, shortcut: undefined },
+  { hint: undefined, reason: null, shortcut: undefined, tone: undefined },
 );
 </script>
 
@@ -37,7 +38,10 @@ withDefaults(
     <span
       aria-hidden="true"
       :class="
-        cn('flex size-9 shrink-0 items-center justify-center rounded-xl md:size-10', TONES[tone].tint, TONES[tone].text)
+        cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-xl md:size-10',
+          tone && [TONES[tone].tint, TONES[tone].text],
+        )
       "
     >
       <slot name="icon" />

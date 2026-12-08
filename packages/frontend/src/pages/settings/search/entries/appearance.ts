@@ -10,6 +10,18 @@ export const APPEARANCE_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.appearance.theme.description',
   },
   {
+    id: 'appearance-color-theme',
+    page,
+    labelKey: 'settings.appearance.colorTheme.title',
+    descriptionKey: 'settings.appearance.colorTheme.description',
+  },
+  {
+    id: 'appearance-separate-dark-theme',
+    page,
+    labelKey: 'settings.appearance.colorTheme.separateDark',
+    descriptionKey: 'settings.appearance.colorTheme.separateDarkDescription',
+  },
+  {
     id: 'sidebar-sections',
     page,
     labelKey: 'settings.appearance.sidebar.title',

@@ -7,6 +7,7 @@
       "steps": {
         "currency": "Currency",
         "timezone": "Timezone",
+        "theme": "Theme",
         "goals": "Goals",
         "holdings": "What you have",
         "tagSets": "Labels",
@@ -43,6 +44,13 @@
         "placeholder": "Search timezones",
         "localTime": "It's {time} there now.",
         "tip": "You can change it later in Settings → General."
+      },
+      "theme": {
+        "kicker": "Make it yours",
+        "title": "Pick a look",
+        "subtitle": "Choose a color theme. You can change it any time in settings.",
+        "modeLabel": "Color mode",
+        "tip": "Your theme follows your account to every device. Light or dark mode stays per device."
       },
       "questions": {
         "goals": {
@@ -165,6 +173,7 @@
         "titles": {
           "currency": "Preview: your app",
           "timezone": "Preview: your transactions",
+          "theme": "Preview: your colors",
           "goals": "Preview: your dashboard",
           "holdings": "Preview: your sidebar",
           "tagSets": "Preview: transactions and tags",

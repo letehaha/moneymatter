@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import { getChartColors } from '@/composable/charts/chart-colors';
 import { formatCompactTick } from '@/composable/charts/format-compact-tick';
@@ -145,7 +145,7 @@ const renderChart = () => {
 
 useResizeObserver(containerRef, renderChart);
 
-watch([() => props.months, () => props.currencyCode, locale, currentTheme, areAmountsHidden], renderChart, {
+watch([() => props.months, () => props.currencyCode, locale, themeSignature, areAmountsHidden], renderChart, {
   flush: 'post',
 });
 </script>

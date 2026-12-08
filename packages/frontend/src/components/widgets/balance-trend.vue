@@ -201,7 +201,7 @@ import {
   useSpikeDetection,
 } from '@/composable/charts/use-spike-detection';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { localDayStart } from '@/common/utils/date';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
 import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
@@ -1331,7 +1331,7 @@ useChartResizeObserver({ target: containerRef, render: renderChart });
 
 // flush: 'post' so the watcher runs after Vue has applied DOM updates from the
 // new data, then renderChart can read the correct container dimensions.
-watch([chartData, () => actualDataPeriod.value, currentTheme], () => renderChart(), { deep: true, flush: 'post' });
+watch([chartData, () => actualDataPeriod.value, themeSignature], () => renderChart(), { deep: true, flush: 'post' });
 
 watch(isShort, () => renderChart(), { flush: 'post' });
 

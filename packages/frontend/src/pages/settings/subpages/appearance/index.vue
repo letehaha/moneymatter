@@ -19,7 +19,61 @@
           </Button>
         </div>
       </SettingRow>
+
+      <SettingRow
+        setting-id="appearance-color-theme"
+        label-id="appearance-color-theme-label"
+        :label="
+          colorTheme?.separateDark
+            ? $t('settings.appearance.colorTheme.lightTitle')
+            : $t('settings.appearance.colorTheme.title')
+        "
+        :description="$t('settings.appearance.colorTheme.description')"
+      >
+        <ColorThemeSelect
+          :model-value="colorTheme?.light ?? DEFAULT_COLOR_THEME"
+          :custom="colorTheme?.custom"
+          :mode="colorTheme?.separateDark ? 'light' : currentTheme"
+          aria-labelledby="appearance-color-theme-label"
+          @update:model-value="(id) => updateColorTheme({ light: id })"
+          @edit-custom="openCustomDialog({ slot: 'light' })"
+        />
+      </SettingRow>
+
+      <SettingRow
+        setting-id="appearance-separate-dark-theme"
+        label-id="appearance-separate-dark-theme-label"
+        :label="$t('settings.appearance.colorTheme.separateDark')"
+        :description="$t('settings.appearance.colorTheme.separateDarkDescription')"
+      >
+        <Switch
+          :model-value="!!colorTheme?.separateDark"
+          :disabled="isPatching"
+          aria-labelledby="appearance-separate-dark-theme-label"
+          @update:model-value="
+            (v) => updateColorTheme({ separateDark: !!v, dark: colorTheme?.dark ?? colorTheme?.light })
+          "
+        />
+      </SettingRow>
+
+      <SettingRow
+        v-if="colorTheme?.separateDark"
+        label-id="appearance-dark-theme-label"
+        :label="$t('settings.appearance.colorTheme.darkTitle')"
+        :description="$t('settings.appearance.colorTheme.darkDescription')"
+      >
+        <ColorThemeSelect
+          :model-value="colorTheme.dark ?? colorTheme.light ?? DEFAULT_COLOR_THEME"
+          :custom="colorTheme.custom"
+          mode="dark"
+          aria-labelledby="appearance-dark-theme-label"
+          @update:model-value="(id) => updateColorTheme({ dark: id })"
+          @edit-custom="openCustomDialog({ slot: 'dark' })"
+        />
+      </SettingRow>
     </SettingsSection>
+
+    <CustomThemeDialog v-model:open="isCustomDialogOpen" :initial="colorTheme?.custom" @save="saveCustomTheme" />
 
     <SettingsSection
       setting-id="sidebar-sections"
@@ -115,7 +169,14 @@
 </template>
 
 <script setup lang="ts">
-import { ThemePreference, setThemePreference, themePreference } from '@/common/utils/color-theme';
+import {
+  ThemePreference,
+  applyColorTheme,
+  currentTheme,
+  setThemePreference,
+  themePreference,
+} from '@/common/utils/color-theme';
+import { parseColorThemeSettings } from '@/common/utils/theme-palette';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { Switch } from '@/components/lib/ui/switch';
@@ -127,9 +188,12 @@ import { useSupportButton } from '@/composable/use-support-button';
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
+import { type ColorThemeSettings, type CustomColorTheme, DEFAULT_COLOR_THEME } from '@bt/shared/types';
 import { InfoIcon, MonitorIcon, MoonStarIcon, SunIcon } from '@lucide/vue';
-import { type Component } from 'vue';
+import { type Component, computed, ref } from 'vue';
 
+import ColorThemeSelect from './color-theme-select.vue';
+import CustomThemeDialog from './custom-theme-dialog.vue';
 import QuickStartRow from './quick-start-row.vue';
 
 const { sidebarSections, toggleSection, isUpdating } = useSidebarSections();
@@ -140,6 +204,24 @@ const {
   isUpdating: isSupportButtonUpdating,
 } = useSupportButton();
 const { data: userSettings, patch, isPatching } = useUserSettings();
+
+const colorTheme = computed(() => parseColorThemeSettings({ value: userSettings.value?.colorTheme }));
+
+// Applied before the save lands, and rolled back if it fails.
+const updateColorTheme = (change: ColorThemeSettings) => {
+  const previous = colorTheme.value;
+  applyColorTheme({ settings: { ...previous, ...change } });
+  patch({ colorTheme: change }, { onError: () => applyColorTheme({ settings: previous }) });
+};
+
+const isCustomDialogOpen = ref(false);
+const customDialogSlot = ref<'light' | 'dark'>('light');
+const openCustomDialog = ({ slot }: { slot: 'light' | 'dark' }) => {
+  customDialogSlot.value = slot;
+  isCustomDialogOpen.value = true;
+};
+const saveCustomTheme = (custom: CustomColorTheme) => updateColorTheme({ custom, [customDialogSlot.value]: 'custom' });
+
 interface ThemeOption {
   value: ThemePreference;
   labelKey: string;

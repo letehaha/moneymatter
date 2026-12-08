@@ -306,7 +306,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     <div v-else-if="summary" class="flex h-full flex-col gap-3">
       <div class="flex items-baseline justify-between gap-2">
         <div>
-          <span class="text-primary-text text-2xl font-bold tracking-tight tabular-nums">
+          <span class="text-foreground text-2xl font-bold tracking-tight tabular-nums">
             {{ formatRate({ rate: summary.current.rate }) }}
           </span>
           <span class="text-muted-foreground ml-1.5 text-xs">{{ $t('dashboard.widgets.taxes.ofIncome') }}</span>

@@ -5,8 +5,13 @@ import {
   AI_FEATURE,
   AI_PROVIDER,
   CATEGORY_ORDER_ROOT_KEY,
+  COLOR_THEME_BACKGROUNDS,
+  COLOR_THEME_HEX_PATTERN,
+  COLOR_THEME_IDS,
+  COLOR_THEME_STRENGTHS,
   CURRENCY_DISPLAY_PREFERENCES,
   type CategoryMappingPreset,
+  type ColorThemeSettings,
   DASHBOARD_DENSITIES,
   DASHBOARD_GRID_COLS,
   DASHBOARD_WIDGET_MAX_H,
@@ -232,6 +237,23 @@ const ZodSidebarSectionsSchema = z.object({
   vehicles: z.boolean().default(true),
   loans: z.boolean().default(true),
   assets: z.boolean().default(true),
+});
+
+const ZodColorThemeHexSchema = z.string().regex(COLOR_THEME_HEX_PATTERN);
+
+const ZodCustomColorThemeSchema = z.object({
+  accent: ZodColorThemeHexSchema,
+  darkAccent: ZodColorThemeHexSchema.nullable(),
+  background: z.enum(COLOR_THEME_BACKGROUNDS),
+  strength: z.enum(COLOR_THEME_STRENGTHS),
+});
+
+// No `.default()`: the PATCH deep merge would write defaults over stored values.
+const ZodColorThemeSchema = z.object({
+  light: z.enum(COLOR_THEME_IDS).optional(),
+  dark: z.enum(COLOR_THEME_IDS).optional(),
+  separateDark: z.boolean().optional(),
+  custom: ZodCustomColorThemeSchema.optional(),
 });
 
 // Optional links under the sidebar's Accounts nav group; each is visible when unset.
@@ -485,6 +507,10 @@ export const ZodSettingsSchema = z.object({
   // Stored only: the frontend sorts by it, falling back to alphabetical for unlisted categories.
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid())).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.refine(
+    (theme) => !!theme.custom || (theme.light !== 'custom' && theme.dark !== 'custom'),
+    { message: 'A custom color theme needs its custom colors' },
+  ).optional(),
   fire: ZodFireSettingsSchema.optional(),
   // Server-owned, oldest first: written by the PATCH that changes `fire`.
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
@@ -585,6 +611,7 @@ export const ZodSettingsPatchSchema = z.object({
   incomeCategoryIds: z.array(z.uuid()).optional(),
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid()).optional()).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.extend({ custom: ZodCustomColorThemeSchema.partial().optional() }).optional(),
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
@@ -669,6 +696,9 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type ColorThemeSchemaIsInSync = Expect<Equals<z.infer<typeof ZodColorThemeSchema>, ColorThemeSettings>>;
 
 /** @public exported only so the assertion isn't flagged as unused. */
 export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;

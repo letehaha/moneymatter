@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader } from '@/components/common/charts/chart-tooltip';
 import { useFormatCurrency } from '@/composable';
 import { getChartColors } from '@/composable/charts/chart-colors';
@@ -389,7 +389,7 @@ watch(
     () => props.todayDate,
     () => props.salvageFloor,
     () => props.currencyCode,
-    currentTheme,
+    themeSignature,
     areAmountsHidden,
   ],
   render,

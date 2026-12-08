@@ -5,7 +5,8 @@
 @import './calendar.css';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* A `.theme-scope-*` preview sets its own mode for its subtree. */
+@custom-variant dark (&:where(.dark *:not(.theme-scope-light, .theme-scope-light *), .dark, .theme-scope-dark, .theme-scope-dark *));
 /* Devices without hover (phones, tablets) */
 @custom-variant touch {
   @media (hover: none) {
@@ -35,10 +36,12 @@
   /* Extended breakpoints */
   --breakpoint-xxs: 390px;
   --breakpoint-xs: 550px;
+}
 
-  /* Colors using CSS custom properties */
+/* Inline, so utilities read the raw variables where they are used: a `.theme-scope-*` preview
+   that redeclares them recolors its subtree. */
+@theme inline {
   --color-border: var(--border);
-  --color-input: var(--input);
   --color-ring: var(--ring);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -81,8 +84,6 @@
   --shadow-card-tooltip: var(--card-tooltip-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-button: var(--button-shadow);
-
-  --color-input-background: var(--input-background);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -129,7 +130,19 @@
   --color-subscription-type-subscription: var(--subscription-type-subscription);
   --color-subscription-type-bill: var(--subscription-type-bill);
   --color-subscription-type-installment: var(--subscription-type-installment);
+}
 
+/* Not inline: the field rules below re-point these per surface and on hover. */
+@theme {
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+}
+.theme-scope-light,
+.theme-scope-dark {
+  --color-input: var(--input);
+}
+
+@theme {
   /* Border radius */
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -320,7 +333,9 @@
 }
 
 @layer base {
-  :root {
+  /* The theme-scope classes let a preview render one mode inside the app's other mode. */
+  :root,
+  .theme-scope-light {
     --font-sans:
       'Manrope Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
       'Segoe UI Symbol', 'Noto Color Emoji';
@@ -466,7 +481,8 @@
     --subscription-type-installment: rgb(147, 51, 234);
   }
 
-  :root.dark {
+  :root.dark,
+  .theme-scope-dark {
     --shadow-header: 0 0 10px 2px rgba(0, 0, 0, 0.1);
 
     --background: rgb(11, 9, 8);
