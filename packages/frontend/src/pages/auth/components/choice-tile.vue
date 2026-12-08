@@ -45,7 +45,9 @@ withDefaults(
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
       <span class="text-sm font-semibold">{{ label }}</span>
       <span v-if="hint" class="text-muted-foreground text-xs">{{ hint }}</span>
-      <span v-if="reason && selected" class="text-primary-text text-xs font-semibold">{{ reason }}</span>
+      <span v-if="reason && selected" data-slot="reason" class="text-primary-text text-xs font-semibold">{{
+        reason
+      }}</span>
     </span>
     <span v-if="shortcut" aria-hidden="true" class="text-muted-foreground hidden text-xs font-semibold lg:inline">
       {{ shortcut }}

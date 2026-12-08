@@ -338,7 +338,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 :class="
                   cn(
                     'grid gap-2 md:gap-2.5',
-                    question.columns === 2 && '@md/options:auto-rows-fr @md/options:grid-cols-2',
+                    question.columns === 2 &&
+                      '@md/options:auto-rows-fr @md/options:grid-cols-2 @md/options:**:data-[slot=reason]:hidden',
                   )
                 "
               >
