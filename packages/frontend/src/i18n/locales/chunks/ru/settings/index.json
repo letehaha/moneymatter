@@ -1,6 +1,12 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Account",
+      "preferencesGroup": "Preferences",
+      "moneySetupGroup": "Money setup",
+      "connectionsGroup": "Connections",
+      "dataGroup": "Data",
+      "adminGroup": "Admin",
       "currencies": "Валюты",
       "categories": "Категории",
       "tags": "Теги",
@@ -9,17 +15,28 @@
       "ai": "AI",
       "security": "Безопасность",
       "admin": "Администрирование",
-      "sharedWithMe": "Предоставленные мне",
-      "household": "Семейное пространство",
-      "personalGroup": "Личное",
-      "workspaceGroup": "Рабочая область",
       "appearance": "Внешний вид",
       "language": "Язык",
-      "general": "Общие",
       "payees": "Получатели",
       "planBilling": "Plan & billing",
-      "collapse": "Свернуть",
-      "resize": "Resize navigation"
+      "notifications": "Notifications",
+      "transactions": "Transactions & budgets",
+      "bankSync": "Bank sync",
+      "sharing": "Sharing",
+      "backup": "Backup",
+      "resize": "Resize navigation",
+      "label": "Settings sections"
+    },
+    "search": {
+      "placeholder": "Search settings",
+      "resultsCount": "1 result for “{query}” | {count} results for “{query}”",
+      "keyboardHint": "↑↓ to move · Enter to open · Esc to clear",
+      "empty": {
+        "title": "No settings match “{query}”",
+        "description": "Check the spelling or try a shorter word. Search looks at setting names and descriptions.",
+        "clear": "Clear search",
+        "openDocs": "Open help docs"
+      }
     },
     "backToSettings": "Назад к настройкам"
   }

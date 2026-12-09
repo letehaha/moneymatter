@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Household",
-      "description": "Invite trusted people to share access to all the accounts you own. Members see your accounts and (if they can edit) can record transactions on them.",
       "myHousehold": {
         "title": "My household",
         "description": "People here get access to every account you own. Per-account shares always override household access."
@@ -71,6 +69,12 @@
         "resendError": "Failed to resend invitation.",
         "resendDeliveryFailed": "Invitation updated, but the email could not be sent. Try again later."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

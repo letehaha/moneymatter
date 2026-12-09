@@ -360,7 +360,7 @@
         "remaining": "Non assegnato",
         "targetTooltip": "Obiettivo: {value}%",
         "settings": {
-          "titleLabel": "Title",
+          "titleLabel": "Titolo",
           "tagsLabel": "Etichette",
           "tagsPlaceholder": "Selezionare le etichette",
           "targetsLabel": "Obiettivi, %",

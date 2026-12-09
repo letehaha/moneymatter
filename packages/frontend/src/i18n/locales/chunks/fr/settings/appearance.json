@@ -7,6 +7,63 @@
         "title": "Thème",
         "description": "Choisissez l'apparence de l'application. L'option Système s'adapte aux réglages de votre appareil."
       },
+      "colorTheme": {
+        "title": "Color theme",
+        "lightTitle": "Light mode theme",
+        "description": "Recolors the whole app. Pick a preset or create your own. Follows your account to every device.",
+        "separateDark": "Separate dark mode theme",
+        "separateDarkDescription": "Use different themes for light and dark mode.",
+        "darkTitle": "Dark mode theme",
+        "darkDescription": "Used when color mode is dark, or system on a dark device.",
+        "yourTheme": "Your theme",
+        "featured": "Featured",
+        "createCustom": "Create your own",
+        "editCustom": "Edit your theme",
+        "names": {
+          "violet": "Violet",
+          "midnight": "Midnight",
+          "iris": "Iris",
+          "ink": "Ink",
+          "slate": "Slate",
+          "teal": "Teal",
+          "sunset": "Sunset",
+          "ruby": "Ruby",
+          "amber": "Amber",
+          "custom": "Custom"
+        },
+        "dialog": {
+          "title": "Create your theme",
+          "description": "Choose an accent and a background. Dark mode gets a matching version automatically.",
+          "accent": "Accent",
+          "background": "Background",
+          "backgrounds": {
+            "plain": "Plain",
+            "warm": "Warm",
+            "cool": "Cool",
+            "accent": "Accent"
+          },
+          "strength": "Strength",
+          "strengths": {
+            "subtle": "Subtle",
+            "medium": "Medium",
+            "strong": "Strong"
+          },
+          "separateDarkAccent": "Separate dark mode accent",
+          "separateDarkAccentHint": "When off, dark mode uses a lighter shade of your accent.",
+          "darkAccent": "Dark mode accent",
+          "pickAnyColor": "Pick any color",
+          "save": "Save theme"
+        },
+        "preview": {
+          "title": "Balance trend",
+          "description": "How your balance changed this month.",
+          "link": "See details",
+          "primaryButton": "Add transaction",
+          "secondaryButton": "Export",
+          "switchLabel": "Include investments",
+          "checkboxLabel": "Show hidden"
+        }
+      },
       "sidebar": {
         "title": "Sections de la barre latérale",
         "description": "Sélectionnez les sections à afficher dans la barre latérale.",

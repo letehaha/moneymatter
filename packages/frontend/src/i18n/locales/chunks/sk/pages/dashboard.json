@@ -360,7 +360,7 @@
         "remaining": "Nepridelené",
         "targetTooltip": "Cieľ: {value} %",
         "settings": {
-          "titleLabel": "Title",
+          "titleLabel": "Názov",
           "tagsLabel": "Značky",
           "tagsPlaceholder": "Vyberte značky",
           "targetsLabel": "Ciele, %",

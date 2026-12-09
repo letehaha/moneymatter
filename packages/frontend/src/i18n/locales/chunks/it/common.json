@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Impossibile copiare negli appunti",
       "settingsSaveFailed": "Impossibile salvare le impostazioni. Riprovare."
     },
+    "timezoneAutoSet": {
+      "title": "Fuso orario impostato su {timezone}",
+      "description": "È stato rilevato da questo dispositivo. Analisi, sincronizzazione bancaria e nuove transazioni lo usano per assegnare il giorno corretto. È possibile modificarlo in Impostazioni → Generale."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Il riepilogo abbonamenti non può convertire {currencies} nella valuta di base. Collegare la valuta in Impostazioni → Valute.",
       "backgroundJobFailed": "Un processo in background non è riuscito durante l'assenza: {error}",

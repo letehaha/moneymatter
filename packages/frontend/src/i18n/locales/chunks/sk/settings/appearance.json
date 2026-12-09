@@ -4,8 +4,65 @@
       "title": "Vzhľad",
       "description": "Nastavte, ako aplikácia vyzerá a ktoré sekcie sa zobrazujú v bočnom paneli.",
       "theme": {
-        "title": "Motív",
-        "description": "Vyberte, ako aplikácia vyzerá. Možnosť Systémový sa riadi nastavením vášho zariadenia."
+        "title": "Farebný režim",
+        "description": "Svetlý, tmavý alebo podľa zariadenia. Platí len pre toto zariadenie."
+      },
+      "colorTheme": {
+        "title": "Farebný motív",
+        "lightTitle": "Motív svetlého režimu",
+        "description": "Zmení farby celej aplikácie. Vyberte si predvolený motív alebo si vytvorte vlastný. Prenáša sa s vaším účtom na všetky zariadenia.",
+        "separateDark": "Samostatný motív tmavého režimu",
+        "separateDarkDescription": "Použiť rozdielne motívy pre svetlý a tmavý režim.",
+        "darkTitle": "Motív tmavého režimu",
+        "darkDescription": "Použije sa, keď je farebný režim tmavý alebo systémový na zariadení v tmavom režime.",
+        "yourTheme": "Váš motív",
+        "featured": "Odporúčané",
+        "createCustom": "Vytvoriť vlastný",
+        "editCustom": "Upraviť motív",
+        "names": {
+          "violet": "Fialka",
+          "midnight": "Polnoc",
+          "iris": "Kosatec",
+          "ink": "Atrament",
+          "slate": "Bridlica",
+          "teal": "Tyrkys",
+          "sunset": "Západ slnka",
+          "ruby": "Rubín",
+          "amber": "Jantár",
+          "custom": "Vlastný"
+        },
+        "dialog": {
+          "title": "Vytvorte si motív",
+          "description": "Vyberte akcentovú farbu a pozadie. Tmavý režim automaticky dostane zodpovedajúcu verziu.",
+          "accent": "Akcentová farba",
+          "background": "Pozadie",
+          "backgrounds": {
+            "plain": "Neutrálne",
+            "warm": "Teplé",
+            "cool": "Studené",
+            "accent": "Akcentové"
+          },
+          "strength": "Intenzita",
+          "strengths": {
+            "subtle": "Jemná",
+            "medium": "Stredná",
+            "strong": "Výrazná"
+          },
+          "separateDarkAccent": "Samostatná akcentová farba pre tmavý režim",
+          "separateDarkAccentHint": "Keď je vypnuté, tmavý režim použije svetlejší odtieň vašej akcentovej farby.",
+          "darkAccent": "Akcentová farba tmavého režimu",
+          "pickAnyColor": "Vybrať ľubovoľnú farbu",
+          "save": "Uložiť motív"
+        },
+        "preview": {
+          "title": "Vývoj zostatku",
+          "description": "Ako sa váš zostatok zmenil tento mesiac.",
+          "link": "Zobraziť podrobnosti",
+          "primaryButton": "Pridať transakciu",
+          "secondaryButton": "Exportovať",
+          "switchLabel": "Zahrnúť investície",
+          "checkboxLabel": "Zobraziť skryté"
+        }
       },
       "sidebar": {
         "title": "Sekcie bočného panela",

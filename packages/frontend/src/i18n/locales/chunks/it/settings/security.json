@@ -3,11 +3,11 @@
     "security": {
       "title": "Impostazioni di sicurezza",
       "description": "Gestire i metodi di accesso, le sessioni attive e la password",
+      "loadError": "Impossibile caricare i dati di accesso.",
       "tabs": {
         "loginMethods": "Metodi di accesso",
         "activeSessions": "Sessioni attive",
         "password": "Password",
-        "backup": "Backup e ripristino",
         "dangerZone": "Zona pericolosa"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Nessuna sessione attiva trovata",
         "loadError": "Impossibile caricare le sessioni attive.",
         "revokeAllButton": "Esci da tutte le altre sessioni",
+        "revokeButton": "Esci da questa sessione",
         "deviceTypes": {
           "unknownDevice": "Dispositivo sconosciuto",
           "unknownBrowser": "Browser sconosciuto"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "I file degli allegati (ricevute, fatture e altri documenti) non sono salvati nei backup. Un ripristino recupera ogni allegato il cui file è ancora archiviato nel profilo."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Scaricare, ripristinare e pianificare i backup di tutti i dati."
     }
   }
 }

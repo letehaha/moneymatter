@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Nucleo Familiare",
-      "description": "Invitare persone di fiducia a condividere l'accesso a tutti i conti posseduti. I membri vedono i conti e, se possono modificare, possono registrarvi transazioni.",
       "myHousehold": {
         "title": "Il mio Nucleo Familiare",
         "description": "Le persone qui elencate hanno accesso a tutti i conti posseduti. Le condivisioni dei singoli conti hanno sempre la priorità sull'accesso del nucleo familiare."
@@ -71,6 +69,12 @@
         "resendError": "Impossibile inviare l'invito.",
         "resendDeliveryFailed": "Invito aggiornato, ma l'email non può essere inviata. Riprova più tardi."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Condivisione",
+      "description": "Chi può vedere le finanze e cosa viene condiviso da altri utenti."
     }
   }
 }

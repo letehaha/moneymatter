@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Не удалось скопировать в буфер обмена",
       "settingsSaveFailed": "Не удалось сохранить настройки. Пожалуйста, попробуйте снова."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "В сводке подписок невозможно конвертировать {currencies} в базовую валюту. Подключите валюту в разделе «Настройки → Валюты».",
       "backgroundJobFailed": "Во время вашего отсутствия произошла ошибка фоновой задачи: {error}",

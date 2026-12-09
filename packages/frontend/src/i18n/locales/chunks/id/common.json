@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Gagal menyalin ke papan klip",
       "settingsSaveFailed": "Couldn't save your settings. Please try again."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Ringkasan langganan tidak dapat mengonversi {currencies} ke mata uang dasar Anda. Hubungkan mata uang tersebut di Pengaturan → Mata Uang.",
       "backgroundJobFailed": "Tugas latar belakang gagal saat Anda tidak ada: {error}",

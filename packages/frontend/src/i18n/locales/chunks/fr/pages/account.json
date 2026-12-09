@@ -162,7 +162,7 @@
           "totalCost": "Total cost",
           "bought": "Bought",
           "boughtValue": "{date}, {relative}",
-          "empty": "Add what you paid to see the gain. It doesn't change the value or your balances.",
+          "empty": "Add what you paid to see the gain. With an earlier purchase date, the value history starts at the purchase price.",
           "addDetails": "Add purchase details",
           "dialogTitle": "Edit purchase",
           "saveSuccess": "Purchase details saved",

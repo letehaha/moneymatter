@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Allgemein",
-      "description": "Steuere, wie deine Finanzdaten in der App berechnet und angezeigt werden.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Kreditlimits im Kontostand berücksichtigen",
         "description": "Wenn aktiviert, werden Kreditlimits in den Statistiken und im Saldenverlaufs-Diagramm von den Kontoständen abgezogen. Dies zeigt deine tatsächliche Finanzlage anstelle des verfügbaren Kredits.",
@@ -14,6 +19,13 @@
         "description": "Der Tag des Monats, an dem dein Abrechnungszyklus beginnt. Der Standardzeitraum des Dashboards läuft von diesem Tag bis zum Tag vor diesem im nächsten Monat.",
         "placeholder": "Tag auswählen",
         "successNotification": "Beginn des Abrechnungszyklus aktualisiert"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Warnungen vor nicht realisierten Verlusten",
@@ -142,6 +154,14 @@
         "errorNotification": "Standard-Zahlungsart konnte nicht aktualisiert werden"
       }
     },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
     "notifications": {
       "title": "Benachrichtigungen",
       "description": "Wähle aus, welche Alarme dich erreichen und wo.",
@@ -163,6 +183,10 @@
         "invitations": {
           "label": "Einladungen",
           "description": "Wenn jemand ein Konto, einen Tracker oder einen Haushalt mit dir teilt."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
         }
       }
     }

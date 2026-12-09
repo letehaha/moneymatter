@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Kopírovanie do schránky zlyhalo",
       "settingsSaveFailed": "Vaše nastavenia sa nepodarilo uložiť. Skúste to znova, prosím."
     },
+    "timezoneAutoSet": {
+      "title": "Časové pásmo nastavené na {timezone}",
+      "description": "Prevzali sme ho z tohto zariadenia. Analytika, synchronizácia s bankou a nové transakcie podľa neho určujú správny deň. Zmeniť ho môžete v Nastavenia → Všeobecné."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Súhrn predplatných nedokáže prepočítať {currencies} na vašu základnú menu. Pripojte menu v Nastavenia → Meny.",
       "backgroundJobFailed": "Počas vašej neprítomnosti zlyhala úloha na pozadí: {error}",

@@ -76,7 +76,7 @@
         "enterTargetBalance": "Enter the value",
         "effectiveDate": "As of",
         "valueHint": "This is the value at the end of the chosen day. The change from the previous value is worked out for you.",
-        "successNotification": "Value saved",
+        "successNotification": "Значение сохранено",
         "errorNotification": "Couldn't save the value"
       },
       "valueCard": {
@@ -140,7 +140,7 @@
       "asset": {
         "gain": {
           "title": "Gain",
-          "since": "Gain since {date}",
+          "since": "Прибыль {date}",
           "vsTotalCost": "vs total cost",
           "vsPurchasePrice": "vs purchase price"
         },
@@ -162,7 +162,7 @@
           "totalCost": "Total cost",
           "bought": "Bought",
           "boughtValue": "{date}, {relative}",
-          "empty": "Add what you paid to see the gain. It doesn't change the value or your balances.",
+          "empty": "Add what you paid to see the gain. With an earlier purchase date, the value history starts at the purchase price.",
           "addDetails": "Add purchase details",
           "dialogTitle": "Edit purchase",
           "saveSuccess": "Purchase details saved",

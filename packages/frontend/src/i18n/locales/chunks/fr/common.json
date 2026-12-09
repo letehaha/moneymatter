@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Impossible de copier dans le presse-papiers",
       "settingsSaveFailed": "Impossible d'enregistrer vos paramètres. Veuillez réessayer."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Le récapitulatif des abonnements ne peut pas convertir {currencies} dans votre devise principale. Associez cette devise dans Paramètres → Devises.",
       "backgroundJobFailed": "Une tâche en arrière-plan a échoué pendant votre absence : {error}",
