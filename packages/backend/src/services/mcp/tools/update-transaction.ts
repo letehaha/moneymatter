@@ -38,7 +38,7 @@ export const updateTransactionTool = defineTool({
     note: shape.note.describe('New note. Pass null to clear'),
     destinationAccountId: shape.destinationAccountId.describe('For transfers: new destination account ID'),
     destinationAmount: shape.destinationAmount.describe(
-      'For transfers: new amount received in destination account (decimal, greater than 0). On a loan payment in the loan currency it is the principal, at most amount; the rest stays an expense',
+      'For transfers: new amount received in destination account (decimal, > 0). On a loan payment: the principal, as in create_transaction',
     ),
     destinationTransactionId: shape.destinationTransactionId.describe(
       'For transfers: link to an existing destination transaction',
@@ -77,9 +77,7 @@ export const updateTransactionTool = defineTool({
     excludeFromAssetTotals: shape.excludeFromAssetTotals.describe(
       "true leaves a linked row out of its asset's money in and out totals. Needs a linkedAssetId; changing the link resets it to false",
     ),
-    countPrincipalAsSpending: shape.countPrincipalAsSpending.describe(
-      'Loan payment in the loan currency: false counts only the part above the principal as spending',
-    ),
+    countPrincipalAsSpending: shape.countPrincipalAsSpending.describe('As in create_transaction'),
     loanInterest: shape.loanInterest.describe('Loan payment interest as in create_transaction; null clears it'),
   },
   run: async ({ userId, args }) => {
