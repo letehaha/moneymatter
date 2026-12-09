@@ -5,13 +5,20 @@ import { getUah2Account, getUahAccount } from '@tests/mocks';
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 
-import { FORM_TYPES, type UI_FORM_STRUCT } from '../../types';
+import { FORM_TYPES, type FormLoanPayment, type UI_FORM_STRUCT } from '../../types';
 import LoanPaymentField from './loan-payment-field.vue';
 
 const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } });
 
 const cashAccount = getUahAccount() as AccountModel;
 const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan, name: 'Mortgage' }) as AccountModel;
+const payment: FormLoanPayment = {
+  kind: 'same-currency',
+  account: loanAccount,
+  principal: 800,
+  interest: 150,
+  countPrincipalAsSpending: false,
+};
 
 const buildForm = (overrides: Partial<UI_FORM_STRUCT> = {}) =>
   ({
@@ -41,7 +48,7 @@ describe('LoanPaymentField', () => {
 
   it('shows the card of a prefilled loan payment', () => {
     const wrapper = mountField({
-      form: buildForm({ loanAccount, loanPrincipal: 800, loanInterest: 150, countPrincipalAsSpending: false }),
+      form: buildForm({ loan: payment }),
     });
     const card = wrapper.find('[data-test="loan-payment-card"]');
     expect(card.exists()).toBe(true);
@@ -49,17 +56,16 @@ describe('LoanPaymentField', () => {
   });
 
   it('restores the removed loan values through Undo', async () => {
-    const applied = { loanAccount, loanPrincipal: 800, loanInterest: 150, countPrincipalAsSpending: false };
-    const wrapper = mountField({ form: buildForm(applied) });
+    const wrapper = mountField({ form: buildForm({ loan: payment }) });
 
     await wrapper.find('[data-test="loan-payment-card"] button[aria-label]').trigger('click');
     expect(wrapper.emitted('remove')).toHaveLength(1);
 
-    await wrapper.setProps({ form: buildForm({ loanAccount: null, isLoanLinkRemoved: true }) });
+    await wrapper.setProps({ form: buildForm({ loan: { kind: 'removed' } }) });
     const placeholder = wrapper.find('[data-test="loan-payment-removed"]');
     expect(placeholder.exists()).toBe(true);
 
     await placeholder.find('button').trigger('click');
-    expect(wrapper.emitted('apply')).toEqual([[applied]]);
+    expect(wrapper.emitted('apply')).toEqual([[payment]]);
   });
 });

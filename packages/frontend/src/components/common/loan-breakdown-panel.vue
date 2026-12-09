@@ -3,7 +3,7 @@ import HintIcon from '@/components/common/hint-icon.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { useFormatCurrency } from '@/composable/formatters';
-import type { LoanBreakdown } from '@/pages/loans/composables/use-loan-breakdown';
+import type { LoanBreakdown } from '@/composable/use-loan-breakdown';
 
 defineProps<{
   breakdown: LoanBreakdown | null;

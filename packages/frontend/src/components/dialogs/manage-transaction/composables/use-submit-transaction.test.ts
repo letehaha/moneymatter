@@ -54,7 +54,7 @@ const mountSubmit = () => {
   const submitLinkRemoval = () =>
     mutation
       .mutateAsync({
-        form: { type: FORM_TYPES.expense, loanAccount: null, isLoanLinkRemoved: true } as UI_FORM_STRUCT,
+        form: { type: FORM_TYPES.expense, loan: { kind: 'removed' } } as UI_FORM_STRUCT,
         isFormCreation: false,
         isTransferTx: false,
         isCurrenciesDifferent: false,

@@ -12,7 +12,7 @@ import {
 import { SYSTEM_CURRENCIES } from '@tests/mocks';
 import { describe, expect, it } from 'vitest';
 
-import { FORM_TYPES, UI_FORM_STRUCT } from '../types';
+import { FORM_TYPES, type FormLoanPayment, UI_FORM_STRUCT } from '../types';
 import { prepareTxCreationParams } from './prepare-tx-creation-params';
 
 const createMockAccount = (overrides: Partial<AccountModel> = {}): AccountModel =>
@@ -211,14 +211,25 @@ describe('prepareTxCreationParams', () => {
       });
     });
 
+    const loanDestination = createMockAccount({
+      id: '00000000-0000-0000-0000-000000000002' as RecordId,
+      accountCategory: ACCOUNT_CATEGORIES.loan,
+    });
+    const buildTransferLoan = (
+      overrides: Partial<Extract<FormLoanPayment, { kind: 'same-currency' }>> = {},
+    ): FormLoanPayment => ({
+      kind: 'same-currency',
+      account: loanDestination,
+      principal: 80,
+      interest: null,
+      ...overrides,
+    });
+
     it('sends the loan principal as the destination amount of a same-currency loan payment', () => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,
-        toAccount: createMockAccount({
-          id: '00000000-0000-0000-0000-000000000002' as RecordId,
-          accountCategory: ACCOUNT_CATEGORIES.loan,
-        }),
-        loanPrincipal: 80,
+        toAccount: loanDestination,
+        loan: buildTransferLoan(),
       });
 
       const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
@@ -230,12 +241,8 @@ describe('prepareTxCreationParams', () => {
     it.each([true, false])('forwards countPrincipalAsSpending=%s of a loan payment', (value) => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,
-        toAccount: createMockAccount({
-          id: '00000000-0000-0000-0000-000000000002' as RecordId,
-          accountCategory: ACCOUNT_CATEGORIES.loan,
-        }),
-        loanPrincipal: 80,
-        countPrincipalAsSpending: value,
+        toAccount: loanDestination,
+        loan: buildTransferLoan({ countPrincipalAsSpending: value }),
       });
 
       const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
@@ -246,10 +253,8 @@ describe('prepareTxCreationParams', () => {
     it('omits countPrincipalAsSpending when the form leaves it unset', () => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,
-        toAccount: createMockAccount({
-          id: '00000000-0000-0000-0000-000000000002' as RecordId,
-          accountCategory: ACCOUNT_CATEGORIES.loan,
-        }),
+        toAccount: loanDestination,
+        loan: buildTransferLoan(),
       });
 
       const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
@@ -258,19 +263,14 @@ describe('prepareTxCreationParams', () => {
     });
 
     it.each([
-      { loanInterest: 40, sent: 40 },
-      { loanInterest: 0, sent: 0 },
-      { loanInterest: null, sent: undefined },
-      { loanInterest: undefined, sent: undefined },
-    ])('sends loanInterest $loanInterest of a loan payment as $sent', ({ loanInterest, sent }) => {
+      { interest: 40, sent: 40 },
+      { interest: 0, sent: 0 },
+      { interest: null, sent: undefined },
+    ])('sends loanInterest $interest of a loan payment as $sent', ({ interest, sent }) => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,
-        toAccount: createMockAccount({
-          id: '00000000-0000-0000-0000-000000000002' as RecordId,
-          accountCategory: ACCOUNT_CATEGORIES.loan,
-        }),
-        loanPrincipal: 80,
-        loanInterest,
+        toAccount: loanDestination,
+        loan: buildTransferLoan({ interest }),
       });
 
       const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
@@ -315,10 +315,7 @@ describe('prepareTxCreationParams', () => {
 
     it('sends the expense fields together with the transfer fields of a same-currency payment', () => {
       const result = create({
-        loanAccount: usdLoan,
-        loanPrincipal: 70,
-        loanInterest: 20,
-        countPrincipalAsSpending: false,
+        loan: { kind: 'same-currency', account: usdLoan, principal: 70, interest: 20, countPrincipalAsSpending: false },
       });
 
       expect(result).toEqual({
@@ -340,17 +337,8 @@ describe('prepareTxCreationParams', () => {
       });
     });
 
-    it('falls back to the amount when a same-currency payment has no principal', () => {
-      expect(create({ loanAccount: usdLoan }).destinationAmount).toBe(100);
-    });
-
-    it('sends the loan-side amount of a cross-currency payment and never its interest', () => {
-      const result = create({
-        loanAccount: eurLoan,
-        loanPrincipal: 92,
-        loanInterest: 20,
-        countPrincipalAsSpending: false,
-      });
+    it('sends the loan-side amount of a cross-currency payment', () => {
+      const result = create({ loan: { kind: 'cross-currency', account: eurLoan, amountApplied: 92 } });
 
       expect(result).toMatchObject({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
@@ -358,13 +346,12 @@ describe('prepareTxCreationParams', () => {
         destinationAmount: 92,
         categoryId: '00000000-0000-0000-0000-000000000001',
       });
-      expect(result).not.toHaveProperty('loanInterest');
       expect(result).not.toHaveProperty('countPrincipalAsSpending');
     });
 
     it('drops splits, the asset link, refunds, the plan flag and the original-currency pair', () => {
       const result = create({
-        loanAccount: usdLoan,
+        loan: { kind: 'same-currency', account: usdLoan, principal: null, interest: null },
         splits: [{ category: createMockCategory(), amount: 30 }],
         linkedAssetId: 'asset-1' as RecordId,
         refundsTx: [{ transaction: createMockTransaction({ transactionType: TRANSACTION_TYPES.income }) }],
@@ -379,7 +366,10 @@ describe('prepareTxCreationParams', () => {
     });
 
     it('ignores a loan left on a form that is no longer an expense', () => {
-      const result = create({ type: FORM_TYPES.income, loanAccount: usdLoan });
+      const result = create({
+        type: FORM_TYPES.income,
+        loan: { kind: 'same-currency', account: usdLoan, principal: null, interest: null },
+      });
 
       expect(result.transferNature).toBeUndefined();
       expect(result).not.toHaveProperty('destinationAccountId');

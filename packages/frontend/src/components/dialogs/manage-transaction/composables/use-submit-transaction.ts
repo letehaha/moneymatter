@@ -13,7 +13,7 @@ import { useOnboardingStore } from '@/stores/onboarding';
 import { API_ERROR_CODES, type TransactionModel } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 
-import { isLoanLinkRemoval, isLoanPaymentForm } from '../helpers';
+import { getFormLoanPayment, isLoanLinkRemoval } from '../helpers';
 import type { UI_FORM_STRUCT } from '../types';
 import {
   applyOptimisticTransactionUpdate,
@@ -164,7 +164,7 @@ export function useSubmitTransaction({
       // The optimistic row can't rebuild paymentParts/paymentTotal, so these wait for the refetch.
       if (hasPaymentParts({ transaction }) || form.paymentLegs?.length) return undefined;
       // The loan leg and the link change server-side, which the optimistic row can't show.
-      if (isLoanPaymentForm({ form }) || isLoanLinkRemoval({ form, transaction })) return undefined;
+      if (getFormLoanPayment({ form }) || isLoanLinkRemoval({ form, transaction })) return undefined;
 
       // Cancel any outgoing refetches to prevent overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });

@@ -11,8 +11,8 @@ import {
 import {
   getOppositeTxType,
   getTxTypeFromFormType,
-  isLoanCrossCurrency,
-  isLoanPaymentForm,
+  getFormLoanPayment,
+  getTransferLoanPayment,
   resolveFormIsPlanned,
   resolveOriginalCurrencyPair,
 } from '../helpers';
@@ -48,7 +48,7 @@ export const prepareTxCreationParams = ({
   const { amount, note, time, type: formTxType, paymentType, account, toAccount, category } = form;
 
   const accountId = account!.id;
-  const isLoanPayment = !isTransferTx && isLoanPaymentForm({ form });
+  const loanPayment = isTransferTx ? null : getFormLoanPayment({ form });
 
   const creationParams: Parameters<typeof createTransaction>[0] = {
     amount: amount!,
@@ -77,7 +77,7 @@ export const prepareTxCreationParams = ({
     refundsTargets.length &&
     refundLinks.every((link) => link.transaction.transactionType === expectedRefundType) &&
     !resolveFormIsPlanned({ form }) &&
-    !isLoanPayment
+    !loanPayment
   ) {
     creationParams.refundsTargets = refundsTargets;
   }
@@ -95,18 +95,21 @@ export const prepareTxCreationParams = ({
   // // everything that is below...
   if (isTransferTx) {
     creationParams.destinationAccountId = toAccount!.id;
-    creationParams.destinationAmount = isCurrenciesDifferent ? form.targetAmount! : (form.loanPrincipal ?? amount!);
+    const transferLoan = getTransferLoanPayment({ form });
+    creationParams.destinationAmount = isCurrenciesDifferent
+      ? form.targetAmount!
+      : (transferLoan?.principal ?? amount!);
     // Destination is loan-category → stamp transfer_to_loan so reports can
     // isolate loan payments without joining through the destination account.
     creationParams.transferNature =
       toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan
         ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
         : TRANSACTION_TRANSFER_NATURE.common_transfer;
-    if (form.countPrincipalAsSpending !== undefined) {
-      creationParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    if (transferLoan?.countPrincipalAsSpending !== undefined) {
+      creationParams.countPrincipalAsSpending = transferLoan.countPrincipalAsSpending;
     }
-    if (form.loanInterest != null) {
-      creationParams.loanInterest = form.loanInterest;
+    if (transferLoan?.interest != null) {
+      creationParams.loanInterest = transferLoan.interest;
     }
   } else {
     if (!category) {
@@ -122,16 +125,17 @@ export const prepareTxCreationParams = ({
     }
   }
 
-  if (isLoanPayment) {
-    const isCrossCurrency = isLoanCrossCurrency({ form });
+  if (loanPayment) {
     creationParams.transferNature = TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
-    creationParams.destinationAccountId = form.loanAccount!.id;
-    creationParams.destinationAmount = isCrossCurrency ? form.loanPrincipal! : (form.loanPrincipal ?? amount!);
-    if (!isCrossCurrency) {
-      if (form.countPrincipalAsSpending !== undefined) {
-        creationParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    creationParams.destinationAccountId = loanPayment.account.id;
+    if (loanPayment.kind === 'cross-currency') {
+      creationParams.destinationAmount = loanPayment.amountApplied!;
+    } else {
+      creationParams.destinationAmount = loanPayment.principal!;
+      if (loanPayment.countPrincipalAsSpending !== undefined) {
+        creationParams.countPrincipalAsSpending = loanPayment.countPrincipalAsSpending;
       }
-      if (form.loanInterest != null) creationParams.loanInterest = form.loanInterest;
+      if (loanPayment.interest != null) creationParams.loanInterest = loanPayment.interest;
     }
   } else if (!isTransferTx) {
     const apiSplits = formSplitsToApiSplits(form.splits);

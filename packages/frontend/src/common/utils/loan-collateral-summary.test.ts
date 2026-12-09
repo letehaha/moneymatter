@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assetEquity, collateralSummary } from './collateral-summary';
+import { assetEquity, collateralSummary } from './loan-collateral-summary';
 
 const loan = ({ refCurrentBalance }: { refCurrentBalance: number }) => ({ refCurrentBalance });
 

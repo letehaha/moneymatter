@@ -6,7 +6,7 @@ import {
   estimateLinkPrincipals,
   estimateLoanInterest,
   estimateLoanPrincipal,
-} from './principal-estimate';
+} from './loan-principal-estimate';
 
 describe('estimateLoanPrincipal', () => {
   const base = { outstanding: 12000, plannedPayment: 500, interestRate: 12, decimals: 2 };

@@ -1,6 +1,9 @@
+import {
+  type PayoffPoint,
+  computeMinimumPaymentFromTerm,
+  computePayoffScenario,
+} from '@/common/utils/loan-payoff-schedule';
 import { addMonths, differenceInCalendarMonths, getDaysInMonth, setDate, startOfDay } from 'date-fns';
-
-import { type PayoffPoint, computeMinimumPaymentFromTerm, computePayoffScenario } from './payoff-schedule';
 
 /** Below this share of the original principal the actual and scheduled balances read as the same line. */
 const SCHEDULE_GAP_MIN_SHARE = 0.01;

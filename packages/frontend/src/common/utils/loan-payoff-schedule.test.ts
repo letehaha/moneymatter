@@ -7,7 +7,7 @@ import {
   computePayoffScenario,
   roundHalfToEven,
   type PayoffScenario,
-} from './payoff-schedule';
+} from './loan-payoff-schedule';
 
 describe('roundHalfToEven', () => {
   it('rounds non-half values to the nearest integer', () => {

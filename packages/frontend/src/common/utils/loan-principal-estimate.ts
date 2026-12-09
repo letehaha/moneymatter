@@ -1,7 +1,7 @@
 import type { LoanBalanceHistoryPoint } from '@bt/shared/types';
 
-import { outstandingAmount } from './outstanding-amount';
-import { computeMonthlyInterestMinor } from './payoff-schedule';
+import { outstandingAmount } from './loan-outstanding-amount';
+import { computeMonthlyInterestMinor } from './loan-payoff-schedule';
 
 /**
  * Principal part of a payment: the planned payment minus one month's interest

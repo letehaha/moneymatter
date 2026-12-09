@@ -95,8 +95,8 @@ import { computed } from 'vue';
 import { useLoanProjectionDisplay } from '../../composables/use-loan-projection-display';
 import { buildScheduleSeries, scheduleGap } from '../../utils/loan-schedule';
 import { buildMiniChartPaths } from '../../utils/mini-chart-paths';
-import { outstandingAmount } from '../../utils/outstanding-amount';
-import { computePayoffScenario } from '../../utils/payoff-schedule';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
+import { computePayoffScenario } from '@/common/utils/loan-payoff-schedule';
 import RailSection from './rail-section.vue';
 
 const CHART_WIDTH = 300;

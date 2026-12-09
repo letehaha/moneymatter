@@ -21,7 +21,7 @@ import {
   getUsdAccount,
 } from '@tests/mocks';
 
-import { FORM_TYPES, UI_FORM_STRUCT } from '../types';
+import { FORM_TYPES, type FormLoanPayment, UI_FORM_STRUCT } from '../types';
 import { prepareTxUpdationParams } from './prepare-tx-updation-params';
 
 const buildBaseFormMock = (
@@ -162,6 +162,17 @@ describe('prepareTxUpdationParams', () => {
   });
 
   describe('loan transfer nature handling', () => {
+    const transferLoanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const buildTransferLoan = (
+      overrides: Partial<Extract<FormLoanPayment, { kind: 'same-currency' }>> = {},
+    ): FormLoanPayment => ({
+      kind: 'same-currency',
+      account: transferLoanAccount,
+      principal: 1800,
+      interest: null,
+      ...overrides,
+    });
+
     beforeEach(() => {
       sourceAccount = getUahAccount();
     });
@@ -304,8 +315,8 @@ describe('prepareTxUpdationParams', () => {
         account: sourceAccount as AccountModel,
         amount: 2500,
         targetAmount: 2500,
-        loanPrincipal: 1800,
         toAccount: loanAccount as AccountModel,
+        loan: buildTransferLoan({ account: loanAccount as AccountModel }),
       };
 
       const result = prepareTxUpdationParams({
@@ -338,9 +349,8 @@ describe('prepareTxUpdationParams', () => {
         account: sourceAccount as AccountModel,
         amount: 2500,
         targetAmount: 2500,
-        loanPrincipal: 1800,
-        countPrincipalAsSpending: form,
-        toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel,
+        toAccount: transferLoanAccount,
+        loan: buildTransferLoan({ countPrincipalAsSpending: form }),
       };
 
       const result = prepareTxUpdationParams({
@@ -358,10 +368,10 @@ describe('prepareTxUpdationParams', () => {
     });
 
     it.each([
-      { loanInterest: 40, sent: 40 },
-      { loanInterest: null, sent: null },
-      { loanInterest: undefined, sent: undefined },
-    ])('sends loanInterest $loanInterest as $sent on a loan payment edit', ({ loanInterest, sent }) => {
+      { loan: buildTransferLoan({ interest: 40 }), sent: 40 },
+      { loan: buildTransferLoan({ interest: null }), sent: null },
+      { loan: undefined, sent: undefined },
+    ])('sends loanInterest as $sent on a loan payment edit', ({ loan, sent }) => {
       const loanPaymentTx = buildSystemTransferExpenseTransaction({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
       });
@@ -371,9 +381,8 @@ describe('prepareTxUpdationParams', () => {
         account: sourceAccount as AccountModel,
         amount: 2500,
         targetAmount: 2500,
-        loanPrincipal: 1800,
-        loanInterest,
-        toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel,
+        toAccount: transferLoanAccount,
+        loan,
       };
 
       const result = prepareTxUpdationParams({
@@ -1694,7 +1703,11 @@ describe('prepareTxUpdationParams', () => {
       ...overrides,
     });
 
-    const buildPair = ({ loanAccount = uahLoan }: { loanAccount?: AccountModel } = {}) => {
+    const sameCurrencyLoan = (
+      overrides: Partial<Extract<FormLoanPayment, { kind: 'same-currency' }>> = {},
+    ): FormLoanPayment => ({ kind: 'same-currency', account: uahLoan, principal: 800, interest: null, ...overrides });
+
+    const buildPair = ({ loan = uahLoan }: { loan?: AccountModel } = {}) => {
       const cashLeg = buildSystemTransferExpenseTransaction({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
         accountId: cashAccount.id,
@@ -1704,10 +1717,10 @@ describe('prepareTxUpdationParams', () => {
       const loanLeg = buildSystemTransferOppositeTransaction({
         transferId: cashLeg.transferId,
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
-        accountId: loanAccount.id,
-        currencyCode: loanAccount.currencyCode,
-        amount: loanAccount.currencyCode === cashAccount.currencyCode ? 800 : 25,
-        interestAmount: loanAccount.currencyCode === cashAccount.currencyCode ? 100 : null,
+        accountId: loan.id,
+        currencyCode: loan.currencyCode,
+        amount: loan.currencyCode === cashAccount.currencyCode ? 800 : 25,
+        interestAmount: loan.currencyCode === cashAccount.currencyCode ? 100 : null,
       });
       return { cashLeg, loanLeg };
     };
@@ -1739,10 +1752,7 @@ describe('prepareTxUpdationParams', () => {
       const transaction = buildSystemExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
       const form = buildLoanForm({
         transaction,
-        loanAccount: uahLoan,
-        loanPrincipal: 800,
-        loanInterest: 100,
-        countPrincipalAsSpending: false,
+        loan: sameCurrencyLoan({ interest: 100, countPrincipalAsSpending: false }),
         tagIds: ['tag-1'],
         payeeId: 'payee-1',
         refundsTx: null,
@@ -1772,7 +1782,7 @@ describe('prepareTxUpdationParams', () => {
 
     it('promotes a bank-synced expense without sending its bank-owned fields', () => {
       const transaction = buildExternalExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
-      const form = buildLoanForm({ transaction, loanAccount: uahLoan, loanPrincipal: 800 });
+      const form = buildLoanForm({ transaction, loan: sameCurrencyLoan() });
 
       const result = update({ form, transaction, isRecordBankLocked: true });
 
@@ -1791,10 +1801,7 @@ describe('prepareTxUpdationParams', () => {
       const { cashLeg, loanLeg } = buildPair();
       const form = buildLoanForm({
         transaction: cashLeg,
-        loanAccount: uahLoan,
-        loanPrincipal: 800,
-        loanInterest: 100,
-        countPrincipalAsSpending: false,
+        loan: sameCurrencyLoan({ interest: 100, countPrincipalAsSpending: false }),
       });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
@@ -1810,7 +1817,7 @@ describe('prepareTxUpdationParams', () => {
 
     it('sends the kept principal with an edited amount so equal legs do not follow it', () => {
       const { cashLeg, loanLeg } = buildPair();
-      const form = buildLoanForm({ transaction: cashLeg, amount: 1200, loanAccount: uahLoan, loanPrincipal: 800 });
+      const form = buildLoanForm({ transaction: cashLeg, amount: 1200, loan: sameCurrencyLoan() });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
 
@@ -1819,11 +1826,11 @@ describe('prepareTxUpdationParams', () => {
     });
 
     it.each([
-      { loanInterest: 60, sent: 60 },
-      { loanInterest: null, sent: null },
-    ])('sends a changed interest $loanInterest as $sent', ({ loanInterest, sent }) => {
+      { interest: 60, sent: 60 },
+      { interest: null, sent: null },
+    ])('sends a changed interest $interest as $sent', ({ interest, sent }) => {
       const { cashLeg, loanLeg } = buildPair();
-      const form = buildLoanForm({ transaction: cashLeg, loanAccount: uahLoan, loanPrincipal: 800, loanInterest });
+      const form = buildLoanForm({ transaction: cashLeg, loan: sameCurrencyLoan({ interest }) });
 
       expect(update({ form, transaction: cashLeg, oppositeTransaction: loanLeg }).loanInterest).toBe(sent);
     });
@@ -1833,9 +1840,7 @@ describe('prepareTxUpdationParams', () => {
       const otherLoan = { ...uahLoan, id: 'other-loan' as RecordId };
       const form = buildLoanForm({
         transaction: cashLeg,
-        loanAccount: otherLoan,
-        loanPrincipal: 800,
-        loanInterest: 100,
+        loan: sameCurrencyLoan({ account: otherLoan, interest: 100 }),
       });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
@@ -1845,18 +1850,20 @@ describe('prepareTxUpdationParams', () => {
     });
 
     it('always sends the loan-side amount of a cross-currency payment with the amount', () => {
-      const { cashLeg, loanLeg } = buildPair({ loanAccount: usdLoan });
-      const form = buildLoanForm({ transaction: cashLeg, loanAccount: usdLoan, loanPrincipal: 25, loanInterest: 5 });
+      const { cashLeg, loanLeg } = buildPair({ loan: usdLoan });
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loan: { kind: 'cross-currency', account: usdLoan, amountApplied: 25 },
+      });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
 
       expect(result.destinationAmount).toBe(25);
-      expect(result).not.toHaveProperty('loanInterest');
     });
 
     it('sends no category for a payment saved without one', () => {
       const { cashLeg, loanLeg } = buildPair();
-      const form = buildLoanForm({ transaction: cashLeg, category: null, loanAccount: uahLoan, loanPrincipal: 800 });
+      const form = buildLoanForm({ transaction: cashLeg, category: null, loan: sameCurrencyLoan() });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
 
@@ -1866,7 +1873,7 @@ describe('prepareTxUpdationParams', () => {
 
     it('saves a plain expense without transfer fields once the loan link is removed', () => {
       const { cashLeg, loanLeg } = buildPair();
-      const form = buildLoanForm({ transaction: cashLeg, loanAccount: null, isLoanLinkRemoved: true });
+      const form = buildLoanForm({ transaction: cashLeg, loan: { kind: 'removed' } });
 
       const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
 

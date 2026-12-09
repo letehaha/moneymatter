@@ -23,7 +23,7 @@ import { CUSTOM_BREAKPOINTS } from '@/composable/window-breakpoints';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { isApiErrorWithCode } from '@/js/errors';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
-import { estimateLinkInterests, estimateLinkPrincipals } from '@/pages/loans/utils/principal-estimate';
+import { estimateLinkInterests, estimateLinkPrincipals } from '@/common/utils/loan-principal-estimate';
 import { captureException } from '@/lib/sentry';
 import {
   API_ERROR_CODES,

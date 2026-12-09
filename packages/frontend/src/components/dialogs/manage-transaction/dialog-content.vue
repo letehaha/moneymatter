@@ -48,7 +48,7 @@ import {
   toLocalCurrencyNumber,
 } from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
-import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
 import {
@@ -141,16 +141,17 @@ import {
   canDeleteTransaction,
   getLoanPaymentLegs,
   getUnlistedCategoryIds,
-  isLoanCrossCurrency,
-  isLoanPaymentForm,
+  realignLoanPayment,
+  getFormLoanPayment,
+  isLoanLinkRemoved,
   isPaymentTransaction,
   isTxEditableAsManual,
   prepopulateForm,
 } from './helpers';
 import {
   FORM_TYPES,
+  type FormLoanPayment,
   type FormPaymentLeg,
-  type LoanPaymentValues,
   type TransactionPrefill,
   UI_FORM_STRUCT,
 } from './types';
@@ -609,9 +610,10 @@ const loanDestinationAccounts = computed(() =>
   txTargetableAccountsActiveFirst.value.filter((item) => item.accountCategory === ACCOUNT_CATEGORIES.loan),
 );
 
-const isLoanSet = computed(() => isLoanPaymentForm({ form: form.value }));
-const guardedLoanAccount = computed(() => (isLoanSet.value ? form.value.loanAccount! : null));
-const isCrossCurrencyLoanSet = computed(() => isLoanSet.value && isLoanCrossCurrency({ form: form.value }));
+const loanPayment = computed(() => getFormLoanPayment({ form: form.value }));
+const isLoanSet = computed(() => !!loanPayment.value);
+const isLoanRemoved = computed(() => isLoanLinkRemoved({ form: form.value }));
+const guardedLoanAccount = computed(() => loanPayment.value?.account ?? null);
 
 // Transfer kind is frozen on a live pair (backend rejects relabeling) – switching
 // the pill mid-edit would 422. Lock it; unlink the transfer first to change destination type.
@@ -840,10 +842,11 @@ const isPreAnchorLoanPayment = computed(() => {
 
 // Same-currency only: what the payment leaves after principal and interest. Negative is invalid.
 const loanOtherAmount = computed(() => {
-  if (!isLoanSet.value || isCrossCurrencyLoanSet.value) return null;
+  const loan = loanPayment.value;
+  if (loan?.kind !== 'same-currency') return null;
   if (form.value.amount == null || (form.value.amount as unknown) === '') return null;
   return roundToDecimals({
-    value: Number(form.value.amount) - Number(form.value.loanPrincipal ?? 0) - Number(form.value.loanInterest ?? 0),
+    value: Number(form.value.amount) - Number(loan.principal ?? 0) - Number(loan.interest ?? 0),
     decimals: amountDecimals.value,
   });
 });
@@ -854,34 +857,39 @@ const storedLoanLeg = computed(() =>
     : null,
 );
 
-const applyLoanPayment = (values: LoanPaymentValues) => {
-  Object.assign(form.value, values, { isLoanLinkRemoved: false });
-  // Shows an Other below zero under the card right away, not only on Save.
-  nextTick(() => {
-    touchField('form.loanPrincipal');
-    touchField('form.loanInterest');
-  });
+const touchLoanFields = () => {
+  const loan = loanPayment.value;
+  if (loan?.kind === 'same-currency') {
+    touchField('form.loan.principal');
+    touchField('form.loan.interest');
+  } else if (loan?.kind === 'cross-currency') {
+    touchField('form.loan.amountApplied');
+  }
 };
 
-// The principal is the loan-side amount cross-currency but only part of the payment same-currency,
-// so an account switch across that line leaves the applied values meaningless.
+const applyLoanPayment = (payment: FormLoanPayment) => {
+  form.value.loan = payment;
+  // Shows an Other below zero under the card right away, not only on Save.
+  nextTick(touchLoanFields);
+};
+
+// The kind's values are meaningless once the source currency crosses the loan's,
+// so they reset to pending under the other kind.
 watch(
-  () => [isLoanCrossCurrency({ form: form.value }), form.value.loanAccount?.id] as const,
-  ([isCross, loanId], [wasCross, prevLoanId]) => {
-    if (!loanId || loanId !== prevLoanId || isCross === wasCross) return;
-    form.value.loanPrincipal = undefined;
-    form.value.loanInterest = undefined;
-    form.value.countPrincipalAsSpending = undefined;
-    nextTick(() => touchField('form.loanPrincipal'));
+  () => form.value.account?.currencyCode,
+  () => {
+    const loan = loanPayment.value;
+    if (!loan) return;
+    const realigned = realignLoanPayment({ loan, account: form.value.account });
+    if (realigned === loan) return;
+    form.value.loan = realigned;
+    nextTick(touchLoanFields);
   },
 );
 
 const removeLoanPayment = () => {
-  form.value.loanAccount = null;
-  form.value.loanPrincipal = undefined;
-  form.value.loanInterest = undefined;
-  form.value.countPrincipalAsSpending = undefined;
-  form.value.isLoanLinkRemoved = transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+  form.value.loan =
+    transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan ? { kind: 'removed' } : null;
 };
 
 watch(transferDestinationType, (type) => {
@@ -997,11 +1005,18 @@ const validationRules = computed(() => {
       }),
     decimals: loanDecimals,
     isPreAnchor: isPreAnchorLoanPayment,
-    isInterestWithinRemainder: () => !Number(form.value.loanInterest) || (loanOtherAmount.value ?? 0) >= 0,
+    isInterestWithinRemainder: () => {
+      const loan = loanPayment.value;
+      return loan?.kind !== 'same-currency' || !Number(loan.interest) || (loanOtherAmount.value ?? 0) >= 0;
+    },
     requiredRule: isAmountFilled,
   });
-  const isSameCurrencyLoanSet = isLoanSet.value && !isCrossCurrencyLoanSet.value;
-  const loanPrincipalRules = isSameCurrencyLoanSet ? loanRules.principal : loanRules.targetAmount;
+  const getLoanFieldRules = () => {
+    const loanKind = loanPayment.value?.kind;
+    if (loanKind === 'same-currency') return { principal: loanRules.principal, interest: loanRules.interest };
+    if (loanKind === 'cross-currency') return { amountApplied: loanRules.targetAmount };
+    return NO_LOAN_RULES;
+  };
   const seamCap = form.value.isPlanned ? undefined : seamCutoff.value;
 
   return {
@@ -1016,8 +1031,7 @@ const validationRules = computed(() => {
           ? { targetCurrencyDecimal: targetAmountDecimalRule.rule.value }
           : {}),
       },
-      loanPrincipal: isLoanSet.value ? loanPrincipalRules : NO_LOAN_RULES,
-      loanInterest: isSameCurrencyLoanSet ? loanRules.interest : NO_LOAN_RULES,
+      loan: getLoanFieldRules(),
       originalAmount: {
         ...(isTransferTx.value || isLoanSet.value
           ? {}
@@ -1109,8 +1123,10 @@ const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation(
 const amountErrorMessage = computed(() => getFieldErrorMessage('form.amount'));
 const categoryErrorMessage = computed(() => getFieldErrorMessage('form.category'));
 const targetAmountErrorMessage = computed(() => getFieldErrorMessage('form.targetAmount'));
-const loanPrincipalErrorMessage = computed(() => getFieldErrorMessage('form.loanPrincipal'));
-const loanInterestErrorMessage = computed(() => getFieldErrorMessage('form.loanInterest'));
+const loanPrincipalErrorMessage = computed(
+  () => getFieldErrorMessage('form.loan.principal') || getFieldErrorMessage('form.loan.amountApplied'),
+);
+const loanInterestErrorMessage = computed(() => getFieldErrorMessage('form.loan.interest'));
 const originalAmountErrorMessage = computed(() => getFieldErrorMessage('form.originalAmount'));
 const timeErrorMessage = computed(() => getFieldErrorMessage('form.time'));
 const noteErrorMessage = computed(() => getFieldErrorMessage('form.note'));
@@ -1186,8 +1202,7 @@ const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
   if (isSubmitBlocked.value) return;
   touchField('form.amount');
   touchField('form.targetAmount');
-  touchField('form.loanPrincipal');
-  touchField('form.loanInterest');
+  touchLoanFields();
   touchField('form.originalAmount');
   touchField('form.time');
   touchField('form.category');
@@ -1910,8 +1925,8 @@ onUnmounted(() => {
         />
       </div>
       <div
-        v-if="isLoanPaymentAvailable || isLoanSet || form.isLoanLinkRemoved"
-        :class="cn((isLoanSet || form.isLoanLinkRemoved) && 'mb-3.5')"
+        v-if="isLoanPaymentAvailable || isLoanSet || isLoanRemoved"
+        :class="cn((isLoanSet || isLoanRemoved) && 'mb-3.5')"
       >
         <LoanPaymentField
           ref="loanPaymentFieldRef"
@@ -2008,7 +2023,7 @@ onUnmounted(() => {
             :account="transaction ? accountsRecord[transaction.accountId] : undefined"
             :disabled="isFormFieldsDisabled"
             :is-transfer-disabled="Boolean(form.isPlanned) || isMultiAccount"
-            :is-type-locked="isSavedMultiAccount || hasLinkedPaymentLegs || isLoanSet || !!form.isLoanLinkRemoved"
+            :is-type-locked="isSavedMultiAccount || hasLinkedPaymentLegs || isLoanSet || isLoanRemoved"
             class="mb-6"
             @change-tx-type="selectTransactionType"
           />

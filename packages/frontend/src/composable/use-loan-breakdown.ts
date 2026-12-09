@@ -1,6 +1,6 @@
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
+import { estimateLoanInterest, estimateLoanPrincipal } from '@/common/utils/loan-principal-estimate';
 import { roundToDecimals } from '@/js/helpers/currency-decimals';
-import { outstandingAmount } from '@/pages/loans/utils/outstanding-amount';
-import { estimateLoanInterest, estimateLoanPrincipal } from '@/pages/loans/utils/principal-estimate';
 import type { LoanDetailsApiResponse } from '@bt/shared/types';
 import { type MaybeRefOrGetter, type Ref, computed, ref, toValue, watch } from 'vue';
 

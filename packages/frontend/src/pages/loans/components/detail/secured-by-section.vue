@@ -35,7 +35,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
-import { assetEquity } from '../../utils/collateral-summary';
+import { assetEquity } from '@/common/utils/loan-collateral-summary';
 import RailSection from './rail-section.vue';
 
 const props = defineProps<{ loan: LoanApi; folded?: boolean }>();

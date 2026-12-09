@@ -9,14 +9,15 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
-import LoanBreakdownPanel from '@/pages/loans/components/loan-breakdown-panel.vue';
-import { toNumberOrNull, useLoanBreakdown } from '@/pages/loans/composables/use-loan-breakdown';
-import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
+import LoanBreakdownPanel from '@/components/common/loan-breakdown-panel.vue';
+import { toNumberOrNull, useLoanBreakdown } from '@/composable/use-loan-breakdown';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
 import type { AccountModel, TransactionModel } from '@bt/shared/types';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import type { LoanPaymentValues } from '../../types';
+import { isLoanCrossCurrency } from '../../helpers';
+import type { FormLoanPayment } from '../../types';
 
 const props = defineProps<{
   loan: AccountModel;
@@ -25,11 +26,11 @@ const props = defineProps<{
   account: AccountModel | null;
   time: Date;
   /** The form's values when they belong to `loan`; their presence makes this an edit. */
-  applied: LoanPaymentValues | null;
+  applied: FormLoanPayment | null;
   storedLoanLeg: TransactionModel | null;
 }>();
 
-const emit = defineEmits<{ 'update:loan': [loan: AccountModel]; apply: [values: LoanPaymentValues] }>();
+const emit = defineEmits<{ 'update:loan': [loan: AccountModel]; apply: [payment: FormLoanPayment] }>();
 
 const { t } = useI18n();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
@@ -39,17 +40,18 @@ const { data: loansData, isPending: isLoansPending } = useLoans();
 
 const isEdit = !!props.applied;
 const hasAmount = computed(() => props.amount != null && props.amount > 0);
-const isCrossCurrency = computed(() => !!props.account && props.account.currencyCode !== props.loan.currencyCode);
+const isCrossCurrency = computed(() => isLoanCrossCurrency({ account: props.account, loanAccount: props.loan }));
 const loanDecimals = computed(() =>
   getCurrencyDecimals({ code: props.loan.currencyCode, meta: props.loan.currencyMeta }),
 );
 const loanDetails = computed(() => loansData.value?.find((item) => item.id === props.loan.id)?.loanDetails);
 
+const appliedSame = props.applied?.kind === 'same-currency' ? props.applied : null;
 const local = ref({
-  principal: isCrossCurrency.value ? null : (props.applied?.loanPrincipal ?? null),
-  interest: props.applied?.loanInterest ?? null,
-  countPrincipalAsSpending: props.applied?.countPrincipalAsSpending ?? null,
-  targetAmount: isCrossCurrency.value ? (props.applied?.loanPrincipal ?? null) : null,
+  principal: isCrossCurrency.value ? null : (appliedSame?.principal ?? null),
+  interest: appliedSame?.interest ?? null,
+  countPrincipalAsSpending: appliedSame?.countPrincipalAsSpending ?? null,
+  targetAmount: isCrossCurrency.value && props.applied?.kind === 'cross-currency' ? props.applied.amountApplied : null,
 });
 
 const prefillTargetAmount = () => {
@@ -136,16 +138,12 @@ const apply = () => {
   emit(
     'apply',
     isCrossCurrency.value
-      ? {
-          loanAccount: props.loan,
-          loanPrincipal: Number(local.value.targetAmount),
-          loanInterest: undefined,
-          countPrincipalAsSpending: undefined,
-        }
+      ? { kind: 'cross-currency', account: props.loan, amountApplied: Number(local.value.targetAmount) }
       : {
-          loanAccount: props.loan,
-          loanPrincipal: Number(local.value.principal),
-          loanInterest: toNumberOrNull({ value: local.value.interest }),
+          kind: 'same-currency',
+          account: props.loan,
+          principal: Number(local.value.principal),
+          interest: toNumberOrNull({ value: local.value.interest }),
           countPrincipalAsSpending: countPrincipalAsSpending.value,
         },
   );

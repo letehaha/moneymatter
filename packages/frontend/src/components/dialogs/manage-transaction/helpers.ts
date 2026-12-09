@@ -13,7 +13,7 @@ import {
   TransactionModel,
 } from '@bt/shared/types';
 
-import { FORM_TYPES, type FormSplit, UI_FORM_STRUCT } from './types';
+import { FORM_TYPES, type FormLoanPayment, type FormSplit, UI_FORM_STRUCT } from './types';
 import { hasPaymentParts, paymentPartsToFormLegs } from './utils/payment-legs';
 
 export const getDestinationAccount = ({
@@ -148,11 +148,45 @@ export const canDeleteTransaction = ({
   });
 };
 
-export const isLoanPaymentForm = ({ form }: { form: UI_FORM_STRUCT }): boolean =>
-  form.type === FORM_TYPES.expense && !!form.loanAccount;
+export const isLoanLinkRemoved = ({ form }: { form: UI_FORM_STRUCT }): boolean => form.loan?.kind === 'removed';
 
-export const isLoanCrossCurrency = ({ form }: { form: UI_FORM_STRUCT }): boolean =>
-  !!form.account && !!form.loanAccount && form.account.currencyCode !== form.loanAccount.currencyCode;
+export const getFormLoanPayment = ({ form }: { form: UI_FORM_STRUCT }): FormLoanPayment | null =>
+  form.type === FORM_TYPES.expense && form.loan && form.loan.kind !== 'removed' ? form.loan : null;
+
+export const getTransferLoanPayment = ({
+  form,
+}: {
+  form: UI_FORM_STRUCT;
+}): Extract<FormLoanPayment, { kind: 'same-currency' }> | null =>
+  form.type === FORM_TYPES.transfer &&
+  form.loan?.kind === 'same-currency' &&
+  form.loan.account.id === form.toAccount?.id
+    ? form.loan
+    : null;
+
+export const isLoanCrossCurrency = ({
+  account,
+  loanAccount,
+}: {
+  account: AccountModel | null | undefined;
+  loanAccount: AccountModel;
+}): boolean => !!account && account.currencyCode !== loanAccount.currencyCode;
+
+/** Rebuilds the payment as the other kind, values pending, when the source currency crossed the loan's. */
+export const realignLoanPayment = ({
+  loan,
+  account,
+}: {
+  loan: FormLoanPayment;
+  account: AccountModel | null | undefined;
+}): FormLoanPayment => {
+  if (!account) return loan;
+  const isCross = isLoanCrossCurrency({ account, loanAccount: loan.account });
+  if (isCross === (loan.kind === 'cross-currency')) return loan;
+  return isCross
+    ? { kind: 'cross-currency', account: loan.account, amountApplied: null }
+    : { kind: 'same-currency', account: loan.account, principal: null, interest: null };
+};
 
 export const isLoanLinkRemoval = ({
   form,
@@ -161,9 +195,7 @@ export const isLoanLinkRemoval = ({
   form: UI_FORM_STRUCT;
   transaction: TransactionModel | undefined | null;
 }): boolean =>
-  !!form.isLoanLinkRemoved &&
-  !form.loanAccount &&
-  transaction?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+  isLoanLinkRemoved({ form }) && transaction?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
 
 /** Both legs of a loan payment whose loan leg sits on a loan account the caller has, in either order. */
 export const getLoanPaymentLegs = ({
@@ -286,12 +318,16 @@ export const prepopulateForm = (params: {
       if (transaction.categoryId == null) initialFormValues.category = null;
       initialFormValues.amount = transaction.amount;
       initialFormValues.account = accounts[transaction.accountId]!;
-      initialFormValues.loanAccount = loanAccount;
-      initialFormValues.loanPrincipal = loanLeg.amount;
-      if (transaction.currencyCode === loanLeg.currencyCode) {
-        initialFormValues.loanInterest = loanLeg.interestAmount ?? null;
-        initialFormValues.countPrincipalAsSpending = transaction.countPrincipalAsSpending;
-      }
+      initialFormValues.loan =
+        transaction.currencyCode === loanLeg.currencyCode
+          ? {
+              kind: 'same-currency',
+              account: loanAccount,
+              principal: loanLeg.amount,
+              interest: loanLeg.interestAmount ?? null,
+              countPrincipalAsSpending: transaction.countPrincipalAsSpending,
+            }
+          : { kind: 'cross-currency', account: loanAccount, amountApplied: loanLeg.amount };
     } else if (transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) {
       if (transaction.transactionType === TRANSACTION_TYPES.income) {
         initialFormValues.account = OUT_OF_WALLET_ACCOUNT_MOCK;

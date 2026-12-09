@@ -8,6 +8,7 @@ import AccountSelectField from '@/components/fields/account-select-field.vue';
 import FormRow from '@/components/dialogs/manage-transaction/components/form-row.vue';
 import { useDeleteTransaction, useSubmitTransaction } from '@/components/dialogs/manage-transaction/composables';
 import { useDefaultPaymentType } from '@/components/dialogs/manage-transaction/composables/use-default-payment-type';
+import { isLoanCrossCurrency } from '@/components/dialogs/manage-transaction/helpers';
 import { resolveAccountPaymentType } from '@/components/dialogs/manage-transaction/utils/resolve-account-payment-type';
 import { useLoans, useUnlinkLoanPayment } from '@/composable/data-queries/loans';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -25,9 +26,9 @@ import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormatCurrency } from '@/composable/formatters';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
-import LoanBreakdownPanel from '@/pages/loans/components/loan-breakdown-panel.vue';
-import { toNumberOrNull, useLoanBreakdown } from '@/pages/loans/composables/use-loan-breakdown';
-import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
+import LoanBreakdownPanel from '@/components/common/loan-breakdown-panel.vue';
+import { toNumberOrNull, useLoanBreakdown } from '@/composable/use-loan-breakdown';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
 import { minValue, required } from '@vuelidate/validators';
@@ -93,8 +94,8 @@ const loanDecimals = computed(() =>
 );
 const sourceDecimal = useCurrencyDecimalRule({ decimals: sourceDecimals });
 
-const isCurrenciesDifferent = computed(
-  () => !!form.value.account && form.value.account.currencyCode !== props.loanAccount.currencyCode,
+const isCurrenciesDifferent = computed(() =>
+  isLoanCrossCurrency({ account: form.value.account, loanAccount: props.loanAccount }),
 );
 
 const { convert: convertCurrency, data: exchangeRates } = useExchangeRates();
@@ -272,9 +273,15 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
   toAccount: props.loanAccount,
   toPortfolio: null,
   targetAmount: isCurrenciesDifferent.value ? Number(form.value.targetAmount) : Number(form.value.amount),
-  loanPrincipal: isCurrenciesDifferent.value ? undefined : Number(form.value.principal),
-  countPrincipalAsSpending: isCurrenciesDifferent.value ? undefined : countPrincipalAsSpending.value,
-  loanInterest: isCurrenciesDifferent.value ? undefined : toNumberOrNull({ value: form.value.interest }),
+  loan: isCurrenciesDifferent.value
+    ? undefined
+    : {
+        kind: 'same-currency',
+        account: props.loanAccount,
+        principal: Number(form.value.principal),
+        interest: toNumberOrNull({ value: form.value.interest }),
+        countPrincipalAsSpending: countPrincipalAsSpending.value,
+      },
   category: fallbackCategory,
   time: form.value.time,
   paymentType: paymentType.value,

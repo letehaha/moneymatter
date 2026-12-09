@@ -5,13 +5,13 @@ import FieldLabel from '@/components/fields/components/field-label.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useLoans } from '@/composable/data-queries/loans';
-import { toNumberOrNull } from '@/pages/loans/composables/use-loan-breakdown';
+import { toNumberOrNull } from '@/composable/use-loan-breakdown';
 import type { AccountModel, TransactionModel } from '@bt/shared/types';
 import { HandCoinsIcon, Undo2Icon, XIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
-import { isLoanPaymentForm } from '../../helpers';
-import type { LoanPaymentValues, UI_FORM_STRUCT } from '../../types';
+import { getFormLoanPayment, isLoanLinkRemoved } from '../../helpers';
+import type { FormLoanPayment, UI_FORM_STRUCT } from '../../types';
 import LoanPaymentEditor from './loan-payment-editor.vue';
 
 const props = defineProps<{
@@ -25,23 +25,17 @@ const props = defineProps<{
   interestError?: string;
 }>();
 
-const emit = defineEmits<{ apply: [values: LoanPaymentValues]; remove: [] }>();
+const emit = defineEmits<{ apply: [payment: FormLoanPayment]; remove: [] }>();
 
-const pickValues = (): LoanPaymentValues => ({
-  loanAccount: props.form.loanAccount,
-  loanPrincipal: props.form.loanPrincipal,
-  loanInterest: props.form.loanInterest,
-  countPrincipalAsSpending: props.form.countPrincipalAsSpending,
-});
-
-const isLoanSet = computed(() => isLoanPaymentForm({ form: props.form }));
+const payment = computed(() => getFormLoanPayment({ form: props.form }));
+const isLoanRemoved = computed(() => isLoanLinkRemoved({ form: props.form }));
 const { data: loansData } = useLoans();
-const loan = computed(() => loansData.value?.find((item) => item.id === props.form.loanAccount?.id));
+const loan = computed(() => loansData.value?.find((item) => item.id === payment.value?.account.id));
 const amount = computed(() => toNumberOrNull({ value: props.form.amount }));
 
 // A saved pair's loan can sit outside the offered list, and the picker must still show it.
 const options = computed(() => {
-  const current = props.form.loanAccount;
+  const current = payment.value?.account;
   if (!current || props.loanAccounts.some((item) => item.id === current.id)) return props.loanAccounts;
   return [current, ...props.loanAccounts];
 });
@@ -52,23 +46,21 @@ const selectedLoan = computed(() => options.value.find((item) => item.id === sel
 const editorRef = ref<InstanceType<typeof LoanPaymentEditor> | null>(null);
 
 const open = () => {
-  selectedLoanId.value = props.form.loanAccount?.id ?? options.value[0]?.id ?? null;
+  selectedLoanId.value = payment.value?.account.id ?? options.value[0]?.id ?? null;
   isOpen.value = true;
 };
 defineExpose({ open });
 
-const appliedForSelected = computed(() =>
-  props.form.loanAccount && props.form.loanAccount.id === selectedLoanId.value ? pickValues() : null,
-);
+const appliedForSelected = computed(() => (payment.value?.account.id === selectedLoanId.value ? payment.value : null));
 
-const onApply = (values: LoanPaymentValues) => {
-  emit('apply', values);
+const onApply = (value: FormLoanPayment) => {
+  emit('apply', value);
   isOpen.value = false;
 };
 
-const removedSnapshot = ref<LoanPaymentValues | null>(null);
+const removedSnapshot = ref<FormLoanPayment | null>(null);
 const remove = () => {
-  removedSnapshot.value = pickValues();
+  removedSnapshot.value = payment.value;
   emit('remove');
 };
 const undo = () => {
@@ -84,12 +76,12 @@ watch(
 
 <template>
   <FieldLabel
-    v-if="isLoanSet || form.isLoanLinkRemoved"
+    v-if="payment || isLoanRemoved"
     :label="$t('dialogs.manageTransaction.loanPayment.cardLabel')"
     only-template
   >
     <div
-      v-if="isLoanSet"
+      v-if="payment"
       data-test="loan-payment-card"
       class="border-input bg-input-background flex w-full min-w-0 items-center gap-2 rounded-md border py-1 pr-1 pl-2 text-sm"
     >
@@ -102,7 +94,7 @@ watch(
       >
         <LoanLogo v-if="loan" :loan="loan" class="size-5" />
         <HandCoinsIcon v-else class="text-app-transfer-color size-4 shrink-0" />
-        <span class="truncate">{{ form.loanAccount!.name }}</span>
+        <span class="truncate">{{ payment.account.name }}</span>
       </Button>
 
       <DesktopOnlyTooltip :content="$t('dialogs.manageTransaction.loanPayment.removeLabel')">
@@ -132,7 +124,7 @@ watch(
       </Button>
     </div>
 
-    <p v-if="isLoanSet && (principalError || interestError)" class="text-destructive-text mt-1 text-sm">
+    <p v-if="payment && (principalError || interestError)" class="text-destructive-text mt-1 text-sm">
       {{ principalError || interestError }}
     </p>
   </FieldLabel>

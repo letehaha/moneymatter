@@ -1,4 +1,4 @@
-import { computeMonthlyInterestMinor } from './payoff-schedule';
+import { computeMonthlyInterestMinor } from '@/common/utils/loan-payoff-schedule';
 
 /** Share of the borrowed amount already repaid, 0–100. Null when either amount is missing. */
 export const computePaidOffPercent = ({

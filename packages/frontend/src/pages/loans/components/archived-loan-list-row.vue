@@ -59,7 +59,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { useUnarchiveLoan } from '../composables/use-unarchive-loan';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 
 const props = defineProps<{ loan: LoanApi }>();
 

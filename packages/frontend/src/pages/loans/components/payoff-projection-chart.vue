@@ -176,13 +176,13 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { usePayoffChartRender } from '../composables/use-payoff-chart-render';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import {
   type PayoffScenario,
   comparePayoffScenarios,
   computeMinimumPaymentFromTerm,
   computePayoffScenario,
-} from '../utils/payoff-schedule';
+} from '@/common/utils/loan-payoff-schedule';
 
 const props = defineProps<{ loan: LoanApi; withTitle?: boolean }>();
 

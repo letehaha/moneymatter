@@ -85,7 +85,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useLoanProjectionDisplay } from '../../composables/use-loan-projection-display';
 import { usePaidOffSummary } from '../../composables/use-paid-off-summary';
-import { outstandingAmount } from '../../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 
 const DONUT_SIZE = 96;
 const DONUT_STROKE = 12;

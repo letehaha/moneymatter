@@ -1,6 +1,5 @@
 import type { LoanApi } from '@/api/loans';
-
-import { outstandingAmount } from './outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 
 /** Injected live-FX converter; returns null when a required rate is unavailable. */
 type ConvertFn = (params: { amount: number; from: string; to: string }) => number | null;
