@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Hogar",
-      "description": "Invite a personas de confianza para compartir el acceso a todas las cuentas que posee. Los miembros ven sus cuentas y (con acceso de escritura) pueden registrar transacciones en ellas.",
       "myHousehold": {
         "title": "Mi hogar",
         "description": "Las personas aquí tienen acceso a cada cuenta que posee. Los accesos por cuenta siempre tienen prioridad sobre el acceso del hogar."
@@ -71,6 +69,12 @@
         "resendError": "Error al reenviar la invitación.",
         "resendDeliveryFailed": "Invitación actualizada, pero el correo electrónico no pudo enviarse. Inténtelo de nuevo más tarde."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

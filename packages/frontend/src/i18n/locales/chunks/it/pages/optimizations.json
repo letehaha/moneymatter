@@ -168,10 +168,40 @@
         },
         "nudge": "Riduci le corrispondenze errate con la revisione IA",
         "rescanHint": "Rivedi con IA",
-        "rescanHintTooltip": "Molte coppie hanno un punteggio inferiore al 70%. Ripetere l'analisi con la revisione IA per nascondere quelle che non sono trasferimenti. Usa la quota IA.",
         "rescanBanner": {
           "title": "Molte coppie hanno un punteggio inferiore al 70%",
           "body": "La revisione IA può nascondere quelle che non sono trasferimenti. Usa la quota IA."
+        }
+      },
+      "scoreFilter": {
+        "all": "Tutti",
+        "high": "75%+",
+        "exact": "100%"
+      },
+      "resizeList": "Ridimensionare l'elenco",
+      "bulkLink": {
+        "action": "Collega tutte le corrispondenze al 100% ({count})",
+        "title": "Collegare {count} coppia come trasferimento? | Collegare {count} coppie come trasferimenti?",
+        "description": "Ogni spesa viene collegata alla sua unica corrispondenza al 100%. Le spese con più di una corrispondenza al 100% restano nell'elenco per la scelta manuale.",
+        "confirm": "Collega tutti",
+        "success": "{count} trasferimento collegato | {count} trasferimenti collegati",
+        "error": "Impossibile collegare i trasferimenti"
+      },
+      "rejected": {
+        "action": "Rifiutati",
+        "title": "Suggerimenti rifiutati",
+        "description": "Coppie rifiutate, dalla più recente. Ripristinarne una per vederla nella prossima scansione, oppure collegarla subito.",
+        "score": "Corrispondenza {score}%",
+        "rejectedAt": "Rifiutato alle {time}",
+        "restore": "Ripristina",
+        "loadError": "Impossibile caricare i suggerimenti rifiutati",
+        "empty": {
+          "title": "Nessun suggerimento rifiutato",
+          "description": "Le coppie rifiutate durante una scansione compaiono qui."
+        },
+        "notifications": {
+          "restoreSuccess": "Suggerimento ripristinato",
+          "restoreError": "Impossibile ripristinare il suggerimento"
         }
       }
     },
@@ -290,6 +320,23 @@
         "restore": "Ripristina",
         "kept": "Mantenuta",
         "removedRows": "{count} transazione rimossa | {count} transazioni rimosse"
+      }
+    },
+    "illustration": {
+      "before": "Prima",
+      "after": "Dopo",
+      "expense": "Spesa",
+      "income": "Entrate",
+      "transfer": "Trasferimento",
+      "duplicate": "Duplicato",
+      "pending": "In sospeso",
+      "removed": "Rimosso",
+      "amountOver": "Oltre {amount}",
+      "categories": {
+        "groceries": "Spesa alimentare",
+        "fuel": "Carburante",
+        "taxi": "Taxi",
+        "salary": "Stipendio"
       }
     }
   }

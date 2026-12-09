@@ -360,7 +360,7 @@
         "remaining": "Nicht zugewiesen",
         "targetTooltip": "Ziel: {value}%",
         "settings": {
-          "titleLabel": "Title",
+          "titleLabel": "Titel",
           "tagsLabel": "Tags",
           "tagsPlaceholder": "Tags auswählen",
           "targetsLabel": "Ziele, %",

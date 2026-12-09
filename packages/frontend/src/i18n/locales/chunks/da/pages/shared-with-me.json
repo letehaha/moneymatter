@@ -13,7 +13,6 @@
         "budget": "Trackers shared with you"
       },
       "sharedBy": "Shared by {handle}",
-      "viaHousehold": "Via {handle} household",
       "unnamedResource": "Untitled",
       "permissions": {
         "read": "View only",

@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Domácnosť",
-      "description": "Pozvite dôveryhodné osoby, aby mali prístup ku všetkým vašim účtom. Členovia vidia vaše účty a (ak môžu upravovať) môžu na nich zaznamenávať transakcie.",
       "myHousehold": {
         "title": "Moja domácnosť",
         "description": "Osoby tu uvedené získajú prístup ku všetkým vašim účtom. Zdieľanie na úrovni jednotlivého účtu má vždy prednosť pred prístupom cez domácnosť."
@@ -71,6 +69,12 @@
         "resendError": "Opätovné odoslanie pozvánky zlyhalo.",
         "resendDeliveryFailed": "Pozvánka bola aktualizovaná, email sa však nepodarilo odoslať. Skúste to znova neskôr."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Zdieľanie",
+      "description": "Kto vidí vaše peniaze a čo s vami zdieľajú ostatní."
     }
   }
 }

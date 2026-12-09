@@ -13,6 +13,9 @@
         "requestNote": "Не хотите использовать Crowdin? Запросите язык на нашей {boardLink}.",
         "requestNoteLink": "доске функций",
         "action": "Помочь с переводом на Crowdin"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

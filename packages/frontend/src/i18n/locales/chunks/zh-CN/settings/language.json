@@ -13,6 +13,9 @@
         "requestNote": "不想使用 Crowdin？请在{boardLink}请求语言。",
         "requestNoteLink": "功能板",
         "action": "在 Crowdin 上贡献翻译"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

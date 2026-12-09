@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Statistik",
-      "description": "Kontrol bagaimana data keuangan Anda dihitung dan ditampilkan di seluruh aplikasi.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Sertakan batas kredit dalam saldo",
         "description": "Saat diaktifkan, batas kredit dikurangkan dari saldo akun dalam statistik dan grafik tren saldo. Ini menunjukkan posisi keuangan aktual Anda, bukan kredit yang tersedia.",
@@ -14,6 +19,13 @@
         "description": "Day of the month your pay cycle starts. The dashboard's default period runs from this day to the day before it next month.",
         "placeholder": "Select day",
         "successNotification": "Pay cycle start updated"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
@@ -142,6 +154,14 @@
         "errorNotification": "Failed to update default payment type"
       }
     },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
     "notifications": {
       "title": "Notifications",
       "description": "Choose which alerts reach you, and where.",
@@ -163,6 +183,10 @@
         "invitations": {
           "label": "Invitations",
           "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
         }
       }
     }

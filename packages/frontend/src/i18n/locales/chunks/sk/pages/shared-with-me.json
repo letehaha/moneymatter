@@ -13,7 +13,6 @@
         "budget": "Sledovače zdieľané s vami"
       },
       "sharedBy": "Zdieľané {handle}",
-      "viaHousehold": "Cez domácnosť {handle}",
       "unnamedResource": "Bez názvu",
       "permissions": {
         "read": "Len na čítanie",

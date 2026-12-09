@@ -272,24 +272,24 @@
       "description": "Spese essenziali e inevitabili"
     },
     "travel": {
-      "name": "Travel",
-      "description": "Trips and holidays"
+      "name": "Viaggi",
+      "description": "Viaggi e vacanze"
     },
     "project": {
-      "name": "Project",
-      "description": "Renovations, events and other one-off projects"
+      "name": "Progetto",
+      "description": "Ristrutturazioni, eventi e altri progetti una tantum"
     },
     "business": {
-      "name": "Business",
-      "description": "Expenses for your business or work"
+      "name": "Lavoro",
+      "description": "Spese per la tua attività o il tuo lavoro"
     },
     "tax-deductible": {
-      "name": "Tax-deductible",
-      "description": "Expenses you can claim on your taxes"
+      "name": "Deducibile",
+      "description": "Spese detraibili dalle tasse"
     },
     "reimbursable": {
-      "name": "Reimbursable",
-      "description": "Expenses someone will pay you back for"
+      "name": "Rimborsabile",
+      "description": "Spese che qualcuno ti rimborserà"
     }
   },
   "investments": {
@@ -1036,6 +1036,6 @@
     }
   },
   "onboardingSetup": {
-    "alreadyCompleted": "Setup has already been completed."
+    "alreadyCompleted": "La configurazione è già stata completata."
   }
 }

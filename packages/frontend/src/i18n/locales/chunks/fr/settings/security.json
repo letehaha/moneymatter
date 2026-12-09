@@ -3,11 +3,11 @@
     "security": {
       "title": "Paramètres de sécurité",
       "description": "Gérez vos modes de connexion, sessions actives et mot de passe",
+      "loadError": "Couldn't load your sign-in details.",
       "tabs": {
         "loginMethods": "Modes de connexion",
         "activeSessions": "Sessions actives",
         "password": "Mot de passe",
-        "backup": "Sauvegarde et restauration",
         "dangerZone": "Zone de danger"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Aucune session active trouvée",
         "loadError": "Impossible de charger vos sessions actives.",
         "revokeAllButton": "Déconnecter toutes les autres sessions",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Appareil inconnu",
           "unknownBrowser": "Navigateur inconnu"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "Les pièces jointes des opérations (reçus, factures et autres fichiers) ne sont pas incluses dans les sauvegardes et ne sont pas restaurées."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Download, restore and schedule backups of all your data."
     }
   }
 }

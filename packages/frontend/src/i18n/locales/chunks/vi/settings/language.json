@@ -13,6 +13,9 @@
         "requestNote": "Không muốn dùng Crowdin? Hãy yêu cầu thêm ngôn ngữ trên {boardLink} của chúng tôi.",
         "requestNoteLink": "bảng tính năng",
         "action": "Đóng góp trên Crowdin"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

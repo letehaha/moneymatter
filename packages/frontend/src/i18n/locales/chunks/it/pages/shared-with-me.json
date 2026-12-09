@@ -13,7 +13,6 @@
         "budget": "Tracker condivisi"
       },
       "sharedBy": "Condiviso da {handle}",
-      "viaHousehold": "Tramite il nucleo familiare di {handle}",
       "unnamedResource": "Senza titolo",
       "permissions": {
         "read": "Solo visualizzazione",
