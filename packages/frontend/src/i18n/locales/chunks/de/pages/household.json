@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Haushalt",
-      "description": "Lade vertrauenswürdige Personen ein, um den Zugriff auf alle deine eigenen Konten zu teilen. Mitglieder sehen deine Konten und können (falls sie bearbeiten dürfen) Transaktionen darin erfassen.",
       "myHousehold": {
         "title": "Mein Haushalt",
         "description": "Personen hier erhalten Zugriff auf jedes deiner Konten. Einzelne Freigaben pro Konto überschreiben stets den Haushaltszugriff."
@@ -71,6 +69,12 @@
         "resendError": "Einladung konnte nicht erneut gesendet werden.",
         "resendDeliveryFailed": "Einladung aktualisiert, aber die E-Mail konnte nicht gesendet werden. Versuche es später erneut."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

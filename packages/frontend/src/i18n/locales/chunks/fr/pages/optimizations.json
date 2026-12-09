@@ -168,10 +168,40 @@
         },
         "nudge": "Réduisez les faux rapprochements grâce à l'IA",
         "rescanHint": "Vérifier avec l'IA",
-        "rescanHintTooltip": "De nombreuses paires ont obtenu un score inférieur à 70 %. Relancez l'analyse avec l'IA pour masquer celles qui ne sont pas des transferts. Cette opération utilise votre quota d'IA.",
         "rescanBanner": {
           "title": "De nombreuses paires ont un score inférieur à 70 %",
           "body": "La vérification par IA peut masquer celles qui ne sont pas des transferts. Cette opération utilise votre quota d'IA."
+        }
+      },
+      "scoreFilter": {
+        "all": "All",
+        "high": "75%+",
+        "exact": "100%"
+      },
+      "resizeList": "Resize list",
+      "bulkLink": {
+        "action": "Link all 100% matches ({count})",
+        "title": "Link {count} pair as a transfer? | Link {count} pairs as transfers?",
+        "description": "Each expense is linked to its only 100% match. Expenses with more than one 100% match stay in the list for you to pick.",
+        "confirm": "Link all",
+        "success": "Linked {count} transfer | Linked {count} transfers",
+        "error": "Couldn't link the transfers"
+      },
+      "rejected": {
+        "action": "Rejected",
+        "title": "Rejected suggestions",
+        "description": "Pairs you rejected, newest first. Restore one to see it in the next scan, or link it now.",
+        "score": "{score}% match",
+        "rejectedAt": "Rejected at {time}",
+        "restore": "Restore",
+        "loadError": "Couldn't load rejected suggestions",
+        "empty": {
+          "title": "No rejected suggestions",
+          "description": "Pairs you reject during a scan show up here."
+        },
+        "notifications": {
+          "restoreSuccess": "Suggestion restored",
+          "restoreError": "Couldn't restore the suggestion"
         }
       }
     },
@@ -290,6 +320,23 @@
         "restore": "Restaurer",
         "kept": "Conservée",
         "removedRows": "{count} opération supprimée | {count} opérations supprimées"
+      }
+    },
+    "illustration": {
+      "before": "Before",
+      "after": "After",
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer",
+      "duplicate": "Duplicate",
+      "pending": "Pending",
+      "removed": "Removed",
+      "amountOver": "Over {amount}",
+      "categories": {
+        "groceries": "Groceries",
+        "fuel": "Fuel",
+        "taxi": "Taxi",
+        "salary": "Salary"
       }
     }
   }

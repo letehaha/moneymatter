@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Não foi possível copiar para a área de transferência",
       "settingsSaveFailed": "Não foi possível salvar suas configurações. Tente de novo."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "O resumo de pagamentos recorrentes não consegue converter {currencies} para sua moeda base. Adicione a moeda em “Configurações → Moedas”.",
       "backgroundJobFailed": "Uma tarefa em segundo plano falhou enquanto você estava fora: {error}",

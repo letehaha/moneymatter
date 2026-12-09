@@ -1,6 +1,12 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Profilo",
+      "preferencesGroup": "Preferenze",
+      "moneySetupGroup": "Configurazione finanze",
+      "connectionsGroup": "Connessioni",
+      "dataGroup": "Dati",
+      "adminGroup": "Amministrazione",
       "currencies": "Valute",
       "categories": "Categorie",
       "tags": "Etichette",
@@ -9,17 +15,28 @@
       "ai": "IA",
       "security": "Sicurezza",
       "admin": "Amministratore",
-      "sharedWithMe": "Condivisi con me",
-      "household": "Nucleo Familiare",
-      "personalGroup": "Personale",
-      "workspaceGroup": "Area di lavoro",
       "appearance": "Aspetto",
-      "language": "Lingua",
-      "general": "Generale",
+      "language": "Lingua e regione",
       "payees": "Beneficiari",
       "planBilling": "Piani e fatturazione",
-      "collapse": "Comprimi",
-      "resize": "Ridimensionare la navigazione"
+      "notifications": "Notifiche",
+      "transactions": "Transazioni e budget",
+      "bankSync": "Sincronizzazione bancaria",
+      "sharing": "Condivisione",
+      "backup": "Backup",
+      "resize": "Ridimensionare la navigazione",
+      "label": "Sezioni delle impostazioni"
+    },
+    "search": {
+      "placeholder": "Cercare nelle impostazioni",
+      "resultsCount": "1 risultato per “{query}” | {count} risultati per “{query}”",
+      "keyboardHint": "↑↓ per spostarsi · Invio per aprire · Esc per cancellare",
+      "empty": {
+        "title": "Nessuna impostazione corrisponde a “{query}”",
+        "description": "Controllare l'ortografia o provare una parola più breve. La ricerca considera i nomi e le descrizioni delle impostazioni.",
+        "clear": "Cancella ricerca",
+        "openDocs": "Apri la documentazione"
+      }
     },
     "backToSettings": "Torna a Impostazioni"
   }

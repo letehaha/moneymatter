@@ -3,11 +3,11 @@
     "security": {
       "title": "Pengaturan Keamanan",
       "description": "Kelola metode masuk, sesi aktif, dan kata sandi Anda",
+      "loadError": "Couldn't load your sign-in details.",
       "tabs": {
         "loginMethods": "Metode Masuk",
         "activeSessions": "Sesi Aktif",
         "password": "Kata Sandi",
-        "backup": "Cadangan & Pemulihan",
         "dangerZone": "Zona Berbahaya"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Tidak ada sesi aktif ditemukan",
         "loadError": "We couldn't load your active sessions.",
         "revokeAllButton": "Keluar dari semua sesi lainnya",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Perangkat Tidak Diketahui",
           "unknownBrowser": "Browser Tidak Diketahui"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "Attachment files (receipts, invoices and other documents) aren't stored in backups. A restore brings back every attachment whose file is still stored in your account."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Download, restore and schedule backups of all your data."
     }
   }
 }

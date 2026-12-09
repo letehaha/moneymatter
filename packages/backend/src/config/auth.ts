@@ -2,6 +2,7 @@ import { expo } from '@better-auth/expo';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { passkey } from '@better-auth/passkey';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@bt/shared/const/auth';
+import { SIGNUP_ATTRIBUTION_COOKIE, parseSignupAttribution } from '@bt/shared/signup-attribution';
 import { OAUTH_PROVIDER, SocialOAuthProvider } from '@bt/shared/types';
 import { EnvVar, isEnvConfigured } from '@common/utils/env';
 import { getAppleClientSecretFromEnv } from '@config/apple-client-secret';
@@ -462,7 +463,7 @@ export const auth = betterAuth({
         //      is usable; categories/tags can be reconciled manually. We log
         //      to Sentry and return – better than locking out a working
         //      account because of a non-critical seed step.
-        after: async (user) => {
+        after: async (user, context) => {
           // Trim user.name at the source so whitespace-only values (e.g. " ")
           // are treated as missing – without this they're truthy and skip
           // the email-prefix fallback, producing a generic "user" slug.
@@ -560,6 +561,7 @@ export const auth = betterAuth({
               userId: appUser.id,
               email: user.email,
               method: 'email',
+              attribution: parseSignupAttribution({ raw: context?.getCookie(SIGNUP_ATTRIBUTION_COOKIE) }),
             });
           } catch (analyticsError) {
             logger.warn('Analytics tracking failed during signup (non-fatal)', {

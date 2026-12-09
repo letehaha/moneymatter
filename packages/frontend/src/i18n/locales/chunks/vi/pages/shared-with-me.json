@@ -13,7 +13,6 @@
         "budget": "Ngân sách được chia sẻ với bạn"
       },
       "sharedBy": "Được chia sẻ bởi {handle}",
-      "viaHousehold": "Qua hộ gia đình {handle}",
       "unnamedResource": "Không có tiêu đề",
       "permissions": {
         "read": "Xem",

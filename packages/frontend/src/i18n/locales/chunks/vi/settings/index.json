@@ -1,6 +1,12 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Account",
+      "preferencesGroup": "Preferences",
+      "moneySetupGroup": "Money setup",
+      "connectionsGroup": "Connections",
+      "dataGroup": "Data",
+      "adminGroup": "Admin",
       "currencies": "Tiền tệ",
       "categories": "Danh mục",
       "tags": "Thẻ",
@@ -9,17 +15,28 @@
       "ai": "AI",
       "security": "Bảo mật",
       "admin": "Quản trị",
-      "sharedWithMe": "Được chia sẻ với tôi",
-      "household": "Hộ gia đình",
-      "personalGroup": "Cá nhân",
-      "workspaceGroup": "Tài chính",
       "appearance": "Appearance",
-      "language": "Language",
-      "general": "Tổng quan",
+      "language": "Language & region",
       "payees": "Người nhận",
       "planBilling": "Gói & thanh toán",
-      "collapse": "Thu gọn",
-      "resize": "Resize navigation"
+      "notifications": "Notifications",
+      "transactions": "Transactions & budgets",
+      "bankSync": "Bank sync",
+      "sharing": "Sharing",
+      "backup": "Backup",
+      "resize": "Resize navigation",
+      "label": "Settings sections"
+    },
+    "search": {
+      "placeholder": "Search settings",
+      "resultsCount": "1 result for “{query}” | {count} results for “{query}”",
+      "keyboardHint": "↑↓ to move · Enter to open · Esc to clear",
+      "empty": {
+        "title": "No settings match “{query}”",
+        "description": "Check the spelling or try a shorter word. Search looks at setting names and descriptions.",
+        "clear": "Clear search",
+        "openDocs": "Open help docs"
+      }
     },
     "backToSettings": "Quay lại Cài đặt"
   }

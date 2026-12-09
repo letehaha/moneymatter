@@ -13,7 +13,6 @@
         "budget": "Трекеры, которыми с вами поделились"
       },
       "sharedBy": "Предоставлено пользователем {handle}",
-      "viaHousehold": "Через семейное пространство {handle}",
       "unnamedResource": "Без названия",
       "permissions": {
         "read": "Чтение",

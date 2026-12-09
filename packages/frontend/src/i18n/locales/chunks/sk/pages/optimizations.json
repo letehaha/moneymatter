@@ -168,10 +168,40 @@
         },
         "nudge": "Odstráňte falošné zhody kontrolou pomocou AI",
         "rescanHint": "Skontrolovať pomocou AI",
-        "rescanHintTooltip": "Veľa dvojíc dosiahlo menej než 70 %. Vyhľadajte znova s kontrolou pomocou AI a skryte tie, ktoré nie sú prevody. Využíva váš limit AI.",
         "rescanBanner": {
           "title": "Veľa dvojíc dosiahlo menej než 70 %",
           "body": "Kontrola pomocou AI môže skryť tie, ktoré nie sú prevody. Využíva váš limit AI."
+        }
+      },
+      "scoreFilter": {
+        "all": "Všetky",
+        "high": "75 % +",
+        "exact": "100 %"
+      },
+      "resizeList": "Zmeniť veľkosť zoznamu",
+      "bulkLink": {
+        "action": "Prepojiť všetky 100 % zhody ({count})",
+        "title": "Prepojiť {count} pár ako prevod? | Prepojiť {count} páry ako prevody? | Prepojiť {count} párov ako prevody?",
+        "description": "Každý výdavok sa prepojí so svojou jedinou 100 % zhodou. Výdavky s viacerými 100 % zhodami zostanú v zozname, aby ste si vybrali sami.",
+        "confirm": "Prepojiť všetky",
+        "success": "Prepojený {count} prevod | Prepojené {count} prevody | Prepojených {count} prevodov",
+        "error": "Prevody sa nepodarilo prepojiť"
+      },
+      "rejected": {
+        "action": "Zamietnuté",
+        "title": "Zamietnuté návrhy",
+        "description": "Páry, ktoré ste zamietli, od najnovších. Obnovte pár, aby sa zobrazil pri ďalšej kontrole, alebo ho prepojte hneď.",
+        "score": "Zhoda {score} %",
+        "rejectedAt": "Zamietnuté {time}",
+        "restore": "Obnoviť",
+        "loadError": "Zamietnuté návrhy sa nepodarilo načítať",
+        "empty": {
+          "title": "Žiadne zamietnuté návrhy",
+          "description": "Tu sa zobrazia páry, ktoré zamietnete počas kontroly."
+        },
+        "notifications": {
+          "restoreSuccess": "Návrh bol obnovený",
+          "restoreError": "Návrh sa nepodarilo obnoviť"
         }
       }
     },
@@ -290,6 +320,23 @@
         "restore": "Obnoviť",
         "kept": "Ponechané",
         "removedRows": "{count} odstránená transakcia | {count} odstránené transakcie | {count} odstránených transakcií"
+      }
+    },
+    "illustration": {
+      "before": "Predtým",
+      "after": "Potom",
+      "expense": "Výdavok",
+      "income": "Príjem",
+      "transfer": "Prevod",
+      "duplicate": "Duplikát",
+      "pending": "Čakajúce",
+      "removed": "Odstránené",
+      "amountOver": "Nad {amount}",
+      "categories": {
+        "groceries": "Potraviny",
+        "fuel": "Palivo",
+        "taxi": "Taxi",
+        "salary": "Výplata"
       }
     }
   }

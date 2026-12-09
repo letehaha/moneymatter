@@ -1,0 +1,95 @@
+{
+  "featureTour": {
+    "title": "Čo všetko zvládne MoneyMatter",
+    "description": "Rýchla prehliadka hlavných funkcií",
+    "position": "{current} z {total}",
+    "back": "Späť",
+    "next": "Ďalej",
+    "finish": "Začať",
+    "sidebarToggle": "Zobraziť v bočnom paneli",
+    "sidebarHint": "Túto sekciu ste počas nastavenia skryli. Zapnite ju a vráti sa do bočného panela. Kedykoľvek to môžete zmeniť v Nastavenia → Vzhľad.",
+    "samples": {
+      "tags": {
+        "need": "Potrebujem",
+        "want": "Chcem",
+        "must": "Musím"
+      },
+      "goals": {
+        "trip": "Výlet do Japonska",
+        "emergencyFund": "Rezerva na horšie časy",
+        "laptop": "Nový notebook"
+      },
+      "loans": {
+        "mortgage": "Hypotéka",
+        "carLoan": "Úver na auto"
+      },
+      "assets": {
+        "apartment": "Byt",
+        "startup": "Podiely v startupe"
+      }
+    },
+    "slides": {
+      "dashboard": {
+        "label": "Nástenka",
+        "title": "Vytvorte si nástenku na mieru",
+        "description": "Vyberte si widgety pre cash flow, výdavky, rozpočty a čistý majetok, usporiadajte ich podľa seba a sledujte vývoj v čase."
+      },
+      "transactions": {
+        "label": "Synchronizácia s bankou a import",
+        "title": "Preneste si svoje transakcie",
+        "description": "Prepojte svoje banky na automatickú synchronizáciu alebo importujte CSV, OFX, bankové výpisy a údaje z YNAB, Wallet či MS Money.",
+        "descriptionWithoutBanks": "Importujte CSV, OFX, bankové výpisy a údaje z YNAB, Wallet či MS Money."
+      },
+      "organize": {
+        "label": "Kategórie a značky",
+        "title": "Majte v každom zázname poriadok",
+        "description": "Triedte výdavky pomocou kategórií a značiek a nastavte si pravidlá, ktoré nové záznamy zaradia za vás."
+      },
+      "budgets": {
+        "label": "Rozpočty",
+        "title": "Držte sa svojich rozpočtov",
+        "description": "Nastavte si limity výdavkov a sledujte tempo míňania, aby ste problém videli skôr, než rozpočet prečerpáte."
+      },
+      "goals": {
+        "label": "Ciele sporenia",
+        "title": "Sporte na to, na čom vám záleží",
+        "description": "Nastavte si cieľ na dovolenku, auto alebo finančnú rezervu a sledujte, ako sa k nemu blížite."
+      },
+      "subscriptions": {
+        "label": "Predplatné",
+        "title": "Nezmeškajte žiadnu opakovanú platbu",
+        "description": "Sledujte predplatné a plánované platby, pozrite sa, koľko vás mesačne stoja, a dostaňte pripomienku pred splatnosťou."
+      },
+      "investments": {
+        "label": "Investície",
+        "title": "Sledujte svoje investície",
+        "description": "Sledujte portfóliá a pozície s aktuálnymi cenami, výnosmi a históriou hodnoty."
+      },
+      "loans": {
+        "label": "Úvery",
+        "title": "Splaťte dlhy podľa plánu",
+        "description": "Sledujte úvery a dlhy, koľko vás stoja na úrokoch a kedy ich splatíte."
+      },
+      "net-worth": {
+        "label": "Čistá hodnota majetku",
+        "title": "Majte prehľad o všetkom, čo vlastníte",
+        "description": "Pridajte nehnuteľnosti, vozidlá a podiely v startupoch a uvidíte celý svoj čistý majetok, aktíva oproti záväzkom."
+      },
+      "fire": {
+        "label": "FIRE",
+        "title": "Zistite, kedy môžete skôr odísť do dôchodku",
+        "description": "Odhadnite, kedy vám úspory a investície umožnia dosiahnuť finančnú nezávislosť."
+      },
+      "ai": {
+        "label": "AI",
+        "title": "Nechajte rutinu na AI",
+        "description": "AI za vás kategorizuje záznamy a číta bankové výpisy. Použite vlastný model alebo pripojte AI asistentov cez MCP."
+      },
+      "optimizations": {
+        "label": "Optimalizácie",
+        "title": "Udržujte svoje údaje v poriadku",
+        "description": "Nájdite prevody medzi svojimi účtami, zaraďte zvyšné záznamy pomocou AI a zosúlaďte zostatky s bankou."
+      }
+    }
+  }
+}

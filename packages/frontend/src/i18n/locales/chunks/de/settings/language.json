@@ -13,6 +13,9 @@
         "requestNote": "Möchtest du Crowdin lieber nicht nutzen? Schlage eine Sprache auf unserem {boardLink} vor.",
         "requestNoteLink": "Feature-Board",
         "action": "Auf Crowdin mithelfen"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

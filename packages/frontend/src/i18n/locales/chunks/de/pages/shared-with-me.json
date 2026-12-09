@@ -13,7 +13,6 @@
         "budget": "Mit dir geteilte Tracker"
       },
       "sharedBy": "Geteilt von {handle}",
-      "viaHousehold": "Über {handle} Haushalt",
       "unnamedResource": "Ohne Titel",
       "permissions": {
         "read": "Nur anzeigen",

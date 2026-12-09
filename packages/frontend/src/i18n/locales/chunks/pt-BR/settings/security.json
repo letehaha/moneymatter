@@ -3,11 +3,11 @@
     "security": {
       "title": "Configurações de segurança",
       "description": "Gerencie suas formas de login, sessões ativas e senha",
+      "loadError": "Couldn't load your sign-in details.",
       "tabs": {
         "loginMethods": "Formas de login",
         "activeSessions": "Sessões ativas",
         "password": "Senha",
-        "backup": "Backup e restauração",
         "dangerZone": "Zona de perigo"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Nenhuma sessão ativa encontrada",
         "loadError": "Não foi possível carregar suas sessões ativas.",
         "revokeAllButton": "Sair de todas as outras sessões",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Dispositivo desconhecido",
           "unknownBrowser": "Navegador desconhecido"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "Os anexos das transações (recibos, notas fiscais e outros arquivos) não entram nos backups e não são restaurados."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Download, restore and schedule backups of all your data."
     }
   }
 }

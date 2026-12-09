@@ -921,6 +921,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           .map(({ valueDate, valueSetTo }) => ({ valueDate, valueSetTo }))
           .toSorted((a, b) => a.valueDate!.localeCompare(b.valueDate!));
       const expectedValuations = [
+        { valueDate: '2021-05-14', valueSetTo: 250_000.13 },
         { valueDate: openedOn, valueSetTo: 300_000 },
         { valueDate: revaluedOn, valueSetTo: 320_000 },
       ];

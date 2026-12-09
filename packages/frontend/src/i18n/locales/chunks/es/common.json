@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Error al copiar al portapapeles",
       "settingsSaveFailed": "No se pudo guardar tu configuración. Inténtelo de nuevo."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "El resumen de suscripciones no puede convertir {currencies} a su moneda base. Conecte la moneda en Ajustes → Monedas.",
       "backgroundJobFailed": "Ha fallado un trabajo en segundo plano mientras estaba ausente: {error}",

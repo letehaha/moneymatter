@@ -185,6 +185,8 @@ export interface TransactionsAttributes {
     balanceAdjustment?: boolean;
     /** On a value-tracked account's adjustment: the value, in the account currency, the account holds at the end of the row's UTC date. */
     balanceAdjustmentTarget?: number;
+    /** On a valuation: seeded from the asset's purchase price and date, and kept in step with them. */
+    purchaseValuation?: boolean;
     /** Set when the row was created with `applyAutomations`; keeps it automation-eligible. */
     applyAutomations?: boolean;
     /**

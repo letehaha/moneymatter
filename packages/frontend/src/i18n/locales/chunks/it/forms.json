@@ -344,7 +344,7 @@
     },
     "assetPurchase": {
       "sectionTitle": "Dettagli dell'acquisto",
-      "subtitle": "Facoltativo. Non modifica il valore né i saldi.",
+      "subtitle": "Facoltativo. Con una data di acquisto precedente, lo storico del valore parte dal prezzo di acquisto.",
       "priceLabel": "Prezzo di acquisto",
       "pricePlaceholder": "Inserire il prezzo di acquisto",
       "dateLabel": "Data di acquisto",

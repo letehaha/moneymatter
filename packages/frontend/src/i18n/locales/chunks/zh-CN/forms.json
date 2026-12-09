@@ -344,7 +344,7 @@
     },
     "assetPurchase": {
       "sectionTitle": "Purchase details",
-      "subtitle": "Optional. Doesn't change the value or your balances.",
+      "subtitle": "Optional. With an earlier purchase date, the value history starts at the purchase price.",
       "priceLabel": "Purchase price",
       "pricePlaceholder": "Enter the purchase price",
       "dateLabel": "Purchase date",

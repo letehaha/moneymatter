@@ -1,6 +1,12 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Account",
+      "preferencesGroup": "Preferences",
+      "moneySetupGroup": "Money setup",
+      "connectionsGroup": "Connections",
+      "dataGroup": "Data",
+      "adminGroup": "Admin",
       "currencies": "Moedas",
       "categories": "Categorias",
       "tags": "Tags",
@@ -9,17 +15,28 @@
       "ai": "IA",
       "security": "Segurança",
       "admin": "Administração",
-      "sharedWithMe": "Compartilhado comigo",
-      "household": "Família",
-      "personalGroup": "Pessoal",
-      "workspaceGroup": "Espaço de trabalho",
       "appearance": "Aparência",
       "language": "Idioma",
-      "general": "Geral",
       "payees": "Favorecidos",
       "planBilling": "Plano e cobrança",
-      "collapse": "Recolher",
-      "resize": "Resize navigation"
+      "notifications": "Notifications",
+      "transactions": "Transactions & budgets",
+      "bankSync": "Bank sync",
+      "sharing": "Sharing",
+      "backup": "Backup",
+      "resize": "Resize navigation",
+      "label": "Settings sections"
+    },
+    "search": {
+      "placeholder": "Search settings",
+      "resultsCount": "1 result for “{query}” | {count} results for “{query}”",
+      "keyboardHint": "↑↓ to move · Enter to open · Esc to clear",
+      "empty": {
+        "title": "No settings match “{query}”",
+        "description": "Check the spelling or try a shorter word. Search looks at setting names and descriptions.",
+        "clear": "Clear search",
+        "openDocs": "Open help docs"
+      }
     },
     "backToSettings": "Voltar para as configurações"
   }
