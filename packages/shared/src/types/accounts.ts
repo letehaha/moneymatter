@@ -277,7 +277,7 @@ export interface AccountModel extends EntityLogoFields {
   userId: number;
   externalId?: RecordId;
   externalUrl: string | null;
-  /** Asset accounts only; informational, never part of a balance or report. */
+  /** Asset accounts only. With `purchaseDate`, it is the asset's value from that date when it precedes every other value. */
   purchasePrice: number | null;
   otherPurchaseCosts: number | null;
   /** yyyy-MM-dd */

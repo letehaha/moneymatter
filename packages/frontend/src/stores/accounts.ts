@@ -26,7 +26,14 @@ import { computed, ref, watch } from 'vue';
 
 import { useUserStore } from './user';
 
-const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLimit', 'excludeFromStats'];
+const BALANCE_AFFECTING_FIELDS = [
+  'initialBalance',
+  'currentBalance',
+  'creditLimit',
+  'excludeFromStats',
+  'purchasePrice',
+  'purchaseDate',
+];
 
 /** Its balance is only ever set by hand, so no transaction, transfer, plan or import can use it. */
 export const isValueTrackedAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>

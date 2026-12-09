@@ -13,7 +13,7 @@ import { lockAccountRow } from './lock-account-row';
 import { findRowsInReplayOrder, recomputeValueTrackedAdjustments } from './recompute-value-tracked-adjustments';
 import { getValuationTarget, setValuationTarget } from './valuation-row';
 
-const MIN_VALUATION_DAY = '2000-01-01';
+export const MIN_VALUATION_DAY = '2000-01-01';
 
 /** Rejects a valuation a value-tracked account can't hold. Callers with side effects run it first. */
 export const assertValuationAllowed = ({ value, date }: { value: Money; date: Date }) => {
@@ -35,7 +35,8 @@ export const assertValuationAllowed = ({ value, date }: { value: Money; date: Da
 /**
  * Pins a value-tracked account to `value` at the end of `date`'s UTC day: that day's valuation
  * row is updated, or created at 12:00 UTC, and the replay re-derives every valuation's amount.
- * `value` is in the account currency, already rounded to its decimals.
+ * `value` is in the account currency, already rounded to its decimals. `isPurchase` marks the row as
+ * the purchase valuation; any other set takes the date's row over from the purchase sync.
  */
 export const setAccountValueAsOf = withTransaction(
   async ({
@@ -44,12 +45,14 @@ export const setAccountValueAsOf = withTransaction(
     value,
     date,
     note,
+    isPurchase = false,
   }: {
     userId: number;
     accountId: string;
     value: Money;
     date: Date;
     note?: string;
+    isPurchase?: boolean;
   }): Promise<{ transaction: Transactions.default; currentBalance: Money }> => {
     const account = await findOrThrowNotFound({
       query: lockAccountRow({ accountId, userId }),
@@ -74,11 +77,7 @@ export const setAccountValueAsOf = withTransaction(
       await Transactions.deleteTransactionById({ id: row.id, userId: row.userId, trash: true });
     }
 
-    if (valuation) {
-      valuation.externalData = setValuationTarget({ externalData: valuation.externalData, target: value });
-      if (note !== undefined) valuation.note = note;
-      await valuation.save({ hooks: false });
-    } else {
+    if (!valuation) {
       valuation = await createBalanceAdjustmentTransaction({
         userId,
         accountId,
@@ -88,6 +87,9 @@ export const setAccountValueAsOf = withTransaction(
         note,
       });
     }
+    valuation.externalData = setValuationTarget({ externalData: valuation.externalData, target: value, isPurchase });
+    if (note !== undefined) valuation.note = note;
+    await valuation.save({ hooks: false });
 
     await recomputeValueTrackedAdjustments({ accountId });
     await valuation.reload();

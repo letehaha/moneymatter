@@ -107,7 +107,7 @@ export default class Accounts extends Model {
   @MoneyField({ allowNull: true })
   declare otherPurchaseCosts: Money | null;
 
-  /** yyyy-MM-dd. The purchase fields are informational: no balance or report reads them. */
+  /** yyyy-MM-dd. With `purchasePrice`, seeds the asset's value history (`syncPurchaseValuation`). */
   @Column({ type: DataType.DATEONLY, allowNull: true })
   declare purchaseDate: string | null;
 

@@ -28,7 +28,7 @@ An asset's value only changes when you set a new one. It doesn't lose value on i
 
 </Steps>
 
-The value you enter becomes the first entry in the asset's value history, dated **As of**.
+The value you enter goes into the asset's value history, dated **As of**. With a purchase price and an earlier purchase date, the purchase price comes first, dated the purchase date.
 
 Once you have an asset, the **Accounts** page has an **Assets** section with an **Add asset** button. It opens the same form with **Asset** already picked.
 
@@ -113,7 +113,11 @@ If you restore a value for a day that has a newer value by then, **Value history
 
 ## Purchase details
 
-What you paid for the asset: the **Purchase price**, the **Purchase date**, and **Other purchase costs** such as fees, taxes or a renovation. They're optional, and they don't change the value or any balance. They're used for the **Gain** and the dashed line on the chart.
+What you paid for the asset: the **Purchase price**, the **Purchase date**, and **Other purchase costs** such as fees, taxes or a renovation. They're optional. They're used for the **Gain** and the dashed line on the chart.
+
+When you enter both a **Purchase price** and a **Purchase date** that's earlier than every value you've set, the purchase price becomes the asset's first value, dated the purchase date. **Balance trend** and net worth then count the asset from the day you bought it, not from the day you added it. If you change the purchase price or date later, that value follows the change. If you clear either one, it's removed, unless it's the asset's only value.
+
+If you set a value yourself on the purchase date, your value counts and editing the purchase details no longer changes it.
 
 Add them when you create the asset, or later with **Add purchase details** on the **Purchase** card, **Edit purchase** in the ⋮ menu, or **Edit** on the card.
 

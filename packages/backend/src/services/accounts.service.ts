@@ -55,6 +55,7 @@ import { lockAccountRow } from './accounts/lock-account-row';
 import { removePortfolioTransfersForAccounts } from './accounts/remove-portfolio-transfers-for-accounts';
 import { restampRefInitialBalance } from './accounts/restamp-ref-initial-balance';
 import { assertValuationAllowed, setAccountValueAsOf } from './accounts/set-account-value-as-of';
+import { syncPurchaseValuation } from './accounts/sync-purchase-valuation';
 import { unlinkSubscriptionsFromAccount } from './accounts/unlink-subscriptions-from-account';
 import { unlinkTemplatesFromAccount } from './accounts/unlink-templates-from-account';
 import { withTransaction } from './common/with-transaction';
@@ -306,6 +307,7 @@ export const createAccount = withTransaction(
         value: enteredBalance,
         date: valueDate,
       });
+      await syncPurchaseValuation({ userId, accountId: account.id });
       return await Accounts.getAccountById({ id: account.id, userId });
     } catch (e) {
       // A 4xx is the caller's mistake, not a failure of account creation, so it
@@ -597,6 +599,10 @@ export const updateAccount = withTransaction(
 
     if (revalueOwnsHistory) {
       await scheduleBalanceRevalue({ accountId: finalAccount.id });
+    }
+
+    if (isValueTracked && (payload.purchasePrice !== undefined || payload.purchaseDate !== undefined)) {
+      await syncPurchaseValuation({ userId: accountData.userId, accountId: accountData.id });
     }
 
     return finalAccount;
