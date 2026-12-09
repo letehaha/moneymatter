@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /**
@@ -18,6 +18,14 @@ export async function pickDialogSelect({
   await trigger.click();
   await page.getByRole('option', { name: optionName }).click();
 }
+
+/** A field's combobox found by its exact label, so it can't resolve to another select while the field is still loading. */
+export const fieldCombobox = ({ scope, label }: { scope: Locator; label: string | RegExp }): Locator =>
+  scope
+    .locator('.field-label')
+    .filter({ has: scope.page().getByText(label, { exact: true }) })
+    .locator('xpath=..')
+    .getByRole('combobox');
 
 export async function waitForSuccessToast({ page }: { page: Page }): Promise<void> {
   await expect(page.locator('[data-sonner-toast][data-type="success"], .bg-success').first()).toBeVisible({

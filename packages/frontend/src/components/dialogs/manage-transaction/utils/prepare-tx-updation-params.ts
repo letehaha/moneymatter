@@ -6,6 +6,7 @@ import {
   TransactionModel,
   isTwoLegTransfer,
   type RecordId,
+  type UpdateTransactionBody,
   type SplitInput,
 } from '@bt/shared/types';
 
@@ -14,6 +15,8 @@ import {
   getDestinationAmount,
   getOppositeTxType,
   getTxTypeFromFormType,
+  isLoanCrossCurrency,
+  isLoanPaymentForm,
   isOutOfWalletAccount,
   isTxEditableAsManual,
   resolveFormIsPlanned,
@@ -65,6 +68,53 @@ const toRefundedByTxIds = ({ links }: { links: RefundWithSplit[] }) =>
       link.amount === undefined ? { txId: link.transaction.id } : { txId: link.transaction.id, amount: link.amount },
     );
 
+const resolveLoanPaymentUpdate = ({
+  form,
+  transaction,
+  oppositeTransaction,
+  editionParams,
+}: {
+  form: UI_FORM_STRUCT;
+  transaction: TransactionModel;
+  oppositeTransaction?: TransactionModel | null;
+  editionParams: UpdateTransactionBody;
+}): UpdateTransactionBody => {
+  const loanAccount = form.loanAccount!;
+  const storedLoanLeg =
+    transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan ? oppositeTransaction : null;
+  const isSameLoan = !!storedLoanLeg && storedLoanLeg.accountId === loanAccount.id;
+  const isCrossCurrency = isLoanCrossCurrency({ form });
+  const loanLegAmount = isCrossCurrency ? form.loanPrincipal : (form.loanPrincipal ?? Number(form.amount));
+
+  const params: UpdateTransactionBody = {
+    transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+    destinationAccountId: loanAccount.id,
+  };
+
+  // Omitted, the backend makes equal legs follow an edited amount, and cross-currency it needs the
+  // loan-side amount whenever `amount` is sent. Only a fully unchanged loan leg stays out.
+  const isAmountSent = editionParams.amount !== undefined;
+  const isLoanLegKept =
+    isSameLoan &&
+    loanLegAmount === storedLoanLeg!.amount &&
+    (!isAmountSent || (!isCrossCurrency && editionParams.amount === transaction.amount));
+  if (loanLegAmount != null && !isLoanLegKept) params.destinationAmount = loanLegAmount;
+
+  if (!isCrossCurrency) {
+    if ((form.loanInterest ?? null) !== (storedLoanLeg?.interestAmount ?? null)) {
+      params.loanInterest = form.loanInterest ?? null;
+    }
+    if (
+      form.countPrincipalAsSpending !== undefined &&
+      form.countPrincipalAsSpending !== transaction.countPrincipalAsSpending
+    ) {
+      params.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    }
+  }
+
+  return params;
+};
+
 export const prepareTxUpdationParams = ({
   form,
   transaction,
@@ -102,12 +152,13 @@ export const prepareTxUpdationParams = ({
   const isPinnedIncome =
     isTransferTx && isRecordOnBankAccount && transaction.transactionType === TRANSACTION_TYPES.income;
   const isRecordPinned = isRecordBankLocked || isPinnedIncome;
+  const isLoanPayment = !isTransferTx && isLoanPaymentForm({ form });
 
   let editionParams: Parameters<typeof editTransaction>[0] = {
     txId: transaction.id,
   };
 
-  if (isOriginalRefundsOverriden) {
+  if (isOriginalRefundsOverriden && !isLoanPayment) {
     // Coerce a wrong-type link to `undefined` ("leave untouched") so a stale
     // post-toggle selection is never emitted — the backend rejects a same-type
     // link (422). Backstops the clearing watcher.
@@ -261,7 +312,11 @@ export const prepareTxUpdationParams = ({
     if (category) {
       editionParams.categoryId = category.id;
     }
+  }
 
+  if (isLoanPayment) {
+    Object.assign(editionParams, resolveLoanPaymentUpdate({ form, transaction, oppositeTransaction, editionParams }));
+  } else if (!isTransferTx) {
     // Handle splits for non-transfer transactions
     const originalHadSplits = Boolean(transaction.splits && transaction.splits.length > 0);
     const apiSplits = formSplitsToApiSplits({

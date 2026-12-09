@@ -1,6 +1,7 @@
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   AccountModel,
   PAYMENT_TYPES,
@@ -20,11 +21,11 @@ import {
   buildSystemTransferOppositeTransaction,
   getUah2Account,
   getUahAccount,
+  getUsdAccount,
 } from '@tests/mocks';
 
 import {
   canDeleteTransaction,
-  getAvailableTransferDestinationTypes,
   getDestinationAmount,
   getFormTypeFromTransaction,
   getTxTypeFromFormType,
@@ -37,16 +38,6 @@ import {
 import { FORM_TYPES, type UI_FORM_STRUCT } from './types';
 
 describe('components/modals/modify-record/helpers', () => {
-  describe('getAvailableTransferDestinationTypes', () => {
-    it('offers account, portfolio, and loan for an expense base', () => {
-      expect(getAvailableTransferDestinationTypes(TRANSACTION_TYPES.expense)).toEqual(['account', 'portfolio', 'loan']);
-    });
-
-    it('omits loan for an income base — a loan payment is an outflow, never income', () => {
-      expect(getAvailableTransferDestinationTypes(TRANSACTION_TYPES.income)).toEqual(['account', 'portfolio']);
-    });
-  });
-
   describe('getDestinationAmount', () => {
     test.each([
       [[10, 20, false, false, buildSystemIncomeTransaction()], 10],
@@ -470,6 +461,112 @@ describe('components/modals/modify-record/helpers', () => {
       });
 
       expect(result!.excludeFromStats).toBe(false);
+    });
+
+    describe('loan payment pair', () => {
+      const cashAccount = getUahAccount() as AccountModel;
+      const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+      const usdLoan = getUsdAccount({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+      const accounts = { ...accountsRecord, [uahLoan.id]: uahLoan, [usdLoan.id]: usdLoan };
+      const category = USER_CATEGORIES[1]!;
+
+      const buildPair = ({ loanAccount, loanAmount }: { loanAccount: AccountModel; loanAmount: number }) => {
+        const cashLeg = buildSystemTransferExpenseTransaction({
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+          accountId: cashAccount.id,
+          amount: 1000,
+          categoryId: category.id,
+          note: 'Mortgage',
+          payeeId: 'payee-1' as RecordId,
+          tags: [{ id: 'tag-1' }] as TransactionModel['tags'],
+          countPrincipalAsSpending: false,
+        });
+        const loanLeg = buildSystemTransferOppositeTransaction({
+          transferId: cashLeg.transferId,
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+          accountId: loanAccount.id,
+          currencyCode: loanAccount.currencyCode,
+          amount: loanAmount,
+          interestAmount: loanAccount.currencyCode === cashAccount.currencyCode ? 150 : null,
+        });
+        return { cashLeg, loanLeg };
+      };
+
+      const prepopulate = ({ transaction, opposite }: { transaction: TransactionModel; opposite: TransactionModel }) =>
+        prepopulateForm({
+          transaction,
+          oppositeTransaction: opposite,
+          accounts,
+          categories: categoriesRecord,
+          formattedCategories: USER_CATEGORIES,
+          systemCurrencies: SYSTEM_CURRENCIES,
+        });
+
+      it('fills an expense from the cash leg with the loan fields of a same-currency payment', () => {
+        const { cashLeg, loanLeg } = buildPair({ loanAccount: uahLoan, loanAmount: 800 });
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result).toMatchObject({
+          type: FORM_TYPES.expense,
+          amount: 1000,
+          account: cashAccount,
+          category,
+          note: 'Mortgage',
+          payeeId: 'payee-1',
+          tagIds: ['tag-1'],
+          loanAccount: uahLoan,
+          loanPrincipal: 800,
+          loanInterest: 150,
+          countPrincipalAsSpending: false,
+        });
+        expect(result!.toAccount).toBeUndefined();
+        expect(result!.targetAmount).toBeUndefined();
+      });
+
+      it('leaves the category empty for a payment saved without one', () => {
+        const { cashLeg, loanLeg } = buildPair({ loanAccount: uahLoan, loanAmount: 800 });
+        cashLeg.categoryId = null as unknown as RecordId;
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result!.category).toBeNull();
+        expect(result!.categoryUserTouched).toBe(false);
+      });
+
+      it('fills the same form when opened on the loan leg', () => {
+        const { cashLeg, loanLeg } = buildPair({ loanAccount: uahLoan, loanAmount: 800 });
+
+        expect(prepopulate({ transaction: loanLeg, opposite: cashLeg })).toEqual(
+          prepopulate({ transaction: cashLeg, opposite: loanLeg }),
+        );
+      });
+
+      it('puts the loan-side amount into loanPrincipal of a cross-currency payment, without interest', () => {
+        const { cashLeg, loanLeg } = buildPair({ loanAccount: usdLoan, loanAmount: 25 });
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result).toMatchObject({ type: FORM_TYPES.expense, loanAccount: usdLoan, loanPrincipal: 25 });
+        expect(result!.loanInterest).toBeUndefined();
+        expect(result!.countPrincipalAsSpending).toBeUndefined();
+      });
+
+      it('keeps the Transfer tab for a pair whose loan leg is not on a loan account', () => {
+        const { cashLeg, loanLeg } = buildPair({ loanAccount: getUah2Account() as AccountModel, loanAmount: 1000 });
+
+        const result = prepopulateForm({
+          transaction: cashLeg,
+          oppositeTransaction: loanLeg,
+          accounts: accountsRecord,
+          categories: categoriesRecord,
+          formattedCategories: USER_CATEGORIES,
+          systemCurrencies: SYSTEM_CURRENCIES,
+        });
+
+        expect(result).toMatchObject({ type: FORM_TYPES.transfer, amount: 1000, targetAmount: 1000 });
+        expect(result!.loanAccount).toBeUndefined();
+      });
     });
   });
 

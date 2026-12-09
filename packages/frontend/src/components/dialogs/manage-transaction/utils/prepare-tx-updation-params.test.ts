@@ -18,6 +18,7 @@ import {
   buildSystemTransferOppositeTransaction,
   getUah2Account,
   getUahAccount,
+  getUsdAccount,
 } from '@tests/mocks';
 
 import { FORM_TYPES, UI_FORM_STRUCT } from '../types';
@@ -1670,6 +1671,210 @@ describe('prepareTxUpdationParams', () => {
 
       expect(result.externalUrl).toBe('https://x.example/1');
       expect(result.externalReference).toBe('REF-1');
+    });
+  });
+
+  describe('loan payment from an expense', () => {
+    const cashAccount = getUahAccount() as AccountModel;
+    const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const usdLoan = getUsdAccount({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const category = USER_CATEGORIES[1]!;
+
+    const buildLoanForm = ({
+      transaction,
+      ...overrides
+    }: Partial<UI_FORM_STRUCT> & { transaction: TransactionModel }): UI_FORM_STRUCT => ({
+      ...buildBaseFormMock(transaction),
+      category,
+      type: FORM_TYPES.expense,
+      account: cashAccount,
+      amount: transaction.amount,
+      tagIds: [],
+      payeeId: null,
+      ...overrides,
+    });
+
+    const buildPair = ({ loanAccount = uahLoan }: { loanAccount?: AccountModel } = {}) => {
+      const cashLeg = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        accountId: cashAccount.id,
+        amount: 1000,
+        countPrincipalAsSpending: false,
+      });
+      const loanLeg = buildSystemTransferOppositeTransaction({
+        transferId: cashLeg.transferId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        accountId: loanAccount.id,
+        currencyCode: loanAccount.currencyCode,
+        amount: loanAccount.currencyCode === cashAccount.currencyCode ? 800 : 25,
+        interestAmount: loanAccount.currencyCode === cashAccount.currencyCode ? 100 : null,
+      });
+      return { cashLeg, loanLeg };
+    };
+
+    const update = ({
+      form,
+      transaction,
+      oppositeTransaction,
+      isRecordBankLocked = false,
+    }: {
+      form: UI_FORM_STRUCT;
+      transaction: TransactionModel;
+      oppositeTransaction?: TransactionModel;
+      isRecordBankLocked?: boolean;
+    }) =>
+      prepareTxUpdationParams({
+        form,
+        transaction,
+        oppositeTransaction,
+        linkedTransaction: null,
+        isTransferTx: false,
+        isRecordBankLocked,
+        isRecordOnBankAccount: isRecordBankLocked,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: true,
+      });
+
+    it('promotes a plain expense, keeping its category, tags and payee', () => {
+      const transaction = buildSystemExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
+      const form = buildLoanForm({
+        transaction,
+        loanAccount: uahLoan,
+        loanPrincipal: 800,
+        loanInterest: 100,
+        countPrincipalAsSpending: false,
+        tagIds: ['tag-1'],
+        payeeId: 'payee-1',
+        refundsTx: null,
+        refundedByTxs: null,
+        linkedAssetId: 'asset-1' as RecordId,
+      });
+
+      const result = update({ form, transaction });
+
+      expect(result).toMatchObject({
+        amount: 1000,
+        accountId: cashAccount.id,
+        transactionType: TRANSACTION_TYPES.expense,
+        categoryId: category.id,
+        tagIds: ['tag-1'],
+        payeeId: 'payee-1',
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+        destinationAmount: 800,
+        loanInterest: 100,
+        countPrincipalAsSpending: false,
+      });
+      for (const key of ['splits', 'linkedAssetId', 'refundsTargets', 'refundedByTxIds', 'originalAmount']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('promotes a bank-synced expense without sending its bank-owned fields', () => {
+      const transaction = buildExternalExpenseTransaction({ accountId: cashAccount.id, amount: 1000 });
+      const form = buildLoanForm({ transaction, loanAccount: uahLoan, loanPrincipal: 800 });
+
+      const result = update({ form, transaction, isRecordBankLocked: true });
+
+      expect(result).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+        destinationAmount: 800,
+        categoryId: category.id,
+      });
+      for (const key of ['amount', 'time', 'accountId', 'transactionType']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('does not resend an unchanged loan leg, interest or spending choice', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loanAccount: uahLoan,
+        loanPrincipal: 800,
+        loanInterest: 100,
+        countPrincipalAsSpending: false,
+      });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: uahLoan.id,
+      });
+      for (const key of ['destinationAmount', 'loanInterest', 'countPrincipalAsSpending']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('sends the kept principal with an edited amount so equal legs do not follow it', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, amount: 1200, loanAccount: uahLoan, loanPrincipal: 800 });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.amount).toBe(1200);
+      expect(result.destinationAmount).toBe(800);
+    });
+
+    it.each([
+      { loanInterest: 60, sent: 60 },
+      { loanInterest: null, sent: null },
+    ])('sends a changed interest $loanInterest as $sent', ({ loanInterest, sent }) => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, loanAccount: uahLoan, loanPrincipal: 800, loanInterest });
+
+      expect(update({ form, transaction: cashLeg, oppositeTransaction: loanLeg }).loanInterest).toBe(sent);
+    });
+
+    it('sends the principal when the payment moves to another loan', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const otherLoan = { ...uahLoan, id: 'other-loan' as RecordId };
+      const form = buildLoanForm({
+        transaction: cashLeg,
+        loanAccount: otherLoan,
+        loanPrincipal: 800,
+        loanInterest: 100,
+      });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.destinationAccountId).toBe('other-loan');
+      expect(result.destinationAmount).toBe(800);
+    });
+
+    it('always sends the loan-side amount of a cross-currency payment with the amount', () => {
+      const { cashLeg, loanLeg } = buildPair({ loanAccount: usdLoan });
+      const form = buildLoanForm({ transaction: cashLeg, loanAccount: usdLoan, loanPrincipal: 25, loanInterest: 5 });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.destinationAmount).toBe(25);
+      expect(result).not.toHaveProperty('loanInterest');
+    });
+
+    it('sends no category for a payment saved without one', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, category: null, loanAccount: uahLoan, loanPrincipal: 800 });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
+      expect(result).not.toHaveProperty('categoryId');
+    });
+
+    it('saves a plain expense without transfer fields once the loan link is removed', () => {
+      const { cashLeg, loanLeg } = buildPair();
+      const form = buildLoanForm({ transaction: cashLeg, loanAccount: null, isLoanLinkRemoved: true });
+
+      const result = update({ form, transaction: cashLeg, oppositeTransaction: loanLeg });
+
+      expect(result.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
+      expect(result.categoryId).toBe(category.id);
+      for (const key of ['destinationAccountId', 'destinationAmount', 'loanInterest', 'countPrincipalAsSpending']) {
+        expect(result).not.toHaveProperty(key);
+      }
     });
   });
 });

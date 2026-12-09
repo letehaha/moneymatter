@@ -5,6 +5,10 @@ const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'https://localhost:8100';
 
 export { API_BASE_URL, BASE_URL };
 
+// Playwright reuses keep-alive sockets across tests; under load one occasionally resets
+// before the request reaches the server ("socket hang up"). Playwright retries only ECONNRESET.
+export const NETWORK_RETRIES = 2;
+
 /**
  * Extract an entity ID (UUID string) from API responses, handling shapes:
  *   { response: { id } } | { response: [{ id }] } | { id }
@@ -38,25 +42,28 @@ async function assertOk({
 }
 
 export async function apiPost({ request, path, data }: { request: APIRequestContext; path: string; data: unknown }) {
-  const response = await request.post(`${API_BASE_URL}${path}`, { data });
+  const response = await request.post(`${API_BASE_URL}${path}`, { data, maxRetries: NETWORK_RETRIES });
   await assertOk({ response, label: `API POST ${path} failed` });
   return response.json();
 }
 
 export async function apiPut({ request, path, data }: { request: APIRequestContext; path: string; data: unknown }) {
-  const response = await request.put(`${API_BASE_URL}${path}`, { data });
+  const response = await request.put(`${API_BASE_URL}${path}`, { data, maxRetries: NETWORK_RETRIES });
   await assertOk({ response, label: `API PUT ${path} failed` });
   return response.json();
 }
 
 export async function apiPatch({ request, path, data }: { request: APIRequestContext; path: string; data: unknown }) {
-  const response = await request.patch(`${API_BASE_URL}${path}`, { data });
+  const response = await request.patch(`${API_BASE_URL}${path}`, { data, maxRetries: NETWORK_RETRIES });
   await assertOk({ response, label: `API PATCH ${path} failed` });
   return response.json();
 }
 
 export async function apiDelete({ request, path, data }: { request: APIRequestContext; path: string; data?: unknown }) {
-  const response = await request.delete(`${API_BASE_URL}${path}`, { ...(data !== undefined && { data }) });
+  const response = await request.delete(`${API_BASE_URL}${path}`, {
+    ...(data !== undefined && { data }),
+    maxRetries: NETWORK_RETRIES,
+  });
   await assertOk({ response, label: `API DELETE ${path} failed` });
   // DELETE may return empty body
   const text = await response.text();
@@ -377,7 +384,7 @@ export async function setPortfolioCash({
 // ─── Categories ──────────────────────────────────────────────────────
 
 export async function apiGet({ request, path }: { request: APIRequestContext; path: string }) {
-  const response = await request.get(`${API_BASE_URL}${path}`);
+  const response = await request.get(`${API_BASE_URL}${path}`, { maxRetries: NETWORK_RETRIES });
   await assertOk({ response, label: `API GET ${path} failed` });
   return response.json();
 }

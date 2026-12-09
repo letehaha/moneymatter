@@ -28,7 +28,6 @@ const ManageTransactionDialogContent = defineAsyncComponent(
 const TransactionGroupDialog = defineAsyncComponent(
   () => import('@/pages/transaction-groups/transaction-group-dialog.vue'),
 );
-const LoanPaymentDialog = defineAsyncComponent(() => import('@/pages/loans/components/loan-payment-dialog/index.vue'));
 
 const props = withDefaults(
   defineProps<{
@@ -92,18 +91,8 @@ const rowKey = (index: number) => {
   return row === PLANNED_HEADER ? 'planned-header' : getDisplayItemKey(row, index);
 };
 
-// Transaction detail dialog (Dialog on desktop, Drawer on mobile). transfer_to_loan
-// pairs route to a separate, simpler loan dialog with its own visibility flag.
-const {
-  isDialogVisible,
-  dialogProps,
-  isCompactDialog,
-  handleRecordClick,
-  closeDialog,
-  isLoanDialogVisible,
-  loanDialogProps,
-  closeLoanDialog,
-} = useManageTransactionDialog();
+// Transaction detail dialog (Dialog on desktop, Drawer on mobile).
+const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 // Scroll / virtualizer setup
 const scrollContainer = useScrollAreaContainer(props.scrollAreaId);
@@ -294,15 +283,5 @@ watchEffect(() => {
 
     <!-- Group detail dialog -->
     <TransactionGroupDialog v-model:open="isGroupDialogOpen" :key="groupDialogKey" :group-id="groupDialogId" />
-
-    <!-- Dedicated loan-payment dialog: opens for transfer_to_loan rows -->
-    <LoanPaymentDialog
-      v-if="loanDialogProps.loanAccount"
-      :open="isLoanDialogVisible"
-      :loan-account="loanDialogProps.loanAccount"
-      :transaction="loanDialogProps.transaction"
-      :opposite-transaction="loanDialogProps.oppositeTransaction"
-      @update:open="(value) => !value && closeLoanDialog()"
-    />
   </div>
 </template>

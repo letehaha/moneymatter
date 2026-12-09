@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page, expect } from '@playwright/test';
 import { format, startOfDay } from 'date-fns';
 
-import { apiGet } from './api-client';
+import { NETWORK_RETRIES, apiGet } from './api-client';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const BANK_TYPE = 'monobank';
@@ -73,7 +73,7 @@ const markBankLinked = ({ node, ids }: { node: unknown; ids: FakeBankLinkIds }):
 export const fakeBankLink = async ({ page, ...ids }: { page: Page } & FakeBankLinkIds) => {
   await page.route(/\/api\/v1\/(accounts|transactions)(\/|\?|$)/, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: NETWORK_RETRIES });
     if (!(response.headers()['content-type'] ?? '').includes('application/json')) return route.fulfill({ response });
     const json = await response.json();
     markBankLinked({ node: json, ids });

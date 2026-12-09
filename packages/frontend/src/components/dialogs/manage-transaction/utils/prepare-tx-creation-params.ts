@@ -11,6 +11,8 @@ import {
 import {
   getOppositeTxType,
   getTxTypeFromFormType,
+  isLoanCrossCurrency,
+  isLoanPaymentForm,
   resolveFormIsPlanned,
   resolveOriginalCurrencyPair,
 } from '../helpers';
@@ -46,6 +48,7 @@ export const prepareTxCreationParams = ({
   const { amount, note, time, type: formTxType, paymentType, account, toAccount, category } = form;
 
   const accountId = account!.id;
+  const isLoanPayment = !isTransferTx && isLoanPaymentForm({ form });
 
   const creationParams: Parameters<typeof createTransaction>[0] = {
     amount: amount!,
@@ -73,7 +76,8 @@ export const prepareTxCreationParams = ({
   if (
     refundsTargets.length &&
     refundLinks.every((link) => link.transaction.transactionType === expectedRefundType) &&
-    !resolveFormIsPlanned({ form })
+    !resolveFormIsPlanned({ form }) &&
+    !isLoanPayment
   ) {
     creationParams.refundsTargets = refundsTargets;
   }
@@ -110,17 +114,29 @@ export const prepareTxCreationParams = ({
     }
     creationParams.categoryId = category.id;
 
-    // Add splits for non-transfer transactions
-    const apiSplits = formSplitsToApiSplits(form.splits);
-    if (apiSplits && apiSplits.length > 0) {
-      creationParams.splits = apiSplits;
-    }
-
     // Manual Payee assignment from the dialog also locks the row server-side
     // so future provider syncs leave it alone.
     if (form.payeeId !== undefined && form.payeeId !== null) {
       creationParams.payeeId = form.payeeId as RecordId;
       creationParams.payeeLocked = true;
+    }
+  }
+
+  if (isLoanPayment) {
+    const isCrossCurrency = isLoanCrossCurrency({ form });
+    creationParams.transferNature = TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+    creationParams.destinationAccountId = form.loanAccount!.id;
+    creationParams.destinationAmount = isCrossCurrency ? form.loanPrincipal! : (form.loanPrincipal ?? amount!);
+    if (!isCrossCurrency) {
+      if (form.countPrincipalAsSpending !== undefined) {
+        creationParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
+      }
+      if (form.loanInterest != null) creationParams.loanInterest = form.loanInterest;
+    }
+  } else if (!isTransferTx) {
+    const apiSplits = formSplitsToApiSplits(form.splits);
+    if (apiSplits && apiSplits.length > 0) {
+      creationParams.splits = apiSplits;
     }
 
     if (form.linkedAssetId) creationParams.linkedAssetId = form.linkedAssetId;

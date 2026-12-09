@@ -8,6 +8,7 @@ import {
   createCategory,
   createTransaction,
   extractId,
+  NETWORK_RETRIES,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import { pastMonthIso } from '../../helpers/fire';
@@ -51,7 +52,7 @@ async function mockEntitlements({ page, trial }: { page: Page; trial: FeatureTri
 
   await page.route('**/api/v1/user', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: NETWORK_RETRIES });
     const body = await response.json();
     body.response.entitlements = entitlementsFor({ base: body.response.entitlements });
     await route.fulfill({ response, json: body });

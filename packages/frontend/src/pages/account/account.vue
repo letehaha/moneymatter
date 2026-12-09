@@ -261,7 +261,8 @@ const {
   isFetchingNextPage,
   isFetched,
 } = useInfiniteQuery({
-  queryKey: [...VUE_QUERY_CACHE_KEYS.accountSpecificTransactions, account],
+  // Keyed by id: a refetched account (e.g. a new balance) must not swap the query and remount the list.
+  queryKey: [...VUE_QUERY_CACHE_KEYS.accountSpecificTransactions, computed(() => account.value?.id)],
   queryFn: fetchTransactions,
   initialPageParam: 0,
   getNextPageParam: (lastPage, pages) => {

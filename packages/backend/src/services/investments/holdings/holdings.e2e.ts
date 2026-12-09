@@ -643,6 +643,38 @@ describe('Investment holdings', () => {
       expect(stored?.name).toBe('E2E Test Corp');
     });
 
+    it('creates one shared security when several portfolios add the same new security concurrently', async () => {
+      const otherPortfolios = await Promise.all(
+        Array.from({ length: 7 }, (_, index) =>
+          helpers.createPortfolio({
+            payload: helpers.buildPortfolioPayload({ name: `Concurrent Portfolio ${index}` }),
+            raw: true,
+          }),
+        ),
+      );
+      const portfolioIds = [investmentPortfolio.id, ...otherPortfolios.map((p) => p.id)];
+      const results = await helpers.searchSecurities({ payload: { query: 'etest' }, raw: true });
+      const searchResult = results.find((r) => r.symbol === 'ETEST');
+      expect(searchResult).toBeTruthy();
+
+      const responses = await Promise.all(
+        portfolioIds.map((portfolioId) =>
+          makeRequest({ method: 'post', url: '/investments/holding', payload: { portfolioId, searchResult } }),
+        ),
+      );
+      expect(responses.map((r) => r.statusCode)).toEqual(portfolioIds.map(() => 201));
+
+      const holdings = await Promise.all(
+        portfolioIds.map((portfolioId) => helpers.getHoldings({ portfolioId, payload: {}, raw: true })),
+      );
+      const securityIds = new Set(holdings.map(([holding]) => holding?.securityId));
+      expect(securityIds.size).toBe(1);
+      expect([...securityIds][0]).toBeTruthy();
+
+      const securities = await helpers.getAllSecurities({ raw: true });
+      expect(securities.filter((s) => s.providerSymbol === 'ETEST')).toHaveLength(1);
+    });
+
     describe('searchResult with priceSourceSymbol (Yahoo ISIN fallback path)', () => {
       it('persists priceSourceSymbol on the new security and routes initial price fetch through it', async () => {
         // The latest-price fetch must read the local ticker (priceSourceSymbol),

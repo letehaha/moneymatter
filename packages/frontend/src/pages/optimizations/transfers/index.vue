@@ -54,7 +54,6 @@ const isSinglePanel = useWindowBreakpoints(SINGLE_PANEL_BREAKPOINT);
 const ManageTransactionDialogContent = defineAsyncComponent(
   () => import('@/components/dialogs/manage-transaction/dialog-content.vue'),
 );
-const LoanPaymentDialog = defineAsyncComponent(() => import('@/pages/loans/components/loan-payment-dialog/index.vue'));
 
 const [UseDialogTemplate, SlotContent] = createReusableTemplate();
 
@@ -107,20 +106,11 @@ const hasScanned = ref(false);
 const hasNextPage = computed(() => !lastScanUsedAi.value && allItems.value.length < totalCount.value);
 
 // Manage transaction dialog
-const {
-  isDialogVisible,
-  dialogProps,
-  isCompactDialog,
-  handleRecordClick,
-  closeDialog,
-  isLoanDialogVisible,
-  loanDialogProps,
-  closeLoanDialog,
-} = useManageTransactionDialog();
+const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
-// Re-scan when either edit dialog closes (user may have edited amount/date)
-watch([isDialogVisible, isLoanDialogVisible], ([visible, loanVisible]) => {
-  if (!visible && !loanVisible) rescanIfAllowed();
+// Re-scan when the edit dialog closes (user may have edited amount/date)
+watch(isDialogVisible, (visible) => {
+  if (!visible) rescanIfAllowed();
 });
 
 // Desktop scrolls the list inside its panel; single-panel scrolls the whole page.
@@ -690,15 +680,5 @@ function handleTransactionClick(tx: TransactionModel, oppositeTx: TransactionMod
         </Dialog.DialogContent>
       </Dialog.Dialog>
     </template>
-
-    <!-- Dedicated loan-payment dialog: handleRecordClick routes transfer_to_loan rows here. -->
-    <LoanPaymentDialog
-      v-if="loanDialogProps.loanAccount"
-      :open="isLoanDialogVisible"
-      :loan-account="loanDialogProps.loanAccount"
-      :transaction="loanDialogProps.transaction"
-      :opposite-transaction="loanDialogProps.oppositeTransaction"
-      @update:open="(value) => !value && closeLoanDialog()"
-    />
   </div>
 </template>

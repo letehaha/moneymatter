@@ -8,6 +8,7 @@ import {
   getTransaction,
   linkTransactions,
   signInViaApi,
+  NETWORK_RETRIES,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import {
@@ -74,7 +75,7 @@ const readTransaction = async ({ api, id }: { api: APIRequestContext; id: string
 // The backend sees a plain manual account and skips nothing, so the review step's skip count is injected here.
 const simulateSeamSkippedRow = async ({ page }: { page: Page }) => {
   await page.route('**/api/v1/import/csv/detect-duplicates', async (route) => {
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: NETWORK_RETRIES });
     if (!response.ok() || !(response.headers()['content-type'] ?? '').includes('application/json')) {
       return route.fulfill({ response });
     }
@@ -266,6 +267,8 @@ test.describe('Bank-linked account: history before the link day stays editable',
     const editor = ({ name }: { name: string }) => page.getByRole('dialog', { name, exact: true });
     const earlierTime = new Date(INLINE_PRE_LINK_TIME.getTime() - DAY_MS);
 
+    // Rows can render before accounts load; until then no cell claims its click and it opens the full dialog.
+    await expect(cell({ txId: ids.inlinePreLinkTxId, column: 'account' })).toHaveAttribute('tabindex', '0');
     await cell({ txId: ids.inlinePreLinkTxId, column: 'account' }).click();
     const accountLock = editor({ name: 'Connected to a bank' });
     await expect(accountLock).toBeVisible();

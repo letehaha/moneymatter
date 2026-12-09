@@ -26,7 +26,7 @@ const SPENDING_LOAN = 'Personal loan';
 const COUNT_PRINCIPAL = 'Count principal as spending';
 const INTEREST_PLACEHOLDER = 'Interest part of the payment';
 const OUTSTANDING = 120_000;
-// 6% APR (the createLoan default) on 120,000 is 600 of interest a month, so a 1,000 planned payment leaves 400.
+// 6% APR (the createLoan default) on 120,000 is 600 of interest a month; the rest of a payment is principal.
 const PLANNED_PAYMENT = 1000;
 const ANCHOR_DAYS_AGO = 40;
 
@@ -294,8 +294,8 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     await expect(submit).toHaveText('Fill 2 principals or apply estimates');
     await expect(submit).toBeDisabled();
 
-    await oldest.getByRole('button', { name: `Estimate: ${usd({ value: 400 })}` }).click();
-    await expect(principalInput({ row: oldest })).toHaveValue('400');
+    await oldest.getByRole('button', { name: `Estimate: ${usd({ value: 410 })}` }).click();
+    await expect(principalInput({ row: oldest })).toHaveValue('410');
     await expect(submit).toHaveText('Fill 1 principal or apply estimates');
     await expect(submit).toBeDisabled();
 
@@ -316,8 +316,8 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     const principals = await Promise.all(
       [oldest, second].map(async (row) => Number(await principalInput({ row }).inputValue())),
     );
-    // The second row's outstanding is 120,000 less the first row's 400, so its interest is 598.
-    expect(principals).toEqual([400, 402]);
+    // The second row's outstanding is 120,000 less the first row's 410, so its interest is 597.95.
+    expect(principals).toEqual([410, 422.05]);
 
     await submit.click();
     await expect(page.getByText('Linked 3 payments to the loan.')).toBeVisible({ timeout: 15_000 });
@@ -373,7 +373,7 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
       ]);
 
     await openLoan({ page, loanId });
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
     const editDialog = page.getByRole('dialog', { name: 'Edit loan' });
     const wholePayment = editDialog.getByRole('radio', { name: /^Count the whole payment/ });
     const interestOnly = editDialog.getByRole('radio', { name: /^Count only the interest/ });

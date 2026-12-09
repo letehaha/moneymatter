@@ -75,11 +75,15 @@ export interface UI_FORM_STRUCT {
   longitude?: number | null;
   type: FORM_TYPES;
   targetAmount?: number | null;
-  /** Loan-leg amount of a same-currency loan payment, when it differs from `amount`. Set only by the loan payment form. */
-  loanPrincipal?: number;
-  /** Same-currency loan payment only; undefined leaves the choice to the backend. Set only by the loan payment form. */
+  /** Loan an expense pays into; the form stays an expense and becomes a loan payment only on submit. */
+  loanAccount?: AccountModel | null;
+  /** Saved loan payment whose loan link the user removed: Save unlinks it, then saves a plain expense. */
+  isLoanLinkRemoved?: boolean;
+  /** Loan-leg amount in the loan's currency: the principal same-currency, the whole loan-side amount cross-currency. */
+  loanPrincipal?: number | null;
+  /** Same-currency loan payment only; undefined leaves the choice to the backend. */
   countPrincipalAsSpending?: boolean;
-  /** Same-currency loan payment only; null means not split. Set only by the loan payment form. */
+  /** Same-currency loan payment only; null means not split. */
   loanInterest?: number | null;
   refundedByTxs: RefundedByAnotherTxs;
   refundsTx: RefundsAnoterTx;
@@ -106,6 +110,11 @@ export interface UI_FORM_STRUCT {
   /** Set while the form is in multi-account mode; `undefined` = single account. */
   paymentLegs?: FormPaymentLeg[];
 }
+
+export type LoanPaymentValues = Pick<
+  UI_FORM_STRUCT,
+  'loanAccount' | 'loanPrincipal' | 'loanInterest' | 'countPrincipalAsSpending'
+>;
 
 /** Creation-mode starting values. */
 export type TransactionPrefill = Pick<UI_FORM_STRUCT, 'type' | 'account' | 'amount' | 'time'> &

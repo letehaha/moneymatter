@@ -297,6 +297,95 @@ describe('prepareTxCreationParams', () => {
     });
   });
 
+  describe('loan payment from an expense', () => {
+    const LOAN_ID = '00000000-0000-0000-0000-000000000009' as RecordId;
+    const usdLoan = createMockAccount({ id: LOAN_ID, currencyCode: 'USD', accountCategory: ACCOUNT_CATEGORIES.loan });
+    const eurLoan = createMockAccount({ id: LOAN_ID, currencyCode: 'EUR', accountCategory: ACCOUNT_CATEGORIES.loan });
+    const create = (overrides: Parameters<typeof createBaseForm>[0]) =>
+      prepareTxCreationParams({
+        form: createBaseForm({
+          type: FORM_TYPES.expense,
+          tagIds: ['tag-1'],
+          payeeId: 'payee-1',
+          ...overrides,
+        }),
+        isTransferTx: false,
+        isCurrenciesDifferent: false,
+      });
+
+    it('sends the expense fields together with the transfer fields of a same-currency payment', () => {
+      const result = create({
+        loanAccount: usdLoan,
+        loanPrincipal: 70,
+        loanInterest: 20,
+        countPrincipalAsSpending: false,
+      });
+
+      expect(result).toEqual({
+        amount: 100,
+        note: 'Test note',
+        time: new Date('2024-01-15T12:00:00Z').toUTCString(),
+        transactionType: TRANSACTION_TYPES.expense,
+        paymentType: PAYMENT_TYPES.creditCard,
+        accountId: '00000000-0000-0000-0000-000000000001',
+        tagIds: ['tag-1'],
+        categoryId: '00000000-0000-0000-0000-000000000001',
+        payeeId: 'payee-1',
+        payeeLocked: true,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: LOAN_ID,
+        destinationAmount: 70,
+        loanInterest: 20,
+        countPrincipalAsSpending: false,
+      });
+    });
+
+    it('falls back to the amount when a same-currency payment has no principal', () => {
+      expect(create({ loanAccount: usdLoan }).destinationAmount).toBe(100);
+    });
+
+    it('sends the loan-side amount of a cross-currency payment and never its interest', () => {
+      const result = create({
+        loanAccount: eurLoan,
+        loanPrincipal: 92,
+        loanInterest: 20,
+        countPrincipalAsSpending: false,
+      });
+
+      expect(result).toMatchObject({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: LOAN_ID,
+        destinationAmount: 92,
+        categoryId: '00000000-0000-0000-0000-000000000001',
+      });
+      expect(result).not.toHaveProperty('loanInterest');
+      expect(result).not.toHaveProperty('countPrincipalAsSpending');
+    });
+
+    it('drops splits, the asset link, refunds, the plan flag and the original-currency pair', () => {
+      const result = create({
+        loanAccount: usdLoan,
+        splits: [{ category: createMockCategory(), amount: 30 }],
+        linkedAssetId: 'asset-1' as RecordId,
+        refundsTx: [{ transaction: createMockTransaction({ transactionType: TRANSACTION_TYPES.income }) }],
+        isPlanned: true,
+        originalAmount: 1500,
+        originalCurrency: SYSTEM_CURRENCIES.find((item) => item.code === 'JPY')!,
+      });
+
+      for (const key of ['splits', 'linkedAssetId', 'refundsTargets', 'isPlanned', 'originalAmount']) {
+        expect(result).not.toHaveProperty(key);
+      }
+    });
+
+    it('ignores a loan left on a form that is no longer an expense', () => {
+      const result = create({ type: FORM_TYPES.income, loanAccount: usdLoan });
+
+      expect(result.transferNature).toBeUndefined();
+      expect(result).not.toHaveProperty('destinationAccountId');
+    });
+  });
+
   describe('out of wallet transfers', () => {
     it('handles "from" account as out of wallet (income)', () => {
       const form = createBaseForm({

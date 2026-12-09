@@ -1,6 +1,7 @@
 import { API_ERROR_CODES, TRANSACTION_TRANSFER_NATURE, type RecordId } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
+import type Transactions from '@models/transactions.model';
 import * as helpers from '@tests/helpers';
 
 const extractError = (response: unknown) =>
@@ -286,5 +287,79 @@ describe('POST /loans/:id/link-payments with interests', () => {
     expect(outside.statusCode).toBe(422);
 
     expect(await helpers.getTransactions({ accountIds: [loan.id], raw: true })).toHaveLength(0);
+  });
+});
+
+const promoteToLoanPayment = async ({ id, loanId }: { id: string; loanId: string }) => {
+  const response = await helpers.updateTransaction({
+    id: id as RecordId,
+    payload: {
+      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      destinationAccountId: loanId as RecordId,
+      destinationAmount: 200,
+      loanInterest: 40,
+    },
+  });
+  expect(response.statusCode).toBe(200);
+  const [baseTx, loanLeg] = helpers.extractResponse(response as unknown as helpers.CustomResponse<unknown>) as [
+    Transactions,
+    Transactions?,
+  ];
+  return { baseTx, loanLeg: loanLeg! };
+};
+
+describe('Turning an expense into a loan payment with one update', () => {
+  it('pairs a bank-synced expense with the loan, keeping its category and storing the interest', async () => {
+    const { account, transactions } = await helpers.monobank.mockTransactions({ transactions: [{ amount: -30_000 }] });
+    const bankExpense = transactions.find((tx) => tx.accountId === account.id);
+    expect(bankExpense).toBeDefined();
+    const category = await helpers.addCustomCategory({ name: 'Mortgage', color: '#123456', raw: true });
+    await helpers.updateTransaction({
+      id: bankExpense!.id as RecordId,
+      payload: { categoryId: category.id as RecordId },
+      raw: true,
+    });
+    const loan = await createLoan({ currencyCode: account.currencyCode });
+
+    const { baseTx, loanLeg } = await promoteToLoanPayment({ id: bankExpense!.id, loanId: loan.id });
+
+    expect(baseTx).toMatchObject({
+      id: bankExpense!.id,
+      amount: 300,
+      categoryId: category.id,
+      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      interestAmount: null,
+    });
+    expect(loanLeg).toMatchObject({
+      accountId: loan.id,
+      amount: 200,
+      transferId: baseTx.transferId,
+      interestAmount: 40,
+    });
+    expect((await helpers.getTransactionById({ id: bankExpense!.id, raw: true }))!.categoryId).toBe(category.id);
+    expect(await readInterest({ id: loanLeg.id })).toBe(40);
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+  });
+
+  it('keeps the category of a manual expense promoted the same way', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+    const category = await helpers.addCustomCategory({ name: 'Mortgage', color: '#123456', raw: true });
+    const [expense] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 300,
+        categoryId: category.id as RecordId,
+      }),
+      raw: true,
+    });
+
+    const { baseTx, loanLeg } = await promoteToLoanPayment({ id: expense!.id, loanId: loan.id });
+
+    expect(baseTx).toMatchObject({ categoryId: category.id, interestAmount: null });
+    expect((await helpers.getTransactionById({ id: expense!.id, raw: true }))!.categoryId).toBe(category.id);
+    expect(loanLeg).toMatchObject({ accountId: loan.id, amount: 200, interestAmount: 40 });
+    expect(await readInterest({ id: loanLeg.id })).toBe(40);
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
   });
 });
