@@ -103,6 +103,7 @@ export const createTransactionBodyShape = {
   excludeFromStats: z.boolean().optional().default(false),
   linkedAssetId: clearableRecordId(),
   countPrincipalAsSpending: z.boolean().optional(),
+  loanInterest: nonNegativeAmountSchema().optional(),
   applyAutomations: z.boolean().optional().default(false),
   // Any other value is dropped, not refused: a newer client must still be able to create the row.
   importSource: z.literal(ImportSource.messageImport).optional().catch(undefined),
@@ -258,6 +259,7 @@ export const updateTransactionBodyShape = {
   linkedAssetId: clearableRecordId(),
   excludeFromAssetTotals: z.boolean().optional(),
   countPrincipalAsSpending: z.boolean().optional(),
+  loanInterest: nonNegativeAmountSchema().nullable().optional(),
   originalAmount: nonNegativeAmountSchema().nullable().optional(),
   originalCurrencyCode: currencyCode().nullable().optional(),
   paymentLegs: paymentLegsSchema.nullish(),

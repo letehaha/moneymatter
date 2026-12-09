@@ -33,7 +33,7 @@ import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormatCurrency } from '@/composable/formatters';
 import { getCurrencyDecimals, getSmallestCurrencyUnit, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { outstandingAmount } from '@/pages/loans/utils/outstanding-amount';
-import { estimateLoanPrincipal } from '@/pages/loans/utils/principal-estimate';
+import { estimateLoanInterest, estimateLoanPrincipal } from '@/pages/loans/utils/principal-estimate';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
 import { helpers, minValue, required } from '@vuelidate/validators';
@@ -75,6 +75,8 @@ const form = ref<{
   amount: number | null;
   targetAmount: number | null;
   principal: number | null;
+  /** Null when the payment isn't split into interest. */
+  interest: number | null;
   /** Null until the user picks: a new payment then follows the loan's own setting. */
   countPrincipalAsSpending: boolean | null;
   time: Date;
@@ -83,6 +85,7 @@ const form = ref<{
   amount: props.transaction?.amount ?? null,
   targetAmount: props.oppositeTransaction?.amount ?? null,
   principal: props.oppositeTransaction?.amount ?? null,
+  interest: props.oppositeTransaction?.interestAmount ?? null,
   countPrincipalAsSpending: props.transaction?.countPrincipalAsSpending ?? null,
   time: props.transaction ? new Date(props.transaction.time) : new Date(),
 });
@@ -147,6 +150,35 @@ const onPrincipalInput = () => {
   isPrincipalTouched.value = true;
 };
 
+// A cleared input holds '' at runtime.
+const toNumberOrNull = ({ value }: { value: unknown }) => (value == null || value === '' ? null : Number(value));
+
+// A new payment's interest follows the estimate until the user edits it; an edit keeps the stored value.
+const isInterestTouched = ref(isEdit.value);
+const autoInterest = computed(() => {
+  const amount = toNumberOrNull({ value: form.value.amount });
+  const principal = toNumberOrNull({ value: form.value.principal });
+  if (isEdit.value || !loanDetails.value || amount == null || principal == null) return null;
+  return estimateLoanInterest({
+    outstanding: outstandingAmount({ balance: props.loanAccount.currentBalance }),
+    amount,
+    principal,
+    interestRate: loanDetails.value.interestRate,
+    decimals: loanDecimals.value,
+  });
+});
+watch(
+  autoInterest,
+  (value) => {
+    if (!isInterestTouched.value) form.value.interest = value;
+  },
+  { immediate: true },
+);
+const isInterestEstimate = computed(() => !isInterestTouched.value && form.value.interest != null);
+const onInterestInput = () => {
+  isInterestTouched.value = true;
+};
+
 const countPrincipalAsSpending = computed({
   get: () => form.value.countPrincipalAsSpending ?? loanDetails.value?.countPrincipalAsSpending ?? true,
   set: (value: boolean) => {
@@ -154,14 +186,16 @@ const countPrincipalAsSpending = computed({
   },
 });
 
-const chargesAmount = computed(() => {
-  // A cleared input holds '' at runtime.
-  const principal: unknown = form.value.principal;
-  if (isCurrenciesDifferent.value || form.value.amount == null || principal == null || principal === '') return 0;
-  return roundToDecimals({
-    value: Number(form.value.amount) - Number(principal),
-    decimals: loanDecimals.value,
-  });
+const breakdown = computed(() => {
+  const amount = toNumberOrNull({ value: form.value.amount });
+  if (isCurrenciesDifferent.value || amount == null || !(amount > 0)) return null;
+  const principal = toNumberOrNull({ value: form.value.principal }) ?? 0;
+  const interest = toNumberOrNull({ value: form.value.interest }) ?? 0;
+  return {
+    principal,
+    interest,
+    other: roundToDecimals({ value: amount - principal - interest, decimals: loanDecimals.value }),
+  };
 });
 
 // A payment dated before the anchor is already baked into the opening snapshot and
@@ -250,6 +284,15 @@ const validationRules = computed(() => {
             notOverpay: overpayRule,
             currencyDecimal: sourceDecimal.rule.value,
           },
+      interest: isCurrenciesDifferent.value
+        ? {}
+        : {
+            notAboveRemainder: helpers.withMessage(
+              () => t('dialogs.loanPayment.interestAboveRemainderError'),
+              () => !breakdown.value?.interest || breakdown.value.other >= 0,
+            ),
+            currencyDecimal: sourceDecimal.rule.value,
+          },
       targetAmount: isCurrenciesDifferent.value
         ? {
             required,
@@ -280,6 +323,7 @@ const accountErrorMessage = computed(() => getFieldErrorMessage('form.account'))
 const amountErrorMessage = computed(() => getFieldErrorMessage('form.amount'));
 const targetAmountErrorMessage = computed(() => getFieldErrorMessage('form.targetAmount'));
 const principalErrorMessage = computed(() => getFieldErrorMessage('form.principal'));
+const interestErrorMessage = computed(() => getFieldErrorMessage('form.interest'));
 
 // Re-fires on every Amount blur; a hand-edited loan-side value survives until Amount changes again.
 const prefillTargetAmount = () => {
@@ -326,6 +370,7 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
   targetAmount: isCurrenciesDifferent.value ? Number(form.value.targetAmount) : Number(form.value.amount),
   loanPrincipal: isCurrenciesDifferent.value ? undefined : Number(form.value.principal),
   countPrincipalAsSpending: isCurrenciesDifferent.value ? undefined : countPrincipalAsSpending.value,
+  loanInterest: isCurrenciesDifferent.value ? undefined : toNumberOrNull({ value: form.value.interest }),
   category: fallbackCategory,
   time: form.value.time,
   paymentType: paymentType.value,
@@ -346,6 +391,7 @@ const submit = () => {
   touchField('form.amount');
   touchField('form.targetAmount');
   touchField('form.principal');
+  touchField('form.interest');
   if (!isFormValid('form')) return;
 
   // Transfers persist with `categoryId: null` — `fallbackCategory` only satisfies UI_FORM_STRUCT's
@@ -456,44 +502,6 @@ const unlinkPayment = () => {
         {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
       </p>
 
-      <FormRow v-if="!isCurrenciesDifferent">
-        <InputField
-          v-model="form.principal"
-          :label="$t('dialogs.loanPayment.principalLabel')"
-          type="number"
-          :decimals="loanDecimals"
-          only-positive
-          :placeholder="$t('dialogs.loanPayment.principalPlaceholder')"
-          :disabled="isLoading"
-          :error-message="principalErrorMessage"
-          @update:model-value="onPrincipalInput"
-          @blur="touchField('form.principal')"
-        >
-          <template #label-after>
-            <HintIcon :content="$t('dialogs.loanPayment.principalHint')" />
-          </template>
-          <template #iconTrailing>
-            <span>{{ loanCurrency }}</span>
-          </template>
-        </InputField>
-        <p v-if="chargesAmount > 0" class="text-muted-foreground mt-1.5 text-xs">
-          {{
-            $t('dialogs.loanPayment.interestAndCharges', {
-              amount: formatAmountByCurrencyCode({ amount: chargesAmount, currencyCode: loanCurrency }),
-            })
-          }}
-        </p>
-        <div class="mt-3 flex items-center gap-2">
-          <label class="flex cursor-pointer items-center gap-3">
-            <Checkbox v-model="countPrincipalAsSpending" :disabled="isLoading" />
-            <span class="text-sm leading-none font-medium">
-              {{ $t('dialogs.loanPayment.countPrincipalAsSpendingLabel') }}
-            </span>
-          </label>
-          <HintIcon :content="$t('dialogs.loanPayment.countPrincipalAsSpendingHint')" />
-        </div>
-      </FormRow>
-
       <FormRow v-if="isCurrenciesDifferent">
         <InputField
           v-model="form.targetAmount"
@@ -523,6 +531,108 @@ const unlinkPayment = () => {
             <span>{{ loanCurrency }}</span>
           </template>
         </InputField>
+      </FormRow>
+
+      <FormRow>
+        <div class="flex flex-col gap-3 rounded-xl border p-3.5" :class="{ 'bg-muted/40': isCurrenciesDifferent }">
+          <div class="text-sm font-semibold">{{ $t('dialogs.loanPayment.breakdown.title') }}</div>
+
+          <p v-if="isCurrenciesDifferent" class="text-muted-foreground text-sm">
+            {{
+              $t('dialogs.loanPayment.breakdown.crossCurrency', {
+                amount:
+                  form.targetAmount != null
+                    ? formatAmountByCurrencyCode({ amount: Number(form.targetAmount), currencyCode: loanCurrency })
+                    : loanCurrency,
+                currency: loanCurrency,
+              })
+            }}
+          </p>
+
+          <template v-else>
+            <div v-if="breakdown" class="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              <div v-if="breakdown.principal > 0" class="bg-loan-principal" :style="{ flex: breakdown.principal }" />
+              <div v-if="breakdown.interest > 0" class="bg-loan-interest" :style="{ flex: breakdown.interest }" />
+              <div v-if="breakdown.other > 0" class="bg-loan-charges" :style="{ flex: breakdown.other }" />
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center gap-2 text-sm font-medium">
+                <span class="bg-loan-principal size-2 rounded-full" aria-hidden="true" />
+                {{ $t('dialogs.loanPayment.breakdown.principal') }}
+                <HintIcon :content="$t('dialogs.loanPayment.principalHint')" />
+              </div>
+              <InputField
+                v-model="form.principal"
+                type="number"
+                :decimals="loanDecimals"
+                only-positive
+                non-label-wrapper
+                :aria-label="$t('dialogs.loanPayment.breakdown.principal')"
+                :placeholder="$t('dialogs.loanPayment.principalPlaceholder')"
+                :disabled="isLoading"
+                :error-message="principalErrorMessage"
+                @update:model-value="onPrincipalInput"
+                @blur="touchField('form.principal')"
+              >
+                <template #iconTrailing>
+                  <span>{{ loanCurrency }}</span>
+                </template>
+              </InputField>
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center gap-2 text-sm font-medium">
+                <span class="bg-loan-interest size-2 rounded-full" aria-hidden="true" />
+                {{ $t('dialogs.loanPayment.breakdown.interest') }}
+                <span
+                  v-if="isInterestEstimate"
+                  class="bg-warning/15 text-warning-text ml-auto rounded-full px-2 py-0.5 text-xs font-medium"
+                >
+                  {{ $t('dialogs.loanPayment.breakdown.estimate') }}
+                </span>
+              </div>
+              <InputField
+                v-model="form.interest"
+                type="number"
+                :decimals="loanDecimals"
+                only-positive
+                non-label-wrapper
+                :aria-label="$t('dialogs.loanPayment.breakdown.interest')"
+                :placeholder="$t('dialogs.loanPayment.breakdown.interestPlaceholder')"
+                :disabled="isLoading"
+                :error-message="interestErrorMessage"
+                @update:model-value="onInterestInput"
+                @blur="touchField('form.interest')"
+              >
+                <template #iconTrailing>
+                  <span>{{ loanCurrency }}</span>
+                </template>
+              </InputField>
+            </div>
+
+            <div class="flex items-center gap-2 text-sm">
+              <span class="bg-loan-charges size-2 rounded-full" aria-hidden="true" />
+              <span class="font-medium">{{ $t('dialogs.loanPayment.breakdown.other') }}</span>
+              <span class="ml-auto font-medium">
+                {{
+                  formatAmountByCurrencyCode({ amount: Math.max(0, breakdown?.other ?? 0), currencyCode: loanCurrency })
+                }}
+              </span>
+              <span class="text-muted-foreground">{{ $t('dialogs.loanPayment.breakdown.otherHint') }}</span>
+            </div>
+          </template>
+        </div>
+
+        <div v-if="!isCurrenciesDifferent" class="mt-3 flex items-center gap-2">
+          <label class="flex cursor-pointer items-center gap-3">
+            <Checkbox v-model="countPrincipalAsSpending" :disabled="isLoading" />
+            <span class="text-sm leading-none font-medium">
+              {{ $t('dialogs.loanPayment.countPrincipalAsSpendingLabel') }}
+            </span>
+          </label>
+          <HintIcon :content="$t('dialogs.loanPayment.countPrincipalAsSpendingHint')" />
+        </div>
       </FormRow>
 
       <FormRow>

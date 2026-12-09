@@ -22,8 +22,8 @@ import { useVirtualizedInfiniteScroll } from '@/composable/virtualized-infinite-
 import { CUSTOM_BREAKPOINTS } from '@/composable/window-breakpoints';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { isApiErrorWithCode } from '@/js/errors';
-import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
-import { estimateLinkPrincipals } from '@/pages/loans/utils/principal-estimate';
+import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
+import { estimateLinkInterests, estimateLinkPrincipals } from '@/pages/loans/utils/principal-estimate';
 import { captureException } from '@/lib/sentry';
 import {
   API_ERROR_CODES,
@@ -94,14 +94,17 @@ const balanceHistoryQuery = useQuery({
   staleTime: 1000 * 60 * 5,
 });
 
+const principalRows = computed(() =>
+  principalTxs.value.map((tx) => ({
+    id: tx.id,
+    date: utcDayKey({ date: tx.time }),
+    amount: tx.amount,
+    principal: principals[tx.id] ?? null,
+  })),
+);
 const estimatePrincipals = ({ applyEstimates }: { applyEstimates: boolean }) =>
   estimateLinkPrincipals({
-    rows: principalTxs.value.map((tx) => ({
-      id: tx.id,
-      date: utcDayKey({ date: tx.time }),
-      amount: tx.amount,
-      principal: principals[tx.id] ?? null,
-    })),
+    rows: principalRows.value,
     balanceHistory: balanceHistoryQuery.data.value ?? [],
     balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate,
     plannedPayment: props.loan.loanDetails.plannedPayment,
@@ -112,6 +115,22 @@ const estimatePrincipals = ({ applyEstimates }: { applyEstimates: boolean }) =>
 const principalEstimates = computed(() => estimatePrincipals({ applyEstimates: false }));
 const hasPrincipalEstimates = computed(() => Object.keys(principalEstimates.value).length > 0);
 const applyAllEstimates = () => Object.assign(principals, estimatePrincipals({ applyEstimates: true }));
+
+// Saved with the link: one month's interest on the balance that day, capped at what the principal leaves.
+const interestEstimates = computed(() =>
+  estimateLinkInterests({
+    rows: principalRows.value.filter((row) => !isPrincipalInvalid(principalTxs.value.find((tx) => tx.id === row.id)!)),
+    balanceHistory: balanceHistoryQuery.data.value ?? [],
+    balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate,
+    interestRate: props.loan.loanDetails.interestRate,
+    decimals: loanDecimals.value,
+  }),
+);
+const otherChargesOf = ({ tx }: { tx: TransactionModel }) =>
+  roundToDecimals({
+    value: tx.amount - (principals[tx.id] ?? 0) - (interestEstimates.value[tx.id] ?? 0),
+    decimals: loanDecimals.value,
+  });
 
 const onPrincipalInput = ({ id, value }: { id: string; value: string | number | null }) => {
   principals[id] = typeof value === 'number' ? value : null;
@@ -205,9 +224,12 @@ const performLink = async (confirmOverpay = false) => {
   const transactionIds = [...pickedTransactionsIds.values()];
   if (transactionIds.length === 0) return;
   const principalsPayload: Record<string, number> = {};
+  const interestsPayload: Record<string, number> = {};
   for (const tx of principalTxs.value) {
     const principal = principals[tx.id];
     if (principal != null) principalsPayload[tx.id] = principal;
+    const interest = interestEstimates.value[tx.id];
+    if (interest != null) interestsPayload[tx.id] = interest;
   }
 
   try {
@@ -215,6 +237,7 @@ const performLink = async (confirmOverpay = false) => {
       id: props.loan.id,
       transactionIds,
       principals: principalsPayload,
+      interests: interestsPayload,
       confirmOverpay,
     });
     addNotification({
@@ -422,6 +445,14 @@ watch(
                       <span>{{ loan.currencyCode }}</span>
                     </template>
                   </InputField>
+                  <p v-if="interestEstimates[tx.id] != null" class="text-muted-foreground mt-1 text-xs">
+                    {{
+                      $t('loans.linkPayments.interestEstimateLine', {
+                        interest: formatLoanAmount(interestEstimates[tx.id]!),
+                        other: formatLoanAmount(otherChargesOf({ tx })),
+                      })
+                    }}
+                  </p>
                 </div>
               </template>
               <div v-else class="flex h-13 items-center justify-center">{{ $t('transactions.list.loadingMore') }}</div>

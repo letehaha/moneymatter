@@ -79,6 +79,8 @@ export interface UI_FORM_STRUCT {
   loanPrincipal?: number;
   /** Same-currency loan payment only; undefined leaves the choice to the backend. Set only by the loan payment form. */
   countPrincipalAsSpending?: boolean;
+  /** Same-currency loan payment only; null means not split. Set only by the loan payment form. */
+  loanInterest?: number | null;
   refundedByTxs: RefundedByAnotherTxs;
   refundsTx: RefundsAnoterTx;
   /** Optional splits for distributing transaction amount across multiple categories */

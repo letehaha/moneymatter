@@ -243,6 +243,9 @@ export const prepareTxUpdationParams = ({
     ) {
       editionParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
+    if (form.loanInterest !== undefined) {
+      editionParams.loanInterest = form.loanInterest;
+    }
 
     // Clear splits when converting to transfer
     if (transaction.splits && transaction.splits.length > 0) {

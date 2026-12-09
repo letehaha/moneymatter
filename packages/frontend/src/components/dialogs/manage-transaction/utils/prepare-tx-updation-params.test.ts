@@ -356,6 +356,39 @@ describe('prepareTxUpdationParams', () => {
       expect(result.countPrincipalAsSpending).toBe(sent);
     });
 
+    it.each([
+      { loanInterest: 40, sent: 40 },
+      { loanInterest: null, sent: null },
+      { loanInterest: undefined, sent: undefined },
+    ])('sends loanInterest $loanInterest as $sent on a loan payment edit', ({ loanInterest, sent }) => {
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const formMock: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(loanPaymentTx),
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2500,
+        targetAmount: 2500,
+        loanPrincipal: 1800,
+        loanInterest,
+        toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel,
+      };
+
+      const result = prepareTxUpdationParams({
+        form: formMock,
+        transaction: loanPaymentTx,
+        linkedTransaction: null,
+        isTransferTx: true,
+        isRecordBankLocked: false,
+        isRecordOnBankAccount: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.loanInterest).toBe(sent);
+    });
+
     it('sends the converted destinationAmount on a cross-currency loan payment', () => {
       const loanPaymentTx = buildSystemTransferExpenseTransaction({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,

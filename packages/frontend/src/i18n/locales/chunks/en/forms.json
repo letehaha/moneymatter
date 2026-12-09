@@ -375,8 +375,7 @@
           "spendingAmount": "{amount} spending",
           "toLoanAmount": "{amount} to loan",
           "howItWorks": "How it works",
-          "howItWorksParts": "Each payment has two parts. Interest is what the loan costs you: that money is gone. Principal pays back what you borrowed: your debt shrinks by the same amount, so your net worth doesn't change.",
-          "howItWorksChoice": "Count the whole payment if you treat it like a monthly bill, such as rent. Count only the interest if you want your spending to show what the loan really costs you."
+          "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
         }
       }
     },

@@ -213,6 +213,8 @@ export interface TransactionsAttributes {
    * paths reset a cross-currency payment to true.
    */
   countPrincipalAsSpending: boolean;
+  /** Interest part of a same-currency loan payment, on its loan leg only. Null when not split. */
+  interestAmount: Money | null;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -446,6 +448,9 @@ export default class Transactions extends Model {
   @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: true })
   declare countPrincipalAsSpending: boolean;
 
+  @MoneyField({ allowNull: true })
+  declare interestAmount: Money | null;
+
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
     type: DataType.JSONB,
@@ -605,6 +610,18 @@ export default class Transactions extends Model {
       instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
       instance.transactionType === TRANSACTION_TYPES.expense;
     if (!isLoanCashLeg && instance.countPrincipalAsSpending === false) instance.countPrincipalAsSpending = true;
+  }
+
+  /** Bulk updates skip this hook and must clear the interest themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static clearInterestOffLoanLeg(instance: Transactions) {
+    const isLoanLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.income;
+    if (!isLoanLeg && instance.interestAmount !== null && instance.interestAmount !== undefined) {
+      instance.interestAmount = null;
+    }
   }
 
   /**
@@ -1698,6 +1715,7 @@ type CreateTxOptionalParams = Partial<
     | 'originalCurrencyCode'
     | 'paymentParentId'
     | 'paymentAmount'
+    | 'interestAmount'
   >
 >;
 
@@ -1759,6 +1777,7 @@ export interface UpdateTransactionByIdParams {
   linkedAssetId?: string | null;
   excludeFromAssetTotals?: boolean;
   countPrincipalAsSpending?: boolean;
+  interestAmount?: Money | null;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];

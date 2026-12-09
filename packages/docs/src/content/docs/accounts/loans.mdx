@@ -116,6 +116,8 @@ Click a loan to open it. At the top are **Record payment** (for active loans), *
 
 On a narrow screen, the chart is folded into the **Projection** card. Click **Payoff projection** to open it.
 
+**Paid so far** splits what you've paid into **Principal**, **Interest** and **Other charges**. Payments with a principal but no interest yet are shown apart as **Not split yet**, so the interest total only holds figures you entered or saved. In the activity list, each payment shows its parts as coloured dots; hover them to see the labels. A payment with no interest yet shows **Add interest**, and one with no split at all shows **Add split**. Click it to fill in the parts.
+
 <Screenshot
   src="/screenshots/accounts/loan-detail-page.png"
   alt="A loan page with the Summary card, the Projection card showing the paid percentage, payoff date and months remaining, the Payoff projection chart with minimum, planned and custom payment lines, the Recent payments list and the Timeline."
@@ -156,9 +158,12 @@ Use this for payments from a manual account.
 1. Open the loan and click **Record payment**.
 2. Choose the account the money comes from under **From account**.
 3. Enter the **Amount**.
-4. If the account is in the loan's currency, check **Principal**, the part of the payment that lowers the loan. If the loan has a planned monthly payment and an APR, it's filled in as the planned payment minus this month's estimated interest. Otherwise it equals the amount. The rest is shown as **Interest and other charges**.
+4. If the account is in the loan's currency, check the **Where this payment went** panel:
+   - **Principal** is the part of the payment that lowers the loan. If the loan has a planned monthly payment and an APR, it's filled in as the planned payment minus this month's estimated interest. Otherwise it equals the amount.
+   - **Interest** is filled in with this month's estimated interest when the loan has an APR, marked **Estimate** until you change it. Copy the real figure from your lender's statement. Leave it empty if you don't know it.
+   - **Other** is what's left: escrow, insurance and fees. You can't type it. Principal and interest can't add up to more than the amount.
 5. If the account is in the loan's currency, check **Count principal as spending**. It starts with the loan's setting.
-6. If the account is in a different currency than the loan, check **Amount applied to loan** instead. It's filled in at today's exchange rate. Change it if your bank used a different rate. Payments in another currency can't be split into principal and interest.
+6. If the account is in a different currency than the loan, check **Amount applied to loan** instead. It's filled in at today's exchange rate. Change it if your bank used a different rate. Payments in another currency can't be split into principal, interest and other charges: all of it lowers the loan.
 7. Set the date. It can't be in the future.
 8. Click **Record**.
 
@@ -201,7 +206,7 @@ If you already recorded the payment as an expense, or your bank imported it:
 
 Only an expense can become a loan payment. Income can't.
 
-The Add transaction form and an existing expense count the whole amount as principal, and take the loan's **Count principal as spending** setting. With that setting off, the whole payment leaves your spending until you split it. To split it, click the payment to open **Edit loan payment** and change its **Principal**.
+The Add transaction form and an existing expense count the whole amount as principal, and take the loan's **Count principal as spending** setting. With that setting off, the whole payment leaves your spending until you split it. To split it, click the payment to open **Edit loan payment** and change its **Principal** and **Interest**.
 
 ### Link previous payments
 
@@ -209,10 +214,10 @@ To turn many existing expenses into loan payments at once, for example a year of
 
 <Steps>
 
-1. Open the loan and click **Link previous payments** at the top of **Recent payments**. It is also under **More**.
+1. Open the loan and click **Link payments** next to the **Activity** filters. It is also under **More**. If the loan started well before its first linked payment, a **Paid this loan before you added it?** notice above the activity offers the same; **Not now** hides it for that loan.
 2. The list shows all your expenses, newest first. Use the filters to narrow it down, for example by date, account or payee.
 3. Select the payments that belong to this loan.
-4. Each selected payment in the loan's currency gets a **Principal** field, with an estimate above it. If the loan has a planned monthly payment, the estimate is the planned payment minus that month's interest on the balance at the time. Without one, it's the payment's full amount. Click the estimate to use it, or **Apply estimate to all** to fill every row.
+4. Each selected payment in the loan's currency gets a **Principal** field, with an estimate above it. If the loan has a planned monthly payment, the estimate is the planned payment minus that month's interest on the balance at the time. Without one, it's the payment's full amount. Click the estimate to use it, or **Apply estimate to all** to fill every row. Once a row has a principal and the loan has an APR, the line under it shows the interest that will be saved with it, one month's interest on the balance at the time, and the other charges left.
 5. Click **Link** with the number you selected. Until every payment dated on or after the **Balance as of** date has a principal, the button asks you to fill them in.
 
 </Steps>

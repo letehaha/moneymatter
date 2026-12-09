@@ -257,6 +257,27 @@ describe('prepareTxCreationParams', () => {
       expect(result).not.toHaveProperty('countPrincipalAsSpending');
     });
 
+    it.each([
+      { loanInterest: 40, sent: 40 },
+      { loanInterest: 0, sent: 0 },
+      { loanInterest: null, sent: undefined },
+      { loanInterest: undefined, sent: undefined },
+    ])('sends loanInterest $loanInterest of a loan payment as $sent', ({ loanInterest, sent }) => {
+      const form = createBaseForm({
+        type: FORM_TYPES.transfer,
+        toAccount: createMockAccount({
+          id: '00000000-0000-0000-0000-000000000002' as RecordId,
+          accountCategory: ACCOUNT_CATEGORIES.loan,
+        }),
+        loanPrincipal: 80,
+        loanInterest,
+      });
+
+      const result = prepareTxCreationParams({ form, isTransferTx: true, isCurrenciesDifferent: false });
+
+      expect(result.loanInterest).toBe(sent);
+    });
+
     it('stamps common_transfer when the destination is not a loan-category account', () => {
       const form = createBaseForm({
         type: FORM_TYPES.transfer,

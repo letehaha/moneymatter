@@ -72,12 +72,14 @@ export function serializeLoan({
   loanDetails,
   projection,
   paymentsCount,
+  firstPaymentAt,
   sameCurrencyPaymentsCount,
   paymentsSummary,
 }: {
   loanDetails: LoanDetails;
   projection: LoanProjection;
   paymentsCount: number;
+  firstPaymentAt: Date | null;
   sameCurrencyPaymentsCount: number;
   paymentsSummary: LoanPaymentsSummary;
 }): LoanApiResponse {
@@ -90,6 +92,7 @@ export function serializeLoan({
     loanDetails: serializeLoanDetails(loanDetails),
     projection,
     paymentsCount,
+    firstPaymentAt: firstPaymentAt?.toISOString() ?? null,
     sameCurrencyPaymentsCount,
     paymentsSummary,
   };
@@ -100,6 +103,7 @@ export function serializeLoans(
     loanDetails: LoanDetails;
     projection: LoanProjection;
     paymentsCount: number;
+    firstPaymentAt: Date | null;
     sameCurrencyPaymentsCount: number;
     paymentsSummary: LoanPaymentsSummary;
   }[],

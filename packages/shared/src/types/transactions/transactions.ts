@@ -147,6 +147,8 @@ export interface TransactionModel {
    * create and update paths reset a cross-currency payment to true.
    */
   countPrincipalAsSpending: boolean;
+  /** On the loan leg of a same-currency loan payment: its interest part. Null when not split. */
+  interestAmount: number | null;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: the bank has not booked this row yet. */
@@ -328,6 +330,11 @@ export interface CreateTransactionBody {
    * transaction.
    */
   countPrincipalAsSpending?: boolean;
+  /**
+   * Interest part of a loan payment in the loan currency, stored on its loan leg. Refused on any
+   * other transaction and with `destinationTransactionId`.
+   */
+  loanInterest?: number;
   /** Run the user's automations on a manual-account row; off by default. For API integrations. */
   applyAutomations?: boolean;
   /** Files the row under the day's import batch of this source; ignored for a planned row. */
@@ -379,6 +386,12 @@ export interface UpdateTransactionBody {
   excludeFromAssetTotals?: boolean;
   /** Loan payment in the loan currency only: false leaves the principal out of spending. Ignored otherwise. */
   countPrincipalAsSpending?: boolean;
+  /**
+   * Loan payment in the loan currency only; a value is refused on any other transaction and with
+   * `destinationTransactionId`. Omitted keeps the stored interest, `null` clears it. Moving the
+   * payment to a loan in another currency clears it.
+   */
+  loanInterest?: number | null;
   /** Send both fields as `null` to clear the pair. */
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;

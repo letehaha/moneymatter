@@ -28,7 +28,10 @@ import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
 import { assertLoanPaymentAllowed } from '@services/loans/assert-loan-payment-allowed';
-import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
+import {
+  assertLoanPrincipalWithinPayment,
+  roundLoanInterest,
+} from '@services/loans/assert-loan-principal-within-payment';
 import { applyPayeeCategorization } from '@services/payees/apply-categorization';
 import { applyPayeeDefaultLocation } from '@services/payees/apply-default-location';
 import { applyPayeeDefaultTags } from '@services/payees/apply-default-tags';
@@ -257,9 +260,23 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
       message: t({ key: 'transactions.transferToLoanRequiresLoanDestination' }),
     });
   }
-  if (isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode) {
+  const isSameCurrencyLoanPayment = isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode;
+  const requestedInterest = creationParams.loanInterest ?? null;
+  if (requestedInterest !== null && !isSameCurrencyLoanPayment) {
+    const key = isLoanDestination
+      ? 'transactions.loanInterestCrossCurrency'
+      : 'transactions.loanInterestNotLoanPayment';
+    throw new ValidationError({ message: t({ key }) });
+  }
+  const interestAmount = await roundLoanInterest({
+    interest: requestedInterest,
+    userId: destOwnerUserId,
+    currencyCode: destAccount.currencyCode,
+  });
+  if (isSameCurrencyLoanPayment) {
     await assertLoanPrincipalWithinPayment({
       principal: destinationAmount,
+      interest: interestAmount,
       paymentAmount: baseTransaction.amount,
       userId: destOwnerUserId,
       currencyCode: destAccount.currencyCode,
@@ -383,6 +400,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     refCurrencyCode: destOwnerBaseCurrency.currency.code,
     transferNature: oppositeTransferNature,
     transferId,
+    interestAmount,
     // `externalData` is a shared namespace, not import-only metadata — a synced row's
     // `balance`/`entryReference` or the balance-adjustment flag must NOT cross to the
     // opposite leg (bank sync reads the newest row's `balance` as authoritative, so
@@ -463,6 +481,9 @@ export const createTransaction = withTransaction(
         throw new ValidationError({
           message: t({ key: 'transactions.refundAndTransferNotAllowed' }),
         });
+      }
+      if (payload.loanInterest != null && (!isTwoLegTransfer(transferNature) || destinationTransactionId)) {
+        throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
       }
 
       // Account-scoped auth: owners pass; recipients need `write`. The returned

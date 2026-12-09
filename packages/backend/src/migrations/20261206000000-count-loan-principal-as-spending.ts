@@ -19,6 +19,17 @@ module.exports = {
         },
         { transaction },
       );
+      await queryInterface.addColumn(
+        'Transactions',
+        'interestAmount',
+        {
+          type: DataTypes.DECIMAL(36, 18),
+          allowNull: true,
+          defaultValue: null,
+          comment: 'On the loan leg of a same-currency loan payment: the interest part of the cash leg',
+        },
+        { transaction },
+      );
       await queryInterface.sequelize.query(createRealTransactionsViewSql, { transaction });
 
       await queryInterface.addColumn(
@@ -39,6 +50,7 @@ module.exports = {
     await queryInterface.sequelize.transaction(async (transaction) => {
       await queryInterface.sequelize.query(dropRealTransactionsViewSql, { transaction });
       await queryInterface.removeColumn('Transactions', 'countPrincipalAsSpending', { transaction });
+      await queryInterface.removeColumn('Transactions', 'interestAmount', { transaction });
       await queryInterface.sequelize.query(createRealTransactionsViewSql, { transaction });
       await queryInterface.removeColumn('LoanDetails', 'countPrincipalAsSpending', { transaction });
     });

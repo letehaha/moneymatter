@@ -19,7 +19,7 @@ const toPaymentsSummary = async ({
   loanDetails: LoanDetails;
   totals: LoanPaymentTotals | undefined;
 }): Promise<LoanPaymentsSummary> => {
-  if (!totals) return { totalPaid: 0, principalPaid: 0 };
+  if (!totals) return { totalPaid: 0, principalPaid: 0, interestPaid: 0, unsplitPaid: 0 };
 
   const { userId, currencyCode } = loanDetails.account;
   const decimals = await getCurrencyDecimals({ userId, code: currencyCode });
@@ -27,6 +27,8 @@ const toPaymentsSummary = async ({
   return {
     totalPaid: moneyToApiDecimal(totals.totalPaid.round(decimals)),
     principalPaid: moneyToApiDecimal(totals.principalPaid.round(decimals)),
+    interestPaid: moneyToApiDecimal(totals.interestPaid.round(decimals)),
+    unsplitPaid: moneyToApiDecimal(totals.unsplitPaid.round(decimals)),
   };
 };
 
@@ -56,6 +58,7 @@ export const toLoanView = async ({
     loanDetails,
     projection,
     paymentsCount: loanTotals?.count ?? 0,
+    firstPaymentAt: loanTotals?.firstPaymentAt ?? null,
     sameCurrencyPaymentsCount: sameCurrencyCounts?.get(accountId) ?? 0,
     paymentsSummary: await toPaymentsSummary({ loanDetails, totals: loanTotals }),
   });
@@ -91,6 +94,7 @@ export const getLoanViews = async ({ userId }: { userId: number }): Promise<Loan
         loanDetails,
         projection: await projectLoan({ loanDetails, account: loanDetails.account, today }),
         paymentsCount: totals?.count ?? 0,
+        firstPaymentAt: totals?.firstPaymentAt ?? null,
         sameCurrencyPaymentsCount: sameCurrencyCounts.get(loanDetails.accountId) ?? 0,
         paymentsSummary: await toPaymentsSummary({ loanDetails, totals }),
       };

@@ -23,6 +23,7 @@
           v-if="item.kind === 'payment'"
           :payment="item.payment"
           :currency-code="loan.currencyCode"
+          :currency-meta="loan.currencyMeta"
           @open="openPayment"
         />
         <div v-else class="flex items-center gap-3 px-2 py-2.5">

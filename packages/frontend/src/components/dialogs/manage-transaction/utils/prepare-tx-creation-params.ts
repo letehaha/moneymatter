@@ -101,6 +101,9 @@ export const prepareTxCreationParams = ({
     if (form.countPrincipalAsSpending !== undefined) {
       creationParams.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
+    if (form.loanInterest != null) {
+      creationParams.loanInterest = form.loanInterest;
+    }
   } else {
     if (!category) {
       throw new Error('A non-transfer transaction cannot be created without a category');

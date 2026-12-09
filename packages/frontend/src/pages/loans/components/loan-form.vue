@@ -35,6 +35,7 @@ export const LOAN_FORM_STEPS = [
 <script setup lang="ts">
 import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
+import RichText from '@/components/common/rich-text';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -422,7 +423,7 @@ const submit = () => {
 </script>
 
 <template>
-  <form :id="formId" novalidate class="@container/loan-form grid gap-6" @submit.prevent="submit">
+  <form :id="formId" novalidate class="@container/loan-form grid min-h-60 content-start gap-6" @submit.prevent="submit">
     <WizardStepper
       v-if="!isEdit"
       bare
@@ -685,9 +686,10 @@ const submit = () => {
                 {{ $t('forms.loan.wizard.spending.howItWorks') }}
               </UiButton>
             </Popover.PopoverTrigger>
-            <Popover.PopoverContent class="grid max-w-sm gap-2 text-sm">
-              <p>{{ $t('forms.loan.wizard.spending.howItWorksParts') }}</p>
-              <p>{{ $t('forms.loan.wizard.spending.howItWorksChoice') }}</p>
+            <Popover.PopoverContent
+              class="grid w-[min(36rem,calc(100vw-2rem))] gap-2 text-sm [&_li]:mt-1 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-4"
+            >
+              <RichText :html="$t('forms.loan.wizard.spending.howItWorksDetails')" />
             </Popover.PopoverContent>
           </Popover.Popover>
         </p>

@@ -45,21 +45,16 @@
           :aria-label="donutAriaLabel"
         >
           <circle
+            v-for="slice in donutSlices"
+            :key="slice.key"
             :cx="DONUT_SIZE / 2"
             :cy="DONUT_SIZE / 2"
             :r="radius"
             fill="none"
-            class="stroke-loan-interest"
+            :class="slice.strokeClass"
             :stroke-width="DONUT_STROKE"
-          />
-          <circle
-            :cx="DONUT_SIZE / 2"
-            :cy="DONUT_SIZE / 2"
-            :r="radius"
-            fill="none"
-            class="stroke-loan-principal"
-            :stroke-width="DONUT_STROKE"
-            :stroke-dasharray="`${principalArc} ${circumference}`"
+            :stroke-dasharray="`${slice.arc} ${circumference}`"
+            :stroke-dashoffset="-slice.offset"
           />
         </svg>
 
@@ -67,15 +62,10 @@
           <div class="text-muted-foreground text-sm">{{ $t('loans.detail.overview.paidSoFar') }}</div>
           <div class="text-lg font-semibold tabular-nums">{{ formatMoney(totalPaid) }}</div>
           <div class="mt-2 grid gap-1.5 text-sm">
-            <div class="flex items-center gap-2">
-              <span class="bg-loan-principal size-2.5 shrink-0 rounded-full" aria-hidden="true" />
-              <span class="text-muted-foreground">{{ $t('loans.detail.overview.principal') }}</span>
-              <span class="ml-auto pl-3 font-medium tabular-nums">{{ formatMoney(principalPaid) }}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="bg-loan-interest size-2.5 shrink-0 rounded-full" aria-hidden="true" />
-              <span class="text-muted-foreground">{{ $t('loans.detail.overview.interestAndCharges') }}</span>
-              <span class="ml-auto pl-3 font-medium tabular-nums">{{ formatMoney(otherPaid) }}</span>
+            <div v-for="part in paidParts" :key="part.key" class="flex items-center gap-2">
+              <span :class="cn('size-2.5 shrink-0 rounded-full', part.dotClass)" aria-hidden="true" />
+              <span class="text-muted-foreground">{{ part.label }}</span>
+              <span class="ml-auto pl-3 font-medium tabular-nums">{{ formatMoney(part.amount) }}</span>
             </div>
           </div>
         </div>
@@ -88,6 +78,7 @@
 import type { LoanApi } from '@/api/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { cn } from '@/lib/utils';
 import { CircleCheckIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -101,7 +92,7 @@ const DONUT_STROKE = 12;
 
 const props = defineProps<{ loan: LoanApi }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { format: formatDate } = useDateLocale();
 const { closedDate, durationDisplay, monthsEarly } = usePaidOffSummary({ loan: () => props.loan });
@@ -114,18 +105,63 @@ const originalPrincipalDisplay = computed(() => formatMoney(props.loan.loanDetai
 const repaidPercentDisplay = computed(() => `${Math.round(progressBarWidth.value)}%`);
 
 const totalPaid = computed(() => props.loan.paymentsSummary.totalPaid);
-const principalPaid = computed(() => props.loan.paymentsSummary.principalPaid);
-const otherPaid = computed(() => Math.max(0, totalPaid.value - principalPaid.value));
 const hasPayments = computed(() => totalPaid.value > 0);
+
+const paidParts = computed(() => {
+  const { principalPaid, interestPaid, unsplitPaid } = props.loan.paymentsSummary;
+  const otherCharges = Math.max(0, totalPaid.value - principalPaid - interestPaid - unsplitPaid);
+  return [
+    {
+      key: 'principal',
+      label: t('loans.detail.overview.principal'),
+      amount: principalPaid,
+      dotClass: 'bg-loan-principal',
+      strokeClass: 'stroke-loan-principal',
+    },
+    {
+      key: 'interest',
+      label: t('loans.detail.overview.interest'),
+      amount: interestPaid,
+      dotClass: 'bg-loan-interest',
+      strokeClass: 'stroke-loan-interest',
+    },
+    {
+      key: 'other',
+      label: t('loans.detail.overview.otherCharges'),
+      amount: otherCharges,
+      dotClass: 'bg-loan-charges',
+      strokeClass: 'stroke-loan-charges',
+    },
+    ...(unsplitPaid > 0
+      ? [
+          {
+            key: 'unsplit',
+            label: t('loans.detail.overview.notSplitYet'),
+            amount: unsplitPaid,
+            dotClass: 'bg-muted-foreground/30',
+            strokeClass: 'stroke-muted-foreground/30',
+          },
+        ]
+      : []),
+  ];
+});
 
 const radius = (DONUT_SIZE - DONUT_STROKE) / 2;
 const circumference = 2 * Math.PI * radius;
-const principalArc = computed(() => (hasPayments.value ? (principalPaid.value / totalPaid.value) * circumference : 0));
+const donutSlices = computed(() => {
+  if (!hasPayments.value) return [];
+  let offset = 0;
+  return paidParts.value.map((part) => {
+    const arc = (part.amount / totalPaid.value) * circumference;
+    const slice = { key: part.key, strokeClass: part.strokeClass, arc, offset };
+    offset += arc;
+    return slice;
+  });
+});
 
 const donutAriaLabel = computed(() =>
-  t('loans.detail.overview.paidSplitAria', {
-    principal: formatMoney(principalPaid.value),
-    other: formatMoney(otherPaid.value),
-  }),
+  new Intl.ListFormat(locale.value, { style: 'long', type: 'unit' }).format(
+    paidParts.value.map((part) => `${part.label} ${formatMoney(part.amount)}`),
+  ),
 );
 </script>

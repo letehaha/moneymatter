@@ -1,5 +1,6 @@
 import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, isTwoLegTransfer } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
+import type { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -25,7 +26,10 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { assertLoanEditAllowed } from '@services/loans/assert-loan-edit-allowed';
-import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
+import {
+  assertLoanPrincipalWithinPayment,
+  roundLoanInterest,
+} from '@services/loans/assert-loan-principal-within-payment';
 import { deriveImpliedDestinationAmount } from '@services/loans/implied-destination-amount';
 import {
   assertSharedWritePhase1Guards,
@@ -650,19 +654,36 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // value even when the edit doesn't touch amounts (e.g. a note-only edit).
   const effectiveDestinationAmount = updateOppositeTxParams.amount ?? oppositeTx.amount;
 
-  // An edit that leaves amounts, currencies and the loan alone keeps a stored pair valid as it is.
+  const isLoanPayment = prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+  const isSameCurrencyPair = baseTransaction.currencyCode === updateOppositeTxParams.currencyCode;
+  if (newData.loanInterest != null && !(isLoanPayment && isSameCurrencyPair)) {
+    const key = isLoanPayment ? 'transactions.loanInterestCrossCurrency' : 'transactions.loanInterestNotLoanPayment';
+    throw new ValidationError({ message: t({ key }) });
+  }
+  let interest: Money | null;
+  if (newData.loanInterest !== undefined) {
+    interest = await roundLoanInterest({
+      interest: newData.loanInterest,
+      userId: destinationOwnerUserId,
+      currencyCode: updateOppositeTxParams.currencyCode,
+    });
+  } else if (isSameCurrencyPair) {
+    interest = (prevData.transactionType === TRANSACTION_TYPES.income ? prevData : oppositeTx).interestAmount;
+  } else {
+    interest = null;
+  }
+
+  // An edit that leaves amounts, currencies, interest and the loan alone keeps a stored pair valid as it is.
   const changesPair =
     isDestinationAccountChanged ||
     baseTransaction.currencyCode !== prevData.currencyCode ||
     !baseTransaction.amount.equals(prevData.amount) ||
-    !effectiveDestinationAmount.equals(oppositeTx.amount);
-  if (
-    changesPair &&
-    prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
-    baseTransaction.currencyCode === updateOppositeTxParams.currencyCode
-  ) {
+    !effectiveDestinationAmount.equals(oppositeTx.amount) ||
+    newData.loanInterest !== undefined;
+  if (changesPair && isLoanPayment && isSameCurrencyPair) {
     await assertLoanPrincipalWithinPayment({
       principal: effectiveDestinationAmount,
+      interest,
       paymentAmount: baseTransaction.amount,
       userId: destinationOwnerUserId,
       currencyCode: updateOppositeTxParams.currencyCode,
@@ -704,6 +725,21 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     });
     if (cashLeg === baseTransaction) baseTransaction = reset;
     else destinationTransaction = reset;
+  }
+
+  const loanLeg = isLoanPayment
+    ? [baseTransaction, destinationTransaction].find((leg) => leg.transactionType === TRANSACTION_TYPES.income)
+    : undefined;
+  const changesInterest =
+    loanLeg && (interest === null ? loanLeg.interestAmount !== null : !loanLeg.interestAmount?.equals(interest));
+  if (loanLeg && changesInterest) {
+    const updated = await Transactions.updateTransactionById({
+      id: loanLeg.id,
+      userId: loanLeg.userId,
+      interestAmount: interest,
+    });
+    if (loanLeg === baseTransaction) baseTransaction = updated;
+    else destinationTransaction = updated;
   }
 
   return { baseTx: baseTransaction, oppositeTx: destinationTransaction };
@@ -878,6 +914,13 @@ export const updateTransaction = withTransaction(
             definitionOwnerUserId: authCtx.accountOwnerUserId,
           });
         }
+      }
+
+      const canSetLoanInterest =
+        (isUpdatingTransferTx(payload, prevData) && Boolean(prevData.transferId)) ||
+        (isCreatingTransfer(payload, prevData) && !payload.destinationTransactionId);
+      if (payload.loanInterest != null && !canSetLoanInterest) {
+        throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
       }
 
       // Validate that passed parameters are not breaking anything

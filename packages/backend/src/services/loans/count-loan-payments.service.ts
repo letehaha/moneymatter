@@ -10,6 +10,11 @@ export interface LoanPaymentTotals {
   totalPaid: Money;
   /** Loan leg amounts; unrounded. */
   principalPaid: Money;
+  /** Stored interest of the payments `totalPaid` counts at the cash amount; unrounded. */
+  interestPaid: Money;
+  /** Cash minus principal of the payments `totalPaid` counts at the cash amount that have no interest; unrounded. */
+  unsplitPaid: Money;
+  firstPaymentAt: Date;
 }
 
 /** Pairs cash leg `c` with loan leg `loanLeg` when the loan owner paid in the loan currency. */
@@ -24,6 +29,15 @@ const cashLegAmountSql = `COALESCE((
   SELECT c."amount" FROM "Transactions" c
   WHERE ${sameCurrencyCashLegOfSql({ loanLeg: '"Transactions"' })} AND c."deletedAt" IS NULL
 ), "Transactions"."amount")`;
+
+const interestPaidSql = `COALESCE((
+  -- planned-ok: the cash leg shares its loan leg's planned state
+  SELECT "Transactions"."interestAmount" FROM "Transactions" c
+  WHERE ${sameCurrencyCashLegOfSql({ loanLeg: '"Transactions"' })} AND c."deletedAt" IS NULL
+), 0)`;
+
+const unsplitPaidSql = `CASE WHEN "Transactions"."interestAmount" IS NULL
+  THEN ${cashLegAmountSql} - "Transactions"."amount" ELSE 0 END`;
 
 // One query for every loan instead of a per-loan round trip. Loans with zero
 // payments are absent from the result.
@@ -50,10 +64,21 @@ export const getLoanPaymentTotalsByAccountIds = async ({
       [fn('COUNT', col('id')), 'count'],
       [fn('SUM', literal(cashLegAmountSql)), 'totalPaidSum'],
       [fn('SUM', col('amount')), 'principalPaidSum'],
+      [fn('SUM', literal(interestPaidSql)), 'interestPaidSum'],
+      [fn('SUM', literal(unsplitPaidSql)), 'unsplitPaidSum'],
+      [fn('MIN', col('time')), 'firstPaymentAt'],
     ],
     group: ['accountId'],
     raw: true,
-  })) as unknown as { accountId: string; count: string | number; totalPaidSum: string; principalPaidSum: string }[];
+  })) as unknown as {
+    accountId: string;
+    count: string | number;
+    totalPaidSum: string;
+    principalPaidSum: string;
+    interestPaidSum: string;
+    unsplitPaidSum: string;
+    firstPaymentAt: Date | string;
+  }[];
 
   return new Map(
     grouped.map((row) => [
@@ -62,6 +87,9 @@ export const getLoanPaymentTotalsByAccountIds = async ({
         count: Number(row.count),
         totalPaid: Money.fromDecimal(row.totalPaidSum),
         principalPaid: Money.fromDecimal(row.principalPaidSum),
+        interestPaid: Money.fromDecimal(row.interestPaidSum),
+        unsplitPaid: Money.fromDecimal(row.unsplitPaidSum),
+        firstPaymentAt: new Date(row.firstPaymentAt),
       },
     ]),
   );

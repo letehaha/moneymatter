@@ -5,6 +5,7 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -14,7 +15,10 @@ import { findTransactions } from '@models/transactions-query';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isOnOrAfterAnchorDay } from '@services/loans/anchor-day';
-import { assertLoanPrincipalWithinPayment } from '@services/loans/assert-loan-principal-within-payment';
+import {
+  assertLoanPrincipalWithinPayment,
+  roundLoanInterest,
+} from '@services/loans/assert-loan-principal-within-payment';
 import { lockLoanAccountRow, projectLoanOverpay } from '@services/loans/project-loan-overpay';
 import { assertNotInPayment } from '@services/transactions/payment-legs';
 import { roundPositiveAmount } from '@services/transactions/round-positive-amount';
@@ -27,9 +31,15 @@ interface LinkLoanPaymentsParams {
   transactionIds: string[];
   /**
    * Decimal principal per transaction id, in the loan currency. Only for rows in the loan's own
-   * currency; the rest of the row's amount stays spending. Omitted rows pay their full amount.
+   * currency; the rest of the row's amount stays spending. Rows with neither a principal nor an
+   * interest pay their full amount.
    */
   principals?: Record<string, number>;
+  /**
+   * Decimal interest per transaction id, in the loan currency. Only for rows in the loan's own
+   * currency; a row without a principal pays its amount minus the interest as principal.
+   */
+  interests?: Record<string, number>;
   /**
    * A batch overshooting the owed balance first fails with a confirmation-required
    * error; re-sending with this flag proceeds (FX rounding can land a few cents over).
@@ -49,6 +59,7 @@ const linkLoanPaymentsImpl = async ({
   accountId,
   transactionIds,
   principals = {},
+  interests = {},
   confirmOverpay = false,
 }: LinkLoanPaymentsParams) => {
   // Row-lock the loan account so concurrent payment writes serialise against
@@ -82,7 +93,7 @@ const linkLoanPaymentsImpl = async ({
     throw new ValidationError({ message: t({ key: 'loans.linkPaymentsInvalidSelection' }) });
   }
   // Matched against the stored ids so a key in another letter case is refused, never silently ignored.
-  if (Object.keys(principals).some((id) => !transactions.some((tx) => tx.id === id))) {
+  if ([...Object.keys(principals), ...Object.keys(interests)].some((id) => !transactions.some((tx) => tx.id === id))) {
     throw new ValidationError({ message: t({ key: 'loans.linkPaymentsPrincipalOutsideSelection' }) });
   }
   await assertNotInPayment({ transactionIds });
@@ -106,18 +117,39 @@ const linkLoanPaymentsImpl = async ({
       }
 
       const principal = principals[tx.id];
-      let destinationAmount: Money;
-      if (principal !== undefined) {
-        if (tx.currencyCode !== loanCurrencyCode) {
+      const interest = interests[tx.id];
+      if (tx.currencyCode !== loanCurrencyCode) {
+        if (principal !== undefined) {
           throw new ValidationError({ message: t({ key: 'loans.linkPaymentsPrincipalCrossCurrency' }) });
         }
-        destinationAmount = await roundPositiveAmount({
-          money: Money.fromDecimal(principal),
-          userId,
-          currencyCode: loanCurrencyCode,
-        });
+        if (interest !== undefined) {
+          throw new ValidationError({ message: t({ key: 'transactions.loanInterestCrossCurrency' }) });
+        }
+      }
+      const loanInterest = await roundLoanInterest({
+        interest: interest === undefined ? null : Money.fromDecimal(interest),
+        userId,
+        currencyCode: loanCurrencyCode,
+      });
+      let destinationAmount: Money;
+      if (principal !== undefined || loanInterest !== null) {
+        if (principal !== undefined) {
+          destinationAmount = await roundPositiveAmount({
+            money: Money.fromDecimal(principal),
+            userId,
+            currencyCode: loanCurrencyCode,
+          });
+        } else {
+          destinationAmount = await roundToCurrency({
+            money: tx.amount.subtract(loanInterest!),
+            userId,
+            currencyCode: loanCurrencyCode,
+            mode: 'half-up',
+          });
+        }
         await assertLoanPrincipalWithinPayment({
           principal: destinationAmount,
+          interest: loanInterest,
           paymentAmount: tx.amount,
           userId,
           currencyCode: loanCurrencyCode,
@@ -141,7 +173,7 @@ const linkLoanPaymentsImpl = async ({
       // filter classifies same-day legs on non-UTC servers.
       const countsTowardBalance = isOnOrAfterAnchorDay({ time: tx.time, anchorDate });
 
-      return { txId: tx.id, destinationAmount, countsTowardBalance };
+      return { txId: tx.id, destinationAmount, loanInterest, countsTowardBalance };
     }),
   );
 
@@ -177,6 +209,7 @@ const linkLoanPaymentsImpl = async ({
       transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
       destinationAccountId: accountId,
       destinationAmount: plan.destinationAmount,
+      loanInterest: plan.loanInterest,
       skipLoanOverpayAssert: true,
     });
   }

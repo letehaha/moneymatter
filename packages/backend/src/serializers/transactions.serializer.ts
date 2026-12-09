@@ -86,6 +86,8 @@ export interface TransactionApiResponse {
   linkedAssetId: string | null;
   excludeFromAssetTotals: boolean;
   countPrincipalAsSpending: boolean;
+  /** On the loan leg of a same-currency loan payment: its interest part. Null when not split. */
+  interestAmount: number | null;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -171,6 +173,7 @@ interface CreateTransactionRequest {
   excludeFromStats?: boolean;
   linkedAssetId?: RecordId | null;
   countPrincipalAsSpending?: boolean;
+  loanInterest?: number;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: number; // decimal from API
@@ -213,6 +216,7 @@ interface CreateTransactionInternal {
   excludeFromStats?: boolean;
   linkedAssetId?: RecordId | null;
   countPrincipalAsSpending?: boolean;
+  loanInterest?: Money;
   applyAutomations?: boolean;
   importSource?: ImportSource.messageImport;
   originalAmount?: Money;
@@ -316,6 +320,7 @@ export function serializeTransaction(
     linkedAssetId: tx.linkedAssetId ?? null,
     excludeFromAssetTotals: tx.excludeFromAssetTotals ?? false,
     countPrincipalAsSpending: tx.countPrincipalAsSpending ?? true,
+    interestAmount: moneyToApiDecimalOrNull(tx.interestAmount),
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
     ...extractValuation({ transaction: tx }),
@@ -453,6 +458,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
     excludeFromStats: req.excludeFromStats,
     linkedAssetId: req.linkedAssetId,
     countPrincipalAsSpending: req.countPrincipalAsSpending,
+    loanInterest: req.loanInterest !== undefined ? Money.fromDecimal(req.loanInterest) : undefined,
     applyAutomations: req.applyAutomations,
     importSource: req.importSource,
     originalAmount: req.originalAmount !== undefined ? Money.fromDecimal(req.originalAmount) : undefined,

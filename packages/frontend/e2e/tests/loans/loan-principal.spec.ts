@@ -24,6 +24,7 @@ const RECORD_LOAN = 'Car loan';
 const LINK_LOAN = 'Mortgage';
 const SPENDING_LOAN = 'Personal loan';
 const COUNT_PRINCIPAL = 'Count principal as spending';
+const INTEREST_PLACEHOLDER = 'Interest part of the payment';
 const OUTSTANDING = 120_000;
 // 6% APR (the createLoan default) on 120,000 is 600 of interest a month, so a 1,000 planned payment leaves 400.
 const PLANNED_PAYMENT = 1000;
@@ -172,8 +173,10 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     const principal = dialog.getByPlaceholder('Enter the part that lowers the loan');
     await amount.fill('1000');
     await amount.blur();
+    const interest = dialog.getByPlaceholder(INTEREST_PLACEHOLDER);
     await expect(principal).toHaveValue('400');
-    await expect(dialog.getByText(`Interest and other charges: ${usd({ value: 600 })}`)).toBeVisible();
+    await expect(interest).toHaveValue('600');
+    await expect(dialog.getByText('Estimate', { exact: true })).toBeVisible();
 
     await principal.fill('1200');
     await principal.blur();
@@ -184,7 +187,7 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
 
     await principal.fill('450');
     await expect(dialog.getByText("Principal can't be more than the amount")).toHaveCount(0);
-    await expect(dialog.getByText(`Interest and other charges: ${usd({ value: 550 })}`)).toBeVisible();
+    await expect(interest).toHaveValue('550');
     await dialog.getByRole('button', { name: 'Record', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
 
@@ -192,6 +195,9 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     expect(await loanBalance({ loanId: recordLoanId })).toBe(-(OUTSTANDING - 450));
     const legs = await loanLegs({ loanId: recordLoanId });
     expect(legs.map((leg) => Number(leg.amount))).toEqual([450]);
+    expect(
+      legs.map((leg) => Number((leg as ApiTransaction & { interestAmount: number | null }).interestAmount)),
+    ).toEqual([550]);
   });
 
   test('edit payment: the stored principal shows and survives a save and a note edit', async ({ page }) => {
@@ -208,7 +214,8 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     await expect(dialog.getByText('Edit loan payment', { exact: true })).toBeVisible();
     await expect(dialog.getByPlaceholder('0.00')).toHaveValue('1000');
     await expect(dialog.getByPlaceholder('Enter the part that lowers the loan')).toHaveValue('450');
-    await expect(dialog.getByText(`Interest and other charges: ${usd({ value: 550 })}`)).toBeVisible();
+    await expect(dialog.getByPlaceholder(INTEREST_PLACEHOLDER)).toHaveValue('550');
+    await expect(dialog.getByText('Estimate', { exact: true })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
     expect(await loanBalance({ loanId: recordLoanId })).toBe(-(OUTSTANDING - 450));

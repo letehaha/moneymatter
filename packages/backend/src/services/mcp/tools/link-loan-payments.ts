@@ -13,7 +13,7 @@ export const linkLoanPaymentsTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance by its full amount, or only by its principal when one is given in principals; a payment in the loan currency takes the countPrincipalAsSpending setting of the loan; unlink_loan_payment undoes one. Transactions split between categories are refused, since a transfer cannot keep splits. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
+    'Record existing expense transactions as payments on a loan. Each becomes a transfer to the loan account, which lowers the outstanding balance by its full amount, or only by its principal when principals or interests set one; a payment in the loan currency takes the countPrincipalAsSpending setting of the loan; unlink_loan_payment undoes one. Transactions split between categories are refused, since a transfer cannot keep splits. Payments that would pay off more than is owed are refused unless confirmOverpay is true. Returns { loan, linkedCount }.',
   input: {
     loanId: recordId().describe('ID of the loan the transactions pay (from get_loans)'),
     transactionIds: shape.transactionIds.describe(
@@ -25,6 +25,9 @@ export const linkLoanPaymentsTool = defineTool({
     principals: shape.principals.describe(
       'Optional map of transaction ID to the principal part of that payment, as a decimal greater than 0 and at most the transaction amount. Only the principal lowers the loan balance; the rest (interest, escrow) stays an expense. Only for transactions in the loan currency; every key must be in transactionIds',
     ),
+    interests: shape.interests.describe(
+      'Optional map of transaction ID to the interest part of that payment, a decimal of 0 or more. Without a principal, the principal is the amount minus the interest; principal plus interest must not exceed the amount. Only for transactions in the loan currency; every key must be in transactionIds',
+    ),
   },
   run: async ({ userId, args }) => {
     const { linkedCount } = await linkLoanPayments({
@@ -33,6 +36,7 @@ export const linkLoanPaymentsTool = defineTool({
       transactionIds: args.transactionIds,
       confirmOverpay: args.confirmOverpay,
       principals: args.principals,
+      interests: args.interests,
     });
 
     const loan = await getLoanView({ userId, accountId: args.loanId });

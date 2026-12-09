@@ -1,4 +1,4 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
+import type { RecordId } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 
@@ -23,59 +23,10 @@ const createLoan = ({
 
 const createUsdAccount = async () => (await helpers.createAccountWithNewCurrency({ currency: 'USD' })).account;
 
-/** A loan payment from `accountId`; `principal` is the loan leg, the rest of `amount` is interest. */
-const payLoan = async ({
-  accountId,
-  loanId,
-  amount,
-  principal = amount,
-  categoryId,
-  time,
-  countPrincipalAsSpending,
-}: {
-  accountId: string;
-  loanId: string;
-  amount: number;
-  principal?: number;
-  categoryId?: string;
-  time?: string;
-  countPrincipalAsSpending?: boolean;
-}) => {
-  const [cashLeg, loanLeg] = await helpers.createTransaction({
-    payload: {
-      ...helpers.buildTransactionPayload({
-        accountId: accountId as RecordId,
-        amount,
-        transactionType: TRANSACTION_TYPES.expense,
-        ...(categoryId ? { categoryId: categoryId as RecordId } : {}),
-        ...(time ? { time } : {}),
-      }),
-      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
-      destinationAccountId: loanId as RecordId,
-      destinationAmount: principal,
-      ...(countPrincipalAsSpending !== undefined ? { countPrincipalAsSpending } : {}),
-    },
-    raw: true,
-  });
-  return { cashLeg, loanLeg: loanLeg! };
-};
-
-const createExpense = async ({ accountId, amount }: { accountId: string; amount: number }) => {
-  const [tx] = await helpers.createTransaction({
-    payload: helpers.buildTransactionPayload({
-      accountId: accountId as RecordId,
-      amount,
-      transactionType: TRANSACTION_TYPES.expense,
-    }),
-    raw: true,
-  });
-  return tx;
-};
-
 const flagOf = async ({ id }: { id: string }) =>
   (await helpers.getTransactions({ raw: true })).find((tx) => tx.id === id)!.countPrincipalAsSpending;
 
-const joinAsHouseholdMember = async ({ loanId }: { loanId: string }) => {
+const joinAsHouseholdMember = async ({ loanId, loanInterest }: { loanId: string; loanInterest?: number }) => {
   const owner = await helpers.findAppUserByEmail({ email: 'test1@test.local' });
   const member = await helpers.provisionSecondUserWithBaseCurrency();
   const invitation = await helpers.createHouseholdInvitation({ ownerUserId: owner.id, inviteeEmail: member.email });
@@ -85,12 +36,13 @@ const joinAsHouseholdMember = async ({ loanId }: { loanId: string }) => {
       await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
       const memberAccount = await helpers.createAccount({ raw: true });
       const memberCategory = await helpers.addCustomCategory({ name: 'Member loan', color: '#888888', raw: true });
-      return payLoan({
+      return helpers.payLoan({
         accountId: memberAccount.id,
         loanId,
         amount: 300,
         principal: 200,
         categoryId: memberCategory.id,
+        loanInterest,
       });
     },
   });
@@ -103,9 +55,14 @@ describe('countPrincipalAsSpending lifecycle', () => {
     const loan = await createLoan({ countPrincipalAsSpending: false });
     const account = await helpers.createAccount({ raw: true });
 
-    const defaulted = await payLoan({ accountId: account.id, loanId: defaultLoan.id, amount: 300, principal: 200 });
-    const seeded = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
-    const overridden = await payLoan({
+    const defaulted = await helpers.payLoan({
+      accountId: account.id,
+      loanId: defaultLoan.id,
+      amount: 300,
+      principal: 200,
+    });
+    const seeded = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const overridden = await helpers.payLoan({
       accountId: account.id,
       loanId: loan.id,
       amount: 300,
@@ -126,7 +83,7 @@ describe('countPrincipalAsSpending lifecycle', () => {
     const loan = await createLoan({ currencyCode: 'USD', countPrincipalAsSpending: false });
     const account = await helpers.createAccount({ raw: true });
 
-    const { cashLeg } = await payLoan({
+    const { cashLeg } = await helpers.payLoan({
       accountId: account.id,
       loanId: loan.id,
       amount: 300,
@@ -148,8 +105,8 @@ describe('countPrincipalAsSpending lifecycle', () => {
     const loan = await createLoan({ countPrincipalAsSpending: false });
     const account = await helpers.createAccount({ raw: true });
     const usdAccount = await createUsdAccount();
-    const sameCurrency = await createExpense({ accountId: account.id, amount: 100 });
-    const crossCurrency = await createExpense({ accountId: usdAccount.id, amount: 100 });
+    const sameCurrency = await helpers.createExpense({ accountId: account.id, amount: 100 });
+    const crossCurrency = await helpers.createExpense({ accountId: usdAccount.id, amount: 100 });
 
     await helpers.linkLoanPayments({ id: loan.id, transactionIds: [sameCurrency.id, crossCurrency.id], raw: true });
 
@@ -161,7 +118,7 @@ describe('countPrincipalAsSpending lifecycle', () => {
     const loan = await createLoan();
     const usdLoan = await createLoan({ currencyCode: 'USD' });
     const account = await helpers.createAccount({ raw: true });
-    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const { cashLeg } = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
 
     const [edited] = await helpers.updateTransaction({
       id: cashLeg.id,
@@ -181,7 +138,7 @@ describe('countPrincipalAsSpending lifecycle', () => {
   it('resets the flag when the payment is unlinked back into a plain expense', async () => {
     const loan = await createLoan({ countPrincipalAsSpending: false });
     const account = await helpers.createAccount({ raw: true });
-    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const { cashLeg } = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
     expect(cashLeg.countPrincipalAsSpending).toBe(false);
 
     await helpers.unlinkLoanPayment({ id: loan.id, transactionId: cashLeg.id, raw: true });
@@ -195,10 +152,15 @@ describe('countPrincipalAsSpending lifecycle', () => {
     const account = await helpers.createAccount({ raw: true });
     const usdAccount = await createUsdAccount();
 
-    const split = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
-    const unsplit = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
-    const crossCurrency = await payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 50, principal: 150 });
-    const otherLoanPayment = await payLoan({ accountId: account.id, loanId: otherLoan.id, amount: 100 });
+    const split = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const unsplit = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
+    const crossCurrency = await helpers.payLoan({
+      accountId: usdAccount.id,
+      loanId: loan.id,
+      amount: 50,
+      principal: 150,
+    });
+    const otherLoanPayment = await helpers.payLoan({ accountId: account.id, loanId: otherLoan.id, amount: 100 });
 
     const settingOnly = await helpers.updateLoan({
       id: loan.id,
@@ -226,8 +188,8 @@ describe('countPrincipalAsSpending lifecycle', () => {
   it('applies the loan setting both ways, to trashed payments too, while the count leaves them out', async () => {
     const loan = await createLoan();
     const account = await helpers.createAccount({ raw: true });
-    const kept = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
-    const trashed = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
+    const kept = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const trashed = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
     expect((await helpers.deleteTransaction({ id: trashed.cashLeg.id })).statusCode).toBe(200);
     const trashedFlag = async () =>
       (await helpers.getTrash({ raw: true }))
@@ -256,7 +218,7 @@ describe('countPrincipalAsSpending lifecycle', () => {
   it("seeds and applies the loan setting only to the loan owner's payments, a household member's payment stays true", async () => {
     const loan = await createLoan({ countPrincipalAsSpending: false });
     const account = await helpers.createAccount({ raw: true });
-    const ownPayment = await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const ownPayment = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
     const { owner, member, payment: memberPayment } = await joinAsHouseholdMember({ loanId: loan.id });
 
     expect(ownPayment.cashLeg.countPrincipalAsSpending).toBe(false);
@@ -308,7 +270,7 @@ const setupReports = async ({ currencyCode }: { currencyCode?: string } = {}) =>
     principal: number;
     countPrincipalAsSpending: boolean;
   }) => {
-    const { cashLeg } = await payLoan({
+    const { cashLeg } = await helpers.payLoan({
       accountId: account.id,
       loanId: loan.id,
       amount,
@@ -366,9 +328,10 @@ const summariesOf = async ({ loanId }: { loanId: string }) => ({
 describe('paymentsSummary', () => {
   it('is zero for a loan without payments, on the create, detail and list responses', async () => {
     const loan = await createLoan();
-    const zero = { totalPaid: 0, principalPaid: 0 };
+    const zero = { totalPaid: 0, principalPaid: 0, interestPaid: 0, unsplitPaid: 0 };
 
     expect(loan.paymentsSummary).toEqual(zero);
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).firstPaymentAt).toBeNull();
     expect(await summariesOf({ loanId: loan.id })).toEqual({ single: zero, listed: zero });
   });
 
@@ -376,9 +339,22 @@ describe('paymentsSummary', () => {
     const loan = await createLoan();
     const account = await helpers.createAccount({ raw: true });
 
-    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300.25, principal: 200.1 });
-    await payLoan({ accountId: account.id, loanId: loan.id, amount: 150, principal: 150 });
-    const expected = { totalPaid: 450.25, principalPaid: 350.1 };
+    await helpers.payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 300.25,
+      principal: 200.1,
+      time: '2026-03-01T10:00:00.000Z',
+    });
+    await helpers.payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 150,
+      principal: 150,
+      time: '2026-02-01T10:00:00.000Z',
+    });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).firstPaymentAt).toBe('2026-02-01T10:00:00.000Z');
+    const expected = { totalPaid: 450.25, principalPaid: 350.1, interestPaid: 0, unsplitPaid: 100.15 };
 
     expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
   });
@@ -387,8 +363,8 @@ describe('paymentsSummary', () => {
     const loan = await createLoan({ currencyCode: 'USD' });
     const account = await helpers.createAccount({ raw: true });
 
-    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 50 });
-    const expected = { totalPaid: 50, principalPaid: 50 };
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 50 });
+    const expected = { totalPaid: 50, principalPaid: 50, interestPaid: 0, unsplitPaid: 0 };
 
     expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
   });
@@ -398,9 +374,9 @@ describe('paymentsSummary', () => {
     const account = await helpers.createAccount({ raw: true });
     const usdAccount = await createUsdAccount();
 
-    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
-    await payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 80, principal: 50 });
-    const expected = { totalPaid: 350, principalPaid: 250 };
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    await helpers.payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 80, principal: 50 });
+    const expected = { totalPaid: 350, principalPaid: 250, interestPaid: 0, unsplitPaid: 100 };
 
     expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
   });
@@ -410,16 +386,20 @@ describe('paymentsSummary', () => {
     const unpaidLoan = await createLoan();
     const account = await helpers.createAccount({ raw: true });
 
-    await payLoan({ accountId: account.id, loanId: paidLoan.id, amount: 300, principal: 200 });
+    await helpers.payLoan({ accountId: account.id, loanId: paidLoan.id, amount: 300, principal: 200 });
 
     const listed = await helpers.getLoans({ raw: true });
     expect(listed.find((row) => row.id === paidLoan.id)?.paymentsSummary).toEqual({
       totalPaid: 300,
       principalPaid: 200,
+      interestPaid: 0,
+      unsplitPaid: 100,
     });
     expect(listed.find((row) => row.id === unpaidLoan.id)?.paymentsSummary).toEqual({
       totalPaid: 0,
       principalPaid: 0,
+      interestPaid: 0,
+      unsplitPaid: 0,
     });
   });
 
@@ -427,10 +407,25 @@ describe('paymentsSummary', () => {
     const loan = await createLoan();
     const account = await helpers.createAccount({ raw: true });
 
-    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
-    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100, principal: 80 });
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const { cashLeg } = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 100, principal: 80 });
     expect((await helpers.deleteTransaction({ id: cashLeg.id })).statusCode).toBe(200);
-    const expected = { totalPaid: 300, principalPaid: 200 };
+    const expected = { totalPaid: 300, principalPaid: 200, interestPaid: 0, unsplitPaid: 100 };
+
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
+  });
+
+  it('splits the cash paid into principal, interest, payments without interest and other charges', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+    const usdAccount = await createUsdAccount();
+
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200, loanInterest: 40 });
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 250, principal: 150 });
+    await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 100 });
+    await helpers.payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 80, principal: 50 });
+    await joinAsHouseholdMember({ loanId: loan.id, loanInterest: 40 });
+    const expected = { totalPaid: 900, principalPaid: 700, interestPaid: 40, unsplitPaid: 100 };
 
     expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
   });

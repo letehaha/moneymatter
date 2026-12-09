@@ -31,6 +31,7 @@
       "principalLabel": "Principal",
       "principalPlaceholder": "Enter principal",
       "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
       "principalRangeError": "Must be more than 0 and at most {amount}",
       "applyAllEstimates": "Apply estimate to all",
       "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
@@ -160,8 +161,9 @@
         "ofBorrowed": "of {amount} borrowed",
         "paidSoFar": "Paid so far",
         "principal": "Principal",
-        "interestAndCharges": "Interest & charges",
-        "paidSplitAria": "Paid so far: {principal} principal, {other} interest and charges",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
         "paidOff": "Paid off",
         "took": "took {duration}"
       },
@@ -179,11 +181,19 @@
         "upcoming": "Upcoming",
         "scheduledPayment": "Scheduled payment",
         "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
         "loadingOlder": "Loading older activity",
         "empty": {
           "title": "No activity yet",
           "description": "Payments and changes to this loan will show up here."
         }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
       },
       "rail": {
         "nextPayment": {

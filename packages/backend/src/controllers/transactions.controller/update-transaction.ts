@@ -48,6 +48,7 @@ export default createController(schema, async ({ user, params, body }) => {
     linkedAssetId,
     excludeFromAssetTotals,
     countPrincipalAsSpending,
+    loanInterest,
     originalAmount,
     originalCurrencyCode,
     paymentLegs,
@@ -117,6 +118,9 @@ export default createController(schema, async ({ user, params, body }) => {
       ? { originalAmount: originalAmount === null ? null : Money.fromDecimal(originalAmount) }
       : {}),
     ...(originalCurrencyCode !== undefined ? { originalCurrencyCode } : {}),
+    ...(loanInterest !== undefined
+      ? { loanInterest: loanInterest === null ? null : Money.fromDecimal(loanInterest) }
+      : {}),
     // splits can be null to clear all splits, so don't use removeUndefinedKeys
     ...(splits !== undefined ? { splits: splits === null ? null : splitsAsMoney } : {}),
     // tagIds can be null to clear all tags, so don't use removeUndefinedKeys

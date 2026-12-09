@@ -31,6 +31,7 @@
       "principalLabel": "Основна сума",
       "principalPlaceholder": "Введіть основну суму",
       "principalEstimate": "Оцінка: {amount}",
+      "interestEstimateLine": "Відсотки {interest} (оцінка) · Інше {other}",
       "principalRangeError": "Має бути більше 0 і не більше {amount}",
       "applyAllEstimates": "Застосувати оцінку до всіх",
       "fillPrincipals": "Заповніть {count} основну суму або застосуйте оцінки | Заповніть {count} основні суми або застосуйте оцінки | Заповніть {count} основних сум або застосуйте оцінки",
@@ -160,8 +161,9 @@
         "ofBorrowed": "із {amount} позиченої суми",
         "paidSoFar": "Сплачено на цей момент",
         "principal": "Основна сума",
-        "interestAndCharges": "Відсотки та збори",
-        "paidSplitAria": "Сплачено на цей момент: основна сума — {principal}, відсотки та збори — {other}",
+        "interest": "Відсотки",
+        "otherCharges": "Інші збори",
+        "notSplitYet": "Ще не розділено",
         "paidOff": "Погашено",
         "took": "тривало {duration}"
       },
@@ -179,11 +181,19 @@
         "upcoming": "Найближчі",
         "scheduledPayment": "Запланований платіж",
         "addSplit": "Додати розподіл",
+        "addInterest": "Додати відсотки",
+        "linkPayments": "Прив'язати платежі",
         "loadingOlder": "Завантаження старішої активності",
         "empty": {
           "title": "Активності ще немає",
           "description": "Платежі та зміни за цим кредитом з'являться тут."
         }
+      },
+      "missingPayments": {
+        "title": "Сплачували цей кредит до його додавання?",
+        "description": "Кредит розпочався у {start}, але перший платіж тут датовано {first}. Прив'яжіть платежі, які вже є на ваших рахунках.",
+        "link": "Прив'язати попередні платежі",
+        "notNow": "Не зараз"
       },
       "rail": {
         "nextPayment": {

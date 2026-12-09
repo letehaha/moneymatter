@@ -16,7 +16,7 @@ export const updateTransactionTool = defineTool({
   toolset: 'core',
   access: 'write',
   description:
-    'Update an existing transaction by ID. All fields except id are optional — only provide what you want to change. Pass tagIds: null to clear all tags, or tagIds: [] to do the same. Pass splits: null to clear all splits. Use payeeId to link an existing payee, or payeeId: null to clear it. Use originalAmount + originalCurrencyCode to record what the purchase cost in its invoice currency when that differs from the account currency. Use paymentLegs to change which accounts a multi-account payment is paid from.',
+    'Update an existing transaction by ID. Send only the fields to change. tagIds: null or [] clears all tags. Pass splits: null to clear all splits. Use payeeId to link an existing payee, or payeeId: null to clear it. Use originalAmount + originalCurrencyCode for the cost in an invoice currency other than the account currency. Use paymentLegs to change which accounts a multi-account payment is paid from.',
   input: {
     id: recordId().describe('ID of the transaction to update'),
     accountId: shape.accountId.describe('Move transaction to a different account'),
@@ -80,6 +80,7 @@ export const updateTransactionTool = defineTool({
     countPrincipalAsSpending: shape.countPrincipalAsSpending.describe(
       'Loan payment in the loan currency: false counts only the part above the principal as spending',
     ),
+    loanInterest: shape.loanInterest.describe('Loan payment interest as in create_transaction; null clears it'),
   },
   run: async ({ userId, args }) => {
     const { id, ...fields } = args;
@@ -120,6 +121,9 @@ export const updateTransactionTool = defineTool({
       excludeFromStats: body.excludeFromStats,
       excludeFromAssetTotals: body.excludeFromAssetTotals,
       countPrincipalAsSpending: body.countPrincipalAsSpending,
+      ...(body.loanInterest !== undefined
+        ? { loanInterest: body.loanInterest === null ? null : Money.fromDecimal(body.loanInterest) }
+        : {}),
       // null clears the link, so only an omitted payeeId is left out
       ...(body.payeeId !== undefined ? { payeeId: body.payeeId } : {}),
       ...(body.linkedAssetId !== undefined ? { linkedAssetId: body.linkedAssetId } : {}),

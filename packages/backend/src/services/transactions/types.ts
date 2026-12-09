@@ -69,6 +69,11 @@ export type CreateTransactionParams = Omit<
   paymentLegs?: PaymentLegParam[];
   /** Loan payment in the loan currency only; omitted takes the loan's own setting when the payer owns the loan, else true. */
   countPrincipalAsSpending?: boolean;
+  /**
+   * Interest part of a loan payment in the loan currency, stored on the loan leg. A value is refused
+   * on any other transaction and with `destinationTransactionId`.
+   */
+  loanInterest?: Money | null;
 };
 
 interface UpdateParams {
@@ -99,6 +104,12 @@ interface UpdateParams {
   excludeFromAssetTotals?: boolean;
   /** Loan payment in the loan currency only: a cross-currency pair keeps true. */
   countPrincipalAsSpending?: boolean;
+  /**
+   * Loan payment in the loan currency only; a value is refused on any other transaction and with
+   * `destinationTransactionId`. Omitted keeps the stored interest, `null` clears it. Moving the
+   * payment to a loan in another currency clears it.
+   */
+  loanInterest?: Money | null;
   /** `null` clears the stored metadata; both fields move together. */
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;

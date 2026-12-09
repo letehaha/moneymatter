@@ -23,21 +23,29 @@
     </span>
     <span v-else class="shrink-0 text-right">
       <span class="block font-semibold tabular-nums">{{ formatMoney(paid) }}</span>
-      <span
-        v-if="split"
-        class="text-muted-foreground flex items-center justify-end gap-3 text-xs whitespace-nowrap tabular-nums"
-      >
-        <span class="flex items-center gap-1.5">
-          <span class="bg-loan-principal size-1.5 rounded-full" aria-hidden="true" />
-          <span class="sr-only">{{ $t('loans.detail.overview.principal') }}</span>
-          {{ formatMoney(split.principal) }}
+      <DesktopOnlyTooltip v-if="split" side="left">
+        <span class="text-muted-foreground flex items-center justify-end gap-3 text-xs whitespace-nowrap tabular-nums">
+          <span v-for="part in splitParts" :key="part.key" class="flex items-center gap-1.5">
+            <span :class="cn('size-1.5 rounded-full', part.dotClass)" aria-hidden="true" />
+            <span class="sr-only">{{ part.label }}</span>
+            {{ formatMoney(part.amount) }}
+          </span>
+          <span v-if="split.interest === null" class="text-primary-text text-sm font-semibold">
+            {{ $t('loans.detail.activity.addInterest') }}
+          </span>
         </span>
-        <span class="flex items-center gap-1.5">
-          <span class="bg-loan-interest size-1.5 rounded-full" aria-hidden="true" />
-          <span class="sr-only">{{ $t('loans.detail.overview.interestAndCharges') }}</span>
-          {{ formatMoney(split.other) }}
-        </span>
-      </span>
+        <template #content>
+          <span class="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-xs tabular-nums">
+            <template v-for="part in splitParts" :key="part.key">
+              <span class="flex items-center gap-1.5">
+                <span :class="cn('size-1.5 rounded-full', part.dotClass)" aria-hidden="true" />
+                {{ part.label }}
+              </span>
+              <span class="text-right">{{ formatMoney(part.amount) }}</span>
+            </template>
+          </span>
+        </template>
+      </DesktopOnlyTooltip>
       <span v-else-if="canAddSplit" class="text-primary-text block text-sm font-semibold">
         {{ $t('loans.detail.activity.addSplit') }}
       </span>
@@ -47,17 +55,22 @@
 
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { useOppositeTxRecord } from '@/composable/data-queries/opposite-tx-record';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { useAccountsStore } from '@/stores';
-import type { TransactionModel } from '@bt/shared/types';
+import type { CurrencyMeta, TransactionModel } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
-const props = defineProps<{ payment: TransactionModel; currencyCode: string }>();
+const props = defineProps<{ payment: TransactionModel; currencyCode: string; currencyMeta?: CurrencyMeta }>();
 const emit = defineEmits<{ open: [legs: { loanLeg: TransactionModel; cashLeg: TransactionModel | undefined }] }>();
 
+const { t } = useI18n();
 const { format: formatDate } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { accountsRecord } = storeToRefs(useAccountsStore());
@@ -78,8 +91,34 @@ const paid = computed(() => sameCurrencyCashLeg.value?.amount ?? props.payment.a
 
 const split = computed(() => {
   if (!sameCurrencyCashLeg.value) return null;
-  const other = sameCurrencyCashLeg.value.amount - props.payment.amount;
-  return other > 0 ? { principal: props.payment.amount, other } : null;
+  const decimals = getCurrencyDecimals({ code: props.currencyCode, meta: props.currencyMeta });
+  const interest = props.payment.interestAmount ?? null;
+  const remainder = roundToDecimals({ value: sameCurrencyCashLeg.value.amount - props.payment.amount, decimals });
+  if (remainder <= 0) return null;
+  return {
+    principal: props.payment.amount,
+    interest,
+    other: interest === null ? null : roundToDecimals({ value: remainder - interest, decimals }),
+  };
+});
+
+const splitParts = computed(() => {
+  if (!split.value) return [];
+  const { principal, interest, other } = split.value;
+  return [
+    { key: 'principal', label: t('loans.detail.overview.principal'), dotClass: 'bg-loan-principal', amount: principal },
+    ...(interest === null || other === null
+      ? []
+      : [
+          {
+            key: 'interest',
+            label: t('loans.detail.overview.interest'),
+            dotClass: 'bg-loan-interest',
+            amount: interest,
+          },
+          { key: 'other', label: t('loans.detail.overview.otherCharges'), dotClass: 'bg-loan-charges', amount: other },
+        ]),
+  ];
 });
 const canAddSplit = computed(() => !!sameCurrencyCashLeg.value && !split.value);
 

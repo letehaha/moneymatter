@@ -69,15 +69,51 @@
                     <TabsTrigger value="activity">{{ $t('loans.detail.tabs.activity') }}</TabsTrigger>
                     <TabsTrigger v-if="!isPaidOff" value="payoff">{{ $t('loans.detail.tabs.payoffPlan') }}</TabsTrigger>
                   </TabsList>
-                  <div v-if="activeTab === 'activity' && hasActivity" class="border-b px-5 py-3">
-                    <Tabs v-model="activityFilter">
+                  <div
+                    v-if="activeTab === 'activity'"
+                    class="@container/activity-filters flex items-center gap-2 border-b px-5 py-3"
+                  >
+                    <Tabs v-if="hasActivity" v-model="activityFilter">
                       <TabsList :aria-label="$t('loans.detail.activity.filterLabel')">
                         <TabsTrigger v-for="option in ACTIVITY_FILTERS" :key="option" :value="option">
                           {{ $t(`loans.detail.activity.filters.${option}`) }}
                         </TabsTrigger>
                       </TabsList>
                     </Tabs>
+                    <UiButton
+                      variant="outline"
+                      size="sm"
+                      class="ml-auto"
+                      :aria-label="$t('loans.detail.activity.linkPayments')"
+                      @click="openLinkPayments"
+                    >
+                      <LinkIcon class="size-4" />
+                      <span class="hidden @md/activity-filters:inline">{{
+                        $t('loans.detail.activity.linkPayments')
+                      }}</span>
+                    </UiButton>
                   </div>
+                </div>
+                <div v-if="activeTab === 'activity' && showMissingPaymentsNotice" class="px-5 pt-4">
+                  <Callout variant="info">
+                    <div class="font-medium">{{ $t('loans.detail.missingPayments.title') }}</div>
+                    <p class="mt-1">
+                      {{
+                        $t('loans.detail.missingPayments.description', {
+                          start: formatDate(parseISO(loan.loanDetails.startDate), 'MMMM yyyy'),
+                          first: formatDate(parseISO(loan.firstPaymentAt!), 'MMM yyyy'),
+                        })
+                      }}
+                    </p>
+                    <div class="mt-3 flex gap-2">
+                      <UiButton size="sm" @click="openLinkPayments">
+                        {{ $t('loans.detail.missingPayments.link') }}
+                      </UiButton>
+                      <UiButton size="sm" variant="ghost" @click="dismissMissingPaymentsNotice">
+                        {{ $t('loans.detail.missingPayments.notNow') }}
+                      </UiButton>
+                    </div>
+                  </Callout>
                 </div>
                 <TabsContent value="activity" class="mt-0 px-3 pb-3">
                   <LoanActivity :loan="loan" :filter="activityFilter" />
@@ -106,16 +142,19 @@
 <script setup lang="ts">
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { Callout } from '@/components/lib/ui/callout';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/lib/ui/tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useLoanById } from '@/composable/data-queries/loans';
+import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { ACCOUNT_STATUSES } from '@bt/shared/types';
-import { ChevronLeftIcon } from '@lucide/vue';
-import { useElementSize } from '@vueuse/core';
+import { ChevronLeftIcon, LinkIcon } from '@lucide/vue';
+import { useElementSize, useLocalStorage } from '@vueuse/core';
+import { parseISO } from 'date-fns';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -131,6 +170,7 @@ import LoanActionsMenu from './components/loan-actions-menu.vue';
 import PayoffProjectionChart from './components/payoff-projection-chart.vue';
 import RecordPaymentButton from './components/record-payment-button.vue';
 import { ACTIVITY_FILTERS, type ActivityFilter } from './utils/activity-timeline';
+import { looksLikeMissingPayments } from './utils/missing-payments';
 
 // The main column's ~35rem, the 22rem sidebar and the gap between them.
 const RAIL_MIN_PAGE_WIDTH_PX = 940;
@@ -178,6 +218,22 @@ const railTop = computed(
 );
 
 const openEdit = () => actionsMenu.value?.openEdit();
+const openLinkPayments = () => actionsMenu.value?.openLinkPayments();
+
+const { format: formatDate } = useDateLocale();
+const dismissedMissingPaymentsNotices = useLocalStorage<string[]>('loans-missing-payments-dismissed', []);
+const showMissingPaymentsNotice = computed(
+  () =>
+    !!loan.value &&
+    !dismissedMissingPaymentsNotices.value.includes(loan.value.id) &&
+    looksLikeMissingPayments({
+      startDate: loan.value.loanDetails.startDate,
+      firstPaymentAt: loan.value.firstPaymentAt,
+    }),
+);
+const dismissMissingPaymentsNotice = () => {
+  if (loan.value) dismissedMissingPaymentsNotices.value = [...dismissedMissingPaymentsNotices.value, loan.value.id];
+};
 
 const goBack = () => {
   // Prefer browser back (keeps scroll position); fall back to the list route on direct deep-links.

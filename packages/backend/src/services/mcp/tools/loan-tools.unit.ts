@@ -135,7 +135,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
     },
     paymentsCount: 3,
     sameCurrencyPaymentsCount: 2,
-    paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25 },
+    paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25, interestPaid: 0, unsplitPaid: 2_099.75 },
     ...patch,
   }) as unknown as LoanApiResponse;
 
@@ -167,7 +167,7 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
   projection: makeLoanView().projection,
   paymentsCount: 3,
   sameCurrencyPaymentsCount: 2,
-  paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25 },
+  paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25, interestPaid: 0, unsplitPaid: 2_099.75 },
   ...patch,
 });
 
@@ -654,13 +654,13 @@ describe('link_loan_payments', () => {
     expect(data).toEqual({ loan: presentedLoan({ paymentsCount: 5 }), linkedCount: 2 });
   });
 
-  it('passes the principals map to the service', async () => {
+  it('passes the principals and interests maps to the service', async () => {
     linkService.mockResolvedValue({ linkedCount: 1 } as never);
     loanView.mockResolvedValue(makeLoanView());
 
     await call({
       tool,
-      args: { loanId: LOAN_ID, transactionIds: [TX_ID], principals: { [TX_ID]: 200 } },
+      args: { loanId: LOAN_ID, transactionIds: [TX_ID], principals: { [TX_ID]: 200 }, interests: { [TX_ID]: 40 } },
       extra: WRITE,
     });
 
@@ -670,6 +670,7 @@ describe('link_loan_payments', () => {
       transactionIds: [TX_ID],
       confirmOverpay: undefined,
       principals: { [TX_ID]: 200 },
+      interests: { [TX_ID]: 40 },
     });
   });
 
