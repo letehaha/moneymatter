@@ -3,6 +3,7 @@ import {
   type LoanDetailsApiResponse,
   type LoanEvent,
   type LoanEventApi,
+  type LoanPaymentsSummary,
   type LoanProjection,
 } from '@bt/shared/types';
 import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
@@ -72,11 +73,13 @@ export function serializeLoan({
   projection,
   paymentsCount,
   sameCurrencyPaymentsCount,
+  paymentsSummary,
 }: {
   loanDetails: LoanDetails;
   projection: LoanProjection;
   paymentsCount: number;
   sameCurrencyPaymentsCount: number;
+  paymentsSummary: LoanPaymentsSummary;
 }): LoanApiResponse {
   const account = loanDetails.account;
   if (!account) {
@@ -88,6 +91,7 @@ export function serializeLoan({
     projection,
     paymentsCount,
     sameCurrencyPaymentsCount,
+    paymentsSummary,
   };
 }
 
@@ -97,6 +101,7 @@ export function serializeLoans(
     projection: LoanProjection;
     paymentsCount: number;
     sameCurrencyPaymentsCount: number;
+    paymentsSummary: LoanPaymentsSummary;
   }[],
 ): LoanApiResponse[] {
   return loans.map(serializeLoan);

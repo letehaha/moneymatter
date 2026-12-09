@@ -176,6 +176,14 @@ export interface LoanDetailsApiResponse {
   updatedAt: string;
 }
 
+/** Sums over the loan's payments, decimals in the loan's currency. */
+export interface LoanPaymentsSummary {
+  /** Cash paid: a payment's cash-leg amount when the cash leg is in the loan's currency, else its loan-leg amount. */
+  totalPaid: number;
+  /** Principal paid: the loan-leg amounts. */
+  principalPaid: number;
+}
+
 /**
  * A loan response spreads the underlying Account at the top level (a loan IS an
  * Account) with `loanDetails` and `projection` nested alongside, so consumers
@@ -189,6 +197,8 @@ export type LoanApiResponse = AccountApiResponse & {
   paymentsCount: number;
   /** Payments made in the loan currency: the ones `applyToExistingPayments` rewrites. */
   sameCurrencyPaymentsCount: number;
+  /** Over the payments `paymentsCount` counts; interest & charges are `totalPaid - principalPaid`. */
+  paymentsSummary: LoanPaymentsSummary;
 };
 
 /** One point in a loan's outstanding-balance series, in the loan's native currency. */

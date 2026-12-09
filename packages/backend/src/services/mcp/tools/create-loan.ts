@@ -38,7 +38,7 @@ export const createLoanTool = defineTool({
     const loanDetails = await createLoan({ userId, ...createLoanBodySchema.parse(args) });
 
     // A just-created loan can't have payments yet.
-    const loan = await toLoanView({ userId, loanDetails, paymentsCount: 0 });
+    const loan = await toLoanView({ userId, loanDetails, isNew: true });
     return presentLoan({ loan });
   },
 });

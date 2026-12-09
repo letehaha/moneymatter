@@ -92,7 +92,7 @@ const countPrincipalCheckbox = ({ scope }: { scope: Locator }) =>
 
 const openLoan = async ({ page, loanId }: { page: Page; loanId: string }) => {
   await page.goto(`/loans/${loanId}`);
-  await expect(page.getByText('Current balance', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Principal left to pay', { exact: true })).toBeVisible({ timeout: 15_000 });
 };
 
 const openLinkDialog = async ({ page }: { page: Page }) => {

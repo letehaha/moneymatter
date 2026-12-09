@@ -36,5 +36,6 @@ export function presentLoan({ loan, includeEvents = true }: { loan: LoanApiRespo
     projection: loan.projection,
     paymentsCount: loan.paymentsCount,
     sameCurrencyPaymentsCount: loan.sameCurrencyPaymentsCount,
+    paymentsSummary: loan.paymentsSummary,
   };
 }

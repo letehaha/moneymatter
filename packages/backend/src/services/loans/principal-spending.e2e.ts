@@ -358,6 +358,84 @@ const setupReports = async ({ currencyCode }: { currencyCode?: string } = {}) =>
   return { pay, readSpending, window: { from: period!.startDate, to: period!.endDate } };
 };
 
+const summariesOf = async ({ loanId }: { loanId: string }) => ({
+  single: (await helpers.getLoanById({ id: loanId, raw: true })).paymentsSummary,
+  listed: (await helpers.getLoans({ raw: true })).find((row) => row.id === loanId)?.paymentsSummary,
+});
+
+describe('paymentsSummary', () => {
+  it('is zero for a loan without payments, on the create, detail and list responses', async () => {
+    const loan = await createLoan();
+    const zero = { totalPaid: 0, principalPaid: 0 };
+
+    expect(loan.paymentsSummary).toEqual(zero);
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: zero, listed: zero });
+  });
+
+  it('sums the cash paid and the principal of payments in the loan currency, the same on detail and list', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+
+    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300.25, principal: 200.1 });
+    await payLoan({ accountId: account.id, loanId: loan.id, amount: 150, principal: 150 });
+    const expected = { totalPaid: 450.25, principalPaid: 350.1 };
+
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
+  });
+
+  it('counts a cross-currency payment at its loan-leg amount in both sums', async () => {
+    const loan = await createLoan({ currencyCode: 'USD' });
+    const account = await helpers.createAccount({ raw: true });
+
+    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 50 });
+    const expected = { totalPaid: 50, principalPaid: 50 };
+
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
+  });
+
+  it('sums a same-currency payment at its cash leg and a cross-currency one at its loan leg on one loan', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+    const usdAccount = await createUsdAccount();
+
+    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    await payLoan({ accountId: usdAccount.id, loanId: loan.id, amount: 80, principal: 50 });
+    const expected = { totalPaid: 350, principalPaid: 250 };
+
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
+  });
+
+  it('gives each listed loan its own summary, zero for the loan without payments', async () => {
+    const paidLoan = await createLoan();
+    const unpaidLoan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+
+    await payLoan({ accountId: account.id, loanId: paidLoan.id, amount: 300, principal: 200 });
+
+    const listed = await helpers.getLoans({ raw: true });
+    expect(listed.find((row) => row.id === paidLoan.id)?.paymentsSummary).toEqual({
+      totalPaid: 300,
+      principalPaid: 200,
+    });
+    expect(listed.find((row) => row.id === unpaidLoan.id)?.paymentsSummary).toEqual({
+      totalPaid: 0,
+      principalPaid: 0,
+    });
+  });
+
+  it('leaves a trashed payment out', async () => {
+    const loan = await createLoan();
+    const account = await helpers.createAccount({ raw: true });
+
+    await payLoan({ accountId: account.id, loanId: loan.id, amount: 300, principal: 200 });
+    const { cashLeg } = await payLoan({ accountId: account.id, loanId: loan.id, amount: 100, principal: 80 });
+    expect((await helpers.deleteTransaction({ id: cashLeg.id })).statusCode).toBe(200);
+    const expected = { totalPaid: 300, principalPaid: 200 };
+
+    expect(await summariesOf({ loanId: loan.id })).toEqual({ single: expected, listed: expected });
+  });
+});
+
 describe('spending reports', () => {
   it('count only the non-principal part while countPrincipalAsSpending is false, and the whole payment once it is true', async () => {
     const { pay, readSpending } = await setupReports();

@@ -90,6 +90,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
+import { getClosedDate } from '../utils/paid-off-stats';
+
 const props = defineProps<{ loan: LoanApi }>();
 
 const { formatAmountByCurrencyCode } = useFormatCurrency();
@@ -113,17 +115,10 @@ const interestPaidDisplay = computed(() => {
 
 const openedDisplay = computed(() => formatDate(parseISO(props.loan.loanDetails.startDate), DATE_FORMAT));
 
-// A loan is marked paid off by a `paid_off` event; on reopen-then-repay a second one is appended,
-// so the last event carries the definitive closed date.
-const closedDate = computed(() => {
-  const paidOffEvents = props.loan.loanDetails.events.filter((event) => event.type === 'paid_off');
-  return paidOffEvents.at(-1)?.at ?? null;
-});
-
 const closedDisplay = computed(() => {
-  const date = closedDate.value;
+  const date = getClosedDate({ events: props.loan.loanDetails.events });
   if (!date) return '—';
-  return formatDate(parseISO(date), DATE_FORMAT);
+  return formatDate(date, DATE_FORMAT);
 });
 
 const subLine = computed(() => {

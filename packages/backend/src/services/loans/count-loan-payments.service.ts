@@ -1,56 +1,79 @@
 import { TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import { Money } from '@common/types/money';
 import { connection } from '@models/connection';
-import { countTransactions, findTransactions } from '@models/transactions-query';
-import { Op, QueryTypes, col, fn } from 'sequelize';
+import { findTransactions } from '@models/transactions-query';
+import { Op, QueryTypes, col, fn, literal } from 'sequelize';
 
-// Mirrors the predicate `delete-loan.service` uses to block deletion, so the
-// frontend can warn before the user confirms instead of after rejection.
-export const countLoanPayments = ({ userId, accountId }: { userId: number; accountId: string }): Promise<number> =>
-  countTransactions({
-    planned: 'exclude',
-    access: { creator: userId },
-    transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
-    // An adjustment-flagged leg still moved the loan balance, so it is a payment.
-    balanceAdjustments: 'include',
-    where: { accountId },
-  });
+export interface LoanPaymentTotals {
+  count: number;
+  /** Cash leg amount when the loan owner paid in the loan currency, else the loan leg amount; unrounded. */
+  totalPaid: Money;
+  /** Loan leg amounts; unrounded. */
+  principalPaid: Money;
+}
+
+/** Pairs cash leg `c` with loan leg `loanLeg` when the loan owner paid in the loan currency. */
+const sameCurrencyCashLegOfSql = ({ loanLeg }: { loanLeg: string }): string => `
+  c."transferId" = ${loanLeg}."transferId" AND c.id <> ${loanLeg}.id
+    AND c."transferNature" = 'transfer_to_loan' AND c."transactionType" = 'expense'
+    AND c."currencyCode" = ${loanLeg}."currencyCode"
+    AND c."userId" = ${loanLeg}."userId"`;
+
+const cashLegAmountSql = `COALESCE((
+  -- planned-ok: the cash leg shares its loan leg's planned state
+  SELECT c."amount" FROM "Transactions" c
+  WHERE ${sameCurrencyCashLegOfSql({ loanLeg: '"Transactions"' })} AND c."deletedAt" IS NULL
+), "Transactions"."amount")`;
 
 // One query for every loan instead of a per-loan round trip. Loans with zero
-// payments are absent from the result; callers default a missing key to 0.
-export const countLoanPaymentsByAccountIds = async ({
+// payments are absent from the result.
+export const getLoanPaymentTotalsByAccountIds = async ({
   userId,
   accountIds,
 }: {
   userId: number;
   accountIds: string[];
-}): Promise<Map<string, number>> => {
+}): Promise<Map<string, LoanPaymentTotals>> => {
   if (accountIds.length === 0) return new Map();
 
+  // Aggregates only, no Money attribute is read through raw.
   const grouped = (await findTransactions({
     planned: 'exclude',
     access: { creator: userId },
     transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
+    // An adjustment-flagged leg still moved the loan balance, so it is a payment.
     balanceAdjustments: 'include',
     completeness: 'all',
     where: { accountId: { [Op.in]: accountIds } },
-    attributes: ['accountId', [fn('COUNT', col('id')), 'count']],
+    attributes: [
+      'accountId',
+      [fn('COUNT', col('id')), 'count'],
+      [fn('SUM', literal(cashLegAmountSql)), 'totalPaidSum'],
+      [fn('SUM', col('amount')), 'principalPaidSum'],
+    ],
     group: ['accountId'],
     raw: true,
-  })) as unknown as { accountId: string; count: string | number }[];
+  })) as unknown as { accountId: string; count: string | number; totalPaidSum: string; principalPaidSum: string }[];
 
-  return new Map(grouped.map((row) => [row.accountId, Number(row.count)]));
+  return new Map(
+    grouped.map((row) => [
+      row.accountId,
+      {
+        count: Number(row.count),
+        totalPaid: Money.fromDecimal(row.totalPaidSum),
+        principalPaid: Money.fromDecimal(row.principalPaidSum),
+      },
+    ]),
+  );
 };
 
 /** Loan-owner cash legs of the payments to `loanAccountIds` made in the loan currency, planned and trashed ones included. */
 export const sameCurrencyLoanCashLegsSql = ({ loanAccountIds }: { loanAccountIds: string[] }): string => `
   -- planned-ok: callers pick the planned and trashed payments in or out themselves
   FROM "Transactions" c
-  JOIN "Transactions" l ON l."transferId" = c."transferId" AND l.id <> c.id
+  JOIN "Transactions" l ON ${sameCurrencyCashLegOfSql({ loanLeg: 'l' })}
   WHERE l."accountId" IN (${loanAccountIds.map((id) => connection.sequelize.escape(id)).join(', ')})
-    AND l."transferNature" = 'transfer_to_loan'
-    AND c."transferNature" = 'transfer_to_loan' AND c."transactionType" = 'expense'
-    AND c."currencyCode" = l."currencyCode"
-    AND c."userId" = l."userId"`;
+    AND l."transferNature" = 'transfer_to_loan'`;
 
 // Counted like `paymentsCount`: planned and trashed payments are left out.
 export const countSameCurrencyLoanPaymentsByAccountIds = async ({

@@ -135,6 +135,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
     },
     paymentsCount: 3,
     sameCurrencyPaymentsCount: 2,
+    paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25 },
     ...patch,
   }) as unknown as LoanApiResponse;
 
@@ -166,6 +167,7 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
   projection: makeLoanView().projection,
   paymentsCount: 3,
   sameCurrencyPaymentsCount: 2,
+  paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25 },
   ...patch,
 });
 
@@ -254,6 +256,8 @@ describe('get_loans', () => {
   it('says that debt is negative and where the payoff figures come from', () => {
     expect(tool.config.description).toMatch(/negative/);
     expect(tool.config.description).toMatch(/projection/);
+    expect(tool.config.description).toMatch(/paymentsSummary\.totalPaid/);
+    expect(tool.config.description).toMatch(/paymentsSummary\.principalPaid/);
   });
 });
 
@@ -382,7 +386,7 @@ describe('create_loan', () => {
     expect(params.minPayment).toBeInstanceOf(Money);
     expect(params.minPayment?.toNumber()).toBe(250.25);
     expect(params.plannedPayment?.toNumber()).toBe(300);
-    expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, paymentsCount: 0 });
+    expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, isNew: true });
     expect(data).toEqual(presentedLoan({ paymentsCount: 0 }));
   });
 
