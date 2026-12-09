@@ -368,10 +368,11 @@ test.describe('Loan payments: principal-only part lowers the balance', () => {
     await openLoan({ page, loanId });
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const editDialog = page.getByRole('dialog', { name: 'Edit loan' });
-    const loanCheckbox = countPrincipalCheckbox({ scope: editDialog });
-    await expect(loanCheckbox).toBeChecked();
-    await loanCheckbox.click();
-    await expect(loanCheckbox).not.toBeChecked();
+    const wholePayment = editDialog.getByRole('radio', { name: /^Count the whole payment/ });
+    const interestOnly = editDialog.getByRole('radio', { name: /^Count only the interest/ });
+    await expect(wholePayment).toBeChecked();
+    await interestOnly.click();
+    await expect(interestOnly).toBeChecked();
     await editDialog.getByRole('button', { name: 'Save changes' }).click();
 
     const prompt = page.getByRole('alertdialog');

@@ -4,7 +4,7 @@ import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
-import { Checkbox } from '@/components/lib/ui/checkbox';
+import { RadioGroup } from '@/components/lib/ui/radio-group';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
@@ -72,15 +72,17 @@ const loanSecuredBy = ({ securedByAccountId }: { securedByAccountId: string | nu
 const mountForm = async ({
   securedByAccountId = null,
   mode = 'edit',
+  step,
 }: {
   securedByAccountId?: string | null;
   mode?: 'create' | 'edit';
+  step?: number;
 }) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   queryClient.setQueryData(VUE_QUERY_CACHE_KEYS.allAccounts, ACCOUNTS);
 
   const wrapper = mount(LoanForm, {
-    props: mode === 'edit' ? { mode, initialLoan: loanSecuredBy({ securedByAccountId }) } : { mode },
+    props: mode === 'edit' ? { mode, initialLoan: loanSecuredBy({ securedByAccountId }) } : { mode, step },
     global: {
       stubs: { DesktopOnlyTooltip: true },
       plugins: [
@@ -104,8 +106,17 @@ const mountForm = async ({
 
   const collateralField = () =>
     fieldByLabel({ fields: wrapper.findAllComponents(SelectField), label: 'forms.loan.securedByLabel' });
+  // Create mode advances one step per submit and emits only from the last step.
   const submit = async () => {
-    await wrapper.find('form').trigger('submit');
+    const before = wrapper.emitted('submit')?.length ?? 0;
+    // Each submit lands well after the previous one, past the double-click cooldown.
+    let clock = Date.now();
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1_000));
+    for (let attempt = 0; attempt < 4 && (wrapper.emitted('submit')?.length ?? 0) === before; attempt += 1) {
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+    }
+    now.mockRestore();
     return wrapper.emitted('submit')!.at(-1)![0] as Record<string, unknown>;
   };
 
@@ -114,6 +125,31 @@ const mountForm = async ({
 
 const fieldByLabel = ({ fields, label }: { fields: unknown[]; label: string }) =>
   (fields as VueWrapper[]).find((field) => (field.props() as { label?: string }).label === label)!;
+
+const fillLoan = async ({
+  wrapper,
+  originalPrincipal = 2_000,
+}: {
+  wrapper: VueWrapper;
+  originalPrincipal?: number | null;
+}) => {
+  const fill = ({ fields, label, value }: { fields: unknown[]; label: string; value: unknown }) =>
+    fieldByLabel({ fields, label }).vm.$emit('update:modelValue', value);
+  fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.nameLabel', value: 'Mortgage' });
+  fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.interestRateLabel', value: 5 });
+  fill({ fields: wrapper.findAllComponents(CurrencySelectField), label: 'forms.loan.currencyLabel', value: 'USD' });
+  fill({
+    fields: wrapper.findAllComponents(FormattedAmountField),
+    label: 'forms.loan.originalPrincipalLabel',
+    value: originalPrincipal,
+  });
+  fill({
+    fields: wrapper.findAllComponents(FormattedAmountField),
+    label: 'forms.loan.initialBalanceLabel',
+    value: 1_000,
+  });
+  await flushPromises();
+};
 
 const optionIds = ({ field }: { field: VueWrapper }) =>
   (field.props() as { values: AccountModel[] }).values.map(({ id }) => id);
@@ -149,25 +185,79 @@ describe('LoanForm collateral', () => {
   it('sends the picked collateral when creating a loan', async () => {
     const { wrapper, collateralField, submit } = await mountForm({ mode: 'create' });
 
-    const fill = ({ fields, label, value }: { fields: unknown[]; label: string; value: unknown }) =>
-      fieldByLabel({ fields, label }).vm.$emit('update:modelValue', value);
-    fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.nameLabel', value: 'Mortgage' });
-    fill({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.interestRateLabel', value: 5 });
-    fill({ fields: wrapper.findAllComponents(CurrencySelectField), label: 'forms.loan.currencyLabel', value: 'USD' });
-    fill({
-      fields: wrapper.findAllComponents(FormattedAmountField),
-      label: 'forms.loan.originalPrincipalLabel',
-      value: 2_000,
-    });
-    fill({
-      fields: wrapper.findAllComponents(FormattedAmountField),
-      label: 'forms.loan.initialBalanceLabel',
-      value: 1_000,
-    });
+    await fillLoan({ wrapper });
     collateralField().vm.$emit('update:modelValue', ACCOUNTS[1]);
     await flushPromises();
 
     expect(await submit()).toMatchObject({ currencyCode: 'USD', initialBalance: 1_000, securedByAccountId: 'car' });
+  });
+});
+
+describe('LoanForm steps', () => {
+  it('stays on the first step until it is valid, then advances one step per submit', async () => {
+    const { wrapper } = await mountForm({ mode: 'create' });
+
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('update:step')).toBeUndefined();
+
+    fieldByLabel({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.nameLabel' }).vm.$emit(
+      'update:modelValue',
+      'Mortgage',
+    );
+    await flushPromises();
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('update:step')).toEqual([[2]]);
+    expect(wrapper.emitted('submit')).toBeUndefined();
+  });
+
+  it('ignores a repeated submit inside the cooldown after a step change', async () => {
+    const { wrapper } = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper });
+
+    // Vue drops events stamped before their handler was attached, so the fake clock starts after the real now.
+    const start = Date.now() + 1_000;
+    let clock = start;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const submitAt = async (offset: number) => {
+      clock = start + offset;
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+    };
+
+    await submitAt(0);
+    await submitAt(0);
+    expect(wrapper.emitted('update:step')).toEqual([[2]]);
+
+    await submitAt(500);
+    await submitAt(1_000);
+    expect(wrapper.emitted('update:step')).toEqual([[2], [3], [4]]);
+
+    await submitAt(1_499);
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    await submitAt(1_500);
+    expect(wrapper.emitted('submit')).toHaveLength(1);
+    now.mockRestore();
+  });
+
+  it('jumps back to the first invalid step instead of submitting from the last one', async () => {
+    const { wrapper } = await mountForm({ mode: 'create', step: 4 });
+    await fillLoan({ wrapper, originalPrincipal: null });
+
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('update:step')).toEqual([[2]]);
+    expect(wrapper.emitted('submit')).toBeUndefined();
+  });
+
+  it('stays on the amount step until the principal is set', async () => {
+    const { wrapper } = await mountForm({ mode: 'create', step: 2 });
+    await fillLoan({ wrapper, originalPrincipal: null });
+
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('update:step')).toBeUndefined();
+
+    await fillLoan({ wrapper });
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('update:step')).toEqual([[3]]);
   });
 });
 
@@ -177,7 +267,7 @@ describe('LoanForm countPrincipalAsSpending', () => {
 
     expect(await submit()).not.toHaveProperty('countPrincipalAsSpending');
 
-    wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', false);
+    wrapper.findComponent(RadioGroup).vm.$emit('update:modelValue', 'interest');
     await flushPromises();
     expect(await submit()).toHaveProperty('countPrincipalAsSpending', false);
   });

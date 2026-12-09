@@ -6,11 +6,11 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { useCreateLoan } from '@/composable/data-queries/loans';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import LoanForm from './loan-form.vue';
+import LoanForm, { LOAN_FORM_STEPS } from './loan-form.vue';
 
 const FORM_ID = 'create-loan-form';
 
@@ -20,6 +20,23 @@ const { addNotification } = useNotificationCenter();
 const createLoanMutation = useCreateLoan();
 
 const isOpen = ref(false);
+const step = ref(1);
+// The Back button turns into Cancel on step 1; a double click on Back must not close the dialog.
+const BACK_COOLDOWN_MS = 500;
+let backAt = 0;
+
+watch(isOpen, (open) => {
+  if (open) step.value = 1;
+});
+
+const goBack = () => {
+  if (step.value > 1) {
+    step.value -= 1;
+    backAt = Date.now();
+  } else if (Date.now() - backAt >= BACK_COOLDOWN_MS) {
+    isOpen.value = false;
+  }
+};
 
 const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
   try {
@@ -43,17 +60,25 @@ const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
     <template #title>{{ $t('loans.dialog.createTitle') }}</template>
     <template #description>{{ $t('loans.dialog.createDescription') }}</template>
 
-    <LoanForm :form-id="FORM_ID" :submitting="createLoanMutation.isPending.value" @submit="handleSubmit" />
+    <LoanForm
+      v-model:step="step"
+      :form-id="FORM_ID"
+      :submitting="createLoanMutation.isPending.value"
+      @submit="handleSubmit"
+    />
 
     <template #footer>
-      <div class="flex justify-end gap-2">
-        <UiButton type="button" variant="ghost" :disabled="createLoanMutation.isPending.value" @click="isOpen = false">
-          {{ $t('forms.loan.cancelButton') }}
+      <div class="flex justify-between gap-2 pt-4">
+        <UiButton type="button" variant="ghost" :disabled="createLoanMutation.isPending.value" @click="goBack">
+          {{ step > 1 ? $t('forms.loan.wizard.backButton') : $t('forms.loan.cancelButton') }}
         </UiButton>
         <UiButton type="submit" :form="FORM_ID" class="min-w-30" :disabled="createLoanMutation.isPending.value">
-          {{
-            createLoanMutation.isPending.value ? $t('forms.loan.submitButtonLoading') : $t('forms.loan.submitButton')
-          }}
+          <template v-if="step < LOAN_FORM_STEPS.length">{{ $t('forms.loan.wizard.continueButton') }}</template>
+          <template v-else>
+            {{
+              createLoanMutation.isPending.value ? $t('forms.loan.submitButtonLoading') : $t('forms.loan.submitButton')
+            }}
+          </template>
         </UiButton>
       </div>
     </template>

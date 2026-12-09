@@ -6,6 +6,7 @@
     :placeholder="placeholder"
     :disabled="disabled"
     :error-message="errorMessage"
+    :error-placement="errorPlacement"
     @update:model-value="(value) => emit('update:modelValue', value === '' ? null : Number(value))"
     @blur="emit('blur')"
   >
@@ -62,6 +63,7 @@ const props = defineProps<{
   placeholder?: string;
   disabled?: boolean;
   errorMessage?: string;
+  errorPlacement?: 'inline' | 'absolute';
 }>();
 
 const emit = defineEmits<{
