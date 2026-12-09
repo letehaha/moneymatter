@@ -4,7 +4,7 @@ import { getExchangeRatePair } from '@/api/currencies';
 import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import { getMaxLoanPayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import {
   formatBankSeamDay,
   getBankSeamCutoff,
@@ -40,8 +40,15 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
-import { formatUIAmount, getCurrencyDecimals, roundToDecimals, toLocalCurrencyNumber } from '@/js/helpers';
+import {
+  formatUIAmount,
+  getCurrencyDecimals,
+  getSmallestCurrencyUnit,
+  roundToDecimals,
+  toLocalCurrencyNumber,
+} from '@/js/helpers';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
 import {
@@ -975,27 +982,26 @@ const isAmountFilled = (value: unknown) => value !== null && value !== undefined
 // resolves through `rules.value.form.amount` instead of failing on a nested
 // ComputedRef and silently dropping the error message.
 const validationRules = computed(() => {
-  const loanOverpayRule = helpers.withMessage(
-    () =>
-      t('dialogs.loanPayment.overpayError', {
-        max: formatUIAmount(loanOverpayMax.value, {
-          currency: guardedLoanAccount.value?.currencyCode ?? '',
-          revealed: true,
-        }),
+  const loanRules = getLoanPaymentRules({
+    t,
+    amount: () => form.value.amount,
+    minAmount: getSmallestCurrencyUnit({
+      code: guardedLoanAccount.value?.currencyCode,
+      meta: guardedLoanAccount.value?.currencyMeta,
+    }),
+    maxPayment: loanOverpayMax,
+    formattedMaxPayment: () =>
+      formatUIAmount(loanOverpayMax.value, {
+        currency: guardedLoanAccount.value?.currencyCode ?? '',
+        revealed: true,
       }),
-    (value: unknown) => {
-      if (value == null || value === '') return true;
-      return !isLoanOverpayment({
-        amount: Number(value),
-        maxPayment: loanOverpayMax.value,
-        decimals: loanDecimals.value,
-      });
-    },
-  );
-  // A pre-anchor payment is exempt from the overpay guard on the backend (it never
-  // enters the post-anchor balance sum), so mirror that and skip the rule here too.
-  const overpayActive = !!guardedLoanAccount.value && !isPreAnchorLoanPayment.value;
+    decimals: loanDecimals,
+    isPreAnchor: isPreAnchorLoanPayment,
+    isInterestWithinRemainder: () => !Number(form.value.loanInterest) || (loanOtherAmount.value ?? 0) >= 0,
+    requiredRule: isAmountFilled,
+  });
   const isSameCurrencyLoanSet = isLoanSet.value && !isCrossCurrencyLoanSet.value;
+  const loanPrincipalRules = isSameCurrencyLoanSet ? loanRules.principal : loanRules.targetAmount;
   const seamCap = form.value.isPlanned ? undefined : seamCutoff.value;
 
   return {
@@ -1010,32 +1016,8 @@ const validationRules = computed(() => {
           ? { targetCurrencyDecimal: targetAmountDecimalRule.rule.value }
           : {}),
       },
-      loanPrincipal: {
-        ...(isLoanSet.value ? { required: isAmountFilled, minValue: minValue(0) } : {}),
-        ...(isSameCurrencyLoanSet
-          ? {
-              notAboveAmount: helpers.withMessage(
-                () => t('dialogs.loanPayment.principalAboveAmountError'),
-                (value: unknown) =>
-                  value == null ||
-                  value === '' ||
-                  form.value.amount == null ||
-                  Number(value) <= Number(form.value.amount),
-              ),
-            }
-          : {}),
-        ...(isLoanSet.value && overpayActive ? { notOverpay: loanOverpayRule } : {}),
-      },
-      loanInterest: {
-        ...(isSameCurrencyLoanSet
-          ? {
-              notAboveRemainder: helpers.withMessage(
-                () => t('dialogs.loanPayment.interestAboveRemainderError'),
-                (value: unknown) => !Number(value) || (loanOtherAmount.value ?? 0) >= 0,
-              ),
-            }
-          : {}),
-      },
+      loanPrincipal: isLoanSet.value ? loanPrincipalRules : NO_LOAN_RULES,
+      loanInterest: isSameCurrencyLoanSet ? loanRules.interest : NO_LOAN_RULES,
       originalAmount: {
         ...(isTransferTx.value || isLoanSet.value
           ? {}

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
-import {
-  getMaxLoanPayment,
-  hasUnequalLoanLegs,
-  isLoanOverpayment,
-  isLoanPaymentPreAnchor,
-} from '@/common/utils/loan-payment';
+import { getMaxLoanPayment, hasUnequalLoanLegs, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -32,9 +27,10 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
 import LoanBreakdownPanel from '@/pages/loans/components/loan-breakdown-panel.vue';
 import { toNumberOrNull, useLoanBreakdown } from '@/pages/loans/composables/use-loan-breakdown';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
-import { helpers, minValue, required } from '@vuelidate/validators';
+import { minValue, required } from '@vuelidate/validators';
 import { HandCoinsIcon, InfoIcon, Trash2Icon, UnlinkIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { DialogClose, DialogTitle } from 'reka-ui';
@@ -180,28 +176,20 @@ const isLoading = computed(
 const categoriesReady = computed(() => formattedCategories.value.length > 0);
 
 const validationRules = computed(() => {
-  // Matches the backend's row-locked overpay guard on the loan-side amount: the target amount
-  // cross-currency, the principal same-currency.
-  const overpayRule = helpers.withMessage(
-    () =>
-      t('dialogs.loanPayment.overpayError', {
-        max: formatAmountByCurrencyCode({
-          amount: maxLoanPaymentAllowed.value,
-          currencyCode: props.loanAccount.currencyCode,
-        }),
+  const loanRules = getLoanPaymentRules({
+    t,
+    amount: () => form.value.amount,
+    minAmount: getSmallestCurrencyUnit({ code: loanCurrency.value, meta: props.loanAccount.currencyMeta }),
+    maxPayment: maxLoanPaymentAllowed,
+    formattedMaxPayment: () =>
+      formatAmountByCurrencyCode({
+        amount: maxLoanPaymentAllowed.value,
+        currencyCode: props.loanAccount.currencyCode,
       }),
-    (value: unknown) => {
-      // Pre-anchor payments never enter the post-anchor balance sum, so the backend
-      // exempts them from the overpay guard — mirror that and let any amount through.
-      if (isPreAnchorPayment.value) return true;
-      if (value == null || value === '') return true;
-      return !isLoanOverpayment({
-        amount: Number(value),
-        maxPayment: maxLoanPaymentAllowed.value,
-        decimals: loanDecimals.value,
-      });
-    },
-  );
+    decimals: loanDecimals,
+    isPreAnchor: isPreAnchorPayment,
+    isInterestWithinRemainder,
+  });
 
   return {
     form: {
@@ -212,39 +200,12 @@ const validationRules = computed(() => {
         currencyDecimal: sourceDecimal.rule.value,
       },
       principal: isCurrenciesDifferent.value
-        ? {}
-        : {
-            required,
-            minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
-            notAboveAmount: helpers.withMessage(
-              () => t('dialogs.loanPayment.principalAboveAmountError'),
-              (value: unknown) =>
-                value == null ||
-                value === '' ||
-                form.value.amount == null ||
-                Number(value) <= Number(form.value.amount),
-            ),
-            notOverpay: overpayRule,
-            currencyDecimal: sourceDecimal.rule.value,
-          },
+        ? NO_LOAN_RULES
+        : { ...loanRules.principal, currencyDecimal: sourceDecimal.rule.value },
       interest: isCurrenciesDifferent.value
-        ? {}
-        : {
-            notAboveRemainder: helpers.withMessage(
-              () => t('dialogs.loanPayment.interestAboveRemainderError'),
-              () => isInterestWithinRemainder.value,
-            ),
-            currencyDecimal: sourceDecimal.rule.value,
-          },
-      targetAmount: isCurrenciesDifferent.value
-        ? {
-            required,
-            minValue: minValue(
-              getSmallestCurrencyUnit({ code: loanCurrency.value, meta: props.loanAccount.currencyMeta }),
-            ),
-            notOverpay: overpayRule,
-          }
-        : {},
+        ? NO_LOAN_RULES
+        : { ...loanRules.interest, currencyDecimal: sourceDecimal.rule.value },
+      targetAmount: isCurrenciesDifferent.value ? loanRules.targetAmount : NO_LOAN_RULES,
     },
   };
 });

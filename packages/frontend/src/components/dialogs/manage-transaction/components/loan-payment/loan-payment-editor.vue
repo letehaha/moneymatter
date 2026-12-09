@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import { getMaxLoanPayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import InputField from '@/components/fields/input-field.vue';
@@ -11,8 +11,8 @@ import { useDateLocale } from '@/composable/use-date-locale';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
 import LoanBreakdownPanel from '@/pages/loans/components/loan-breakdown-panel.vue';
 import { toNumberOrNull, useLoanBreakdown } from '@/pages/loans/composables/use-loan-breakdown';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/pages/loans/utils/loan-payment-rules';
 import type { AccountModel, TransactionModel } from '@bt/shared/types';
-import { helpers, minValue, required } from '@vuelidate/validators';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -93,47 +93,28 @@ const maxPayment = computed(() =>
 const isPreAnchor = computed(() =>
   isLoanPaymentPreAnchor({ paymentDate: props.time, balanceAnchorDate: loanDetails.value?.balanceAnchorDate }),
 );
-const smallestLoanUnit = computed(() =>
-  getSmallestCurrencyUnit({ code: props.loan.currencyCode, meta: props.loan.currencyMeta }),
-);
 
 const validationRules = computed(() => {
-  const notOverpay = helpers.withMessage(
-    () =>
-      t('dialogs.loanPayment.overpayError', {
-        max: formatAmountByCurrencyCode({ amount: maxPayment.value, currencyCode: props.loan.currencyCode }),
+  const rules = getLoanPaymentRules({
+    t,
+    amount: () => props.amount,
+    minAmount: getSmallestCurrencyUnit({ code: props.loan.currencyCode, meta: props.loan.currencyMeta }),
+    maxPayment,
+    formattedMaxPayment: () =>
+      formatAmountByCurrencyCode({
+        amount: maxPayment.value,
+        currencyCode: props.loan.currencyCode,
       }),
-    (value: unknown) =>
-      isPreAnchor.value ||
-      value == null ||
-      value === '' ||
-      !isLoanOverpayment({ amount: Number(value), maxPayment: maxPayment.value, decimals: loanDecimals.value }),
-  );
-
+    decimals: loanDecimals,
+    isPreAnchor,
+    isInterestWithinRemainder,
+  });
   const isCross = isCrossCurrency.value;
   return {
     local: {
-      principal: isCross
-        ? {}
-        : {
-            required,
-            minValue: minValue(smallestLoanUnit.value),
-            notAboveAmount: helpers.withMessage(
-              () => t('dialogs.loanPayment.principalAboveAmountError'),
-              (value: unknown) =>
-                value == null || value === '' || props.amount == null || Number(value) <= props.amount,
-            ),
-            notOverpay,
-          },
-      interest: isCross
-        ? {}
-        : {
-            notAboveRemainder: helpers.withMessage(
-              () => t('dialogs.loanPayment.interestAboveRemainderError'),
-              () => isInterestWithinRemainder.value,
-            ),
-          },
-      targetAmount: isCross ? { required, minValue: minValue(smallestLoanUnit.value), notOverpay } : {},
+      principal: isCross ? NO_LOAN_RULES : rules.principal,
+      interest: isCross ? NO_LOAN_RULES : rules.interest,
+      targetAmount: isCross ? rules.targetAmount : NO_LOAN_RULES,
     },
   };
 });
