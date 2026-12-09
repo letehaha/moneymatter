@@ -77,7 +77,9 @@ import TransactionTemplateTagsModel from './transaction-template-tags.model';
 import TransactionTemplatesModel from './transaction-templates.model';
 import TransactionsModel from './transactions.model';
 import TransferSuggestionDismissalsModel from './transfer-suggestion-dismissals.model';
+import UserActiveDaysModel from './user-active-days.model';
 import UserExchangeRatesModel from './user-exchange-rates.model';
+import UserFeedbackEmailsModel from './user-feedback-emails.model';
 import UserSettingsModel from './user-settings.model';
 import UsersCurrenciesModel from './users-currencies.model';
 import UsersModel from './users.model';
@@ -188,6 +190,8 @@ const models = [
   GoalAccountsModel,
   DeviceTokensModel,
   GiftsModel,
+  UserActiveDaysModel,
+  UserFeedbackEmailsModel,
 ];
 
 const sequelize = new Sequelize({
