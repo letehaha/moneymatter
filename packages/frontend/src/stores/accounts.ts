@@ -93,7 +93,7 @@ export const useAccountsStore = defineStore('accounts', () => {
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
-  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for transfer destinations.
+  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for the loan payment picker.
   // Read-only shares are dropped too: picking one disables the whole transaction form.
   const txTargetableSourceAccountsActiveFirst = computed(() =>
     txTargetableAccountsActiveFirst.value.filter(

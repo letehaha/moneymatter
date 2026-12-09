@@ -2,6 +2,7 @@ import type { TransactionOptionalField } from '@bt/shared/types';
 import {
   EyeOffIcon,
   GlobeIcon,
+  HandCoinsIcon,
   HashIcon,
   HouseIcon,
   LinkIcon,
@@ -32,7 +33,12 @@ const FIELD_CHIPS = {
 
 const MOUNTABLE_FIELDS = Object.keys(FIELD_CHIPS) as MountableField[];
 
-type AddFieldChip = { key: MountableField | 'refund'; icon: Component; labelKey: string; onClick: () => void };
+type AddFieldChip = {
+  key: MountableField | 'refund' | 'loanPayment';
+  icon: Component;
+  labelKey: string;
+  onClick: () => void;
+};
 
 export const useFieldReveal = ({
   form,
@@ -40,13 +46,15 @@ export const useFieldReveal = ({
   isMobileView,
   isSavedTransaction,
   isTransferTx,
-  isLoanDestination,
   isAttachmentsAvailable,
   isRefundAvailable,
   isRefundLinked,
   isLinkedAssetAvailable,
+  isLoanPaymentAvailable,
+  isLoanSet,
   isOptionalFieldEnabled,
   onLinkRefund,
+  onLinkLoanPayment,
   onReveal,
 }: {
   form: MaybeRefOrGetter<UI_FORM_STRUCT>;
@@ -54,13 +62,15 @@ export const useFieldReveal = ({
   isMobileView: MaybeRefOrGetter<boolean>;
   isSavedTransaction: MaybeRefOrGetter<boolean>;
   isTransferTx: MaybeRefOrGetter<boolean>;
-  isLoanDestination: MaybeRefOrGetter<boolean>;
   isAttachmentsAvailable: MaybeRefOrGetter<boolean>;
   isRefundAvailable: MaybeRefOrGetter<boolean>;
   isRefundLinked: MaybeRefOrGetter<boolean>;
   isLinkedAssetAvailable: MaybeRefOrGetter<boolean>;
+  isLoanPaymentAvailable: MaybeRefOrGetter<boolean>;
+  isLoanSet: MaybeRefOrGetter<boolean>;
   isOptionalFieldEnabled: (field: TransactionOptionalField) => boolean;
   onLinkRefund: () => void;
+  onLinkLoanPayment: () => void;
   onReveal: ({ field }: { field: MountableField }) => void;
 }) => {
   // Fields mount in their fixed template slots, so click order never changes the layout.
@@ -108,12 +118,12 @@ export const useFieldReveal = ({
 
   const chips = computed(() => {
     const isOffered: Record<MountableField, boolean> = {
-      tags: !toValue(isLoanDestination),
+      tags: true,
       attachments: toValue(isAttachmentsAvailable),
       externalUrl: isOptionalFieldEnabled('externalUrl'),
       externalReference: isOptionalFieldEnabled('externalReference'),
       location: isOptionalFieldEnabled('location'),
-      originalAmount: isOptionalFieldEnabled('originalAmount') && !toValue(isTransferTx),
+      originalAmount: isOptionalFieldEnabled('originalAmount') && !toValue(isTransferTx) && !toValue(isLoanSet),
       linkedAsset: toValue(isLinkedAssetAvailable),
       excludeFromStats: true,
     };
@@ -126,6 +136,14 @@ export const useFieldReveal = ({
         icon: Undo2Icon,
         labelKey: 'dialogs.manageTransaction.markAsRefund.linkRefund',
         onClick: onLinkRefund,
+      });
+    }
+    if (toValue(isLoanPaymentAvailable) && !toValue(isLoanSet)) {
+      result.push({
+        key: 'loanPayment',
+        icon: HandCoinsIcon,
+        labelKey: 'dialogs.manageTransaction.loanPayment.pill',
+        onClick: onLinkLoanPayment,
       });
     }
     return result;

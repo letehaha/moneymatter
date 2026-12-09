@@ -3,6 +3,7 @@ import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
 import { AccessPolicy, PlannedPolicy, findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
+import { applyLoanPrincipalSpending } from '@services/loans/principal-spending';
 import { FindAttributeOptions, Includeable, Op, Order, WhereOptions, literal } from 'sequelize';
 
 import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
@@ -17,7 +18,8 @@ import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
  * user's own accounts), accounts flagged `excludeFromStats` are out (INNER JOIN), and
  * balance-adjustment rows are out. The one transfer that stays is the cash leg of a loan
  * payment: money leaving the user's pocket to service debt is spend to them, even though the
- * paired income leg on the loan account is only a liability reduction and never counts.
+ * paired income leg on the loan account is only a liability reduction and never counts. With
+ * `loanPrincipal: 'per-payment'` a payment can leave its principal out (`countPrincipalAsSpending`).
  * `transfers: 'include'` lifts the transfer exclusion for reports where the user explicitly opts in.
  */
 type StatsRefundsPolicy =
@@ -42,16 +44,26 @@ type StatsRefundsOptions =
   /** `decimals` of the base currency: the scale the resolved pairs' minor units are at. */
   | { refunds: 'net'; decimals: number };
 
-type StatsTransactionsOptions = StatsRefundsOptions & {
-  access: AccessPolicy;
-  planned: PlannedPolicy;
-  transfers?: 'exclude' | 'include';
-  window: StatsWindow;
-  where?: WhereOptions;
-  attributes?: FindAttributeOptions;
-  include?: Includeable[];
-  order?: Order;
-};
+/**
+ * `per-payment`: a loan payment whose `countPrincipalAsSpending` is false comes back with only its
+ * non-principal refAmount, and is dropped when nothing is left. `gross`: every row as stored.
+ */
+type StatsLoanPrincipalOptions =
+  | { loanPrincipal: 'gross' }
+  /** `decimals` of the base currency: the scale the non-principal part is rounded at. */
+  | { loanPrincipal: 'per-payment'; decimals: number };
+
+type StatsTransactionsOptions = StatsRefundsOptions &
+  StatsLoanPrincipalOptions & {
+    access: AccessPolicy;
+    planned: PlannedPolicy;
+    transfers?: 'exclude' | 'include';
+    window: StatsWindow;
+    where?: WhereOptions;
+    attributes?: FindAttributeOptions;
+    include?: Includeable[];
+    order?: Order;
+  };
 
 export interface StatsTransactionsResult {
   rows: Transactions[];
@@ -152,11 +164,16 @@ export const statsTransactions = async (options: StatsTransactionsOptions): Prom
     ...(order ? { order } : {}),
   });
 
+  const counted =
+    options.loanPrincipal === 'per-payment'
+      ? await applyLoanPrincipalSpending({ rows, decimals: options.decimals })
+      : rows;
+
   return {
-    rows,
+    rows: counted,
     refundPairs:
-      options.refunds === 'net' && rows.length > 0
-        ? await resolveRefundPairs({ transactions: rows, decimals: options.decimals })
+      options.refunds === 'net' && counted.length > 0
+        ? await resolveRefundPairs({ transactions: counted, decimals: options.decimals })
         : [],
   };
 };

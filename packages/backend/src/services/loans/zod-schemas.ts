@@ -93,6 +93,7 @@ export const createLoanBodyFields = {
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
+  countPrincipalAsSpending: z.boolean().optional(),
 };
 
 export const createLoanBodySchema = z
@@ -130,6 +131,10 @@ export const updateLoanBodyFields = {
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
+  countPrincipalAsSpending: z.boolean().optional(),
+  // Writes the loan's (possibly just changed) `countPrincipalAsSpending` onto every payment to it
+  // in the loan currency.
+  applyToExistingPayments: z.boolean().optional(),
 };
 
 export const updateLoanBodySchema = z
@@ -149,7 +154,8 @@ export type UpdateLoanBody = z.infer<typeof updateLoanBodySchema>;
 /**
  * Bulk-link expense transactions to a loan as payments (each becomes a
  * transfer-to-loan with an income leg on the loan account). `confirmOverpay`
- * acknowledges pushing the loan past its owed balance.
+ * acknowledges pushing the loan past its owed balance. `principals` maps a
+ * transaction id to the decimal part of it that reaches the loan, `interests` to its interest part.
  */
 export const linkLoanPaymentsBodySchema = z.object({
   transactionIds: z
@@ -160,6 +166,8 @@ export const linkLoanPaymentsBodySchema = z.object({
       message: 'transactionIds must not contain duplicates',
     }),
   confirmOverpay: z.boolean().optional(),
+  principals: z.record(recordId(), z.number().positive({ message: 'principal must be > 0' })).optional(),
+  interests: z.record(recordId(), z.number().nonnegative({ message: 'interest must be >= 0' })).optional(),
 });
 
 /**

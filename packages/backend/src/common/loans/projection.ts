@@ -7,7 +7,7 @@ import { roundHalfToEven } from '@common/utils/round-half-to-even';
  * clock. Math runs in integer minor units at the loan currency's `decimals` (banker's
  * rounding for monthly interest); outputs are decimals ready for `res.json()`. The ACTIVE
  * payoff trajectory must stay in lockstep with the frontend's `computePayoffScenario`
- * (pages/loans/utils/payoff-schedule.ts) so the Projection card and the payoff chart agree
+ * (common/utils/loan-payoff-schedule.ts) so the Projection card and the payoff chart agree
  * to the minor unit; the paid-off interest estimate has no frontend
  * counterpart — paid-off surfaces read `estimatedInterestPaid` from the API.
  */

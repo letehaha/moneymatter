@@ -11,7 +11,7 @@ import { useLoans, useUpdateLoan } from '@/composable/data-queries/loans';
 import { extractApiErrorMessage, isApiErrorWithCode, isHandledByApiClient } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { outstandingAmount } from '@/pages/loans/utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
 import { ACCOUNT_STATUSES, API_ERROR_CODES, type AccountModel } from '@bt/shared/types';

@@ -97,7 +97,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import { useLoanProjectionDisplay } from '../composables/use-loan-projection-display';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import { LOAN_LIST_GRID_COLS } from './loan-list-grid';
 
 const props = defineProps<{ loan: LoanApi }>();

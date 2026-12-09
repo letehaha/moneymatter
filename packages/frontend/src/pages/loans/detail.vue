@@ -1,19 +1,35 @@
 <template>
   <PageWrapper>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <UiButton variant="ghost" size="sm" class="-ml-2" @click="goBack">
-        <ChevronLeftIcon class="size-4" />
-        {{ $t('loans.detail.backToList') }}
-      </UiButton>
-      <div v-if="loan" class="flex items-center gap-2">
-        <RecordPaymentButton v-if="!loan.projection.isPaidOff" :loan="loan" />
-        <LoanActionsMenu :loan="loan" />
+    <div ref="pageRef" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <DesktopOnlyTooltip :content="$t('loans.detail.backToList')">
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              class="-ml-2 shrink-0"
+              :aria-label="$t('loans.detail.backToList')"
+              @click="goBack"
+            >
+              <ChevronLeftIcon class="size-4" />
+            </UiButton>
+          </DesktopOnlyTooltip>
+          <template v-if="loan">
+            <AccountLogoPicker :account-id="loan.id" class="size-10" />
+            <div class="min-w-0">
+              <h1 class="truncate text-xl font-semibold">{{ loan.name }}</h1>
+              <div class="text-muted-foreground truncate text-sm">{{ subtitle }}</div>
+            </div>
+          </template>
+        </div>
+        <div v-if="loan" class="flex items-center gap-2">
+          <RecordPaymentButton v-if="!isPaidOff" :loan="loan" />
+          <LoanActionsMenu ref="actionsMenu" :loan="loan" />
+        </div>
       </div>
-    </div>
 
-    <template v-if="loanQuery.isLoading.value">
-      <div class="@container/loans-detail grid grid-cols-1 gap-4 @3xl/loans-detail:grid-cols-2">
-        <Card v-for="i in 4" :key="i">
+      <div v-if="loanQuery.isLoading.value" :class="cn('grid gap-4', hasRail && 'grid-cols-[minmax(0,1fr)_22rem]')">
+        <Card v-for="i in 2" :key="i">
           <CardHeader>
             <div class="bg-muted h-5 w-32 animate-pulse rounded" />
           </CardHeader>
@@ -24,134 +40,200 @@
           </CardContent>
         </Card>
       </div>
-    </template>
 
-    <template v-else-if="loanQuery.error.value || !loan">
-      <div class="py-12 text-center">
+      <div v-else-if="!loan" class="py-12 text-center">
         <div class="text-destructive-text mb-4">{{ $t('loans.detail.loadError') }}</div>
         <UiButton @click="loanQuery.refetch()">{{ $t('loans.tryAgain') }}</UiButton>
       </div>
-    </template>
 
-    <template v-else>
-      <div ref="gridContainerRef">
-        <ArchivedBanner v-if="isArchived" :loan="loan" class="mb-4" />
-        <SettledBanner v-if="isPaidOff" :loan="loan" class="mb-4" />
+      <template v-else>
+        <ArchivedBanner v-if="isArchived" :loan="loan" />
 
-        <!-- Wide layout: `items-start` keeps the right column at natural height instead of stretching to the chart. -->
-        <div v-if="!isCompact" class="flex flex-col gap-4">
-          <div class="grid grid-cols-2 gap-4">
-            <SummaryCard :loan="loan" />
-            <LoanCostCard v-if="isPaidOff" :loan="loan" />
-            <ProjectionCard v-else :loan="loan" />
-          </div>
-          <div class="grid grid-cols-2 items-start gap-4">
-            <Card>
-              <!-- Chart owns its header so the title shares a row with the custom-payment field. -->
-              <CardContent class="pt-2 sm:pt-6">
-                <BalanceJourneyChart v-if="isPaidOff" :loan="loan" with-title />
-                <PayoffProjectionChart v-else :loan="loan" with-title />
-              </CardContent>
-            </Card>
-            <div class="flex flex-col gap-4">
-              <RecentPayments :loan="loan" />
-              <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
-            </div>
-          </div>
-        </div>
+        <div :class="cn('grid items-start gap-4', hasRail && 'grid-cols-[minmax(0,1fr)_22rem]')">
+          <div class="flex min-w-0 flex-col gap-4">
+            <LoanOverviewCard :loan="loan" />
 
-        <!-- Narrow layout: projection and chart share one card, chart tucked into a collapsible section. -->
-        <div v-else class="grid grid-cols-1 gap-4">
-          <SummaryCard :loan="loan" />
+            <section v-if="!hasRail" class="bg-card overflow-hidden rounded-2xl border shadow-xs">
+              <template v-if="!isPaidOff">
+                <NextPaymentSection :loan="loan" folded @edit="openEdit" />
+                <PayoffSection :loan="loan" folded />
+              </template>
+              <LoanTermsSection :loan="loan" folded @edit="openEdit" />
+              <SecuredBySection v-if="loan.loanDetails.securedByAccountId" :loan="loan" folded />
+            </section>
 
-          <template v-if="isPaidOff">
-            <LoanCostCard :loan="loan" />
-            <Card>
-              <CardContent class="pt-2 sm:pt-6">
-                <BalanceJourneyChart :loan="loan" with-title />
-              </CardContent>
-            </Card>
-          </template>
-
-          <Card v-else>
-            <CardHeader class="pb-3">
-              <div class="text-base font-semibold">{{ $t('loans.detail.projection.title') }}</div>
-            </CardHeader>
-            <CardContent class="space-y-4">
-              <ProjectionCardContent :loan="loan" />
-              <Collapsible v-model:open="isChartOpen">
-                <CollapsibleTrigger class="flex w-full items-center justify-between border-t pt-4 text-sm font-medium">
-                  <span class="flex items-center gap-1.5">
-                    {{ $t('loans.detail.payoffChart.title') }}
-                    <HintIcon :content="$t('loans.detail.payoffChart.titleHint')" />
-                  </span>
-                  <ChevronDownIcon class="size-4 transition-transform" :class="{ 'rotate-180': isChartOpen }" />
-                </CollapsibleTrigger>
-                <CollapsibleContent class="pt-4">
+            <section class="bg-card rounded-2xl border shadow-xs">
+              <Tabs v-model="activeTab">
+                <div class="bg-card sticky top-(--app-header-height) z-20 rounded-t-2xl">
+                  <TabsList variant="underline" class="px-5">
+                    <TabsTrigger value="activity">{{ $t('loans.detail.tabs.activity') }}</TabsTrigger>
+                    <TabsTrigger v-if="!isPaidOff" value="payoff">{{ $t('loans.detail.tabs.payoffPlan') }}</TabsTrigger>
+                  </TabsList>
+                  <div
+                    v-if="activeTab === 'activity'"
+                    class="@container/activity-filters flex items-center gap-2 border-b px-5 py-3"
+                  >
+                    <Tabs v-if="hasActivity" v-model="activityFilter">
+                      <TabsList :aria-label="$t('loans.detail.activity.filterLabel')">
+                        <TabsTrigger v-for="option in ACTIVITY_FILTERS" :key="option" :value="option">
+                          {{ $t(`loans.detail.activity.filters.${option}`) }}
+                        </TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                    <UiButton
+                      variant="outline"
+                      size="sm"
+                      class="ml-auto"
+                      :aria-label="$t('loans.detail.activity.linkPayments')"
+                      @click="openLinkPayments"
+                    >
+                      <LinkIcon class="size-4" />
+                      <span class="hidden @md/activity-filters:inline">{{
+                        $t('loans.detail.activity.linkPayments')
+                      }}</span>
+                    </UiButton>
+                  </div>
+                </div>
+                <div v-if="activeTab === 'activity' && showMissingPaymentsNotice" class="px-5 pt-4">
+                  <Callout variant="info">
+                    <div class="font-medium">{{ $t('loans.detail.missingPayments.title') }}</div>
+                    <p class="mt-1">
+                      {{
+                        $t('loans.detail.missingPayments.description', {
+                          start: formatDate(parseISO(loan.loanDetails.startDate), 'MMMM yyyy'),
+                          first: formatDate(parseISO(loan.firstPaymentAt!), 'MMM yyyy'),
+                        })
+                      }}
+                    </p>
+                    <div class="mt-3 flex gap-2">
+                      <UiButton size="sm" @click="openLinkPayments">
+                        {{ $t('loans.detail.missingPayments.link') }}
+                      </UiButton>
+                      <UiButton size="sm" variant="ghost" @click="dismissMissingPaymentsNotice">
+                        {{ $t('loans.detail.missingPayments.notNow') }}
+                      </UiButton>
+                    </div>
+                  </Callout>
+                </div>
+                <TabsContent value="activity" class="mt-0 px-3 pb-3">
+                  <LoanActivity :loan="loan" :filter="activityFilter" />
+                </TabsContent>
+                <TabsContent v-if="!isPaidOff" value="payoff" class="mt-0 p-5">
                   <PayoffProjectionChart :loan="loan" />
-                </CollapsibleContent>
-              </Collapsible>
-            </CardContent>
-          </Card>
+                </TabsContent>
+              </Tabs>
+            </section>
+          </div>
 
-          <RecentPayments :loan="loan" />
-          <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
+          <div v-if="hasRail" ref="railRef" class="sticky flex flex-col gap-4 self-start" :style="{ top: railTop }">
+            <template v-if="!isPaidOff">
+              <NextPaymentSection :loan="loan" @edit="openEdit" />
+              <PayoffSection :loan="loan" />
+            </template>
+            <LoanTermsSection :loan="loan" @edit="openEdit" />
+            <SecuredBySection v-if="loan.loanDetails.securedByAccountId" :loan="loan" />
+          </div>
         </div>
-      </div>
-    </template>
+      </template>
+    </div>
   </PageWrapper>
 </template>
 
 <script setup lang="ts">
-import HintIcon from '@/components/common/hint-icon.vue';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { Callout } from '@/components/lib/ui/callout';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/lib/ui/tabs';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useLoanById } from '@/composable/data-queries/loans';
+import { useDateLocale } from '@/composable/use-date-locale';
+import { cn } from '@/lib/utils';
+import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import { ROUTES_NAMES } from '@/routes';
 import { ACCOUNT_STATUSES } from '@bt/shared/types';
-import { useElementSize } from '@vueuse/core';
-import { ChevronDownIcon, ChevronLeftIcon } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { ChevronLeftIcon, LinkIcon } from '@lucide/vue';
+import { useElementSize, useLocalStorage } from '@vueuse/core';
+import { parseISO } from 'date-fns';
+import { computed, ref, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ArchivedBanner from './components/archived-banner.vue';
-import BalanceJourneyChart from './components/balance-journey-chart.vue';
-import EventsTimeline from './components/events-timeline.vue';
+import LoanActivity from './components/detail/loan-activity.vue';
+import LoanOverviewCard from './components/detail/loan-overview-card.vue';
+import LoanTermsSection from './components/detail/loan-terms-section.vue';
+import NextPaymentSection from './components/detail/next-payment-section.vue';
+import PayoffSection from './components/detail/payoff-section.vue';
+import SecuredBySection from './components/detail/secured-by-section.vue';
 import LoanActionsMenu from './components/loan-actions-menu.vue';
-import LoanCostCard from './components/loan-cost-card.vue';
 import PayoffProjectionChart from './components/payoff-projection-chart.vue';
-import ProjectionCard from './components/projection-card.vue';
-import ProjectionCardContent from './components/projection-card-content.vue';
-import RecentPayments from './components/recent-payments.vue';
 import RecordPaymentButton from './components/record-payment-button.vue';
-import SettledBanner from './components/settled-banner.vue';
-import SummaryCard from './components/summary-card.vue';
+import { ACTIVITY_FILTERS, type ActivityFilter } from './utils/activity-timeline';
+import { looksLikeMissingPayments } from './utils/missing-payments';
+
+// The main column's ~35rem, the 22rem sidebar and the gap between them.
+const RAIL_MIN_PAGE_WIDTH_PX = 940;
+
+const actionsMenu = useTemplateRef<InstanceType<typeof LoanActionsMenu>>('actionsMenu');
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
 
 const loanId = computed(() => route.params.id as string);
 const loanQuery = useLoanById({ id: loanId });
-
 const loan = computed(() => loanQuery.data.value ?? null);
 
 const isPaidOff = computed(() => loan.value?.projection.isPaidOff ?? false);
-
 const isArchived = computed(() => loan.value?.status === ACCOUNT_STATUSES.archived);
 
-// Restructuring (merge + reorder cards) below this width can't be expressed in pure CSS, so JS-measured
-// width drives the switch. The loading skeleton uses a CSS `@3xl/loans-detail` query for the same 768px —
-// keep both in sync if this changes.
-const TWO_COLUMN_MIN_WIDTH_PX = 768;
+const subtitle = computed(() => {
+  if (!loan.value) return '';
+  const { loanType, lenderName } = loan.value.loanDetails;
+  return [t(`loans.types.${loanType}`), lenderName, loan.value.currencyCode].filter(Boolean).join(' · ');
+});
 
-const gridContainerRef = ref<HTMLDivElement | null>(null);
-const { width: gridWidth } = useElementSize(gridContainerRef);
-// Treat unmeasured (0) as wide so desktop users don't see a layout flash.
-const isCompact = computed(() => gridWidth.value > 0 && gridWidth.value < TWO_COLUMN_MIN_WIDTH_PX);
+const activeTab = ref<'activity' | 'payoff'>('activity');
+watch(isPaidOff, (paidOff) => {
+  if (paidOff) activeTab.value = 'activity';
+});
+const activityFilter = ref<ActivityFilter>('all');
+const hasActivity = computed(
+  () => (loan.value?.paymentsCount ?? 0) > 0 || (loan.value?.loanDetails.events.length ?? 0) > 0,
+);
 
-const isChartOpen = ref(false);
+// Never render both layouts and hide one: the sections own queries and dialogs that would run twice.
+const pageRef = ref<HTMLElement | null>(null);
+const { width: pageWidth } = useElementSize(pageRef);
+// Unmeasured (0) counts as wide so desktop users see no layout flash.
+const hasRail = computed(() => pageWidth.value === 0 || pageWidth.value >= RAIL_MIN_PAGE_WIDTH_PX);
+
+// A sidebar taller than the viewport scrolls with the page until its last card reaches the bottom
+// edge, then stays; a shorter one sticks under the header.
+const railRef = ref<HTMLElement | null>(null);
+const { height: railHeight } = useElementSize(railRef, undefined, { box: 'border-box' });
+const railTop = computed(
+  () => `min(calc(var(--app-header-height) + 1rem), calc(var(--app-viewport-height) - ${railHeight.value}px - 1rem))`,
+);
+
+const openEdit = () => actionsMenu.value?.openEdit();
+const openLinkPayments = () => actionsMenu.value?.openLinkPayments();
+
+const { format: formatDate } = useDateLocale();
+const dismissedMissingPaymentsNotices = useLocalStorage<string[]>('loans-missing-payments-dismissed', []);
+const showMissingPaymentsNotice = computed(
+  () =>
+    !!loan.value &&
+    !dismissedMissingPaymentsNotices.value.includes(loan.value.id) &&
+    looksLikeMissingPayments({
+      startDate: loan.value.loanDetails.startDate,
+      firstPaymentAt: loan.value.firstPaymentAt,
+    }),
+);
+const dismissMissingPaymentsNotice = () => {
+  if (loan.value) dismissedMissingPaymentsNotices.value = [...dismissedMissingPaymentsNotices.value, loan.value.id];
+};
 
 const goBack = () => {
   // Prefer browser back (keeps scroll position); fall back to the list route on direct deep-links.

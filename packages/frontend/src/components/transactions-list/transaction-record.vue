@@ -92,7 +92,7 @@
             <span class="truncate">{{ transferToAccount?.name }}</span>
           </div>
           <!-- Too narrow for one line: amounts drop under the accounts. -->
-          <div class="mt-1 flex items-center gap-3 text-sm @lg/tx-record:hidden">
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm @lg/tx-record:hidden">
             <span class="text-amount text-muted-foreground whitespace-nowrap"
               ><CurrencyAmount v-if="transferSourceLeg" :amount="-transferSourceLeg.amount" :owner="transferSourceLeg"
             /></span>
@@ -103,6 +103,9 @@
                 :amount="transferDestinationLeg.amount"
                 :owner="transferDestinationLeg"
             /></span>
+            <span v-if="!hideDate" class="text-muted-foreground ml-auto text-xs whitespace-nowrap">
+              {{ formattedRowDate }}
+            </span>
           </div>
         </div>
         <template v-else-if="shouldShowGroupedTransfer">
@@ -284,7 +287,7 @@
       v-if="shouldShowGroupedTransfer && compact"
       class="flex items-center justify-end gap-2 self-end @lg/tx-record:self-center"
     >
-      <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
+      <div v-if="!hideDate" class="text-muted-foreground hidden text-xs whitespace-nowrap @lg/tx-record:block">
         {{ formattedRowDate }}
       </div>
       <div class="hidden items-center gap-1.5 text-sm whitespace-nowrap @lg/tx-record:flex">

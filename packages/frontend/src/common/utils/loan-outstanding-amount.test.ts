@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { outstandingAmount } from './outstanding-amount';
+import { outstandingAmount } from './loan-outstanding-amount';
 
 describe('outstandingAmount', () => {
   it('returns the magnitude of a negative (liability) balance', () => {

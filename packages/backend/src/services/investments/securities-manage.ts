@@ -92,13 +92,19 @@ const upsertSecuritiesFromSearchImpl = async ({
         logoUrl: security.logoUrl ?? null,
         isBrokerageCash: false,
       })),
+      // Covers a concurrent insert of the same provider security; the re-read below resolves its row.
+      { ignoreDuplicates: true },
     );
   }
 
   const resolvedByKey = newCount ? await findByIdentity({ identities }) : existingByKey;
   const securities = identities.map((identity) => resolvedByKey.get(securityIdentityKey(identity)));
-  if (securities.some((security) => !security)) {
-    throw new Error('Security upsert completed but a security row was not found.');
+  const missing = identities.filter((_, index) => !securities[index]);
+  if (missing.length) {
+    const described = missing
+      .map((i) => `${i.providerName}:${i.providerSymbol} (${i.symbol ?? i.providerSymbol} ${i.currencyCode})`)
+      .join(', ');
+    throw new Error(`Security upsert completed but no row was found for: ${described}`);
   }
 
   return { newCount, securities: securities as Securities[] };

@@ -93,6 +93,8 @@ export const getPivotReport = async ({
     planned: 'exclude',
     refunds: 'ignore',
     transfers: includeTransfers ? 'include' : 'exclude',
+    // With transfers in, the loan leg shows next to the cash leg, so the cash leg stays whole.
+    ...(includeTransfers ? { loanPrincipal: 'gross' as const } : { loanPrincipal: 'per-payment' as const, decimals }),
     window: { from, to, timezone },
     where: {
       transactionType: side,

@@ -104,6 +104,7 @@ const COLUMN_CURRENCIES: Record<string, CurrencySource> = {
   'transactions.commissionRate': OWN,
   'transactions.refCommissionRate': TRANSACTION_REF,
   'transactions.cashbackAmount': OWN,
+  'transactions.interestAmount': OWN,
   'transactions.originalAmount': { currency: own('originalCurrencyCode') },
   'transactions.paymentAmount': { currency: transaction({ key: 'paymentParentId', attrName: 'currencyCode' }) },
   'vehicles.purchasePrice': ACCOUNT,

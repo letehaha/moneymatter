@@ -2,7 +2,7 @@
 import { formatShare } from '@/common/utils/percentage';
 import { useFormatCurrency } from '@/composable';
 import { useLoansSecuredBy } from '@/composable/use-loans-secured-by';
-import { assetEquity } from '@/pages/loans/utils/collateral-summary';
+import { assetEquity } from '@/common/utils/loan-collateral-summary';
 import type { AccountModel } from '@bt/shared/types';
 import { computed } from 'vue';
 

@@ -1,6 +1,7 @@
+import { parseISO } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { getLoanCostSplit, getLoanDurationParts, getMonthsEarly } from './paid-off-stats';
+import { getClosedDate, getLoanDurationParts, getMonthsEarly } from './paid-off-stats';
 
 describe('getLoanDurationParts', () => {
   it('splits a whole-year span into years and zero months', () => {
@@ -55,29 +56,19 @@ describe('getMonthsEarly', () => {
   });
 });
 
-describe('getLoanCostSplit', () => {
-  it('splits total cost into principal and interest shares', () => {
-    const result = getLoanCostSplit({ principal: 100000, estimatedInterest: 25000 });
-    expect(result.total).toBe(125000);
-    expect(result.hasInterest).toBe(true);
-    expect(result.principalPercent).toBeCloseTo(80, 5);
-    expect(result.interestPercent).toBeCloseTo(20, 5);
-    expect(result.interestToPrincipalRatio).toBeCloseTo(0.25, 5);
+describe('getClosedDate', () => {
+  it('returns null when there is no paid_off event', () => {
+    expect(getClosedDate({ events: [{ type: 'note', at: '2024-01-10T00:00:00.000Z', text: 'hi' }] })).toBeNull();
   });
 
-  it('collapses to principal-only when interest is null', () => {
-    const result = getLoanCostSplit({ principal: 100000, estimatedInterest: null });
-    expect(result.total).toBe(100000);
-    expect(result.hasInterest).toBe(false);
-    expect(result.principalPercent).toBe(100);
-    expect(result.interestPercent).toBe(0);
-    expect(result.interestToPrincipalRatio).toBeNull();
-  });
-
-  it('treats zero interest as no interest', () => {
-    const result = getLoanCostSplit({ principal: 100000, estimatedInterest: 0 });
-    expect(result.hasInterest).toBe(false);
-    expect(result.interestToPrincipalRatio).toBeNull();
-    expect(result.principalPercent).toBe(100);
+  it('returns the last paid_off event after a reopen-then-repay', () => {
+    const result = getClosedDate({
+      events: [
+        { type: 'paid_off', at: '2023-05-01T00:00:00.000Z' },
+        { type: 'note', at: '2023-06-01T00:00:00.000Z', text: 'reopened' },
+        { type: 'paid_off', at: '2024-02-15T00:00:00.000Z' },
+      ],
+    });
+    expect(result).toEqual(parseISO('2024-02-15T00:00:00.000Z'));
   });
 });

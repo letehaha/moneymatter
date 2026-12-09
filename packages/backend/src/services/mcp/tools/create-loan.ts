@@ -10,7 +10,7 @@ export const createLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, paymentDayOfMonth (1-31), lenderName, accountNumber, securedByAccountId (the asset or vehicle account the loan paid for). Returns the loan with its payoff projection.',
+    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, paymentDayOfMonth (1-31), lenderName, accountNumber, securedByAccountId (the asset or vehicle account the loan paid for), countPrincipalAsSpending. Returns the loan with its payoff projection.',
   input: {
     ...createLoanBodyFields,
     name: createLoanBodyFields.name.describe('Loan name'),
@@ -25,17 +25,20 @@ export const createLoanTool = defineTool({
     startDate: createLoanBodyFields.startDate.describe('Date the loan started, YYYY-MM-DD, not in the future'),
     minPayment: createLoanBodyFields.minPayment.describe('Minimum monthly payment, a decimal'),
     plannedPayment: createLoanBodyFields.plannedPayment.describe(
-      'Monthly payment the user plans to make, a decimal. Without it there is no payoff date in the projection',
+      'Monthly payment the user plans to make, principal and interest only (without property tax, insurance or fees the lender collects with it), a decimal. Without it there is no payoff date in the projection',
     ),
     securedByAccountId: createLoanBodyFields.securedByAccountId.describe(
       "Account ID of the asset or vehicle that secures the loan; one of the user's own asset or vehicle accounts",
+    ),
+    countPrincipalAsSpending: createLoanBodyFields.countPrincipalAsSpending.describe(
+      'Default for payments in the loan currency: false counts only the interest and fees part of a payment as spending, true (the default) the whole payment',
     ),
   },
   run: async ({ userId, args }) => {
     const loanDetails = await createLoan({ userId, ...createLoanBodySchema.parse(args) });
 
     // A just-created loan can't have payments yet.
-    const loan = await toLoanView({ userId, loanDetails, paymentsCount: 0 });
+    const loan = await toLoanView({ userId, loanDetails, isNew: true });
     return presentLoan({ loan });
   },
 });

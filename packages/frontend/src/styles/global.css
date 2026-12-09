@@ -109,6 +109,7 @@
   --color-loan-other: var(--loan-other);
   --color-loan-principal: var(--loan-principal);
   --color-loan-interest: var(--loan-interest);
+  --color-loan-charges: var(--loan-charges);
 
   --color-account-checking: var(--account-checking);
   --color-account-saving: var(--account-saving);
@@ -436,8 +437,8 @@
     /*
       Per-loan-type category identity colors: one hue per loan type, shared as the single source
       behind the solid badge, the composition-bar/legend dots, and the soft tinted list-row chip so
-      a given loan type reads as the same color everywhere. `principal`/`interest` are the two fixed
-      roles of the cost-split bar (not loan types).
+      a given loan type reads as the same color everywhere. `principal`/`interest`/`charges` are the
+      fixed roles of the cost-split bar (not loan types).
     */
     --loan-mortgage: rgb(59, 130, 246);
     --loan-auto: rgb(245, 158, 11);
@@ -449,6 +450,7 @@
     --loan-other: rgb(100, 116, 139);
     --loan-principal: rgb(59, 130, 246);
     --loan-interest: rgb(245, 158, 11);
+    --loan-charges: rgb(14, 116, 144);
 
     /*
       Per-account-category identity colors: one hue per account category, sitting behind the
@@ -588,6 +590,7 @@
     --loan-other: rgb(148, 163, 184);
     --loan-principal: rgb(96, 165, 250);
     --loan-interest: rgb(245, 158, 11);
+    --loan-charges: rgb(34, 211, 238);
 
     /*
       Per-account-category identity colors, brighter variants for contrast on the near-black dark

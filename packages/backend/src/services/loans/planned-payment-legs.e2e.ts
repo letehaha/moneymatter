@@ -57,6 +57,9 @@ describe('Loans and planned payment legs', () => {
 
       expect((await helpers.getLoanById({ id: loan.id, raw: true })).paymentsCount).toBe(0);
       expect((await helpers.getLoans({ raw: true })).find((row) => row.id === loan.id)?.paymentsCount).toBe(0);
+      const zero = { totalPaid: 0, principalPaid: 0, interestPaid: 0, unsplitPaid: 0 };
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).paymentsSummary).toEqual(zero);
+      expect((await helpers.getLoans({ raw: true })).find((row) => row.id === loan.id)?.paymentsSummary).toEqual(zero);
 
       const response = await helpers.deleteLoan({ id: loan.id, raw: false });
 
@@ -85,6 +88,7 @@ describe('Loans and planned payment legs', () => {
 
       const reloaded = await helpers.getLoanById({ id: loan.id, raw: true });
       expect(reloaded.paymentsCount).toBe(1);
+      expect(reloaded.paymentsSummary).toEqual({ totalPaid: 300, principalPaid: 300, interestPaid: 0, unsplitPaid: 0 });
       expect(reloaded.currentBalance).toBe(-4_700);
     },
     TIMEOUT,

@@ -119,12 +119,12 @@ describe('Update transaction controller', () => {
       id: baseTx.id,
       payload: {
         destinationAccountId: accountEUR.id,
+        destinationAmount: Number(oppositeTx!.amount),
       },
       raw: true,
     });
 
     expect(newOppositeTx).toMatchObject({
-      // We only changed account, so amounts should stay same
       amount: oppositeTx!.amount,
       refAmount: oppositeTx!.refAmount,
       // accountId and currencyCode are changed
@@ -334,6 +334,30 @@ describe('Update transaction controller', () => {
       expect(baseAfter.refAmount).toEqual(baseTx.refAmount);
       expect(oppositeAfter.amount).toBe(400);
       expect(oppositeAfter.refAmount).toEqual(oppositeTx!.refAmount);
+    });
+
+    it('mirrors an amount-only edit onto the destination leg of a same-currency transfer created with unequal legs', async () => {
+      const [accountA, accountB] = await Promise.all([
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+      ]);
+
+      const [baseTx, oppositeTx] = await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({ accountId: accountA.id, amount: 100 }),
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAmount: 80,
+          destinationAccountId: accountB.id,
+        },
+        raw: true,
+      });
+      expect(oppositeTx!.amount).toBe(80);
+
+      await helpers.updateTransaction({ id: baseTx.id, payload: { amount: 250 }, raw: true });
+
+      const transactions = (await helpers.getTransactions({ raw: true }))!;
+      expect(transactions.find((tx) => tx.id === baseTx.id)!.amount).toBe(250);
+      expect(transactions.find((tx) => tx.id === oppositeTx!.id)!.amount).toBe(250);
     });
 
     it('accepts a cross-currency amount edit when destinationAmount is restated', async () => {

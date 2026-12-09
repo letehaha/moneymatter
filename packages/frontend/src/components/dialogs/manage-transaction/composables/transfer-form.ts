@@ -1,12 +1,12 @@
 import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { Ref, computed, watch } from 'vue';
 
 import { UI_FORM_STRUCT } from '../types';
 
-export type TransferDestinationType = 'account' | 'portfolio' | 'loan';
+export type TransferDestinationType = 'account' | 'portfolio';
 
 export const useTransferFormLogic = ({
   form,
@@ -41,13 +41,6 @@ export const useTransferFormLogic = ({
   const isTargetFieldVisible = computed(() => {
     if (isTransferTx.value && linkedTransaction.value) return false;
     if (transferDestinationType.value === 'portfolio') return false;
-    // A loan payment posts in the loan's currency — cross-currency needs the user
-    // to enter the loan-side amount too, or the payload has no destination amount.
-    if (transferDestinationType.value === 'loan') {
-      const sourceCode = form.value.account?.currencyCode;
-      const loanCode = form.value.toAccount?.currencyCode;
-      return Boolean(isTransferTx.value && sourceCode && loanCode && sourceCode !== loanCode);
-    }
     return isTransferTx.value;
   });
 
@@ -93,6 +86,8 @@ export const useTransferFormLogic = ({
   });
 
   const toAccountFieldDisabled = computed(() => {
+    // A loan payment reaches the Transfer tab only when its loan account or loan leg is unknown here.
+    if (transaction?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan) return true;
     if (isRecordOnBankAccount.value) {
       if (!isTransferTx.value) return true;
       if (transaction?.transactionType === TRANSACTION_TYPES.income) return true;
@@ -105,7 +100,9 @@ export const useTransferFormLogic = ({
   });
 
   const transferDestinationAccounts = computed(() =>
-    txTargetableAccountsActiveFirst.value.filter((item) => item.id !== form.value.account?.id),
+    txTargetableAccountsActiveFirst.value.filter(
+      (item) => item.id !== form.value.account?.id && item.accountCategory !== ACCOUNT_CATEGORIES.loan,
+    ),
   );
 
   watch(

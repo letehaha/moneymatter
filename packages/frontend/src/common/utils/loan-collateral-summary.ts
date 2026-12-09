@@ -1,6 +1,5 @@
 import type { LoanApi } from '@/api/loans';
-
-import { outstandingAmount } from './outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 
 /** All amounts in base currency. `loanToValue` is a fraction; `null` when the collateral has no positive value. */
 export const collateralSummary = ({

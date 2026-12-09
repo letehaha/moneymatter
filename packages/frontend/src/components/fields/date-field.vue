@@ -70,7 +70,10 @@
             </Button>
           </Popover.PopoverTrigger>
         </div>
-        <FieldError :error-message="errorMessage" />
+        <FieldError
+          :error-message="errorMessage"
+          :class="errorPlacement === 'absolute' && 'absolute top-full left-0'"
+        />
         <Popover.PopoverContent class="w-87.5">
           <Calendar v-model="localValue" v-bind="calendarOptions" :mode="mode" is24hr type="single" />
         </Popover.PopoverContent>
@@ -101,6 +104,8 @@ const props = withDefaults(
     type?: string;
     tabindex?: string;
     errorMessage?: string;
+    /** `absolute` keeps the field's height fixed while the message shows; the parent must leave room below. */
+    errorPlacement?: 'inline' | 'absolute';
     inputFieldStyles?: Record<string, string>;
     disabled?: boolean;
     calendarOptions?: {

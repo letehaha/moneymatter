@@ -1,3 +1,4 @@
+import { partitionLoans } from '@/common/utils/partition-loans';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
 import { useLoans } from '@/composable/data-queries/loans';
 import { usePortfolioSummaries } from '@/composable/data-queries/portfolio-summary';
@@ -5,7 +6,6 @@ import { useVentureDeals } from '@/composable/data-queries/venture/deals';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
 import { useIdleEnabled } from '@/composable/use-idle-enabled';
 import { useSidebarSections } from '@/composable/use-sidebar-sections';
-import { partitionLoans } from '@/pages/loans/utils/partition-loans';
 import { useAccountsStore } from '@/stores';
 import { ACCOUNT_CATEGORIES, AccountModel, isCashCategory, isRealAssetCategory } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';

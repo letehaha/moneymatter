@@ -2,6 +2,7 @@ import {
   ACCOUNT_CATEGORIES,
   ASSET_CLASS,
   INVESTMENT_TRANSACTION_CATEGORY,
+  type RecordId,
   SECURITY_PROVIDER,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -141,6 +142,60 @@ describe('GET /stats/net-worth-drivers', () => {
       expect(buckets).toHaveLength(2);
       expect(buckets[0]!.savings).toEqual({ income: 5000, expenses: 2000, net: 3000 });
       expect(buckets[1]!.savings).toEqual({ income: 1000, expenses: 1800, net: -800 });
+    });
+
+    it('counts the interest of a loan payment as an expense whatever countPrincipalAsSpending says, matching the net-worth change', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const loan = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          initialBalance: 1000,
+          originalPrincipal: 1000,
+          currencyCode: global.BASE_CURRENCY_CODE,
+        }),
+        raw: true,
+      });
+      // Anchored at the window start, so the payments below move the loan balance.
+      await helpers.updateLoan({
+        id: loan.id,
+        payload: { currentBalance: 1000, currentBalanceAsOf: JAN.start },
+        raw: true,
+      });
+
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 1000,
+          transactionType: TRANSACTION_TYPES.income,
+          time: `${JAN.start}T10:00:00.000Z`,
+        }),
+        raw: true,
+      });
+      for (const countPrincipalAsSpending of [true, false]) {
+        await helpers.createTransaction({
+          payload: {
+            ...helpers.buildTransactionPayload({
+              accountId: account.id,
+              amount: 300,
+              time: `${JAN.start}T11:00:00.000Z`,
+            }),
+            transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+            destinationAccountId: loan.id as RecordId,
+            destinationAmount: 200,
+            countPrincipalAsSpending,
+          },
+          raw: true,
+        });
+      }
+
+      const { buckets } = await helpers.getNetWorthDrivers({ ...RANGE, raw: true });
+      const [cash, loanAfter] = await Promise.all([
+        helpers.getAccount({ id: account.id, raw: true }),
+        helpers.getLoanById({ id: loan.id, raw: true }),
+      ]);
+
+      expect(buckets[0]!.savings).toEqual({ income: 1000, expenses: 200, net: 800 });
+      // Cash fell by both payments and the debt by their principal, so net worth moved by income minus interest.
+      expect(Number(cash.currentBalance) + (loanAfter.currentBalance + 1000)).toBe(800);
     });
 
     it('excludes transfers between the user own accounts', async () => {

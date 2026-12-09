@@ -1,6 +1,7 @@
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   AccountModel,
   PAYMENT_TYPES,
@@ -20,33 +21,27 @@ import {
   buildSystemTransferOppositeTransaction,
   getUah2Account,
   getUahAccount,
+  getUsdAccount,
 } from '@tests/mocks';
 
 import {
   canDeleteTransaction,
-  getAvailableTransferDestinationTypes,
   getDestinationAmount,
+  getFormLoanPayment,
   getFormTypeFromTransaction,
+  getTransferLoanPayment,
   getTxTypeFromFormType,
   getUnlistedCategoryIds,
+  isLoanLinkRemoved,
   isTxEditableAsManual,
   prepopulateForm,
+  realignLoanPayment,
   resolveFormIsPlanned,
   resolveOriginalCurrencyPair,
 } from './helpers';
-import { FORM_TYPES, type UI_FORM_STRUCT } from './types';
+import { FORM_TYPES, type FormLoanPayment, type UI_FORM_STRUCT } from './types';
 
 describe('components/modals/modify-record/helpers', () => {
-  describe('getAvailableTransferDestinationTypes', () => {
-    it('offers account, portfolio, and loan for an expense base', () => {
-      expect(getAvailableTransferDestinationTypes(TRANSACTION_TYPES.expense)).toEqual(['account', 'portfolio', 'loan']);
-    });
-
-    it('omits loan for an income base — a loan payment is an outflow, never income', () => {
-      expect(getAvailableTransferDestinationTypes(TRANSACTION_TYPES.income)).toEqual(['account', 'portfolio']);
-    });
-  });
-
   describe('getDestinationAmount', () => {
     test.each([
       [[10, 20, false, false, buildSystemIncomeTransaction()], 10],
@@ -471,6 +466,114 @@ describe('components/modals/modify-record/helpers', () => {
 
       expect(result!.excludeFromStats).toBe(false);
     });
+
+    describe('loan payment pair', () => {
+      const cashAccount = getUahAccount() as AccountModel;
+      const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+      const usdLoan = getUsdAccount({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+      const accounts = { ...accountsRecord, [uahLoan.id]: uahLoan, [usdLoan.id]: usdLoan };
+      const category = USER_CATEGORIES[1]!;
+
+      const buildPair = ({ loan, loanAmount }: { loan: AccountModel; loanAmount: number }) => {
+        const cashLeg = buildSystemTransferExpenseTransaction({
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+          accountId: cashAccount.id,
+          amount: 1000,
+          categoryId: category.id,
+          note: 'Mortgage',
+          payeeId: 'payee-1' as RecordId,
+          tags: [{ id: 'tag-1' }] as TransactionModel['tags'],
+          countPrincipalAsSpending: false,
+        });
+        const loanLeg = buildSystemTransferOppositeTransaction({
+          transferId: cashLeg.transferId,
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+          accountId: loan.id,
+          currencyCode: loan.currencyCode,
+          amount: loanAmount,
+          interestAmount: loan.currencyCode === cashAccount.currencyCode ? 150 : null,
+        });
+        return { cashLeg, loanLeg };
+      };
+
+      const prepopulate = ({ transaction, opposite }: { transaction: TransactionModel; opposite: TransactionModel }) =>
+        prepopulateForm({
+          transaction,
+          oppositeTransaction: opposite,
+          accounts,
+          categories: categoriesRecord,
+          formattedCategories: USER_CATEGORIES,
+          systemCurrencies: SYSTEM_CURRENCIES,
+        });
+
+      it('fills an expense from the cash leg with the loan fields of a same-currency payment', () => {
+        const { cashLeg, loanLeg } = buildPair({ loan: uahLoan, loanAmount: 800 });
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result).toMatchObject({
+          type: FORM_TYPES.expense,
+          amount: 1000,
+          account: cashAccount,
+          category,
+          note: 'Mortgage',
+          payeeId: 'payee-1',
+          tagIds: ['tag-1'],
+        });
+        expect(result!.loan).toEqual({
+          kind: 'same-currency',
+          account: uahLoan,
+          principal: 800,
+          interest: 150,
+          countPrincipalAsSpending: false,
+        });
+        expect(result!.toAccount).toBeUndefined();
+        expect(result!.targetAmount).toBeUndefined();
+      });
+
+      it('leaves the category empty for a payment saved without one', () => {
+        const { cashLeg, loanLeg } = buildPair({ loan: uahLoan, loanAmount: 800 });
+        cashLeg.categoryId = null as unknown as RecordId;
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result!.category).toBeNull();
+        expect(result!.categoryUserTouched).toBe(false);
+      });
+
+      it('fills the same form when opened on the loan leg', () => {
+        const { cashLeg, loanLeg } = buildPair({ loan: uahLoan, loanAmount: 800 });
+
+        expect(prepopulate({ transaction: loanLeg, opposite: cashLeg })).toEqual(
+          prepopulate({ transaction: cashLeg, opposite: loanLeg }),
+        );
+      });
+
+      it('puts the loan-side amount into amountApplied of a cross-currency payment', () => {
+        const { cashLeg, loanLeg } = buildPair({ loan: usdLoan, loanAmount: 25 });
+
+        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+
+        expect(result!.type).toBe(FORM_TYPES.expense);
+        expect(result!.loan).toEqual({ kind: 'cross-currency', account: usdLoan, amountApplied: 25 });
+      });
+
+      it('keeps the Transfer tab for a pair whose loan leg is not on a loan account', () => {
+        const { cashLeg, loanLeg } = buildPair({ loan: getUah2Account() as AccountModel, loanAmount: 1000 });
+
+        const result = prepopulateForm({
+          transaction: cashLeg,
+          oppositeTransaction: loanLeg,
+          accounts: accountsRecord,
+          categories: categoriesRecord,
+          formattedCategories: USER_CATEGORIES,
+          systemCurrencies: SYSTEM_CURRENCIES,
+        });
+
+        expect(result).toMatchObject({ type: FORM_TYPES.transfer, amount: 1000, targetAmount: 1000 });
+        expect(result!.loan).toBeUndefined();
+      });
+    });
   });
 
   describe('canDeleteTransaction', () => {
@@ -726,5 +829,101 @@ describe('getUnlistedCategoryIds', () => {
     expect(
       getUnlistedCategoryIds({ categories, incomeCategoryIds: ['income', 'food'], isIncome: false }),
     ).toBeUndefined();
+  });
+});
+
+describe('realignLoanPayment', () => {
+  const uahAccount = getUahAccount() as AccountModel;
+  const usdAccount = getUsdAccount() as AccountModel;
+  const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+  const sameCurrency: FormLoanPayment = {
+    kind: 'same-currency',
+    account: uahLoan,
+    principal: 800,
+    interest: 150,
+    countPrincipalAsSpending: false,
+  };
+  const crossCurrency: FormLoanPayment = { kind: 'cross-currency', account: uahLoan, amountApplied: 25 };
+
+  it('keeps a payment whose kind matches the source currency', () => {
+    expect(realignLoanPayment({ loan: sameCurrency, account: uahAccount })).toBe(sameCurrency);
+    expect(realignLoanPayment({ loan: crossCurrency, account: usdAccount })).toBe(crossCurrency);
+  });
+
+  it('turns a same-currency payment into a pending cross-currency one when the source leaves the loan currency', () => {
+    expect(realignLoanPayment({ loan: sameCurrency, account: usdAccount })).toEqual({
+      kind: 'cross-currency',
+      account: uahLoan,
+      amountApplied: null,
+    });
+  });
+
+  it('turns a cross-currency payment into a pending same-currency one when the source matches the loan currency', () => {
+    expect(realignLoanPayment({ loan: crossCurrency, account: uahAccount })).toEqual({
+      kind: 'same-currency',
+      account: uahLoan,
+      principal: null,
+      interest: null,
+    });
+  });
+
+  it('keeps the payment when there is no source account', () => {
+    expect(realignLoanPayment({ loan: crossCurrency, account: null })).toBe(crossCurrency);
+    expect(realignLoanPayment({ loan: sameCurrency, account: undefined })).toBe(sameCurrency);
+  });
+});
+
+describe('loan link accessors', () => {
+  const uahLoan = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+  const uahAccount = getUahAccount() as AccountModel;
+  const sameCurrency: FormLoanPayment = { kind: 'same-currency', account: uahLoan, principal: 800, interest: null };
+  const crossCurrency: FormLoanPayment = { kind: 'cross-currency', account: uahLoan, amountApplied: 25 };
+  const buildForm = (overrides: Partial<UI_FORM_STRUCT>): UI_FORM_STRUCT =>
+    ({ type: FORM_TYPES.expense, ...overrides }) as UI_FORM_STRUCT;
+
+  describe('getFormLoanPayment', () => {
+    it('returns the payment of an expense', () => {
+      expect(getFormLoanPayment({ form: buildForm({ loan: sameCurrency }) })).toBe(sameCurrency);
+    });
+
+    it('returns null for an expense whose link was removed', () => {
+      expect(getFormLoanPayment({ form: buildForm({ loan: { kind: 'removed' } }) })).toBeNull();
+    });
+
+    it.each([FORM_TYPES.transfer, FORM_TYPES.income])('returns null for a %s form', (type) => {
+      expect(getFormLoanPayment({ form: buildForm({ type, loan: sameCurrency, toAccount: uahLoan }) })).toBeNull();
+    });
+  });
+
+  describe('getTransferLoanPayment', () => {
+    it('returns a same-currency payment to the transfer destination', () => {
+      const form = buildForm({ type: FORM_TYPES.transfer, toAccount: uahLoan, loan: sameCurrency });
+      expect(getTransferLoanPayment({ form })).toBe(sameCurrency);
+    });
+
+    it('returns null when the destination is another account', () => {
+      const form = buildForm({ type: FORM_TYPES.transfer, toAccount: uahAccount, loan: sameCurrency });
+      expect(getTransferLoanPayment({ form })).toBeNull();
+    });
+
+    it('returns null for an expense', () => {
+      expect(getTransferLoanPayment({ form: buildForm({ toAccount: uahLoan, loan: sameCurrency }) })).toBeNull();
+    });
+
+    it('returns null for a cross-currency payment', () => {
+      const form = buildForm({ type: FORM_TYPES.transfer, toAccount: uahLoan, loan: crossCurrency });
+      expect(getTransferLoanPayment({ form })).toBeNull();
+    });
+  });
+
+  describe('isLoanLinkRemoved', () => {
+    it.each([
+      { label: 'removed', loan: { kind: 'removed' } as const, expected: true },
+      { label: 'a payment', loan: sameCurrency, expected: false },
+      { label: 'null', loan: null, expected: false },
+      { label: 'no loan', loan: undefined, expected: false },
+    ])('is $expected for $label', ({ loan, expected }) => {
+      expect(isLoanLinkRemoved({ form: buildForm({ loan }) })).toBe(expected);
+    });
   });
 });

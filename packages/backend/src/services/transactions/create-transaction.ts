@@ -17,6 +17,7 @@ import { NotFoundError, UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import * as Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
+import LoanDetails from '@models/loan-details.model';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
 import * as Transactions from '@models/transactions.model';
@@ -27,6 +28,10 @@ import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
 import { assertLoanPaymentAllowed } from '@services/loans/assert-loan-payment-allowed';
+import {
+  assertLoanPrincipalWithinPayment,
+  roundLoanInterest,
+} from '@services/loans/assert-loan-principal-within-payment';
 import { applyPayeeCategorization } from '@services/payees/apply-categorization';
 import { applyPayeeDefaultLocation } from '@services/payees/apply-default-location';
 import { applyPayeeDefaultTags } from '@services/payees/apply-default-tags';
@@ -122,7 +127,8 @@ type CreateOppositeTransactionParams = [
  * 2. If source tx is a non-ref, and opposite is ref - then source's
  *    refAmount should be the same as opposite. We update its value right in that
  *    helper and return it back
- * 3. If both are ref, then they both should have same refAmount
+ * 3. If both are ref, each refAmount is its own amount: a loan payment's loan leg
+ *    can carry only the principal of the cash leg
  * 4. If both are non-ref, then each of them has separate refAmount. So we don't
  *    touch source tx, and calculate refAmount for opposite tx
  *
@@ -163,8 +169,6 @@ export const calcTransferTransactionRefAmount = async ({
       refAmount: destinationAmount,
     });
     oppositeRefAmount = destinationAmount;
-  } else if (isSourceRef && isOppositeRef) {
-    oppositeRefAmount = baseTransaction.refAmount;
   } else if (!isSourceRef && !isOppositeRef) {
     oppositeRefAmount = await calculateRefAmount({
       userId,
@@ -256,6 +260,28 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
       message: t({ key: 'transactions.transferToLoanRequiresLoanDestination' }),
     });
   }
+  const isSameCurrencyLoanPayment = isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode;
+  const requestedInterest = creationParams.loanInterest ?? null;
+  if (requestedInterest !== null && !isSameCurrencyLoanPayment) {
+    const key = isLoanDestination
+      ? 'transactions.loanInterestCrossCurrency'
+      : 'transactions.loanInterestNotLoanPayment';
+    throw new ValidationError({ message: t({ key }) });
+  }
+  const interestAmount = await roundLoanInterest({
+    interest: requestedInterest,
+    userId: destOwnerUserId,
+    currencyCode: destAccount.currencyCode,
+  });
+  if (isSameCurrencyLoanPayment) {
+    await assertLoanPrincipalWithinPayment({
+      principal: destinationAmount,
+      interest: interestAmount,
+      paymentAmount: baseTransaction.amount,
+      userId: destOwnerUserId,
+      currencyCode: destAccount.currencyCode,
+    });
+  }
   // The nature is stamped onto both legs so loan-payment reporting can filter
   // on the label instead of joining via the destination account.
   const oppositeTransferNature = isLoanDestination
@@ -277,6 +303,23 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     });
   }
 
+  // Only a same-currency payment has a known principal to leave out of spending. The loan's
+  // default is the owner's choice, so another user's payment starts at true.
+  let countPrincipalAsSpending: boolean | undefined;
+  if (isLoanDestination) {
+    countPrincipalAsSpending =
+      destAccount.currencyCode !== baseTransaction.currencyCode ||
+      (creationParams.countPrincipalAsSpending ??
+        (isCrossUser
+          ? true
+          : ((
+              await LoanDetails.findOne({
+                where: { accountId: destinationAccountId },
+                attributes: ['countPrincipalAsSpending'],
+              })
+            )?.countPrincipalAsSpending ?? true)));
+  }
+
   const transferId = uuidv4();
 
   let baseTx = await Transactions.updateTransactionById({
@@ -284,6 +327,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     userId: baseTransaction.userId,
     transferId,
     transferNature: oppositeTransferNature,
+    countPrincipalAsSpending,
   });
 
   const { currency: oppositeTxCurrency, defaultPaymentType: destDefaultPaymentType } =
@@ -356,6 +400,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     refCurrencyCode: destOwnerBaseCurrency.currency.code,
     transferNature: oppositeTransferNature,
     transferId,
+    interestAmount,
     // `externalData` is a shared namespace, not import-only metadata — a synced row's
     // `balance`/`entryReference` or the balance-adjustment flag must NOT cross to the
     // opposite leg (bank sync reads the newest row's `balance` as authoritative, so
@@ -436,6 +481,9 @@ export const createTransaction = withTransaction(
         throw new ValidationError({
           message: t({ key: 'transactions.refundAndTransferNotAllowed' }),
         });
+      }
+      if (payload.loanInterest != null && (!isTwoLegTransfer(transferNature) || destinationTransactionId)) {
+        throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
       }
 
       // Account-scoped auth: owners pass; recipients need `write`. The returned

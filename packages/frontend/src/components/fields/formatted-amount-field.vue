@@ -23,8 +23,8 @@
         @input="onInput"
         @blur="emit('blur')"
       />
+      <FieldError :error-message="errorMessage" :class="errorPlacement === 'absolute' && 'absolute top-full left-0'" />
     </div>
-    <FieldError :error-message="errorMessage" />
   </FieldLabel>
 </template>
 
@@ -48,6 +48,8 @@ const props = withDefaults(
     placeholder?: string;
     disabled?: boolean;
     errorMessage?: string;
+    /** `absolute` keeps the field's height fixed while the message shows; the parent must leave room below. */
+    errorPlacement?: 'inline' | 'absolute';
     /** Decimals of the amount's currency; typed precision beyond it is dropped. */
     decimals: number;
     size?: ControlSize;

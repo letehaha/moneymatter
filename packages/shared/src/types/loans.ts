@@ -169,9 +169,23 @@ export interface LoanDetailsApiResponse {
   accountNumber: string | null;
   /** Account id (never a vehicle id) of the asset or vehicle that secures the loan. */
   securedByAccountId: RecordId | null;
+  /** Default of `countPrincipalAsSpending` for new payments to this loan in its own currency. */
+  countPrincipalAsSpending: boolean;
   events: LoanEventApi[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Sums over the loan's payments, decimals in the loan's currency. */
+export interface LoanPaymentsSummary {
+  /** Cash paid: a payment's cash-leg amount when the cash leg is in the loan's currency, else its loan-leg amount. */
+  totalPaid: number;
+  /** Principal paid: the loan-leg amounts. */
+  principalPaid: number;
+  /** Interest entered on the payments `totalPaid` counts at the cash amount. */
+  interestPaid: number;
+  /** Cash minus principal of those payments that have no interest yet. Other charges are the rest of `totalPaid`. */
+  unsplitPaid: number;
 }
 
 /**
@@ -185,6 +199,12 @@ export type LoanApiResponse = AccountApiResponse & {
   projection: LoanProjection;
   /** Payment-leg count; the frontend warns that deletion is blocked before the user confirms. */
   paymentsCount: number;
+  /** Time of the earliest payment `paymentsCount` counts; null without payments. */
+  firstPaymentAt: string | null;
+  /** Payments made in the loan currency: the ones `applyToExistingPayments` rewrites. */
+  sameCurrencyPaymentsCount: number;
+  /** Over the payments `paymentsCount` counts; other charges are `totalPaid - principalPaid - interestPaid - unsplitPaid`. */
+  paymentsSummary: LoanPaymentsSummary;
 };
 
 /** One point in a loan's outstanding-balance series, in the loan's native currency. */

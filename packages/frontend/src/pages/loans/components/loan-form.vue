@@ -1,24 +1,67 @@
+<script lang="ts">
+interface FormState {
+  name: string;
+  currencyCode: string;
+  /** Create: initialBalance (outstanding at creation). Edit: currentBalance. Always a positive decimal – service flips the sign. */
+  balance: number | null;
+  /** 'yyyy-MM-dd' date the balance correction is "as of". Edit mode only; defaults to today. */
+  balanceAsOf: string;
+  loanType: LOAN_TYPE;
+  originalPrincipal: number | null;
+  interestRate: number | null;
+  termMonths: number | null;
+  startDate: Date;
+  minPayment: number | null;
+  plannedPayment: number | null;
+  paymentDayOfMonth: number | null;
+  lenderName: string;
+  accountNumber: string;
+  securedByAccountId: string | null;
+  countPrincipalAsSpending: boolean;
+}
+
+/** Create mode walks through these one at a time; edit mode shows them all on one page. */
+export const LOAN_FORM_STEPS = [
+  { key: 'basics', fields: ['name'] },
+  { key: 'amount', fields: ['currencyCode', 'originalPrincipal', 'balance', 'balanceAsOf'] },
+  {
+    key: 'schedule',
+    fields: ['interestRate', 'termMonths', 'startDate', 'plannedPayment', 'minPayment', 'paymentDayOfMonth'],
+  },
+  { key: 'spending', fields: ['lenderName', 'accountNumber'] },
+] as const satisfies readonly { key: string; fields: readonly (keyof FormState)[] }[];
+</script>
+
 <script setup lang="ts">
 import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
+import RichText from '@/components/common/rich-text';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { Label } from '@/components/lib/ui/label';
+import * as Popover from '@/components/lib/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/lib/ui/radio-group';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
+import WizardStepper from '@/components/common/wizard-stepper.vue';
+import { cn } from '@/lib/utils';
+import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/components/common/loan-type-presentation';
+import { computePaidOffPercent, computePaymentSplit } from '@/pages/loans/utils/loan-form-preview';
+import { computeMinimumPaymentFromTerm } from '@/common/utils/loan-payoff-schedule';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
-import { InfoIcon } from '@lucide/vue';
+import { CheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
+import { RadioGroupItem as TileRadioItem } from 'reka-ui';
 import { storeToRefs } from 'pinia';
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
@@ -45,7 +88,15 @@ const emit = defineEmits<{
   submit: [payload: CreateLoanPayload | UpdateLoanPayload];
 }>();
 
+const step = defineModel<number>('step', { default: 1 });
+const stepperSteps = LOAN_FORM_STEPS.map(({ key }) => ({ key, labelKey: `forms.loan.wizard.steps.${key}` }));
+const completedStepKeys = computed(() => new Set(LOAN_FORM_STEPS.slice(0, step.value - 1).map(({ key }) => key)));
+// A double click on Continue would otherwise run the next step's validation or create the loan.
+const STEP_SUBMIT_COOLDOWN_MS = 500;
+let stepChangedAt = 0;
+
 const isEdit = computed(() => props.mode === 'edit');
+const isStepVisible = (n: number) => isEdit.value || step.value === n;
 
 const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
@@ -58,26 +109,6 @@ const defaultCurrency = computed(
     isoCurrenciesVerbose.value.linked[0]?.code ??
     '',
 );
-
-interface FormState {
-  name: string;
-  currencyCode: string;
-  /** Create: initialBalance (outstanding at creation). Edit: currentBalance. Always a positive decimal – service flips the sign. */
-  balance: number | null;
-  /** 'yyyy-MM-dd' date the balance correction is "as of". Edit mode only; defaults to today. */
-  balanceAsOf: string;
-  loanType: LOAN_TYPE;
-  originalPrincipal: number | null;
-  interestRate: number | null;
-  termMonths: number | null;
-  startDate: Date;
-  minPayment: number | null;
-  plannedPayment: number | null;
-  paymentDayOfMonth: number | null;
-  lenderName: string;
-  accountNumber: string;
-  securedByAccountId: string | null;
-}
 
 const buildInitialState = (): FormState => {
   if (props.initialLoan) {
@@ -98,6 +129,7 @@ const buildInitialState = (): FormState => {
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
       securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
+      countPrincipalAsSpending: loan.loanDetails.countPrincipalAsSpending,
     };
   }
   return {
@@ -116,6 +148,7 @@ const buildInitialState = (): FormState => {
     lenderName: '',
     accountNumber: '',
     securedByAccountId: null,
+    countPrincipalAsSpending: true,
   };
 };
 
@@ -128,8 +161,6 @@ const loanTypeOptions = computed(() =>
     value,
   })),
 );
-
-const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
 
 const {
   ownAssetAndVehicleAccounts: collateralOptions,
@@ -154,44 +185,31 @@ const collateralPlaceholder = computed(() =>
 );
 
 const amountDecimals = computed(() => getCurrencyDecimals({ code: form.currencyCode }));
+const toNumberOrNull = (value: number | string | null) => (value === null || value === '' ? null : Number(value));
+const money = (amount: number) => formatAmountByCurrencyCode({ amount, currencyCode: form.currencyCode });
 const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
 
-// Amortization over what's left: M = B·r·(1+r)^m / ((1+r)^m − 1), where B is the outstanding
-// balance and m the months remaining in the term. Interest accrues on the current balance, so for
-// an off-schedule loan (extra payments, missed payments, mid-life creation) this yields the payment
-// that actually reaches zero by the end of the term — the abolished alternative, original principal
-// over the full term, quotes the contractual payment but not "what do I need from here".
-// Zero-interest degenerates to B/m. Returns null on missing/non-positive input so the caller can
-// hide the hint. On an on-schedule loan both bases produce the same number.
+// Amortizes the outstanding balance over the months left, not the original principal over the full
+// term: that gives the payment that actually reaches zero from here on an off-schedule loan.
 const estimatedMinPayment = computed<number | null>(() => {
-  const balance = form.balance ?? form.originalPrincipal;
-  const annualRate = form.interestRate;
-  const months = form.termMonths;
-  if (!balance || balance <= 0) return null;
-  if (annualRate == null || annualRate < 0) return null;
-  if (!months || months <= 0) return null;
-
+  const balance = toNumberOrNull(form.balance) ?? toNumberOrNull(form.originalPrincipal);
+  const interestRate = toNumberOrNull(form.interestRate);
+  if (balance === null || interestRate === null || interestRate < 0 || !form.termMonths) return null;
   const elapsedMonths = Math.max(differenceInCalendarMonths(new Date(), form.startDate), 0);
-  const remainingMonths = Math.max(months - elapsedMonths, 1);
-
-  if (annualRate === 0) return balance / remainingMonths;
-
-  const r = annualRate / 12 / 100;
-  const compound = Math.pow(1 + r, remainingMonths);
-  const payment = (balance * r * compound) / (compound - 1);
-  if (!Number.isFinite(payment) || payment <= 0) return null;
-  return payment;
+  return computeMinimumPaymentFromTerm({
+    principal: balance,
+    interestRate,
+    termMonths: Math.max(Number(form.termMonths) - elapsedMonths, 1),
+    decimals: amountDecimals.value,
+  });
 });
 
-const estimatedMinPaymentLabel = computed(() => {
-  if (estimatedMinPayment.value === null) return null;
-  return formatAmountByCurrencyCode({ amount: estimatedMinPayment.value, currencyCode: form.currencyCode || 'USD' });
-});
+const estimatedMinPaymentLabel = computed(() =>
+  estimatedMinPayment.value === null ? null : money(estimatedMinPayment.value),
+);
 
 const applyEstimatedMinPayment = () => {
-  if (estimatedMinPayment.value === null) return;
-  // Rounded to the currency's decimals – the field holds a quoted amount, not the raw long-division result.
-  form.minPayment = roundToDecimals({ value: estimatedMinPayment.value, decimals: amountDecimals.value });
+  if (estimatedMinPayment.value !== null) form.minPayment = estimatedMinPayment.value;
 };
 
 // Balance above principal is legitimate (negative amortization, capitalized interest) — soft heads-up,
@@ -204,6 +222,53 @@ const balanceExceedsPrincipal = computed(
     referencePrincipal.value !== null &&
     form.balance !== null &&
     Number(form.balance) > Number(referencePrincipal.value),
+);
+
+const paidOffPercent = computed(() =>
+  computePaidOffPercent({
+    principal: toNumberOrNull(referencePrincipal.value),
+    balance: toNumberOrNull(form.balance),
+  }),
+);
+
+const previewBalance = computed(() => toNumberOrNull(form.balance) ?? toNumberOrNull(form.originalPrincipal));
+const previewPayment = computed(
+  () => toNumberOrNull(form.plannedPayment) || toNumberOrNull(form.minPayment) || estimatedMinPayment.value,
+);
+
+const paymentSplit = computed(() => {
+  const balance = previewBalance.value;
+  const payment = previewPayment.value;
+  const interestRate = toNumberOrNull(form.interestRate);
+  if (!balance || balance <= 0 || !payment || payment <= 0 || interestRate === null || interestRate < 0) return null;
+  return computePaymentSplit({ balance, interestRate, payment, decimals: amountDecimals.value });
+});
+
+const spendingChoice = computed(() => (form.countPrincipalAsSpending ? 'whole' : 'interest'));
+
+const spendingOptions = computed(() => [
+  {
+    value: 'whole',
+    title: t('forms.loan.wizard.spending.wholeTitle'),
+    description: t('forms.loan.wizard.spending.wholeDescription'),
+  },
+  {
+    value: 'interest',
+    title: t('forms.loan.wizard.spending.interestTitle'),
+    description: t('forms.loan.wizard.spending.interestDescription'),
+  },
+]);
+
+const showExtraDetails = ref(isEdit.value || Boolean(form.lenderName || form.accountNumber));
+
+// Create offers the picker even with nothing to pick, so people learn they can link an asset later.
+const isCollateralUnavailable = computed(
+  () =>
+    !isEdit.value &&
+    isAccountsFetched.value &&
+    !isAccountsError.value &&
+    collateralOptions.value.length === 0 &&
+    !form.securedByAccountId,
 );
 
 // Show the "as of" picker only when the balance actually changed – the server skips the
@@ -289,18 +354,37 @@ const validationRules = {
 
 const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation({ form }, { form: validationRules });
 
+// Every field is checked (no short-circuit) so each one shows its error at once.
+const isStepValid = (index: number) =>
+  LOAN_FORM_STEPS[index]!.fields.map((field) => isFormValid(`form.${field}`)).every(Boolean);
+
 const submit = () => {
   if (props.submitting) return;
-  if (!isFormValid()) return;
+  if (!isEdit.value && Date.now() - stepChangedAt < STEP_SUBMIT_COOLDOWN_MS) return;
+
+  if (!isEdit.value && step.value < LOAN_FORM_STEPS.length) {
+    if (!isStepValid(step.value - 1)) return;
+    step.value += 1;
+    stepChangedAt = Date.now();
+    return;
+  }
+
+  if (!isFormValid()) {
+    if (!isEdit.value) {
+      const firstInvalid = LOAN_FORM_STEPS.findIndex((_, index) => !isStepValid(index));
+      if (firstInvalid !== -1) step.value = firstInvalid + 1;
+    }
+    return;
+  }
 
   const commonFields = {
     name: form.name.trim(),
     interestRate: Number(form.interestRate),
-    termMonths: form.termMonths === null ? null : Number(form.termMonths),
+    termMonths: toNumberOrNull(form.termMonths),
     startDate: format(form.startDate, 'yyyy-MM-dd'),
-    minPayment: form.minPayment === null ? null : Number(form.minPayment),
-    plannedPayment: form.plannedPayment === null ? null : Number(form.plannedPayment),
-    paymentDayOfMonth: form.paymentDayOfMonth === null ? null : Number(form.paymentDayOfMonth),
+    minPayment: toNumberOrNull(form.minPayment),
+    plannedPayment: toNumberOrNull(form.plannedPayment),
+    paymentDayOfMonth: toNumberOrNull(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
     securedByAccountId: form.securedByAccountId,
@@ -310,6 +394,10 @@ const submit = () => {
     const payload: UpdateLoanPayload = { ...commonFields };
     // The link can be changed or cleared outside this form; resending an untouched one would overwrite that.
     if (form.securedByAccountId === initialSecuredByAccountId) delete payload.securedByAccountId;
+    // Sent only on change: the dialog asks whether to rewrite existing payments when it is present.
+    if (form.countPrincipalAsSpending !== props.initialLoan?.loanDetails.countPrincipalAsSpending) {
+      payload.countPrincipalAsSpending = form.countPrincipalAsSpending;
+    }
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
     // only send it when actually changed. `currentBalanceAsOf` travels with it.
     const balance = Number(form.balance);
@@ -327,6 +415,7 @@ const submit = () => {
     initialBalance: Number(form.balance),
     loanType: form.loanType,
     originalPrincipal: Number(form.originalPrincipal),
+    countPrincipalAsSpending: form.countPrincipalAsSpending,
   };
 
   emit('submit', payload);
@@ -334,167 +423,354 @@ const submit = () => {
 </script>
 
 <template>
-  <form :id="formId" class="@container/loan-form grid gap-6" @submit.prevent="submit">
-    <InputField
-      v-model="form.name"
-      :label="$t('forms.loan.nameLabel')"
-      :placeholder="$t('forms.loan.namePlaceholder')"
-      :error-message="getFieldErrorMessage('form.name')"
-      @blur="touchField('form.name')"
-    />
-
-    <SelectField
+  <form :id="formId" novalidate class="@container/loan-form grid min-h-60 content-start gap-6" @submit.prevent="submit">
+    <WizardStepper
       v-if="!isEdit"
-      :model-value="selectedLoanType"
-      :values="loanTypeOptions"
-      label-key="label"
-      value-key="value"
-      :label="$t('forms.loan.loanTypeLabel')"
-      :placeholder="$t('forms.loan.loanTypePlaceholder')"
-      @update:model-value="(v) => v && (form.loanType = v.value)"
+      bare
+      :steps="stepperSteps"
+      :current-step-key="LOAN_FORM_STEPS[step - 1]!.key"
+      :completed-step-keys="completedStepKeys"
+      @navigate="(key) => (step = LOAN_FORM_STEPS.findIndex((item) => item.key === key) + 1)"
     />
 
-    <CurrencySelectField
-      v-if="!isEdit"
-      v-model="form.currencyCode"
-      :currencies="isoCurrenciesVerbose.linked"
-      :label="$t('forms.loan.currencyLabel')"
-      :placeholder="$t('forms.loan.currencyPlaceholder')"
-    />
+    <section v-show="isStepVisible(1)" class="grid gap-5">
+      <h3 v-if="isEdit" class="text-sm font-semibold">{{ $t('forms.loan.wizard.steps.basics') }}</h3>
+      <div v-else>
+        <h3 class="text-lg font-semibold">{{ $t('forms.loan.wizard.basicsTitle') }}</h3>
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.basicsSubtitle') }}</p>
+      </div>
 
-    <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
-      <FormattedAmountField
+      <RadioGroup
         v-if="!isEdit"
-        v-model="form.originalPrincipal"
-        :decimals="amountDecimals"
-        :label="$t('forms.loan.originalPrincipalLabel')"
-        :placeholder="$t('forms.loan.originalPrincipalPlaceholder')"
-        :error-message="getFieldErrorMessage('form.originalPrincipal')"
-        @blur="touchField('form.originalPrincipal')"
+        v-model="form.loanType"
+        :aria-label="$t('forms.loan.wizard.basicsTitle')"
+        class="grid grid-cols-2 gap-2 @lg/loan-form:grid-cols-4"
+      >
+        <TileRadioItem
+          v-for="option in loanTypeOptions"
+          :key="option.value"
+          :value="option.value"
+          class="border-input focus-visible:ring-ring/25 data-[state=unchecked]:hover:bg-hover data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 relative flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border bg-(--button-outline-background) px-2 py-1.5 text-left text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-hidden data-[state=checked]:font-medium"
+        >
+          <span
+            :class="
+              cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-lg',
+                getLoanTypeTintedChipClass({ loanType: option.value }),
+              )
+            "
+          >
+            <component :is="getLoanTypeIcon({ loanType: option.value })" class="size-4" />
+          </span>
+          <span class="min-w-0 flex-1 leading-tight wrap-break-word">{{ option.label }}</span>
+          <span
+            v-if="form.loanType === option.value"
+            class="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full"
+          >
+            <CheckIcon class="size-3" />
+          </span>
+        </TileRadioItem>
+      </RadioGroup>
+
+      <InputField
+        v-model="form.name"
+        :label="$t('forms.loan.nameLabel')"
+        :placeholder="$t('forms.loan.namePlaceholder')"
+        :error-message="getFieldErrorMessage('form.name')"
+        error-placement="absolute"
+        @blur="touchField('form.name')"
       />
-      <FormattedAmountField
-        v-model="form.balance"
-        :decimals="amountDecimals"
-        :label="isEdit ? $t('forms.loan.currentBalanceLabel') : $t('forms.loan.initialBalanceLabel')"
-        :placeholder="$t('forms.loan.initialBalancePlaceholder')"
-        :error-message="getFieldErrorMessage('form.balance')"
-        @blur="touchField('form.balance')"
-      />
-      <p v-if="balanceExceedsPrincipal" class="text-warning-text -mt-2 text-xs @sm/loan-form:col-span-2">
+
+      <div v-if="!isEdit || showCollateralField" class="grid gap-1.5">
+        <AccountSelectField
+          :model-value="selectedCollateral"
+          :accounts="collateralOptions"
+          clearable
+          :disabled="isCollateralUnavailable"
+          :label="$t('forms.loan.securedByLabel')"
+          :placeholder="
+            isCollateralUnavailable ? $t('forms.loan.wizard.securedByEmptyPlaceholder') : collateralPlaceholder
+          "
+          @update:model-value="(account) => (form.securedByAccountId = account?.id ?? null)"
+        />
+        <p class="text-muted-foreground text-xs">
+          {{
+            isCollateralUnavailable ? $t('forms.loan.wizard.securedByEmptyHint') : $t('forms.loan.wizard.securedByHint')
+          }}
+        </p>
+      </div>
+    </section>
+
+    <section v-show="isStepVisible(2)" class="grid gap-5">
+      <h3 v-if="isEdit" class="text-sm font-semibold">{{ $t('forms.loan.wizard.steps.amount') }}</h3>
+      <div v-else>
+        <h3 class="text-lg font-semibold">{{ $t('forms.loan.wizard.amountTitle') }}</h3>
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.amountSubtitle') }}</p>
+      </div>
+
+      <div
+        :class="
+          cn(
+            'grid grid-cols-1 items-end gap-x-4 gap-y-5',
+            isEdit ? '' : '@lg/loan-form:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]',
+          )
+        "
+      >
+        <CurrencySelectField
+          v-if="!isEdit"
+          compact
+          v-model="form.currencyCode"
+          :currencies="isoCurrenciesVerbose.linked"
+          :label="$t('forms.loan.currencyLabel')"
+          :placeholder="$t('forms.loan.currencyPlaceholder')"
+          :error-message="getFieldErrorMessage('form.currencyCode')"
+        />
+        <FormattedAmountField
+          v-if="!isEdit"
+          v-model="form.originalPrincipal"
+          :decimals="amountDecimals"
+          :label="$t('forms.loan.originalPrincipalLabel')"
+          :placeholder="$t('forms.loan.originalPrincipalPlaceholder')"
+          :error-message="getFieldErrorMessage('form.originalPrincipal')"
+          error-placement="absolute"
+          @blur="touchField('form.originalPrincipal')"
+        />
+        <FormattedAmountField
+          v-model="form.balance"
+          :decimals="amountDecimals"
+          :label="isEdit ? $t('forms.loan.currentBalanceLabel') : $t('forms.loan.initialBalanceLabel')"
+          :placeholder="$t('forms.loan.initialBalancePlaceholder')"
+          :error-message="getFieldErrorMessage('form.balance')"
+          error-placement="absolute"
+          @blur="touchField('form.balance')"
+        />
+      </div>
+      <p v-if="balanceExceedsPrincipal" class="text-warning-text text-xs">
         {{ $t('forms.loan.balanceExceedsPrincipalWarning') }}
       </p>
-    </div>
 
-    <DateField
-      v-if="isBalanceChanged"
-      v-model="balanceAsOfDate"
-      :label="$t('forms.loan.balanceAsOfLabel')"
-      :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
-      :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
-      :error-message="getFieldErrorMessage('form.balanceAsOf')"
-    />
-
-    <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
-      <InputField
-        v-model="form.interestRate"
-        type="number"
-        :label="$t('forms.loan.interestRateLabel')"
-        :placeholder="$t('forms.loan.interestRatePlaceholder')"
-        :error-message="getFieldErrorMessage('form.interestRate')"
-        @blur="touchField('form.interestRate')"
+      <DateField
+        v-if="isBalanceChanged"
+        v-model="balanceAsOfDate"
+        :label="$t('forms.loan.balanceAsOfLabel')"
+        :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
+        :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
+        :error-message="getFieldErrorMessage('form.balanceAsOf')"
+        error-placement="absolute"
       />
-      <TermMonthsField
-        v-model="form.termMonths"
-        :label="$t('forms.loan.termMonthsLabel')"
-        :placeholder="$t('forms.loan.termMonthsPlaceholder')"
-        :error-message="getFieldErrorMessage('form.termMonths')"
-        @blur="touchField('form.termMonths')"
-      />
-    </div>
 
-    <DateField
-      v-model="form.startDate"
-      :label="$t('forms.loan.startDateLabel')"
-      :placeholder="$t('forms.loan.startDatePlaceholder')"
-      :calendar-options="{ maxDate: new Date() }"
-      :error-message="getFieldErrorMessage('form.startDate')"
-    >
-      <template #label-after>
-        <HintIcon :content="$t('forms.loan.startDateTooltip')" />
-      </template>
-    </DateField>
-
-    <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
-      <InputField
-        v-model="form.plannedPayment"
-        type="number"
-        :decimals="amountDecimals"
-        :label="$t('forms.loan.plannedPaymentLabel')"
-        :placeholder="$t('forms.loan.plannedPaymentPlaceholder')"
-        :error-message="getFieldErrorMessage('form.plannedPayment')"
-        @blur="touchField('form.plannedPayment')"
-      />
-      <InputField
-        v-model="form.minPayment"
-        type="number"
-        :decimals="amountDecimals"
-        :label="$t('forms.loan.minPaymentLabel')"
-        :placeholder="$t('forms.loan.minPaymentPlaceholder')"
-        :error-message="getFieldErrorMessage('form.minPayment')"
-        @blur="touchField('form.minPayment')"
+      <div
+        v-if="paidOffPercent !== null && !balanceExceedsPrincipal"
+        class="bg-muted/30 flex items-baseline justify-between gap-2 rounded-xl border p-4"
       >
-        <template v-if="estimatedMinPaymentLabel" #label-right>
-          <DesktopOnlyTooltip :content="$t('forms.loan.minPaymentEstimateTooltip')" side="top">
-            <UiButton
-              type="button"
-              variant="link"
-              size="sm"
-              class="text-muted-foreground inline-flex h-auto max-w-full items-center gap-1 p-0 text-xs font-normal whitespace-nowrap no-underline"
-              :aria-label="$t('forms.loan.minPaymentApplyEstimateAriaLabel')"
-              @click="applyEstimatedMinPayment"
+        <strong class="text-app-income-color text-2xl tabular-nums">{{ Math.round(paidOffPercent) }}%</strong>
+        <span class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.paidOffSoFar') }}</span>
+      </div>
+    </section>
+
+    <section v-show="isStepVisible(3)" class="grid gap-5">
+      <h3 v-if="isEdit" class="text-sm font-semibold">{{ $t('forms.loan.wizard.steps.schedule') }}</h3>
+      <div v-else>
+        <h3 class="text-lg font-semibold">{{ $t('forms.loan.wizard.scheduleTitle') }}</h3>
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.scheduleSubtitle') }}</p>
+      </div>
+
+      <div class="grid gap-2.5">
+        <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+          {{ $t('forms.loan.wizard.termsGroup') }}
+        </span>
+        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-3">
+          <InputField
+            v-model="form.interestRate"
+            type="number"
+            :label="$t('forms.loan.interestRateLabel')"
+            :placeholder="$t('forms.loan.interestRatePlaceholder')"
+            :error-message="getFieldErrorMessage('form.interestRate')"
+            error-placement="absolute"
+            @blur="touchField('form.interestRate')"
+          >
+            <template #iconTrailing>
+              <span class="text-muted-foreground text-sm">%</span>
+            </template>
+          </InputField>
+          <TermMonthsField
+            v-model="form.termMonths"
+            :label="$t('forms.loan.termMonthsLabel')"
+            :placeholder="$t('forms.loan.termMonthsPlaceholder')"
+            :error-message="getFieldErrorMessage('form.termMonths')"
+            error-placement="absolute"
+            @blur="touchField('form.termMonths')"
+          />
+          <DateField
+            v-model="form.startDate"
+            :label="$t('forms.loan.startDateLabel')"
+            :placeholder="$t('forms.loan.startDatePlaceholder')"
+            :calendar-options="{ maxDate: new Date() }"
+            :error-message="getFieldErrorMessage('form.startDate')"
+            error-placement="absolute"
+          >
+            <template #label-after>
+              <HintIcon :content="$t('forms.loan.startDateTooltip')" />
+            </template>
+          </DateField>
+        </div>
+      </div>
+
+      <div class="grid gap-2.5">
+        <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+          {{ $t('forms.loan.wizard.paymentsGroup') }}
+        </span>
+        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-[1.4fr_1.4fr_1fr]">
+          <InputField
+            v-model="form.plannedPayment"
+            type="number"
+            :decimals="amountDecimals"
+            :label="$t('forms.loan.plannedPaymentLabel')"
+            :placeholder="$t('forms.loan.plannedPaymentPlaceholder')"
+            :error-message="getFieldErrorMessage('form.plannedPayment')"
+            error-placement="absolute"
+            @blur="touchField('form.plannedPayment')"
+          >
+            <template #label-after>
+              <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
+            </template>
+          </InputField>
+          <InputField
+            v-model="form.minPayment"
+            type="number"
+            :decimals="amountDecimals"
+            :label="$t('forms.loan.minPaymentLabel')"
+            :placeholder="$t('forms.loan.minPaymentPlaceholder')"
+            :error-message="getFieldErrorMessage('form.minPayment')"
+            error-placement="absolute"
+            @blur="touchField('form.minPayment')"
+          >
+            <template v-if="estimatedMinPaymentLabel" #label-right>
+              <DesktopOnlyTooltip :content="$t('forms.loan.minPaymentEstimateTooltip')" side="top">
+                <UiButton
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  class="text-primary-text inline-flex h-auto max-w-full items-center gap-1 p-0 text-xs font-normal whitespace-nowrap no-underline"
+                  :aria-label="$t('forms.loan.minPaymentApplyEstimateAriaLabel')"
+                  @click="applyEstimatedMinPayment"
+                >
+                  <InfoIcon class="size-3 shrink-0" />
+                  <span class="truncate hover:underline">{{ estimatedMinPaymentLabel }}</span>
+                </UiButton>
+              </DesktopOnlyTooltip>
+            </template>
+          </InputField>
+          <InputField
+            v-model="form.paymentDayOfMonth"
+            type="number"
+            :label="$t('forms.loan.paymentDayLabel')"
+            :placeholder="$t('forms.loan.paymentDayPlaceholder')"
+            :error-message="getFieldErrorMessage('form.paymentDayOfMonth')"
+            error-placement="absolute"
+            @blur="touchField('form.paymentDayOfMonth')"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section v-show="isStepVisible(4)" class="grid gap-5">
+      <h3 v-if="isEdit" class="text-sm font-semibold">{{ $t('forms.loan.wizard.steps.spending') }}</h3>
+      <div v-else>
+        <h3 class="text-lg font-semibold">{{ $t('forms.loan.wizard.spendingTitle') }}</h3>
+        <p class="text-muted-foreground text-sm">
+          {{ $t('forms.loan.wizard.spendingSubtitle') }}
+          <Popover.Popover>
+            <Popover.PopoverTrigger as-child>
+              <UiButton type="button" variant="link" class="h-auto p-0 text-sm">
+                {{ $t('forms.loan.wizard.spending.howItWorks') }}
+              </UiButton>
+            </Popover.PopoverTrigger>
+            <Popover.PopoverContent
+              class="grid w-[min(36rem,calc(100vw-2rem))] gap-2 text-sm [&_li]:mt-1 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-4"
             >
-              <InfoIcon class="size-3 shrink-0" />
-              <span class="truncate hover:underline">{{ estimatedMinPaymentLabel }}</span>
-            </UiButton>
-          </DesktopOnlyTooltip>
-        </template>
-      </InputField>
-    </div>
+              <RichText :html="$t('forms.loan.wizard.spending.howItWorksDetails')" />
+            </Popover.PopoverContent>
+          </Popover.Popover>
+        </p>
+      </div>
 
-    <InputField
-      v-model="form.paymentDayOfMonth"
-      type="number"
-      :label="$t('forms.loan.paymentDayLabel')"
-      :placeholder="$t('forms.loan.paymentDayPlaceholder')"
-      :error-message="getFieldErrorMessage('form.paymentDayOfMonth')"
-      @blur="touchField('form.paymentDayOfMonth')"
-    />
+      <RadioGroup
+        :model-value="spendingChoice"
+        :aria-label="$t('forms.loan.wizard.spendingTitle')"
+        class="gap-2"
+        @update:model-value="(value) => (form.countPrincipalAsSpending = value === 'whole')"
+      >
+        <div
+          v-for="option in spendingOptions"
+          :key="option.value"
+          :class="
+            cn(
+              'rounded-lg border',
+              spendingChoice === option.value ? 'border-primary bg-primary/5' : 'border-border hover:bg-hover',
+            )
+          "
+        >
+          <Label :for="`loan-spending-${option.value}`" class="flex cursor-pointer items-start gap-3 p-4 font-normal">
+            <RadioGroupItem :id="`loan-spending-${option.value}`" :value="option.value" class="mt-0.5" />
+            <span class="grid min-w-0 flex-1 gap-1">
+              <span class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-medium">{{ option.title }}</span>
+                <span v-if="paymentSplit" class="flex overflow-hidden rounded-md text-xs font-semibold">
+                  <span class="bg-app-expense-color/15 text-app-expense-color px-2 py-1">
+                    {{
+                      $t('forms.loan.wizard.spending.spendingAmount', {
+                        amount: money(
+                          option.value === 'whole'
+                            ? paymentSplit.interest + paymentSplit.principal
+                            : paymentSplit.interest,
+                        ),
+                      })
+                    }}
+                  </span>
+                  <span
+                    v-if="option.value === 'interest'"
+                    class="bg-app-income-color/15 text-app-income-color px-2 py-1"
+                  >
+                    {{ $t('forms.loan.wizard.spending.toLoanAmount', { amount: money(paymentSplit.principal) }) }}
+                  </span>
+                </span>
+              </span>
+              <span class="text-muted-foreground text-sm">{{ option.description }}</span>
+            </span>
+          </Label>
+        </div>
+      </RadioGroup>
 
-    <AccountSelectField
-      v-if="showCollateralField"
-      :model-value="selectedCollateral"
-      :accounts="collateralOptions"
-      clearable
-      :label="$t('forms.loan.securedByLabel')"
-      :placeholder="collateralPlaceholder"
-      @update:model-value="(account) => (form.securedByAccountId = account?.id ?? null)"
-    />
-
-    <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
-      <InputField
-        v-model="form.lenderName"
-        :label="$t('forms.loan.lenderNameLabel')"
-        :placeholder="$t('forms.loan.lenderNamePlaceholder')"
-        :error-message="getFieldErrorMessage('form.lenderName')"
-        @blur="touchField('form.lenderName')"
-      />
-      <InputField
-        v-model="form.accountNumber"
-        :label="$t('forms.loan.accountNumberLabel')"
-        :placeholder="$t('forms.loan.accountNumberPlaceholder')"
-        :error-message="getFieldErrorMessage('form.accountNumber')"
-        @blur="touchField('form.accountNumber')"
-      />
-    </div>
+      <UiButton
+        v-if="!showExtraDetails"
+        type="button"
+        variant="ghost-primary"
+        size="sm"
+        class="justify-self-start"
+        @click="showExtraDetails = true"
+      >
+        <PlusIcon class="size-4" />
+        {{ $t('forms.loan.wizard.addExtraDetails') }}
+      </UiButton>
+      <div v-else class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @sm/loan-form:grid-cols-2">
+        <InputField
+          v-model="form.lenderName"
+          :label="$t('forms.loan.lenderNameLabel')"
+          :placeholder="$t('forms.loan.lenderNamePlaceholder')"
+          :error-message="getFieldErrorMessage('form.lenderName')"
+          error-placement="absolute"
+          @blur="touchField('form.lenderName')"
+        />
+        <InputField
+          v-model="form.accountNumber"
+          :label="$t('forms.loan.accountNumberLabel')"
+          :placeholder="$t('forms.loan.accountNumberPlaceholder')"
+          :error-message="getFieldErrorMessage('form.accountNumber')"
+          error-placement="absolute"
+          @blur="touchField('form.accountNumber')"
+        />
+      </div>
+    </section>
   </form>
 </template>

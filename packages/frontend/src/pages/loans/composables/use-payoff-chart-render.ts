@@ -1,9 +1,8 @@
+import { type PayoffPoint, type PayoffScenario } from '@/common/utils/loan-payoff-schedule';
 import { getChartColors } from '@/composable/charts/chart-colors';
 import * as d3 from 'd3';
 import { addMonths } from 'date-fns';
 import { type ComputedRef, type Ref } from 'vue';
-
-import { type PayoffPoint, type PayoffScenario } from '../utils/payoff-schedule';
 
 // Forward-projection scenarios (`minimum`/`planned`/`custom`) plus the two
 // retrospective lines the paid-off "balance journey" chart feeds in.

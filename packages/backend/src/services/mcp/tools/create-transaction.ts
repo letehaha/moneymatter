@@ -15,7 +15,7 @@ export const createTransactionTool = defineTool({
   toolset: 'core',
   access: 'write',
   description:
-    "Create a new transaction (income, expense, or transfer). Requires accountId, amount (decimal), transactionType, and transferNature. paymentType is optional and defaults to the default payment type of the account. For transfers, also provide destinationAccountId and destinationAmount. Use splits to categorize portions of the amount. Use originalAmount + originalCurrencyCode to record what the purchase cost in its invoice currency when that differs from the account currency. Use paymentLegs to pay one purchase from several accounts. Use payeeId to link an existing payee, or merchantName to let the server resolve a payee from a raw merchant name (it matches an existing payee by name or alias and follows the instance's normal promotion rules, so it may not create a payee on first sight); the two cannot be combined.",
+    "Create a new transaction (income, expense, or transfer). Requires accountId, amount (decimal), transactionType, and transferNature. paymentType defaults to the account's. For transfers, also provide destinationAccountId and destinationAmount. splits categorize parts of the amount. Use originalAmount + originalCurrencyCode for the cost in an invoice currency other than the account's. Use paymentLegs to pay one purchase from several accounts. Use payeeId to link an existing payee, or merchantName to let the server resolve a payee from a raw merchant name (matched by name or alias; promotion rules may skip creating one); the two cannot be combined.",
   input: {
     accountId: shape.accountId.describe('ID of the account the transaction belongs to'),
     amount: shape.amount.describe(
@@ -37,7 +37,7 @@ export const createTransactionTool = defineTool({
     note: shape.note.describe('Optional note or description for the transaction'),
     destinationAccountId: shape.destinationAccountId.describe('For transfers: destination account ID'),
     destinationAmount: shape.destinationAmount.describe(
-      'For transfers: amount received in destination account (decimal, greater than 0)',
+      'For transfers: amount received in destination account (decimal, > 0). On a same-currency loan payment: the principal, at most amount',
     ),
     destinationTransactionId: shape.destinationTransactionId.describe(
       'For transfers: link to an existing destination transaction instead of creating one',
@@ -80,6 +80,12 @@ export const createTransactionTool = defineTool({
     ),
     location: shape.location.describe('Where it happened: { latitude, longitude } in degrees'),
     payeeLocked: shape.payeeLocked.describe('true pins the payee so later automations and bank sync never change it'),
+    countPrincipalAsSpending: shape.countPrincipalAsSpending.describe(
+      "Same-currency loan payment: false counts only amount minus principal as spending. Omit for the loan's setting (true on another user's loan)",
+    ),
+    loanInterest: shape.loanInterest.describe(
+      'Loan payment in the loan currency: interest part of amount; destinationAmount + loanInterest <= amount',
+    ),
     applyAutomations: shape.applyAutomations.describe(
       "true runs the user's enabled automation rules on this transaction. Default false",
     ),

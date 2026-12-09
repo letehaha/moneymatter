@@ -60,7 +60,9 @@ test.describe('Category Spending Tracker Widget', () => {
     // Select "Food" from the picker dialog
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const saved = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Food' }).first().click();
+    await saved;
 
     // Verify dialog closes and category appears
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
@@ -81,7 +83,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await expect(dialog.locator('button').filter({ hasText: 'Food' }).first()).toBeDisabled();
 
     // Select "Shopping"
+    const saved = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Shopping' }).first().click();
+    await saved;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
 
     // Both categories visible
@@ -119,7 +123,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await widget.getByTestId('cst-add-slot').first().click();
     let dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const added = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Shopping' }).first().click();
+    await added;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
     await expect(widget.getByText('Shopping')).toBeVisible({ timeout: 10_000 });
 
@@ -137,7 +143,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await expect(dialog.locator('button').filter({ hasText: 'Food' }).first()).toBeDisabled();
 
     // Select Housing to replace Shopping
+    const replaced = waitForSettingsSave({ page });
     await dialog.locator('button').filter({ hasText: 'Housing' }).first().click();
+    await replaced;
     await expect(dialog).not.toBeVisible({ timeout: 5_000 });
 
     // Housing appears, Shopping gone
@@ -181,7 +189,9 @@ test.describe('Category Spending Tracker Widget', () => {
     await page.waitForTimeout(300);
 
     // Exit customize mode (persists the new order)
+    const saved = waitForSettingsSave({ page });
     await widget.getByTestId('cst-customize-toggle').click();
+    await saved;
 
     // Reload page to verify order persisted
     await page.reload();

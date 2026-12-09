@@ -18,8 +18,8 @@ import { useDateLocale } from '@/composable/use-date-locale';
 import { useLoansSecuredBy } from '@/composable/use-loans-secured-by';
 import { extractApiErrorMessage, isApiErrorWithCode, isHandledByApiClient } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
-import { collateralSummary } from '@/pages/loans/utils/collateral-summary';
-import { outstandingAmount } from '@/pages/loans/utils/outstanding-amount';
+import { collateralSummary } from '@/common/utils/loan-collateral-summary';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import { ROUTES_NAMES } from '@/routes';
 import { API_ERROR_CODES, type AccountModel } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronRightIcon, LinkIcon, UnlinkIcon } from '@lucide/vue';
@@ -50,7 +50,7 @@ const { loans, isLoading, isLoadingError, refetch } = useLoansSecuredBy({
   enabled: isOwner,
   excludeArchived: true,
 });
-const { formatBaseCurrency, formatAmountByCurrencyCode } = useFormatCurrency();
+const { formatBaseCurrency, formatAmountByCurrencyCode, formatCompactLargeBaseCurrency } = useFormatCurrency();
 const { format } = useDateLocale();
 const updateLoan = useUpdateLoan();
 
@@ -126,7 +126,9 @@ const unlink = async () => {
             @select="askToUnlink({ loan })"
           >
             <UnlinkIcon class="size-4" />
-            {{ $t('pages.account.linkedLoans.unlinkLoan', { loan: loan.name }) }}
+            <span class="max-w-40 truncate" :title="loan.name">
+              {{ $t('pages.account.linkedLoans.unlinkLoan', { loan: loan.name }) }}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -170,7 +172,7 @@ const unlink = async () => {
         </div>
       </dl>
 
-      <ul :class="['grid', showTerms && 'gap-3', !hideSummary && 'mt-4 border-t pt-2']">
+      <ul :class="['grid grid-cols-1', showTerms && 'gap-3', !hideSummary && 'mt-4 border-t pt-2']">
         <li v-for="loan in loans" :key="loan.id">
           <RouterLink
             :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
@@ -183,8 +185,8 @@ const unlink = async () => {
                 {{ loan.loanDetails.lenderName }}
               </span>
             </span>
-            <span class="text-sm tabular-nums">
-              {{ formatBaseCurrency(outstandingAmount({ balance: loan.refCurrentBalance })) }}
+            <span class="shrink-0 text-sm tabular-nums">
+              {{ formatCompactLargeBaseCurrency({ amount: outstandingAmount({ balance: loan.refCurrentBalance }) }) }}
             </span>
             <ChevronRightIcon class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
           </RouterLink>

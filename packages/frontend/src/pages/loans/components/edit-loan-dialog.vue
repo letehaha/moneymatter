@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
+import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useUpdateLoan } from '@/composable/data-queries/loans';
 import { ApiErrorResponseError, getApiErrorMessage } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import LoanForm from './loan-form.vue';
@@ -19,9 +21,29 @@ const { t } = useI18n();
 const { addNotification } = useNotificationCenter();
 const updateLoanMutation = useUpdateLoan();
 
-const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
+const pendingPayload = ref<UpdateLoanPayload | null>(null);
+const isApplyConfirmOpen = ref(false);
+
+const handleSubmit = (payload: CreateLoanPayload | UpdateLoanPayload) => {
+  const update = payload as UpdateLoanPayload;
+  if (update.countPrincipalAsSpending !== undefined && props.loan.sameCurrencyPaymentsCount > 0) {
+    pendingPayload.value = update;
+    isApplyConfirmOpen.value = true;
+    return;
+  }
+  save({ payload: update });
+};
+
+const resolvePending = ({ applyToExistingPayments }: { applyToExistingPayments: boolean }) => {
+  isApplyConfirmOpen.value = false;
+  if (!pendingPayload.value) return;
+  save({ payload: { ...pendingPayload.value, applyToExistingPayments } });
+  pendingPayload.value = null;
+};
+
+const save = async ({ payload }: { payload: UpdateLoanPayload }) => {
   try {
-    await updateLoanMutation.mutateAsync({ id: props.loan.id, ...(payload as UpdateLoanPayload) });
+    await updateLoanMutation.mutateAsync({ id: props.loan.id, ...payload });
     addNotification({ text: t('forms.loan.notifications.updateSuccess'), type: NotificationType.success });
     emit('update:open', false);
   } catch (error) {
@@ -73,4 +95,25 @@ const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
       </div>
     </template>
   </ResponsiveDialog>
+
+  <ResponsiveAlertDialog
+    v-model:open="isApplyConfirmOpen"
+    :confirm-label="
+      $t('forms.loan.applyToPaymentsConfirm', { count: loan.sameCurrencyPaymentsCount }, loan.sameCurrencyPaymentsCount)
+    "
+    :cancel-label="$t('forms.loan.applyToPaymentsOnlyNew')"
+    @confirm="resolvePending({ applyToExistingPayments: true })"
+    @cancel="resolvePending({ applyToExistingPayments: false })"
+  >
+    <template #title>{{ $t('forms.loan.applyToPaymentsTitle') }}</template>
+    <template #description>
+      {{
+        $t(
+          'forms.loan.applyToPaymentsDescription',
+          { count: loan.sameCurrencyPaymentsCount },
+          loan.sameCurrencyPaymentsCount,
+        )
+      }}
+    </template>
+  </ResponsiveAlertDialog>
 </template>

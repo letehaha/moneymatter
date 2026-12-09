@@ -1,11 +1,9 @@
-import { addMonths, differenceInCalendarMonths } from 'date-fns';
+import type { LoanEventApi } from '@bt/shared/types';
+import { addMonths, differenceInCalendarMonths, parseISO } from 'date-fns';
 
 /**
- * Pure helpers for the paid-off ("settled") loan detail state: how long the loan
- * ran, how far ahead of its contractual term it closed, and how its total cost
- * splits between principal and estimated interest. All monetary inputs are
- * decimals in the loan's currency; callers render the returned numbers through
- * i18n so no user-facing text is produced here.
+ * Pure helpers for the paid-off ("settled") loan state: when it closed, how long it ran and how far
+ * ahead of its contractual term it closed. No user-facing text is produced here.
  */
 
 const MONTHS_PER_YEAR = 12;
@@ -47,50 +45,8 @@ export function getMonthsEarly({
   return early > 0 ? early : 0;
 }
 
-interface LoanCostSplit {
-  /** principal + interest — the "total this loan cost" figure. */
-  total: number;
-  principal: number;
-  interest: number;
-  /** True only when there is a positive estimated interest figure to show. */
-  hasInterest: boolean;
-  /** 0..100 — principal's share of total (100 when the total is 0). */
-  principalPercent: number;
-  /** 0..100 — interest's share of total. */
-  interestPercent: number;
-  /**
-   * Interest as a fraction of the amount borrowed (estimatedInterest / principal).
-   * Null when there is no interest or no principal to divide by.
-   */
-  interestToPrincipalRatio: number | null;
-}
-
-/**
- * Split a paid-off loan's total cost into principal vs. estimated interest.
- * `estimatedInterest` is null when the backend could not estimate it (no term);
- * the total then collapses to principal only.
- */
-export function getLoanCostSplit({
-  principal,
-  estimatedInterest,
-}: {
-  principal: number;
-  estimatedInterest: number | null;
-}): LoanCostSplit {
-  const hasInterest = estimatedInterest != null && estimatedInterest > 0;
-  const interest = hasInterest ? estimatedInterest : 0;
-  const total = principal + interest;
-  const principalPercent = total > 0 ? (principal / total) * 100 : 100;
-  const interestPercent = total > 0 ? (interest / total) * 100 : 0;
-  const interestToPrincipalRatio = hasInterest && principal > 0 ? interest / principal : null;
-
-  return {
-    total,
-    principal,
-    interest,
-    hasInterest,
-    principalPercent,
-    interestPercent,
-    interestToPrincipalRatio,
-  };
+/** A reopen-then-repay appends another `paid_off` event, so the last one is the close date. */
+export function getClosedDate({ events }: { events: LoanEventApi[] }): Date | null {
+  const at = events.filter((event) => event.type === 'paid_off').at(-1)?.at;
+  return at ? parseISO(at) : null;
 }

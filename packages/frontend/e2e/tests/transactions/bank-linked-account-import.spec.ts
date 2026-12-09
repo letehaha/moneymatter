@@ -7,6 +7,7 @@ import {
   createTransaction,
   extractId,
   signInViaApi,
+  NETWORK_RETRIES,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import {
@@ -68,7 +69,7 @@ const simulateSeamSkip = async ({ page, count }: { page: Page; count: number }) 
     route: Parameters<Parameters<Page['route']>[1]>[0];
     patch: (payload: Record<string, unknown>) => void;
   }) => {
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: NETWORK_RETRIES });
     if (!response.ok() || !(response.headers()['content-type'] ?? '').includes('application/json')) {
       return route.fulfill({ response });
     }
