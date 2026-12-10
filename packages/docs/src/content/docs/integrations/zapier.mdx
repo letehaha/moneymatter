@@ -1,0 +1,169 @@
+---
+title: Zapier and the REST API
+description: Connect MoneyMatter to Zapier to log new transactions elsewhere or create transactions from other apps, and the OAuth REST API that powers it.
+sidebar:
+  order: 1
+  label: Zapier and REST API
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+MoneyMatter works with [Zapier](https://zapier.com), so you can connect it to thousands of other apps without writing code. The same OAuth REST API is open to any app that wants to read or add transactions on a user's behalf.
+
+## What you can do in Zapier
+
+| Type    | Name                   | What it does                                                                                    |
+| ------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| Trigger | **New Transaction**    | Starts a Zap when a transaction is added to any of your accounts. Zapier checks every few minutes. |
+| Action  | **Create Transaction** | Adds an income or expense to an account you pick, with a category, amount, date and note.       |
+
+The account and category fields show your own accounts and categories as dropdowns.
+
+## Connect MoneyMatter to Zapier
+
+<Steps>
+
+1. In Zapier, create a Zap and pick **MoneyMatter** as the trigger or action app.
+2. Click **Sign in**. A MoneyMatter window opens.
+3. Sign in to MoneyMatter if asked, then approve the access Zapier asks for.
+4. The window closes and the connection appears in Zapier.
+
+</Steps>
+
+Zapier never sees your password. To disconnect it, open **Settings**, choose **AI**, then the **Connectors (MCP)** tab, find Zapier under **Active connectors** and click **Revoke**.
+
+<Aside>
+  If your account is in [read-only mode](/settings/plans-and-billing/#read-only-mode), the New Transaction trigger keeps
+  working, but Create Transaction is refused.
+</Aside>
+
+## REST API reference
+
+This part is for developers building their own integration.
+
+### Authentication
+
+The API uses OAuth 2.0 with the authorization code flow and PKCE (`S256`). Tokens are opaque bearer tokens.
+
+| What                  | Value                                                                   |
+| --------------------- | ----------------------------------------------------------------------- |
+| API base URL          | `https://api.moneymatter.app/api/v1`                                    |
+| Server metadata       | `https://api.moneymatter.app/.well-known/oauth-authorization-server`    |
+| Authorization URL     | `https://api.moneymatter.app/api/v1/auth/oauth2/authorize`              |
+| Token and refresh URL | `https://api.moneymatter.app/api/v1/auth/oauth2/token`                  |
+| Client registration   | `https://api.moneymatter.app/api/v1/auth/oauth2/register` (RFC 7591)    |
+| Revocation            | `https://api.moneymatter.app/api/v1/auth/oauth2/revoke`                 |
+
+Register a client once through the registration endpoint with your redirect URI, then send users to the authorization URL. Send the access token on every call:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Scopes:
+
+| Scope            | Grants                                                   |
+| ---------------- | -------------------------------------------------------- |
+| `finance:read`   | `GET /accounts`, `GET /categories`, `GET /transactions`  |
+| `finance:write`  | `POST /transactions`                                     |
+| `offline_access` | A refresh token, so the connection survives token expiry |
+
+The user can turn off scopes on the consent screen, so handle a missing scope.
+
+### Responses and errors
+
+Every response is JSON wrapped in the same envelope. Amounts are decimals in the account's currency, never cents.
+
+```json
+{ "status": "success", "response": [] }
+```
+
+```json
+{ "status": "error", "response": { "message": "Missing required scope: finance:write", "code": "FORBIDDEN" } }
+```
+
+| Status | Meaning                                                                               |
+| ------ | ------------------------------------------------------------------------------------- |
+| 401    | The token is missing, expired or revoked. Refresh it or ask the user to reconnect.    |
+| 403    | The token lacks the scope, or the endpoint isn't open to API tokens.                  |
+| 422    | The request failed validation. `response.message` says which field.                   |
+
+Only the four endpoints below accept API tokens. Every other endpoint answers 403.
+
+### List accounts
+
+`GET /accounts` · scope `finance:read`
+
+Returns all of the user's accounts. Useful fields:
+
+| Field            | Type    | Notes                                               |
+| ---------------- | ------- | --------------------------------------------------- |
+| `id`             | string  | Use as `accountId` when creating a transaction.     |
+| `name`           | string  |                                                     |
+| `type`           | string  | For example `system` (manual) or a bank provider.   |
+| `currencyCode`   | string  | ISO code, or the user's custom currency code.       |
+| `currentBalance` | number  | Decimal, in `currencyCode`.                         |
+| `status`         | string  | `active` or `archived`.                             |
+
+### List categories
+
+`GET /categories` · scope `finance:read`
+
+Returns the user's categories as `{ id, name, parentId, color, ... }`. Pass `?accountId=<id>` to get the categories that apply to that account, which matters when the account is shared by another user.
+
+### List transactions
+
+`GET /transactions` · scope `finance:read`
+
+Returns transactions, newest first by default. Common query parameters:
+
+| Parameter                   | Description                                                        |
+| --------------------------- | ------------------------------------------------------------------ |
+| `limit`                     | Up to 1000.                                                        |
+| `offset`                    | Rows to skip, for paging. Default `0`.                             |
+| `order`                     | `desc` (default) or `asc`.                                         |
+| `sortBy`                    | `time` or `createdAt`, among others.                               |
+| `from`, `to`                | ISO 8601 date-times bounding the transaction time.                 |
+| `accountIds`, `categoryIds` | Comma-separated ids.                                               |
+| `transactionType`           | `income` or `expense`.                                             |
+| `excludeTransfer`           | `true` to leave out transfers between accounts.                    |
+| `amountGte`, `amountLte`    | Decimal bounds on the amount.                                      |
+| `noteSearch`                | Text to look for in the note.                                      |
+
+Each transaction has `id`, `amount`, `refAmount` (in the user's base currency), `currencyCode`, `transactionType`, `time`, `note`, `accountId`, `categoryId`, `paymentType`, `transferNature` and `createdAt`, among other fields.
+
+To poll for new transactions, request `?sortBy=createdAt&order=desc&limit=50` and keep the ids you've already seen.
+
+### Create a transaction
+
+`POST /transactions` · scope `finance:write`
+
+```json
+{
+  "accountId": "01a11ad9-2bcd-7208-947e-0000000000aa",
+  "categoryId": "5e0c6d96-1d6c-452e-af00-0000000000bb",
+  "transactionType": "expense",
+  "transferNature": "not_transfer",
+  "amount": 12.5,
+  "time": "2026-12-10T14:30:00.000Z",
+  "note": "Coffee with friends"
+}
+```
+
+| Field             | Required | Description                                                                    |
+| ----------------- | -------- | ------------------------------------------------------------------------------ |
+| `accountId`       | Yes      | From `GET /accounts`.                                                          |
+| `categoryId`      | Yes      | From `GET /categories`.                                                        |
+| `transactionType` | Yes      | `income` or `expense`.                                                         |
+| `transferNature`  | Yes      | Send `not_transfer` for a regular income or expense.                           |
+| `amount`          | Yes      | Positive decimal in the account's currency.                                    |
+| `time`            | No       | ISO 8601 date-time. Defaults to now. Can't be before 2000-01-01.               |
+| `note`            | No       | Up to 1000 characters.                                                         |
+| `paymentType`     | No       | `cash`, `creditCard`, `debitCard`, `bankTransfer`, `mobilePayment`, `webPayment` or `voucher`. |
+| `tagIds`          | No       | Up to 20 tag ids.                                                              |
+
+The response is an array with the created transaction as its first item.
+
+## Get help
+
+Questions about the API or the Zapier app: write to [support@moneymatter.app](mailto:support@moneymatter.app).

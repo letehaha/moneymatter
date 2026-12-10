@@ -49,6 +49,7 @@ export default defineConfig({
         { label: 'Import & bank connections', items: [{ autogenerate: { directory: 'import' } }] },
         { label: 'iPhone app', items: [{ autogenerate: { directory: 'iphone' } }] },
         { label: 'Settings', items: [{ autogenerate: { directory: 'settings' } }] },
+        { label: 'Integrations', items: [{ autogenerate: { directory: 'integrations' } }] },
       ],
     }),
   ],
