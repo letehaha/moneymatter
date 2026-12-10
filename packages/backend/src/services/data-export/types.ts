@@ -58,7 +58,7 @@ export interface TransactionRow {
   location: string;
   tags: string[];
   splitDetails: string;
-  splits: Array<{ category: string; amount: number; note: string }> | null;
+  splits: Array<{ category: string; amount: number; note: string; tags: string[] }> | null;
   refundOf: string;
   linkedTransfer: string;
   subscription: string;

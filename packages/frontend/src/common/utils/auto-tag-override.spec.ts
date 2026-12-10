@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyAutoTagOverride } from './auto-tag-override';
+import { applyAutoTagOverride, getAutoAppliedTagIds } from './auto-tag-override';
 
 describe('applyAutoTagOverride', () => {
   it('applies auto tags onto an empty selection', () => {
@@ -84,5 +84,24 @@ describe('applyAutoTagOverride', () => {
         protectedTagIds: ['shared'],
       }),
     ).toEqual(['shared', 'c']);
+  });
+});
+
+describe('getAutoAppliedTagIds', () => {
+  it('claims only the tags the user did not already have', () => {
+    expect(
+      getAutoAppliedTagIds({ currentTagIds: ['manual', 'a'], lastAutoAppliedTagIds: [], autoTagIds: ['a', 'b'] }),
+    ).toEqual(['b']);
+  });
+
+  it('keeps claiming tags it applied before or shares with another source', () => {
+    expect(
+      getAutoAppliedTagIds({
+        currentTagIds: ['a', 'shared'],
+        lastAutoAppliedTagIds: ['a'],
+        autoTagIds: ['a', 'shared'],
+        protectedTagIds: ['shared'],
+      }),
+    ).toEqual(['a', 'shared']);
   });
 });

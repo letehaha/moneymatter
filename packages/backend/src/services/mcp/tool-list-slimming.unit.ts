@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { slimToolListSchema } from './tool-list-slimming';
+import { slimListedTool, slimToolListSchema } from './tool-list-slimming';
 
 const UUID_PATTERN = '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$';
 
@@ -66,5 +66,47 @@ describe('slimToolListSchema', () => {
     slimToolListSchema({ schema });
 
     expect(schema.pattern).toBe(UUID_PATTERN);
+  });
+});
+
+describe('slimListedTool', () => {
+  const inputSchema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: { id: { type: 'string', format: 'uuid', pattern: UUID_PATTERN } },
+    additionalProperties: false,
+  };
+
+  it('drops the root $schema and a forbidden-only execution, and slims the input schema', () => {
+    const tool = {
+      name: 'get_x',
+      inputSchema,
+      execution: { taskSupport: 'forbidden' },
+      annotations: { readOnlyHint: true },
+    };
+
+    expect(slimListedTool({ tool })).toEqual({
+      name: 'get_x',
+      inputSchema: {
+        type: 'object',
+        properties: { id: { type: 'string', format: 'uuid' } },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true },
+    });
+  });
+
+  it('keeps an execution that supports tasks or carries other fields', () => {
+    const optional = { name: 'a', inputSchema, execution: { taskSupport: 'optional' } };
+    const extra = { name: 'b', inputSchema, execution: { taskSupport: 'forbidden', other: true } };
+
+    expect(slimListedTool({ tool: optional }).execution).toEqual({ taskSupport: 'optional' });
+    expect(slimListedTool({ tool: extra }).execution).toEqual({ taskSupport: 'forbidden', other: true });
+  });
+
+  it('keeps a nested property called $schema', () => {
+    const tool = { name: 'c', inputSchema: { type: 'object', properties: { $schema: { type: 'string' } } } };
+
+    expect(slimListedTool({ tool }).inputSchema).toEqual(tool.inputSchema);
   });
 });

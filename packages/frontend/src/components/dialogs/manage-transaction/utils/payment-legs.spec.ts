@@ -92,6 +92,28 @@ describe('payment legs helpers', () => {
     });
   });
 
+  it('shows the matched share of a filtered split row, over the payment total', () => {
+    expect(
+      getPaymentRowAmounts({
+        transaction: {
+          amount: 10,
+          refAmount: 20,
+          paymentTotal: 40,
+          matchedAmount: 4,
+          matchedRefAmount: 8,
+        } as TransactionModel,
+      }),
+    ).toEqual({ amount: 4, refAmount: 8 });
+  });
+
+  it('ignores a matched amount without its matched ref amount', () => {
+    expect(
+      getPaymentRowAmounts({
+        transaction: { amount: 10, refAmount: 20, matchedAmount: 4, matchedRefAmount: null } as TransactionModel,
+      }),
+    ).toEqual({ amount: 10, refAmount: 20 });
+  });
+
   it('builds form legs from every part except the main one', () => {
     expect(
       paymentPartsToFormLegs({

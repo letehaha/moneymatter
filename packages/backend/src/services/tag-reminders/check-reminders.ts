@@ -5,6 +5,7 @@ import {
   TAG_REMINDER_TYPES,
   TagReminderNotificationPayload,
 } from '@bt/shared/types';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { toUtcDateString, toZonedDateString, toZonedWallClock, zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import { t } from '@i18n/index';
@@ -13,6 +14,7 @@ import TagReminders from '@models/tag-reminders.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import * as notificationsService from '@services/notifications';
+import { getMatchedShares } from '@services/transactions/matched-legs';
 import { getUserTimezones } from '@services/user-settings/get-user-timezone';
 
 import { getEnabledScheduledReminders, updateReminderCheckTimes } from './index';
@@ -211,9 +213,16 @@ async function checkReminder({
 
   switch (reminder.type) {
     case TAG_REMINDER_TYPES.amountThreshold: {
-      // Calculate totals for amount threshold check
+      // A split transaction counts only its parts carrying the tag.
+      const decimals = await getReportBaseCurrencyDecimals({ userId: reminder.userId });
+      const shares = await getMatchedShares({ rows: transactions, filters: { tagIds: [reminder.tagId] }, decimals });
       const transactionCount = transactions.length;
-      const totalAmount = Money.sum(transactions.map((tx) => tx.refAmount));
+      const totalAmount = Money.sum(
+        transactions.map((tx) => {
+          const share = shares.get(tx.id);
+          return share ? Money.fromMinorUnits({ value: share.refMinor, decimals }) : tx.refAmount;
+        }),
+      );
       const transactionIds = transactions.map((tx) => tx.id);
 
       result.transactionCount = transactionCount;

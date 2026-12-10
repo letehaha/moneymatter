@@ -209,5 +209,6 @@ export const useTransactionsWithFilters = ({
     transactionsListRef,
     invalidate,
     matching,
+    filterParams,
   };
 };

@@ -78,36 +78,39 @@ import * as helpers from '@tests/helpers';
 import { SOME_ENUM } from '@bt/shared/types';
 
 describe('Feature Name', () => {
-  // Group by logical concern
   describe('GET /endpoint', () => {
-    it('returns expected data for happy path', async () => {
-      // ARRANGE: create prerequisite data via helpers
-      const account = await helpers.createAccount({ raw: true });
+    it('returns empty state, then data, filtered by type', async () => {
+      // Empty state: the DB is clean at the start of every `it`
+      const empty = await helpers.myEndpoint({ raw: true });
+      expect(empty.count).toBe(0);
 
-      // ACT: call the endpoint being tested
-      const result = await helpers.myEndpoint({ raw: true });
+      // Happy path
+      await Promise.all([helpers.createThing({ type: 'a', raw: true }), helpers.createThing({ type: 'b', raw: true })]);
+      const all = await helpers.myEndpoint({ raw: true });
+      expect(all.count).toBe(2);
 
-      // ASSERT: verify the response
-      expect(result.someField).toBe(expectedValue);
+      // Filter reuses the same data
+      const onlyA = await helpers.myEndpoint({ type: 'a', raw: true });
+      expect(onlyA.count).toBe(1);
     });
 
-    it('returns empty/default when no data exists', async () => {
-      const result = await helpers.myEndpoint({ raw: true });
-      expect(result.count).toBe(0);
-    });
-
-    it('filters by query parameter', async () => {
-      // Create mixed data
-      await helpers.createThing({ type: 'a', raw: true });
-      await helpers.createThing({ type: 'b', raw: true });
-
-      // Filter
-      const result = await helpers.myEndpoint({ type: 'a', raw: true });
-      expect(result.length).toBe(1);
+    it('rejects invalid input', async () => {
+      const res = await helpers.myEndpoint({ type: 'nope' });
+      expect(res.statusCode).toBe(422);
     });
   });
 });
 ```
+
+### Cover several cases per `it` (e2e cost rule)
+
+Every `it` pays the global `beforeEach` in `setupIntegrationTests.ts`: Redis flush, truncation of every table, user creation and default-category seeding. That makes extra `it` blocks the main cost of the e2e suite, so **keep the number of `it` blocks low**:
+
+- **Merge cases that can share setup or run in sequence.** Assert the empty state first, then create data, then check the happy path, the filters, the sorting and the updates on that same data. Put validation errors (422, 404) for one endpoint in one `it` as a list of requests.
+- **`it.each` and `test.each` don't save anything.** Each row is a separate test with its own reset. Loop over the cases inside one `it` instead. Put the case name in the asserted value so a failure says which case broke: `expect({ case: c.name, status: res.statusCode }).toEqual({ case: c.name, status: 422 })`.
+- **A `beforeEach` that creates data in a `describe` runs once per `it`.** If 5 `it`s only read that data, make them one `it`.
+- **Split only when the cases can't coexist.** For example: a different base currency or user, a mock that has to be set up differently, a destructive step that breaks the later assertions, or behaviours so unrelated that one combined test would be unreadable.
+- Unit tests (`*.unit.ts`) have no DB reset, so this rule is for e2e only.
 
 ### Required Minimum Coverage (every endpoint)
 
@@ -162,7 +165,7 @@ expect(res.statusCode).toBe(404);
 
 - Each test starts with a clean database (global `beforeEach` truncates tables)
 - A default user with base currency AED is created automatically
-- Create test-specific data at the top of each `it()` block via helpers
+- Create test-specific data inside the `it()` block via helpers, and reuse it for as many cases as it can serve (see "Cover several cases per `it`")
 - Use `await Promise.all([...])` for independent data creation
 
 ### No test timeouts
@@ -189,51 +192,38 @@ import * as helpers from '@tests/helpers';
 
 describe('Subscriptions Summary', () => {
   describe('GET /subscriptions/summary', () => {
-    it('returns summary with correct monthly cost', async () => {
-      await helpers.createSubscription({
-        name: 'Netflix',
-        expectedAmount: 1500,
-        expectedCurrencyCode: global.BASE_CURRENCY_CODE,
-        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
-        startDate: '2025-01-01',
-        raw: true,
-      });
+    it('returns zeros when empty, then totals and per-type filters', async () => {
+      const empty = await helpers.getSubscriptionsSummary({ raw: true });
+      expect(empty.activeCount).toBe(0);
+      expect(empty.estimatedMonthlyCost).toBe(0);
+      expect(empty.projectedYearlyCost).toBe(0);
+
+      await Promise.all([
+        helpers.createSubscription({
+          name: 'Netflix',
+          type: SUBSCRIPTION_TYPES.subscription,
+          expectedAmount: 1500,
+          expectedCurrencyCode: global.BASE_CURRENCY_CODE,
+          frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+          startDate: '2025-01-01',
+          raw: true,
+        }),
+        helpers.createSubscription({
+          name: 'Electricity',
+          type: SUBSCRIPTION_TYPES.bill,
+          expectedAmount: 10000,
+          expectedCurrencyCode: global.BASE_CURRENCY_CODE,
+          frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+          startDate: '2025-01-01',
+          raw: true,
+        }),
+      ]);
 
       const summary = await helpers.getSubscriptionsSummary({ raw: true });
-
-      expect(summary.activeCount).toBe(1);
-      expect(summary.estimatedMonthlyCost).toBe(15);
-      expect(summary.projectedYearlyCost).toBe(180);
+      expect(summary.activeCount).toBe(2);
+      expect(summary.estimatedMonthlyCost).toBe(115);
+      expect(summary.projectedYearlyCost).toBe(1380);
       expect(summary.currencyCode).toBe(global.BASE_CURRENCY_CODE);
-    });
-
-    it('returns zeros when no active subscriptions exist', async () => {
-      const summary = await helpers.getSubscriptionsSummary({ raw: true });
-
-      expect(summary.activeCount).toBe(0);
-      expect(summary.estimatedMonthlyCost).toBe(0);
-      expect(summary.projectedYearlyCost).toBe(0);
-    });
-
-    it('filters by subscription type', async () => {
-      await helpers.createSubscription({
-        name: 'Netflix',
-        type: SUBSCRIPTION_TYPES.subscription,
-        expectedAmount: 1500,
-        expectedCurrencyCode: global.BASE_CURRENCY_CODE,
-        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
-        startDate: '2025-01-01',
-        raw: true,
-      });
-      await helpers.createSubscription({
-        name: 'Electricity',
-        type: SUBSCRIPTION_TYPES.bill,
-        expectedAmount: 10000,
-        expectedCurrencyCode: global.BASE_CURRENCY_CODE,
-        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
-        startDate: '2025-01-01',
-        raw: true,
-      });
 
       const subsOnly = await helpers.getSubscriptionsSummary({
         type: SUBSCRIPTION_TYPES.subscription,

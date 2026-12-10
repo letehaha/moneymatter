@@ -127,7 +127,7 @@ describe('Tracker rules', () => {
       expect(await getLinkedIds({ trackerId: tagOnly.id })).toEqual([byTag!.id]);
     });
 
-    it('links a split transaction whole when one split matches and counts its full amount', async () => {
+    it('links a split transaction whole when one split matches and counts only that split', async () => {
       const account = await helpers.createAccount({ raw: true });
       const [food, transport, fun] = await Promise.all([
         addCategory({ name: 'Food' }),
@@ -158,7 +158,7 @@ describe('Tracker rules', () => {
 
       expect(await getLinkedIds({ trackerId: tracker.id })).toEqual([tx!.id]);
       const stats = (await helpers.getTrackerStats({ id: tracker.id, raw: true }))!;
-      expect(stats.summary.actualExpense).toBe(150);
+      expect(stats.summary.actualExpense).toBe(30);
       expect(stats.summary.transactionsCount).toBe(1);
     });
 

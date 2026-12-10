@@ -1,3 +1,4 @@
+import { hasLegFilters } from '@bt/shared/transactions/leg-filters';
 import {
   type CumulativeMetric,
   type CumulativeMonthData,
@@ -8,8 +9,8 @@ import {
 import { toZonedWallClock } from '@common/utils/date';
 import { expandCategoryIdsWithDescendants } from '@services/categories/category-hierarchy';
 import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
-import { refundLegs } from '@services/stats/category-allocation';
-import { type StatsScopeFilters, buildStatsScopeWhere } from '@services/stats/stats-scope-filters';
+import { computeCategoryAllocations, refundLegs } from '@services/stats/category-allocation';
+import { type StatsScopeFilters, buildStatsScopeWhere, legCategoryWhere } from '@services/stats/stats-scope-filters';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import {
   addMonths,
@@ -175,14 +176,10 @@ async function getPeriodData({
     loanPrincipal: 'per-payment',
     decimals,
     window: { from, to: effectiveTo, timezone },
-    // ponytail: query-level category filter ignores split legs; route through computeCategoryAllocations if totals must match cash-flow exactly
     where: {
       [Op.and]: [
         { transactionType: { [Op.in]: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense] } },
-        ...(includeCategoryIds?.length ? [{ categoryId: { [Op.in]: includeCategoryIds } }] : []),
-        ...(excludeCategoryIds?.length
-          ? [{ [Op.or]: [{ categoryId: null }, { categoryId: { [Op.notIn]: excludeCategoryIds } }] }]
-          : []),
+        ...(includeCategoryIds?.length ? [legCategoryWhere({ categoryIds: includeCategoryIds })] : []),
         ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
       ],
     },
@@ -193,30 +190,55 @@ async function getPeriodData({
 
   // Build a map of year-month to aggregate values
   const monthlyDataMap = new Map<string, { income: number; expenses: number }>();
+  const addToMonth = ({ time, minor, isIncome }: { time: Date; minor: number; isIncome: boolean }) => {
+    const monthKey = txMonthKey({ time });
+    const monthEntry = monthlyDataMap.get(monthKey) ?? { income: 0, expenses: 0 };
+    if (isIncome) monthEntry.income += minor;
+    else monthEntry.expenses += minor;
+    monthlyDataMap.set(monthKey, monthEntry);
+  };
+  const addBase = ({
+    time,
+    minor,
+    transactionType,
+  }: {
+    time: Date;
+    minor: number;
+    transactionType: TRANSACTION_TYPES;
+  }) =>
+    transactionType === TRANSACTION_TYPES.income
+      ? addToMonth({ time, minor, isIncome: true })
+      : addToMonth({ time, minor: Math.abs(minor), isIncome: false });
 
-  // Aggregate transactions into months
-  for (const tx of transactions) {
-    const monthKey = txMonthKey({ time: new Date(tx.time) });
+  // Category and tag filters keep only the matching parts of a split transaction.
+  const filters = { categoryIds: includeCategoryIds, tagIds, excludedTagIds };
+  const excludedCategorySet = new Set(excludeCategoryIds ?? []);
+  const keepLeg = ({ categoryId }: { categoryId: string | null }) =>
+    !categoryId || !excludedCategorySet.has(categoryId);
 
-    if (!monthlyDataMap.has(monthKey)) {
-      monthlyDataMap.set(monthKey, { income: 0, expenses: 0 });
+  let countedTxIds: Set<string> | undefined;
+  if (hasLegFilters({ filters }) || excludedCategorySet.size > 0) {
+    const { base } = await computeCategoryAllocations({ transactions, applyRefunds: false, decimals, filters });
+    countedTxIds = new Set(base.map((leg) => leg.transactionId));
+    for (const leg of base) {
+      if (keepLeg(leg)) addBase({ time: leg.time, minor: leg.minor, transactionType: leg.transactionType });
     }
-
-    const monthEntry = monthlyDataMap.get(monthKey)!;
-
-    if (tx.transactionType === TRANSACTION_TYPES.income) {
-      monthEntry.income += tx.refAmount.toMinorUnits({ decimals });
-    } else if (tx.transactionType === TRANSACTION_TYPES.expense) {
-      monthEntry.expenses += Math.abs(tx.refAmount.toMinorUnits({ decimals }));
+  } else {
+    for (const tx of transactions) {
+      addBase({
+        time: new Date(tx.time),
+        minor: tx.refAmount.toMinorUnits({ decimals }),
+        transactionType: tx.transactionType,
+      });
     }
   }
 
-  // Refunded money was neither spent nor earned. An in-scope side's own tx already filled its month.
-  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.expense })) {
-    monthlyDataMap.get(txMonthKey({ time: leg.time }))!.expenses += leg.minor;
+  // Refunded money was neither spent nor earned.
+  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.expense, filters, countedTxIds })) {
+    if (keepLeg(leg)) addToMonth({ time: leg.time, minor: leg.minor, isIncome: false });
   }
-  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.income })) {
-    monthlyDataMap.get(txMonthKey({ time: leg.time }))!.income += leg.minor;
+  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.income, filters, countedTxIds })) {
+    if (keepLeg(leg)) addToMonth({ time: leg.time, minor: leg.minor, isIncome: true });
   }
 
   // Build cumulative data based on metric

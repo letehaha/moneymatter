@@ -351,6 +351,21 @@ describe('sumSelectedTotals', () => {
     });
   });
 
+  it('counts the matched share of a filtered split row', () => {
+    const transactions = [
+      {
+        ...buildAmountTx({ id: '1', transactionType: TRANSACTION_TYPES.expense, refAmount: 100 }),
+        matchedRefAmount: 30,
+      },
+      {
+        ...buildAmountTx({ id: '2', transactionType: TRANSACTION_TYPES.expense, refAmount: 50 }),
+        matchedRefAmount: null,
+      },
+    ];
+
+    expect(sumSelectedTotals({ transactions, selectedIds: new Set(['1', '2']) }).expense).toBe(80);
+  });
+
   it.each([
     ['common_transfer', TRANSACTION_TRANSFER_NATURE.common_transfer],
     ['transfer_to_loan', TRANSACTION_TRANSFER_NATURE.transfer_to_loan],

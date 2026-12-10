@@ -8,6 +8,7 @@ import RefundTransactions from '@models/refund-transactions.model';
 import SubscriptionTransactions from '@models/subscription-transactions.model';
 import Subscriptions from '@models/subscriptions.model';
 import Tags from '@models/tags.model';
+import TransactionSplitTags from '@models/transaction-split-tags.model';
 import TransactionSplits from '@models/transaction-splits.model';
 import TransactionTags from '@models/transaction-tags.model';
 import { findTransactions } from '@models/transactions-query';
@@ -146,6 +147,27 @@ export async function transformTransactions({
     const list = splitsByTxId.get(split.transactionId) ?? [];
     list.push(split);
     splitsByTxId.set(split.transactionId, list);
+  }
+
+  const splitTagLinks = splits.length
+    ? await TransactionSplitTags.findAll({ where: { splitId: { [Op.in]: splits.map((split) => split.id) } } })
+    : [];
+  // On a shared account another member can tag a split of the user's transaction with their own tag.
+  const foreignSplitTagIds = [...new Set(splitTagLinks.map((link) => link.tagId))].filter((id) => !tagNameById.has(id));
+  if (foreignSplitTagIds.length) {
+    const foreignTags = await Tags.findAll({
+      where: { id: { [Op.in]: foreignSplitTagIds } },
+      attributes: ['id', 'name'],
+    });
+    for (const tag of foreignTags) tagNameById.set(tag.id, tag.name);
+  }
+  const tagNamesBySplitId = new Map<string, string[]>();
+  for (const link of splitTagLinks) {
+    const name = tagNameById.get(link.tagId);
+    if (!name) continue;
+    const list = tagNamesBySplitId.get(link.splitId) ?? [];
+    list.push(name);
+    tagNamesBySplitId.set(link.splitId, list);
   }
 
   const tagNamesByTxId = new Map<string, string[]>();
@@ -304,6 +326,7 @@ export async function transformTransactions({
           category: resolveCategoryName({ id: s.categoryId, context: `transaction ${tx.id} split ${s.id}` }),
           amount: s.amount.toNumber(),
           note: s.note ?? '',
+          tags: tagNamesBySplitId.get(s.id) ?? [],
         }))
       : null;
     const splitDetails = txSplits.length
@@ -313,7 +336,9 @@ export async function transformTransactions({
               id: s.categoryId,
               context: `transaction ${tx.id} split ${s.id}`,
             });
-            return `${catName}: ${fmtAmount({ value: s.amount, decimals: decimalsOf({ tx }) })}`;
+            const tagNames = tagNamesBySplitId.get(s.id);
+            const label = tagNames ? `${catName} (${tagNames.join(', ')})` : catName;
+            return `${label}: ${fmtAmount({ value: s.amount, decimals: decimalsOf({ tx }) })}`;
           })
           .join(' | ')
       : '';

@@ -24,6 +24,7 @@ export const splitTransactionTool = defineTool({
           categoryId: recordId().describe('Category ID for this split portion'),
           amount: positiveAmountSchema().describe('Amount for this split portion (decimal, greater than 0)'),
           note: z.string().max(100).optional().nullable().describe('Optional note for this split'),
+          tagIds: z.array(recordId()).max(20).optional().describe('Omitted keeps the current tags; [] clears'),
         }),
       )
       .min(1)
@@ -49,6 +50,7 @@ export const splitTransactionTool = defineTool({
           categoryId: s.categoryId,
           amount: Money.fromDecimal(s.amount),
           note: s.note,
+          tagIds: s.tagIds,
         })),
         transactionAmount: transaction.amount,
         transactionCurrencyCode: transaction.currencyCode,
@@ -67,6 +69,7 @@ export const splitTransactionTool = defineTool({
       amount: split.amount.toNumber(),
       refAmount: split.refAmount.toNumber(),
       note: split.note,
+      tags: split.tags.map((tag) => ({ id: tag.id, name: tag.name })),
     }));
   },
 });

@@ -24,6 +24,8 @@ export interface TrackerRefundPair {
   originalInScope: boolean;
   /** True when refundTx was in `countedTransactions`. */
   refundInScope: boolean;
+  /** The split of `originalTx` the refund targets; null for a whole-transaction refund. */
+  splitId: string | null;
 }
 
 /**
@@ -110,6 +112,7 @@ export const fetchTrackerRefundPairs = async ({
       shareRefAmount: refundShareRefAmount({ link: refund, refundTx, decimals }),
       originalInScope: trackerTxIds.has(originalTx.id),
       refundInScope: trackerTxIds.has(refundTx.id),
+      splitId: refund.splitId ?? null,
     });
   }
 

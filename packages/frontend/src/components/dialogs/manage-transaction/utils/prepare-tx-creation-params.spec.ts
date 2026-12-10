@@ -674,4 +674,25 @@ describe('prepareTxCreationParams', () => {
       expect(result).not.toHaveProperty('originalCurrencyCode');
     });
   });
+
+  describe('splits', () => {
+    it('sends each split with its tags, and no tag list for a split without one', () => {
+      const food = createMockCategory({ id: 'food' as RecordId });
+      const home = createMockCategory({ id: 'home' as RecordId });
+      const form = createBaseForm({
+        splits: [
+          { category: food, amount: 30, note: 'lunch', tagIds: ['t1', 't2'] },
+          { category: home, amount: 20 },
+        ],
+      });
+
+      const result = prepareTxCreationParams({ form, isTransferTx: false, isCurrenciesDifferent: false });
+
+      expect(result.splits).toEqual([
+        { categoryId: 'food', amount: 30, note: 'lunch', tagIds: ['t1', 't2'] },
+        { categoryId: 'home', amount: 20, note: undefined },
+      ]);
+      expect(result.splits![1]!.tagIds).toBeUndefined();
+    });
+  });
 });

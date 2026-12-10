@@ -238,6 +238,7 @@
               :payee="payeeById.get(txAt(virtualRow.index)!.payeeId ?? '')"
               :cell-states="cellStates"
               :row-click-selects="rowClickSelects"
+              :leg-filters="legFilters"
               :editing-column="editTarget?.tx.id === txAt(virtualRow.index)!.id ? editTarget.column : null"
               @record-click="
                 editTarget = null;
@@ -316,6 +317,7 @@ import { useTransactionsDisplay } from '@/components/transactions-list/use-trans
 import { usePayeeLookup } from '@/composable/data-queries/payees';
 import { type MatchingTransactions, useBulkTransactionActions } from '@/composable/use-bulk-transaction-actions';
 import { cn } from '@/lib/utils';
+import type { LegFilters } from '@bt/shared/transactions/leg-filters';
 import {
   SORT_DIRECTIONS,
   TRANSACTION_SORT_FIELD,
@@ -375,6 +377,8 @@ const props = defineProps<{
   selectionScopeKey?: string;
   /** Totals and filters of the whole result set; enables "select all" beyond the loaded rows. */
   matching?: MatchingTransactions;
+  /** The applied category and tag filters; the split breakdown highlights the parts they match. */
+  legFilters?: LegFilters;
   alwaysShowLockedCells?: boolean;
   rowClickSelects?: boolean;
 }>();

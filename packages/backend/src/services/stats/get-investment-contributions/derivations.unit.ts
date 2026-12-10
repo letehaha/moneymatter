@@ -157,12 +157,16 @@ describe('accumulateSavingsNet', () => {
       refundPairs: [
         {
           minor: 5_000,
+          expenseTxId: 'tx-expense',
+          incomeTxId: 'tx-income',
           expenseTime: new Date('2026-01-10T12:00:00.000Z'),
           incomeTime: new Date('2026-02-05T12:00:00.000Z'),
           expenseCategoryId: null,
           incomeCategoryId: null,
           expenseInScope: true,
           incomeInScope: true,
+          expenseTagIds: [],
+          incomeTagIds: [],
         },
       ],
       buckets,

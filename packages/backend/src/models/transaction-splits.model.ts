@@ -2,9 +2,11 @@ import { RecordId } from '@bt/shared/types';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
-import { Table, Column, Model, ForeignKey, BelongsTo, DataType, Length } from 'sequelize-typescript';
+import Tags from '@models/tags.model';
+import { Table, Column, Model, ForeignKey, BelongsTo, BelongsToMany, DataType, Length } from 'sequelize-typescript';
 
 import Categories from './categories.model';
+import TransactionSplitTags from './transaction-split-tags.model';
 import Transactions from './transactions.model';
 import Users from './users.model';
 
@@ -77,9 +79,23 @@ export default class TransactionSplits extends Model {
 
   @BelongsTo(() => Categories)
   category!: Categories;
+
+  @BelongsToMany(() => Tags, {
+    through: { model: () => TransactionSplitTags, unique: false },
+    foreignKey: 'splitId',
+    otherKey: 'tagId',
+  })
+  tags!: Tags[];
 }
 
 // Helper functions for working with splits
+
+export const tagsInclude = () => ({
+  model: Tags,
+  through: { attributes: [] },
+  attributes: ['id', 'name', 'color', 'icon'],
+  required: false,
+});
 
 export interface CreateSplitPayload {
   transactionId: string;

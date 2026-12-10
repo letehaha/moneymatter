@@ -33,9 +33,9 @@ interface GetExpensesHistoryParams extends StatsScopeFilters {
 /**
  * Fetches the expense history for a specified user within an optional date range and account.
  *
- * Category scoping (selected and hidden categories alike) is left to the caller: a transaction can
- * split across several categories, so a row that looks irrelevant by its own `categoryId` may still
- * carry legs that belong in the report.
+ * Category scoping (selected and hidden categories alike) and per-leg tag matching are left to the
+ * caller: a transaction can split across several categories and tags, so a row that looks irrelevant
+ * by its own `categoryId` may still carry legs that belong in the report.
  *
  * @param {Object} params - The parameters for fetching balances.
  * @param {number} params.userId - The ID of the user for whom balances are to be fetched.

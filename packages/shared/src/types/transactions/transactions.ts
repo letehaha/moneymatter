@@ -65,6 +65,8 @@ export interface TransactionSplitModel {
   refAmount: number;
   note: string | null;
   category?: EmbeddedCategoryModel;
+  /** The split's own tags; the transaction's `tags` apply to every split on top of these. */
+  tags?: Pick<TagModel, 'id' | 'name' | 'color' | 'icon'>[];
   /** Same-currency refunds linked to this split. Set on list reads with `includeRefundedAmount` and on each refund link's `originalTransaction` splits. */
   refundedAmount?: number;
 }
@@ -186,6 +188,13 @@ export interface TransactionModel {
   splits?: TransactionSplitModel[];
   /** Present on transaction read endpoints; absent on create/update responses. */
   tags?: TagModel[];
+  /**
+   * List reads under a category or tag filter, on a split transaction: the part of `amount`
+   * (`matchedRefAmount`: of `refAmount`) booked to the parts that match the filter. `null`
+   * when no such filter is active or the transaction has no splits; the full amount applies.
+   */
+  matchedAmount?: number | null;
+  matchedRefAmount?: number | null;
   /** Present on transaction read endpoints; absent on create/update responses.
    *  transactionCount is the group's full membership size, not the members in the fetch window. */
   transactionGroups?: Array<{ id: RecordId; name: string; transactionCount: number }>;
@@ -254,6 +263,8 @@ export interface SplitInput {
   categoryId: RecordId;
   amount: number;
   note?: string | null;
+  /** Omitted keeps the tags of the transaction's current split in the same category; `[]` clears them. */
+  tagIds?: string[];
 }
 
 /**

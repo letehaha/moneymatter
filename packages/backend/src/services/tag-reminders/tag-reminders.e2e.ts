@@ -848,6 +848,42 @@ describe('Tag Reminders Check Service', () => {
       expect(result.triggered).toBe(1);
     });
 
+    it('sums only the split parts carrying the tag', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const [groceries, household] = await Promise.all([
+        helpers.addCustomCategory({ name: 'Groceries', color: '#00AA00', raw: true }),
+        helpers.addCustomCategory({ name: 'Household', color: '#0000AA', raw: true }),
+      ]);
+      const tag = await helpers.createTag({ payload: helpers.buildTagPayload({ name: 'sh' }), raw: true });
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 26.88,
+          categoryId: groceries.id,
+          time: new Date().toISOString(),
+          splits: [
+            { categoryId: groceries.id, amount: 7.5, tagIds: [tag.id] },
+            { categoryId: household.id, amount: 2.5, tagIds: [tag.id] },
+          ],
+        }),
+        raw: true,
+      });
+      const reminder = await helpers.createTagReminder({
+        tagId: tag.id,
+        payload: helpers.buildRealTimeReminderPayload({
+          type: TAG_REMINDER_TYPES.amountThreshold,
+          settings: { amountThreshold: 12 },
+          isEnabled: true,
+        }),
+        raw: true,
+      });
+
+      const result = await checkRealTimeReminders({ reminders: [(await TagReminders.findByPk(reminder.id))!] });
+
+      expect(result.results[0]!.totalAmount!.toNumber()).toBe(10);
+      expect(result.triggered).toBe(0);
+    });
+
     it('respects 24h cooldown', async () => {
       const tag = await helpers.createTag({
         payload: helpers.buildTagPayload({ name: 'Cooldown Test' }),

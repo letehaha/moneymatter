@@ -24,13 +24,15 @@ export const isAccountScopedPaymentRow = ({ transaction }: { transaction: Transa
   transaction.paymentTotal === undefined;
 
 /** A collapsed payment row stands for the whole payment. Parts are shared in the main's
- *  currency, so the main's own rate brings the total to the base currency. */
+ *  currency, so the main's own rate brings the total to the base currency.
+ *  Under a category or tag filter a split row shows only its matched share. */
 export const getPaymentRowAmounts = ({
   transaction,
 }: {
   transaction: TransactionModel;
 }): { amount: number; refAmount: number } => {
-  const { amount, refAmount, paymentTotal } = transaction;
+  const { amount, refAmount, paymentTotal, matchedAmount, matchedRefAmount } = transaction;
+  if (matchedAmount != null && matchedRefAmount != null) return { amount: matchedAmount, refAmount: matchedRefAmount };
   if (paymentTotal === undefined || !amount) return { amount, refAmount };
   return { amount: paymentTotal, refAmount: (refAmount * paymentTotal) / amount };
 };
