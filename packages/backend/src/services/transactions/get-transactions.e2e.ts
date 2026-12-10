@@ -1,5 +1,6 @@
 import {
   AccountOptionValue,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   CategoryOptionValue,
@@ -23,6 +24,7 @@ import { VALID_GEMINI_API_KEY, createGeminiMock } from '@tests/mocks/gemini/mock
 import { compareAsc, compareDesc, startOfDay, subDays } from 'date-fns';
 
 const sortedIds = (txs: { id: string }[]) => txs.map((tx) => tx.id).toSorted();
+const ids = (txs: { id: string }[]) => txs.map((tx) => tx.id);
 
 const dates = {
   income: '2024-08-02T00:00:00Z',
@@ -657,6 +659,54 @@ describe('Retrieve transactions with filters', () => {
     }
   }, 60_000);
 
+  it('filters by amount in the base currency when asked', async () => {
+    const baseAccount = await helpers.createAccount({ raw: true });
+    await helpers.addUserCurrencies({ currencyCodes: ['UAH'], raw: true });
+    await helpers.editUserCurrencyExchangeRate({
+      pairs: [
+        { baseCode: 'UAH', quoteCode: global.BASE_CURRENCY!.code, rate: 0.025 },
+        { baseCode: global.BASE_CURRENCY!.code, quoteCode: 'UAH', rate: 40 },
+      ],
+    });
+    const foreignAccount = await helpers.createAccount({
+      payload: { ...helpers.buildAccountPayload(), currencyCode: 'UAH' },
+      raw: true,
+    });
+
+    const [baseTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: baseAccount.id, amount: 100 }),
+      raw: true,
+    });
+    const [foreignTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: foreignAccount.id, amount: 2000 }),
+      raw: true,
+    });
+
+    // 2000 UAH is worth ~50 in the base currency at the 0.025 rate, so the two rows
+    // sort to opposite sides of the same 100 bound depending on the currency compared.
+    const originalGte = await helpers.getTransactions({ amountGte: Money.fromDecimal(100), raw: true });
+    expect(ids(originalGte)).toEqual(expect.arrayContaining([baseTx!.id, foreignTx!.id]));
+
+    const baseGte = await helpers.getTransactions({
+      amountGte: Money.fromDecimal(100),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(ids(baseGte)).toContain(baseTx!.id);
+    expect(ids(baseGte)).not.toContain(foreignTx!.id);
+
+    const originalLte = await helpers.getTransactions({ amountLte: Money.fromDecimal(100), raw: true });
+    expect(ids(originalLte)).toContain(baseTx!.id);
+    expect(ids(originalLte)).not.toContain(foreignTx!.id);
+
+    const baseLte = await helpers.getTransactions({
+      amountLte: Money.fromDecimal(100),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(ids(baseLte)).toEqual(expect.arrayContaining([baseTx!.id, foreignTx!.id]));
+  }, 60_000);
+
   describe('free-text search', () => {
     it('matches note, payee name and tag names, AND-ing words', async () => {
       const account = await helpers.createAccount({ raw: true });
@@ -1054,6 +1104,13 @@ describe('Retrieve transactions with filters', () => {
       payload: { transferNatures: 'not-a-real-nature' },
     });
     expect(unknownNature.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const unknownAmountCurrency = await helpers.makeRequest({
+      method: 'get',
+      url: '/transactions',
+      payload: { amountCurrency: 'usd' },
+    });
+    expect(unknownAmountCurrency.statusCode).toBe(ERROR_CODES.ValidationError);
 
     const malformedStamp = await helpers.getTransactions({ categorizedAt: 'yesterday' });
     expect(malformedStamp.statusCode).toBe(ERROR_CODES.ValidationError);

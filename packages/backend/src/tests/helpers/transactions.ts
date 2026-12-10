@@ -3,6 +3,7 @@ import {
   type BulkUpdateTransactionsBody,
   type CreateTransactionBody,
   type LinkTransactionsBody,
+  AMOUNT_FILTER_CURRENCY,
   PAYMENT_TYPES,
   type PaymentLegInput,
   type RecordId,
@@ -172,6 +173,8 @@ export function getTransactions<R extends boolean | undefined = undefined>({
 > & {
   raw?: R;
   noteSearch?: string; // comma-separated string
+  // Which amount the min/max bounds compare (HTTP-only parameter, not part of the service filters).
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
   // API query vocabulary (the service uses `from`/`startDate`/`endDate` internally;
   // the HTTP endpoint exposes `offset` + `from`/`to`).
   offset?: number;

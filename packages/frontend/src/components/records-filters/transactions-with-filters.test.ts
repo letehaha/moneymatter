@@ -1,6 +1,6 @@
 import { api } from '@/api/_api';
 import { loadTransactions } from '@/api/transactions';
-import { FILTER_OPERATION, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import { AMOUNT_FILTER_CURRENCY, FILTER_OPERATION, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_FILTERS, FiltersStruct, SELECTABLE_TRANSFER_NATURES } from './const';
@@ -183,6 +183,29 @@ describe('buildFilterParams search', () => {
   it('omits search when it is empty or only whitespace', () => {
     expect(buildFilterParams({ filter: makeFilters({ search: '   ' }) })).not.toHaveProperty('search');
     expect(buildFilterParams({ filter: makeFilters() })).not.toHaveProperty('search');
+  });
+});
+
+describe('buildFilterParams amount currency', () => {
+  it('omits amountCurrency when the bounds compare the original amount', () => {
+    const params = buildFilterParams({ filter: makeFilters({ amountGte: 10 }) });
+
+    expect(params.amountGte).toBe(10);
+    expect(params).not.toHaveProperty('amountCurrency');
+  });
+
+  it('sends amountCurrency=base when the bounds compare the base-currency amount', () => {
+    const params = buildFilterParams({
+      filter: makeFilters({ amountGte: 10, amountCurrency: AMOUNT_FILTER_CURRENCY.base }),
+    });
+
+    expect(params.amountCurrency).toBe(AMOUNT_FILTER_CURRENCY.base);
+  });
+
+  it('omits amountCurrency when no amount bound is set', () => {
+    const params = buildFilterParams({ filter: makeFilters({ amountCurrency: AMOUNT_FILTER_CURRENCY.base }) });
+
+    expect(params).not.toHaveProperty('amountCurrency');
   });
 });
 

@@ -46,6 +46,12 @@ export enum FILTER_OPERATION {
   only = 'only',
 }
 
+/** Which amount the min/max amount filter compares: the transaction's own amount or its base-currency value. */
+export enum AMOUNT_FILTER_CURRENCY {
+  original = 'original',
+  base = 'base',
+}
+
 // Stored like that in the DB as well
 export enum TRANSACTION_TRANSFER_NATURE {
   not_transfer = 'not_transfer',

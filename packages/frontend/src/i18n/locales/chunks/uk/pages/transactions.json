@@ -29,7 +29,8 @@
         "placeholderFrom": ">= ніж",
         "placeholderTo": "<= ніж",
         "compactFrom": "Мін. сума",
-        "compactTo": "Макс. сума"
+        "compactTo": "Макс. сума",
+        "baseCurrency": "У базовій валюті ({currency})"
       },
       "refundsFilter": {
         "label": "Повернення"

@@ -588,6 +588,7 @@ describe('bulk_delete_transactions', () => {
       filters: { keepRefundsForTxId: ID_1, excludeRefundTxs: false },
     },
     { label: 'an empty transferNatures list', filters: { transferNatures: [] } },
+    { label: 'an amount currency without amount bounds', filters: { amountCurrency: 'base' } },
     {
       label: 'a legacy exclude flag overridden by the all operation',
       filters: { excludeTransfer: true, transferFilter: 'all' },
@@ -621,6 +622,7 @@ describe('bulk_delete_transactions', () => {
     },
     { label: 'a legacy exclude flag with no operation set', filters: { excludeRefunds: true } },
     { label: 'an exact transfer natures list', filters: { transferNatures: ['not_transfer'] } },
+    { label: 'a base-currency amount bound', filters: { amountGte: 5, amountCurrency: 'base' } },
   ])('still deletes by $label alone', async ({ filters }) => {
     await call({ tool, args: { filters }, extra: DELETE });
 

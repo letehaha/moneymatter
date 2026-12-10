@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   FILTER_OPERATION,
@@ -53,6 +54,12 @@ export const transactionFilterInput = {
     ),
   amountGte: z.number().optional().describe('Minimum amount (positive decimal, in the original currency)'),
   amountLte: z.number().optional().describe('Maximum amount (positive decimal, in the original currency)'),
+  amountCurrency: z
+    .enum(AMOUNT_FILTER_CURRENCY)
+    .optional()
+    .describe(
+      'Which amount amountGte/amountLte compare: "original" (the account currency, default) or "base" (your base currency, so amounts across currencies are comparable)',
+    ),
   noteSearch: z.string().optional().describe('Search the note: comma-separated terms'),
   search: z
     .string()
@@ -139,6 +146,8 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.endDate,
     filters.amountGte,
     filters.amountLte,
+    filters.refAmountGte,
+    filters.refAmountLte,
     filters.transactionType,
     filters.accountType,
     filters.categorizationSource,
