@@ -16,6 +16,8 @@ Examples:
 
 Always test through the actual API endpoints to ensure full integration testing.
 
+**E2E cost: cover several cases per `it`.** Every `it` truncates the DB and re-seeds the user, so don't add an `it` per case. Merge cases that can share setup (empty state → create → happy path → filters). `it.each` doesn't help. See "Cover several cases per `it`" in `.claude/skills/e2e-test-creator/SKILL.md`.
+
 **CRITICAL: E2E Tests Required for New Backend Endpoints**
 
 - Every new backend endpoint (route + controller + service) **MUST** include an e2e test before the work is considered complete.

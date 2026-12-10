@@ -50,6 +50,14 @@ Spawn the following reviewers using the `Agent` tool **in a single message with 
 | ------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frontend-checker` | `general-purpose` | Frontend conventions compliance — read `.claude/skills/frontend-rules/SKILL.md`, then review all changed frontend files against those conventions |
 
+**Conditionally spawn (only if `*.e2e.ts` files changed):**
+
+| Name               | subagent_type     | model    | Role                                                                                                                                                                              |
+| ------------------ | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e-cost-checker` | `general-purpose` | `sonnet` | E2E test cost: `it` blocks that could be merged. Read the "Cover several cases per `it`" section of `.claude/skills/e2e-test-creator/SKILL.md`, then review the changed e2e files |
+
+**Note for `e2e-cost-checker`:** give it the changed `*.e2e.ts` files and the diff for them. It reviews only the `it` blocks the branch added or changed, plus the existing ones in the same `describe` that the new cases could be merged into. Each finding names the `it` blocks to merge (file + test names), the shared setup that makes the merge possible, and how many `it` blocks are left after it. It must not suggest a merge that hits the skill's "split only when" cases. Read-only.
+
 **Conditionally spawn (only if backend or `packages/shared/` files changed, and the iOS checkout exists):**
 
 | Name                 | subagent_type     | Role                                                                                                                                                                    |
@@ -85,6 +93,7 @@ Skip this step for small diffs. Spawn the reviewers above, each with the whole d
    - `code-reviewer` and `silent-failure-hunter`: split **by area**. Slice along app boundaries (e.g. backend services, backend routes/controllers, frontend pages, frontend components, shared types). Keep each slice within the per-agent limit. Each agent gets its slice's diff plus the full file list for context.
    - `frontend-checker`: split **by rule group** (styling/colors/fonts, components, UI states/data flow). Also split by area if the frontend slice itself exceeds the limit.
    - `code-simplifier` and `test-analyzer`: split by area only if one agent's share would exceed ~2× the limit.
+   - `e2e-cost-checker`: split **by e2e file** only if the e2e diff alone exceeds the limit. Never split one file across agents.
    - `type-analyzer` and `architecture-analyzer`: **never split**. They catch cross-file problems (coupling, duplicated invariants), and area slices hide those. On a large diff, give them the file list plus `git diff --stat` and let them read only what they need. Do not paste the full diff.
    - `ios-compat-checker`: **never split by area**. One changed model, enum or serializer reaches endpoints in several areas, and its load is the wire-facing subset (routes, controllers, serializers, models, shared types, error and auth code), not the diff size. Give it the backend + shared file list plus `git diff --stat`. Only if that subset alone exceeds the limit, split by route domain (the mounts in `setup-routes.ts`).
 5. **Ceiling.** The hard ceiling is the session's workflow size guideline (currently under 50 agents). It is not a fixed small number.
@@ -101,6 +110,7 @@ Once all reviewers have returned, compile into a single organized report:
 - **Silent Failures** — from silent-failure-hunter
 - **Type Design** — from type-analyzer
 - **Architecture** — from architecture-analyzer
+- **E2E Test Cost** — from e2e-cost-checker, or "N/A — no e2e changes"
 - **Frontend Rules Compliance** — from frontend-checker, or "N/A — no frontend changes"
 - **iOS Compatibility** — from ios-compat-checker, or "N/A — no backend/shared changes", or "Skipped — iOS checkout not found at `<path>`". List `BREAKS`, `SAFE ON MAIN ONLY` and `UNDETERMINED` items in full; collapse `SAFE` ones into one line naming the endpoints checked.
 
@@ -125,6 +135,8 @@ iOS compatibility findings never drop:
 Fix every in-scope finding, deduplicated across sections. Use subagents (`opus`) for non-trivial code changes; pass them the `strip-code-comments` rules. After fixes, run the `linter` agent, and the `test-runner` agent for any affected backend e2e or frontend unit tests. Never commit.
 
 If a finding is disputable (reviewer is wrong, or the fix would be a scope change), skip it and say why in the final report instead of fixing it.
+
+**E2E cost findings:** merge the `it` blocks without dropping any assertion. Run the merged files with `test-runner` and report the `it` count before and after each merge.
 
 **iOS compatibility findings** follow the policy in `.claude/docs/ios-api-compat.md`; pass that doc to the fixing subagent.
 
