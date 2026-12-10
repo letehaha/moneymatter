@@ -1060,6 +1060,7 @@ export function buildOrderClause({
     // NULLIF: notes saved as an empty string must land with the NULL ones, not first.
     [TRANSACTION_SORT_FIELD.note]: `NULLIF("Transactions"."note", '')`,
     [TRANSACTION_SORT_FIELD.categorizationSource]: `("Transactions"."categorizationMeta"->>'source')`,
+    [TRANSACTION_SORT_FIELD.createdAt]: '"Transactions"."createdAt"',
   };
 
   // `order` is a validated SORT_DIRECTIONS enum value ('ASC'/'DESC') — safe to interpolate.

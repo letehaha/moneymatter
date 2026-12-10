@@ -27,6 +27,7 @@ import { sendPasswordResetEmail } from '@services/user/send-password-reset-email
 import { areSignupsOpen } from '@services/user/signups-open.service';
 import bcrypt from 'bcryptjs';
 import { APIError, betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth, jwt } from 'better-auth/plugins';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -104,6 +105,17 @@ const SOCIAL_PROVIDER_CONFIGURED: Record<SocialOAuthProvider, boolean> = {
 export const ENABLED_SOCIAL_PROVIDERS = (Object.keys(SOCIAL_PROVIDER_CONFIGURED) as SocialOAuthProvider[]).filter(
   (provider) => SOCIAL_PROVIDER_CONFIGURED[provider],
 );
+
+export const AUTH_COOKIE_PREFIX = process.env.BETTER_AUTH_COOKIE_PREFIX || 'bt_auth';
+
+const revokeUserOAuthTokens = async ({ userId }: { userId: string }) => {
+  await pool.query('DELETE FROM ba_oauth_access_token WHERE "userId" = $1', [userId]);
+  await pool.query('DELETE FROM ba_oauth_refresh_token WHERE "userId" = $1', [userId]);
+};
+
+// offline_access grants outlive sessions, so a password change or "sign out other devices" would leave
+// a connected app an attacker authorized still working.
+const OAUTH_REVOKING_PATHS = ['/change-password', '/revoke-sessions', '/revoke-other-sessions'];
 
 export const auth = betterAuth({
   database: pool,
@@ -196,14 +208,7 @@ export const auth = betterAuth({
     onPasswordReset: async ({ user }) => {
       const steps: [string, () => Promise<unknown>][] = [
         ['delete sessions', () => pool.query('DELETE FROM ba_session WHERE "userId" = $1', [user.id])],
-        [
-          'revoke OAuth access tokens',
-          () => pool.query('DELETE FROM ba_oauth_access_token WHERE "userId" = $1', [user.id]),
-        ],
-        [
-          'revoke OAuth refresh tokens',
-          () => pool.query('DELETE FROM ba_oauth_refresh_token WHERE "userId" = $1', [user.id]),
-        ],
+        ['revoke OAuth tokens', () => revokeUserOAuthTokens({ userId: user.id })],
         // Only needs to outlive cookies minted before the reset; after expiry the default version is harmless.
         [
           'bump session cache version',
@@ -406,7 +411,7 @@ export const auth = betterAuth({
     // shared prefix means signing into one worktree overwrites another's session
     // cookie. Each worktree sets a distinct prefix (see scripts/docker-dev.sh) so
     // their session cookies coexist.
-    cookiePrefix: process.env.BETTER_AUTH_COOKIE_PREFIX || 'bt_auth',
+    cookiePrefix: AUTH_COOKIE_PREFIX,
     // Secure cookies only when the app is actually served over https – a
     // production build served over plain http (self-host trial on a LAN IP)
     // would otherwise have its session cookie silently dropped by the
@@ -431,6 +436,21 @@ export const auth = betterAuth({
     errorURL: process.env.AUTH_ORIGIN
       ? `${process.env.AUTH_ORIGIN}/auth/callback`
       : 'https://localhost:8100/auth/callback',
+  },
+
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (!OAUTH_REVOKING_PATHS.includes(ctx.path) || ctx.context.returned instanceof APIError) return;
+      const userId = ctx.context.session?.user.id;
+      if (!userId) return;
+      // The password or sessions already changed; a failed revocation must not turn that into an error.
+      try {
+        await revokeUserOAuthTokens({ userId });
+      } catch (error) {
+        logger.error({ message: `Failed to revoke OAuth tokens after ${ctx.path}`, error: error as Error }, { userId });
+        captureException({ error });
+      }
+    }),
   },
 
   // Callbacks for user lifecycle events
