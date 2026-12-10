@@ -57,7 +57,7 @@ describe('Gift subscriptions', () => {
   const emailedCodes = () =>
     sendSpy.mock.calls
       .filter(([payload]) => payload.to === RECIPIENT)
-      .map(([payload]) => payload.html.match(/gift=([A-Z0-9-]+)/)![1]!);
+      .map(([payload]) => payload.html!.match(/gift=([A-Z0-9-]+)/)![1]!);
 
   const buyAndReceive = async (options: Parameters<typeof helpers.buildStripeGiftCheckoutEvent>[0] = {}) => {
     await buyGift(options);

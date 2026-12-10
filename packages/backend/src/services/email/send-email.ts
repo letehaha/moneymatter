@@ -8,12 +8,13 @@ type SendEmailPayload = {
   to: string;
   replyTo?: string;
   subject: string;
-  html: string;
-};
+  /** Resend drops a repeat send with the same key for 24 hours. */
+  idempotencyKey?: string;
+} & ({ html: string; text?: string } | { text: string; html?: undefined });
 
 type SendEmailResult = Awaited<ReturnType<NonNullable<typeof resend>['emails']['send']>> | null;
 
-export async function sendEmail(payload: SendEmailPayload): Promise<SendEmailResult> {
+export async function sendEmail({ idempotencyKey, ...payload }: SendEmailPayload): Promise<SendEmailResult> {
   if (!resend) {
     logger.warn(`[Email] Skipped (RESEND_API_KEY not configured): "${payload.subject}" -> ${payload.to}`);
     return null;
@@ -22,5 +23,5 @@ export async function sendEmail(payload: SendEmailPayload): Promise<SendEmailRes
     logger.info(`[Email] Skipped (test recipient): "${payload.subject}" -> ${payload.to}`);
     return null;
   }
-  return resend.emails.send(payload);
+  return resend.emails.send(payload, idempotencyKey ? { idempotencyKey } : undefined);
 }
