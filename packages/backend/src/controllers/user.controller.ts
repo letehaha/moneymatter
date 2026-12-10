@@ -43,6 +43,10 @@ export const getUser = createController(z.object({}), async ({ user }) => {
   };
 });
 
+export const getUserIdentity = createController(z.object({}), async ({ user }) => ({
+  data: { username: user.username, email: await getEmailForUser({ userId: user.id }) },
+}));
+
 export const startFeatureTrial = createController(
   z.object({
     params: z.object({ feature: z.enum(DAY_TRIALABLE_FEATURES) }),

@@ -64,7 +64,7 @@ Scopes:
 
 | Scope            | Grants                                                   |
 | ---------------- | -------------------------------------------------------- |
-| `finance:read`   | `GET /accounts`, `GET /categories`, `GET /transactions`  |
+| `finance:read`   | `GET /user/me`, `GET /accounts`, `GET /categories`, `GET /transactions` |
 | `finance:write`  | `POST /transactions`                                     |
 | `offline_access` | A refresh token, so the connection survives token expiry |
 
@@ -88,7 +88,13 @@ Every response is JSON wrapped in the same envelope. Amounts are decimals in the
 | 403    | The token lacks the scope, or the endpoint isn't open to API tokens.                  |
 | 422    | The request failed validation. `response.message` says which field.                   |
 
-Only the four endpoints below accept API tokens. Every other endpoint answers 403.
+Only the five endpoints below accept API tokens. Every other endpoint answers 403.
+
+### Get the connected user
+
+`GET /user/me` · scope `finance:read`
+
+Returns `{ "username": "...", "email": "..." }`. Use it to test a connection and to label it.
 
 ### List accounts
 

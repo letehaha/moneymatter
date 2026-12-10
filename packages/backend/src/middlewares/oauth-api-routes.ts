@@ -6,9 +6,11 @@ type OAuthApiScope = 'finance:read' | 'finance:write';
 /**
  * REST routes an OAuth bearer token (Zapier and other third-party apps) may call, keyed by
  * `METHOD /path`. Every other route stays cookie-only. `GET /user` is deliberately absent: it returns
- * billing identifiers and admin flags no third-party app should see.
+ * billing identifiers and admin flags no third-party app should see; `GET /user/me` serves the identity
+ * apps label a connection with.
  */
 const OAUTH_API_ROUTES: Record<string, OAuthApiScope> = {
+  'GET /user/me': 'finance:read',
   'GET /accounts': 'finance:read',
   'GET /categories': 'finance:read',
   'GET /transactions': 'finance:read',

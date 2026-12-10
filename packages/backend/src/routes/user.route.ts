@@ -69,6 +69,7 @@ import {
   getUser,
   getUserBaseCurrency,
   getUserCurrencies,
+  getUserIdentity,
   removeUserCurrencyExchangeRate,
   setBaseUserCurrency,
   startFeatureTrial,
@@ -97,6 +98,7 @@ const router = Router({});
 router.use(authenticateSession);
 
 router.get('/', getUser);
+router.get('/me', getUserIdentity);
 // Read here rather than through better-auth's /list-sessions, which refuses sessions older than its freshAge.
 router.get('/sessions', listAuthSessionsController);
 router.post('/feature-trials/:feature', startFeatureTrial);

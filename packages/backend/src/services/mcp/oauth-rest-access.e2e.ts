@@ -39,6 +39,25 @@ describe('REST API with OAuth bearer tokens', () => {
     expect(helpers.extractResponse(transactions)).toHaveLength(1);
   });
 
+  it('serves only the username and email from /user/me', async () => {
+    const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['finance:read'] });
+    const profile = helpers.extractResponse(await helpers.makeRequest({ method: 'get', url: '/user' }));
+
+    const res = await helpers.makeRequest({ method: 'get', url: '/user/me', ...bearer({ token }) });
+
+    expect(res.statusCode).toBe(200);
+    expect(helpers.extractResponse(res)).toEqual({ username: profile.username, email: profile.email });
+  });
+
+  it('rejects /user/me without finance:read', async () => {
+    const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['profile:read'] });
+
+    const res = await helpers.makeRequest({ method: 'get', url: '/user/me', ...bearer({ token }) });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.response.code).toBe(API_ERROR_CODES.forbidden);
+  });
+
   it('returns an empty transaction list for a user without transactions', async () => {
     const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['finance:read'] });
 
