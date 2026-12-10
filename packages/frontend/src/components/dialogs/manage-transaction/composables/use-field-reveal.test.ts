@@ -12,6 +12,8 @@ const setup = ({
   isRefundAvailable = true,
   isRefundLinked = false,
   isLinkedAssetAvailable = true,
+  isLoanPaymentAvailable = false,
+  isLoanSet = false,
   disabledFields = [],
 }: {
   form?: Partial<UI_FORM_STRUCT>;
@@ -21,27 +23,32 @@ const setup = ({
   isRefundAvailable?: boolean;
   isRefundLinked?: boolean;
   isLinkedAssetAvailable?: boolean;
+  isLoanPaymentAvailable?: boolean;
+  isLoanSet?: boolean;
   disabledFields?: TransactionOptionalField[];
 } = {}) => {
   const formRef = ref({ tagIds: [], ...form } as UI_FORM_STRUCT);
   const onLinkRefund = vi.fn();
+  const onLinkLoanPayment = vi.fn();
   const reveal = useFieldReveal({
     form: formRef,
     hasPendingAttachments: false,
     isMobileView,
     isSavedTransaction,
     isTransferTx,
-    isLoanDestination: false,
     isAttachmentsAvailable: true,
     isRefundAvailable,
     isRefundLinked,
     isLinkedAssetAvailable,
+    isLoanPaymentAvailable,
+    isLoanSet,
     isOptionalFieldEnabled: (field) => !disabledFields.includes(field),
     onLinkRefund,
+    onLinkLoanPayment,
     onReveal: vi.fn(),
   });
   const chipKeys = () => reveal.chips.value.map((chip) => chip.key);
-  return { ...reveal, form: formRef, onLinkRefund, chipKeys };
+  return { ...reveal, form: formRef, onLinkRefund, onLinkLoanPayment, chipKeys };
 };
 
 describe('useFieldReveal', () => {
@@ -124,6 +131,10 @@ describe('useFieldReveal', () => {
     expect(setup({ isTransferTx: true }).chipKeys()).not.toContain('originalAmount');
   });
 
+  it('offers no originalAmount chip on a loan payment', () => {
+    expect(setup({ isLoanSet: true }).chipKeys()).not.toContain('originalAmount');
+  });
+
   it('shows an already excluded transaction without offering the chip', () => {
     const { chipKeys, shown } = setup({ form: { excludeFromStats: true } });
     expect(shown.value.excludeFromStats).toBe(true);
@@ -141,6 +152,20 @@ describe('useFieldReveal', () => {
     const { chips, onLinkRefund } = setup();
     chips.value.find((chip) => chip.key === 'refund')!.onClick();
     expect(onLinkRefund).toHaveBeenCalledOnce();
+  });
+
+  it('offers the loan payment chip last and opens the loan dialog through it', () => {
+    const { chipKeys, chips, onLinkLoanPayment } = setup({ isLoanPaymentAvailable: true });
+    expect(chipKeys().at(-1)).toBe('loanPayment');
+    chips.value.find((chip) => chip.key === 'loanPayment')!.onClick();
+    expect(onLinkLoanPayment).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['unavailable', { isLoanPaymentAvailable: false }],
+    ['already set', { isLoanPaymentAvailable: true, isLoanSet: true }],
+  ])('offers no loan payment chip when %s', (_, options) => {
+    expect(setup(options).chipKeys()).not.toContain('loanPayment');
   });
 
   it('never offers tags/attachments chips on desktop', () => {

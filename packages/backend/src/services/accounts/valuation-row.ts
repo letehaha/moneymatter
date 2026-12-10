@@ -15,17 +15,27 @@ export const getValuationTarget = ({ transaction }: { transaction: Transactions 
   return typeof target === 'number' && isBalanceAdjustmentRow({ transaction }) ? Money.fromDecimal(target) : null;
 };
 
+/** `isPurchase` marks the row as the purchase valuation; any other set clears the mark. */
 export const setValuationTarget = ({
   externalData,
   target,
+  isPurchase = false,
 }: {
   externalData: Transactions['externalData'] | null | undefined;
   target: Money;
-}): Transactions['externalData'] => ({
-  ...externalData,
-  balanceAdjustment: true,
-  balanceAdjustmentTarget: target.toNumber(),
-});
+  isPurchase?: boolean;
+}): Transactions['externalData'] => {
+  const { purchaseValuation: _, ...rest } = externalData ?? {};
+  return {
+    ...rest,
+    balanceAdjustment: true,
+    balanceAdjustmentTarget: target.toNumber(),
+    ...(isPurchase && { purchaseValuation: true }),
+  };
+};
+
+export const isPurchaseValuation = ({ transaction }: { transaction: Transactions }) =>
+  transaction.externalData?.purchaseValuation === true;
 
 export const assertNotValuation = ({ transaction }: { transaction: Transactions }) => {
   if (getValuationTarget({ transaction })) {

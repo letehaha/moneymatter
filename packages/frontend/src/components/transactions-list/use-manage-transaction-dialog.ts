@@ -1,27 +1,14 @@
-import { loadTransactionById } from '@/api/transactions';
+import { loadTransactionById, loadTransactionsByTransferId } from '@/api/transactions';
 import { isBankLockedLeg } from '@/common/utils/bank-row-permissions';
 import { useNotificationCenter } from '@/components/notification-center';
 import { i18n } from '@/i18n';
 import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
-import {
-  isTwoLegTransfer,
-  ACCOUNT_CATEGORIES,
-  AccountModel,
-  TRANSACTION_TRANSFER_NATURE,
-  TRANSACTION_TYPES,
-  TransactionModel,
-} from '@bt/shared/types';
+import { isTwoLegTransfer, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
 interface DialogProps {
-  transaction: TransactionModel | undefined;
-  oppositeTransaction: TransactionModel | undefined;
-}
-
-interface LoanDialogProps {
-  loanAccount: AccountModel | undefined;
   transaction: TransactionModel | undefined;
   oppositeTransaction: TransactionModel | undefined;
 }
@@ -43,16 +30,6 @@ export function useManageTransactionDialog() {
     oppositeTransaction: undefined,
   });
 
-  // Loan payments get a simplified dialog (no note/tags/payment-type/link section).
-  // Same click handler routes here for transfer_to_loan pairs; both legs are needed
-  // to populate the source and loan-side amounts.
-  const isLoanDialogVisible = ref(false);
-  const loanDialogProps = ref<LoanDialogProps>({
-    loanAccount: undefined,
-    transaction: undefined,
-    oppositeTransaction: undefined,
-  });
-
   const isCompactDialog = computed(() =>
     [TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio, TRANSACTION_TRANSFER_NATURE.transfer_to_venture].includes(
       dialogProps.value.transaction?.transferNature as TRANSACTION_TRANSFER_NATURE,
@@ -63,27 +40,6 @@ export function useManageTransactionDialog() {
   // a pre-seam manual leg is not one, so its transfer opens on the expense leg like a manual pair.
   const isLegBankLocked = ({ tx }: { tx: TransactionModel | undefined }): boolean =>
     isBankLockedLeg({ transaction: tx, account: tx ? accountsRecord.value[tx.accountId] : undefined });
-
-  // Routes a transfer_to_loan pair to the loan dialog: the income leg names the
-  // loan, the expense leg carries the source account/amount. Falls back to the
-  // regular dialog if the opposite leg hasn't loaded yet.
-  const tryRouteToLoanDialog = (baseTx: TransactionModel, oppositeTx: TransactionModel | undefined): boolean => {
-    if (baseTx.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_to_loan) return false;
-    if (!oppositeTx) return false;
-
-    const sourceTx = baseTx.transactionType === TRANSACTION_TYPES.expense ? baseTx : oppositeTx;
-    const loanTx = baseTx.transactionType === TRANSACTION_TYPES.income ? baseTx : oppositeTx;
-    const loanAccount = accountsRecord.value[loanTx.accountId];
-    if (!loanAccount || loanAccount.accountCategory !== ACCOUNT_CATEGORIES.loan) return false;
-
-    loanDialogProps.value = {
-      loanAccount,
-      transaction: sourceTx,
-      oppositeTransaction: loanTx,
-    };
-    isLoanDialogVisible.value = true;
-    return true;
-  };
 
   let isOpeningPaymentMain = false;
   // A multi-account payment is only editable through its main row.
@@ -103,16 +59,13 @@ export function useManageTransactionDialog() {
     }
   };
 
-  const handleRecordClick = ([baseTx, oppositeTx]: [
-    baseTx: TransactionModel,
-    oppositeTx: TransactionModel | undefined,
-  ]) => {
-    if (baseTx.paymentParentId) {
-      void openPaymentMain({ mainId: baseTx.paymentParentId });
-      return;
-    }
-    if (tryRouteToLoanDialog(baseTx, oppositeTx)) return;
-
+  const openDialog = ({
+    baseTx,
+    oppositeTx,
+  }: {
+    baseTx: TransactionModel;
+    oppositeTx: TransactionModel | undefined;
+  }) => {
     const isBaseExternal = isLegBankLocked({ tx: baseTx });
     const isOppositeExternal = isLegBankLocked({ tx: oppositeTx });
     const isExternalTransfer = isBaseExternal || isOppositeExternal;
@@ -142,12 +95,44 @@ export function useManageTransactionDialog() {
     dialogProps.value = modalOptions;
   };
 
-  const closeDialog = () => {
-    isDialogVisible.value = false;
+  // Bumped on every click, so a slow partner fetch never replaces a dialog opened by a later click.
+  let latestClickId = 0;
+
+  // The form fills a loan payment from both legs, so a row clicked before its partner loaded fetches it first.
+  const openWithLoanLeg = async ({ tx }: { tx: TransactionModel }) => {
+    const clickId = latestClickId;
+    let oppositeTx: TransactionModel | undefined;
+    try {
+      const legs = await loadTransactionsByTransferId(tx.transferId!);
+      // A leg the caller can't read is left out; the form then shows its loan-unavailable notice.
+      oppositeTx = legs.find((leg) => leg.id !== tx.id);
+    } catch (error) {
+      if (clickId !== latestClickId) return;
+      addErrorNotification(i18n.global.t('dialogs.manageTransaction.loanPayment.loadLegError'));
+      captureException({ error, context: { source: 'openWithLoanLeg', transactionId: tx.id } });
+      return;
+    }
+    if (clickId === latestClickId) openDialog({ baseTx: tx, oppositeTx });
   };
 
-  const closeLoanDialog = () => {
-    isLoanDialogVisible.value = false;
+  const handleRecordClick = ([baseTx, oppositeTx]: [
+    baseTx: TransactionModel,
+    oppositeTx: TransactionModel | undefined,
+  ]) => {
+    latestClickId += 1;
+    if (baseTx.paymentParentId) {
+      void openPaymentMain({ mainId: baseTx.paymentParentId });
+      return;
+    }
+    if (baseTx.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan && !oppositeTx && baseTx.transferId) {
+      void openWithLoanLeg({ tx: baseTx });
+      return;
+    }
+    openDialog({ baseTx, oppositeTx });
+  };
+
+  const closeDialog = () => {
+    isDialogVisible.value = false;
   };
 
   return {
@@ -156,8 +141,5 @@ export function useManageTransactionDialog() {
     isCompactDialog,
     handleRecordClick,
     closeDialog,
-    isLoanDialogVisible,
-    loanDialogProps,
-    closeLoanDialog,
   };
 }

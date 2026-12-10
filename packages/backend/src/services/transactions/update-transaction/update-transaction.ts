@@ -1,5 +1,6 @@
-import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, isTwoLegTransfer } from '@bt/shared/types';
+import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, isTwoLegTransfer } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
+import type { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -25,6 +26,10 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { assertLoanEditAllowed } from '@services/loans/assert-loan-edit-allowed';
+import {
+  assertLoanPrincipalWithinPayment,
+  roundLoanInterest,
+} from '@services/loans/assert-loan-principal-within-payment';
 import { deriveImpliedDestinationAmount } from '@services/loans/implied-destination-amount';
 import {
   assertSharedWritePhase1Guards,
@@ -289,6 +294,7 @@ const makeBasicBaseTxUpdation = async (
     excludeFromAssetTotals:
       newData.excludeFromAssetTotals ??
       (newData.linkedAssetId !== undefined && newData.linkedAssetId !== prevData.linkedAssetId ? false : undefined),
+    countPrincipalAsSpending: newData.countPrincipalAsSpending,
     originalAmount: newData.originalAmount,
     originalCurrencyCode: newData.originalCurrencyCode,
   };
@@ -576,23 +582,24 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // not hold the account owner's custom currency, so its amounts round at the owner's definition.
   const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
 
-  // A base-amount edit must keep the pair in sync. Same-currency legs of a
-  // transfer are always equal, so the destination leg mirrors the base amount
-  // 1:1; with different currencies there is no exchange rate to assume, so
-  // the caller must provide destinationAmount explicitly.
-  if (amount !== undefined && destinationAmount === undefined) {
+  // With different currencies there is no exchange rate to assume, so the
+  // caller must provide destinationAmount explicitly.
+  if (destinationAmount === undefined) {
     const impliedDestinationAmount = deriveImpliedDestinationAmount({
       baseAmount: amount,
       destinationAmount,
       baseLegCurrencyCode: baseTransaction.currencyCode,
       destinationLegCurrencyCode: updateOppositeTxParams.currencyCode,
+      currentBaseLeg: prevData,
+      currentDestinationLeg: oppositeTx,
+      transferNature: prevData.transferNature,
     });
-    if (impliedDestinationAmount === undefined) {
+    if (impliedDestinationAmount === undefined && amount !== undefined) {
       throw new ValidationError({
         message: t({ key: 'transactions.destinationAmountRequiredCrossCurrency' }),
       });
     }
-    updateOppositeTxParams.amount = impliedDestinationAmount;
+    if (impliedDestinationAmount !== undefined) updateOppositeTxParams.amount = impliedDestinationAmount;
   }
 
   // An entered destination amount must stay positive; one mirrored from a zero base amount may be zero.
@@ -647,6 +654,42 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // value even when the edit doesn't touch amounts (e.g. a note-only edit).
   const effectiveDestinationAmount = updateOppositeTxParams.amount ?? oppositeTx.amount;
 
+  const isLoanPayment = prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+  const isSameCurrencyPair = baseTransaction.currencyCode === updateOppositeTxParams.currencyCode;
+  if (newData.loanInterest != null && !(isLoanPayment && isSameCurrencyPair)) {
+    const key = isLoanPayment ? 'transactions.loanInterestCrossCurrency' : 'transactions.loanInterestNotLoanPayment';
+    throw new ValidationError({ message: t({ key }) });
+  }
+  let interest: Money | null;
+  if (newData.loanInterest !== undefined) {
+    interest = await roundLoanInterest({
+      interest: newData.loanInterest,
+      userId: destinationOwnerUserId,
+      currencyCode: updateOppositeTxParams.currencyCode,
+    });
+  } else if (isSameCurrencyPair) {
+    interest = (prevData.transactionType === TRANSACTION_TYPES.income ? prevData : oppositeTx).interestAmount;
+  } else {
+    interest = null;
+  }
+
+  // An edit that leaves amounts, currencies, interest and the loan alone keeps a stored pair valid as it is.
+  const changesPair =
+    isDestinationAccountChanged ||
+    baseTransaction.currencyCode !== prevData.currencyCode ||
+    !baseTransaction.amount.equals(prevData.amount) ||
+    !effectiveDestinationAmount.equals(oppositeTx.amount) ||
+    newData.loanInterest !== undefined;
+  if (changesPair && isLoanPayment && isSameCurrencyPair) {
+    await assertLoanPrincipalWithinPayment({
+      principal: effectiveDestinationAmount,
+      interest,
+      paymentAmount: baseTransaction.amount,
+      userId: destinationOwnerUserId,
+      currencyCode: updateOppositeTxParams.currencyCode,
+    });
+  }
+
   const { oppositeRefAmount, baseTransaction: updatedBaseTransaction } = await calcTransferTransactionRefAmount({
     userId,
     definitionOwnerUserId: destinationOwnerUserId,
@@ -659,10 +702,45 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   updateOppositeTxParams.refAmount = oppositeRefAmount;
   baseTransaction = updatedBaseTransaction;
 
-  const destinationTransaction = await Transactions.updateTransactionById({
+  let destinationTransaction = await Transactions.updateTransactionById({
     ...updateOppositeTxParams,
     definitionOwnerUserId: destinationOwnerUserId,
   });
+
+  // Only a same-currency pair has a known principal, so a cross-currency payment counts in full.
+  const cashLeg = [baseTransaction, destinationTransaction].find(
+    (leg) =>
+      leg.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      leg.transactionType === TRANSACTION_TYPES.expense,
+  );
+  if (
+    cashLeg &&
+    !cashLeg.countPrincipalAsSpending &&
+    baseTransaction.currencyCode !== destinationTransaction.currencyCode
+  ) {
+    const reset = await Transactions.updateTransactionById({
+      id: cashLeg.id,
+      userId: cashLeg.userId,
+      countPrincipalAsSpending: true,
+    });
+    if (cashLeg === baseTransaction) baseTransaction = reset;
+    else destinationTransaction = reset;
+  }
+
+  const loanLeg = isLoanPayment
+    ? [baseTransaction, destinationTransaction].find((leg) => leg.transactionType === TRANSACTION_TYPES.income)
+    : undefined;
+  const changesInterest =
+    loanLeg && (interest === null ? loanLeg.interestAmount !== null : !loanLeg.interestAmount?.equals(interest));
+  if (loanLeg && changesInterest) {
+    const updated = await Transactions.updateTransactionById({
+      id: loanLeg.id,
+      userId: loanLeg.userId,
+      interestAmount: interest,
+    });
+    if (loanLeg === baseTransaction) baseTransaction = updated;
+    else destinationTransaction = updated;
+  }
 
   return { baseTx: baseTransaction, oppositeTx: destinationTransaction };
 };
@@ -836,6 +914,13 @@ export const updateTransaction = withTransaction(
             definitionOwnerUserId: authCtx.accountOwnerUserId,
           });
         }
+      }
+
+      const canSetLoanInterest =
+        (isUpdatingTransferTx(payload, prevData) && Boolean(prevData.transferId)) ||
+        (isCreatingTransfer(payload, prevData) && !payload.destinationTransactionId);
+      if (payload.loanInterest != null && !canSetLoanInterest) {
+        throw new ValidationError({ message: t({ key: 'transactions.loanInterestNotLoanPayment' }) });
       }
 
       // Validate that passed parameters are not breaking anything

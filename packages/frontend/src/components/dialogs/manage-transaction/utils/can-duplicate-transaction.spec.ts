@@ -152,7 +152,6 @@ describe('canDuplicateTransaction', () => {
     });
 
     it('rejects non-account destinations', () => {
-      expect(canDuplicateTransaction(build({ transferDestinationType: 'loan' }))).toBe(false);
       expect(canDuplicateTransaction(build({ transferDestinationType: 'portfolio' }))).toBe(false);
     });
 

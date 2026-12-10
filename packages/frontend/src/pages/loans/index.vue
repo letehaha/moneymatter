@@ -109,7 +109,7 @@ import ArchivedLoanList from './components/archived-loan-list.vue';
 import CreateLoanDialog from './components/create-loan-dialog.vue';
 import LoanList from './components/loan-list.vue';
 import PaidOffLoanList from './components/paid-off-loan-list.vue';
-import { partitionLoans } from './utils/partition-loans';
+import { partitionLoans } from '@/common/utils/partition-loans';
 
 const loansQuery = useLoans();
 

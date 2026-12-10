@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { runWithBalanceRevalueBatch } from '@services/balances/revalue-balance-history.service';
 import { McpAuthInfo, verifyMcpToken } from '@services/mcp/auth';
 import { createMcpServer } from '@services/mcp/server';
+import { recordUserActiveDay } from '@services/user-activity/record-user-active-day';
 import { Router, Request, Response } from 'express';
 
 import { MCP_BASE_URL } from '../config';
@@ -80,6 +81,7 @@ async function authenticateMcpRequest({ req, res }: { req: Request; res: Respons
 
   // Set req.auth so the MCP SDK passes authInfo to tool handlers via extra.authInfo
   req.auth = authInfo;
+  recordUserActiveDay({ userId: authInfo.extra.userId });
   return true;
 }
 

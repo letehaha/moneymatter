@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Foyer",
-      "description": "Invitez des proches de confiance pour partager l'accès à tous vos comptes. Les membres voient vos comptes et (avec les droits d'écriture) peuvent y enregistrer des opérations.",
       "myHousehold": {
         "title": "Mon foyer",
         "description": "Les membres ici ont accès à tous vos comptes. Les accès partagés par compte prévalent toujours sur l'accès du foyer."
@@ -71,6 +69,12 @@
         "resendError": "Échec du renvoi de l'invitation.",
         "resendDeliveryFailed": "Invitation mise à jour, mais l'e-mail n'a pas pu être envoyé. Réessayez plus tard."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

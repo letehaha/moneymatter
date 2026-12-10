@@ -162,7 +162,7 @@
           "totalCost": "Costo totale",
           "bought": "Acquistato",
           "boughtValue": "{date}, {relative}",
-          "empty": "Aggiungere quanto pagato per vedere la plusvalenza. Non modifica il valore né i saldi.",
+          "empty": "Aggiungere quanto pagato per vedere la plusvalenza. Con una data di acquisto precedente, lo storico del valore parte dal prezzo di acquisto.",
           "addDetails": "Aggiungi dettagli dell'acquisto",
           "dialogTitle": "Modifica acquisto",
           "saveSuccess": "Dettagli dell'acquisto salvati",

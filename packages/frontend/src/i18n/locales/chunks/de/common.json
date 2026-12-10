@@ -59,6 +59,10 @@
       "copyToClipboardFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
       "settingsSaveFailed": "Deine Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Die Abo-Übersicht kann {currencies} nicht in deine Basiswährung umrechnen. Verbinde die Währung unter Einstellungen → Währungen.",
       "backgroundJobFailed": "Ein Hintergrundjob ist fehlgeschlagen, während du abwesend warst: {error}",

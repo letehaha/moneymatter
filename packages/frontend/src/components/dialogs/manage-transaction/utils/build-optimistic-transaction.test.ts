@@ -1,7 +1,13 @@
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
-import { PAYMENT_TYPES, type RecordId, type TransactionModel } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  PAYMENT_TYPES,
+  type AccountModel,
+  type RecordId,
+  type TransactionModel,
+} from '@bt/shared/types';
 import { QueryClient } from '@tanstack/vue-query';
-import { SYSTEM_CURRENCIES } from '@tests/mocks';
+import { SYSTEM_CURRENCIES, getUah2Account } from '@tests/mocks';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { FORM_TYPES, type UI_FORM_STRUCT } from '../types';
@@ -115,6 +121,30 @@ describe('buildOptimisticTransaction', () => {
     });
 
     expect(result.excludeFromAssetTotals).toBe(excluded);
+  });
+
+  it.each([
+    { formValue: false, expected: false },
+    { formValue: undefined, expected: true },
+  ])('takes countPrincipalAsSpending from the form, else keeps the stored value', ({ formValue, expected }) => {
+    const loanAccount = getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel;
+    const result = buildOptimisticTransaction({
+      form: buildForm({
+        type: FORM_TYPES.transfer,
+        toAccount: loanAccount,
+        loan: {
+          kind: 'same-currency',
+          account: loanAccount,
+          principal: 80,
+          interest: null,
+          countPrincipalAsSpending: formValue,
+        },
+      }),
+      transaction: buildTransaction({ countPrincipalAsSpending: true }),
+      isRecordBankLocked: false,
+    });
+
+    expect(result.countPrincipalAsSpending).toBe(expected);
   });
 
   it('carries a complete original-currency pair onto the row', () => {

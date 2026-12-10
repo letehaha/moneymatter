@@ -85,7 +85,7 @@
     </div>
 
     <div
-      v-else-if="error || contributionsError || venturesError || settingsError"
+      v-else-if="error || contributionsError || venturesError || loanPrincipalError || settingsError"
       class="flex h-100 items-center justify-center"
     >
       <div class="text-destructive-text">{{ $t('analytics.cashFlow.composition.loadError') }}</div>
@@ -144,7 +144,12 @@
 </template>
 
 <script setup lang="ts">
-import { getInvestmentContributions, getSpendingsByCategoriesByType, getVentureContributions } from '@/api';
+import {
+  getInvestmentContributions,
+  getLoanPrincipalOutOfSpending,
+  getSpendingsByCategoriesByType,
+  getVentureContributions,
+} from '@/api';
 import { QUERY_CACHE_STALE_TIME, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import Popover from '@/components/lib/ui/popover/Popover.vue';
@@ -228,21 +233,38 @@ const {
   placeholderData: keepPreviousData,
 });
 
-const venturesParams = computed(() => ({ from: period.value.from, to: period.value.to }));
+const periodParams = computed(() => ({ from: period.value.from, to: period.value.to }));
 const {
   data: ventures,
   isPending: venturesPending,
   error: venturesError,
 } = useQuery({
-  queryKey: [...VUE_QUERY_CACHE_KEYS.analyticsVentureContributions, venturesParams],
-  queryFn: () => getVentureContributions(venturesParams.value),
+  queryKey: [...VUE_QUERY_CACHE_KEYS.analyticsVentureContributions, periodParams],
+  queryFn: () => getVentureContributions(periodParams.value),
+  staleTime: QUERY_CACHE_STALE_TIME.ANALYTICS,
+  gcTime: QUERY_CACHE_STALE_TIME.ANALYTICS * 2,
+  placeholderData: keepPreviousData,
+});
+
+const {
+  data: loanPrincipal,
+  isPending: loanPrincipalPending,
+  error: loanPrincipalError,
+} = useQuery({
+  queryKey: [...VUE_QUERY_CACHE_KEYS.analyticsLoanPrincipalOutOfSpending, periodParams],
+  queryFn: () => getLoanPrincipalOutOfSpending(periodParams.value),
   staleTime: QUERY_CACHE_STALE_TIME.ANALYTICS,
   gcTime: QUERY_CACHE_STALE_TIME.ANALYTICS * 2,
   placeholderData: keepPreviousData,
 });
 
 const isLoading = computed(
-  () => spendingsLoading.value || contributionsPending.value || venturesPending.value || settingsPending.value,
+  () =>
+    spendingsLoading.value ||
+    contributionsPending.value ||
+    venturesPending.value ||
+    loanPrincipalPending.value ||
+    settingsPending.value,
 );
 
 const flow = computed(() =>
@@ -252,6 +274,7 @@ const flow = computed(() =>
         categories: categories.value,
         contributions: contributions.value,
         ventures: ventures.value,
+        debtPaydown: loanPrincipal.value?.amount,
         sourceLevel: sourceLevel.value,
         expenseLevel: expenseLevel.value,
         topN: Number(topN.value),

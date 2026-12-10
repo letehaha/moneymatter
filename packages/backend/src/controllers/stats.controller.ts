@@ -24,6 +24,7 @@ import { getCumulativeDataReport } from '@services/stats/reports/cumulative-data
 import { getEarliestTransactionDateReport } from '@services/stats/reports/earliest-transaction-date.report';
 import { getExpensesAmountForPeriodReport } from '@services/stats/reports/expenses-amount-for-period.report';
 import { getInvestmentContributionsReport } from '@services/stats/reports/investment-contributions.report';
+import { getLoanPrincipalOutOfSpendingReport } from '@services/stats/reports/loan-principal-out-of-spending.report';
 import { getNetWorthDriversReport } from '@services/stats/reports/net-worth-drivers.report';
 import { getNetWorthHistoryReport } from '@services/stats/reports/net-worth-history.report';
 import { getPivotTableReport } from '@services/stats/reports/pivot.report';
@@ -215,6 +216,17 @@ const ventureContributionsSchema = z.object({
 export const getVentureContributions = createController(ventureContributionsSchema, async ({ user, query }) => ({
   data: await getVentureContributionsReport({ userId: user.id, ...query }),
 }));
+
+const loanPrincipalOutOfSpendingSchema = z.object({
+  query: withDateOrder(z.object({ ...dateRange({ required: true }) })),
+});
+
+export const getLoanPrincipalOutOfSpending = createController(
+  loanPrincipalOutOfSpendingSchema,
+  async ({ user, query }) => ({
+    data: await getLoanPrincipalOutOfSpendingReport({ userId: user.id, ...query }),
+  }),
+);
 
 const pivotReportSchema = z.object({
   query: withDateOrder(

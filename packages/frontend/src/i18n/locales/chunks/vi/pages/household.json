@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Household",
-      "description": "Mời những người bạn tin tưởng cùng truy cập tất cả tài khoản bạn sở hữu. Thành viên có thể xem các tài khoản của bạn và (nếu có quyền chỉnh sửa) ghi nhận giao dịch trên đó.",
       "myHousehold": {
         "title": "Hộ gia đình của tôi",
         "description": "Những người ở đây có quyền truy cập vào mọi tài khoản bạn sở hữu. Quyền chia sẻ riêng theo từng tài khoản luôn được ưu tiên hơn quyền truy cập qua hộ gia đình."
@@ -71,6 +69,12 @@
         "resendError": "Không gửi lại lời mời được.",
         "resendDeliveryFailed": "Đã cập nhật lời mời nhưng không gửi được email. Hãy thử lại sau."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

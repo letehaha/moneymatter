@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "General",
-      "description": "Control how your financial data is calculated and displayed across the app.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Include credit limits in balance",
         "description": "When enabled, credit limits are subtracted from account balances in statistics and the balance trend chart. This shows your actual financial position instead of available credit.",
@@ -14,6 +19,13 @@
         "description": "Day of the month your pay cycle starts. The dashboard's default period runs from this day to the day before it next month.",
         "placeholder": "Select day",
         "successNotification": "Pay cycle start updated"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
@@ -142,6 +154,14 @@
         "errorNotification": "Failed to update default payment type"
       }
     },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
     "notifications": {
       "title": "Notifications",
       "description": "Choose which alerts reach you, and where.",
@@ -163,6 +183,10 @@
         "invitations": {
           "label": "Invitations",
           "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
         }
       }
     }

@@ -1,3 +1,4 @@
+import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { adjustAccountBalance } from '@services/accounts/balance-adjustment';
 import { createCategory } from '@services/categories/create-category';
@@ -119,6 +120,7 @@ describe('create_transaction', () => {
         applyAutomations: true,
         excludeFromStats: true,
         linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       },
       WRITE,
     );
@@ -131,6 +133,7 @@ describe('create_transaction', () => {
         applyAutomations: true,
         excludeFromStats: true,
         linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       }),
     );
   });
@@ -193,6 +196,7 @@ describe('update_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
       },
       WRITE,
     );
@@ -207,6 +211,7 @@ describe('update_transaction', () => {
         excludeFromStats: true,
         linkedAssetId: ID,
         excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
       }),
     );
   });
@@ -219,6 +224,20 @@ describe('update_transaction', () => {
 
     expect(update).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: ID, linkedAssetId: null }));
     expect(update.mock.calls[1]![0]).not.toHaveProperty('linkedAssetId');
+  });
+
+  it('passes loanInterest: null as null and a number as Money, and leaves the key out when omitted', async () => {
+    update.mockResolvedValue([] as never);
+
+    await tool.handler({ id: ID, loanInterest: null }, WRITE);
+    await tool.handler({ id: ID, loanInterest: 12.5 }, WRITE);
+    await tool.handler({ id: ID, note: 'x' }, WRITE);
+
+    expect(update.mock.calls[0]![0]).toHaveProperty('loanInterest', null);
+    const sent = update.mock.calls[1]![0].loanInterest;
+    expect(sent).toBeInstanceOf(Money);
+    expect((sent as Money).toNumber()).toBe(12.5);
+    expect(update.mock.calls[2]![0]).not.toHaveProperty('loanInterest');
   });
 });
 

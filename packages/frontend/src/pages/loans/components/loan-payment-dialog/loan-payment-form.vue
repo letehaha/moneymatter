@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import { getMaxLoanPayment, hasUnequalLoanLegs, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -8,6 +8,7 @@ import AccountSelectField from '@/components/fields/account-select-field.vue';
 import FormRow from '@/components/dialogs/manage-transaction/components/form-row.vue';
 import { useDeleteTransaction, useSubmitTransaction } from '@/components/dialogs/manage-transaction/composables';
 import { useDefaultPaymentType } from '@/components/dialogs/manage-transaction/composables/use-default-payment-type';
+import { isLoanCrossCurrency } from '@/components/dialogs/manage-transaction/helpers';
 import { resolveAccountPaymentType } from '@/components/dialogs/manage-transaction/utils/resolve-account-payment-type';
 import { useLoans, useUnlinkLoanPayment } from '@/composable/data-queries/loans';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -25,14 +26,17 @@ import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useFormatCurrency } from '@/composable/formatters';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
+import LoanBreakdownPanel from '@/components/common/loan-breakdown-panel.vue';
+import { toNumberOrNull, useLoanBreakdown } from '@/composable/use-loan-breakdown';
+import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
-import { helpers, minValue, required } from '@vuelidate/validators';
+import { minValue, required } from '@vuelidate/validators';
 import { HandCoinsIcon, InfoIcon, Trash2Icon, UnlinkIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { DialogClose, DialogTitle } from 'reka-ui';
 import { storeToRefs } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
@@ -65,11 +69,19 @@ const form = ref<{
   account: AccountModel | null;
   amount: number | null;
   targetAmount: number | null;
+  principal: number | null;
+  /** Null when the payment isn't split into interest. */
+  interest: number | null;
+  /** Null until the user picks: a new payment then follows the loan's own setting. */
+  countPrincipalAsSpending: boolean | null;
   time: Date;
 }>({
   account: initialSourceAccount.value,
   amount: props.transaction?.amount ?? null,
   targetAmount: props.oppositeTransaction?.amount ?? null,
+  principal: props.oppositeTransaction?.amount ?? null,
+  interest: props.oppositeTransaction?.interestAmount ?? null,
+  countPrincipalAsSpending: props.transaction?.countPrincipalAsSpending ?? null,
   time: props.transaction ? new Date(props.transaction.time) : new Date(),
 });
 
@@ -82,8 +94,8 @@ const loanDecimals = computed(() =>
 );
 const sourceDecimal = useCurrencyDecimalRule({ decimals: sourceDecimals });
 
-const isCurrenciesDifferent = computed(
-  () => !!form.value.account && form.value.account.currencyCode !== props.loanAccount.currencyCode,
+const isCurrenciesDifferent = computed(() =>
+  isLoanCrossCurrency({ account: form.value.account, loanAccount: props.loanAccount }),
 );
 
 const { convert: convertCurrency, data: exchangeRates } = useExchangeRates();
@@ -100,11 +112,31 @@ const maxLoanPaymentAllowed = computed(() =>
 );
 
 // Reuses the Loans page's TanStack Query cache to reach the loan's balance anchor date.
-const { data: loansData } = useLoans();
+const { data: loansData, isPending: isLoansPending } = useLoans();
 
-const loanAnchorDate = computed(
-  () => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails.balanceAnchorDate,
-);
+const loanDetails = computed(() => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails);
+const loanAnchorDate = computed(() => loanDetails.value?.balanceAnchorDate);
+
+const {
+  principalModel,
+  interestModel,
+  countPrincipalAsSpending,
+  isInterestEstimate,
+  breakdown,
+  isInterestWithinRemainder,
+} = useLoanBreakdown({
+  loanDetails,
+  currentBalance: () => props.loanAccount.currentBalance,
+  decimals: loanDecimals,
+  amount: () => form.value.amount,
+  principal: toRef(form.value, 'principal'),
+  interest: toRef(form.value, 'interest'),
+  countPrincipalAsSpending: toRef(form.value, 'countPrincipalAsSpending'),
+  isEdit,
+  isCrossCurrency: isCurrenciesDifferent,
+  // An edit of unequal same-currency legs starts touched so the stored principal stays.
+  startPrincipalTouched: hasUnequalLoanLegs({ legA: props.transaction, legB: props.oppositeTransaction }),
+});
 
 // A payment dated before the anchor is already baked into the opening snapshot and
 // exempt from the overpay guard on the backend, so the client-side rule skips it too.
@@ -133,7 +165,11 @@ const deleteMutation = useDeleteTransaction({ onSuccess: () => emit('close-modal
 const unlinkMutation = useUnlinkLoanPayment();
 
 const isLoading = computed(
-  () => submitMutation.isPending.value || deleteMutation.isPending.value || unlinkMutation.isPending.value,
+  () =>
+    submitMutation.isPending.value ||
+    deleteMutation.isPending.value ||
+    unlinkMutation.isPending.value ||
+    isLoansPending.value,
 );
 
 // `submit` needs a fallback category from the store; keep the button disabled until it hydrates so a
@@ -141,53 +177,36 @@ const isLoading = computed(
 const categoriesReady = computed(() => formattedCategories.value.length > 0);
 
 const validationRules = computed(() => {
-  // Matches the backend's row-locked overpay guard. Cross-currency validates the loan-side amount;
-  // same-currency validates Amount directly (no targetAmount field shown).
-  const overpayRule = helpers.withMessage(
-    () =>
-      t('dialogs.loanPayment.overpayError', {
-        max: formatAmountByCurrencyCode({
-          amount: maxLoanPaymentAllowed.value,
-          currencyCode: props.loanAccount.currencyCode,
-        }),
+  const loanRules = getLoanPaymentRules({
+    t,
+    amount: () => form.value.amount,
+    minAmount: getSmallestCurrencyUnit({ code: loanCurrency.value, meta: props.loanAccount.currencyMeta }),
+    maxPayment: maxLoanPaymentAllowed,
+    formattedMaxPayment: () =>
+      formatAmountByCurrencyCode({
+        amount: maxLoanPaymentAllowed.value,
+        currencyCode: props.loanAccount.currencyCode,
       }),
-    (value: unknown) => {
-      // Pre-anchor payments never enter the post-anchor balance sum, so the backend
-      // exempts them from the overpay guard — mirror that and let any amount through.
-      if (isPreAnchorPayment.value) return true;
-      if (value == null || value === '') return true;
-      return !isLoanOverpayment({
-        amount: Number(value),
-        maxPayment: maxLoanPaymentAllowed.value,
-        decimals: loanDecimals.value,
-      });
-    },
-  );
+    decimals: loanDecimals,
+    isPreAnchor: isPreAnchorPayment,
+    isInterestWithinRemainder,
+  });
 
   return {
     form: {
       account: { required },
-      amount: isCurrenciesDifferent.value
-        ? {
-            required,
-            minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
-            currencyDecimal: sourceDecimal.rule.value,
-          }
-        : {
-            required,
-            minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
-            notOverpay: overpayRule,
-            currencyDecimal: sourceDecimal.rule.value,
-          },
-      targetAmount: isCurrenciesDifferent.value
-        ? {
-            required,
-            minValue: minValue(
-              getSmallestCurrencyUnit({ code: loanCurrency.value, meta: props.loanAccount.currencyMeta }),
-            ),
-            notOverpay: overpayRule,
-          }
-        : {},
+      amount: {
+        required,
+        minValue: minValue(getSmallestCurrencyUnit({ code: sourceCurrency.value, meta: sourceMeta.value })),
+        currencyDecimal: sourceDecimal.rule.value,
+      },
+      principal: isCurrenciesDifferent.value
+        ? NO_LOAN_RULES
+        : { ...loanRules.principal, currencyDecimal: sourceDecimal.rule.value },
+      interest: isCurrenciesDifferent.value
+        ? NO_LOAN_RULES
+        : { ...loanRules.interest, currencyDecimal: sourceDecimal.rule.value },
+      targetAmount: isCurrenciesDifferent.value ? loanRules.targetAmount : NO_LOAN_RULES,
     },
   };
 });
@@ -208,6 +227,8 @@ const { isFormValid, getFieldErrorMessage, touchField } = useFormValidation(
 const accountErrorMessage = computed(() => getFieldErrorMessage('form.account'));
 const amountErrorMessage = computed(() => getFieldErrorMessage('form.amount'));
 const targetAmountErrorMessage = computed(() => getFieldErrorMessage('form.targetAmount'));
+const principalErrorMessage = computed(() => getFieldErrorMessage('form.principal'));
+const interestErrorMessage = computed(() => getFieldErrorMessage('form.interest'));
 
 // Re-fires on every Amount blur; a hand-edited loan-side value survives until Amount changes again.
 const prefillTargetAmount = () => {
@@ -252,6 +273,15 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
   toAccount: props.loanAccount,
   toPortfolio: null,
   targetAmount: isCurrenciesDifferent.value ? Number(form.value.targetAmount) : Number(form.value.amount),
+  loan: isCurrenciesDifferent.value
+    ? undefined
+    : {
+        kind: 'same-currency',
+        account: props.loanAccount,
+        principal: Number(form.value.principal),
+        interest: toNumberOrNull({ value: form.value.interest }),
+        countPrincipalAsSpending: countPrincipalAsSpending.value,
+      },
   category: fallbackCategory,
   time: form.value.time,
   paymentType: paymentType.value,
@@ -271,6 +301,8 @@ const submit = () => {
   touchField('form.account');
   touchField('form.amount');
   touchField('form.targetAmount');
+  touchField('form.principal');
+  touchField('form.interest');
   if (!isFormValid('form')) return;
 
   // Transfers persist with `categoryId: null` — `fallbackCategory` only satisfies UI_FORM_STRUCT's
@@ -410,6 +442,25 @@ const unlinkPayment = () => {
             <span>{{ loanCurrency }}</span>
           </template>
         </InputField>
+      </FormRow>
+
+      <FormRow>
+        <LoanBreakdownPanel
+          v-model:principal="principalModel"
+          v-model:interest="interestModel"
+          v-model:count-principal-as-spending="countPrincipalAsSpending"
+          :breakdown="breakdown"
+          :currency-code="loanCurrency"
+          :decimals="loanDecimals"
+          :is-cross-currency="isCurrenciesDifferent"
+          :cross-currency-amount="form.targetAmount"
+          :is-interest-estimate="isInterestEstimate"
+          :disabled="isLoading"
+          :principal-error="principalErrorMessage"
+          :interest-error="interestErrorMessage"
+          @principal-blur="touchField('form.principal')"
+          @interest-blur="touchField('form.interest')"
+        />
       </FormRow>
 
       <FormRow>

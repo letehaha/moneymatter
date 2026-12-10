@@ -75,6 +75,8 @@ export interface UI_FORM_STRUCT {
   longitude?: number | null;
   type: FORM_TYPES;
   targetAmount?: number | null;
+  /** Absent or null = no loan. The Loans page's quick dialog sends it on a transfer form, same-currency only. */
+  loan?: FormLoanLink | null;
   refundedByTxs: RefundedByAnotherTxs;
   refundsTx: RefundsAnoterTx;
   /** Optional splits for distributing transaction amount across multiple categories */
@@ -100,6 +102,21 @@ export interface UI_FORM_STRUCT {
   /** Set while the form is in multi-account mode; `undefined` = single account. */
   paymentLegs?: FormPaymentLeg[];
 }
+
+/** Amounts stay null while a loan is chosen but its values are pending. */
+export type FormLoanPayment =
+  | {
+      kind: 'same-currency';
+      account: AccountModel;
+      principal: number | null;
+      interest: number | null;
+      /** Undefined leaves the choice to the backend. */
+      countPrincipalAsSpending?: boolean;
+    }
+  | { kind: 'cross-currency'; account: AccountModel; amountApplied: number | null };
+
+/** `removed`: a saved loan payment whose link the user removed; Save unlinks it, then saves a plain expense. */
+export type FormLoanLink = FormLoanPayment | { kind: 'removed' };
 
 /** Creation-mode starting values. */
 export type TransactionPrefill = Pick<UI_FORM_STRUCT, 'type' | 'account' | 'amount' | 'time'> &

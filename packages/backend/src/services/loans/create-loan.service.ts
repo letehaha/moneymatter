@@ -30,6 +30,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     lenderName = null,
     accountNumber = null,
     securedByAccountId = null,
+    countPrincipalAsSpending = true,
   } = params;
 
   await assertOwnAssetOrVehicle({ userId, accountId: securedByAccountId, errorKey: 'loans.securedByInvalidAccount' });
@@ -136,6 +137,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     lenderName,
     accountNumber,
     securedByAccountId,
+    countPrincipalAsSpending,
     events: [],
   });
 

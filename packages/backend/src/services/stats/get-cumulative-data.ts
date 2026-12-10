@@ -172,6 +172,7 @@ async function getPeriodData({
     access: { accessibleTo: userId },
     planned: 'exclude',
     refunds: 'net',
+    loanPrincipal: 'per-payment',
     decimals,
     window: { from, to: effectiveTo, timezone },
     // ponytail: query-level category filter ignores split legs; route through computeCategoryAllocations if totals must match cash-flow exactly

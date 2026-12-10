@@ -1,6 +1,7 @@
 import { config } from '@/common/config';
 import type { DemoBlockedFeature, DemoEndReason } from '@/common/const/demo';
 import type { FeedbackType } from '@/components/dialogs/feedback-submission';
+import { rememberSignupAttribution } from '@bt/shared/signup-attribution/browser';
 import type { AI_PROVIDER, BillingCycle, BillingTier, Feature, Plan } from '@bt/shared/types';
 import posthog from 'posthog-js';
 import type { Router } from 'vue-router';
@@ -113,6 +114,8 @@ export function initPostHog(): void {
   if (!isPostHogEnabled() || !posthogKey) {
     return;
   }
+
+  rememberSignupAttribution();
 
   posthog.init(posthogKey, {
     // Use reverse proxy to bypass ad blockers (nginx proxies /helper to PostHog)

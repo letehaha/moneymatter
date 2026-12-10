@@ -3,11 +3,11 @@
     "security": {
       "title": "Bezpečnostné nastavenia",
       "description": "Spravujte svoje spôsoby prihlásenia, aktívne relácie a heslo",
+      "loadError": "Údaje o prihlásení sa nepodarilo načítať.",
       "tabs": {
         "loginMethods": "Spôsoby prihlásenia",
         "activeSessions": "Aktívne relácie",
         "password": "Heslo",
-        "backup": "Záloha a obnova",
         "dangerZone": "Nebezpečná zóna"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Nenašli sa žiadne aktívne relácie",
         "loadError": "Vaše aktívne relácie sa nepodarilo načítať.",
         "revokeAllButton": "Odhlásiť zo všetkých ostatných relácií",
+        "revokeButton": "Ukončit túto reláciu",
         "deviceTypes": {
           "unknownDevice": "Neznáme zariadenie",
           "unknownBrowser": "Neznámy prehliadač"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "Súbory príloh (účtenky, faktúry a iné dokumenty) sa do záloh neukladajú. Obnovenie vráti všetky prílohy, ktorých súbor je stále uložený vo vašom účte."
       }
+    },
+    "backup": {
+      "title": "Záloha",
+      "description": "Sťahujte, obnovujte a plánujte zálohy všetkých svojich údajov."
     }
   }
 }

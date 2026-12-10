@@ -3,11 +3,11 @@
     "security": {
       "title": "Настройки безопасности",
       "description": "Управляйте способами входа, активными сеансами и паролем",
+      "loadError": "Couldn't load your sign-in details.",
       "tabs": {
         "loginMethods": "Способы входа",
         "activeSessions": "Активные сеансы",
         "password": "Пароль",
-        "backup": "Резервное копирование и восстановление",
         "dangerZone": "Опасная зона"
       },
       "loginMethods": {
@@ -62,6 +62,7 @@
         "noSessions": "Активные сеансы не найдены",
         "loadError": "We couldn't load your active sessions.",
         "revokeAllButton": "Выйти из всех остальных сеансов",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Неизвестное устройство",
           "unknownBrowser": "Неизвестный браузер"
@@ -328,6 +329,10 @@
         },
         "attachmentsNotIncluded": "Attachment files (receipts, invoices and other documents) aren't stored in backups. A restore brings back every attachment whose file is still stored in your account."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Download, restore and schedule backups of all your data."
     }
   }
 }

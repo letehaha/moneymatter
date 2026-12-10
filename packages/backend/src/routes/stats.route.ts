@@ -17,6 +17,7 @@ router.get('/net-worth-drivers', statsController.getNetWorthDrivers);
 router.get('/net-worth-history', statsController.getNetWorthHistory);
 router.get('/investment-contributions', statsController.getInvestmentContributions);
 router.get('/venture-contributions', statsController.getVentureContributions);
+router.get('/loan-principal-out-of-spending', statsController.getLoanPrincipalOutOfSpending);
 router.get('/pivot', statsController.getPivotReport);
 router.get('/cumulative', statsController.getCumulativeData);
 router.get('/earliest-transaction-date', statsController.getEarliestTransactionDate);

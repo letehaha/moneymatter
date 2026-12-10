@@ -12,5 +12,5 @@ export default createController(schema, async ({ user, body }) => {
   const loanDetails = await createLoan({ userId: user.id, ...body });
 
   // A just-created loan can't have payments yet.
-  return { data: await toLoanView({ userId: user.id, loanDetails, paymentsCount: 0 }), statusCode: 201 };
+  return { data: await toLoanView({ userId: user.id, loanDetails, isNew: true }), statusCode: 201 };
 });

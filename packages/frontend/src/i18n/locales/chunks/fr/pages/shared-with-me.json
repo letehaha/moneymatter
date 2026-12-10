@@ -13,7 +13,6 @@
         "budget": "Suivis partagés avec vous"
       },
       "sharedBy": "Partagé par {handle}",
-      "viaHousehold": "Via le foyer {handle}",
       "unnamedResource": "Sans titre",
       "permissions": {
         "read": "Lecture",

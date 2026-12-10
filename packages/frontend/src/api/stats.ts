@@ -14,6 +14,7 @@ import type {
   InvestmentContributionsGranularity,
   GetInvestmentContributionsResponse,
   GetVentureContributionsResponse,
+  GetLoanPrincipalOutOfSpendingResponse,
   PivotGranularity,
   PivotRowDimension,
   PivotMeasure,
@@ -338,6 +339,15 @@ export const getVentureContributions = async ({
   to: Date;
 }): Promise<GetVentureContributionsResponse> =>
   api.get('/stats/venture-contributions', { from: formatDate(from), to: formatDate(to) });
+
+export const getLoanPrincipalOutOfSpending = async ({
+  from,
+  to,
+}: {
+  from: Date;
+  to: Date;
+}): Promise<GetLoanPrincipalOutOfSpendingResponse> =>
+  api.get('/stats/loan-principal-out-of-spending', { from: formatDate(from), to: formatDate(to) });
 
 interface GetPivotReportParams {
   from: Date;

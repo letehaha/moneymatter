@@ -6,6 +6,7 @@ import {
   TransactionModel,
   isTwoLegTransfer,
   type RecordId,
+  type UpdateTransactionBody,
   type SplitInput,
 } from '@bt/shared/types';
 
@@ -14,12 +15,14 @@ import {
   getDestinationAmount,
   getOppositeTxType,
   getTxTypeFromFormType,
+  getFormLoanPayment,
+  getTransferLoanPayment,
   isOutOfWalletAccount,
   isTxEditableAsManual,
   resolveFormIsPlanned,
   resolveOriginalCurrencyPair,
 } from '../helpers';
-import { type FormSplit, type RefundWithSplit, UI_FORM_STRUCT } from '../types';
+import { type FormLoanPayment, type FormSplit, type RefundWithSplit, UI_FORM_STRUCT } from '../types';
 import { resolvePaymentLegsUpdate } from './payment-legs';
 import { toRefundsTargets } from './refund-shares';
 import { resolveFormLocation } from './resolve-form-location';
@@ -65,9 +68,56 @@ const toRefundedByTxIds = ({ links }: { links: RefundWithSplit[] }) =>
       link.amount === undefined ? { txId: link.transaction.id } : { txId: link.transaction.id, amount: link.amount },
     );
 
+const resolveLoanPaymentUpdate = ({
+  loanPayment,
+  transaction,
+  oppositeTransaction,
+  editionParams,
+}: {
+  loanPayment: FormLoanPayment;
+  transaction: TransactionModel;
+  oppositeTransaction?: TransactionModel | null;
+  editionParams: UpdateTransactionBody;
+}): UpdateTransactionBody => {
+  const storedLoanLeg =
+    transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan ? oppositeTransaction : null;
+  const isSameLoan = !!storedLoanLeg && storedLoanLeg.accountId === loanPayment.account.id;
+  const isCrossCurrency = loanPayment.kind === 'cross-currency';
+  const loanLegAmount = loanPayment.kind === 'cross-currency' ? loanPayment.amountApplied : loanPayment.principal!;
+
+  const params: UpdateTransactionBody = {
+    transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+    destinationAccountId: loanPayment.account.id,
+  };
+
+  // Omitted, the backend makes equal legs follow an edited amount, and cross-currency it needs the
+  // loan-side amount whenever `amount` is sent. Only a fully unchanged loan leg stays out.
+  const isAmountSent = editionParams.amount !== undefined;
+  const isLoanLegKept =
+    isSameLoan &&
+    loanLegAmount === storedLoanLeg!.amount &&
+    (!isAmountSent || (!isCrossCurrency && editionParams.amount === transaction.amount));
+  if (loanLegAmount != null && !isLoanLegKept) params.destinationAmount = loanLegAmount;
+
+  if (loanPayment.kind === 'same-currency') {
+    if (loanPayment.interest !== (storedLoanLeg?.interestAmount ?? null)) {
+      params.loanInterest = loanPayment.interest;
+    }
+    if (
+      loanPayment.countPrincipalAsSpending !== undefined &&
+      loanPayment.countPrincipalAsSpending !== transaction.countPrincipalAsSpending
+    ) {
+      params.countPrincipalAsSpending = loanPayment.countPrincipalAsSpending;
+    }
+  }
+
+  return params;
+};
+
 export const prepareTxUpdationParams = ({
   form,
   transaction,
+  oppositeTransaction,
   linkedTransaction,
   isTransferTx,
   isRecordBankLocked,
@@ -76,6 +126,8 @@ export const prepareTxUpdationParams = ({
   isOriginalRefundsOverriden,
 }: {
   transaction: TransactionModel;
+  /** The stored other leg of a transfer pair. */
+  oppositeTransaction?: TransactionModel | null;
   linkedTransaction?: TransactionModel | null;
   form: UI_FORM_STRUCT;
   isTransferTx: boolean;
@@ -99,12 +151,13 @@ export const prepareTxUpdationParams = ({
   const isPinnedIncome =
     isTransferTx && isRecordOnBankAccount && transaction.transactionType === TRANSACTION_TYPES.income;
   const isRecordPinned = isRecordBankLocked || isPinnedIncome;
+  const loanPayment = isTransferTx ? null : getFormLoanPayment({ form });
 
   let editionParams: Parameters<typeof editTransaction>[0] = {
     txId: transaction.id,
   };
 
-  if (isOriginalRefundsOverriden) {
+  if (isOriginalRefundsOverriden && !loanPayment) {
     // Coerce a wrong-type link to `undefined` ("leave untouched") so a stale
     // post-toggle selection is never emitted — the backend rejects a same-type
     // link (422). Backstops the clearing watcher.
@@ -170,6 +223,7 @@ export const prepareTxUpdationParams = ({
   }
 
   if (isTransferTx) {
+    const transferLoan = getTransferLoanPayment({ form });
     const destinationAccount = getDestinationAccount({
       isRecordPinned,
       account: form.account!,
@@ -202,13 +256,23 @@ export const prepareTxUpdationParams = ({
         editionParams.transferNature = TRANSACTION_TRANSFER_NATURE.transfer_out_wallet;
       } else {
         editionParams.destinationAccountId = destinationAccount.id;
-        editionParams.destinationAmount = getDestinationAmount({
-          sourceTransaction: transaction,
-          isRecordPinned,
-          fromAmount: Number(form.amount),
-          toAmount: Number(form.targetAmount),
-          isCurrenciesDifferent,
-        });
+        // Omitted, the backend keeps a same-currency loan payment's principal (equal legs follow the amount).
+        // A loan leg moving into another currency has no principal to keep, so the backend needs the amount.
+        const keepsLoanPrincipal =
+          !isCurrenciesDifferent &&
+          transaction.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+          oppositeTransaction?.currencyCode === destinationAccount.currencyCode;
+        if (!isCurrenciesDifferent && transferLoan?.principal != null) {
+          editionParams.destinationAmount = transferLoan.principal;
+        } else if (!keepsLoanPrincipal) {
+          editionParams.destinationAmount = getDestinationAmount({
+            sourceTransaction: transaction,
+            isRecordPinned,
+            fromAmount: Number(form.amount),
+            toAmount: Number(form.targetAmount),
+            isCurrenciesDifferent,
+          });
+        }
         // Nature is frozen on a live pair (the backend rejects relabeling); derive from the destination only when promoting a standalone tx to a transfer.
         if (isTwoLegTransfer(transaction.transferNature)) {
           editionParams.transferNature = transaction.transferNature;
@@ -222,6 +286,16 @@ export const prepareTxUpdationParams = ({
     } else {
       editionParams.destinationTransactionId = linkedTransaction.id;
       editionParams.transferNature = TRANSACTION_TRANSFER_NATURE.common_transfer;
+    }
+
+    if (
+      transferLoan?.countPrincipalAsSpending !== undefined &&
+      transferLoan.countPrincipalAsSpending !== transaction.countPrincipalAsSpending
+    ) {
+      editionParams.countPrincipalAsSpending = transferLoan.countPrincipalAsSpending;
+    }
+    if (transferLoan) {
+      editionParams.loanInterest = transferLoan.interest;
     }
 
     // Clear splits when converting to transfer
@@ -238,7 +312,14 @@ export const prepareTxUpdationParams = ({
     if (category) {
       editionParams.categoryId = category.id;
     }
+  }
 
+  if (loanPayment) {
+    Object.assign(
+      editionParams,
+      resolveLoanPaymentUpdate({ loanPayment, transaction, oppositeTransaction, editionParams }),
+    );
+  } else if (!isTransferTx) {
     // Handle splits for non-transfer transactions
     const originalHadSplits = Boolean(transaction.splits && transaction.splits.length > 0);
     const apiSplits = formSplitsToApiSplits({

@@ -42,7 +42,7 @@ interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
 }
 
 const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCategoriesParams) => {
-  const transactions = await getExpensesHistory(params);
+  const transactions = await getExpensesHistory({ ...params, decimals });
 
   // Split distribution + refund netting is shared with the pivot report; this service only
   // differs in how the resulting per-category legs are grouped (see `groupAllocations`).

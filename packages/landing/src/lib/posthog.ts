@@ -1,3 +1,4 @@
+import { rememberSignupAttribution } from '@bt/shared/signup-attribution/browser';
 import type { PostHog } from 'posthog-js';
 
 import type { FaqOutcome } from './ask-faq';
@@ -131,6 +132,7 @@ function loadPostHog(): Promise<void> | undefined {
  */
 export function initPostHog(): void {
   if (!isPostHogEnabled()) return;
+  rememberSignupAttribution();
 
   for (const type of ['pointerdown', 'keydown', 'touchstart', 'scroll']) {
     addEventListener(type, loadPostHog, { once: true, passive: true });

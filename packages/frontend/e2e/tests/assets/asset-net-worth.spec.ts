@@ -179,13 +179,14 @@ test.describe('Asset, mortgage and net worth', () => {
 
     await test.step('securing the mortgage by the flat shows its equity and leaves net worth alone', async () => {
       await page.getByRole('link', { name: MORTGAGE }).first().click();
-      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      // The header, Next payment and Loan terms each have an Edit button that opens the same dialog.
+      await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
       await pickDialogSelect({ page, nth: 0, optionName: FLAT });
       await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: false }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
-      await expect(page.locator('main').getByText('Secured by', { exact: true }).locator('xpath=..')).toContainText(
-        FLAT,
-      );
+      await expect(
+        page.locator('main section').filter({ has: page.getByRole('heading', { name: 'Secured by', exact: true }) }),
+      ).toContainText(FLAT);
 
       await openFlat({ page });
       const equity = page.locator('main').getByRole('heading', { name: 'Equity', exact: true }).locator('xpath=../..');
@@ -199,10 +200,18 @@ test.describe('Asset, mortgage and net worth', () => {
     await test.step('the flat is not offered as an account of a transaction or a transfer', async () => {
       await openFlat({ page });
       const dialog = await openAddTransaction({ page });
-      const expectFlatNotOffered = async ({ nth, offered }: { nth: number; offered: string }) => {
+      const expectFlatNotOffered = async ({
+        nth,
+        offered,
+        hidden = [FLAT],
+      }: {
+        nth: number;
+        offered: string;
+        hidden?: string[];
+      }) => {
         await dialog.locator('button[role="combobox"]').nth(nth).click();
         await expect(page.getByRole('option', { name: offered })).toBeVisible();
-        await expect(page.getByRole('option', { name: FLAT })).toHaveCount(0);
+        for (const name of hidden) await expect(page.getByRole('option', { name })).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('option')).toHaveCount(0);
       };
@@ -223,12 +232,11 @@ test.describe('Asset, mortgage and net worth', () => {
       await dialog.getByRole('button', { name: /select transfer/i }).click();
       await expect(dialog.getByRole('button', { name: 'Asset or vehicle' })).toHaveCount(0);
       await expectFlatNotOffered({ nth: 0, offered: CHECKING });
-      await expectFlatNotOffered({ nth: 1, offered: MORTGAGE });
+      await expectFlatNotOffered({ nth: 1, offered: 'Out of wallet', hidden: [FLAT, MORTGAGE] });
 
-      for (const destination of ['loan', 'portfolio']) {
-        await dialog.locator(`button[data-value="${destination}"]`).click();
-        await expectFlatNotOffered({ nth: 0, offered: CHECKING });
-      }
+      await expect(dialog.locator('button[data-value="loan"]')).toHaveCount(0);
+      await dialog.locator('button[data-value="portfolio"]').click();
+      await expectFlatNotOffered({ nth: 0, offered: CHECKING });
       await dialog.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
@@ -243,7 +251,7 @@ test.describe('Asset, mortgage and net worth', () => {
       await page.getByRole('button', { name: 'Record payment' }).first().click();
       await pickDialogSelect({ page, nth: 0, optionName: CHECKING });
       const dialog = page.getByRole('dialog');
-      await dialog.locator('input[type="number"]').fill('5000');
+      await dialog.getByPlaceholder('0.00').fill('5000');
       await dialog.getByRole('button', { name: 'Record', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
       await expectNetWorth({ page, cash: 80_000, realAssets: 300_000, loans: 195_000 });

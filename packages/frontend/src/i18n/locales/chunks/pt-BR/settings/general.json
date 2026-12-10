@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Geral",
-      "description": "Controle como seus dados financeiros são calculados e exibidos no app.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Incluir limites de crédito no saldo",
         "description": "Quando ativado, os limites de crédito são descontados dos saldos das contas nas estatísticas e no gráfico de evolução do saldo. Assim, você vê sua posição financeira real em vez do crédito disponível.",
@@ -14,6 +19,13 @@
         "description": "Dia do mês em que seu ciclo de pagamento começa. O período padrão do painel vai deste dia até a véspera dele no mês seguinte.",
         "placeholder": "Escolha o dia",
         "successNotification": "Início do ciclo de pagamento atualizado"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
@@ -142,6 +154,14 @@
         "errorNotification": "Não foi possível atualizar a forma de pagamento padrão"
       }
     },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
     "notifications": {
       "title": "Notifications",
       "description": "Choose which alerts reach you, and where.",
@@ -163,6 +183,10 @@
         "invitations": {
           "label": "Invitations",
           "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
         }
       }
     }

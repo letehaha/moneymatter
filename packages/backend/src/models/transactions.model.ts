@@ -185,6 +185,8 @@ export interface TransactionsAttributes {
     balanceAdjustment?: boolean;
     /** On a value-tracked account's adjustment: the value, in the account currency, the account holds at the end of the row's UTC date. */
     balanceAdjustmentTarget?: number;
+    /** On a valuation: seeded from the asset's purchase price and date, and kept in step with them. */
+    purchaseValuation?: boolean;
     /** Set when the row was created with `applyAutomations`; keeps it automation-eligible. */
     applyAutomations?: boolean;
     /**
@@ -207,6 +209,14 @@ export interface TransactionsAttributes {
   linkedAssetId: string | null;
   /** Leaves a linked row out of its asset's money in and out totals. Always false without a link. */
   excludeFromAssetTotals: boolean;
+  /**
+   * False on the cash leg of a same-currency loan payment leaves its principal (the loan leg) out
+   * of spending. True on any row that isn't a loan-payment cash leg; the transfer create and update
+   * paths reset a cross-currency payment to true.
+   */
+  countPrincipalAsSpending: boolean;
+  /** Interest part of a same-currency loan payment, on its loan leg only. Null when not split. */
+  interestAmount: Money | null;
   categorizationMeta: CategorizationMeta | null;
   payeeId: string | null;
   payeeLocked: boolean;
@@ -437,6 +447,12 @@ export default class Transactions extends Model {
   @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: false })
   declare excludeFromAssetTotals: boolean;
 
+  @Column({ allowNull: false, type: DataType.BOOLEAN, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
+  @MoneyField({ allowNull: true })
+  declare interestAmount: Money | null;
+
   // Metadata about how this transaction was categorized (manual, ai, user_rule, subscription_rule, payee_rule)
   @Column({
     type: DataType.JSONB,
@@ -586,6 +602,28 @@ export default class Transactions extends Model {
       instance.linkedAssetId = null;
     }
     if (instance.linkedAssetId === null && instance.excludeFromAssetTotals) instance.excludeFromAssetTotals = false;
+  }
+
+  /** Bulk updates skip this hook and must reset the flag themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static resetCountPrincipalAsSpending(instance: Transactions) {
+    const isLoanCashLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.expense;
+    if (!isLoanCashLeg && instance.countPrincipalAsSpending === false) instance.countPrincipalAsSpending = true;
+  }
+
+  /** Bulk updates skip this hook and must clear the interest themselves. */
+  @BeforeCreate
+  @BeforeUpdate
+  static clearInterestOffLoanLeg(instance: Transactions) {
+    const isLoanLeg =
+      instance.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
+      instance.transactionType === TRANSACTION_TYPES.income;
+    if (!isLoanLeg && instance.interestAmount !== null && instance.interestAmount !== undefined) {
+      instance.interestAmount = null;
+    }
   }
 
   /**
@@ -1679,6 +1717,7 @@ type CreateTxOptionalParams = Partial<
     | 'originalCurrencyCode'
     | 'paymentParentId'
     | 'paymentAmount'
+    | 'interestAmount'
   >
 >;
 
@@ -1739,6 +1778,8 @@ export interface UpdateTransactionByIdParams {
   excludeFromStats?: boolean;
   linkedAssetId?: string | null;
   excludeFromAssetTotals?: boolean;
+  countPrincipalAsSpending?: boolean;
+  interestAmount?: Money | null;
   originalAmount?: Money | null;
   originalCurrencyCode?: string | null;
   externalData?: TransactionsAttributes['externalData'];

@@ -123,7 +123,7 @@ const formatSignedShare = ({ fraction, tone }: { fraction: number; tone: GainTon
         <slot name="equity" />
       </div>
 
-      <div v-if="gainRows.length > 0" :class="stacked ? 'border-t p-4' : 'min-w-0 flex-[0_1_22rem]'">
+      <div v-if="gainRows.length > 0" :class="stacked ? 'border-t p-4' : 'min-w-0 flex-none'">
         <div class="text-muted-foreground text-sm">
           {{
             purchase

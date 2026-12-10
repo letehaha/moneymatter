@@ -4,8 +4,65 @@
       "title": "Aspetto",
       "description": "Personalizza l'aspetto dell'app e le sezioni visibili nella barra laterale.",
       "theme": {
-        "title": "Tema",
-        "description": "Scegliere tra tema chiaro e tema scuro. L'opzione Sistema segue l'impostazione del dispositivo."
+        "title": "Modalità colore",
+        "description": "Chiara, scura o in base al dispositivo. Si applica solo a questo dispositivo."
+      },
+      "colorTheme": {
+        "title": "Tema di colori",
+        "lightTitle": "Tema per la modalità chiara",
+        "description": "Ricolora l'intera app. Scegliere un tema predefinito o crearne uno personalizzato. Segue il profilo su ogni dispositivo.",
+        "separateDark": "Tema separato per la modalità scura",
+        "separateDarkDescription": "Usare temi diversi per la modalità chiara e quella scura.",
+        "darkTitle": "Tema per la modalità scura",
+        "darkDescription": "Usato quando la modalità colore è scura, oppure su Sistema con un dispositivo in modalità scura.",
+        "yourTheme": "Il tuo tema",
+        "featured": "In evidenza",
+        "createCustom": "Crea il tuo",
+        "editCustom": "Modifica il tuo tema",
+        "names": {
+          "violet": "Viola",
+          "midnight": "Mezzanotte",
+          "iris": "Iris",
+          "ink": "Inchiostro",
+          "slate": "Ardesia",
+          "teal": "Verde acqua",
+          "sunset": "Tramonto",
+          "ruby": "Rubino",
+          "amber": "Ambra",
+          "custom": "Personalizzato"
+        },
+        "dialog": {
+          "title": "Crea il tuo tema",
+          "description": "Scegliere un colore d'accento e uno sfondo. La modalità scura riceve automaticamente una versione abbinata.",
+          "accent": "Accento",
+          "background": "Sfondo",
+          "backgrounds": {
+            "plain": "Neutro",
+            "warm": "Caldo",
+            "cool": "Freddo",
+            "accent": "Accento"
+          },
+          "strength": "Intensità",
+          "strengths": {
+            "subtle": "Leggera",
+            "medium": "Media",
+            "strong": "Forte"
+          },
+          "separateDarkAccent": "Accento separato per la modalità scura",
+          "separateDarkAccentHint": "Se disattivato, la modalità scura usa una tonalità più chiara dell'accento.",
+          "darkAccent": "Accento della modalità scura",
+          "pickAnyColor": "Scegliere un colore qualsiasi",
+          "save": "Salva tema"
+        },
+        "preview": {
+          "title": "Andamento del saldo",
+          "description": "Come è cambiato il saldo questo mese.",
+          "link": "Vedi dettagli",
+          "primaryButton": "Aggiungi transazione",
+          "secondaryButton": "Esporta",
+          "switchLabel": "Includi investimenti",
+          "checkboxLabel": "Mostra nascosti"
+        }
       },
       "sidebar": {
         "title": "Sezioni della barra laterale",

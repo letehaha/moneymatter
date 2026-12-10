@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from './loan-payment';
+import { getMaxLoanPayment, hasUnequalLoanLegs, isLoanOverpayment, isLoanPaymentPreAnchor } from './loan-payment';
 
 describe('getMaxLoanPayment', () => {
   it('returns the magnitude of a negative (owed) loan balance', () => {
@@ -87,5 +87,16 @@ describe('isLoanPaymentPreAnchor', () => {
 
   it('is false when the payment date is missing', () => {
     expect(isLoanPaymentPreAnchor({ paymentDate: null, balanceAnchorDate: '2026-01-15' })).toBe(false);
+  });
+});
+
+describe('hasUnequalLoanLegs', () => {
+  it.each([
+    { name: 'same-currency legs with different amounts', legB: { amount: 400, currencyCode: 'USD' }, expected: true },
+    { name: 'equal same-currency legs', legB: { amount: 500, currencyCode: 'USD' }, expected: false },
+    { name: 'cross-currency legs', legB: { amount: 540, currencyCode: 'EUR' }, expected: false },
+    { name: 'a missing leg', legB: undefined, expected: false },
+  ])('is $expected for $name', ({ legB, expected }) => {
+    expect(hasUnequalLoanLegs({ legA: { amount: 500, currencyCode: 'USD' }, legB })).toBe(expected);
   });
 });

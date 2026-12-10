@@ -13,7 +13,6 @@
         "budget": "Acompanhamentos compartilhados com você"
       },
       "sharedBy": "Compartilhado por {handle}",
-      "viaHousehold": "Pela família de {handle}",
       "unnamedResource": "Sem título",
       "permissions": {
         "read": "Visualizar",

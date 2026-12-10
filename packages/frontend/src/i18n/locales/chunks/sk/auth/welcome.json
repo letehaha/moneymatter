@@ -1,175 +1,195 @@
 {
   "auth": {
     "welcome": {
-      "progressLabel": "Setup progress",
-      "goToStep": "Go to step {current}: {name}",
-      "progress": "{current} of {total} · {name}",
+      "progressLabel": "Priebeh nastavenia",
+      "goToStep": "Prejsť na krok {current}: {name}",
+      "progress": "{current} z {total} · {name}",
       "steps": {
-        "currency": "Currency",
-        "goals": "Goals",
-        "holdings": "What you have",
-        "tagSets": "Labels",
-        "summary": "Your setup"
+        "currency": "Mena",
+        "timezone": "Časové pásmo",
+        "theme": "Motív",
+        "goals": "Ciele",
+        "holdings": "Čo vlastníte",
+        "tagSets": "Označovanie",
+        "summary": "Vaše nastavenie"
       },
       "logout": "Odhlásiť sa",
-      "skipSetup": "Skip setup",
-      "back": "Back",
-      "continue": "Continue",
-      "skip": "Skip",
+      "skipSetup": "Preskočiť nastavenie",
+      "back": "Späť",
+      "continue": "Pokračovať",
+      "skip": "Preskočiť",
       "currency": {
-        "kicker": "Welcome to MoneyMatter",
-        "title": "Which currency do you use most?",
-        "subtitle": "Totals, charts and budgets are shown in it. Accounts can still be in any currency.",
-        "suggested": "Suggested",
+        "kicker": "Vitajte v MoneyMatter",
+        "title": "Ktorú menu používate najčastejšie?",
+        "subtitle": "Zobrazujú sa v nej súčty, grafy a rozpočty. Účty môžu byť naďalej v ľubovoľnej mene.",
+        "suggested": "Navrhované",
         "reasons": {
-          "timeZoneAndLanguage": "{code} is suggested for your time zone ({zone}) and browser language.",
-          "timeZone": "{code} is suggested for your time zone ({zone}).",
-          "language": "{code} is suggested for your browser language."
+          "timeZoneAndLanguage": "{code} navrhujeme podľa vášho časového pásma ({zone}) a jazyka prehliadača.",
+          "timeZone": "{code} navrhujeme podľa vášho časového pásma ({zone}).",
+          "language": "{code} navrhujeme podľa jazyka vášho prehliadača."
         },
-        "otherLabel": "Other currency",
-        "otherPlaceholder": "Search all currencies",
-        "loading": "Loading currencies...",
-        "tip": "Not sure? Pick the one you're paid in. You can change it later in Settings.",
+        "otherLabel": "Iná mena",
+        "otherPlaceholder": "Hľadať vo všetkých menách",
+        "loading": "Načítavajú sa meny...",
+        "tip": "Neviete? Vyberte menu, v ktorej dostávate výplatu. Neskôr ju môžete zmeniť v Nastaveniach.",
         "errors": {
-          "load": "Couldn't load the currency list. Try again later."
+          "load": "Zoznam mien sa nepodarilo načítať. Skúste to znova neskôr."
         }
+      },
+      "timezone": {
+        "kicker": "Vaše časové pásmo",
+        "title": "Kde sa nachádzate?",
+        "subtitle": "Podľa vášho časového pásma priraďujeme transakcie synchronizované z banky aj zadané ručne k správnemu dňu a správne zobrazujeme vaše analýzy.",
+        "fieldLabel": "Časové pásmo",
+        "placeholder": "Hľadať časové pásmo",
+        "localTime": "Tam je teraz {time}.",
+        "tip": "Neskôr ho môžete zmeniť v časti Nastavenia → Všeobecné."
+      },
+      "theme": {
+        "kicker": "Prispôsobte si ju",
+        "title": "Vyberte si vzhľad",
+        "subtitle": "Vyberte si farebný motív. Kedykoľvek ho môžete zmeniť v nastaveniach.",
+        "modeLabel": "Farebný režim",
+        "tip": "Váš motív sa prenáša s vaším účtom na všetky zariadenia. Svetlý alebo tmavý režim sa nastavuje pre každé zariadenie zvlášť."
       },
       "questions": {
         "goals": {
-          "kicker": "Your goals",
-          "title": "What should MoneyMatter help you with?",
-          "subtitle": "Pick all that apply. Each one adds to your dashboard.",
+          "kicker": "Vaše ciele",
+          "title": "S čím vám má MoneyMatter pomôcť?",
+          "subtitle": "Vyberte všetko, čo platí. Každá voľba doplní vašu nástenku.",
           "options": {
             "track": {
-              "label": "See where money goes",
-              "hint": "Cash flow, month by month"
+              "label": "Vidieť, kam idú peniaze",
+              "hint": "Cash flow mesiac po mesiaci"
             },
             "budget": {
-              "label": "Stick to a budget",
-              "hint": "Monthly limits and pace"
+              "label": "Dodržať rozpočet",
+              "hint": "Mesačné limity a tempo"
             },
             "save": {
-              "label": "Save for something",
-              "hint": "Goals and progress"
+              "label": "Sporiť si na niečo",
+              "hint": "Ciele a pokrok"
             },
             "debt": {
-              "label": "Pay off debt",
-              "hint": "Loans and payoff"
+              "label": "Splatiť dlhy",
+              "hint": "Úvery a splácanie"
             },
             "invest": {
-              "label": "Grow my net worth",
-              "hint": "Investments and assets"
+              "label": "Zvýšiť čistý majetok",
+              "hint": "Investície a majetok"
             }
           }
         },
         "holdings": {
-          "kicker": "Your money",
-          "title": "Which of these do you have?",
-          "subtitle": "Each one adds a section to your sidebar.",
+          "kicker": "Vaše peniaze",
+          "title": "Čo z tohto máte?",
+          "subtitle": "Každá voľba pridá sekciu do bočného panela.",
           "options": {
             "bank": {
-              "label": "Bank accounts and cash",
-              "hint": "Current, savings, wallet"
+              "label": "Bankové účty a hotovosť",
+              "hint": "Bežný, sporiaci, peňaženka"
             },
             "credit": {
-              "label": "Credit cards",
-              "hint": "Limits and utilization"
+              "label": "Kreditné karty",
+              "hint": "Limity a čerpanie"
             },
             "loans": {
-              "label": "Loans or mortgage",
-              "hint": "What's left to pay"
+              "label": "Úvery alebo hypotéka",
+              "hint": "Koľko zostáva splatiť"
             },
             "invest": {
-              "label": "Investments or crypto",
-              "hint": "Portfolios and holdings"
+              "label": "Investície alebo krypto",
+              "hint": "Portfóliá a pozície"
             },
             "property": {
-              "label": "Property",
-              "hint": "Home, land, valuables"
+              "label": "Nehnuteľnosti a cennosti",
+              "hint": "Dom, pozemok, cennosti"
             },
             "vehicle": {
-              "label": "A car",
-              "hint": "Value, fuel, service"
+              "label": "Auto",
+              "hint": "Hodnota, palivo, servis"
             },
             "venture": {
-              "label": "Startup stakes",
-              "hint": "Venture investments"
+              "label": "Podiely v startupoch",
+              "hint": "Rizikové investície"
             },
             "business": {
-              "label": "Freelance or own business",
-              "hint": "Adds a Business category"
+              "label": "Živnosť alebo vlastná firma",
+              "hint": "Pridá kategóriu Podnikanie"
             }
           }
         },
         "tagSets": {
-          "kicker": "Your labels",
-          "title": "How do you like to label spending?",
-          "subtitle": "Each set adds its tags, plus a chart that splits your spending by them.",
+          "kicker": "Vaše označovanie",
+          "title": "Ako chcete označovať výdavky?",
+          "subtitle": "Každá sada pridá svoje značky a graf, ktorý podľa nich rozdelí vaše výdavky.",
           "options": {
             "priority": {
-              "label": "Need, want, must",
-              "hint": "Judge each purchase"
+              "label": "Potrebujem, chcem, musím",
+              "hint": "Zhodnoťte každý nákup"
             },
             "travel": {
-              "label": "Travel and projects",
-              "hint": "Trips, renovations, events"
+              "label": "Cestovanie a projekty",
+              "hint": "Výlety, rekonštrukcie, podujatia"
             },
             "business": {
-              "label": "Business and taxes",
-              "hint": "Business, tax-deductible, reimbursable"
+              "label": "Podnikanie a dane",
+              "hint": "Podnikanie, daňovo uznateľné, na preplatenie"
             }
           }
         }
       },
       "reasons": {
-        "bank": "Ticked for you: most people start here",
-        "debt": "Ticked because you want to pay off debt",
-        "invest": "Ticked because you want to grow your net worth",
-        "priority": "Ticked for you: our default set",
-        "business": "Suggested because you freelance"
+        "bank": "Zaškrtnuté za vás: väčšina ľudí začína tu",
+        "debt": "Zaškrtnuté, lebo chcete splatiť dlhy",
+        "invest": "Zaškrtnuté, lebo chcete zvýšiť čistý majetok",
+        "priority": "Zaškrtnuté za vás: naša predvolená sada",
+        "business": "Navrhnuté, lebo podnikáte"
       },
       "summary": {
-        "kicker": "All set",
-        "title": "Here's what we built",
-        "subtitle": "Set up in {currency}.",
-        "dashboard": "Dashboard",
-        "sidebar": "Sidebar",
-        "categories": "Categories",
-        "tags": "Tags",
-        "widgetsStandard": "{count} widgets, the standard layout",
-        "widgetsForGoals": "{count} widgets, for: {goals}",
-        "allSections": "Every section",
-        "categoriesCount": "{count} categories",
-        "withBusiness": "Including Business, for your freelance work",
-        "edit": "Edit",
-        "editLabel": "Edit {section}",
-        "configurable": "Everything stays configurable: you can change the currency, categories, tags, widgets and sidebar at any time in Settings.",
-        "trial": "Your free trial is on: {count} day left, everything unlocked. | Your free trial is on: {count} days left, everything unlocked.",
-        "finish": "Open my dashboard",
+        "kicker": "Hotovo",
+        "title": "Toto sme pre vás pripravili",
+        "subtitle": "Nastavené v mene {currency}.",
+        "dashboard": "Nástenka",
+        "sidebar": "Bočný panel",
+        "categories": "Kategórie",
+        "tags": "Značky",
+        "widgetsStandard": "Widgety: {count}, štandardné rozloženie",
+        "widgetsForGoals": "Widgety: {count}, pre: {goals}",
+        "allSections": "Všetky sekcie",
+        "categoriesCount": "Kategórie: {count}",
+        "withBusiness": "Vrátane kategórie Podnikanie pre vašu živnosť",
+        "edit": "Upraviť",
+        "editLabel": "Upraviť: {section}",
+        "configurable": "Všetko sa dá ďalej upraviť: menu, kategórie, značky, widgety aj bočný panel môžete kedykoľvek zmeniť v Nastaveniach.",
+        "trial": "Bezplatná skúšobná verzia je aktívna: zostáva {count} deň, všetko je odomknuté. | Bezplatná skúšobná verzia je aktívna: zostávajú {count} dni, všetko je odomknuté. | Bezplatná skúšobná verzia je aktívna: zostáva {count} dní, všetko je odomknuté.",
+        "finish": "Otvoriť nástenku",
         "errors": {
-          "apply": "Couldn't save your setup. Try again."
+          "apply": "Nastavenie sa nepodarilo uložiť. Skúste to znova."
         }
       },
       "preview": {
-        "label": "Preview of your app, built from your answers",
+        "label": "Náhľad aplikácie podľa vašich odpovedí",
         "titles": {
-          "currency": "Preview: your app",
-          "goals": "Preview: your dashboard",
-          "holdings": "Preview: your sidebar",
-          "tagSets": "Preview: transactions and tags",
-          "summary": "Your MoneyMatter"
+          "currency": "Náhľad: vaša aplikácia",
+          "timezone": "Náhľad: vaše transakcie",
+          "theme": "Ukážka: vaše farby",
+          "goals": "Náhľad: vaša nástenka",
+          "holdings": "Náhľad: váš bočný panel",
+          "tagSets": "Náhľad: transakcie a značky",
+          "summary": "Váš MoneyMatter"
         },
         "records": {
-          "groceries": "Groceries",
-          "cinema": "Cinema",
-          "rent": "Rent",
-          "flight": "Flight to Lisbon",
-          "tiles": "Bathroom tiles",
-          "laptopStand": "Laptop stand"
+          "groceries": "Potraviny",
+          "cinema": "Kino",
+          "rent": "Nájomné",
+          "flight": "Let do Lisabonu",
+          "tiles": "Obklad do kúpeľne",
+          "laptopStand": "Stojan na notebook"
         },
         "accounts": {
-          "main": "Main account",
-          "creditCard": "Credit card"
+          "main": "Hlavný účet",
+          "creditCard": "Kreditná karta"
         }
       }
     },

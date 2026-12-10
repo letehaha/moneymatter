@@ -272,24 +272,24 @@
       "description": "Nevyhnutné výdavky, ktorým sa nedá vyhnúť"
     },
     "travel": {
-      "name": "Travel",
-      "description": "Trips and holidays"
+      "name": "Cestovanie",
+      "description": "Výlety a dovolenky"
     },
     "project": {
-      "name": "Project",
-      "description": "Renovations, events and other one-off projects"
+      "name": "Projekt",
+      "description": "Rekonštrukcie, podujatia a iné jednorazové projekty"
     },
     "business": {
-      "name": "Business",
-      "description": "Expenses for your business or work"
+      "name": "Podnikanie",
+      "description": "Výdavky na podnikanie alebo prácu"
     },
     "tax-deductible": {
-      "name": "Tax-deductible",
-      "description": "Expenses you can claim on your taxes"
+      "name": "Daňovo uznateľné",
+      "description": "Výdavky, ktoré si môžete uplatniť v daňovom priznaní"
     },
     "reimbursable": {
-      "name": "Reimbursable",
-      "description": "Expenses someone will pay you back for"
+      "name": "Na preplatenie",
+      "description": "Výdavky, ktoré vám niekto preplatí"
     }
   },
   "investments": {
@@ -760,7 +760,7 @@
       "communication": "Komunikácia, PC",
       "financial-expenses": "Finančné výdavky",
       "investments": "Investície",
-      "business": "Business",
+      "business": "Podnikanie",
       "income": "Príjmy",
       "other": "Ostatné"
     },
@@ -842,9 +842,9 @@
         "collections": "Zbierky"
       },
       "business": {
-        "software-services": "Software & services",
-        "equipment": "Equipment",
-        "accounting-legal": "Accounting & legal"
+        "software-services": "Softvér a služby",
+        "equipment": "Vybavenie",
+        "accounting-legal": "Účtovníctvo a právne služby"
       },
       "income": {
         "wage-invoices": "Mzda, faktúry",
@@ -1036,6 +1036,6 @@
     }
   },
   "onboardingSetup": {
-    "alreadyCompleted": "Setup has already been completed."
+    "alreadyCompleted": "Nastavenie už bolo dokončené."
   }
 }

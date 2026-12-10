@@ -8,6 +8,7 @@ import { automaticBackupsCron } from './crons/automatic-backups';
 import { balanceRevalueSweepCron } from './crons/balance-revalue-sweep';
 import { bankAccountsSyncCron } from './crons/bank-accounts-sync';
 import { budgetPlansPurgeCron } from './crons/budget-plans-purge';
+import { churnFeedbackEmailsCron } from './crons/churn-feedback-emails';
 import { coingeckoRatesSyncCron } from './crons/coingecko-rates-sync';
 import { cryptoPricesSyncCron } from './crons/crypto-prices-sync';
 import { demoCleanupCron } from './crons/demo-cleanup';
@@ -58,6 +59,7 @@ const prodOnlyCrons = [
   aiUsageMonthEndCron,
   watchlistAlertEmailsCron,
   giftDeliveryCron,
+  churnFeedbackEmailsCron,
 ];
 
 export function initializeBackgroundJobs() {
@@ -78,6 +80,8 @@ export function initializeBackgroundJobs() {
 
   if (process.env.NODE_ENV === 'production') {
     for (const cron of prodOnlyCrons) cron.startCron();
+    // Startup run so a deploy shows the dry-run list (or sends) without waiting for 09:00 UTC.
+    churnFeedbackEmailsCron.triggerManualSync().catch(() => undefined);
   }
 }
 

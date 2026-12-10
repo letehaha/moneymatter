@@ -26,7 +26,14 @@ import { computed, ref, watch } from 'vue';
 
 import { useUserStore } from './user';
 
-const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLimit', 'excludeFromStats'];
+const BALANCE_AFFECTING_FIELDS = [
+  'initialBalance',
+  'currentBalance',
+  'creditLimit',
+  'excludeFromStats',
+  'purchasePrice',
+  'purchaseDate',
+];
 
 /** Its balance is only ever set by hand, so no transaction, transfer, plan or import can use it. */
 export const isValueTrackedAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>
@@ -86,7 +93,7 @@ export const useAccountsStore = defineStore('accounts', () => {
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
-  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for transfer destinations.
+  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for the loan payment picker.
   // Read-only shares are dropped too: picking one disables the whole transaction form.
   const txTargetableSourceAccountsActiveFirst = computed(() =>
     txTargetableAccountsActiveFirst.value.filter(

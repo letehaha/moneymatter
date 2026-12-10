@@ -4,6 +4,7 @@ import {
   type CumulativeMetric,
   type GetCashFlowResponse,
   type GetCumulativeResponse,
+  type GetLoanPrincipalOutOfSpendingResponse,
   type GetInvestmentContributionsResponse,
   type GetNetWorthDriversResponse,
   type GetNetWorthHistoryResponse,
@@ -348,6 +349,22 @@ export async function getVentureContributions<R extends boolean | undefined = un
   return helpers.makeRequest<GetVentureContributionsResponse, R>({
     method: 'get',
     url: `/stats/venture-contributions?from=${from}&to=${to}`,
+    raw,
+  });
+}
+
+export async function getLoanPrincipalOutOfSpending<R extends boolean | undefined = undefined>({
+  from,
+  to,
+  raw,
+}: {
+  from: string;
+  to?: string;
+  raw?: R;
+}) {
+  return helpers.makeRequest<GetLoanPrincipalOutOfSpendingResponse, R>({
+    method: 'get',
+    url: `/stats/loan-principal-out-of-spending?from=${from}${to ? `&to=${to}` : ''}`,
     raw,
   });
 }

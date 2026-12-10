@@ -1,5 +1,5 @@
 import { useAccountsStore } from '@/stores';
-import type { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, TRANSACTION_TRANSFER_NATURE, type AccountModel } from '@bt/shared/types';
 import { buildSystemTransferExpenseTransaction, buildSystemTransferOppositeTransaction } from '@tests/mocks';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,7 @@ const setup = ({
   isRecordIncome = false,
   isTransferTx = true,
   isLinked = false,
+  transferNature = TRANSACTION_TRANSFER_NATURE.common_transfer,
 }: {
   isRecordOnBankAccount?: boolean;
   isOppositeOnBankAccount?: boolean;
@@ -33,9 +34,10 @@ const setup = ({
   isRecordIncome?: boolean;
   isTransferTx?: boolean;
   isLinked?: boolean;
+  transferNature?: TRANSACTION_TRANSFER_NATURE;
 }) => {
-  const expenseLeg = buildSystemTransferExpenseTransaction();
-  const incomeLeg = buildSystemTransferOppositeTransaction({ transferId: expenseLeg.transferId });
+  const expenseLeg = buildSystemTransferExpenseTransaction({ transferNature });
+  const incomeLeg = buildSystemTransferOppositeTransaction({ transferId: expenseLeg.transferId, transferNature });
 
   return useTransferFormLogic({
     form: ref({ type: isTransferTx ? FORM_TYPES.transfer : FORM_TYPES.expense } as UI_FORM_STRUCT),
@@ -104,6 +106,12 @@ describe('useTransferFormLogic toAccountFieldDisabled', () => {
   it('locks the destination once a transaction is linked', () => {
     expect(setup({ isLinked: true }).toAccountFieldDisabled.value).toBe(true);
   });
+
+  it('locks the destination of a loan payment, whose loan the picker never offers', () => {
+    expect(setup({ transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan }).toAccountFieldDisabled.value).toBe(
+      true,
+    );
+  });
 });
 
 describe('useTransferFormLogic isAmountFieldDisabled', () => {
@@ -139,11 +147,12 @@ describe('useTransferFormLogic isAmountFieldDisabled', () => {
 describe('useTransferFormLogic transferDestinationAccounts', () => {
   const cash = { id: 'cash' } as AccountModel;
   const mortgage = { id: 'mortgage' } as AccountModel;
+  const loan = { id: 'loan', accountCategory: ACCOUNT_CATEGORIES.loan } as AccountModel;
 
   const setupWithSource = ({ account, toAccount }: { account: AccountModel; toAccount?: AccountModel }) => {
     setActivePinia(createPinia());
     const store = useAccountsStore() as unknown as { txTargetableAccountsActiveFirst: AccountModel[] };
-    store.txTargetableAccountsActiveFirst = [cash, mortgage];
+    store.txTargetableAccountsActiveFirst = [cash, mortgage, loan];
     const form = ref({ type: FORM_TYPES.transfer, account, toAccount } as UI_FORM_STRUCT);
     const logic = useTransferFormLogic({
       form,
@@ -160,7 +169,7 @@ describe('useTransferFormLogic transferDestinationAccounts', () => {
     return { form, ...logic };
   };
 
-  it('offers every account except the source', () => {
+  it('offers every account except the source and loans', () => {
     const { transferDestinationAccounts } = setupWithSource({ account: cash });
 
     expect(transferDestinationAccounts.value.map((account) => account.id)).toEqual(['mortgage']);

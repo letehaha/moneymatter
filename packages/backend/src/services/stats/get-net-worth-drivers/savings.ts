@@ -16,13 +16,13 @@ interface SavingsMinor {
 }
 
 /**
- * Per-bucket income/expense totals in base-currency minor units, matching
- * `get-cash-flow`'s semantics exactly: expenses accumulate as a positive number
- * and `net` is `income - expenses`.
+ * Per-bucket income/expense totals in base-currency minor units, like `get-cash-flow`:
+ * expenses accumulate as a positive number and `net` is `income - expenses`. Unlike it,
+ * a loan payment always counts only its interest part.
  *
- * Transfers never reach here — the caller filters them out at the query level,
- * which is what makes savings "money that actually entered or left the user's
- * finances" rather than money shuffled between their own accounts.
+ * Transfers are filtered out at the query level, except the interest part of a same-currency
+ * loan payment's cash leg, which is what makes savings "money that actually entered or left
+ * the user's finances" rather than money shuffled between their own accounts.
  *
  * Refunded money was neither spent nor earned, so each in-scope side of a pair is
  * subtracted in its own transaction's bucket — the same netting `get-cash-flow` does.

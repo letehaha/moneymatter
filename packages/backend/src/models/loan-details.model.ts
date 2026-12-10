@@ -113,6 +113,10 @@ export default class LoanDetails extends Model {
   })
   securedByAccountId!: RecordId | null;
 
+  /** Seeds `Transactions.countPrincipalAsSpending` on new payments to this loan. */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
   @Column({
     type: DataType.JSONB,
     allowNull: false,

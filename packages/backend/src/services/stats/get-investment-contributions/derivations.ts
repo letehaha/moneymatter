@@ -88,9 +88,9 @@ export const accumulateContributions = ({
  * Net income-minus-expense in base-currency minor units per bucket, positionally aligned
  * with `buckets`. A thin projection of the net-worth-drivers savings fold, keeping
  * only its `net` so both reports bucket the same transactions the same way.
- * Transfers never reach here — the caller filters them at the query level — so this
- * is money that actually entered or left the user's finances, user-wide and
- * unaffected by any portfolio scope.
+ * Transfers are filtered at the query level, except the interest part of a same-currency loan
+ * payment's cash leg, so this is money that actually entered or left the user's finances,
+ * user-wide and unaffected by any portfolio scope.
  */
 export const accumulateSavingsNet = ({
   transactions,

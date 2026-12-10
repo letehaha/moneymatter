@@ -1,25 +1,42 @@
 {
   "settings": {
     "navigation": {
+      "accountGroup": "Účet",
+      "preferencesGroup": "Predvoľby",
+      "moneySetupGroup": "Nastavenie financií",
+      "connectionsGroup": "Prepojenia",
+      "dataGroup": "Údaje",
+      "adminGroup": "Správa",
       "currencies": "Meny",
       "categories": "Kategórie",
       "tags": "Značky",
       "accountsGroups": "Skupiny účtov",
-      "importData": "Importovať/Exportovať",
+      "importData": "Import a export",
       "ai": "AI",
       "security": "Zabezpečenie",
       "admin": "Administrácia",
-      "sharedWithMe": "Zdieľané so mnou",
-      "household": "Domácnosť",
-      "personalGroup": "Osobná",
-      "workspaceGroup": "Pracovný priestor",
       "appearance": "Vzhľad",
-      "language": "Jazyk",
-      "general": "Všeobecné",
+      "language": "Jazyk a región",
       "payees": "Príjemcovia",
       "planBilling": "Predplatné a fakturácia",
-      "collapse": "Zbaliť",
-      "resize": "Zmeniť veľkosť navigácie"
+      "notifications": "Oznámenia",
+      "transactions": "Transakcie a rozpočty",
+      "bankSync": "Banková synchronizácia",
+      "sharing": "Zdieľanie",
+      "backup": "Záloha",
+      "resize": "Zmeniť veľkosť navigácie",
+      "label": "Sekcie nastavení"
+    },
+    "search": {
+      "placeholder": "Hľadať v nastaveniach",
+      "resultsCount": "1 výsledok pre „{query}“ | {count} výsledky pre „{query}“ | {count} výsledkov pre „{query}“",
+      "keyboardHint": "↑↓ na pohyb · Enter na otvorenie · Esc na vymazanie",
+      "empty": {
+        "title": "Výrazu „{query}“ nezodpovedajú žiadne nastavenia",
+        "description": "Skontrolujte pravopis alebo skúste kratšie slovo. Vyhľadávanie prehľadáva názvy a popisy nastavení.",
+        "clear": "Vymazať vyhľadávanie",
+        "openDocs": "Otvoriť nápovedu"
+      }
     },
     "backToSettings": "Späť do nastavenia"
   }

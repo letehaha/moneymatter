@@ -6,6 +6,7 @@ import { logger } from '@js/utils/logger';
 import { captureException, setSentryUser } from '@js/utils/sentry';
 import { enforceReadOnly } from '@middlewares/entitlements';
 import Users from '@models/users.model';
+import { recordUserActiveDay } from '@services/user-activity/record-user-active-day';
 import { APIError } from 'better-auth';
 import { fromNodeHeaders } from 'better-auth/node';
 import { NextFunction, Request, Response } from 'express';
@@ -86,6 +87,7 @@ export const authenticateSession = async (req: Request, res: Response, next: Nex
 
     // Attach user to request for downstream handlers
     req.user = user;
+    recordUserActiveDay({ userId: user.id });
 
     // Set user context for Sentry error tracking (includes sessionId for correlation)
     setSentryUser({

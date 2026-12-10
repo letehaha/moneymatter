@@ -11,6 +11,8 @@ import {
 import {
   getOppositeTxType,
   getTxTypeFromFormType,
+  getFormLoanPayment,
+  getTransferLoanPayment,
   resolveFormIsPlanned,
   resolveOriginalCurrencyPair,
 } from '../helpers';
@@ -46,6 +48,7 @@ export const prepareTxCreationParams = ({
   const { amount, note, time, type: formTxType, paymentType, account, toAccount, category } = form;
 
   const accountId = account!.id;
+  const loanPayment = isTransferTx ? null : getFormLoanPayment({ form });
 
   const creationParams: Parameters<typeof createTransaction>[0] = {
     amount: amount!,
@@ -73,7 +76,8 @@ export const prepareTxCreationParams = ({
   if (
     refundsTargets.length &&
     refundLinks.every((link) => link.transaction.transactionType === expectedRefundType) &&
-    !resolveFormIsPlanned({ form })
+    !resolveFormIsPlanned({ form }) &&
+    !loanPayment
   ) {
     creationParams.refundsTargets = refundsTargets;
   }
@@ -91,30 +95,52 @@ export const prepareTxCreationParams = ({
   // // everything that is below...
   if (isTransferTx) {
     creationParams.destinationAccountId = toAccount!.id;
-    creationParams.destinationAmount = isCurrenciesDifferent ? form.targetAmount! : amount!;
+    const transferLoan = getTransferLoanPayment({ form });
+    creationParams.destinationAmount = isCurrenciesDifferent
+      ? form.targetAmount!
+      : (transferLoan?.principal ?? amount!);
     // Destination is loan-category → stamp transfer_to_loan so reports can
     // isolate loan payments without joining through the destination account.
     creationParams.transferNature =
       toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan
         ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
         : TRANSACTION_TRANSFER_NATURE.common_transfer;
+    if (transferLoan?.countPrincipalAsSpending !== undefined) {
+      creationParams.countPrincipalAsSpending = transferLoan.countPrincipalAsSpending;
+    }
+    if (transferLoan?.interest != null) {
+      creationParams.loanInterest = transferLoan.interest;
+    }
   } else {
     if (!category) {
       throw new Error('A non-transfer transaction cannot be created without a category');
     }
     creationParams.categoryId = category.id;
 
-    // Add splits for non-transfer transactions
-    const apiSplits = formSplitsToApiSplits(form.splits);
-    if (apiSplits && apiSplits.length > 0) {
-      creationParams.splits = apiSplits;
-    }
-
     // Manual Payee assignment from the dialog also locks the row server-side
     // so future provider syncs leave it alone.
     if (form.payeeId !== undefined && form.payeeId !== null) {
       creationParams.payeeId = form.payeeId as RecordId;
       creationParams.payeeLocked = true;
+    }
+  }
+
+  if (loanPayment) {
+    creationParams.transferNature = TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+    creationParams.destinationAccountId = loanPayment.account.id;
+    if (loanPayment.kind === 'cross-currency') {
+      creationParams.destinationAmount = loanPayment.amountApplied!;
+    } else {
+      creationParams.destinationAmount = loanPayment.principal!;
+      if (loanPayment.countPrincipalAsSpending !== undefined) {
+        creationParams.countPrincipalAsSpending = loanPayment.countPrincipalAsSpending;
+      }
+      if (loanPayment.interest != null) creationParams.loanInterest = loanPayment.interest;
+    }
+  } else if (!isTransferTx) {
+    const apiSplits = formSplitsToApiSplits(form.splits);
+    if (apiSplits && apiSplits.length > 0) {
+      creationParams.splits = apiSplits;
     }
 
     if (form.linkedAssetId) creationParams.linkedAssetId = form.linkedAssetId;

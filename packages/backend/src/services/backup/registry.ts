@@ -677,6 +677,14 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
     model: models.FeatureUsages,
     reason: 'Feature-trial counters. Restoring them would hand back spent tries on every restore.',
   },
+  {
+    model: models.UserActiveDays,
+    reason: "Server-side activity log for this server's own jobs, not data the user owns.",
+  },
+  {
+    model: models.UserFeedbackEmails,
+    reason: 'Record of feedback emails this server sent; restoring it elsewhere means nothing there.',
+  },
 ];
 
 const unresolved = [...BACKUP_TABLES, ...REFERENCE_TABLES, ...BACKUP_EXCLUDED].filter((t) => !t.model);

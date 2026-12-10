@@ -5,6 +5,7 @@ import { captureException, setSentryUser } from '@js/utils/sentry';
 import { authenticateSession, findAppUser } from '@middlewares/better-auth';
 import { enforceReadOnly } from '@middlewares/entitlements';
 import { resolveAttachmentUploadToken } from '@services/attachments/attachments.service';
+import { recordUserActiveDay } from '@services/user-activity/record-user-active-day';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
@@ -30,6 +31,7 @@ export const authenticateSessionOrUploadToken = async (req: Request, res: Respon
     }
 
     req.user = user;
+    recordUserActiveDay({ userId: user.id });
     setSentryUser({ userId: user.id, sessionId: getCurrentSessionId() });
   } catch (error) {
     logger.error({ message: 'Upload token authentication failed', error: error as Error });

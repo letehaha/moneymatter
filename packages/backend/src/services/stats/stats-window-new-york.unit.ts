@@ -8,6 +8,7 @@ jest.mock('@models/accounts.model', () => ({ __esModule: true, default: { name: 
 jest.mock('@models/transactions.model', () => ({ __esModule: true, default: { name: 'Transactions' } }));
 jest.mock('@models/transactions-query', () => ({ __esModule: true, findTransactions: jest.fn() }));
 jest.mock('./category-allocation', () => ({ __esModule: true, resolveRefundPairs: jest.fn() }));
+jest.mock('@services/loans/principal-spending', () => ({ __esModule: true, applyLoanPrincipalSpending: jest.fn() }));
 
 /* eslint-disable import/first */
 import { findTransactions } from '@models/transactions-query';
@@ -22,6 +23,7 @@ describe('statsTransactions window under America/New_York', () => {
       access: { creator: 7 },
       planned: 'exclude',
       refunds: 'ignore',
+      loanPrincipal: 'gross',
       window: { from: '2026-03-01', to: '2026-03-08' },
     });
 

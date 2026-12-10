@@ -3,6 +3,7 @@ import {
   type LoanDetailsApiResponse,
   type LoanEvent,
   type LoanEventApi,
+  type LoanPaymentsSummary,
   type LoanProjection,
 } from '@bt/shared/types';
 import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
@@ -60,6 +61,7 @@ function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse 
     lenderName: loanDetails.lenderName,
     accountNumber: loanDetails.accountNumber,
     securedByAccountId: loanDetails.securedByAccountId,
+    countPrincipalAsSpending: loanDetails.countPrincipalAsSpending,
     events: (loanDetails.events ?? []).map(serializeLoanEvent),
     createdAt: loanDetails.createdAt.toISOString(),
     updatedAt: loanDetails.updatedAt.toISOString(),
@@ -70,10 +72,16 @@ export function serializeLoan({
   loanDetails,
   projection,
   paymentsCount,
+  firstPaymentAt,
+  sameCurrencyPaymentsCount,
+  paymentsSummary,
 }: {
   loanDetails: LoanDetails;
   projection: LoanProjection;
   paymentsCount: number;
+  firstPaymentAt: Date | null;
+  sameCurrencyPaymentsCount: number;
+  paymentsSummary: LoanPaymentsSummary;
 }): LoanApiResponse {
   const account = loanDetails.account;
   if (!account) {
@@ -84,11 +92,21 @@ export function serializeLoan({
     loanDetails: serializeLoanDetails(loanDetails),
     projection,
     paymentsCount,
+    firstPaymentAt: firstPaymentAt?.toISOString() ?? null,
+    sameCurrencyPaymentsCount,
+    paymentsSummary,
   };
 }
 
 export function serializeLoans(
-  loans: { loanDetails: LoanDetails; projection: LoanProjection; paymentsCount: number }[],
+  loans: {
+    loanDetails: LoanDetails;
+    projection: LoanProjection;
+    paymentsCount: number;
+    firstPaymentAt: Date | null;
+    sameCurrencyPaymentsCount: number;
+    paymentsSummary: LoanPaymentsSummary;
+  }[],
 ): LoanApiResponse[] {
   return loans.map(serializeLoan);
 }

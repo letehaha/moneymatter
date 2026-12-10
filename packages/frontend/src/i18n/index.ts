@@ -90,6 +90,7 @@ export const i18n: I18n<any, {}, {}, string, false> = createI18n<{}, string, fal
   globalInjection: true,
   missingWarn: process.env.NODE_ENV === 'development',
   fallbackWarn: process.env.NODE_ENV === 'development',
+  warnHtmlMessage: false,
 });
 
 /**

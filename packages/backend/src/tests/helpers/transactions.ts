@@ -116,6 +116,7 @@ interface UpdateTransactionBasePayload {
     | 'location'
     | 'paymentLegs'
     | 'linkedAssetId'
+    | 'loanInterest'
   > & {
     externalUrl?: string | null;
     externalReference?: string | null;
@@ -133,6 +134,7 @@ interface UpdateTransactionBasePayload {
     paymentLegs?: PaymentLegInput[] | null;
     linkedAssetId?: string | null;
     excludeFromAssetTotals?: boolean;
+    loanInterest?: number | null;
   };
 }
 
