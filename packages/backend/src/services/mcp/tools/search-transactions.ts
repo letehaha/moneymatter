@@ -1,6 +1,6 @@
-import { SORT_DIRECTIONS, TRANSACTION_TYPES } from '@bt/shared/types';
+import { AMOUNT_FILTER_CURRENCY, SORT_DIRECTIONS, TRANSACTION_TYPES } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
-import { Money } from '@common/types/money';
+import { toServiceFilters } from '@controllers/transactions.controller/transaction-filters';
 import { serializeTransactions } from '@root/serializers/transactions.serializer';
 import { getTransactions } from '@services/transactions/get-transactions';
 import { z } from 'zod';
@@ -33,8 +33,14 @@ export const searchTransactionsTool = defineTool({
       .enum([TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense])
       .optional()
       .describe('Filter by transaction type'),
-    amountMin: z.number().optional().describe('Minimum amount (decimal, in original currency)'),
-    amountMax: z.number().optional().describe('Maximum amount (decimal, in original currency)'),
+    amountMin: z.number().optional().describe('Minimum amount (decimal, see amountCurrency)'),
+    amountMax: z.number().optional().describe('Maximum amount (decimal, see amountCurrency)'),
+    amountCurrency: z
+      .enum(AMOUNT_FILTER_CURRENCY)
+      .optional()
+      .describe(
+        'Currency of the amount bounds: original (each row in its own currency, default) or base (your base currency)',
+      ),
     search: z.string().optional().describe('Search in transaction notes'),
     limit: z.number().optional().describe('Max results (default: 50, max: 500)'),
     offset: z.number().optional().describe('Pagination offset (default: 0)'),
@@ -58,6 +64,11 @@ export const searchTransactionsTool = defineTool({
     const endDate = args.endDate ?? now.toISOString();
 
     const filterParams = {
+      ...toServiceFilters({
+        amountGte: args.amountMin,
+        amountLte: args.amountMax,
+        amountCurrency: args.amountCurrency,
+      }),
       userId,
       startDate,
       endDate,
@@ -68,8 +79,6 @@ export const searchTransactionsTool = defineTool({
       isPlanned: args.isPlanned,
       linkedAssetId: args.linkedAssetId,
       transactionType: args.transactionType as TRANSACTION_TYPES | undefined,
-      amountGte: args.amountMin !== undefined ? Money.fromDecimal(args.amountMin) : undefined,
-      amountLte: args.amountMax !== undefined ? Money.fromDecimal(args.amountMax) : undefined,
       noteSearch: args.search ? [args.search] : undefined,
       limit,
       from: args.offset ?? 0,

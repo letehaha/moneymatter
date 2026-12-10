@@ -112,7 +112,6 @@ export const loadTransactions = async ({
   to?: string;
   amountLte?: number;
   amountGte?: number;
-  /** Which amount `amountLte`/`amountGte` compare: the account currency (default) or the base currency. */
   amountCurrency?: AMOUNT_FILTER_CURRENCY;
   /** Free text matched against note, payee name and tag names. Words are AND-ed. */
   search?: string;

@@ -80,7 +80,6 @@ export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): Transa
       // A zero bound filters nothing, and the API rejects it in a request body.
       amountGte: filter.amountGte || undefined,
       amountLte: filter.amountLte || undefined,
-      // The currency only means something together with a bound.
       amountCurrency:
         hasAmountBound && filter.amountCurrency === AMOUNT_FILTER_CURRENCY.base
           ? AMOUNT_FILTER_CURRENCY.base

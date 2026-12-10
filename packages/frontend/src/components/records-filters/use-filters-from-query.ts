@@ -1,10 +1,9 @@
 import { FiltersStruct } from '@/components/records-filters/const';
-import { AMOUNT_FILTER_CURRENCY, FILTER_OPERATION, TRANSACTION_TYPES } from '@bt/shared/types';
+import { FILTER_OPERATION, TRANSACTION_TYPES } from '@bt/shared/types';
 import { endOfDay, parseISO } from 'date-fns';
 import { LocationQuery } from 'vue-router';
 
 const VALID_FILTER_OPERATIONS = new Set<string>(Object.values(FILTER_OPERATION));
-const VALID_AMOUNT_CURRENCIES = new Set<string>(Object.values(AMOUNT_FILTER_CURRENCY));
 
 function parseFilterOperation(value: string | undefined): FILTER_OPERATION | undefined {
   if (value && VALID_FILTER_OPERATIONS.has(value)) {
@@ -71,10 +70,6 @@ export const useFiltersFromQuery = () => {
 
     if (query.amountLte) {
       filters.amountLte = Number(query.amountLte);
-    }
-
-    if (typeof query.amountCurrency === 'string' && VALID_AMOUNT_CURRENCIES.has(query.amountCurrency)) {
-      filters.amountCurrency = query.amountCurrency as AMOUNT_FILTER_CURRENCY;
     }
 
     if (typeof query.search === 'string' && query.search) {

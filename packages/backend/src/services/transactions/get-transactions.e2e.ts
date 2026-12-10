@@ -24,7 +24,6 @@ import { VALID_GEMINI_API_KEY, createGeminiMock } from '@tests/mocks/gemini/mock
 import { compareAsc, compareDesc, startOfDay, subDays } from 'date-fns';
 
 const sortedIds = (txs: { id: string }[]) => txs.map((tx) => tx.id).toSorted();
-const ids = (txs: { id: string }[]) => txs.map((tx) => tx.id);
 
 const dates = {
   income: '2024-08-02T00:00:00Z',
@@ -684,27 +683,50 @@ describe('Retrieve transactions with filters', () => {
 
     // 2000 UAH is worth ~50 in the base currency at the 0.025 rate, so the two rows
     // sort to opposite sides of the same 100 bound depending on the currency compared.
+    expect(baseTx!.refAmount).toBe(100);
+    expect(foreignTx!.refAmount).toBeCloseTo(50);
+
     const originalGte = await helpers.getTransactions({ amountGte: Money.fromDecimal(100), raw: true });
-    expect(ids(originalGte)).toEqual(expect.arrayContaining([baseTx!.id, foreignTx!.id]));
+    expect(sortedIds(originalGte)).toEqual(sortedIds([baseTx!, foreignTx!]));
 
     const baseGte = await helpers.getTransactions({
       amountGte: Money.fromDecimal(100),
       amountCurrency: AMOUNT_FILTER_CURRENCY.base,
       raw: true,
     });
-    expect(ids(baseGte)).toContain(baseTx!.id);
-    expect(ids(baseGte)).not.toContain(foreignTx!.id);
+    expect(sortedIds(baseGte)).toEqual([baseTx!.id]);
 
     const originalLte = await helpers.getTransactions({ amountLte: Money.fromDecimal(100), raw: true });
-    expect(ids(originalLte)).toContain(baseTx!.id);
-    expect(ids(originalLte)).not.toContain(foreignTx!.id);
+    expect(sortedIds(originalLte)).toEqual([baseTx!.id]);
 
     const baseLte = await helpers.getTransactions({
       amountLte: Money.fromDecimal(100),
       amountCurrency: AMOUNT_FILTER_CURRENCY.base,
       raw: true,
     });
-    expect(ids(baseLte)).toEqual(expect.arrayContaining([baseTx!.id, foreignTx!.id]));
+    expect(sortedIds(baseLte)).toEqual(sortedIds([baseTx!, foreignTx!]));
+
+    const baseBetween = await helpers.getTransactions({
+      amountGte: Money.fromDecimal(40),
+      amountLte: Money.fromDecimal(60),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(sortedIds(baseBetween)).toEqual([foreignTx!.id]);
+
+    const summary = await helpers.getTransactionsSummary({
+      amountGte: 100,
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(summary.count).toBe(1);
+
+    const deleted = await helpers.bulkDeleteTransactions({
+      payload: { selection: { filters: { amountGte: 100, amountCurrency: AMOUNT_FILTER_CURRENCY.base } } },
+      raw: true,
+    });
+    expect(deleted.deletedIds).toEqual([baseTx!.id]);
+    expect(sortedIds(await helpers.getTransactions({ raw: true }))).toEqual([foreignTx!.id]);
   }, 60_000);
 
   describe('free-text search', () => {

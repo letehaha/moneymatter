@@ -162,6 +162,25 @@ describe('search_transactions', () => {
     expect(schema.safeParse({ linkedAssetId: 'flat' }).success).toBe(false);
   });
 
+  it('compares amountMin/amountMax against the base-currency amount when amountCurrency is base', async () => {
+    searchService.mockResolvedValue([] as never);
+
+    await call({ tool, args: { amountMin: 5, amountMax: 20 } });
+    await call({ tool, args: { amountMin: 5, amountMax: 20, amountCurrency: 'base' } });
+
+    const original = searchService.mock.calls[0]![0];
+    expect(original.amountGte!.toNumber()).toBe(5);
+    expect(original.amountLte!.toNumber()).toBe(20);
+    expect(original.refAmountGte).toBeUndefined();
+
+    const base = searchService.mock.calls[1]![0];
+    expect(base.refAmountGte!.toNumber()).toBe(5);
+    expect(base.refAmountLte!.toNumber()).toBe(20);
+    expect(base.amountGte).toBeUndefined();
+    expect(base.amountLte).toBeUndefined();
+    expect(schema.safeParse({ amountCurrency: 'usd' }).success).toBe(false);
+  });
+
   it('leaves isPlanned and payeeIds out of the query when they are not given', async () => {
     searchService.mockResolvedValue([] as never);
 

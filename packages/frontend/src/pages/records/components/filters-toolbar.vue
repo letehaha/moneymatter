@@ -128,7 +128,6 @@
         <div v-else-if="filterKey === 'amount'" class="w-72">
           <AmountRangeFilter
             compact
-            joined
             :amount-gte="filters.amountGte"
             :amount-lte="filters.amountLte"
             :amount-currency="filters.amountCurrency"

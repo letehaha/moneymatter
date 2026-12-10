@@ -61,7 +61,6 @@ export const transactionFilterFields = {
   // Amount filters accept decimals from API
   amountLte: z.preprocess((val) => Number(val), z.number().positive()).optional(),
   amountGte: z.preprocess((val) => Number(val), z.number().positive()).optional(),
-  // Whether amountLte/amountGte compare the transaction's own amount or its value in the base currency.
   amountCurrency: z.enum(AMOUNT_FILTER_CURRENCY).optional(),
   noteSearch: z
     .string()
@@ -109,14 +108,12 @@ export const transactionFiltersSchema = withDateOrder(
     .refine(isRefundPivotPaired, refundPivotPairIssue),
 );
 
+const toMoney = (value: number | undefined) => (value !== undefined ? Money.fromDecimal(value) : undefined);
+
 /**
  * The endpoints speak the shared request vocabulary (`from`/`to` date range, decimal
  * amounts); the transactions model date-filters on `startDate`/`endDate` and compares
  * amounts as `Money`. Both are mapped here, at the HTTP boundary.
- *
- * `amountCurrency` picks which amount column the min/max bounds compare: the
- * transaction's own amount by default, or its base-currency value (`refAmount`) so
- * amounts on differently-denominated accounts become comparable.
  */
 export const toServiceFilters = <
   T extends {
@@ -135,7 +132,6 @@ export const toServiceFilters = <
   ...rest
 }: T) => {
   const inBaseCurrency = amountCurrency === AMOUNT_FILTER_CURRENCY.base;
-  const toMoney = (value: number | undefined) => (value !== undefined ? Money.fromDecimal(value) : undefined);
 
   return {
     ...rest,

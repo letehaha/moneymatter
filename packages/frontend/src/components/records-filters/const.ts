@@ -20,7 +20,6 @@ export interface FiltersStruct {
   transactionType: TRANSACTION_TYPES | null;
   amountGte: number | undefined;
   amountLte: number | undefined;
-  /** Which amount the min/max bounds compare: the account currency or the base currency. */
   amountCurrency: AMOUNT_FILTER_CURRENCY;
   transferFilter: FILTER_OPERATION;
   refundFilter: FILTER_OPERATION;
