@@ -119,12 +119,13 @@ export async function createTestOAuthClient({
   name = 'Test MCP App',
   redirectUris = 'https://example.com/callback',
   scopes = '["finance:read","profile:read"]',
-}: Partial<TestOAuthClientData> = {}): Promise<TestOAuthClientData> {
+  disabled = false,
+}: Partial<TestOAuthClientData> & { disabled?: boolean } = {}): Promise<TestOAuthClientData> {
   await authPool.query(
-    `INSERT INTO "ba_oauth_client" (id, "clientId", name, "redirectUris", scopes, "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+    `INSERT INTO "ba_oauth_client" (id, "clientId", name, "redirectUris", scopes, disabled, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
      ON CONFLICT (id) DO NOTHING`,
-    [id, clientId, name, redirectUris, scopes],
+    [id, clientId, name, redirectUris, scopes, disabled],
   );
 
   return { id, clientId, name, redirectUris, scopes };
@@ -164,18 +165,20 @@ export async function createTestOAuthAccessToken({
   clientId = 'test-public-client-id',
   userId = TEST_AUTH_USER_ID,
   scopes = '["finance:read","profile:read"]',
+  sessionId = null,
 }: {
   id?: string;
   token?: string;
   clientId?: string;
   userId?: string;
   scopes?: string;
+  sessionId?: string | null;
 } = {}): Promise<void> {
   await authPool.query(
-    `INSERT INTO "ba_oauth_access_token" (id, token, "clientId", "userId", scopes, "expiresAt", "createdAt")
-     VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '1 day', NOW())
+    `INSERT INTO "ba_oauth_access_token" (id, token, "clientId", "userId", scopes, "sessionId", "expiresAt", "createdAt")
+     VALUES ($1, $2, $3, $4, $5, $6, NOW() + INTERVAL '1 day', NOW())
      ON CONFLICT DO NOTHING`,
-    [id, token, clientId, userId, scopes],
+    [id, token, clientId, userId, scopes, sessionId],
   );
 }
 
@@ -183,12 +186,19 @@ export async function createTestOAuthAccessToken({
  * Issue a bearer token the `/mcp` route accepts: the auth DB stores the SHA-256
  * (base64url) hash, the caller sends the raw value.
  */
-export async function createTestMcpBearerToken({ scopes }: { scopes: string[] }): Promise<string> {
+export async function createTestMcpBearerToken({
+  scopes,
+  sessionId,
+}: {
+  scopes: string[];
+  sessionId?: string;
+}): Promise<string> {
   const token = randomUUID();
   await createTestOAuthAccessToken({
     id: `test-access-token-${token}`,
     token: createHash('sha256').update(token).digest('base64url'),
     scopes: JSON.stringify(scopes),
+    sessionId,
   });
   return token;
 }

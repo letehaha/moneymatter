@@ -9,6 +9,8 @@ interface MakeRequestParams<T> {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   payload?: object | null;
   headers?: object;
+  /** Off to call as a client without the suite's session cookie, e.g. with an OAuth bearer token. */
+  withAuthCookies?: boolean;
   raw?: T;
   /** Poll an `inBackground` endpoint's job until it settles. Off to see the raw 202. */
   followBackgroundJob?: boolean;
@@ -45,6 +47,7 @@ export async function makeRequest<T = any, R extends boolean | undefined = false
   method,
   payload = null,
   headers = {},
+  withAuthCookies = true,
   raw = false,
   followBackgroundJob: follow = true,
 }: MakeRequestParams<R>): Promise<MakeRequestReturn<T, R>> {
@@ -60,7 +63,7 @@ export async function makeRequest<T = any, R extends boolean | undefined = false
   const base = request(app)[method](`${API_PREFIX}${tempUrl}`);
 
   // Set session cookies for authentication (better-auth uses cookies)
-  if (global.APP_AUTH_COOKIES) base.set('Cookie', global.APP_AUTH_COOKIES);
+  if (withAuthCookies && global.APP_AUTH_COOKIES) base.set('Cookie', global.APP_AUTH_COOKIES);
   if (Object.keys(headers).length) base.set(headers);
 
   // If not check for non-GET method, MSW will throw "Invariant Violation: Failed to write to a request stream: stream does not exist" error
