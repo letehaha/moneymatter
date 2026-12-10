@@ -330,8 +330,7 @@
         "saveSplitsButton": "Зберегти розподіл",
         "errors": {
           "amountMustBePositive": "Сума повинна бути додатною",
-          "duplicateCategory": "Дублікат категорії",
-          "cannotUseMainCategory": "Неможливо використовувати основну категорію в розподілах"
+          "duplicateCategory": "Дублікат категорії"
         }
       },
       "markAsRefund": {

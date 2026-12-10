@@ -232,6 +232,10 @@
         "refund": "Refund",
         "split": "Split"
       },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
+      },
       "outOfWallet": "Out of wallet",
       "hint": "Click a cell to edit it, or ↗ to open the full transaction. Select rows to bulk edit.",
       "plannedRows": "{count} planned transaction | {count} planned transactions",

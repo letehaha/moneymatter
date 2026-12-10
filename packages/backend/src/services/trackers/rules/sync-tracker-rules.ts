@@ -18,7 +18,6 @@ const VISIT_SYNC_COOLDOWN_MINUTES = 5;
 
 const findRuleMatchIds = async ({ tracker }: { tracker: Trackers }): Promise<Set<RecordId>> => {
   const trackerId = connection.sequelize.escape(tracker.id);
-  // ponytail: a split matches by any split's category and the whole transaction is linked; exact once splits become transactions.
   const { rows } = await statsTransactions({
     access: { creator: tracker.userId },
     planned: 'exclude',
@@ -45,6 +44,13 @@ const findRuleMatchIds = async ({ tracker }: { tracker: Trackers }): Promise<Set
           id: {
             [Op.in]: literal(
               `(SELECT tt."transactionId" FROM "TransactionTags" tt JOIN "TrackerTags" r ON r."tagId" = tt."tagId" WHERE r."trackerId" = ${trackerId})`,
+            ),
+          },
+        },
+        {
+          id: {
+            [Op.in]: literal(
+              `(SELECT s."transactionId" FROM "TransactionSplits" s JOIN "TransactionSplitTags" st ON st."splitId" = s."id" JOIN "TrackerTags" r ON r."tagId" = st."tagId" WHERE r."trackerId" = ${trackerId})`,
             ),
           },
         },

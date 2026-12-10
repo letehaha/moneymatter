@@ -374,6 +374,7 @@
               :is-mobile-mode="isMobileMode"
               :selection-scope-key="selectionScopeKey"
               :matching="matching"
+              :leg-filters="filterParams"
               :always-show-locked-cells="alwaysShowLockedCells"
               @update:sorting="onSortingChange"
               @fetch-next-page="fetchNextPage"
@@ -453,6 +454,7 @@ const {
   isFetched,
   transactionsListRef,
   matching,
+  filterParams,
 } = useTransactionsWithFilters({ sorting, withSummary: true });
 
 const { visibleColumns, configurableColumns, toggleColumn, reorderColumns, setColumnWidth, resetToDefaults } =

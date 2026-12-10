@@ -51,6 +51,7 @@ const formSplitsToApiSplits = ({
       categoryId: split.category!.id,
       amount: split.amount as number,
       note: split.note || undefined,
+      tagIds: split.tagIds,
     }));
 
   // If we had splits but all were invalid, clear them

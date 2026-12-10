@@ -69,7 +69,7 @@ export interface StatsTransactionsResult {
   rows: Transactions[];
   /**
    * Refund pairs touching `rows`, oriented into expense/income sides. Empty unless
-   * `refunds: 'net'`. Reports keyed on payee/tag (pivot) or on original/refund orientation
+   * `refunds: 'net'`. Reports keyed on payee (pivot) or on original/refund orientation
    * (trackers) resolve their own pairs — those shapes carry data a category pair cannot express.
    */
   refundPairs: CategoryRefundPair[];

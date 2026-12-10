@@ -149,7 +149,7 @@ async function seedRichData() {
       amount: 3000,
       transactionType: TRANSACTION_TYPES.expense,
       categoryId: childCategory.id,
-      splits: [{ categoryId: parentCategory.id, amount: 1200 }],
+      splits: [{ categoryId: parentCategory.id, amount: 1200, tagIds: [tag.id] }],
     }),
     raw: true,
   });
@@ -468,6 +468,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((firstArchive.readData({ name: 'transaction-templates' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'transaction-template-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'category-tags' }) as unknown[]).length).toBeGreaterThan(0);
+      expect((firstArchive.readData({ name: 'transaction-split-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect(
         (firstArchive.readData({ name: 'loan-details' }) as Row[]).some((row) => row.securedByAccountId != null),
       ).toBe(true);
@@ -535,6 +536,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const restoredCategory = (await helpers.getCategoriesList()).find((row) => row.name === 'Living');
       expect(restoredCategory!.defaultTagIds).toEqual([restoredTag!.id]);
       expect(restoredCategory!.applyDefaultTagsOnAiCategorization).toBe(true);
+
+      const restoredExpense = await helpers.getTransactionById({ id: expense.id, raw: true });
+      expect(restoredExpense!.splits![0]!.tags!.map((row) => row.id)).toEqual([restoredTag!.id]);
 
       const restoredLinks = await helpers.getRefundsForTransaction({ transactionId: refundTx.id, raw: true });
       expect(restoredLinks.map(({ originalTxId, amount }) => ({ originalTxId, amount }))).toEqual(

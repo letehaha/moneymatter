@@ -290,7 +290,7 @@ describe('Tracker rules (spec)', () => {
       expect(await linkedIds({ trackerId })).toContain(plannedId);
     });
 
-    it('links a split transaction whole when only a split category matches, counting the full amount', async () => {
+    it('links a split transaction whole when only a split category matches, counting only that split', async () => {
       const ctx = await setup();
       const txId = await createExpense({
         accountId: ctx.accountId,
@@ -303,7 +303,7 @@ describe('Tracker rules (spec)', () => {
 
       expect(await linkedIds({ trackerId })).toEqual([txId]);
       const stats = await helpers.getTrackerStats({ id: trackerId, raw: true });
-      expect(stats!.summary.actualExpense).toBe(100);
+      expect(stats!.summary.actualExpense).toBe(30);
       expect(stats!.summary.transactionsCount).toBe(1);
     });
 

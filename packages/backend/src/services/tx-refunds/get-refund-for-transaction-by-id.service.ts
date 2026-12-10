@@ -1,6 +1,6 @@
 import { logger } from '@js/utils/logger';
 import * as RefundTransactions from '@models/refund-transactions.model';
-import TransactionSplits from '@models/transaction-splits.model';
+import TransactionSplits, { tagsInclude } from '@models/transaction-splits.model';
 import { liveOrExternalTransactionSql } from '@models/transactions-query/deletion-where';
 import * as Transactions from '@models/transactions.model';
 import { attachRefundedAmounts } from '@services/tx-refunds/attach-refunded-amounts';
@@ -36,7 +36,7 @@ export const getRefundsForTransactionById = withTransaction(
             where: { userId },
             // Optional so links to a purchase outside the app (NULL originalTxId) are returned too.
             required: false,
-            include: [{ model: TransactionSplits, as: 'splits' }],
+            include: [{ model: TransactionSplits, as: 'splits', include: [tagsInclude()] }],
           },
           {
             model: Transactions.default,

@@ -13,6 +13,7 @@ import Subscriptions from '@models/subscriptions.model';
 import TrackerLines from '@models/tracker-lines.model';
 import Trackers from '@models/trackers.model';
 import TransactionGroups from '@models/transaction-groups.model';
+import TransactionSplits from '@models/transaction-splits.model';
 import TransactionTemplates from '@models/transaction-templates.model';
 import Transactions from '@models/transactions.model';
 import VentureEvents from '@models/venture/venture-events.model';
@@ -49,6 +50,7 @@ export function createScopeResolver({ userId }: { userId: number }) {
     payees: () => idsWhere({ model: Payees, where: { userId } }),
     portfolios: () => idsWhere({ model: Portfolios, where: { userId } }),
     transactions: () => idsWhere({ model: Transactions, where: { userId } }),
+    transactionSplits: () => idsWhere({ model: TransactionSplits, where: { userId } }),
     transactionGroups: () => idsWhere({ model: TransactionGroups, where: { userId } }),
     transactionTemplates: () => idsWhere({ model: TransactionTemplates, where: { userId } }),
     trackers: () => idsWhere({ model: Trackers, where: { userId } }),

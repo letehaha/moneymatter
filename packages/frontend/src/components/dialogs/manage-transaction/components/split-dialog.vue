@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import type { FormattedCategory } from '@/common/types';
+import { applyAutoTagOverride, getAutoAppliedTagIds } from '@/common/utils/auto-tag-override';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import TagSelectField from '@/components/fields/tag-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { formatUIAmount, getCurrencyDecimals, trimAmountNoise } from '@/js/helpers';
@@ -20,6 +22,8 @@ const { t } = useI18n();
 interface LocalSplit extends Omit<FormSplit, 'category'> {
   tempId?: string;
   category: FormattedCategory | null;
+  /** Tags the picked category added, swapped out when another category is picked. */
+  categoryTagIds?: string[];
 }
 
 const props = defineProps<{
@@ -57,6 +61,8 @@ watch(isOpen, (open) => {
       localSplits.value = props.modelValue.map((split) => ({
         ...split,
         tempId: split.id ?? generateTempId(),
+        // The category's default tags on a saved split count as auto-applied, so a category swap replaces them.
+        categoryTagIds: (split.category?.defaultTagIds ?? []).filter((id) => split.tagIds?.includes(id)),
       }));
     } else {
       // Start with one empty split
@@ -92,14 +98,7 @@ const isValid = computed(() => {
   // No duplicate categories
   const categoryIds = validSplits.map((s) => s.category?.id);
   const uniqueIds = new Set(categoryIds);
-  if (uniqueIds.size !== categoryIds.length) return false;
-
-  // No split should use the main category
-  if (props.mainCategory && validSplits.some((s) => s.category?.id === props.mainCategory?.id)) {
-    return false;
-  }
-
-  return true;
+  return uniqueIds.size === categoryIds.length;
 });
 
 const createEmptySplit = (): LocalSplit => ({
@@ -107,6 +106,7 @@ const createEmptySplit = (): LocalSplit => ({
   category: null,
   amount: null,
   note: null,
+  tagIds: [],
 });
 
 const addSplit = () => {
@@ -124,6 +124,17 @@ const updateSplit = (index: number, updates: Partial<LocalSplit>) => {
   const newSplits = [...localSplits.value];
   newSplits[index] = { ...newSplits[index], ...updates } as LocalSplit;
   localSplits.value = newSplits;
+};
+
+const pickSplitCategory = ({ index, category }: { index: number; category: FormattedCategory | null }) => {
+  const currentTagIds = localSplits.value[index]?.tagIds ?? [];
+  const lastAutoAppliedTagIds = localSplits.value[index]?.categoryTagIds ?? [];
+  const autoTagIds = category?.defaultTagIds ?? [];
+  updateSplit(index, {
+    category,
+    tagIds: applyAutoTagOverride({ currentTagIds, lastAutoAppliedTagIds, autoTagIds }),
+    categoryTagIds: getAutoAppliedTagIds({ currentTagIds, lastAutoAppliedTagIds, autoTagIds }),
+  });
 };
 
 const updateSplitAmount = (index: number, value: number | string | null) => {
@@ -145,11 +156,6 @@ const getSplitError = (index: number): string | null => {
     if (duplicates.length > 0) {
       return t('dialogs.manageTransaction.splitDialog.errors.duplicateCategory');
     }
-
-    // Check if using main category
-    if (props.mainCategory && split.category.id === props.mainCategory.id) {
-      return t('dialogs.manageTransaction.splitDialog.errors.cannotUseMainCategory');
-    }
   }
 
   return null;
@@ -159,8 +165,7 @@ const handleSave = () => {
   // Filter to only valid splits and remove tempId
   const validSplits: FormSplit[] = localSplits.value
     .filter((split) => split.category && split.amount !== null && split.amount > 0)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    .map(({ tempId, ...split }) => split as FormSplit);
+    .map(({ id, category, amount, note, tagIds }) => ({ id, category, amount, note, tagIds }));
 
   emit('update:modelValue', validSplits.length > 0 ? validSplits : undefined);
   isOpen.value = false;
@@ -230,7 +235,7 @@ const handleClearAll = () => {
                 :values="categories"
                 :placeholder="$t('dialogs.manageTransaction.splitDialog.selectCategoryPlaceholder')"
                 class="rounded-none border-0 bg-transparent text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
-                @update:model-value="(cat) => updateSplit(index, { category: cat })"
+                @update:model-value="(cat) => pickSplitCategory({ index, category: cat })"
               />
             </div>
 
@@ -274,6 +279,13 @@ const handleClearAll = () => {
             :aria-label="$t('dialogs.manageTransaction.splitDialog.notePlaceholder')"
             class="mt-1 text-sm"
             @update:model-value="(val) => updateSplit(index, { note: val ? String(val) : null })"
+          />
+
+          <TagSelectField
+            variant="pills"
+            :model-value="split.tagIds ?? []"
+            class="mt-1.5"
+            @update:model-value="(ids) => updateSplit(index, { tagIds: ids })"
           />
 
           <!-- Split error message -->

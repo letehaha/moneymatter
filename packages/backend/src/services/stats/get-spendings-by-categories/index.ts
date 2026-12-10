@@ -52,6 +52,7 @@ const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCa
       applyRefunds: true,
       decimals,
       refundSide: params.transactionType,
+      filters: { tagIds: params.tagIds, excludedTagIds: params.excludedTagIds },
     }),
     getAccessibleCategoryMap({ userId: params.userId }),
   ]);

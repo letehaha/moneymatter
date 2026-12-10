@@ -39,12 +39,16 @@ const buildPair = ({
   incomeInScope?: boolean;
 }): CategoryRefundPair => ({
   minor,
+  expenseTxId: 'tx-expense',
+  incomeTxId: 'tx-income',
   expenseTime: new Date(expenseTime),
   incomeTime: new Date(incomeTime),
   expenseCategoryId: 'cat-expense',
   incomeCategoryId: 'cat-income',
   expenseInScope,
   incomeInScope,
+  expenseTagIds: [],
+  incomeTagIds: [],
 });
 
 const JAN = buildBucket({ start: '2026-01-01', end: '2026-01-31' });

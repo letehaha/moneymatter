@@ -38,7 +38,7 @@ import TrackerTransactions from '@models/tracker-transactions.model';
 import Trackers from '@models/trackers.model';
 import TransactionGroupItems from '@models/transaction-group-items.model';
 import TransactionGroups, { dissolveUndersizedGroups } from '@models/transaction-groups.model';
-import TransactionSplits from '@models/transaction-splits.model';
+import TransactionSplits, { tagsInclude } from '@models/transaction-splits.model';
 import TransactionTags from '@models/transaction-tags.model';
 import { hasBalanceRelevantChange } from '@models/transactions-balance-relevance';
 import {
@@ -108,18 +108,11 @@ export const prepareTXInclude = ({
     include.push({
       model: TransactionSplits,
       as: 'splits',
-      include: [{ model: Categories, as: 'category' }],
+      include: [{ model: Categories, as: 'category' }, tagsInclude()],
     });
   }
 
-  if (includeTags) {
-    include.push({
-      model: Tags,
-      through: { attributes: [] },
-      attributes: ['id', 'name', 'color', 'icon'],
-      required: false,
-    });
-  }
+  if (includeTags) include.push(tagsInclude());
 
   return include;
 };
@@ -1112,6 +1105,60 @@ function buildNoneOrAnyJunctionCondition({
   return literal(allowNone ? `(${inNone} OR ${inAny})` : inAny);
 }
 
+/**
+ * A row matches when one of its legs passes every category and tag filter: the primary leg (while
+ * the splits leave part of the native `amount` over) or a split leg, tagged with the transaction's
+ * tags plus its own. Must agree with `legMatchesFilters`; transaction-level tag exclusion is applied apart.
+ */
+function buildMatchingLegCondition({
+  categoryIds,
+  tagIds,
+  includeUntagged,
+  excludedTagIds,
+}: {
+  categoryIds?: string[];
+  tagIds: string[];
+  includeUntagged: boolean;
+  excludedTagIds?: string[];
+}) {
+  const categoryList = categoryIds?.length ? toSqlIdList({ ids: categoryIds, paramName: 'categoryIds' }) : null;
+  const tagList = tagIds.length ? toSqlIdList({ ids: tagIds, paramName: 'tagIds' }) : null;
+  const excludedList = excludedTagIds?.length
+    ? toSqlIdList({ ids: excludedTagIds, paramName: 'excludedTagIds' })
+    : null;
+
+  const txTags = `SELECT 1 FROM "TransactionTags" lt WHERE lt."transactionId" = "Transactions"."id"`;
+  const splitTags = `SELECT 1 FROM "TransactionSplitTags" lst WHERE lst."splitId" = ls."id"`;
+  const tagMatch = ({ onSplit }: { onSplit: boolean }) => {
+    const anyOf: string[] = [];
+    if (tagList) {
+      anyOf.push(`EXISTS (${txTags} AND lt."tagId" IN (${tagList}))`);
+      if (onSplit) anyOf.push(`EXISTS (${splitTags} AND lst."tagId" IN (${tagList}))`);
+    }
+    if (includeUntagged) {
+      anyOf.push(onSplit ? `(NOT EXISTS (${txTags}) AND NOT EXISTS (${splitTags}))` : `NOT EXISTS (${txTags})`);
+    }
+    return anyOf.length ? `(${anyOf.join(' OR ')})` : null;
+  };
+
+  const primaryLeg = [
+    `(NOT EXISTS (SELECT 1 FROM "TransactionSplits" ps WHERE ps."transactionId" = "Transactions"."id")
+      OR "Transactions"."amount" > (SELECT SUM(ps."amount") FROM "TransactionSplits" ps WHERE ps."transactionId" = "Transactions"."id"))`,
+    categoryList && `"Transactions"."categoryId" IN (${categoryList})`,
+    tagMatch({ onSplit: false }),
+  ].filter(Boolean);
+  const splitLeg = [
+    `ls."transactionId" = "Transactions"."id"`,
+    categoryList && `ls."categoryId" IN (${categoryList})`,
+    tagMatch({ onSplit: true }),
+    excludedList && `NOT EXISTS (${splitTags} AND lst."tagId" IN (${excludedList}))`,
+  ].filter(Boolean);
+
+  return literal(
+    `((${primaryLeg.join(' AND ')}) OR EXISTS (SELECT 1 FROM "TransactionSplits" ls WHERE ${splitLeg.join(' AND ')}))`,
+  );
+}
+
 // A row linked to `keepLinksWith` stays even when it also has links to other transactions.
 function noLinksOrLinkedToSql({
   column,
@@ -1361,33 +1408,6 @@ export const findWithFilters = async ({
     pushAndCondition(literal(`${hasAttachment ? '' : 'NOT '}${HAS_ATTACHMENTS_SQL}`));
   }
 
-  if (categoryIds && categoryIds.length > 0) {
-    // Find transactions that have splits with any of the requested category IDs.
-    // Under `access: 'pre-scoped'` we widen the lookup to any user's splits — the caller's
-    // upstream scoping (accessible accountIds / tracker ids) constrains the final rows, so
-    // this stays safe.
-    const splitsWhere: Record<string, unknown> = { categoryId: { [Op.in]: categoryIds } };
-    if (access !== 'pre-scoped') splitsWhere.userId = access.creator;
-    const transactionIdsWithMatchingSplits = await TransactionSplits.findAll({
-      attributes: ['transactionId'],
-      where: splitsWhere,
-      raw: true,
-    }).then((results) => [...new Set(results.map((r) => r.transactionId))]);
-
-    if (transactionIdsWithMatchingSplits.length > 0) {
-      // Include transactions where primary category matches OR has splits with matching category
-      whereClause[Op.or as unknown as string] = [
-        { categoryId: { [Op.in]: categoryIds } },
-        { id: { [Op.in]: transactionIdsWithMatchingSplits } },
-      ];
-    } else {
-      // No splits match, just filter by primary categoryId
-      whereClause.categoryId = {
-        [Op.in]: categoryIds,
-      };
-    }
-  }
-
   if (payeeIds && payeeIds.length > 0) {
     const realPayeeIds = payeeIds.filter((id) => id !== BLANK_FILTER_VALUE);
     if (realPayeeIds.length === payeeIds.length) {
@@ -1497,52 +1517,21 @@ export const findWithFilters = async ({
   }
 
   const hasBlankTag = !!requestedTagIds?.includes(BLANK_FILTER_VALUE);
-  const tagIds = hasBlankTag ? requestedTagIds!.filter((id) => id !== BLANK_FILTER_VALUE) : requestedTagIds;
-  if (hasBlankTag || tagIds?.length) {
+  const tagIds = requestedTagIds?.filter((id) => id !== BLANK_FILTER_VALUE) ?? [];
+  if (excludedTagIds?.length) {
     pushAndCondition(
-      buildNoneOrAnyJunctionCondition({
-        ids: tagIds!,
-        paramName: 'tagIds',
-        junctionTable: 'TransactionTags',
-        alias: 'tt',
-        column: 'tagId',
-        allowNone: hasBlankTag,
-      }),
+      literal(
+        `NOT EXISTS (SELECT 1 FROM "TransactionTags" xt WHERE xt."transactionId" = "Transactions"."id" AND xt."tagId" IN (${toSqlIdList({ ids: excludedTagIds, paramName: 'excludedTagIds' })}))`,
+      ),
     );
   }
-
-  // Exclude transactions with specific tags
-  if (excludedTagIds?.length) {
-    const excludedTransactionIds = await TransactionTags.findAll({
-      attributes: ['transactionId'],
-      where: {
-        tagId: {
-          [Op.in]: excludedTagIds,
-        },
-      },
-      raw: true,
-    }).then((results) => results.map((r) => r.transactionId));
-
-    if (excludedTransactionIds.length > 0) {
-      // Merge with existing id exclusions if any
-      if (whereClause.id && (whereClause.id as Record<symbol, string[]>)[Op.notIn]) {
-        const existingExclusions = (whereClause.id as Record<symbol, string[]>)[Op.notIn] as string[];
-        whereClause.id = {
-          ...(whereClause.id as object),
-          [Op.notIn]: [...new Set([...existingExclusions, ...excludedTransactionIds])],
-        };
-      } else {
-        whereClause.id = {
-          ...(whereClause.id as object),
-          [Op.notIn]: excludedTransactionIds,
-        };
-      }
-    }
+  if (categoryIds?.length || tagIds.length || hasBlankTag || excludedTagIds?.length) {
+    pushAndCondition(buildMatchingLegCondition({ categoryIds, tagIds, includeUntagged: hasBlankTag, excludedTagIds }));
   }
 
-  // Free-text search: every word must match the note, the payee name or one of the tag names.
-  // Correlated subqueries keep rows unique (a join on tags would duplicate them).
-  // Each word adds two subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
+  // Free-text search: every word must match the note, the payee name or one of the tag names,
+  // split tags included. Correlated subqueries keep rows unique (a join on tags would duplicate them).
+  // Each word adds three subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
   const searchWords = [...new Set((search ?? '').split(/\s+/).filter(Boolean))].slice(0, 6);
   // Scoping the subqueries by owner lets them use the userId indexes instead of scanning every user's rows.
   const ownerScope = ({ alias }: { alias: string }) =>
@@ -1557,6 +1546,12 @@ export const findWithFilters = async ({
           SELECT 1 FROM "TransactionTags" stt
           JOIN "Tags" st ON st."id" = stt."tagId"
           WHERE stt."transactionId" = "Transactions"."id" AND st."name" ILIKE ${pattern}${ownerScope({ alias: 'st' })}
+        )
+        OR EXISTS (
+          SELECT 1 FROM "TransactionSplits" sps
+          JOIN "TransactionSplitTags" spt ON spt."splitId" = sps."id"
+          JOIN "Tags" spg ON spg."id" = spt."tagId"
+          WHERE sps."transactionId" = "Transactions"."id" AND spg."name" ILIKE ${pattern}${ownerScope({ alias: 'spg' })}
         )
       )`),
     );

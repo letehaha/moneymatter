@@ -434,7 +434,9 @@
     },
     "tagSelect": {
       "placeholder": "Виберіть теги...",
-      "noTagsAvailable": "Немає доступних тегів"
+      "noTagsAvailable": "Немає доступних тегів",
+      "addTag": "Тег",
+      "removeTag": "Видалити тег «{name}»"
     },
     "categoryMultiSelect": {
       "placeholder": "Виберіть категорії...",

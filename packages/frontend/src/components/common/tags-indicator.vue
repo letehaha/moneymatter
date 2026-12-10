@@ -61,7 +61,7 @@ const isTouch = useMediaQuery('(pointer: coarse)');
 
 const props = withDefaults(
   defineProps<{
-    tags: TagModel[];
+    tags: Pick<TagModel, 'id' | 'name' | 'color'>[];
     variant?: TagsIndicatorVariant;
   }>(),
   { variant: 'chips' },

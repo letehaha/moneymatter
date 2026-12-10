@@ -1,4 +1,7 @@
+import { type LegFilters, hasLegFilters } from '@bt/shared/transactions/leg-filters';
 import { BLANK_FILTER_VALUE } from '@bt/shared/types';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
+import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import TrackerTransactions, {
   type TrackerTransactionMetadata,
@@ -9,6 +12,7 @@ import * as Transactions from '@models/transactions.model';
 import Users from '@models/users.model';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from '@services/sharing/auth/get-accessible-tracker-ids.service';
+import { getMatchedShares } from '@services/transactions/matched-legs';
 import { attachPaymentParts } from '@services/transactions/payment-legs';
 import { attachRefundedAmounts } from '@services/tx-refunds/attach-refunded-amounts';
 import { Op } from 'sequelize';
@@ -150,6 +154,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     accessibleAccountIds: accessibleAccounts,
   });
   if (includeRefundedAmount) await attachRefundedAmounts({ transactions });
+  if (!isRaw) await attachMatchedShares({ transactions, userId, filters: rest });
 
   if (!transactions.length || !trackerGrantsVisibility) return transactions;
 
@@ -164,6 +169,28 @@ export const getTransactions = async (params: GetTransactionsParams) => {
   // GET /transactions/:id (which surfaces `canEdit` for free from the already-resolved
   // access result) when the parent account isn't in its local `accountsRecord`.
   return attachAddedByMetadata({ transactions, trackerIds: scopedTrackerIds! });
+};
+
+const attachMatchedShares = async ({
+  transactions,
+  userId,
+  filters,
+}: {
+  transactions: Transactions.default[];
+  userId: number;
+  filters: LegFilters;
+}) => {
+  // Skips the base-currency lookup on unfiltered lists, where there are no shares to scale.
+  const decimals = hasLegFilters({ filters }) ? await getReportBaseCurrencyDecimals({ userId }) : 0;
+  const shares = await getMatchedShares({ rows: transactions.filter((tx) => tx.splits?.length), filters, decimals });
+
+  for (const tx of transactions) {
+    const share = shares.get(tx.id);
+    Object.assign(tx, {
+      matchedAmount: share?.amount ?? null,
+      matchedRefAmount: share ? Money.fromMinorUnits({ value: share.refMinor, decimals }) : null,
+    });
+  }
 };
 
 const attachAddedByMetadata = async <T extends { id: string }>({

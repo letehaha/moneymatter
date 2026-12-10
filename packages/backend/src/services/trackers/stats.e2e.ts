@@ -451,7 +451,7 @@ describe('Get tracker stats', () => {
       expect(stats.otherSpent).toBe(40);
     });
 
-    it('credits a split transaction whole to the line of its primary category', async () => {
+    it('credits each split of a transaction to the line of its own category', async () => {
       const account = await helpers.createAccount({ raw: true });
       const food = await helpers.addCustomCategory({ name: 'Food', color: '#AABBCC', raw: true });
       const travel = await helpers.addCustomCategory({ name: 'Travel', color: '#AABBCC', raw: true });
@@ -488,8 +488,8 @@ describe('Get tracker stats', () => {
       const stats = (await helpers.getTrackerStats({ id: tracker.id, raw: true }))!;
 
       expect(stats.lines).toEqual([
-        { lineId: foodLine.id, spent: 100 },
-        { lineId: travelLine.id, spent: 0 },
+        { lineId: foodLine.id, spent: 60 },
+        { lineId: travelLine.id, spent: 40 },
       ]);
       const linesTotal = stats.lines.reduce((sum, line) => sum + line.spent, 0);
       expect(linesTotal + stats.otherSpent).toBe(stats.summary.actualExpense);

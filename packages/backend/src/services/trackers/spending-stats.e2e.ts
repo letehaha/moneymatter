@@ -593,10 +593,10 @@ describe('Get tracker spending stats', () => {
 
       const result = await helpers.getTrackerSpendingStats({ id: tracker.id, raw: true });
 
-      // A matching split links the whole transaction, counted under its primary category.
+      // A matching split links the whole transaction, but only the matching split counts.
       expect(result.spendingsByCategory).toHaveLength(1);
       expect(result.spendingsByCategory[0]!.name).toBe('SplitCat1');
-      expect(result.spendingsByCategory[0]!.amount).toBe(1000);
+      expect(result.spendingsByCategory[0]!.amount).toBe(600);
     });
   });
 
@@ -731,7 +731,7 @@ describe('Get tracker spending stats', () => {
       expect(result.spendingsByCategory[0]).toMatchObject({ categoryId: salary.id, amount: 600 });
     }, 60_000);
 
-    it('nets a split-targeted refund against the primary category the split transaction is counted under', async () => {
+    it('nets a split-targeted refund against that split', async () => {
       const account = await helpers.createAccount({ raw: true });
       const primaryCategory = await helpers.addCustomCategory({
         name: 'Primary',
@@ -744,7 +744,7 @@ describe('Get tracker spending stats', () => {
         raw: true,
       });
 
-      // Expense $10 with $3 split in splitCategory; primary remainder ($7) stays in primaryCategory.
+      // Expense $10 with $3 split in splitCategory; the tracker counts only the split.
       const [expenseTx] = await helpers.createTransaction({
         raw: true,
         payload: helpers.buildTransactionPayload({
@@ -760,12 +760,12 @@ describe('Get tracker spending stats', () => {
       const txWithSplits = await helpers.getTransactions({ raw: true });
       const split = txWithSplits.find((t) => t.id === expenseTx.id)!.splits![0]!;
 
-      // Refund-income $3 targeting the $3 split.
+      // Refund-income $1 targeting the $3 split.
       const [refundIncomeTx] = await helpers.createTransaction({
         raw: true,
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
-          amount: 300,
+          amount: 100,
           categoryId: splitCategory.id,
           transactionType: TRANSACTION_TYPES.income,
           time: '2025-07-12T10:00:00Z',
@@ -789,7 +789,7 @@ describe('Get tracker spending stats', () => {
       const result = await helpers.getTrackerSpendingStats({ id: tracker.id, raw: true });
 
       expect(result.spendingsByCategory).toEqual([
-        expect.objectContaining({ categoryId: primaryCategory.id, amount: 700 }),
+        expect.objectContaining({ categoryId: splitCategory.id, amount: 200 }),
       ]);
     });
 

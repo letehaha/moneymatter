@@ -361,6 +361,7 @@ describe('Data export (POST /user/data-export)', () => {
       const account = await helpers.createAccount({ raw: true });
       const food = await helpers.addCustomCategory({ name: 'Food', color: '#AABBCC', raw: true });
       const drinks = await helpers.addCustomCategory({ name: 'Drinks', color: '#AABBDD', raw: true });
+      const party = await helpers.createTag({ payload: { name: 'party', color: '#112233' }, raw: true });
       const tx = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
@@ -376,7 +377,7 @@ describe('Data export (POST /user/data-export)', () => {
         payload: {
           splits: [
             { categoryId: food.id, amount: 20 },
-            { categoryId: drinks.id, amount: 5 },
+            { categoryId: drinks.id, amount: 5, tagIds: [party.id] },
           ],
         },
         raw: true,
@@ -390,6 +391,12 @@ describe('Data export (POST /user/data-export)', () => {
       expect(jsonRow).toBeDefined();
       expect(Array.isArray(jsonRow?.splits)).toBe(true);
       expect(jsonRow?.splits).toHaveLength(2);
+      expect(jsonRow?.splits).toEqual(
+        expect.arrayContaining([
+          { category: 'Food', amount: 20, note: '', tags: [] },
+          { category: 'Drinks', amount: 5, note: '', tags: ['party'] },
+        ]),
+      );
 
       // CSV form collapses to a single SplitDetails string column.
       const csvResponse = await helpers.exportData({ format: 'csv' });
@@ -398,7 +405,7 @@ describe('Data export (POST /user/data-export)', () => {
       const csvRow = rows.find((r) => r.Account === account.name);
       expect(csvRow).toBeDefined();
       expect(csvRow?.SplitDetails).toContain('Food: 20.00');
-      expect(csvRow?.SplitDetails).toContain('Drinks: 5.00');
+      expect(csvRow?.SplitDetails).toContain('Drinks (party): 5.00');
     });
 
     it('writes split and refund amounts at the decimals of their currency', async () => {
@@ -1113,6 +1120,57 @@ describe('Data export (POST /user/data-export)', () => {
       const row = data.transactions.find((t) => t.note === 'Member row on shared account');
       expect(row).toBeDefined();
       expect(row?.account).toBe('Shared household account');
+    });
+
+    it("names a member's tag on a split of the user's transaction on a shared account", async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const food = await helpers.addCustomCategory({ name: 'Shared food', color: '#AABBCC', raw: true });
+      const drinks = await helpers.addCustomCategory({ name: 'Shared drinks', color: '#AABBDD', raw: true });
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          categoryId: food.id,
+          amount: 25,
+          transactionType: TRANSACTION_TYPES.expense,
+          note: 'Owner split row',
+          splits: [{ categoryId: drinks.id, amount: 5 }],
+        }),
+        raw: true,
+      });
+      const member = await helpers.provisionSecondUserWithBaseCurrency();
+      const invitation = await helpers.createShareInvitation({
+        inviteeEmail: member.email,
+        resourceType: RESOURCE_TYPES.account,
+        resourceId: account.id,
+        permission: SHARE_PERMISSIONS.write,
+        policy: { transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all },
+        raw: true,
+      });
+
+      const updateResponse = await helpers.asUser({
+        cookies: member.cookies,
+        fn: async () => {
+          await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
+          const memberTag = await helpers.createTag({ payload: { name: 'member-tag', color: '#334455' }, raw: true });
+          return helpers.updateTransaction({
+            id: tx!.id,
+            payload: { splits: [{ categoryId: drinks.id, amount: 5, tagIds: [memberTag.id] }] },
+          });
+        },
+      });
+      expect(updateResponse.statusCode).toBe(200);
+
+      const jsonArchive = helpers.parseExportArchive({ buffer: (await helpers.exportData({ format: 'json' })).body });
+      const jsonRow = (jsonArchive.json as { transactions: Array<Record<string, unknown>> }).transactions.find(
+        (t) => t.note === 'Owner split row',
+      );
+      expect(jsonRow?.splits).toEqual([{ category: 'Shared drinks', amount: 5, note: '', tags: ['member-tag'] }]);
+
+      const csvArchive = helpers.parseExportArchive({ buffer: (await helpers.exportData({ format: 'csv' })).body });
+      const csvRow = helpers
+        .parseExportCsv({ buffer: csvArchive.files.get('transactions.csv')! })
+        .find((r) => r.Note === 'Owner split row');
+      expect(csvRow?.SplitDetails).toContain('Shared drinks (member-tag): 5.00');
     });
   });
 

@@ -233,7 +233,7 @@
             <SplitIndicator :transaction="transaction" />
             <PaymentIndicator :transaction="transaction" />
             <RefundIndicator v-if="!hideRefundMarker" :transaction="transaction" />
-            <TagsIndicator :tags="transaction.tags ?? []" :variant="tagsVariant" />
+            <TagsIndicator :tags="getTransactionTags({ transaction })" :variant="tagsVariant" />
             <AttachmentIndicator :transaction="transaction" />
             <ResponsiveTooltip
               v-if="externalLinkHref && !compact"
@@ -387,6 +387,7 @@ import PaymentIndicator from './indicators/payment-indicator.vue';
 import RefundIndicator from './indicators/refund-indicator.vue';
 import SplitIndicator from './indicators/split-indicator.vue';
 import TagsIndicator, { type TagsIndicatorVariant } from '@/components/common/tags-indicator.vue';
+import { getTransactionTags } from '@/common/utils/transaction-legs';
 
 const { t } = useI18n();
 

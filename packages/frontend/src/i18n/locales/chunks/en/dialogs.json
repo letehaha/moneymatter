@@ -330,8 +330,7 @@
         "saveSplitsButton": "Save splits",
         "errors": {
           "amountMustBePositive": "Amount must be positive",
-          "duplicateCategory": "Duplicate category",
-          "cannotUseMainCategory": "Cannot use main category in splits"
+          "duplicateCategory": "Duplicate category"
         }
       },
       "markAsRefund": {
