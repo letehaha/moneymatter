@@ -26,6 +26,7 @@ interface TokenRow {
   revoked: string | null;
   sessionId: string | null;
   sessionExpiresAt: string | null;
+  clientDisabled: boolean | null;
 }
 
 export interface McpAuthInfo {
@@ -52,8 +53,8 @@ function hashToken({ token }: { token: string }): string {
 
 /**
  * Verify an OAuth access token by querying the ba_oauth_access_token table directly,
- * mirroring better-auth's opaque-token introspection: expiry, `revoked`, the ended
- * session of a session-bound token, and the resource binding (RFC 8707).
+ * mirroring better-auth's opaque-token introspection: expiry, `revoked`, a disabled client, the ended
+ * session of a session-bound token (except offline_access ones), and the resource binding (RFC 8707).
  * Tokens are stored as SHA-256 hashes (base64url) by better-auth's oauth-provider.
  */
 async function verifyAccessToken({ token }: { token: string }): Promise<McpAuthInfo> {
@@ -61,9 +62,10 @@ async function verifyAccessToken({ token }: { token: string }): Promise<McpAuthI
 
   const result = await authPool.query<TokenRow>(
     `SELECT at."userId", at."clientId", at."scopes", at."resources", at."expiresAt", at."revoked",
-            at."sessionId", s."expiresAt" AS "sessionExpiresAt"
+            at."sessionId", s."expiresAt" AS "sessionExpiresAt", c."disabled" AS "clientDisabled"
      FROM "ba_oauth_access_token" at
      LEFT JOIN "ba_session" s ON s.id = at."sessionId"
+     LEFT JOIN "ba_oauth_client" c ON c."clientId" = at."clientId"
      WHERE at."token" = $1
      LIMIT 1`,
     [hashedToken],
@@ -82,7 +84,19 @@ async function verifyAccessToken({ token }: { token: string }): Promise<McpAuthI
     throw new Unauthorized({ message: 'Token revoked' });
   }
 
-  if (tokenRecord.sessionId && (!tokenRecord.sessionExpiresAt || new Date(tokenRecord.sessionExpiresAt) < new Date())) {
+  if (tokenRecord.clientDisabled) {
+    throw new Unauthorized({ message: 'Client disabled' });
+  }
+
+  const scopes = parseScopes({ scopes: tokenRecord.scopes });
+
+  // offline_access tokens outlive an idle-expired web session so unattended clients (Zaps, connectors)
+  // keep working. Unlike better-auth's introspection; sign-out still ends them through `revoked`.
+  if (
+    !scopes.includes('offline_access') &&
+    tokenRecord.sessionId &&
+    (!tokenRecord.sessionExpiresAt || new Date(tokenRecord.sessionExpiresAt) < new Date())
+  ) {
     throw new Unauthorized({ message: 'Token session ended' });
   }
 
@@ -117,7 +131,6 @@ async function verifyAccessToken({ token }: { token: string }): Promise<McpAuthI
     throw new Unauthorized({ message: 'App user not found for auth user' });
   }
 
-  const scopes = parseScopes({ scopes: tokenRecord.scopes });
   const { readOnly } = await getEntitlementsByUserId({ userId: user.id });
 
   return {

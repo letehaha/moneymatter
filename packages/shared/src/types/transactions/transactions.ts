@@ -28,6 +28,7 @@ export enum TRANSACTION_SORT_FIELD {
   payeeName = 'payeeName',
   note = 'note',
   categorizationSource = 'categorizationSource',
+  createdAt = 'createdAt',
 }
 
 export enum TRANSACTION_TYPES {
