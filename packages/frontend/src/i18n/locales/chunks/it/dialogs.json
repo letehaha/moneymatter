@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Registra il trasferimento nello storico dei contributi senza aggiungere liquidità al portafoglio. Usare per transazioni passate, quando il portafoglio è stato creato con il saldo attuale.",
         "selectPortfolioPlaceholder": "Selezionare il portafoglio",
         "noPortfoliosExist": "Nessun portafoglio esistente",
-        "destinationTypeLoan": "Prestito",
-        "toLoanLabel": "Prestito di destinazione",
-        "selectLoanPlaceholder": "Selezionare il prestito",
-        "noLoansExist": "Nessun prestito esistente",
         "validation": {
           "required": "Questo campo è obbligatorio",
           "minValue": "L'importo deve essere 0 o maggiore",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "Salva suddivisioni",
         "errors": {
           "amountMustBePositive": "L'importo deve essere positivo",
-          "duplicateCategory": "Categoria duplicata",
-          "cannotUseMainCategory": "Impossibile usare la categoria principale nelle suddivisioni"
+          "duplicateCategory": "Categoria duplicata"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "Impossibile aggiornare il modello. Riprovare.",
           "delete": "Impossibile eliminare il modello. Riprovare."
         }
+      },
+      "loanPayment": {
+        "pill": "Pagamento prestito",
+        "dialogTitle": "Pagamento prestito",
+        "loanLabel": "Prestito",
+        "fromThisExpense": "Da questa spesa",
+        "amountAppliedToLoan": "Importo destinato al prestito",
+        "apply": "Applica",
+        "cardLabel": "Pagamento prestito",
+        "removeLabel": "Rimuovi pagamento prestito",
+        "removedText": "Rimosso. Al salvataggio tornerà a essere una normale spesa.",
+        "undo": "Annulla",
+        "loadLegError": "Impossibile aprire questo pagamento del prestito. Riprovare.",
+        "loanUnavailable": "Il prestito associato a questo pagamento non è accessibile, quindi non è possibile modificarlo qui.",
+        "unlinkedEditFailed": "Il collegamento al prestito è stato rimosso, ma le altre modifiche non sono state salvate.",
+        "loanPlaceholder": "Selezionare un prestito",
+        "amountAppliedPlaceholder": "Importo nella valuta del prestito",
+        "amountRequired": "Inserire prima l'importo della spesa nel modulo, poi tornare qui per suddividere il pagamento."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "Importo applicato al prestito",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Il conto di origine è in {source}, il prestito in {loan}. L'importo convertito viene precompilato con il tasso di cambio corrente: modificarlo se la banca ha applicato un tasso diverso.",
+      "principalPlaceholder": "Inserire la quota che riduce il prestito",
+      "principalHint": "La quota di questo pagamento che riduce il saldo del prestito. Il resto viene conteggiato come interessi e altri oneri.",
+      "principalAboveAmountError": "Il capitale non può superare l'importo",
+      "interestAboveRemainderError": "Capitale e interessi insieme non possono superare l'importo.",
+      "countPrincipalAsSpendingLabel": "Conteggia il capitale come spesa",
+      "countPrincipalAsSpendingHint": "Se disattivato, solo la parte eccedente il capitale (interessi e altri oneri) viene conteggiata come spesa.",
+      "breakdown": {
+        "title": "Come è stato ripartito questo pagamento",
+        "principal": "Capitale",
+        "interest": "Interessi",
+        "other": "Altro",
+        "otherHint": "deposito vincolato, assicurazione, commissioni",
+        "estimate": "Stima",
+        "interestPlaceholder": "Quota interessi del pagamento",
+        "crossCurrency": "L'intero importo di {amount} riduce il prestito. Un pagamento in un'altra valuta non può essere suddiviso in capitale, interessi e oneri: pagare da un conto in {currency} per suddividerlo."
+      },
       "saveButton": "Salva",
       "recordButton": "Registra",
       "overdrawWarning": "L'importo supera il saldo di {account} e manderà il conto in scoperto.",

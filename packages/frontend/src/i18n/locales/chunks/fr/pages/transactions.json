@@ -24,12 +24,11 @@
         "allTypes": "Tous les types"
       },
       "amountRange": {
-        "from": "Montant min (>=)",
-        "to": "Montant max (<=)",
-        "placeholderFrom": ">= à",
-        "placeholderTo": "<= à",
+        "label": "Amount",
         "compactFrom": "Montant min",
-        "compactTo": "Montant max"
+        "compactTo": "Montant max",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Remboursements"
@@ -231,6 +230,10 @@
         "group": "Groupe",
         "refund": "Remboursement",
         "split": "Ventilation"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Hors portefeuille",
       "hint": "Cliquez sur une case pour la modifier, ou sur ↗ pour ouvrir le détail de l'opération. Cochez des lignes pour les modifier par lot.",

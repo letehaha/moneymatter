@@ -24,12 +24,11 @@
         "allTypes": "Todos os tipos"
       },
       "amountRange": {
-        "from": "Valor a partir de (gte)",
-        "to": "Até (lte)",
-        "placeholderFrom": ">= que",
-        "placeholderTo": "<= que",
+        "label": "Amount",
         "compactFrom": "Valor mín.",
-        "compactTo": "Valor máx."
+        "compactTo": "Valor máx.",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Reembolsos"
@@ -231,6 +230,10 @@
         "group": "Grupo",
         "refund": "Reembolso",
         "split": "Divisão"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Fora da carteira",
       "hint": "Clique em uma célula para editá-la, ou em ↗ para abrir a transação completa. Selecione linhas para editar em massa.",

@@ -64,6 +64,7 @@
         "savings": "Épargne",
         "taxes": "Impôts et taxes",
         "deficit": "Déficit",
+        "debtPaydown": "Debt paydown",
         "other": "Autre",
         "noData": "Aucune opération sur cette période",
         "noDataHint": "Choisissez une autre période ou cliquez sur une barre du graphique",

@@ -58,6 +58,7 @@
     "notFound": "Transaksi tidak ditemukan",
     "missingRequiredFields": "Salah satu field wajib hilang: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount wajib diisi saat mengubah jumlah transfer lintas mata uang.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
     "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "Tidak diizinkan membuat transaksi yang sekaligus merupakan refund dan transfer",
     "notOwnTransaction": "Anda hanya dapat mengedit atau menghapus transaksi yang Anda buat di akun bersama ini.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Pembayaran melebihi sisa saldo pinjaman.",
     "loanAccountReadonly": "Akun pinjaman hanya dapat diubah dengan mencatat pembayaran. Gunakan halaman pinjaman untuk mencatatnya.",
     "loanPaymentMustBeExpense": "Pembayaran pinjaman harus berupa pengeluaran — transaksi pemasukan tidak dapat ditransfer ke pinjaman.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Transaksi terencana harus berupa pemasukan atau pengeluaran biasa — transfer, refund, dan catatan hasil impor tidak didukung.",
     "plannedAmountMustBePositive": "Transaksi terencana harus memiliki jumlah lebih besar dari nol.",
     "plannedAccountNotSupported": "Transaksi terencana tidak tersedia pada akun pinjaman dan kendaraan.",
@@ -210,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "Pinjaman ini memiliki pembayaran yang tercatat. Hapus pembayaran tersebut sebelum menghapus pinjaman.",
     "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Beberapa transaksi yang dipilih tidak dapat ditautkan ke pinjaman ini.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Pembayaran ini melebihi sisa saldo. Mengonfirmasi akan melunasi pinjaman; kelebihannya tidak akan dikembalikan.",
     "unlinkPaymentNotFound": "Pembayaran pinjaman tidak ditemukan.",
     "unlinkPaymentInvalidSelection": "Transaksi ini bukan pembayaran untuk pinjaman ini.",
@@ -881,6 +889,11 @@
         "required": "A custom frequency needs an interval unit and count.",
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },

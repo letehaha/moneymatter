@@ -21,11 +21,11 @@
     "dedicatedFlowCategoryNotAllowed": "Кредитные счета и счета транспортных средств должны создаваться через специальные эндпоинты, а не через общий эндпоинт счетов.",
     "initialBalanceOnlySystem": "Начальный баланс может быть изменен только для ручных учетных записей",
     "initialAndCurrentBalanceTogether": "Начальный баланс и текущий баланс не могут быть изменены в одном запросе",
-    "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "onlySystemAccountsCanBeLinked": "Только созданные вручную счета могут быть привязку к банку.",
     "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
-    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateTooEarly": "Значение даты не может быть установлено до 2000-01-01.",
     "valuationDateInFuture": "A value can't be set for a future date.",
-    "valueTrackedNegativeValue": "An asset's value can't be negative.",
+    "valueTrackedNegativeValue": "Значение не может быть отрицательным.",
     "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
@@ -58,6 +58,7 @@
     "notFound": "Транзакция не найдена",
     "missingRequiredFields": "Отсутствует одно из обязательных полей: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "Поле destinationAmount обязательно при изменении суммы межвалютного перевода.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
     "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "Нельзя создать транзакцию, которая одновременно является возвратом и переводом",
     "notOwnTransaction": "На этом общем счёте вы можете редактировать или удалять только созданные вами транзакции.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Платёж превышает оставшуюся сумму кредита.",
     "loanAccountReadonly": "Кредитные счета можно изменять только путём регистрации платежа. Используйте страницу кредита, чтобы добавить платёж.",
     "loanPaymentMustBeExpense": "Платёж по кредиту должен быть расходом — доходную транзакцию нельзя перевести на кредит.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Запланированная транзакция должна быть обычным доходом или расходом — переводы, возвраты и импортированные записи не поддерживаются.",
     "plannedAmountMustBePositive": "Сумма запланированной транзакции должна быть больше нуля.",
     "plannedAccountNotSupported": "Запланированные транзакции недоступны для кредитных счетов и счетов транспортных средств.",
@@ -210,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "Для этого кредита зарегистрированы платежи. Удалите платежи перед удалением кредита.",
     "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Некоторые выбранные транзакции нельзя связать с этим кредитом.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Эти платежи превышают оставшуюся задолженность. После подтверждения кредит будет погашен полностью; переплата не будет возвращена.",
     "unlinkPaymentNotFound": "Платёж по кредиту не найден.",
     "unlinkPaymentInvalidSelection": "Эта транзакция не является платежом по данному кредиту.",
@@ -881,6 +889,11 @@
         "required": "A custom frequency needs an interval unit and count.",
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },

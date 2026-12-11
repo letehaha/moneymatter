@@ -64,6 +64,7 @@
         "savings": "Ahorros",
         "taxes": "Impuestos",
         "deficit": "Déficit",
+        "debtPaydown": "Debt paydown",
         "other": "Otro",
         "noData": "No se registraron transacciones para este período",
         "noDataHint": "Elige otro período o haz clic en una barra en el gráfico de arriba",

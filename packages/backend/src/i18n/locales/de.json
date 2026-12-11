@@ -58,6 +58,7 @@
     "notFound": "Transaktion nicht gefunden",
     "missingRequiredFields": "Eines der Pflichtfelder fehlt: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount ist erforderlich, wenn der Betrag einer währungsübergreifenden Umbuchung geändert wird.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
     "amountBelowSmallestUnit": "Der Betrag liegt unter der kleinsten Einheit von {{code}}.",
     "refundAndTransferNotAllowed": "Es ist nicht erlaubt, eine Transaktion zu erstellen, die gleichzeitig eine Rückerstattung und eine Umbuchung ist",
     "notOwnTransaction": "Du kannst nur Transaktionen bearbeiten oder löschen, die du auf diesem geteilten Konto erstellt hast.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Die Zahlung übersteigt den verbleibenden Restbetrag des Kredits.",
     "loanAccountReadonly": "Kreditkonten können nur durch das Erfassen einer Zahlung geändert werden. Nutze die Kredit-Seite, um eine Zahlung zu erfassen.",
     "loanPaymentMustBeExpense": "Eine Kreditrückzahlung muss eine Ausgabe sein – Einnahmen können nicht auf einen Kredit umgebucht werden.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Eine geplante Transaktion muss eine einfache Einnahme oder Ausgabe sein — Umbuchungen, Rückerstattungen und importierte Datensätze werden nicht unterstützt.",
     "plannedAmountMustBePositive": "Eine geplante Transaktion muss einen Betrag größer als null haben.",
     "plannedAccountNotSupported": "Geplante Transaktionen sind für Kredit- und Fahrzeugkonten nicht verfügbar.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "Für diesen Kredit sind Zahlungen erfasst. Lösche die Zahlungen, bevor du den Kredit löschst.",
     "securedByInvalidAccount": "Ein Kredit kann nur durch eines deiner eigenen Vermögens- oder Fahrzeugkonten besichert werden.",
     "linkPaymentsInvalidSelection": "Einige ausgewählte Transaktionen können nicht mit diesem Kredit verknüpft werden.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Diese Zahlungen übersteigen den Restbetrag. Eine Bestätigung tilgt den Kredit vollständig; der Überschuss wird nicht gutgeschrieben.",
     "unlinkPaymentNotFound": "Kreditrückzahlung nicht gefunden.",
     "unlinkPaymentInvalidSelection": "Diese Transaktion ist keine Tilgung für diesen Kredit.",
@@ -881,6 +889,11 @@
         "required": "Ein benutzerdefinierter Zyklus benötigt eine Intervalleinheit und eine Anzahl.",
         "presetConflict": "Eine Intervalleinheit und eine Anzahl können nur beim benutzerdefinierten Zyklus festgelegt werden.",
         "countOutOfRange": "Die Anzahl des Intervalls muss für diese Einheit zwischen {{min}} und {{max}} liegen."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },

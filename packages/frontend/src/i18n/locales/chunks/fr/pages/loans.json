@@ -22,10 +22,20 @@
       "linkSelected": "Associer {count}",
       "success": "{count} paiement associé au prêt. | {count} paiements associés au prêt.",
       "preAnchorWarning": "{count} paiement sélectionné est antérieur à la date de référence du solde ({date}) — il sera associé pour l'historique uniquement et ne réduira pas le capital restant dû. | {count} paiements sélectionnés sont antérieurs à la date de référence du solde ({date}) — ils seront associés pour l'historique uniquement et ne réduiront pas le capital restant dû.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Impossible d'associer les paiements sélectionnés. Veuillez réessayer.",
       "overpayTitle": "Les paiements dépassent le solde",
       "overpayDescription": "Les paiements sélectionnés dépassent de {amount} le capital restant dû. Voulez-vous quand même les associer ?",
-      "overpayConfirmButton": "Associer quand même"
+      "overpayConfirmButton": "Associer quand même",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Ajouter un prêt",
@@ -120,9 +130,8 @@
       "backToList": "Retour aux prêts",
       "loadError": "Échec du chargement de ce prêt.",
       "paidOffBadge": "Remboursé",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Solde actuel",
-        "principalOnlyTooltip": "Le solde reflète uniquement les remboursements en capital. Les intérêts ne sont pas cumulés automatiquement – le relevé de votre prêteur fait foi.",
         "apr": "TAEG",
         "originalPrincipal": "Capital initial",
         "term": "Durée",
@@ -132,48 +141,92 @@
         "dayOfMonth": "Le {day} de chaque mois",
         "accountNumber": "Numéro de compte",
         "balanceAnchor": "Solde au",
-        "balanceAnchorTooltip": "Le solde restant dû est fixé à cette date. Les paiements antérieurs sont conservés pour l'historique mais ne modifient pas la progression du remboursement.",
-        "actualDuration": "Durée réelle",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "Le solde restant dû est fixé à cette date. Les paiements antérieurs sont conservés pour l'historique mais ne modifient pas la progression du remboursement."
       },
       "paidOff": {
-        "bannerTitle": "{name} — entièrement remboursé",
-        "bannerSubline": "{type} · Souscrit le {opened} · Clôturé le {closed}",
-        "took": "Durée",
         "monthsEarly": "{count} mois d'avance",
         "duration": {
           "full": "{years} ans {months} mois",
           "years": "{years} ans",
           "months": "{months} mois"
-        },
-        "cost": {
-          "title": "Coût de ce prêt",
-          "totalLabel": "Coût total",
-          "principal": "Capital",
-          "interest": "Intérêts (est.)",
-          "estimateFootnote": "Les intérêts sont estimés selon le tableau d'amortissement — les paiements étant enregistrés en capital, la répartition exacte n'est pas conservée.",
-          "effectiveCost": "Coût effectif : {percent} d'intérêts sur le montant emprunté"
-        },
-        "chart": {
-          "title": "Évolution du solde",
-          "titleHint": "Solde réel de votre prêt au fil du temps par rapport au tableau d'amortissement initial.",
-          "noData": "Historique insuffisant pour afficher l'évolution du solde de ce prêt."
         }
       },
       "projection": {
-        "title": "Projection",
-        "paidLabel": "Remboursé",
-        "paidOfOriginal": "{paid} remboursés sur {original}",
         "payoffDate": "Date de fin",
-        "monthsRemaining": "Mois restants",
-        "totalInterestRemaining": "Total des intérêts restants",
-        "nextMonthInterest": "Intérêts du mois prochain",
-        "nextMonthPrincipal": "Capital du mois prochain",
-        "plannedPayment": "Paiement prévisionnel"
+        "totalInterestRemaining": "Total des intérêts restants"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Historique",
-        "empty": "Aucun historique pour le moment – les changements de taux, ajustements de solde et notes apparaîtront ici.",
         "rateChange": "Taux passé de {from} % à {to} %",
         "termChange": "Durée passée de {from} à {to} mois",
         "plannedPaymentChange": "Paiement prévisionnel passé de {from} à {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Solde restant dû corrigé de {from} à {to}"
       },
       "payments": {
-        "title": "Paiements récents",
-        "empty": "Aucun paiement enregistré pour ce prêt pour le moment.",
-        "loadError": "Impossible de charger les paiements récents.",
-        "seeAll": "Tout afficher",
-        "allTitle": "Tous les paiements"
+        "loadError": "Impossible de charger les paiements récents."
       },
       "recordPayment": "Enregistrer un paiement",
       "payoffChart": {

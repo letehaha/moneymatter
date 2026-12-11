@@ -58,6 +58,7 @@
     "notFound": "Transakcia sa nenašla",
     "missingRequiredFields": "Chýba jedno z povinných polí: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "Pri zmene sumy medzimenového prevodu je destinationAmount povinné.",
+    "destinationAmountRequiredOnCurrencyChange": "Cieľový účet používa inú menu ako predtým. Zadajte cieľovú sumu.",
     "amountBelowSmallestUnit": "Suma je menšia ako najmenšia jednotka meny {{code}}.",
     "refundAndTransferNotAllowed": "Nie je možné vytvoriť transakciu, ktorá je zároveň vrátením platby aj prevodom",
     "notOwnTransaction": "Na tomto zdieľanom účte môžete upravovať alebo mazať len transakcie, ktoré ste vytvorili vy.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Platba prevyšuje zostávajúci zostatok pôžičky.",
     "loanAccountReadonly": "Účty pôžičiek možno meniť len zaznamenaním platby. Použite na to stránku pôžičky.",
     "loanPaymentMustBeExpense": "Splátka pôžičky musí byť výdavok — príjmové transakcie nemožno previesť na pôžičku.",
+    "loanPrincipalExceedsPayment": "Suma započítaná do úveru nemôže prekročiť sumu platby.",
+    "loanInterestExceedsPayment": "Istina a úrok spolu nemôžu presiahnuť sumu platby.",
+    "loanInterestCrossCurrency": "Úrok možno nastaviť len pri splátke úveru v mene úveru.",
+    "loanInterestNotLoanPayment": "Úrok možno nastaviť len pri novej splátke úveru, nie pri iných transakciách ani pri prepájaní existujúcej transakcie.",
     "plannedMustBeStandalone": "Plánovaná transakcia musí byť jednoduchý príjem alebo výdavok — prevody, vrátenia platby a importované záznamy nie sú podporované.",
     "plannedAmountMustBePositive": "Plánovaná transakcia musí mať sumu väčšiu než nula.",
     "plannedAccountNotSupported": "Plánované transakcie nie sú dostupné na účtoch pôžičiek a vozidiel.",
@@ -210,7 +215,7 @@
     "intervalOutOfRange": "Tento interval je pre túto periodicitu príliš dlhý.",
     "secondAnchorDayRequired": "Plán s periodicitou dvakrát mesačne potrebuje druhý deň v mesiaci.",
     "secondAnchorDayNotAllowed": "Druhý deň v mesiaci sa vzťahuje len na plány s periodicitou dvakrát mesačne.",
-    "semiMonthlyDaysTooClose": "Oba dni plánu s periodicitou dvakrát mesačne musia byť od seba vzdialené aspoň 10 dní.",
+    "semiMonthlyDaysTooClose": "Dva dni rozpočtu s obdobím dvakrát mesačne musia byť od seba vzdialené aspoň 10 dní, a to aj vo februári.",
     "accountNotFound": "Jeden z vybraných účtov sa nenašiel.",
     "lineNotFound": "Riadok rozpočtu sa nenašiel.",
     "goalNotFound": "Cieľ rozpočtu sa nenašiel.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "Táto pôžička má zaznamenané platby. Pred zmazaním pôžičky zmažte platby.",
     "securedByInvalidAccount": "Úver môže byť zabezpečený len vlastným účtom majetku alebo vozidla.",
     "linkPaymentsInvalidSelection": "Niektoré vybrané transakcie nemožno prepojiť s touto pôžičkou.",
+    "linkPaymentsHasSplits": "Niektoré vybrané transakcie sú rozdelené medzi kategórie. Ak ich chcete prepojiť ako splátky úveru, zrušte rozdelenie.",
+    "linkPaymentsPrincipalCrossCurrency": "Istinu možno nastaviť len pri platbe v mene úveru.",
+    "linkPaymentsPrincipalOutsideSelection": "Istina alebo úrok boli zadané pre transakciu, ktorá nie je medzi vybranými platbami.",
     "linkPaymentsOverpayConfirmation": "Tieto platby prevyšujú zostávajúci zostatok. Potvrdením sa pôžička splatí; rozdiel sa nevráti späť.",
     "unlinkPaymentNotFound": "Splátka pôžičky sa nenašla.",
     "unlinkPaymentInvalidSelection": "Táto transakcia nie je splátkou tejto pôžičky.",
@@ -881,6 +889,11 @@
         "required": "Vlastná frekvencia vyžaduje jednotku a počet intervalu.",
         "presetConflict": "Jednotku a počet intervalu možno nastaviť len pri vlastnej frekvencii.",
         "countOutOfRange": "Počet intervalov musí byť pre túto jednotku v rozsahu {{min}} až {{max}}."
+      },
+      "semiMonthly": {
+        "daysRequired": "Pri platbe dvakrát mesačne treba zadať oba dni platby.",
+        "daysConflict": "Dni platby možno nastaviť len pri platbe dvakrát mesačne.",
+        "daysTooClose": "Dva dni platby musia byť od seba vzdialené aspoň {{days}} dní, a to aj vo februári."
       }
     }
   },

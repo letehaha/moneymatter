@@ -284,8 +284,6 @@
     "loan": {
       "nameLabel": "Názov pôžičky",
       "namePlaceholder": "napr. Hlavná hypotéka",
-      "loanTypeLabel": "Typ pôžičky",
-      "loanTypePlaceholder": "Vyberte typ pôžičky",
       "currencyLabel": "Mena",
       "currencyPlaceholder": "Vyberte menu",
       "originalPrincipalLabel": "Pôvodná istina",
@@ -306,7 +304,7 @@
       "startDatePlaceholder": "DD/MM/YYYY",
       "startDateTooltip": "Dátum, kedy ste si pôžičku zobrali. História vášho čistého majetku zohľadňuje dlh od tohto dňa. Nemení aktuálny nesplatený zostatok ani projekciu splatenia.",
       "plannedPaymentLabel": "Plánovaná mesačná splátka",
-      "plannedPaymentPlaceholder": "Koľko skutočne platíte",
+      "plannedPaymentPlaceholder": "Len istina a úrok",
       "minPaymentLabel": "Minimálna mesačná splátka",
       "minPaymentPlaceholder": "Voliteľné, od vášho veriteľa",
       "paymentDayLabel": "Deň splátky v mesiaci",
@@ -318,8 +316,12 @@
       "currentBalanceLabel": "Aktuálny nesplatený zostatok",
       "balanceAsOfLabel": "Zostatok k",
       "balanceAsOfPlaceholder": "DD/MM/YYYY",
-      "securedByLabel": "Zabezpečený",
+      "securedByLabel": "Čo sa z úveru financuje?",
       "securedByPlaceholder": "Neprepojené",
+      "applyToPaymentsTitle": "Použiť aj na existujúce platby?",
+      "applyToPaymentsDescription": "Tento úver má 1 platbu v svojej mene. Použiť nové nastavenie aj na ňu? | Tento úver má {count} platby v svojej mene. Použiť nové nastavenie aj na ne? | Tento úver má {count} platieb v svojej mene. Použiť nové nastavenie aj na ne?",
+      "applyToPaymentsConfirm": "Použiť na 1 platbu | Použiť na {count} platby | Použiť na {count} platieb",
+      "applyToPaymentsOnlyNew": "Len nové platby",
       "saveButton": "Uložiť zmeny",
       "submitButton": "Vytvoriť pôžičku",
       "submitButtonLoading": "Vytváranie…",
@@ -340,11 +342,46 @@
         "asOfInFuture": "Dátum nemôže byť v budúcnosti",
         "startDateInFuture": "Dátum začiatku nemôže byť v budúcnosti"
       },
-      "balanceExceedsPrincipalWarning": "Nesplatený zostatok je vyšší než pôvodná istina — skontrolujte tieto sumy."
+      "balanceExceedsPrincipalWarning": "Nesplatený zostatok je vyšší než pôvodná istina — skontrolujte tieto sumy.",
+      "wizard": {
+        "steps": {
+          "basics": "Základy",
+          "amount": "Suma",
+          "schedule": "Splátky",
+          "spending": "Výdavky"
+        },
+        "basicsTitle": "O aký úver ide?",
+        "basicsSubtitle": "Podľa toho ho nastavíme.",
+        "amountTitle": "Aká je jeho výška?",
+        "amountSubtitle": "Pozrite si posledný výpis z úveru.",
+        "scheduleTitle": "Úrok a splátky",
+        "scheduleSubtitle": "Najprv podľa úverovej zmluvy, potom podľa toho, ako skutočne platíte.",
+        "spendingTitle": "Ako sa majú platby započítavať?",
+        "spendingSubtitle": "Určuje, čo sa zobrazí ako výdavky v štatistikách a rozpočtoch. Neskôr to môžete zmeniť.",
+        "termsGroup": "Podmienky úveru",
+        "paymentsGroup": "Vaše platby",
+        "paidOffSoFar": "doteraz splatené",
+        "securedByHint": "Prepojte nehnuteľnosť alebo auto, ktoré ste z úveru kúpili, a uvidíte, čo vlastníte oproti tomu, čo dlhujete.",
+        "securedByEmptyHint": "Môžete pridať majetok, ktorý sa z úveru financuje, a potom ho tu prepojiť, aby ste videli svoj vlastný podiel.",
+        "securedByEmptyPlaceholder": "Zatiaľ žiadne nehnuteľnosti ani vozidlá",
+        "addExtraDetails": "Pridať veriteľa alebo číslo účtu",
+        "continueButton": "Pokračovať",
+        "backButton": "Späť",
+        "spending": {
+          "wholeTitle": "Započítať celú platbu",
+          "wholeDescription": "Peniaze odišli z vášho účtu, takže celá suma je výdavok.",
+          "interestTitle": "Započítať len úrok",
+          "interestDescription": "Istina znižuje váš dlh a nepočíta sa do výdavkov.",
+          "spendingAmount": "{amount} výdavky",
+          "toLoanAmount": "{amount} na úver",
+          "howItWorks": "Ako to funguje",
+          "howItWorksDetails": "<p>Splátka úveru má takmer vždy dve časti:</p><ul><li><strong>Úrok</strong> je to, čo platíte za používanie úveru. Tieto peniaze sú nenávratne preč.</li><li><strong>Istina</strong> je samotný úver. Jej splácanie je v podstate presun peňazí z jedného vrecka do druhého: z vášho dlhu do hodnoty vášho majetku, takže váš čistý majetok zostáva rovnaký.</li></ul><p>Čo si vybrať:</p><ul><li><strong>Započítať celú platbu</strong>, ak chcete, aby sa celá splátka počítala ako mesačný výdavok a ovplyvňovala vaše štatistiky.</li><li><strong>Započítať len úrok</strong>, ak chcete, aby sa do výdavkov počítal len úrok a ostatné poplatky. Istina sa v mesačných výdavkoch nezobrazí, pretože ide do vlastného podielu na majetku.</li></ul>"
+        }
+      }
     },
     "assetPurchase": {
       "sectionTitle": "Údaje o kúpe",
-      "subtitle": "Voliteľné. Nemení hodnotu ani vaše zostatky.",
+      "subtitle": "Voliteľné. Ak zadáte skorší dátum nákupu, história hodnoty začne nákupnou cenou.",
       "priceLabel": "Kúpna cena",
       "pricePlaceholder": "Zadajte kúpnu cenu",
       "dateLabel": "Dátum kúpy",
@@ -397,7 +434,9 @@
     },
     "tagSelect": {
       "placeholder": "Vyberte značky...",
-      "noTagsAvailable": "Nie sú dostupné žiadne značky"
+      "noTagsAvailable": "Nie sú dostupné žiadne značky",
+      "addTag": "Značka",
+      "removeTag": "Odstrániť značku {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Vyberte kategórie...",

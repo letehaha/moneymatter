@@ -24,12 +24,11 @@
         "allTypes": "Alle Arten"
       },
       "amountRange": {
-        "from": "Betrag von (>=)",
-        "to": "Bis (<=)",
-        "placeholderFrom": ">= als",
-        "placeholderTo": "<= als",
+        "label": "Amount",
         "compactFrom": "Min. Betrag",
-        "compactTo": "Max. Betrag"
+        "compactTo": "Max. Betrag",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Rückerstattungen"
@@ -231,6 +230,10 @@
         "group": "Gruppe",
         "refund": "Erstattung",
         "split": "Aufteilung"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Extern",
       "hint": "Klicke auf eine Zelle, um sie zu bearbeiten, oder auf ↗, um die vollständige Transaktion zu öffnen. Wähle Zeilen aus, um sie gesammelt zu bearbeiten.",

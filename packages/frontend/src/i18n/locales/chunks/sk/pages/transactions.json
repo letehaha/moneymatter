@@ -24,12 +24,11 @@
         "allTypes": "Všetky typy"
       },
       "amountRange": {
-        "from": "Suma od (vrátane)",
-        "to": "Do (vrátane)",
-        "placeholderFrom": ">= než",
-        "placeholderTo": "<= než",
+        "label": "Suma",
         "compactFrom": "Minimálna suma",
-        "compactTo": "Maximálna suma"
+        "compactTo": "Maximálna suma",
+        "baseCurrencyTitle": "Základná mena",
+        "baseCurrencyHint": "Ak je táto možnosť zapnutá, sumy sa filtrujú podľa ich ekvivalentu v základnej mene."
       },
       "refundsFilter": {
         "label": "Vratky"
@@ -231,6 +230,10 @@
         "group": "Skupina",
         "refund": "Vrátenie platby",
         "split": "Rozdeliť"
+      },
+      "splitBreakdown": {
+        "label": "Zobraziť rozdelenie",
+        "total": "Spolu"
       },
       "outOfWallet": "Mimo peňaženky",
       "hint": "Kliknutím na bunku ju upravíte, alebo ↗ otvorte celú transakciu. Výberom riadkov ich upravíte hromadne.",

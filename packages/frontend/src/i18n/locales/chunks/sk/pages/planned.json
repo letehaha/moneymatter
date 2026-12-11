@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Týždenne",
         "biweekly": "Dvojtýždenne",
+        "semiMonthly": "Dvakrát mesačne",
         "monthly": "Mesačne",
         "quarterly": "Štvrťročne",
         "semiAnnual": "Polročne",
@@ -104,6 +105,21 @@
         "intervalUnitLabel": "Jednotka",
         "intervalUnitPlaceholder": "Vyberte jednotku",
         "validationIntervalCount": "Zadajte celé číslo od 1 do {max}",
+        "semiMonthly": {
+          "firstDayLabel": "Prvý deň platby",
+          "secondDayLabel": "Druhý deň platby",
+          "dayPlaceholder": "Vyberte deň",
+          "lastDay": "Posledný deň",
+          "validationTooClose": "Vyberte dni vzdialené od seba aspoň {days} dní, a to aj vo februári"
+        },
+        "weekendShift": {
+          "toggleLabel": "Presunúť platby z víkendu na pracovný deň",
+          "directionLabel": "Presunúť na",
+          "directionPlaceholder": "Vyberte pracovný deň",
+          "before": "Predchádzajúci piatok",
+          "after": "Nasledujúci pondelok",
+          "hint": "Ak termín splatnosti pripadne na sobotu alebo nedeľu, presunie sa na pracovný deň, ktorý vyberiete."
+        },
         "startDateLabel": "Dátum začiatku",
         "endDateLabel": "Dátum konca",
         "accountLabel": "Účet",

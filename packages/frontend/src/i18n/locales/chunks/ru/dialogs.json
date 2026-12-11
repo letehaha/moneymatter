@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Записывает перевод в историю взносов без добавления денежных средств в портфель. Используйте для старых транзакций, если портфель был создан с текущим балансом.",
         "selectPortfolioPlaceholder": "Выберите портфель",
         "noPortfoliosExist": "Портфелей нет",
-        "destinationTypeLoan": "Кредит",
-        "toLoanLabel": "На кредит",
-        "selectLoanPlaceholder": "Выберите кредит",
-        "noLoansExist": "Кредитов нет",
         "validation": {
           "required": "Это поле обязательно",
           "minValue": "Сумма должна быть не меньше 0",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "Сохранить разбиения",
         "errors": {
           "amountMustBePositive": "Сумма должна быть положительной",
-          "duplicateCategory": "Категория повторяется",
-          "cannotUseMainCategory": "Основную категорию нельзя использовать в разбиениях"
+          "duplicateCategory": "Категория повторяется"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "Не удалось обновить шаблон. Попробуйте снова.",
           "delete": "Не удалось удалить шаблон. Попробуйте снова."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "Сумма, зачисляемая в кредит",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Исходный счёт в {source}, кредит в {loan}. Мы автоматически подставляем конвертированную сумму по текущему обменному курсу — измените её, если банк применил другой курс.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Сохранить",
       "recordButton": "Записать",
       "overdrawWarning": "Эта сумма превышает баланс счёта {account} и приведёт к овердрафту.",

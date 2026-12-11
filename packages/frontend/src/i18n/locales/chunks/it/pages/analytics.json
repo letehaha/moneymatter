@@ -64,6 +64,7 @@
         "savings": "Risparmi",
         "taxes": "Tasse & Imposte",
         "deficit": "Disavanzo",
+        "debtPaydown": "Riduzione del debito",
         "other": "Altro",
         "noData": "Nessuna transazione in questo periodo",
         "noDataHint": "Scegliere un altro periodo o fare clic su una barra del grafico qui sopra",
