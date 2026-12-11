@@ -32,7 +32,7 @@
       "principalPlaceholder": "Enter principal",
       "principalEstimate": "Estimate: {amount}",
       "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
-      "principalRangeError": "Must be more than 0 and at most {amount}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
       "applyAllEstimates": "Apply estimate to all",
       "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
       "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."

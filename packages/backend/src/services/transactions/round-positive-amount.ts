@@ -12,15 +12,18 @@ const roundPositive = ({
   code,
   decimals,
   errorKey,
+  allowZero,
 }: {
   money: Money;
   code: string;
   decimals: number;
   errorKey: string;
+  /** Lets an exact zero through; a non-zero value that rounds to zero still throws. */
+  allowZero?: boolean;
 }): Money => {
   const rounded = money.round(decimals);
 
-  if (!rounded.isPositive()) {
+  if (!rounded.isPositive() && !(allowZero && money.isZero())) {
     throw new ValidationError({ message: t({ key: errorKey, variables: { code, decimals } }) });
   }
   assertMoneyWithinMinorUnitRange({ money: rounded, decimals, code });
@@ -38,17 +41,20 @@ export const roundPositiveAmount = async ({
   userId,
   currencyCode,
   errorKey = 'transactions.amountBelowSmallestUnit',
+  allowZero,
 }: {
   money: Money;
   userId: number;
   currencyCode: string;
   errorKey?: string;
+  allowZero?: boolean;
 }): Promise<Money> =>
   roundPositive({
     money,
     code: currencyCode,
     decimals: await getCurrencyDecimals({ userId, code: currencyCode }),
     errorKey,
+    allowZero,
   });
 
 /** `roundPositiveAmount` for an amount stated in the user's base currency. */

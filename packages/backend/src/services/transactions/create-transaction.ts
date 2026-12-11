@@ -237,11 +237,6 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
   if (!destAccount) {
     throw new NotFoundError({ message: t({ key: 'accounts.accountNotFoundForTransaction' }) });
   }
-  const destinationAmount = await roundPositiveAmount({
-    money: requestedDestinationAmount,
-    userId: destOwnerUserId,
-    currencyCode: destAccount.currencyCode,
-  });
   const transferTime = new Date(baseTransaction.time);
   if (destAccount.type !== ACCOUNT_TYPES.system && !isBeforeSeam({ account: destAccount, time: transferTime })) {
     throw new ValidationError({ message: manualRowOnBankAccountMessage({ account: destAccount, time: transferTime }) });
@@ -261,6 +256,12 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     });
   }
   const isSameCurrencyLoanPayment = isLoanDestination && destAccount.currencyCode === baseTransaction.currencyCode;
+  const destinationAmount = await roundPositiveAmount({
+    money: requestedDestinationAmount,
+    userId: destOwnerUserId,
+    currencyCode: destAccount.currencyCode,
+    allowZero: isSameCurrencyLoanPayment,
+  });
   const requestedInterest = creationParams.loanInterest ?? null;
   if (requestedInterest !== null && !isSameCurrencyLoanPayment) {
     const key = isLoanDestination

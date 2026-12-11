@@ -38,7 +38,7 @@ export const updateTransactionTool = defineTool({
     note: shape.note.describe('New note. Pass null to clear'),
     destinationAccountId: shape.destinationAccountId.describe('For transfers: new destination account ID'),
     destinationAmount: shape.destinationAmount.describe(
-      'For transfers: new amount received in destination account (decimal, > 0). On a loan payment: the principal, as in create_transaction',
+      'For transfers: new amount received in destination account (decimal, > 0, except 0 for an interest-only same-currency loan payment). On a loan payment: the principal, as in create_transaction',
     ),
     destinationTransactionId: shape.destinationTransactionId.describe(
       'For transfers: link to an existing destination transaction',

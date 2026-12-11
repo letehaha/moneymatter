@@ -624,13 +624,13 @@ describe('link_loan_payments', () => {
     expect(schema.safeParse({ loanId: LOAN_ID, transactionIds: tooMany }).success).toBe(false);
   });
 
-  it('accepts a principals map keyed by transaction id with positive values', () => {
+  it('accepts a principals map keyed by transaction id with non-negative values', () => {
     const parse = (principals: unknown) =>
       schema.safeParse({ loanId: LOAN_ID, transactionIds: [TX_ID, TX_ID_2], principals }).success;
 
     expect(parse({ [TX_ID]: 200, [TX_ID_2]: 0.5 })).toBe(true);
     expect(parse({ nope: 200 })).toBe(false);
-    expect(parse({ [TX_ID]: 0 })).toBe(false);
+    expect(parse({ [TX_ID]: 0 })).toBe(true);
     expect(parse({ [TX_ID]: -1 })).toBe(false);
   });
 

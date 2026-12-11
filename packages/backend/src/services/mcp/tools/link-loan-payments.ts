@@ -23,7 +23,7 @@ export const linkLoanPaymentsTool = defineTool({
       'Default false: payments that would push the loan past what is owed are refused. true accepts it',
     ),
     principals: shape.principals.describe(
-      'Optional map of transaction ID to the principal part of that payment, as a decimal greater than 0 and at most the transaction amount. Only the principal lowers the loan balance; the rest (interest, escrow) stays an expense. Only for transactions in the loan currency; every key must be in transactionIds',
+      'Optional map of transaction ID to the principal part of that payment, as a decimal of 0 (interest-only) or more and at most the transaction amount. Only the principal lowers the loan balance; the rest (interest, escrow) stays an expense. Only for transactions in the loan currency; every key must be in transactionIds',
     ),
     interests: shape.interests.describe(
       'Optional map of transaction ID to the interest part of that payment, a decimal of 0 or more. Without a principal, the principal is the amount minus the interest; principal plus interest must not exceed the amount. Only for transactions in the loan currency; every key must be in transactionIds',

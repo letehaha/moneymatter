@@ -188,20 +188,21 @@ describe('POST /loans/:id/link-payments', () => {
   });
 
   describe('per-transaction principals', () => {
-    it('lowers the balance by each principal, linking rows with and without one in one batch', async () => {
+    it('lowers the balance by each principal, linking rows with, without and with a zero one in one batch', async () => {
       const loan = await createLoan({ initialBalance: 1_000 });
       const source = await helpers.createAccount({ raw: true });
       const withPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 300 });
       const withoutPrincipal = await createExpense({ accountId: source.id as RecordId, amount: 100 });
+      const interestOnly = await createExpense({ accountId: source.id as RecordId, amount: 50 });
 
       const result = await helpers.linkLoanPayments({
         id: loan.id,
-        transactionIds: [withPrincipal.id, withoutPrincipal.id],
-        principals: { [withPrincipal.id]: 200 },
+        transactionIds: [withPrincipal.id, withoutPrincipal.id, interestOnly.id],
+        principals: { [withPrincipal.id]: 200, [interestOnly.id]: 0 },
         raw: true,
       });
 
-      expect(result.linkedCount).toBe(2);
+      expect(result.linkedCount).toBe(3);
       expect(result.loan.currentBalance).toBe(-700);
 
       const txs = await helpers.getTransactions({ raw: true });
@@ -212,7 +213,7 @@ describe('POST /loans/:id/link-payments', () => {
       )!;
       expect(principalLeg.amount).toBe(200);
       expect(principalLeg.refAmount).toBe(200);
-      expect(loanLegs.map((leg) => Number(leg.amount)).toSorted((a, b) => a - b)).toEqual([100, 200]);
+      expect(loanLegs.map((leg) => Number(leg.amount)).toSorted((a, b) => a - b)).toEqual([0, 100, 200]);
     });
 
     it('rejects a principal on a cross-currency row, linking nothing', async () => {
@@ -234,7 +235,7 @@ describe('POST /loans/:id/link-payments', () => {
       expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
     });
 
-    it('rejects a principal above the row amount, a zero principal and one for an id outside the selection, linking nothing', async () => {
+    it('rejects a principal above the row amount, and one for an id outside the selection, linking nothing', async () => {
       const loan = await createLoan({ initialBalance: 1_000 });
       const source = await helpers.createAccount({ raw: true });
       const first = await createExpense({ accountId: source.id as RecordId, amount: 300 });
@@ -249,9 +250,6 @@ describe('POST /loans/:id/link-payments', () => {
       expect(tooBig.statusCode).toBe(422);
       expect(extractError(tooBig).code).toBe(API_ERROR_CODES.validationError);
       expect(extractError(tooBig).message).toBe(t({ key: 'transactions.loanPrincipalExceedsPayment', locale: 'en' }));
-
-      const zero = await helpers.linkLoanPayments({ id: loan.id, transactionIds, principals: { [first.id]: 0 } });
-      expect(zero.statusCode).toBe(422);
 
       const outsider = await createExpense({ accountId: source.id as RecordId, amount: 50 });
       const unknown = await helpers.linkLoanPayments({

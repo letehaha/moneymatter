@@ -5,7 +5,6 @@ import {
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
-import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -133,20 +132,12 @@ const linkLoanPaymentsImpl = async ({
       });
       let destinationAmount: Money;
       if (principal !== undefined || loanInterest !== null) {
-        if (principal !== undefined) {
-          destinationAmount = await roundPositiveAmount({
-            money: Money.fromDecimal(principal),
-            userId,
-            currencyCode: loanCurrencyCode,
-          });
-        } else {
-          destinationAmount = await roundToCurrency({
-            money: tx.amount.subtract(loanInterest!),
-            userId,
-            currencyCode: loanCurrencyCode,
-            mode: 'half-up',
-          });
-        }
+        destinationAmount = await roundPositiveAmount({
+          money: principal !== undefined ? Money.fromDecimal(principal) : tx.amount.subtract(loanInterest!),
+          userId,
+          currencyCode: loanCurrencyCode,
+          allowZero: true,
+        });
         await assertLoanPrincipalWithinPayment({
           principal: destinationAmount,
           interest: loanInterest,

@@ -5,8 +5,8 @@ import { ValidationError } from '@js/errors';
 
 /**
  * On a same-currency loan payment the loan leg is the principal and the rest of the cash leg
- * stays spending (interest, escrow), so the principal must be positive and, with the interest,
- * can never exceed the payment.
+ * stays spending (interest, escrow). The payment must be positive; the principal may be zero
+ * (an interest-only payment) but, with the interest, can never exceed the payment.
  */
 export const assertLoanPrincipalWithinPayment = async ({
   principal,
@@ -24,12 +24,12 @@ export const assertLoanPrincipalWithinPayment = async ({
   userId: number;
   currencyCode: string;
 }): Promise<void> => {
-  if (!principal.isPositive()) {
+  const payment = await roundToCurrency({ money: paymentAmount, userId, currencyCode, mode: 'half-up' });
+  if (!payment.isPositive()) {
     throw new ValidationError({
       message: t({ key: 'transactions.amountBelowSmallestUnit', variables: { code: currencyCode } }),
     });
   }
-  const payment = await roundToCurrency({ money: paymentAmount, userId, currencyCode, mode: 'half-up' });
   if (principal.greaterThan(payment)) {
     throw new ValidationError({ message: t({ key: 'transactions.loanPrincipalExceedsPayment' }) });
   }

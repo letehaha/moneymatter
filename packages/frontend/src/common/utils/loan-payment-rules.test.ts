@@ -23,9 +23,15 @@ const passes = ({ rule, value }: { rule: unknown; value: unknown }) =>
   (rule as { $validator: (value: unknown) => boolean }).$validator(value);
 
 describe('getLoanPaymentRules', () => {
-  it('rejects a principal below the smallest currency unit', () => {
-    expect(passes({ rule: build().principal.minValue, value: 0 })).toBe(false);
-    expect(passes({ rule: build().principal.minValue, value: 0.01 })).toBe(true);
+  it('accepts a zero principal but rejects a negative one', () => {
+    expect(passes({ rule: build().principal.minValue, value: 0 })).toBe(true);
+    expect(passes({ rule: build().principal.required, value: 0 })).toBe(true);
+    expect(passes({ rule: build().principal.minValue, value: -0.01 })).toBe(false);
+  });
+
+  it('rejects a cross-currency loan-side amount below the smallest currency unit', () => {
+    expect(passes({ rule: build().targetAmount.minValue, value: 0 })).toBe(false);
+    expect(passes({ rule: build().targetAmount.minValue, value: 0.01 })).toBe(true);
   });
 
   it('rejects a principal above the payment amount', () => {

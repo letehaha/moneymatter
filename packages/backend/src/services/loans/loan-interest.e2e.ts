@@ -234,7 +234,7 @@ describe('POST /loans/:id/link-payments with interests', () => {
     });
   });
 
-  it('refuses the batch for interest above the row, a negative or whole-row interest, on a cross-currency row, or on a row outside the selection', async () => {
+  it('refuses the batch for interest above the row, a negative interest, on a cross-currency row, or on a row outside the selection, and links a whole-row interest as an interest-only payment', async () => {
     const loan = await createLoan();
     const account = await helpers.createAccount({ raw: true });
     const usdAccount = (await helpers.createAccountWithNewCurrency({ currency: 'USD' })).account;
@@ -260,17 +260,6 @@ describe('POST /loans/:id/link-payments with interests', () => {
     });
     expect(negative.statusCode).toBe(422);
 
-    // No principal would be left, and a loan payment needs one.
-    const wholeRow = await helpers.linkLoanPayments({
-      id: loan.id,
-      transactionIds: [tx!.id],
-      interests: { [tx!.id]: 300 },
-    });
-    expect(wholeRow.statusCode).toBe(422);
-    expect(extractError(wholeRow).message).toBe(
-      t({ key: 'transactions.amountBelowSmallestUnit', variables: { code: global.BASE_CURRENCY_CODE }, locale: 'en' }),
-    );
-
     const crossCurrency = await helpers.linkLoanPayments({
       id: loan.id,
       transactionIds: [usdTx!.id],
@@ -287,6 +276,16 @@ describe('POST /loans/:id/link-payments with interests', () => {
     expect(outside.statusCode).toBe(422);
 
     expect(await helpers.getTransactions({ accountIds: [loan.id], raw: true })).toHaveLength(0);
+
+    await helpers.linkLoanPayments({
+      id: loan.id,
+      transactionIds: [tx!.id],
+      interests: { [tx!.id]: 300 },
+      raw: true,
+    });
+    const [interestOnlyLeg] = await helpers.getTransactions({ accountIds: [loan.id], raw: true });
+    expect(interestOnlyLeg).toMatchObject({ amount: 0, interestAmount: 300 });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
   });
 });
 

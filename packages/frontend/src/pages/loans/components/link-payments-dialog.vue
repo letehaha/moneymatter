@@ -76,7 +76,7 @@ const isBeforeAnchor = (tx: TransactionModel) =>
   isLoanPaymentPreAnchor({ paymentDate: tx.time, balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate });
 const isPrincipalInvalid = (tx: TransactionModel) => {
   const value = principals[tx.id];
-  return value != null && (value <= 0 || value > tx.amount);
+  return value != null && (value < 0 || value > tx.amount);
 };
 // Rows before the balance-as-of date may stay empty: they link at the full amount.
 const missingPrincipalCount = computed(
