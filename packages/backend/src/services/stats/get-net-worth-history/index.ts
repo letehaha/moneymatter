@@ -14,7 +14,7 @@ import { UnexpectedError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
-import UsersCurrencies from '@models/users-currencies.model';
+import type UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
 import { calculateVentureBalanceHistory } from '@services/stats/calculate-venture-balance-history';
@@ -172,6 +172,7 @@ export const getNetWorthHistory = async ({
   splitRealAssets = false,
   includeCreditLimit = false,
   decimals,
+  baseCurrencyCode,
 }: {
   userId: number;
   from: string;
@@ -182,6 +183,8 @@ export const getNetWorthHistory = async ({
   includeCreditLimit?: boolean;
   /** Decimals of the base currency: the minor-unit scale every series is summed at. */
   decimals: number;
+  /** User's base currency code, or null when unset. */
+  baseCurrencyCode: string | null;
 }): Promise<NetWorthHistoryResultMinor> => {
   // Weekly buckets follow ISO weeks (Monday start) — the shared spec every stats
   // report uses, so week edges line up across the analytics pages.
@@ -228,12 +231,9 @@ export const getNetWorthHistory = async ({
     creditLimitMinorByAccount,
     collateralKindByLoan,
   ] = await withTransaction(async () => {
-    // Shared by every sub-calculator that converts to base currency — fetch once.
-    const userBaseCurrencyPromise = UsersCurrencies.findOne({
-      where: { userId, isDefaultCurrency: true },
-      raw: true,
-      attributes: ['currencyCode'],
-    }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
+    const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
+      baseCurrencyCode !== null ? { currencyCode: baseCurrencyCode } : null,
+    );
 
     return Promise.all([
       // One per-account series for every account valued from Balances, classified

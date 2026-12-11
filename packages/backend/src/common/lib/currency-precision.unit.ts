@@ -1,5 +1,6 @@
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { redisClient } from '@root/redis-client';
 
 const DIGITS_BY_CODE: Record<string, number> = { USD: 2, JPY: 0, KWD: 3, BTC: 8, XNN: 9 };
 
@@ -26,6 +27,7 @@ import {
   assertMoneyWithinMinorUnitRange,
   getBaseCurrencyDecimals,
   getReportBaseCurrencyDecimals,
+  getReportBaseCurrencyPrecision,
   getConversionDecimals,
   getCurrencyDecimals,
   roundMoneyValues,
@@ -187,9 +189,25 @@ describe('currency precision helpers', () => {
     it('gives read-only reports 2 decimals for a user without a base currency', async () => {
       baseIs({ code: null });
       await expect(getReportBaseCurrencyDecimals({ userId: USER_ID })).resolves.toBe(2);
+      await expect(getReportBaseCurrencyPrecision({ userId: USER_ID })).resolves.toEqual({ code: null, decimals: 2 });
 
       baseIs({ code: 'JPY' });
       await expect(getReportBaseCurrencyDecimals({ userId: USER_ID })).resolves.toBe(0);
+      await expect(getReportBaseCurrencyPrecision({ userId: USER_ID })).resolves.toEqual({ code: 'JPY', decimals: 0 });
+    });
+
+    it('uses valid Redis cache hits without querying DB and rejects corrupt cached decimals as a miss', async () => {
+      const getMock = jest.mocked(redisClient.get);
+      (getBaseCurrency as jest.Mock).mockClear();
+
+      getMock.mockResolvedValueOnce(JSON.stringify({ value: { code: 'KWD', decimals: 3 } }));
+      await expect(getReportBaseCurrencyPrecision({ userId: USER_ID })).resolves.toEqual({ code: 'KWD', decimals: 3 });
+      expect(getBaseCurrency).not.toHaveBeenCalled();
+
+      getMock.mockResolvedValueOnce(JSON.stringify({ value: { code: 'XNN', decimals: 9 } }));
+      baseIs({ code: 'USD' });
+      await expect(getReportBaseCurrencyPrecision({ userId: USER_ID })).resolves.toEqual({ code: 'USD', decimals: 2 });
+      expect(getBaseCurrency).toHaveBeenCalledTimes(1);
     });
   });
 

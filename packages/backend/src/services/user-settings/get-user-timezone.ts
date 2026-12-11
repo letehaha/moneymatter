@@ -3,12 +3,22 @@ import { logger } from '@js/utils/logger';
 import UserSettings from '@models/user-settings.model';
 import { Op } from 'sequelize';
 
+import { getStoredUserSettings } from './get-user-settings';
+
 /** Each user's stored timezone, null when unset or no longer a known zone. Every id gets an entry. */
 const getStoredTimezones = async ({ userIds }: { userIds: number[] }): Promise<Map<number, string | null>> => {
-  const rows = userIds.length
-    ? await UserSettings.findAll({ where: { userId: { [Op.in]: userIds } }, attributes: ['userId', 'settings'] })
-    : [];
-  const storedByUser = new Map(rows.map((row) => [row.userId, row.settings.timezone]));
+  const storedByUser = new Map<number, string | undefined>();
+  if (userIds.length === 1) {
+    const userId = userIds[0]!;
+    const settings = await getStoredUserSettings({ userId });
+    storedByUser.set(userId, settings?.timezone);
+  } else if (userIds.length > 1) {
+    const rows = await UserSettings.findAll({
+      where: { userId: { [Op.in]: userIds } },
+      attributes: ['userId', 'settings'],
+    });
+    for (const row of rows) storedByUser.set(row.userId, row.settings.timezone);
+  }
 
   const zones = new Map<number, string | null>();
   for (const userId of userIds) {

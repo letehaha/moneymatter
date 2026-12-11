@@ -3,7 +3,7 @@ import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
 import { AccessPolicy, PlannedPolicy, findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
-import { applyLoanPrincipalSpending } from '@services/loans/principal-spending';
+import { LOAN_PRINCIPAL_FILTER_ATTRIBUTES, applyLoanPrincipalSpending } from '@services/loans/principal-spending';
 import { FindAttributeOptions, Includeable, Op, Order, WhereOptions, literal } from 'sequelize';
 
 import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
@@ -42,7 +42,7 @@ interface StatsWindow {
 type StatsRefundsOptions =
   | { refunds: Exclude<StatsRefundsPolicy, 'net'> }
   /** `decimals` of the base currency: the scale the resolved pairs' minor units are at. */
-  | { refunds: 'net'; decimals: number };
+  | { refunds: 'net'; decimals: number; includeRefundTags?: boolean };
 
 /**
  * `per-payment`: a loan payment whose `countPrincipalAsSpending` is false comes back with only its
@@ -136,6 +136,20 @@ const windowWhere = ({ window }: { window: StatsWindow }): WhereOptions | null =
   return { time: bounds };
 };
 
+const withLoanPrincipalAttributes = ({
+  attributes,
+  loanPrincipal,
+}: {
+  attributes?: FindAttributeOptions;
+  loanPrincipal: StatsLoanPrincipalOptions['loanPrincipal'];
+}): FindAttributeOptions | undefined => {
+  if (loanPrincipal !== 'per-payment' || !Array.isArray(attributes)) return attributes;
+
+  const existing = new Set<string>(attributes.filter((attr): attr is string => typeof attr === 'string'));
+  const missing = LOAN_PRINCIPAL_FILTER_ATTRIBUTES.filter((attr) => !existing.has(attr));
+  return missing.length ? [...attributes, ...missing] : attributes;
+};
+
 /**
  * `refunds: 'net'` needs the projection to carry `id`, `amount`, `refAmount`, `categoryId`,
  * `transactionType`, `time` and `refundLinked` — the pair resolver reads them off the rows.
@@ -152,6 +166,7 @@ export const statsTransactions = async (options: StatsTransactionsOptions): Prom
     ...(transfers === 'exclude' ? [moneyMovementWhere] : []),
     excludeFromStatsWhere,
   ];
+  const resolvedAttributes = withLoanPrincipalAttributes({ attributes, loanPrincipal: options.loanPrincipal });
 
   const rows = await findTransactions({
     access,
@@ -160,7 +175,7 @@ export const statsTransactions = async (options: StatsTransactionsOptions): Prom
     completeness: 'all',
     where: { [Op.and]: fragments },
     include: [{ model: Accounts, where: { excludeFromStats: false }, attributes: [] }, ...include],
-    ...(attributes ? { attributes } : {}),
+    ...(resolvedAttributes ? { attributes: resolvedAttributes } : {}),
     ...(order ? { order } : {}),
   });
 
@@ -173,7 +188,11 @@ export const statsTransactions = async (options: StatsTransactionsOptions): Prom
     rows: counted,
     refundPairs:
       options.refunds === 'net' && counted.length > 0
-        ? await resolveRefundPairs({ transactions: counted, decimals: options.decimals })
+        ? await resolveRefundPairs({
+            transactions: counted,
+            decimals: options.decimals,
+            includeTags: options.includeRefundTags ?? true,
+          })
         : [],
   };
 };

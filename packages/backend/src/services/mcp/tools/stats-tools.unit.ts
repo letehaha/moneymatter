@@ -11,7 +11,7 @@ import {
   TRANSACTION_TYPES,
   asMinorUnits,
 } from '@bt/shared/types';
-import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
+import { getReportBaseCurrencyDecimals, getReportBaseCurrencyPrecision } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { getBaseCurrency } from '@models/users-currencies.model';
@@ -38,7 +38,10 @@ import { z } from 'zod';
 jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: jest.fn() }));
 jest.mock('@models/users-currencies.model', () => ({ getBaseCurrency: jest.fn() }));
 // EUR's decimals by default (set in `beforeEach`), so the minor units the stubs return below are cents.
-jest.mock('@common/lib/currency-precision', () => ({ getReportBaseCurrencyDecimals: jest.fn() }));
+jest.mock('@common/lib/currency-precision', () => ({
+  getReportBaseCurrencyDecimals: jest.fn(),
+  getReportBaseCurrencyPrecision: jest.fn(),
+}));
 jest.mock('@services/user-settings/get-user-settings', () => ({ getUserSettings: jest.fn() }));
 jest.mock('@services/stats/get-balance-history', () => ({ getBalanceHistory: jest.fn() }));
 jest.mock('@services/stats/get-balance-history-for-account', () => ({ getBalanceHistoryForAccount: jest.fn() }));
@@ -75,6 +78,7 @@ const READ = makeExtra({ scopes: ['finance:read'] });
 
 const settingsOf = jest.mocked(getUserSettings);
 const baseDecimalsOf = jest.mocked(getReportBaseCurrencyDecimals);
+const basePrecisionOf = jest.mocked(getReportBaseCurrencyPrecision);
 const baseCurrencyOf = jest.mocked(getBaseCurrency);
 const balanceHistory = jest.mocked(getBalanceHistory);
 const accountBalanceHistory = jest.mocked(getBalanceHistoryForAccount);
@@ -137,6 +141,7 @@ beforeEach(() => {
   jest.mocked(getUserTimezone).mockResolvedValue('UTC');
   baseCurrencyOf.mockResolvedValue({ currencyCode: 'EUR' } as Awaited<ReturnType<typeof getBaseCurrency>>);
   baseDecimalsOf.mockResolvedValue(2);
+  basePrecisionOf.mockResolvedValue({ code: 'EUR', decimals: 2 });
   setSettings({ includeCreditLimitInStats: false });
 });
 
@@ -256,6 +261,7 @@ describe('get_balance_history', () => {
       to: '2026-01-31',
       includeCreditLimit: true,
       decimals: 2,
+      baseCurrencyCode: 'EUR',
     });
   });
 
@@ -389,6 +395,7 @@ describe('get_net_worth_history', () => {
       splitRealAssets: true,
       includeCreditLimit: true,
       decimals: 2,
+      baseCurrencyCode: 'EUR',
     });
     expect(data.points[0]).toMatchObject({ assetsTotal: 2, liabilitiesTotal: 0.5, netWorth: 1.5 });
     expect(data.points[0].assets.cash).toBe(2);
@@ -427,6 +434,7 @@ describe('get_net_worth_drivers and get_investment_contributions', () => {
       granularity: 'monthly',
       portfolioIds: [ID_1],
       decimals: 2,
+      baseCurrencyCode: 'EUR',
     });
     expect(data.buckets[0].savings).toEqual({ income: 3, expenses: 1, net: 2 });
     expect(data.buckets[0].investments.byPortfolio).toEqual([{ portfolioId: ID_1, growth: 0.5 }]);

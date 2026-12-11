@@ -1,23 +1,34 @@
 import { getDefaultValue } from '@common/helpers/get-default-value-from-zod-schema';
 import UserSettings, { ZodSettingsSchema } from '@models/user-settings.model';
 
-import { withTransaction } from '../common/with-transaction';
 import { type RedactedSettingsSchema, redactKeyMaterial } from './redact-key-material';
+import { userSettingsCache } from './user-settings-cache';
 
-export const getUserSettings = withTransaction(
-  async ({ userId }: { userId: number }): Promise<RedactedSettingsSchema> => {
-    const userSettings = await UserSettings.findOne({
-      where: { userId },
-      attributes: ['settings'],
-    });
+/**
+ * Stored settings with key material redacted, or null when no row exists yet.
+ * Read-through cached in Redis outside active transactions so settings and timezone lookups
+ * share one entry without risking rollback poisoning or stale in-transaction reads.
+ */
+export const getStoredUserSettings = ({ userId }: { userId: number }): Promise<RedactedSettingsSchema | null> =>
+  userSettingsCache.getOrLoad({
+    userId,
+    load: async () => {
+      const userSettings = await UserSettings.findOne({
+        where: { userId },
+        attributes: ['settings'],
+      });
+      return userSettings ? redactKeyMaterial({ settings: userSettings.settings }) : null;
+    },
+  });
 
-    const defaults = getDefaultValue(ZodSettingsSchema);
+export const getUserSettings = async ({ userId }: { userId: number }): Promise<RedactedSettingsSchema> => {
+  const stored = await getStoredUserSettings({ userId });
+  const defaults = getDefaultValue(ZodSettingsSchema);
 
-    if (!userSettings) {
-      return defaults;
-    }
+  if (!stored) {
+    return defaults;
+  }
 
-    // Merge defaults with stored settings to include any new fields
-    return redactKeyMaterial({ settings: { ...defaults, ...userSettings.settings } });
-  },
-);
+  // Merge defaults with stored settings to include any new fields
+  return { ...defaults, ...stored };
+};

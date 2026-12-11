@@ -1,6 +1,22 @@
 import { type Cents, type Decimal, type MinorUnits, MAX_CURRENCY_DECIMALS } from '@bt/shared/types';
 import Big from 'big.js';
 
+const TEN_POW = Array.from({ length: MAX_CURRENCY_DECIMALS + 1 }, (_, d) => new Big(10).pow(d));
+
+const minorUnitsToBig = ({ value, decimals, caller }: { value: number; decimals: number; caller: string }): Big => {
+  assertDecimals({ decimals, caller });
+  if (!Number.isFinite(value)) {
+    throw new Error(`${caller}: expected finite number, got ${value}`);
+  }
+  if (!Number.isInteger(value)) {
+    throw new Error(`${caller}: expected integer, got ${value}`);
+  }
+  if (!Number.isSafeInteger(value)) {
+    throw new Error(`${caller}: expected a safe integer, got ${value}`);
+  }
+  return new Big(value).div(TEN_POW[decimals]!);
+};
+
 export const assertDecimals = ({ decimals, caller }: { decimals: number; caller: string }): void => {
   if (!Number.isInteger(decimals) || decimals < 0) {
     throw new Error(`${caller}: expected a non-negative integer for decimals, got ${decimals}`);
@@ -69,17 +85,7 @@ export class Money {
    * Money.fromMinorUnits({ value: 1500, decimals: 0 }) // represents 1500 JPY
    */
   static fromMinorUnits({ value, decimals }: { value: number; decimals: number }): Money {
-    assertDecimals({ decimals, caller: 'Money.fromMinorUnits' });
-    if (!Number.isFinite(value)) {
-      throw new Error(`Money.fromMinorUnits: expected finite number, got ${value}`);
-    }
-    if (!Number.isInteger(value)) {
-      throw new Error(`Money.fromMinorUnits: expected integer, got ${value}`);
-    }
-    if (!Number.isSafeInteger(value)) {
-      throw new Error(`Money.fromMinorUnits: expected a safe integer, got ${value}`);
-    }
-    return new Money(new Big(value).div(new Big(10).pow(decimals)));
+    return new Money(minorUnitsToBig({ value, decimals, caller: 'Money.fromMinorUnits' }));
   }
 
   /**
@@ -232,7 +238,7 @@ export class Money {
    */
   toMinorUnits({ decimals }: { decimals: number }): MinorUnits {
     assertDecimals({ decimals, caller: 'Money.toMinorUnits' });
-    const minorUnits = this.value.times(new Big(10).pow(decimals)).round(0, Big.roundHalfUp);
+    const minorUnits = this.value.times(TEN_POW[decimals]!).round(0, Big.roundHalfUp);
     if (minorUnits.abs().gt(Number.MAX_SAFE_INTEGER)) {
       throw new Error(
         `Money.toMinorUnits: ${minorUnits.toFixed()} minor units at ${decimals} decimals exceeds the safe integer range`,
@@ -309,7 +315,7 @@ export function moneyToApiDecimalOrNull(val: Money | string | null | undefined):
  * in memory) to an API-friendly decimal number.
  */
 export function minorUnitsToApiDecimal({ value, decimals }: { value: number; decimals: number }): Decimal {
-  return Money.fromMinorUnits({ value, decimals }).toNumber();
+  return minorUnitsToBig({ value, decimals, caller: 'minorUnitsToApiDecimal' }).toNumber() as Decimal;
 }
 
 /** Nullable-field variant of `minorUnitsToApiDecimal`: null/undefined pass through as null. */
