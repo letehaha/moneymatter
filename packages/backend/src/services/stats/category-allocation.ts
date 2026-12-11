@@ -156,10 +156,13 @@ const legTagIds = ({ txTagIds, splitTagIds }: { txTagIds: string[]; splitTagIds:
 export const resolveRefundPairs = async ({
   transactions,
   decimals,
+  includeTags = true,
 }: {
   transactions: AllocatableTransaction[];
   /** Decimals of the base currency: the scale the pairs' minor units are at. */
   decimals: number;
+  /** Skip TransactionTags and TransactionSplitTags lookups when the caller does not read leg tags. */
+  includeTags?: boolean;
 }): Promise<CategoryRefundPair[]> => {
   const txIdsWithRefunds = transactions.filter((tx) => tx.refundLinked).map((tx) => tx.id);
   if (txIdsWithRefunds.length === 0) return [];
@@ -205,11 +208,13 @@ export const resolveRefundPairs = async ({
     for (const tx of missingTxs) txMap.set(tx.id, toTxEntry(tx));
   }
 
-  const inScopeParticipantIds = [
-    ...new Set(
-      refunds.flatMap((refund): string[] => (refund.originalTxId ? [refund.originalTxId, refund.refundTxId] : [])),
-    ),
-  ].filter((id) => inScopeTxIds.has(id));
+  const inScopeParticipantIds = includeTags
+    ? [
+        ...new Set(
+          refunds.flatMap((refund): string[] => (refund.originalTxId ? [refund.originalTxId, refund.refundTxId] : [])),
+        ),
+      ].filter((id) => inScopeTxIds.has(id))
+    : [];
   const splitCategoryById = new Map<string, string | null>();
   const [targetSplits, splitTagLinks, tagIdsByTxId] = await Promise.all([
     splitIdsToFetch.size
@@ -218,8 +223,10 @@ export const resolveRefundPairs = async ({
           attributes: ['id', 'categoryId'],
         })
       : [],
-    splitIdsToFetch.size ? TransactionSplitTags.findAll({ where: { splitId: { [Op.in]: [...splitIdsToFetch] } } }) : [],
-    loadTagIdsByTxId({ transactionIds: inScopeParticipantIds }),
+    includeTags && splitIdsToFetch.size
+      ? TransactionSplitTags.findAll({ where: { splitId: { [Op.in]: [...splitIdsToFetch] } } })
+      : [],
+    includeTags ? loadTagIdsByTxId({ transactionIds: inScopeParticipantIds }) : new Map<string, string[]>(),
   ]);
   for (const split of targetSplits) splitCategoryById.set(split.id, split.categoryId);
   const tagIdsBySplitId = groupIds({ links: splitTagLinks.map((link) => ({ key: link.splitId, id: link.tagId })) });
@@ -327,8 +334,10 @@ interface AllocatableSplit {
 
 const loadSplitsByTxId = async ({
   transactionIds,
+  includeTags = true,
 }: {
   transactionIds: string[];
+  includeTags?: boolean;
 }): Promise<Map<string, AllocatableSplit[]>> => {
   const splitsByTxId = new Map<string, AllocatableSplit[]>();
   if (!transactionIds.length) return splitsByTxId;
@@ -339,9 +348,10 @@ const loadSplitsByTxId = async ({
     attributes: ['id', 'transactionId', 'categoryId', 'amount', 'refAmount'],
     order: [['id', 'ASC']],
   });
-  const tagLinks = splits.length
-    ? await TransactionSplitTags.findAll({ where: { splitId: { [Op.in]: splits.map((split) => split.id) } } })
-    : [];
+  const tagLinks =
+    includeTags && splits.length
+      ? await TransactionSplitTags.findAll({ where: { splitId: { [Op.in]: splits.map((split) => split.id) } } })
+      : [];
   const tagIdsBySplitId = groupIds({ links: tagLinks.map((link) => ({ key: link.splitId, id: link.tagId })) });
 
   for (const split of splits) {
@@ -415,8 +425,8 @@ export const allocateTransaction = ({
 };
 
 /**
- * Every leg of each row. `txTags: 'split-rows'` skips the tag lookup for unsplit rows, whose
- * single leg then carries no tags.
+ * Every leg of each row. `txTags: 'split-rows'` skips the tag lookup for unsplit rows;
+ * `'none'` skips both transaction and split tag lookups altogether.
  */
 export const loadTransactionLegs = async ({
   rows,
@@ -426,14 +436,17 @@ export const loadTransactionLegs = async ({
   rows: { id: string; categoryId: RecordId | null; amount: Money; refAmount: Money }[];
   /** Decimals of the base currency: the scale the legs' minor units are at. */
   decimals: number;
-  txTags?: 'all' | 'split-rows';
+  txTags?: 'all' | 'split-rows' | 'none';
 }): Promise<Map<string, AllocationLeg[]>> => {
   const transactionIds = rows.map((row) => row.id);
+  const includeTags = txTags !== 'none';
   const [splitsByTxId, allTagIds] = await Promise.all([
-    loadSplitsByTxId({ transactionIds }),
+    loadSplitsByTxId({ transactionIds, includeTags }),
     txTags === 'all' ? loadTagIdsByTxId({ transactionIds }) : undefined,
   ]);
-  const tagIdsByTxId = allTagIds ?? (await loadTagIdsByTxId({ transactionIds: [...splitsByTxId.keys()] }));
+  const tagIdsByTxId =
+    allTagIds ??
+    (txTags === 'split-rows' ? await loadTagIdsByTxId({ transactionIds: [...splitsByTxId.keys()] }) : new Map());
 
   return new Map(
     rows.map(
@@ -476,8 +489,10 @@ export const computeCategoryAllocations = async ({
 
   const needsTxTags = withTagIds || Boolean(filters.tagIds?.length || filters.excludedTagIds?.length);
   const [legsByTxId, refundPairs] = await Promise.all([
-    loadTransactionLegs({ rows: transactions, decimals, txTags: needsTxTags ? 'all' : 'split-rows' }),
-    applyRefunds ? resolveRefundPairs({ transactions, decimals }) : Promise.resolve<CategoryRefundPair[]>([]),
+    loadTransactionLegs({ rows: transactions, decimals, txTags: needsTxTags ? 'all' : 'none' }),
+    applyRefunds
+      ? resolveRefundPairs({ transactions, decimals, includeTags: needsTxTags })
+      : Promise.resolve<CategoryRefundPair[]>([]),
   ]);
 
   const base: CategoryAllocationLeg[] = [];

@@ -17,9 +17,14 @@ import { withTransaction } from '@services/common/with-transaction';
 import type { StatsScopeFilters } from '@services/stats/stats-scope-filters';
 import { format } from 'date-fns';
 
-import { CategoryAllocations, computeCategoryAllocations } from '../category-allocation';
+import {
+  CategoryAllocations,
+  computeCategoryAllocations,
+  refundLegs,
+  resolveRefundPairs,
+} from '../category-allocation';
 import { getExpensesHistory } from '../get-expenses-history';
-import { findBucketIndex, generatePeriodBuckets } from '../utils';
+import { type BucketLookupFn, buildBucketLookup, generatePeriodBuckets } from '../utils';
 
 interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
   userId: number;
@@ -41,21 +46,35 @@ interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
   timezone?: string;
 }
 
-const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCategoriesParams) => {
-  const transactions = await getExpensesHistory({ ...params, decimals });
+const loadCategoryAllocationsByType = async <T extends TRANSACTION_TYPES>({
+  decimals,
+  transactionTypes,
+  ...params
+}: Omit<GetSpendingsByCategoriesParams, 'transactionType'> & {
+  transactionTypes: readonly [T, ...T[]];
+}) => {
+  const { categoryIds, ...historyParams } = params;
 
-  // Split distribution + refund netting is shared with the pivot report; this service only
-  // differs in how the resulting per-category legs are grouped (see `groupAllocations`).
-  const [allocations, { categories, byId }] = await Promise.all([
-    computeCategoryAllocations({
-      transactions,
-      applyRefunds: true,
+  let categories: AccessibleCategoryInfo[];
+  let byId: Map<RecordId, AccessibleCategoryInfo>;
+  let transactions: Awaited<ReturnType<typeof getExpensesHistory>>;
+
+  if (categoryIds && categoryIds.length > 0) {
+    // Load categories first so selected parents can be expanded to descendants and pushed into SQL.
+    ({ categories, byId } = await getAccessibleCategoryMap({ userId: params.userId }));
+    const expandedCategoryIds = expandCategoryIdsWithDescendants({ categoryIds, categories, byId });
+    transactions = await getExpensesHistory({
+      ...historyParams,
+      expandedCategoryIds,
+      transactionTypes,
       decimals,
-      refundSide: params.transactionType,
-      filters: { tagIds: params.tagIds, excludedTagIds: params.excludedTagIds },
-    }),
-    getAccessibleCategoryMap({ userId: params.userId }),
-  ]);
+    });
+  } else {
+    [transactions, { categories, byId }] = await Promise.all([
+      getExpensesHistory({ ...historyParams, transactionTypes, decimals }),
+      getAccessibleCategoryMap({ userId: params.userId }),
+    ]);
+  }
 
   // Hiding a parent hides everything under it, including subcategories created after the caller
   // saved the exclusion list.
@@ -64,7 +83,38 @@ const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCa
       ? expandCategoryIdsWithDescendants({ categoryIds: params.excludedCategoryIds, categories, byId })
       : [];
 
-  return { allocations, categories, excludedCategoryIds };
+  const allocationsByType = Object.fromEntries(
+    transactionTypes.map((type) => [type, { base: [], refunds: [] } as CategoryAllocations]),
+  ) as Record<T, CategoryAllocations>;
+
+  if (transactions.length === 0) {
+    return { allocationsByType, categories, excludedCategoryIds };
+  }
+
+  const filters = { tagIds: params.tagIds, excludedTagIds: params.excludedTagIds };
+  const needsTxTags = Boolean(filters.tagIds?.length || filters.excludedTagIds?.length);
+
+  // Single pass for split legs and refund pairs across all requested transaction types.
+  const [{ base }, refundPairs] = await Promise.all([
+    computeCategoryAllocations({ transactions, applyRefunds: false, decimals, filters }),
+    resolveRefundPairs({ transactions, decimals, includeTags: needsTxTags }),
+  ]);
+
+  for (const leg of base) {
+    const entry = allocationsByType[leg.transactionType as T];
+    if (entry) entry.base.push(leg);
+  }
+
+  for (const type of transactionTypes) {
+    const entry = allocationsByType[type];
+    const countedTxIds = new Set(entry.base.map((leg) => leg.transactionId));
+    entry.refunds = refundLegs({ pairs: refundPairs, side: type, filters, countedTxIds }).map((leg) => ({
+      ...leg,
+      transactionType: type,
+    }));
+  }
+
+  return { allocationsByType, categories, excludedCategoryIds };
 };
 
 /**
@@ -74,12 +124,18 @@ const loadCategoryAllocations = async ({ decimals, ...params }: GetSpendingsByCa
  * mid-request.
  */
 export const getSpendingsByCategories = withTransaction(
-  async (params: GetSpendingsByCategoriesParams): Promise<GetSpendingsByCategoriesReturnType> => {
-    const { allocations, categories, excludedCategoryIds } = await loadCategoryAllocations(params);
+  async ({
+    transactionType = TRANSACTION_TYPES.expense,
+    ...params
+  }: GetSpendingsByCategoriesParams): Promise<GetSpendingsByCategoriesReturnType> => {
+    const { allocationsByType, categories, excludedCategoryIds } = await loadCategoryAllocationsByType({
+      ...params,
+      transactionTypes: [transactionType],
+    });
 
     return groupAllocations({
       categories,
-      allocations,
+      allocations: allocationsByType[transactionType],
       selectedCategoryIds: params.categoryIds,
       excludedCategoryIds,
     });
@@ -87,31 +143,6 @@ export const getSpendingsByCategories = withTransaction(
 );
 
 type MonthlyParams = GetSpendingsByCategoriesParams & { from: string; to: string };
-
-/** Same as `getSpendingsByCategories`, grouped separately for every calendar month in the range. */
-const getMonthlySpendingsByCategories = withTransaction(
-  async (params: MonthlyParams): Promise<{ month: string; spendings: GetSpendingsByCategoriesReturnType }[]> => {
-    const { allocations, categories, excludedCategoryIds } = await loadCategoryAllocations(params);
-
-    const buckets = generatePeriodBuckets({ from: params.from, to: params.to, granularity: 'monthly' });
-    const byBucket = buckets.map((): CategoryAllocations => ({ base: [], refunds: [] }));
-    for (const side of ['base', 'refunds'] as const) {
-      for (const leg of allocations[side]) {
-        byBucket[findBucketIndex({ transactionTime: leg.time, buckets, timezone: params.timezone })]?.[side].push(leg);
-      }
-    }
-
-    return buckets.map(({ periodStart }, index) => ({
-      month: format(periodStart, 'yyyy-MM'),
-      spendings: groupAllocations({
-        categories,
-        allocations: byBucket[index]!,
-        selectedCategoryIds: params.categoryIds,
-        excludedCategoryIds,
-      }),
-    }));
-  },
-);
 
 const mergeByType = ({
   expenseByCategory,
@@ -142,42 +173,111 @@ const mergeByType = ({
   return result;
 };
 
+const groupAllocationsByType = ({
+  categories,
+  expense,
+  income,
+  selectedCategoryIds,
+  excludedCategoryIds,
+}: {
+  categories: AccessibleCategoryInfo[];
+  expense: CategoryAllocations;
+  income: CategoryAllocations;
+  selectedCategoryIds?: string[];
+  excludedCategoryIds: string[];
+}): GetSpendingsByCategoriesByTypeReturnType =>
+  mergeByType({
+    expenseByCategory: groupAllocations({
+      categories,
+      allocations: expense,
+      selectedCategoryIds,
+      excludedCategoryIds,
+    }),
+    incomeByCategory: groupAllocations({
+      categories,
+      allocations: income,
+      selectedCategoryIds,
+      excludedCategoryIds,
+    }),
+  });
+
 /**
  * Same category grouping as `getSpendingsByCategories`, but split into per-category
  * income and expense buckets in a single response. The category-spending-tracker widget
- * needs both directions per category (to show net = income - expense); returning them
- * together lets it issue one request instead of one per transaction type.
- *
- * Runs the two type-scoped computations concurrently and merges by category, so the
- * refund/split adjustment logic stays shared and untouched.
+ * needs both directions per category (to show net = income - expense); loading both types
+ * in a single pass avoids repeating transaction, split, refund, and category-map queries.
  */
-export async function getSpendingsByCategoriesByType(
-  params: Omit<GetSpendingsByCategoriesParams, 'transactionType'>,
-): Promise<GetSpendingsByCategoriesByTypeReturnType> {
-  const [expenseByCategory, incomeByCategory] = await Promise.all([
-    getSpendingsByCategories({ ...params, transactionType: TRANSACTION_TYPES.expense }),
-    getSpendingsByCategories({ ...params, transactionType: TRANSACTION_TYPES.income }),
-  ]);
+export const getSpendingsByCategoriesByType = withTransaction(
+  async (
+    params: Omit<GetSpendingsByCategoriesParams, 'transactionType'>,
+  ): Promise<GetSpendingsByCategoriesByTypeReturnType> => {
+    const { allocationsByType, categories, excludedCategoryIds } = await loadCategoryAllocationsByType({
+      ...params,
+      transactionTypes: [TRANSACTION_TYPES.expense, TRANSACTION_TYPES.income],
+    });
 
-  return mergeByType({ expenseByCategory, incomeByCategory });
-}
+    return groupAllocationsByType({
+      categories,
+      expense: allocationsByType[TRANSACTION_TYPES.expense],
+      income: allocationsByType[TRANSACTION_TYPES.income],
+      selectedCategoryIds: params.categoryIds,
+      excludedCategoryIds,
+    });
+  },
+);
+
+const bucketAllocations = ({
+  allocations,
+  bucketCount,
+  lookupBucket,
+}: {
+  allocations: CategoryAllocations;
+  bucketCount: number;
+  lookupBucket: BucketLookupFn;
+}): CategoryAllocations[] => {
+  const byBucket = Array.from({ length: bucketCount }, (): CategoryAllocations => ({ base: [], refunds: [] }));
+  for (const side of ['base', 'refunds'] as const) {
+    for (const leg of allocations[side]) {
+      byBucket[lookupBucket({ transactionTime: leg.time })]?.[side].push(leg);
+    }
+  }
+  return byBucket;
+};
 
 /** Per-type spendings for every calendar month in the range, oldest first. */
-export async function getMonthlySpendingsByCategoriesByType(
-  params: Omit<MonthlyParams, 'transactionType'>,
-): Promise<MonthlySpendingsByCategoriesByType> {
-  const [expenseMonths, incomeMonths] = await Promise.all([
-    getMonthlySpendingsByCategories({ ...params, transactionType: TRANSACTION_TYPES.expense }),
-    getMonthlySpendingsByCategories({ ...params, transactionType: TRANSACTION_TYPES.income }),
-  ]);
+export const getMonthlySpendingsByCategoriesByType = withTransaction(
+  async (params: Omit<MonthlyParams, 'transactionType'>): Promise<MonthlySpendingsByCategoriesByType> => {
+    const { allocationsByType, categories, excludedCategoryIds } = await loadCategoryAllocationsByType({
+      ...params,
+      transactionTypes: [TRANSACTION_TYPES.expense, TRANSACTION_TYPES.income],
+    });
 
-  const incomeByMonth = new Map(incomeMonths.map(({ month, spendings }) => [month, spendings]));
+    const buckets = generatePeriodBuckets({ from: params.from, to: params.to, granularity: 'monthly' });
+    const lookupBucket = buildBucketLookup({ buckets, timezone: params.timezone });
 
-  return expenseMonths.map(({ month, spendings }) => ({
-    month,
-    categories: mergeByType({ expenseByCategory: spendings, incomeByCategory: incomeByMonth.get(month) ?? {} }),
-  }));
-}
+    const expenseByBucket = bucketAllocations({
+      allocations: allocationsByType[TRANSACTION_TYPES.expense],
+      bucketCount: buckets.length,
+      lookupBucket,
+    });
+    const incomeByBucket = bucketAllocations({
+      allocations: allocationsByType[TRANSACTION_TYPES.income],
+      bucketCount: buckets.length,
+      lookupBucket,
+    });
+
+    return buckets.map(({ periodStart }, index) => ({
+      month: format(periodStart, 'yyyy-MM'),
+      categories: groupAllocationsByType({
+        categories,
+        expense: expenseByBucket[index]!,
+        income: incomeByBucket[index]!,
+        selectedCategoryIds: params.categoryIds,
+        excludedCategoryIds,
+      }),
+    }));
+  },
+);
 
 /**
  * Rolls the flat category-allocation legs up into the shape this report returns.

@@ -1,7 +1,7 @@
 import { type MinorUnits, TRANSACTION_TYPES, asMinorUnits } from '@bt/shared/types';
 import type { Money } from '@common/types/money';
 import { type CategoryRefundPair, refundLegs } from '@services/stats/category-allocation';
-import { type PeriodBucket, findBucketIndex } from '@services/stats/utils';
+import { type PeriodBucket, buildBucketLookup } from '@services/stats/utils';
 
 export interface SavingsTransactionRow {
   time: string | Date;
@@ -44,9 +44,10 @@ export const accumulateSavings = ({
     expenses: asMinorUnits(0),
     net: asMinorUnits(0),
   }));
+  const lookupBucket = buildBucketLookup({ buckets });
 
   for (const tx of transactions) {
-    const bucketIndex = findBucketIndex({ transactionTime: new Date(tx.time), buckets });
+    const bucketIndex = lookupBucket({ transactionTime: new Date(tx.time) });
     if (bucketIndex === -1) continue;
 
     const bucket = savings[bucketIndex]!;
@@ -61,7 +62,7 @@ export const accumulateSavings = ({
 
   for (const side of [TRANSACTION_TYPES.expense, TRANSACTION_TYPES.income]) {
     for (const leg of refundLegs({ pairs: refundPairs, side })) {
-      const bucketIndex = findBucketIndex({ transactionTime: leg.time, buckets });
+      const bucketIndex = lookupBucket({ transactionTime: leg.time });
       if (bucketIndex === -1) continue;
 
       const bucket = savings[bucketIndex]!;

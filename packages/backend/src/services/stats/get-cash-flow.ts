@@ -20,7 +20,7 @@ import { format } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { computeCategoryAllocations, refundLegs } from './category-allocation';
-import { findBucketIndex, generatePeriodBuckets } from './utils';
+import { buildBucketLookup, generatePeriodBuckets } from './utils';
 
 const MAX_DAILY_BUCKETS = 366;
 
@@ -178,6 +178,7 @@ export const getCashFlow = async ({
       // forecast. A plan is an intention of whoever recorded it.
       planned: excludePlanned ? 'exclude' : { visibleTo: userId },
       refunds: 'net',
+      includeRefundTags: Boolean(tagIds?.length || excludedTagIds?.length),
       loanPrincipal: 'per-payment',
       decimals,
       window: { from, to, timezone },
@@ -233,6 +234,15 @@ export const getCashFlow = async ({
 
   // Create a set of target categories for aggregation (when specific categories are selected)
   const targetCategoryIds = aggregateToSelectedCategories ? new Set<string>(categoryIds) : undefined;
+  const aggregationCategoryCache = new Map<string, string | null>();
+  const resolveAggregationCategoryId = ({ categoryId }: { categoryId: string }): string | null => {
+    const cached = aggregationCategoryCache.get(categoryId);
+    if (cached !== undefined) return cached;
+    const resolved = getAggregationCategoryId({ categoryId, categoryMap, targetCategoryIds });
+    aggregationCategoryCache.set(categoryId, resolved);
+    return resolved;
+  };
+  const lookupBucket = buildBucketLookup({ buckets, timezone });
 
   // Categories the user counts as savings drop out of the report the same way an explicitly
   // excluded one does: money moved there is saved rather than spent, so it must not lower netFlow.
@@ -274,12 +284,10 @@ export const getCashFlow = async ({
 
     // A split can point at a category the caller filtered out. Such a leg leaves the totals too,
     // so they stay equal to the sum of the reported categories.
-    const aggregationCategoryId = categoryId
-      ? getAggregationCategoryId({ categoryId, categoryMap, targetCategoryIds })
-      : null;
+    const aggregationCategoryId = categoryId ? resolveAggregationCategoryId({ categoryId }) : null;
     if (categoryId && aggregationCategoryId === null) return;
 
-    const bucketIndex = findBucketIndex({ transactionTime: time, buckets, timezone });
+    const bucketIndex = lookupBucket({ transactionTime: time });
     if (bucketIndex === -1) return;
 
     const periodData = periodDataMap.get(bucketIndex)!;

@@ -9,7 +9,7 @@ import type { InvestmentFlowRow, InvestmentFlowsMinor, NetWorthDriversPortfolioS
  * window.
  *
  * Deliberately resolved against the snapshot days rather than via
- * `findBucketIndex`: a trade counts in bucket `i` exactly when it settled in
+ * `buildBucketLookup`: a trade counts in bucket `i` exactly when it settled in
  * `(boundary[i], boundary[i + 1]]` — the same span over which the holdings
  * snapshots moved. Bucketing the trade by one rule and the holdings delta by
  * another would let a trade dated on a period edge land on the wrong side of

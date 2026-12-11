@@ -1,5 +1,5 @@
 import type { CashFlowGranularity, NetWorthHistoryGranularity, PivotGranularity } from '@bt/shared/types';
-import { toZonedWallClock } from '@common/utils/date';
+import { toUtcDateString, toZonedWallClock, zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import {
   addDays,
   addMonths,
@@ -141,20 +141,73 @@ export const generatePeriodBuckets = ({
   return buckets;
 };
 
+interface BucketBound {
+  startMs: number;
+  endMs: number;
+}
+
+const isUtcStartOfDay = ({ date }: { date: Date }): boolean =>
+  date.getUTCHours() === 0 &&
+  date.getUTCMinutes() === 0 &&
+  date.getUTCSeconds() === 0 &&
+  date.getUTCMilliseconds() === 0;
+
+const isUtcEndOfDay = ({ date }: { date: Date }): boolean =>
+  date.getUTCHours() === 23 &&
+  date.getUTCMinutes() === 59 &&
+  date.getUTCSeconds() === 59 &&
+  date.getUTCMilliseconds() === 999;
+
+const searchBounds = ({ bounds, ms }: { bounds: BucketBound[]; ms: number }): number => {
+  if (Number.isNaN(ms)) return -1;
+
+  let lo = 0;
+  let hi = bounds.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const bucket = bounds[mid]!;
+    if (ms < bucket.startMs) hi = mid - 1;
+    else if (ms > bucket.endMs) lo = mid + 1;
+    else return mid;
+  }
+  return -1;
+};
+
+export type BucketLookupFn = ({ transactionTime }: { transactionTime: Date }) => number;
+
 /**
  * Index of the bucket a transaction time falls into, or -1 when it is outside every bucket.
- * Both edges are inclusive, so a time exactly on a `periodStart` or `periodEnd` counts.
- * The time is read as the wall clock of `timezone`, the zone whose calendar the buckets stand for.
+ * Both edges are inclusive, and the time is read in `timezone`, the zone whose calendar the
+ * buckets stand for. `buckets` must be ordered and non-overlapping, as `generatePeriodBuckets`
+ * returns them. When they sit on UTC day edges, those edges become instants once, so a lookup
+ * compares `getTime()` instead of formatting every transaction time into the zone.
  */
-export const findBucketIndex = ({
-  transactionTime,
+export const buildBucketLookup = ({
   buckets,
   timezone = 'UTC',
 }: {
-  transactionTime: Date;
-  buckets: PeriodBucket[];
+  buckets: readonly PeriodBucket[];
   timezone?: string;
-}): number => {
-  const txTime = toZonedWallClock({ date: transactionTime, timezone }).getTime();
-  return buckets.findIndex((bucket) => txTime >= bucket.periodStart.getTime() && txTime <= bucket.periodEnd.getTime());
+}): BucketLookupFn => {
+  if (buckets.length === 0) return () => -1;
+
+  const useZonedBounds =
+    timezone !== 'UTC' &&
+    buckets.every((b) => isUtcStartOfDay({ date: b.periodStart }) && isUtcEndOfDay({ date: b.periodEnd }));
+  const bounds: BucketBound[] = useZonedBounds
+    ? buckets.map((b) => ({
+        startMs: zonedDayStart({ day: toUtcDateString(b.periodStart), timezone }).getTime(),
+        endMs: zonedDayEnd({ day: toUtcDateString(b.periodEnd), timezone }).getTime(),
+      }))
+    : buckets.map((b) => ({
+        startMs: b.periodStart.getTime(),
+        endMs: b.periodEnd.getTime(),
+      }));
+  const useWallClock = timezone !== 'UTC' && !useZonedBounds;
+
+  return ({ transactionTime }) =>
+    searchBounds({
+      bounds,
+      ms: useWallClock ? toZonedWallClock({ date: transactionTime, timezone }).getTime() : transactionTime.getTime(),
+    });
 };
