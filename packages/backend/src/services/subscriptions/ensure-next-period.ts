@@ -1,11 +1,12 @@
+import { nextScheduledDate } from '@bt/shared/subscriptions/recurrence';
 import { SUBSCRIPTION_PERIOD_STATUSES, SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import { Op } from 'sequelize';
 
-import { calculateNextDueDate } from './calculate-next-due-date';
 import { finalizeInstallmentCompletion, isSubscriptionInstallmentCapReached } from './installments';
 import { resolveOpenPeriodStatus } from './resolve-period-status';
+import { periodDateFields, periodNominalDate, scheduleRuleOf } from './schedule-rule';
 
 /** Statuses that count as a live, un-consumed period (one is allowed at a time). */
 export const OPEN_STATUSES = [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue];
@@ -46,24 +47,16 @@ export async function ensureNextPeriodExists({ subscription }: { subscription: S
 
   if (!latestPeriod) return;
 
-  // anchorDay is derived from the initial dueDate when the subscription was
-  // created. A latestPeriod only exists when dueDate was set, so anchorDay is
-  // non-null here. Fall back to the latest period's own day-of-month if somehow
-  // null (defensive only, not a reachable state in normal flow).
-  const anchorDay = subscription.anchorDay ?? new Date(latestPeriod.dueDate + 'T00:00:00Z').getUTCDate();
-
-  const nextDueDate = calculateNextDueDate({
-    currentDueDate: latestPeriod.dueDate,
-    frequency: subscription.frequency,
-    intervalUnit: subscription.intervalUnit,
-    intervalCount: subscription.intervalCount,
-    anchorDay,
+  const next = nextScheduledDate({
+    rule: scheduleRuleOf({ subscription }),
+    nominal: periodNominalDate({ period: latestPeriod }),
+    after: latestPeriod.dueDate,
   });
 
   await SubscriptionPeriods.create({
     subscriptionId: subscription.id,
-    dueDate: nextDueDate,
-    status: resolveOpenPeriodStatus({ dueDate: nextDueDate }),
+    ...periodDateFields(next),
+    status: resolveOpenPeriodStatus({ dueDate: next.dueDate }),
   });
 }
 

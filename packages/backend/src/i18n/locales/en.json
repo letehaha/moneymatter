@@ -215,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -889,6 +889,11 @@
         "required": "A custom frequency needs an interval unit and count.",
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },

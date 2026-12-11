@@ -1,10 +1,11 @@
-import { normalizeRecurrence } from '@bt/shared/subscriptions/recurrence';
+import { normalizeRecurrence, occurrenceOnOrAfter } from '@bt/shared/subscriptions/recurrence';
 import {
   type EntityLogoPayload,
   RemindBeforePreset,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
   SubscriptionMatchingRules,
 } from '@bt/shared/types';
@@ -22,6 +23,7 @@ import {
   assertAutoRecordAccountIsManual,
   assertAutoRecordConsistent,
   assertRecurrenceConsistent,
+  assertSemiMonthlyDaysConsistent,
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
@@ -29,6 +31,7 @@ import {
 } from './helpers';
 import { assertInstallmentScheduleComplete } from './installments';
 import { resolveOpenPeriodStatus } from './resolve-period-status';
+import { periodDateFields, scheduleRuleOf } from './schedule-rule';
 
 interface CreateSubscriptionParams extends EntityLogoPayload {
   userId: number;
@@ -40,6 +43,10 @@ interface CreateSubscriptionParams extends EntityLogoPayload {
   frequency: SUBSCRIPTION_FREQUENCIES;
   intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
   intervalCount?: number | null;
+  /** One of the two days of a `semi_monthly` schedule; other frequencies take it from `dueDate`. */
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -71,6 +78,9 @@ export const createSubscription = withTransaction(
     frequency,
     intervalUnit = null,
     intervalCount = null,
+    anchorDay: semiMonthlyAnchorDay = null,
+    secondAnchorDay = null,
+    weekendShift = null,
     logoDomain,
     logoInitials,
     logoColor,
@@ -101,6 +111,8 @@ export const createSubscription = withTransaction(
     // too. A step equal to a preset is stored as that preset.
     assertRecurrenceConsistent({ frequency, intervalUnit, intervalCount });
     const recurrence = normalizeRecurrence({ frequency, intervalUnit, intervalCount });
+    assertSemiMonthlyDaysConsistent({ frequency, anchorDay: semiMonthlyAnchorDay, secondAnchorDay });
+    const isSemiMonthly = recurrence.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly;
 
     // Enforce the installment invariant here too (not just in the controller) so MCP
     // callers, which reach the service directly, fail cleanly rather than on the DB CHECK.
@@ -137,7 +149,14 @@ export const createSubscription = withTransaction(
 
     // Derive the calendar day from dueDate so recurring logic can anchor
     // future periods to the same day-of-month without reparsing the date.
-    const anchorDay = dueDate ? new Date(dueDate + 'T00:00:00Z').getUTCDate() : null;
+    // Semi-monthly takes both days from the user, since a clamped dueDate
+    // (Nov 30 for "the last day") can't say which day it stands for.
+    let anchorDay: number | null = null;
+    if (isSemiMonthly) {
+      anchorDay = semiMonthlyAnchorDay;
+    } else if (dueDate) {
+      anchorDay = new Date(dueDate + 'T00:00:00Z').getUTCDate();
+    }
 
     // The API exchanges decimals; the DECIMAL column takes a Money directly.
     // It is stored at the decimals of the currency it is billed in.
@@ -163,6 +182,8 @@ export const createSubscription = withTransaction(
       notes,
       dueDate,
       anchorDay,
+      secondAnchorDay,
+      weekendShift,
       ...recurrence,
       ...rest,
       // A supplied logo value is a manual override (`logoSource: 'manual'` makes
@@ -179,10 +200,11 @@ export const createSubscription = withTransaction(
     // immediately has a trackable payment target. A past dueDate is born overdue
     // (mirrors the cron) instead of showing "in -1 days" until the next cron tick.
     if (dueDate) {
+      const first = occurrenceOnOrAfter({ rule: scheduleRuleOf({ subscription }), date: dueDate });
       await SubscriptionPeriods.create({
         subscriptionId: subscription.id,
-        dueDate,
-        status: resolveOpenPeriodStatus({ dueDate }),
+        ...periodDateFields(first),
+        status: resolveOpenPeriodStatus({ dueDate: first.dueDate }),
       });
     }
 

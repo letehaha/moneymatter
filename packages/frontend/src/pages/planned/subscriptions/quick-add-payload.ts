@@ -19,6 +19,9 @@ export interface QuickAddFormState {
   /** Step of a custom frequency; ignored for the presets. */
   intervalUnit: SUBSCRIPTION_INTERVAL_UNITS;
   intervalCount: number | null;
+  /** The two days of a semi-monthly frequency; ignored for the others. */
+  semiMonthlyFirstDay: number;
+  semiMonthlySecondDay: number;
   nextPaymentDate: Date | null;
   maxOccurrences: number | null;
   logo: LogoSelection | null;
@@ -47,6 +50,9 @@ export const buildQuickAddPayload = ({ form, now }: { form: QuickAddFormState; n
     frequency: form.frequency,
     ...(form.frequency === SUBSCRIPTION_FREQUENCIES.custom
       ? { intervalUnit: form.intervalUnit, intervalCount: form.intervalCount }
+      : {}),
+    ...(form.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly
+      ? { anchorDay: form.semiMonthlyFirstDay, secondAnchorDay: form.semiMonthlySecondDay }
       : {}),
     startDate: format(now, API_DATE_FORMAT),
     ...(form.nextPaymentDate ? { dueDate: format(form.nextPaymentDate, API_DATE_FORMAT) } : {}),

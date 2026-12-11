@@ -37,8 +37,9 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { type QuickAddFormState, buildQuickAddPayload } from '../quick-add-payload';
-import { formatFrequency, isIntervalCountValid } from '../utils';
+import { DEFAULT_SEMI_MONTHLY_DAYS, formatFrequency, isIntervalCountValid, semiMonthlyGapRule } from '../utils';
 import CustomIntervalFields from './custom-interval-fields.vue';
+import SemiMonthlyDaysFields from './semi-monthly-days-fields.vue';
 
 const FORM_ID = 'quick-add-subscription-form';
 
@@ -70,6 +71,8 @@ const getInitialState = (): QuickAddFormState => ({
   frequency: SUBSCRIPTION_FREQUENCIES.monthly,
   intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
   intervalCount: null,
+  semiMonthlyFirstDay: DEFAULT_SEMI_MONTHLY_DAYS.firstDay,
+  semiMonthlySecondDay: DEFAULT_SEMI_MONTHLY_DAYS.secondDay,
   nextPaymentDate: null,
   maxOccurrences: null,
   logo: null,
@@ -142,6 +145,7 @@ const validationRules = computed(() => ({
       },
     ),
   },
+  semiMonthlySecondDay: { farEnoughApart: semiMonthlyGapRule({ t }) },
   nextPaymentDate: {
     requiredForInstallment: helpers.withMessage(
       t('planned.subscriptions.form.validationInstallmentRequiresSchedule'),
@@ -304,6 +308,13 @@ const handleSubmit = () => {
           v-model:unit="form.intervalUnit"
           :count-error-message="getFieldErrorMessage('form.intervalCount')"
           @count-blur="touchField('form.intervalCount')"
+        />
+        <SemiMonthlyDaysFields
+          v-if="form.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly"
+          v-model:first-day="form.semiMonthlyFirstDay"
+          v-model:second-day="form.semiMonthlySecondDay"
+          :error-message="getFieldErrorMessage('form.semiMonthlySecondDay')"
+          @days-change="touchField('form.semiMonthlySecondDay')"
         />
       </div>
 

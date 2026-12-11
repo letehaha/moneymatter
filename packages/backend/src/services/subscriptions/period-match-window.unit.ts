@@ -15,6 +15,10 @@ describe('matchToleranceDays', () => {
     expect(matchToleranceDays({ frequency })).toBe(expected);
   });
 
+  it('is half the minimum day gap for semi-monthly, so a payment settles only its own half', () => {
+    expect(matchToleranceDays({ frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly })).toBe(5);
+  });
+
   it.each([
     [SUBSCRIPTION_INTERVAL_UNITS.day, 30, 15],
     [SUBSCRIPTION_INTERVAL_UNITS.week, 3, 10],

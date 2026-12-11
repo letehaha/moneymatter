@@ -16,7 +16,7 @@ export const createRecurringPaymentTool = defineTool({
   input: {
     name: shape.name.describe('Display name of the recurring payment (e.g. "Netflix", "Electricity")'),
     frequency: shape.frequency.describe(
-      'Billing frequency: weekly, biweekly, monthly, quarterly, semi_annual, annual, or custom (then pass intervalUnit and intervalCount)',
+      'Billing frequency: weekly, biweekly, semi_monthly (twice a month, then pass anchorDay and secondAnchorDay), monthly, quarterly, semi_annual, annual, or custom (then pass intervalUnit and intervalCount)',
     ),
     intervalUnit: shape.intervalUnit.describe(
       'Unit of a custom frequency: day, week, month or year. Only with frequency="custom"',

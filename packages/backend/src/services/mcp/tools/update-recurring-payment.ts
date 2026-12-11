@@ -18,7 +18,7 @@ export const updateRecurringPaymentTool = defineTool({
     id: z.string().describe('UUID of the recurring payment to update'),
     name: shape.name.describe('New display name'),
     frequency: shape.frequency.describe(
-      'New billing frequency: weekly, biweekly, monthly, quarterly, semi_annual, annual, or custom (needs intervalUnit and intervalCount unless already custom)',
+      'New billing frequency: weekly, biweekly, semi_monthly (needs anchorDay and secondAnchorDay unless already semi_monthly), monthly, quarterly, semi_annual, annual, or custom (needs intervalUnit and intervalCount unless already custom)',
     ),
     intervalUnit: shape.intervalUnit.describe(
       'New unit of a custom frequency: day, week, month or year. Only for a custom frequency',

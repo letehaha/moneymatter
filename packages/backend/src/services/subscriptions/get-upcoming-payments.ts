@@ -1,3 +1,4 @@
+import { type ScheduledDate, type ScheduleRule, scheduledDates } from '@bt/shared/subscriptions/recurrence';
 import { SUBSCRIPTION_LINK_STATUS, SUBSCRIPTION_PERIOD_STATUSES, SUBSCRIPTION_TYPES } from '@bt/shared/types';
 import { moneyToApiDecimalOrNull } from '@common/types/money';
 import Categories from '@models/categories.model';
@@ -5,10 +6,11 @@ import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import Transactions from '@models/transactions.model';
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
+import { addDays, format, parseISO } from 'date-fns';
 import { Includeable, Op } from 'sequelize';
 
-import { calculateNextDueDate } from './calculate-next-due-date';
-import { resolveNextExpectedDate } from './subscription-date.utils';
+import { periodNominalDate, scheduleRuleOf, type ScheduleFields } from './schedule-rule';
+import { resolveNextExpectedOccurrence } from './subscription-date.utils';
 
 /** What `nextPaymentDate` reads: linked real payments and the earliest open period. */
 export const scheduleInclude: Includeable[] = [
@@ -34,107 +36,99 @@ export const scheduleInclude: Includeable[] = [
   },
 ];
 
-type ScheduledSubscription = Pick<
-  Subscriptions,
-  | 'startDate'
-  | 'frequency'
-  | 'intervalUnit'
-  | 'intervalCount'
-  | 'dueDate'
-  | 'isActive'
-  | 'endDate'
-  | 'transactions'
-  | 'periods'
->;
+type ScheduledSubscription = ScheduleFields &
+  Pick<Subscriptions, 'startDate' | 'dueDate' | 'isActive' | 'endDate' | 'transactions' | 'periods'>;
 
-/** The earliest open period's dueDate; an unscheduled subscription derives it from its payments. */
-const nextPaymentDate = ({ subscription }: { subscription: ScheduledSubscription }): string | null =>
-  resolveNextExpectedDate({
+/** The earliest open period; an unscheduled subscription derives it from its payments. */
+const nextPayment = ({ subscription }: { subscription: ScheduledSubscription }): ScheduledDate | null =>
+  resolveNextExpectedOccurrence({
+    ...scheduleRuleOf({ subscription }),
     startDate: subscription.startDate,
-    frequency: subscription.frequency,
-    intervalUnit: subscription.intervalUnit,
-    intervalCount: subscription.intervalCount,
     transactions: subscription.transactions,
     isActive: subscription.isActive,
     endDate: subscription.endDate,
     dueDate: subscription.dueDate,
-    openPeriodDueDate: subscription.periods?.[0]?.dueDate ?? null,
+    openPeriod: subscription.periods?.[0] ?? null,
   });
 
-type StepSchedule = Pick<Subscriptions, 'endDate' | 'frequency' | 'intervalUnit' | 'intervalCount'>;
-
-const datesInRange = ({
-  subscription,
-  first,
-  anchorDay,
+/** The schedule's occurrences due in `[from, until)` and not past its end, stepping from `origin`. */
+const occurrencesInRange = ({
+  rule,
+  endDate,
+  origin,
   from,
   until,
 }: {
-  subscription: StepSchedule;
-  first: string | null;
-  anchorDay: number;
+  rule: ScheduleRule;
+  endDate: string | null;
+  origin: string | null;
   from: string;
   until: string;
-}): string[] => {
-  const dates: string[] = [];
+}): ScheduledDate[] => {
+  const occurrences: ScheduledDate[] = [];
+  if (origin === null) return occurrences;
 
-  for (
-    let date = first;
-    date !== null && date < until && (!subscription.endDate || date <= subscription.endDate);
-    date = calculateNextDueDate({
-      currentDueDate: date,
-      frequency: subscription.frequency,
-      intervalUnit: subscription.intervalUnit,
-      intervalCount: subscription.intervalCount,
-      anchorDay,
-    })
-  ) {
-    if (date >= from) dates.push(date);
+  for (const occurrence of scheduledDates({ rule, origin })) {
+    const { dueDate } = occurrence;
+    if (dueDate >= until || (endDate && dueDate > endDate)) break;
+    if (dueDate >= from) occurrences.push(occurrence);
   }
 
-  return dates;
+  return occurrences;
 };
 
-/** Every payment date in `[from, until)`, stepping from the next one. Needs `scheduleInclude` loaded. */
+/**
+ * Every payment date in `[from, until)`, stepping from the next one: the open period's
+ * schedule date, or the payment-based estimate. Needs `scheduleInclude` loaded.
+ */
 export const paymentDatesInRange = ({
   subscription,
   from,
   until,
 }: {
-  subscription: ScheduledSubscription & Pick<Subscriptions, 'anchorDay' | 'endDate'>;
+  subscription: ScheduledSubscription;
   from: string;
   until: string;
 }): string[] =>
-  datesInRange({
-    subscription,
-    first: nextPaymentDate({ subscription }),
-    anchorDay: subscription.anchorDay ?? Number(subscription.startDate.slice(8, 10)),
+  occurrencesInRange({
+    rule: {
+      ...scheduleRuleOf({ subscription }),
+      anchorDay: subscription.anchorDay ?? Number(subscription.startDate.slice(8, 10)),
+    },
+    endDate: subscription.endDate,
+    origin: nextPayment({ subscription })?.nominal ?? null,
+    from,
+    until,
+  }).map(({ dueDate }) => dueDate);
+
+type ScheduleRangeParams = {
+  subscription: ScheduleFields & Pick<Subscriptions, 'startDate' | 'dueDate' | 'endDate'>;
+  from: string;
+  until: string;
+};
+
+const scheduleOccurrencesInRange = ({ subscription, from, until }: ScheduleRangeParams): ScheduledDate[] =>
+  occurrencesInRange({
+    rule: scheduleRuleOf({ subscription }),
+    endDate: subscription.endDate,
+    origin: subscription.dueDate ?? subscription.startDate,
     from,
     until,
   });
 
 /** Every date the schedule falls due in `[from, until)`, paid or not, stepping from its first due date. */
-export const scheduleDatesInRange = ({
-  subscription,
-  from,
-  until,
-}: {
-  subscription: StepSchedule & Pick<Subscriptions, 'startDate' | 'dueDate' | 'anchorDay'>;
-  from: string;
-  until: string;
-}): string[] => {
-  const first = subscription.dueDate ?? subscription.startDate;
-  return datesInRange({
-    subscription,
-    first,
-    anchorDay: subscription.anchorDay ?? Number(first.slice(8, 10)),
-    from,
-    until,
-  });
-};
+export const scheduleDatesInRange = (params: ScheduleRangeParams): string[] =>
+  scheduleOccurrencesInRange(params).map(({ dueDate }) => dueDate);
+
+const shiftDay = ({ day, days }: { day: string; days: number }): string =>
+  format(addDays(parseISO(day), days), 'yyyy-MM-dd');
+
+/** A skipped period's stored date sits up to two days off its nominal date, which sits up to two days off the range. */
+const SKIPPED_LOOKUP_SLACK_DAYS = 4;
 
 /**
- * `scheduleDatesInRange` per subscription id, without the due dates of its skipped periods.
+ * `scheduleDatesInRange` per subscription id, without the occurrences of its skipped periods,
+ * matched on the nominal date so a later weekend-move change can't unskip them.
  * ponytail: exact date match, so a skipped period left off the schedule by a frequency change or
  * a backward reschedule still counts. Match the nearest occurrence if that matters.
  */
@@ -152,16 +146,21 @@ export const unskippedScheduleDates = async ({
         where: {
           subscriptionId: { [Op.in]: subscriptions.map((subscription) => subscription.id) },
           status: SUBSCRIPTION_PERIOD_STATUSES.skipped,
-          dueDate: { [Op.gte]: from, [Op.lt]: until },
+          dueDate: {
+            [Op.gte]: shiftDay({ day: from, days: -SKIPPED_LOOKUP_SLACK_DAYS }),
+            [Op.lt]: shiftDay({ day: until, days: SKIPPED_LOOKUP_SLACK_DAYS }),
+          },
         },
-        attributes: ['subscriptionId', 'dueDate'],
+        attributes: ['subscriptionId', 'dueDate', 'nominalDueDate'],
       })
     : [];
-  const skipped = new Set(periods.map((period) => `${period.subscriptionId}|${period.dueDate}`));
+  const skipped = new Set(periods.map((period) => `${period.subscriptionId}|${periodNominalDate({ period })}`));
   return new Map(
     subscriptions.map((subscription) => [
       subscription.id,
-      scheduleDatesInRange({ subscription, from, until }).filter((date) => !skipped.has(`${subscription.id}|${date}`)),
+      scheduleOccurrencesInRange({ subscription, from, until })
+        .filter(({ nominal }) => !skipped.has(`${subscription.id}|${nominal}`))
+        .map(({ dueDate }) => dueDate),
     ]),
   );
 };
@@ -196,7 +195,7 @@ export const getUpcomingPayments = async ({ userId, limit = 5, type }: GetUpcomi
         expectedAmount: moneyToApiDecimalOrNull(plain.expectedAmount),
         expectedCurrencyCode: plain.expectedCurrencyCode,
         transactionType: plain.transactionType,
-        nextPaymentDate: nextPaymentDate({ subscription: plain }),
+        nextPaymentDate: nextPayment({ subscription: plain })?.dueDate ?? null,
         frequency: plain.frequency,
         intervalUnit: plain.intervalUnit,
         intervalCount: plain.intervalCount,

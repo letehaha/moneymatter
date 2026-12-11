@@ -1,3 +1,4 @@
+import { nextScheduledDate } from '@bt/shared/subscriptions/recurrence';
 import { type RecordId, SUBSCRIPTION_LINK_STATUS } from '@bt/shared/types';
 import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
@@ -12,9 +13,9 @@ import { withTransaction } from '@services/common/with-transaction';
 import { addDays } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { calculateNextDueDate } from './calculate-next-due-date';
 import { convertSubscriptionAmountToAccountCurrency } from './convert-subscription-amount';
 import { findSubscriptionOrThrow } from './helpers';
+import { periodNominalDate, scheduleRuleOf } from './schedule-rule';
 
 export interface LinkedPaymentCandidate {
   id: RecordId;
@@ -99,13 +100,11 @@ async function findLinkedPaymentsForPeriod({
   const nextStart = dayStart({
     dueDate:
       next?.dueDate ??
-      calculateNextDueDate({
-        currentDueDate: period.dueDate,
-        frequency: subscription.frequency,
-        intervalUnit: subscription.intervalUnit,
-        intervalCount: subscription.intervalCount,
-        anchorDay: subscription.anchorDay ?? dueStart.getUTCDate(),
-      }),
+      nextScheduledDate({
+        rule: scheduleRuleOf({ subscription }),
+        nominal: periodNominalDate({ period }),
+        after: period.dueDate,
+      }).dueDate,
   });
   const previousStart = previous
     ? dayStart({ dueDate: previous.dueDate })

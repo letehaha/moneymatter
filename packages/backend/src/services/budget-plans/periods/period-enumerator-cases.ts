@@ -1,12 +1,7 @@
+import { validateSemiMonthlyDays } from '@bt/shared/subscriptions/recurrence';
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  type PeriodCadenceConfig,
-  boundaryAtOrBefore,
-  countPeriodsBetween,
-  nextBoundary,
-  validateSemiMonthlyDays,
-} from './period-enumerator';
+import { type PeriodCadenceConfig, boundaryAtOrBefore, countPeriodsBetween, nextBoundary } from './period-enumerator';
 
 const days = ({ anchorDate, intervalN }: { anchorDate: string; intervalN: number }): PeriodCadenceConfig => ({
   cadence: 'days',
@@ -245,10 +240,9 @@ export const runPeriodEnumeratorCases = () => {
         [1, 16],
         [5, 20],
         [15, 31],
-        [20, 31],
+        [18, 31],
         [1, 11],
         [10, 28],
-        [21, 31],
       ])('accepts %i + %i', (anchorDay, secondAnchorDay) => {
         expect(validateSemiMonthlyDays({ anchorDay, secondAnchorDay })).toBe(true);
         expect(validateSemiMonthlyDays({ anchorDay: secondAnchorDay, secondAnchorDay: anchorDay })).toBe(true);
@@ -259,7 +253,9 @@ export const runPeriodEnumeratorCases = () => {
         [1, 10],
         [9, 28],
         [5, 5],
-        [22, 31],
+        [19, 31],
+        [20, 31],
+        [1, 20],
       ])('rejects %i + %i', (anchorDay, secondAnchorDay) => {
         expect(validateSemiMonthlyDays({ anchorDay, secondAnchorDay })).toBe(false);
       });

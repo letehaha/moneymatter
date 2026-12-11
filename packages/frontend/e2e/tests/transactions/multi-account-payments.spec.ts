@@ -290,15 +290,21 @@ test.describe('Multi-account payments', () => {
     await ui.linkExisting.click();
     const picker = page.getByRole('dialog', { name: 'Link existing transactions' });
     await expect(picker.getByText(NEAR_NOTE)).toBeVisible();
-    const pickerText = await picker.innerText();
-    const at = (text: string) => pickerText.indexOf(text);
-    expect(at('Recommended')).toBeGreaterThanOrEqual(0);
-    expect(at('Recommended')).toBeLessThan(at(NEAR_NOTE));
-    expect(at('Recommended')).toBeLessThan(at(SECOND_NEAR_NOTE));
-    expect(at(NEAR_NOTE)).toBeLessThan(at('All transactions'));
-    expect(at(SECOND_NEAR_NOTE)).toBeLessThan(at('All transactions'));
-    expect(at('All transactions')).toBeLessThan(at(FAR_NOTE));
-    expect(pickerText).not.toContain(INCOME_NOTE);
+    // The rows re-render right after the first paint, so a single innerText read can miss them.
+    await expect
+      .poll(async () => {
+        const pickerText = await picker.innerText();
+        const at = (text: string) => pickerText.indexOf(text);
+        const recommendedAt = at('Recommended');
+        const allAt = at('All transactions');
+        return (
+          recommendedAt >= 0 &&
+          [NEAR_NOTE, SECOND_NEAR_NOTE].every((note) => at(note) > recommendedAt && at(note) < allAt) &&
+          allAt < at(FAR_NOTE) &&
+          !pickerText.includes(INCOME_NOTE)
+        );
+      })
+      .toBe(true);
 
     await linkCandidate({ picker, note: NEAR_NOTE }).click();
     await linkCandidate({ picker, note: SECOND_NEAR_NOTE }).click();
