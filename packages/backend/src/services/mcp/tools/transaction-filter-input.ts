@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   FILTER_OPERATION,
@@ -51,8 +52,14 @@ export const transactionFilterInput = {
     .describe(
       `Only rows with these payee (merchant) IDs; "${BLANK_FILTER_VALUE}" matches rows with no payee. get_payees resolves a name to an id`,
     ),
-  amountGte: z.number().optional().describe('Minimum amount (positive decimal, in the original currency)'),
-  amountLte: z.number().optional().describe('Maximum amount (positive decimal, in the original currency)'),
+  amountGte: z.number().optional().describe('Minimum amount (positive decimal, see amountCurrency)'),
+  amountLte: z.number().optional().describe('Maximum amount (positive decimal, see amountCurrency)'),
+  amountCurrency: z
+    .enum(AMOUNT_FILTER_CURRENCY)
+    .optional()
+    .describe(
+      'Currency of the amount bounds: original (each row in its own currency, default) or base (your base currency)',
+    ),
   noteSearch: z.string().optional().describe('Search the note: comma-separated terms'),
   search: z
     .string()
@@ -139,6 +146,8 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.endDate,
     filters.amountGte,
     filters.amountLte,
+    filters.refAmountGte,
+    filters.refAmountLte,
     filters.transactionType,
     filters.accountType,
     filters.categorizationSource,

@@ -1,6 +1,7 @@
 import { api } from '@/api/_api';
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   FILTER_OPERATION,
   SORT_DIRECTIONS,
   TRANSACTION_SORT_FIELD,
@@ -111,6 +112,7 @@ export const loadTransactions = async ({
   to?: string;
   amountLte?: number;
   amountGte?: number;
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
   /** Free text matched against note, payee name and tag names. Words are AND-ed. */
   search?: string;
   /** Case-insensitive substring match on the note field. Comma-separated terms are OR-ed. */

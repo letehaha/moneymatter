@@ -63,7 +63,7 @@ Your filters and sorting stay in place while you move around the app in the same
 | Accounts | Only transactions on the accounts you pick. Archived accounts are listed too. |
 | Categories | Only transactions in the categories you pick. Picking a parent category also picks all its subcategories. |
 | **Type** | **All types**, **Income** or **Expense**. |
-| **Amount range** | A minimum and/or maximum amount. |
+| **Amount range** | A minimum and/or maximum amount, in each transaction's own currency or in your base currency. |
 | **Tags** | Transactions with any of the tags you pick. Choose **No tags** to find untagged transactions. |
 | **Payees** | Transactions with any of the payees you pick. Choose **No payee** to find ones without a payee. |
 | **Trackers** | Transactions in any of the [trackers](/planned/trackers/) you pick. Choose **Not in any tracker** to find ones that aren't in any (see [find a tracker's transactions](/planned/trackers/#find-a-trackers-transactions-on-the-transactions-page)). |
@@ -75,7 +75,7 @@ Your filters and sorting stay in place while you move around the app in the same
 
 A few details worth knowing:
 
-- **The amount filter uses each transaction's own currency**, not your base currency. A filter of "at least 100" matches 100 EUR on a euro account and 100 USD on a dollar account.
+- **The amount filter uses each transaction's own currency** by default, not your base currency. A filter of "at least 100" matches 100 EUR on a euro account and 100 USD on a dollar account. Turn on the coins button at the end of the amount field to compare in your base currency instead: every transaction is converted first, so a 5,000 krone expense worth 430 euro doesn't match "at least 1,000" when your base currency is euro.
 - **The categories filter also looks inside splits.** A transaction split between Groceries and Drug-store, chemist shows up when you filter by either one, and the whole transaction is listed. See [split a transaction](/transactions/split-a-transaction/).
 - **Refunds and Transfers both set to Only** show transactions that are refunds *or* transfers.
 - **Loan payments have no transfer kind of their own.** They show while every kind in **Transfer kinds** is ticked, and are hidden as soon as you untick any kind.
