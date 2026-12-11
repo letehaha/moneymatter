@@ -90,6 +90,15 @@ describe('InputField component', () => {
       expect(wrapper.emitted('update:modelValue')![0]).toEqual([null]);
     });
 
+    it.each(['', '-'])('keeps "%s" typed when the parent ignores the null it emits', async (raw) => {
+      const wrapper = mountComponent({ modelValue: 5, type: 'number' });
+      const input = wrapper.find('input');
+
+      await input.setValue(raw);
+
+      expect(input.element.value).toBe(raw);
+    });
+
     it('renders a text input with a decimal keypad only when negatives are blocked', () => {
       const positive = mountComponent({ type: 'number', onlyPositive: true }).find('input');
       const signed = mountComponent({ type: 'number' }).find('input');

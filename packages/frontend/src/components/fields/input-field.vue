@@ -146,8 +146,11 @@ const toFiniteNumber = ({ raw }: { raw: string }): number | null => {
 const rawMatchesModel = (): boolean =>
   toFiniteNumber({ raw: rawNumberInput.value }) === toFiniteNumber({ raw: String(props.modelValue ?? '') });
 
+// A parent may ignore the null of an empty or lone "-" field to keep its last value; the text stays as typed.
 const displayValue = computed(() => {
-  if (isNumber.value && rawMatchesModel()) return rawNumberInput.value;
+  if (isNumber.value && (rawMatchesModel() || toFiniteNumber({ raw: rawNumberInput.value }) === null)) {
+    return rawNumberInput.value;
+  }
   return props.modelValue ?? '';
 });
 
