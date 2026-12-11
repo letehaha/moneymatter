@@ -71,7 +71,7 @@ async function fillCoreFields({
   quantity: string;
   price: string;
 }): Promise<void> {
-  const numberInputs = page.getByRole('dialog').locator('input[type="number"]');
+  const numberInputs = page.getByRole('dialog').locator('input[data-type="number"]');
   await numberInputs.nth(0).fill(quantity);
   await numberInputs.nth(1).fill(price);
 }
@@ -110,7 +110,7 @@ async function submit({ page }: { page: Page }): Promise<void> {
 }
 
 function dialogNumberInputs({ page }: { page: Page }): Locator {
-  return page.getByRole('dialog').locator('input[type="number"]');
+  return page.getByRole('dialog').locator('input[data-type="number"]');
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────

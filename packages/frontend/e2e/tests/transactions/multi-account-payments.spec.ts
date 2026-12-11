@@ -35,9 +35,9 @@ const getDialog = ({ page }: { page: Page }) => {
     dialog,
     severalAccounts: dialog.getByRole('button', { name: 'Several accounts' }),
     total: dialog.getByRole('textbox', { name: 'Amount USD' }),
-    amounts: dialog.getByRole('spinbutton', { name: 'Amount', exact: true }),
+    amounts: dialog.getByRole('textbox', { name: 'Amount', exact: true }),
     accounts: dialog.getByRole('combobox'),
-    share: dialog.getByRole('spinbutton', { name: 'Amount in USD' }),
+    share: dialog.getByRole('textbox', { name: 'Amount in USD' }),
     removeButtons: dialog.getByRole('button', { name: 'Remove account' }),
     addAccount: dialog.getByRole('button', { name: 'Add account' }),
     linkExisting: dialog.getByRole('button', { name: 'Link existing' }),
@@ -269,7 +269,7 @@ test.describe('Multi-account payments', () => {
     ui = getDialog({ page });
     await ui.severalAccounts.click();
     await expect(ui.severalAccounts).toHaveAttribute('aria-pressed', 'false');
-    await expect(ui.dialog.getByRole('spinbutton', { name: 'Amount USD' })).toHaveValue('35.1');
+    await expect(ui.dialog.getByRole('textbox', { name: 'Amount USD' })).toHaveValue('35.1');
     await ui.saveButton.click();
     await expect(ui.dialog).toBeHidden();
 

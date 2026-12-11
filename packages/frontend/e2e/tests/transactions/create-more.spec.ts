@@ -52,7 +52,7 @@ const getDialogLocators = ({ page }: { page: Page }) => {
     dialog,
     createButton: dialog.getByRole('button', { name: 'Create transaction' }),
     createMoreSwitch: dialog.getByRole('switch', { name: 'Create more' }),
-    amountInput: dialog.locator('input[type="number"]').first(),
+    amountInput: dialog.locator('input[data-type="number"]').first(),
     accountSelect: fieldCombobox({ scope: dialog, label: /^(Account|From account)$/ }),
     toAccountSelect: fieldCombobox({ scope: dialog, label: 'To account' }),
     categoryTrigger: dialog.getByRole('button', { name: 'Select category' }),

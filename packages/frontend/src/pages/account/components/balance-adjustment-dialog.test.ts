@@ -123,7 +123,7 @@ const mountDialog = (overrides: Record<string, unknown> = {}) =>
 const confirmBtn = (w: VueWrapper) =>
   w.findAll('button').find((b) => b.text().trim() === t('pages.account.balanceAdjustmentDialog.confirm'))!;
 
-const amountInput = (w: VueWrapper) => w.find('input[type="number"]');
+const amountInput = (w: VueWrapper) => w.find('input[data-type="number"]');
 
 const noteInput = (w: VueWrapper) => w.findAll('input').at(-1)!;
 

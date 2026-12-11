@@ -198,7 +198,7 @@ test.describe('Investment Calculator', () => {
     await customOption.click();
 
     // A custom return rate input field should appear
-    const customInput = page.locator('input[type="number"]').last();
+    const customInput = page.locator('input[data-type="number"]').last();
     await expect(customInput).toBeVisible();
 
     // Enter a custom rate

@@ -583,6 +583,7 @@ const submit = () => {
           <InputField
             v-model="form.interestRate"
             type="number"
+            only-positive
             :label="$t('forms.loan.interestRateLabel')"
             :placeholder="$t('forms.loan.interestRatePlaceholder')"
             :error-message="getFieldErrorMessage('form.interestRate')"
@@ -624,6 +625,7 @@ const submit = () => {
           <InputField
             v-model="form.plannedPayment"
             type="number"
+            only-positive
             :decimals="amountDecimals"
             :label="$t('forms.loan.plannedPaymentLabel')"
             :placeholder="$t('forms.loan.plannedPaymentPlaceholder')"
@@ -638,6 +640,7 @@ const submit = () => {
           <InputField
             v-model="form.minPayment"
             type="number"
+            only-positive
             :decimals="amountDecimals"
             :label="$t('forms.loan.minPaymentLabel')"
             :placeholder="$t('forms.loan.minPaymentPlaceholder')"
@@ -664,6 +667,7 @@ const submit = () => {
           <InputField
             v-model="form.paymentDayOfMonth"
             type="number"
+            only-positive
             :label="$t('forms.loan.paymentDayLabel')"
             :placeholder="$t('forms.loan.paymentDayPlaceholder')"
             :error-message="getFieldErrorMessage('form.paymentDayOfMonth')"

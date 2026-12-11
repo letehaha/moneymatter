@@ -176,10 +176,10 @@ async function expectColumn({
 }
 
 const monthlyInput = ({ page }: { page: Page }) =>
-  page.getByRole('main').getByRole('spinbutton', { name: /^Monthly toward this goal/ });
+  page.getByRole('main').getByRole('textbox', { name: /^Monthly toward this goal/ });
 const whatIfDateInput = ({ page }: { page: Page }) => page.getByRole('main').getByLabel('Target date', { exact: true });
 const shareInput = ({ page, name }: { page: Page; name: string }) =>
-  page.getByRole('main').getByRole('spinbutton', { name: `Share of ${name}` });
+  page.getByRole('main').getByRole('textbox', { name: `Share of ${name}` });
 const resetButton = ({ page }: { page: Page }) => page.getByRole('button', { name: 'Reset', exact: true });
 const applyButton = ({ page }: { page: Page }) => page.getByRole('button', { name: 'Apply in Edit goal' });
 const tab = ({ page, name }: { page: Page; name: string }) =>

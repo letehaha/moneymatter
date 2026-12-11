@@ -90,7 +90,7 @@ export const openTransactionDialog = async ({ page, rowText }: { page: Page; row
   return {
     dialog,
     accountSelect: ({ name }: { name: string }) => dialog.getByRole('combobox').filter({ hasText: name }),
-    amountInput: dialog.getByRole('spinbutton', { name: /^Amount/ }),
+    amountInput: dialog.getByRole('textbox', { name: /^Amount/ }),
     dateInput: dialog.locator('input[type="datetime-local"]'),
     incomeTab: dialog.getByRole('button', { name: /select income/i }),
     deleteButton: dialog.getByRole('button', { name: 'Delete transaction' }),

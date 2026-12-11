@@ -90,14 +90,21 @@ describe('InputField component', () => {
       expect(wrapper.emitted('update:modelValue')![0]).toEqual([null]);
     });
 
-    it('sets step="any" for number inputs', () => {
-      const wrapper = mountComponent({ type: 'number' });
-      expect(wrapper.find('input').attributes('step')).toBe('any');
+    it('renders a text input with a decimal keypad only when negatives are blocked', () => {
+      const positive = mountComponent({ type: 'number', onlyPositive: true }).find('input');
+      const signed = mountComponent({ type: 'number' }).find('input');
+
+      expect(positive.attributes('type')).toBe('text');
+      expect(positive.attributes('inputmode')).toBe('decimal');
+      expect(positive.attributes('data-type')).toBe('number');
+      expect(signed.attributes('type')).toBe('text');
+      expect(signed.attributes('inputmode')).toBeUndefined();
     });
 
-    it('does not set step for non-number inputs', () => {
-      const wrapper = mountComponent({ type: 'text' });
-      expect(wrapper.find('input').attributes('step')).toBeUndefined();
+    it("keeps a caller's inputmode", () => {
+      const input = mountComponent({ type: 'number', onlyPositive: true, inputmode: 'numeric' }).find('input');
+
+      expect(input.attributes('inputmode')).toBe('numeric');
     });
   });
 
@@ -183,11 +190,6 @@ describe('InputField component', () => {
   });
 
   describe('onlyPositive prop', () => {
-    it('sets min to 0 when onlyPositive is true', () => {
-      const wrapper = mountComponent({ onlyPositive: true, type: 'number' });
-      expect(wrapper.find('input').attributes('min')).toBe('0');
-    });
-
     it('prevents minus key when onlyPositive is true', async () => {
       const wrapper = mountComponent({ onlyPositive: true, type: 'number' });
       const input = wrapper.find('input');
@@ -299,23 +301,6 @@ describe('InputField component', () => {
 
       // When disabled, onKeypress returns early without calling preventDefault
       expect(preventDefaultSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('minValue computation', () => {
-    it('returns 0 when onlyPositive is true and no min attr', () => {
-      const wrapper = mountComponent({ onlyPositive: true, type: 'number' });
-      expect(wrapper.find('input').attributes('min')).toBe('0');
-    });
-
-    it('returns 0 when min attr is negative', () => {
-      const wrapper = mountComponent({ type: 'number', min: -5 });
-      expect(wrapper.find('input').attributes('min')).toBe('0');
-    });
-
-    it('respects positive min attr', () => {
-      const wrapper = mountComponent({ type: 'number', min: 10 });
-      expect(wrapper.find('input').attributes('min')).toBe('10');
     });
   });
 
@@ -453,6 +438,96 @@ describe('InputField component', () => {
       expect(wrapper.find('input').element.value).toBe('12.34');
     });
 
+    it('reads a comma as the decimal separator', async () => {
+      const wrapper = mountComponent({ type: 'number', decimals: 2 });
+
+      await typeInto({ wrapper, value: '1,5' });
+
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([1.5]);
+      expect(wrapper.find('input').element.value).toBe('1.5');
+    });
+
+    it.each<[string, number]>([
+      ['1,234.56', 1234.56],
+      ['1.234,56', 1234.56],
+      ['1,234,567', 1234567],
+    ])('drops the group separators of pasted %s', async (pasted, expected) => {
+      const wrapper = mountComponent({ type: 'number', decimals: 2 });
+
+      await typeInto({ wrapper, value: pasted });
+
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([expected]);
+    });
+
+    it('keeps the decimal point when a stray separator is typed after it', async () => {
+      const wrapper = mountComponent({ type: 'number', decimals: 2 });
+      const input = wrapper.find('input');
+
+      for (const key of ['1', '2', ',', '5', ',']) {
+        await input.setValue(`${input.element.value}${key}`);
+      }
+
+      expect(input.element.value).toBe('12.5');
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([12.5]);
+    });
+
+    it('never reads a typed separator after three decimals as thousands', async () => {
+      const wrapper = mountComponent({ type: 'number', decimals: 3 });
+      const input = wrapper.find('input');
+
+      for (const key of ['0', '.', '1', '2', '3', ',']) {
+        await input.setValue(`${input.element.value}${key}`);
+      }
+
+      expect(input.element.value).toBe('0.123');
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([0.123]);
+    });
+
+    it('keeps the caret after a digit typed before a cut decimal', async () => {
+      const wrapper = mountComponent({ type: 'number', decimals: 2, modelValue: 1.23 });
+      const input = wrapper.find('input').element;
+      input.value = '1.923';
+      input.setSelectionRange(3, 3);
+
+      input.dispatchEvent(new Event('input'));
+
+      expect(input.value).toBe('1.92');
+      expect(input.selectionStart).toBe(3);
+    });
+
+    it('strips characters that are not part of a number', async () => {
+      const wrapper = mountComponent({ type: 'number', onlyPositive: true });
+
+      await typeInto({ wrapper, value: '-12a.5$' });
+
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([12.5]);
+      expect(wrapper.find('input').element.value).toBe('12.5');
+    });
+
+    it('keeps a second decimal point out', async () => {
+      const wrapper = mountComponent({ type: 'number' });
+
+      await typeInto({ wrapper, value: '1.2.' });
+
+      expect(wrapper.find('input').element.value).toBe('1.2');
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([1.2]);
+    });
+
+    it('keeps a lone minus while a negative number is typed', async () => {
+      const wrapper: ReturnType<typeof mountComponent> = mountComponent({
+        type: 'number',
+        modelValue: 5,
+        'onUpdate:modelValue': (value: number | null) => wrapper.setProps({ modelValue: value }),
+      });
+
+      await typeInto({ wrapper, value: '-' });
+      expect(wrapper.find('input').element.value).toBe('-');
+
+      await typeInto({ wrapper, value: '-3' });
+      expect(wrapper.props('modelValue')).toBe(-3);
+      expect(wrapper.find('input').element.value).toBe('-3');
+    });
+
     it('never emits a non-finite number', async () => {
       const wrapper = mountComponent({ type: 'number', decimals: 2, modelValue: 5 });
       const input = wrapper.find('input');
@@ -463,7 +538,7 @@ describe('InputField component', () => {
 
       const emitted = wrapper.emitted('update:modelValue') ?? [];
       expect(emitted.every(([value]) => value === null || Number.isFinite(value))).toBe(true);
-      expect(emitted.at(-1)).toEqual([null]);
+      expect(emitted.at(-1)).toEqual([1.5]);
     });
   });
 });

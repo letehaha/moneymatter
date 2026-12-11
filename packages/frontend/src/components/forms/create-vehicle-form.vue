@@ -274,6 +274,7 @@ const submit = async () => {
       <input-field
         v-model="form.year"
         type="number"
+        only-positive
         :label="$t('forms.createVehicle.yearLabel')"
         :error-message="getFieldErrorMessage('form.year')"
         @blur="touchField('form.year')"
@@ -295,6 +296,7 @@ const submit = async () => {
     <input-field
       v-model="form.purchasePrice"
       type="number"
+      only-positive
       :decimals="getCurrencyDecimals({ code: form.currencyCode })"
       :label="$t('forms.createVehicle.purchasePriceLabel')"
       :placeholder="$t('forms.createVehicle.purchasePricePlaceholder')"
@@ -329,6 +331,7 @@ const submit = async () => {
         v-if="showCustomRate"
         v-model="form.customAnnualRatePct"
         type="number"
+        only-positive
         :label="$t('forms.createVehicle.customAnnualRatePctLabel')"
         :placeholder="$t('forms.createVehicle.customAnnualRatePctPlaceholder')"
         :error-message="getFieldErrorMessage('form.customAnnualRatePct')"
@@ -339,6 +342,7 @@ const submit = async () => {
         <input-field
           v-model="form.salvageFloorPct"
           type="number"
+          only-positive
           :label="$t('forms.createVehicle.salvageFloorPctLabel')"
           :placeholder="$t('forms.createVehicle.salvageFloorPctPlaceholder')"
           :error-message="getFieldErrorMessage('form.salvageFloorPct')"
@@ -370,6 +374,7 @@ const submit = async () => {
       <input-field
         v-model="form.currentMileage"
         type="number"
+        only-positive
         :label="$t('forms.createVehicle.currentMileageLabel')"
         :placeholder="$t('forms.createVehicle.currentMileagePlaceholder')"
         :error-message="getFieldErrorMessage('form.currentMileage')"

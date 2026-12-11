@@ -451,9 +451,7 @@ test.describe('Goals navigation, dashboard widget, deep links and mobile', () =>
       const freeShare = 100 - firstShare;
       await expect(accounts.getByText(`${freeShare}% free`)).toBeVisible();
       await accounts.getByRole('checkbox', { name: /Mobile Savings/ }).check();
-      await expect(accounts.getByRole('spinbutton', { name: 'Share of Mobile Savings' })).toHaveValue(
-        String(freeShare),
-      );
+      await expect(accounts.getByRole('textbox', { name: 'Share of Mobile Savings' })).toHaveValue(String(freeShare));
       await accounts.getByRole('button', { name: 'Done' }).click();
       await expect(accounts).toBeHidden();
 

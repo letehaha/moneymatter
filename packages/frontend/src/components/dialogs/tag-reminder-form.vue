@@ -26,6 +26,7 @@
       <InputField
         v-model="form.amountThreshold"
         type="number"
+        only-positive
         :decimals="baseCurrencyDecimals"
         :label="$t('settings.tags.reminders.form.amountThreshold')"
         :placeholder="$t('settings.tags.reminders.form.amountThresholdPlaceholder')"

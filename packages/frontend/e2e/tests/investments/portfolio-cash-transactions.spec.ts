@@ -100,7 +100,7 @@ async function fillDirectForm({
 }): Promise<void> {
   const dialog = page.getByRole('dialog');
 
-  await dialog.locator('input[type="number"]').fill(amount);
+  await dialog.locator('input[data-type="number"]').fill(amount);
 
   // Select currency (first combobox in the dialog)
   await pickDialogSelect({ page, nth: 0, optionName: CURRENCY });
@@ -118,7 +118,7 @@ async function fillTransferFormManual({
   // Select account (first combobox in transfer mode)
   await pickDialogSelect({ page, nth: 0, optionName: testAccount.name });
 
-  await dialog.locator('input[type="number"]').fill(amount);
+  await dialog.locator('input[data-type="number"]').fill(amount);
 }
 
 async function linkExistingTransaction({ page }: { page: import('@playwright/test').Page }): Promise<void> {

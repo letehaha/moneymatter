@@ -200,7 +200,7 @@ test.describe('FIRE planner gating', () => {
 
     const contribution = page
       .locator('main [inert]')
-      .getByRole('spinbutton', { name: 'Monthly contribution', includeHidden: true });
+      .getByRole('textbox', { name: 'Monthly contribution', includeHidden: true });
     await expect(contribution).toBeAttached({ timeout: 15_000 });
     await contribution.focus();
     await expect(contribution).not.toBeFocused();

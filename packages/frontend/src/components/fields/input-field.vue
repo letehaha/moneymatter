@@ -25,17 +25,13 @@
         </template>
 
         <input
-          v-bind="{
-            step: type === 'number' ? 'any' : undefined,
-            ...computedAttrs,
-          }"
+          v-bind="computedAttrs"
           ref="inputFieldRef"
-          :type="type"
+          :type="isNumber ? 'text' : type"
           :value="displayValue"
           :style="inputFieldStyles"
           :disabled="disabled"
           :tabindex="tabindex"
-          :min="minValue"
           :placeholder="placeholder"
           autocomplete="off"
           autocorrect="off"
@@ -80,7 +76,7 @@ import { HTMLAttributes, computed, onMounted, ref, useAttrs, watch } from 'vue';
 
 import FieldError from './components/field-error.vue';
 import FieldLabel from './components/field-label.vue';
-import { limitAmountDecimals, limitDecimalDigits } from './utils/formatted-amount';
+import { limitAmountDecimals, limitDecimalDigits, normalizeNumberInput } from './utils/formatted-amount';
 
 enum MODEL_EVENTS {
   input = 'update:modelValue',
@@ -135,48 +131,34 @@ defineSlots<{
   iconLeading(): any;
 }>();
 const attrs = useAttrs();
+const isNumber = computed(() => props.type === 'number');
 
-// For number inputs, we need to track the raw string value separately
-// to preserve intermediate states like "1234.0" while typing "1234.03"
+// The typed text of a number input, kept while it still reads as the model: a Number
+// round-trip would lose "1234.", "1234.0", a lone "-", or turn 0.0000001 into "1e-7".
 const rawNumberInput = ref<string>('');
 
-// Determines if a string represents an incomplete decimal number
-// (ends with decimal point or trailing zeros after decimal that would be lost in Number conversion)
-const isIncompleteDecimal = (value: string): boolean => {
-  if (!value) return false;
-  // Ends with decimal point (e.g., "1234.")
-  if (value.endsWith('.')) return true;
-  // Has decimal point and ends with zero (e.g., "1234.0", "1234.00", "1234.10")
-  if (value.includes('.') && value.endsWith('0')) return true;
-  return false;
+const toFiniteNumber = ({ raw }: { raw: string }): number | null => {
+  if (raw === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
 };
 
-// The value to display in the input
+const rawMatchesModel = (): boolean =>
+  toFiniteNumber({ raw: rawNumberInput.value }) === toFiniteNumber({ raw: String(props.modelValue ?? '') });
+
 const displayValue = computed(() => {
-  if (props.type === 'number') {
-    // Prefer raw input when it's an incomplete decimal (e.g. "5." or "5.0")
-    // or when the model value would display in scientific notation (e.g. 0.0000001 → "1e-7")
-    if (rawNumberInput.value && (isIncompleteDecimal(rawNumberInput.value) || String(props.modelValue).includes('e'))) {
-      return rawNumberInput.value;
-    }
-    // Otherwise show the model value
-    return props.modelValue ?? '';
-  }
+  if (isNumber.value && rawMatchesModel()) return rawNumberInput.value;
   return props.modelValue ?? '';
 });
 
-// Sync rawNumberInput when modelValue changes externally
 watch(
   () => props.modelValue,
   (newValue) => {
-    if (props.type === 'number') {
-      // Only update raw input if it's not an incomplete decimal being typed
-      const numericRaw = rawNumberInput.value === '' ? null : Number(rawNumberInput.value);
-      if (numericRaw !== newValue) {
-        rawNumberInput.value = newValue != null ? String(newValue) : '';
-      }
+    if (isNumber.value && !rawMatchesModel()) {
+      rawNumberInput.value = newValue != null ? String(newValue) : '';
     }
   },
+  { immediate: true },
 );
 
 const limitDecimals = ({ raw }: { raw: string }): string => {
@@ -189,21 +171,28 @@ const limitDecimals = ({ raw }: { raw: string }): string => {
   return limitDecimalDigits({ raw, decimals: props.decimals });
 };
 
-const toFiniteNumber = ({ raw }: { raw: string }): number | null => {
-  if (raw === '') return null;
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
-};
-
 const onInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
 
   if (props.disabled) return;
 
-  // For number inputs, preserve raw value to handle intermediate decimal states
-  if (props.type === 'number') {
-    const limited = limitDecimals({ raw: target.value });
-    if (limited !== target.value) target.value = limited;
+  if (isNumber.value) {
+    const allowNegative = !props.onlyPositive;
+    const isPaste =
+      (event as InputEvent).inputType?.startsWith('insertFrom') ||
+      target.value.length - rawNumberInput.value.length > 1;
+    const limited = limitDecimals({
+      raw: normalizeNumberInput({ raw: target.value, allowNegative, detectGroups: isPaste }),
+    });
+    if (limited !== target.value) {
+      const beforeCaret = target.value.slice(0, target.selectionStart ?? target.value.length);
+      const caret = Math.min(
+        normalizeNumberInput({ raw: beforeCaret, allowNegative, detectGroups: false }).length,
+        limited.length,
+      );
+      target.value = limited;
+      target.setSelectionRange(caret, caret);
+    }
     rawNumberInput.value = limited;
     const numValue = toFiniteNumber({ raw: limited });
     if (props.modelValue === numValue) return;
@@ -218,7 +207,7 @@ const onInput = (event: Event) => {
 const onKeypress = (event: KeyboardEvent) => {
   if (props.disabled) return;
 
-  if (props.type === 'number') {
+  if (isNumber.value) {
     // Prevent scientific notation (e.g., 1e5)
     if (event.key === 'e' || event.key === 'E') {
       event.preventDefault();
@@ -236,35 +225,15 @@ const onKeypress = (event: KeyboardEvent) => {
   }
 };
 
-// A focused number input changes its value on mouse wheel, so scrolling the page
-// past a focused field silently mutates it. Blur on wheel: the value stays put and
-// the wheel event still scrolls the page normally.
-const onWheel = (event: WheelEvent) => {
-  if (props.type === 'number' && document.activeElement === event.target) {
-    (event.target as HTMLInputElement).blur();
-  }
-};
-
 const computedAttrs = computed(() => ({
+  ...(isNumber.value && { 'data-type': 'number', ...(props.onlyPositive && { inputmode: 'decimal' as const }) }),
   ...attrs,
   class: attrs.class,
   onInput,
   onkeypress: onKeypress,
-  onWheel,
 }));
 
 const inputFieldRef = ref<HTMLInputElement | null>(null);
-const minValue = computed<number>(() => {
-  if (props.onlyPositive && !attrs.min) {
-    return 0;
-  }
-  if (Number(attrs.min) < 0) {
-    return 0;
-  }
-
-  return Number(attrs.min);
-});
-
 onMounted(() => {
   if (props.autofocus) {
     inputFieldRef.value!.focus();
@@ -276,17 +245,3 @@ defineExpose({
   select: () => inputFieldRef.value?.select(),
 });
 </script>
-
-<style scoped>
-/* Hide number input spinners */
-input[type='number']::-webkit-outer-spin-button,
-input[type='number']::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type='number'] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-</style>

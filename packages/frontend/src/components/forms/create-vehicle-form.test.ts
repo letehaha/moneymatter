@@ -49,7 +49,7 @@ type Wrapper = Awaited<ReturnType<typeof mountForm>>;
 
 // Number inputs in order: year, purchase price, [custom rate,] salvage floor, mileage.
 const typeNumber = async ({ wrapper, index, value }: { wrapper: Wrapper; index: number; value: string }) => {
-  const input = wrapper.findAll<HTMLInputElement>('input[type="number"]')[index]!.element;
+  const input = wrapper.findAll<HTMLInputElement>('input[data-type="number"]')[index]!.element;
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   await flushPromises();

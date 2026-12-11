@@ -173,7 +173,7 @@ test.describe('Loan payment from the expense form', () => {
 
     await fieldCombobox({ scope: dialog, label: 'Account' }).click();
     await page.getByRole('option', { name: CHECKING }).click();
-    const amount = dialog.locator('input[type="number"]').first();
+    const amount = dialog.locator('input[data-type="number"]').first();
     await amount.fill('1000');
     await amount.blur();
     await dialog.getByRole('button', { name: 'Select category' }).click();

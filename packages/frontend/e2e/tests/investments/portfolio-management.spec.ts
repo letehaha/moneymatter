@@ -129,7 +129,7 @@ test.describe('Portfolio Management', () => {
       await expect(dialog.locator('form')).toBeVisible({ timeout: 10_000 });
 
       // Deposit is the default PillTabs selection — no combobox pick needed
-      await dialog.locator('input[type="number"]').fill('500');
+      await dialog.locator('input[data-type="number"]').fill('500');
       await pickDialogSelect({ page, nth: 0, optionName: CURRENCY });
 
       await dialog.locator('button[type="submit"]').click();
@@ -148,7 +148,7 @@ test.describe('Portfolio Management', () => {
       const dialog = page.getByRole('dialog');
       // Select withdrawal via PillTabs button instead of combobox
       await dialog.getByRole('button', { name: /withdrawal/i }).click();
-      await dialog.locator('input[type="number"]').fill('200');
+      await dialog.locator('input[data-type="number"]').fill('200');
       await pickDialogSelect({ page, nth: 0, optionName: CURRENCY });
 
       await dialog.locator('button[type="submit"]').click();
@@ -193,7 +193,7 @@ test.describe('Portfolio Management', () => {
 
       await openHoldingTransactionDialog({ page });
 
-      const numberInputs = page.getByRole('dialog').locator('input[type="number"]');
+      const numberInputs = page.getByRole('dialog').locator('input[data-type="number"]');
       await numberInputs.nth(0).fill('10'); // quantity
       await numberInputs.nth(1).fill('100'); // price
       await numberInputs.nth(2).fill('5'); // fees
@@ -213,7 +213,7 @@ test.describe('Portfolio Management', () => {
 
       await pickDialogSelect({ page, nth: 0, optionName: /sell/i });
 
-      const numberInputs = page.getByRole('dialog').locator('input[type="number"]');
+      const numberInputs = page.getByRole('dialog').locator('input[data-type="number"]');
       await numberInputs.nth(0).fill('5'); // quantity
       await numberInputs.nth(1).fill('120'); // price
 

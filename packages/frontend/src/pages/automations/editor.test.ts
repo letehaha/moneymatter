@@ -183,7 +183,7 @@ describe('automation editor', () => {
     await clickButton({ wrapper, text: 'automations.editor.addCondition' });
     wrapper.findAllComponents(ConditionRow)[1]!.vm.$emit('update:field', 'amount');
     await flushPromises();
-    await wrapper.find('input[type="number"]').setValue('50');
+    await wrapper.find('input[data-type="number"]').setValue('50');
 
     wrapper.findComponent(CategorySelectField).vm.$emit('update:modelValue', CATEGORY);
     await flushPromises();
@@ -221,7 +221,7 @@ describe('automation editor', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]!.props('modelValue')).toEqual(RULE.conditions.items[0]);
     expect(rows[1]!.props('modelValue')).toEqual(RULE.conditions.items[1]);
-    expect(wrapper.findAll<HTMLInputElement>('input[type="number"]').map((input) => input.element.value)).toEqual([
+    expect(wrapper.findAll<HTMLInputElement>('input[data-type="number"]').map((input) => input.element.value)).toEqual([
       '4500',
       '5500',
     ]);

@@ -52,7 +52,7 @@ const mountPopover = ({ creditLimit, currencyCode }: { creditLimit: number; curr
   });
 
 const blurAmount = async ({ wrapper }: { wrapper: ReturnType<typeof mountPopover> }) => {
-  await wrapper.find('input[type="number"]').trigger('blur');
+  await wrapper.find('input[data-type="number"]').trigger('blur');
   await flushPromises();
 };
 
