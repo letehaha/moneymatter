@@ -6,6 +6,8 @@ export interface SplitInput {
   amount: Money;
   refAmount?: Money;
   note?: string | null;
+  /** Omitted keeps the tags of the current split in the same category; `[]` clears them. */
+  tagIds?: string[];
 }
 
 export interface SplitValidationError {

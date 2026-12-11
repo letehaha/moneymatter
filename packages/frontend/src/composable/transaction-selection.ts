@@ -73,7 +73,7 @@ export interface SelectedTotals {
   transfers: number;
 }
 
-/** Totals of the selected rows, in base currency (`refAmount`). */
+/** Totals of the selected rows, in base currency (`refAmount`, or the matched share a filtered split row shows). */
 export function sumSelectedTotals({
   transactions,
   selectedIds,
@@ -81,7 +81,11 @@ export function sumSelectedTotals({
   transactions: TransactionModel[];
   selectedIds: Set<string>;
 }): SelectedTotals {
-  return sumTransactionTotals(transactions.filter((tx) => selectedIds.has(tx.id)));
+  return sumTransactionTotals(
+    transactions
+      .filter((tx) => selectedIds.has(tx.id))
+      .map((tx) => ({ ...tx, refAmount: tx.matchedRefAmount ?? tx.refAmount })),
+  );
 }
 
 export function subtractTotals({ from, minus }: { from: SelectedTotals; minus: SelectedTotals }): SelectedTotals {

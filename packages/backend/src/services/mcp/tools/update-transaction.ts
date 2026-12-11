@@ -44,7 +44,7 @@ export const updateTransactionTool = defineTool({
       'For transfers: link to an existing destination transaction',
     ),
     splits: shape.splits.describe(
-      'Replace splits. Pass null or empty array to clear all splits. Each item: { categoryId, amount (decimal, greater than 0), note (optional) }',
+      'Replace splits. Pass null or empty array to clear all splits. Each item: { categoryId, amount (decimal, greater than 0), note, tagIds (optional; omitted keeps, [] clears) }',
     ),
     tagIds: shape.tagIds.describe('Replace tags. Pass null or empty array to clear all tags'),
     payeeId: shape.payeeId.describe('ID of an existing payee to link (from get_payees). Pass null to clear the payee'),
@@ -106,6 +106,7 @@ export const updateTransactionTool = defineTool({
               categoryId: s.categoryId,
               amount: Money.fromDecimal(s.amount),
               note: s.note,
+              tagIds: s.tagIds,
             })),
       tagIds: body.tagIds,
       originalAmount: body.originalAmount != null ? Money.fromDecimal(body.originalAmount) : body.originalAmount,

@@ -33,10 +33,29 @@ function slimValue({ value }: { value: JsonValue }): JsonValue {
   return slimmed;
 }
 
+interface ListedTool {
+  inputSchema: unknown;
+  execution?: { taskSupport?: string };
+}
+
+/**
+ * Slims the input schema and drops two fields that restate a spec default: the root `$schema`
+ * (draft-07; the schemas use no keyword whose meaning differs from 2020-12, the default when it is
+ * absent) and `execution` when it is `{ taskSupport: 'forbidden' }`, the value an absent field means.
+ */
+export function slimListedTool<T extends ListedTool>({ tool }: { tool: T }): T {
+  const { execution, ...rest } = tool;
+  const { $schema: _dialect, ...inputSchema } = slimToolListSchema({
+    schema: tool.inputSchema as Record<string, unknown>,
+  });
+  const dropExecution = execution?.taskSupport === 'forbidden' && Object.keys(execution).length === 1;
+  return { ...rest, inputSchema, ...(execution && !dropExecution && { execution }) } as T;
+}
+
 type RequestHandler = (...params: unknown[]) => unknown;
 
 /**
- * Makes `tools/list` answer with slimmed input schemas. Wraps the handler the SDK registers when
+ * Makes `tools/list` answer with slimmed tools. Wraps the handler the SDK registers when
  * the first tool is added, so call it before any `registerTool`.
  */
 export function slimToolListing({ server }: { server: McpServer }): void {
@@ -51,11 +70,8 @@ export function slimToolListing({ server }: { server: McpServer }): void {
     if (method !== 'tools/list') return setRequestHandler(schema, handler);
 
     return setRequestHandler(schema, async (...params) => {
-      const result = (await handler(...params)) as { tools: Array<{ inputSchema: unknown }> };
-      return {
-        ...result,
-        tools: result.tools.map((tool) => ({ ...tool, inputSchema: slimToolListSchema({ schema: tool.inputSchema }) })),
-      };
+      const result = (await handler(...params)) as { tools: ListedTool[] };
+      return { ...result, tools: result.tools.map((tool) => slimListedTool({ tool })) };
     });
   };
 }

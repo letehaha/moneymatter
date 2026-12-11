@@ -128,9 +128,15 @@ export function slimTransactionsForMcp({
       interestAmount: tx.interestAmount,
       payeeId: tx.payeeId,
       payee: tx.payeeId && payeeName !== undefined ? { id: tx.payeeId, name: payeeName } : null,
+      ...(tx.matchedAmount != null && { matchedAmount: tx.matchedAmount, matchedRefAmount: tx.matchedRefAmount }),
       ...(tx.tags && { tags: tx.tags.map((t) => ({ id: t.id, name: t.name })) }),
       ...(tx.splits && {
-        splits: tx.splits.map((s) => ({ categoryId: s.categoryId, amount: s.amount, note: s.note })),
+        splits: tx.splits.map((s) => ({
+          categoryId: s.categoryId,
+          amount: s.amount,
+          note: s.note,
+          ...(s.tags && { tags: s.tags.map((t) => ({ id: t.id, name: t.name })) }),
+        })),
       }),
       ...(tx.transactionGroups && { transactionGroups: tx.transactionGroups }),
       ...(tx.paymentParts && { paymentParts: tx.paymentParts }),

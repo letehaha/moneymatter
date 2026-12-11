@@ -32,6 +32,7 @@ const splitSchema = z.object({
   categoryId: recordId(),
   amount: positiveAmountSchema(),
   note: z.string().max(100, 'Split note must not exceed 100 characters').nullish(),
+  tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
 });
 
 const paymentLegSchema = z.union([

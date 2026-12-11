@@ -6,7 +6,43 @@
       </template>
       <ListboxRoot ref="listboxRef" multiple :model-value="modelValue" highlight-on-hover>
         <Popover :open="isOpen" @update:open="(open: boolean) => (isOpen = open)">
-          <PopoverAnchor as-child>
+          <PopoverAnchor v-if="variant === 'pills'" as-child>
+            <div ref="wrapperRef" class="flex flex-wrap items-center gap-1">
+              <span
+                v-for="tag in selectedTags"
+                :key="tag.id"
+                class="inline-flex h-6 items-center gap-1 rounded-full pr-0.5 pl-2 text-xs font-medium text-white"
+                :style="{ backgroundColor: tag.color }"
+              >
+                <TagIcon v-if="tag.icon" :name="tag.icon" class="size-3" />
+                {{ tag.name }}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  class="size-5 rounded-full text-white hover:bg-white/20 hover:text-white"
+                  :disabled="disabled"
+                  :aria-label="$t('fields.tagSelect.removeTag', { name: tag.name })"
+                  @click="toggleTag(tag)"
+                >
+                  <XIcon class="size-3" />
+                </Button>
+              </span>
+              <PopoverTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  class="border-input text-muted-foreground h-6 gap-1 rounded-full border border-dashed px-2 text-xs"
+                  :disabled="disabled"
+                >
+                  <PlusIcon class="size-3" />
+                  {{ $t('fields.tagSelect.addTag') }}
+                </Button>
+              </PopoverTrigger>
+            </div>
+          </PopoverAnchor>
+          <PopoverAnchor v-else as-child>
             <div
               ref="wrapperRef"
               :data-disabled="disabled || undefined"
@@ -58,12 +94,21 @@
             </div>
           </PopoverAnchor>
           <PopoverContent
-            class="w-(--reka-popover-trigger-width) p-4"
+            :class="cn('p-4', variant === 'pills' ? 'w-72' : 'w-(--reka-popover-trigger-width)')"
             align="start"
-            @open-auto-focus.prevent
-            @close-auto-focus.prevent
+            @open-auto-focus="(e) => variant !== 'pills' && e.preventDefault()"
+            @close-auto-focus="(e) => variant !== 'pills' && e.preventDefault()"
             @interact-outside="(e) => wrapperRef?.contains(e.target as Node) && e.preventDefault()"
           >
+            <ListboxFilter
+              v-if="variant === 'pills'"
+              ref="inputRef"
+              v-model="searchQuery"
+              :placeholder="placeholder"
+              class="border-input bg-input-background placeholder:text-muted-foreground mb-3 h-9 w-full rounded-md border px-3 text-sm outline-none"
+              @keydown.up.down.home.end="hasNavigated = true"
+              @keydown.enter.prevent
+            />
             <ListboxContent>
               <div v-if="filteredTags.length === 0" class="text-muted-foreground py-4 text-center text-sm">
                 {{ $t('fields.tagSelect.noTagsAvailable') }}
@@ -105,12 +150,13 @@
 import TagIcon from '@/components/common/icons/tag-icon.vue';
 import FieldError from '@/components/fields/components/field-error.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
+import { Button } from '@/components/lib/ui/button';
 import { type ControlSize, controlMinHeight } from '@/components/lib/ui/control-size';
-import { Popover, PopoverContent } from '@/components/lib/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { cn } from '@/lib/utils';
 import { useTagsStore } from '@/stores';
 import { TagModel } from '@bt/shared/types';
-import { ChevronsUpDownIcon, XIcon } from '@lucide/vue';
+import { ChevronsUpDownIcon, PlusIcon, XIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot, PopoverAnchor } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
@@ -124,8 +170,11 @@ const props = withDefaults(
     errorMessage?: string;
     disabled?: boolean;
     size?: ControlSize;
+    /** `pills`: the picked tags as removable chips and a "+ Tag" button that opens the list. */
+    variant?: 'field' | 'pills';
   }>(),
   {
+    variant: 'field',
     label: undefined,
     modelValue: () => [],
     placeholder: undefined,

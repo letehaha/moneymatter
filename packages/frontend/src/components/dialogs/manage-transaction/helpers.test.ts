@@ -115,6 +115,26 @@ describe('components/modals/modify-record/helpers', () => {
       expect(result).toBeUndefined();
     });
 
+    it('keeps a split tag list the transaction did not carry unknown', () => {
+      const transaction = buildSystemExpenseTransaction({
+        splits: [
+          { id: 's1', categoryId: USER_CATEGORIES[1]!.id, amount: 10, note: null, tags: [{ id: 't1', name: 'trip' }] },
+          { id: 's2', categoryId: USER_CATEGORIES[2]!.id, amount: 5, note: null, tags: undefined },
+        ] as unknown as TransactionModel['splits'],
+      });
+
+      const result = prepopulateForm({
+        transaction,
+        oppositeTransaction: undefined,
+        accounts: accountsRecord,
+        categories: categoriesRecord,
+        formattedCategories: USER_CATEGORIES,
+        systemCurrencies: SYSTEM_CURRENCIES,
+      });
+
+      expect(result!.splits!.map((split) => split.tagIds)).toEqual([['t1'], undefined]);
+    });
+
     it('populates form for basic income transaction', () => {
       const transaction = buildSystemIncomeTransaction();
 

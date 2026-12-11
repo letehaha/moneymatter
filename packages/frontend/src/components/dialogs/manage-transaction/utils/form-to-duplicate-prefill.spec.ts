@@ -149,16 +149,16 @@ describe('formToDuplicatePrefill', () => {
     const prefill = formToDuplicatePrefill({
       form: createForm({
         splits: [
-          { id: 's1', category: food, amount: 10, note: 'first' },
-          { id: 's2', category: home, amount: 5, note: null },
+          { id: 's1', category: food, amount: 10, note: 'first', tagIds: ['t1'] },
+          { id: 's2', category: home, amount: 5, note: null, tagIds: [] },
         ],
       }),
       now: NOW,
     });
 
     expect(prefill.splits).toEqual([
-      { category: food, amount: 10, note: 'first' },
-      { category: home, amount: 5, note: null },
+      { category: food, amount: 10, note: 'first', tagIds: ['t1'] },
+      { category: home, amount: 5, note: null, tagIds: [] },
     ]);
   });
 

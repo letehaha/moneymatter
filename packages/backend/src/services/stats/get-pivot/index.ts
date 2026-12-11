@@ -11,6 +11,7 @@ import {
   AccessibleCategoryInfo,
   getAccessibleCategoryMap,
 } from '@services/categories/get-accessible-category-map.service';
+import { legCategoryWhere } from '@services/stats/stats-scope-filters';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import { format } from 'date-fns';
 import { Op } from 'sequelize';
@@ -100,9 +101,7 @@ export const getPivotReport = async ({
       transactionType: side,
       ...(accountIds && accountIds.length > 0 ? { accountId: { [Op.in]: accountIds } } : {}),
       ...(payeeIds && payeeIds.length > 0 ? { payeeId: { [Op.in]: payeeIds } } : {}),
-      ...(expandedCategoryIds && expandedCategoryIds.length > 0
-        ? { categoryId: { [Op.in]: expandedCategoryIds } }
-        : {}),
+      ...(expandedCategoryIds?.length ? { [Op.and]: [legCategoryWhere({ categoryIds: expandedCategoryIds })] } : {}),
     },
     include: strategy.buildInclude(),
     attributes: [
@@ -141,6 +140,7 @@ export const getPivotReport = async ({
     cellData,
     addCell,
     decimals,
+    legFilters: { categoryIds: expandedCategoryIds },
   });
 
   const rows: PivotReportRowMinor[] = strategy.assembleRows({ cellData, categoryMap, getRootCategoryId });

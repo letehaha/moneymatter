@@ -46,6 +46,7 @@ interface TransactionSplitApiResponse {
     color: string;
     icon: string;
   };
+  tags?: Array<{ id: string; name: string; color: string; icon: string | null }>;
   refundedAmount?: number;
 }
 
@@ -79,6 +80,9 @@ export interface TransactionApiResponse {
   refundedAmount?: number;
   /** Present on list reads only. */
   hasAttachments?: boolean;
+  /** List reads under a category or tag filter: the matching parts of a split transaction, else null. */
+  matchedAmount?: number | null;
+  matchedRefAmount?: number | null;
   /** Decimals, symbol and kind of the account currency as the account owner defines them. */
   currencyMeta?: CurrencyMeta;
   isPlanned: boolean;
@@ -165,6 +169,7 @@ interface CreateTransactionRequest {
     categoryId: RecordId;
     amount: number; // decimal from API
     note?: string | null;
+    tagIds?: string[];
   }>;
   tagIds?: string[];
   payeeId?: RecordId | null;
@@ -207,6 +212,7 @@ interface CreateTransactionInternal {
     categoryId: RecordId;
     amount: Money;
     note?: string | null;
+    tagIds?: string[];
   }>;
   tagIds?: string[];
   userId: number;
@@ -236,6 +242,8 @@ type SerializableSplit = TransactionSplits & {
   refundedAmount?: Money;
 };
 
+const serializeTag = ({ tag }: { tag: Tags }) => ({ id: tag.id, name: tag.name, color: tag.color, icon: tag.icon });
+
 function serializeTransactionSplit(split: SerializableSplit): TransactionSplitApiResponse {
   return {
     id: split.id,
@@ -251,6 +259,7 @@ function serializeTransactionSplit(split: SerializableSplit): TransactionSplitAp
         icon: split.category.icon,
       },
     }),
+    ...(split.tags && { tags: split.tags.map((tag) => serializeTag({ tag })) }),
     ...(split.refundedAmount && { refundedAmount: moneyToApiDecimal(split.refundedAmount) }),
   };
 }
@@ -282,6 +291,8 @@ export function serializeTransaction(
     paymentParts?: PaymentPart[];
     paymentTotal?: Money;
     refundedAmount?: Money;
+    matchedAmount?: Money | null;
+    matchedRefAmount?: Money | null;
   },
 ): TransactionApiResponse {
   // Aliased literal: a plain property on raw rows, dataValues-only on model instances.
@@ -333,14 +344,7 @@ export function serializeTransaction(
     ...(tx.splits && {
       splits: tx.splits.map((split) => serializeTransactionSplit(split as SerializableSplit)),
     }),
-    ...(tx.tags && {
-      tags: tx.tags.map((tag) => ({
-        id: tag.id,
-        name: tag.name,
-        color: tag.color,
-        icon: tag.icon,
-      })),
-    }),
+    ...(tx.tags && { tags: tx.tags.map((tag) => serializeTag({ tag })) }),
     ...(tx.transactionGroups && {
       transactionGroups: tx.transactionGroups.map((group) => ({
         id: group.id,
@@ -364,6 +368,10 @@ export function serializeTransaction(
     // fetches). Property-existence check so an explicit `false` survives serialization.
     ...('canEdit' in tx ? { canEdit: tx.canEdit ?? false } : {}),
     ...(hasAttachments !== undefined && { hasAttachments }),
+    ...('matchedAmount' in tx && {
+      matchedAmount: moneyToApiDecimalOrNull(tx.matchedAmount),
+      matchedRefAmount: moneyToApiDecimalOrNull(tx.matchedRefAmount),
+    }),
     ...(tx.currencyMeta && { currencyMeta: tx.currencyMeta }),
     ...(tx.paymentParts && {
       paymentParts: tx.paymentParts.map((part) => ({
@@ -391,6 +399,8 @@ export function serializeTransactions(
       paymentParts?: PaymentPart[];
       paymentTotal?: Money;
       refundedAmount?: Money;
+      matchedAmount?: Money | null;
+      matchedRefAmount?: Money | null;
     }
   >,
 ): TransactionApiResponse[] {
@@ -449,6 +459,7 @@ export function deserializeCreateTransaction(req: CreateTransactionRequest, user
       categoryId: split.categoryId,
       amount: Money.fromDecimal(split.amount),
       note: split.note,
+      tagIds: split.tagIds,
     })),
     tagIds: req.tagIds,
     userId,

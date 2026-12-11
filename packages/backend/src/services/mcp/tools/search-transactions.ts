@@ -13,7 +13,7 @@ export const searchTransactionsTool = defineTool({
   toolset: 'core',
   access: 'read',
   description:
-    'Search and filter transactions. Returns transaction amount (original + base currency), category, account, payee (payeeId and payee { id, name }), note, date, type, and tags. Filter by payee with payeeIds (get_payees resolves a name to an id) and by planned state with isPlanned. Use date filters to limit results. Default: last 30 days, 50 items; future plans need a later endDate.',
+    'Search and filter transactions. Returns transaction amount (original + base currency), category, account, payee (payeeId and payee { id, name }), note, date, type, and tags. Filter by payee with payeeIds (get_payees resolves a name to an id) and by planned state with isPlanned. Use date filters to limit results. Default: last 30 days, 50 items; future plans need a later endDate. Category/tag filters match split parts; matchedAmount is the matching part.',
   input: {
     startDate: z.string().optional().describe('Start date (ISO 8601). Default: 30 days ago'),
     endDate: z

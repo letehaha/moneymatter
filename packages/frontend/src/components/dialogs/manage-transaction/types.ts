@@ -38,6 +38,7 @@ export interface FormSplit {
   category: FormattedCategory | null;
   amount: number | null;
   note?: string | null;
+  tagIds?: string[];
 }
 
 /** A non-main account of a multi-account payment; the main share lives in `account` + `amount`. */

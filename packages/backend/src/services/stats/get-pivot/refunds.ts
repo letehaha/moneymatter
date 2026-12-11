@@ -1,16 +1,15 @@
 import { TRANSACTION_TYPES } from '@bt/shared/types';
 import RefundTransactions from '@models/refund-transactions.model';
-import Tags from '@models/tags.model';
 import { findTransactions } from '@models/transactions-query';
 import { refundShareRefAmount } from '@services/tx-refunds/refund-share';
 import { Op } from 'sequelize';
 
-/** A refund resolved for a whole-transaction dimension (payee / tag). */
+/** A refund resolved for the payee dimension. */
 interface WholeTxRefund {
+  /** The transaction on the requested side. */
+  transactionId: string;
   /** Payee of the pair's leg on the requested side; null if unassigned. */
   payeeId: string | null;
-  /** Tag ids of that same leg. Empty when the caller didn't request tags or it had none. */
-  tagIds: string[];
   /** Refund magnitude in integer minor units of the base currency; callers subtract it. */
   refundMinor: number;
   /** Date of the leg on the requested side, so the reduction lands in that leg's own bucket. */
@@ -18,8 +17,8 @@ interface WholeTxRefund {
 }
 
 /**
- * Resolves refunds for the whole-transaction dimensions (payee, tag), which — unlike categories —
- * carry no per-split payee/tag. Each refund is attributed to the payee/tags of its leg on `side`
+ * Resolves refunds for the payee dimension, which — unlike categories and tags — carries no
+ * per-split value. Each refund is attributed to the payee of its leg on `side`
  * (the report's measure), so it cancels the same rows that leg filled, mirroring the category
  * netting's `refundSide`. Only refunds whose leg on `side` is among `transactions` are returned:
  * a leg outside the report filled no row.
@@ -28,16 +27,14 @@ interface WholeTxRefund {
  * attributes the caller's dimension needs.
  *
  * The category resolvers (`resolveRefundPairs`, `fetchTrackerRefundPairs`) can't stand in here:
- * they resolve a refund down to the split it targeted, and splits carry no payee or tag.
+ * they resolve a refund down to the split it targeted, and splits carry no payee.
  */
 export const resolveWholeTxRefunds = async ({
   transactions,
-  needTags,
   side,
   decimals,
 }: {
   transactions: { id: string; refundLinked: boolean }[];
-  needTags: boolean;
   side: TRANSACTION_TYPES;
   /** Decimals of the base currency: the scale the refund magnitudes are at. */
   decimals: number;
@@ -72,7 +69,6 @@ export const resolveWholeTxRefunds = async ({
       userId: { [Op.in]: [...new Set(refunds.map((refund) => refund.userId))] },
     },
     attributes: ['id', 'amount', 'refAmount', 'transactionType', 'payeeId', 'time'],
-    include: needTags ? [{ model: Tags, through: { attributes: [] }, attributes: ['id'], required: false }] : [],
   });
   const byId = new Map(txs.map((tx) => [tx.id, tx]));
 
@@ -86,8 +82,8 @@ export const resolveWholeTxRefunds = async ({
     const sideTx = baseTx.transactionType === side ? baseTx : refundTx;
     if (!inScopeTxIds.has(sideTx.id)) continue;
     result.push({
+      transactionId: sideTx.id,
       payeeId: sideTx.payeeId,
-      tagIds: needTags ? (sideTx.tags ?? []).map((tag) => tag.id) : [],
       refundMinor: refundShareRefAmount({ link: refund, refundTx, decimals }).toMinorUnits({ decimals }),
       time: new Date(sideTx.time),
     });

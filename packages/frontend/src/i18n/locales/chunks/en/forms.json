@@ -434,7 +434,9 @@
     },
     "tagSelect": {
       "placeholder": "Select tags...",
-      "noTagsAvailable": "No tags available"
+      "noTagsAvailable": "No tags available",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Select categories...",

@@ -33,6 +33,7 @@ const formSplitsToApiSplits = (splits: FormSplit[] | undefined): SplitInput[] | 
       categoryId: split.category!.id,
       amount: split.amount as number,
       note: split.note || undefined,
+      tagIds: split.tagIds,
     }));
 };
 

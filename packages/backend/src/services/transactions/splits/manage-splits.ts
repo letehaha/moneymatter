@@ -1,13 +1,19 @@
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
+import { ValidationError } from '@js/errors';
 import RefundTransactions from '@models/refund-transactions.model';
+import Tags from '@models/tags.model';
+import TransactionSplitTags from '@models/transaction-split-tags.model';
 import TransactionSplits, {
   CreateSplitPayload,
   bulkCreateSplits,
   deleteSplitsForTransaction,
+  tagsInclude,
 } from '@models/transaction-splits.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 
 import { SplitInput } from './types';
@@ -135,6 +141,34 @@ export const manageSplits = async ({
     transferNature: transferNature as Parameters<typeof assertValidSplits>[0]['transferNature'],
   });
 
+  const existingTagLinks = existingSplits.length
+    ? await TransactionSplitTags.findAll({ where: { splitId: existingSplits.map((split) => split.id) } })
+    : [];
+
+  // On a shared account the splits may already carry another member's tags, so only ids new
+  // to this transaction must be the caller's.
+  const carriedTagIds = new Set<string>(existingTagLinks.map((link) => link.tagId));
+  const newTagIds = [
+    ...new Set(splits.flatMap((split) => split.tagIds ?? []).filter((tagId) => !carriedTagIds.has(tagId))),
+  ];
+  if (newTagIds.length && (await Tags.count({ where: { id: newTagIds, userId } })) !== newTagIds.length) {
+    throw new ValidationError({
+      message: t({ key: 'transactions.invalidTagIds' }),
+      details: { field: 'splits.tagIds' },
+    });
+  }
+
+  // The rows are recreated below, so a split sent without `tagIds` takes the tags of the
+  // current split in its category, the key refunds are relinked by.
+  const categoryIdBySplitId = new Map(existingSplits.map((split) => [split.id, split.categoryId]));
+  const keptTagIdsByCategoryId = new Map<string, string[]>();
+  for (const link of existingTagLinks) {
+    const categoryId = categoryIdBySplitId.get(link.splitId)!;
+    const kept = keptTagIdsByCategoryId.get(categoryId) ?? [];
+    kept.push(link.tagId);
+    keptTagIdsByCategoryId.set(categoryId, kept);
+  }
+
   // Get user's base currency for refAmount calculation
   const { currency: baseCurrency } = await UsersCurrencies.getCurrency({
     userId,
@@ -200,6 +234,21 @@ export const manageSplits = async ({
   await deleteSplitsForTransaction({ transactionId });
   const createdSplits = await bulkCreateSplits({ data: splitPayloads });
 
+  const requestedTagIdsByCategoryId = new Map(splits.map((split) => [split.categoryId, split.tagIds]));
+  const tagLinks = createdSplits.flatMap((newSplit) => {
+    const requested = requestedTagIdsByCategoryId.get(newSplit.categoryId);
+    const tagIds = requested ? [...new Set(requested)] : (keptTagIdsByCategoryId.get(newSplit.categoryId) ?? []);
+    return tagIds.map((tagId) => ({ splitId: newSplit.id, tagId }));
+  });
+  if (tagLinks.length) await TransactionSplitTags.bulkCreate(tagLinks);
+  // Every tag on the saved splits, carried ones too: a changed split amount moves their reminder totals.
+  if (tagLinks.length) {
+    eventBus.emit(DOMAIN_EVENTS.TRANSACTIONS_TAGGED, {
+      tagIds: [...new Set(tagLinks.map((link) => link.tagId))],
+      userId,
+    });
+  }
+
   // Point each refund at the freshly inserted split carrying its category. Categories that
   // were dropped from the payload have no new split, so their refunds stay transaction-level.
   for (const newSplit of createdSplits) {
@@ -209,5 +258,5 @@ export const manageSplits = async ({
     }
   }
 
-  return createdSplits;
+  return TransactionSplits.findAll({ where: { transactionId }, include: [tagsInclude()] });
 };

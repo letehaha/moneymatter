@@ -299,6 +299,7 @@ export const prepopulateForm = (params: {
           category: formattedCategoriesMap[split.categoryId] ?? null,
           amount: split.amount,
           note: split.note,
+          tagIds: split.tags?.map((tag) => tag.id),
         }),
       );
     }

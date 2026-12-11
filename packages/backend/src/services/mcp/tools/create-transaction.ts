@@ -43,7 +43,7 @@ export const createTransactionTool = defineTool({
       'For transfers: link to an existing destination transaction instead of creating one',
     ),
     splits: shape.splits.describe(
-      'Split the transaction across multiple categories. Each item: { categoryId, amount (decimal, greater than 0), note (optional) }',
+      'Split the transaction across multiple categories. Each item: { categoryId, amount (decimal, greater than 0), note, tagIds (all optional) }',
     ),
     tagIds: shape.tagIds.describe('Tag IDs to assign to this transaction'),
     isPlanned: shape.isPlanned.describe('Mark the transaction as planned rather than an already-happened record'),

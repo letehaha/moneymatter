@@ -1,18 +1,26 @@
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-// The engine only needs the three models as call targets; stubbing them keeps this run free of the
+// The engine only needs the models as call targets; stubbing them keeps this run free of the
 // database connection their real import graph opens.
 jest.mock('@models/refund-transactions.model', () => ({ __esModule: true, default: { findAll: jest.fn() } }));
 jest.mock('@models/transaction-splits.model', () => ({ __esModule: true, default: { findAll: jest.fn() } }));
+jest.mock('@models/transaction-split-tags.model', () => ({
+  __esModule: true,
+  default: { findAll: jest.fn(async () => []) },
+}));
+jest.mock('@models/transaction-tags.model', () => ({
+  __esModule: true,
+  default: { findAll: jest.fn(async () => []) },
+}));
 jest.mock('@models/transactions-query', () => ({ __esModule: true, findTransactions: jest.fn() }));
 
 /* eslint-disable import/first */
 import RefundTransactions from '@models/refund-transactions.model';
 import TransactionSplits from '@models/transaction-splits.model';
 
-import { computeCategoryAllocations, resolveRefundPairs } from './category-allocation';
+import { allocateTransaction, computeCategoryAllocations, refundLegs, resolveRefundPairs } from './category-allocation';
 /* eslint-enable import/first */
 
 const splitsFindAll = jest.mocked(TransactionSplits.findAll) as unknown as jest.Mock<() => Promise<unknown[]>>;
@@ -34,7 +42,7 @@ const buildTransaction = ({
   id,
   amount: Money.fromDecimal(refAmount),
   refAmount: Money.fromDecimal(refAmount),
-  categoryId,
+  categoryId: categoryId as RecordId,
   transactionType,
   time: '2026-01-10T12:00:00.000Z',
   refundLinked,
@@ -63,7 +71,13 @@ describe('computeCategoryAllocations minor units', () => {
 
   it('gives the primary category what the splits leave at 3 decimals', async () => {
     splitsFindAll.mockResolvedValue([
-      { id: 'split-1', transactionId: 'tx-1', categoryId: 'cat-b', refAmount: Money.fromDecimal('0.5') },
+      {
+        id: 'split-1',
+        transactionId: 'tx-1',
+        categoryId: 'cat-b',
+        amount: Money.fromDecimal('0.5'),
+        refAmount: Money.fromDecimal('0.5'),
+      },
     ]);
 
     const { base } = await computeCategoryAllocations({
@@ -76,6 +90,77 @@ describe('computeCategoryAllocations minor units', () => {
       expect.objectContaining({ categoryId: 'cat-a', minor: 734 }),
       expect.objectContaining({ categoryId: 'cat-b', minor: 500 }),
     ]);
+  });
+});
+
+describe('allocateTransaction rounding', () => {
+  // 5.00 native at 0.333 rounds to 1.67 on each split, so the splits' refs add up to 3.34.
+  const splits = [
+    {
+      id: 'split-1',
+      categoryId: 'cat-b' as RecordId,
+      amount: Money.fromDecimal('5'),
+      refAmount: Money.fromDecimal('1.67'),
+      tagIds: [],
+    },
+    {
+      id: 'split-2',
+      categoryId: 'cat-c' as RecordId,
+      amount: Money.fromDecimal('5'),
+      refAmount: Money.fromDecimal('1.67'),
+      tagIds: [],
+    },
+  ];
+  const allocate = ({ amount, refMinor }: { amount: string; refMinor: number }) =>
+    allocateTransaction({
+      amount: Money.fromDecimal(amount),
+      minor: refMinor,
+      categoryId: 'cat-a' as RecordId,
+      tagIds: [],
+      splits,
+      decimals: 2,
+    }).map((leg) => ({ splitId: leg.splitId, minor: leg.minor, amount: leg.amount.toNumber() }));
+
+  it.each([
+    ['above', 335, 168],
+    ['below', 333, 166],
+  ])(
+    'gives the last split the ref residue of a fully split transaction whose ref is %s the splits',
+    (_, refMinor, lastMinor) => {
+      const legs = allocate({ amount: '10', refMinor });
+
+      expect(legs).toEqual([
+        { splitId: 'split-1', minor: 167, amount: 5 },
+        { splitId: 'split-2', minor: lastMinor, amount: 5 },
+      ]);
+      expect(legs.reduce((sum, leg) => sum + leg.minor, 0)).toBe(refMinor);
+    },
+  );
+
+  it('keeps the primary leg while the native amount is not fully split, even with no ref left over', () => {
+    const legs = allocate({ amount: '10.01', refMinor: 334 });
+
+    expect(legs).toEqual([
+      { splitId: null, minor: 0, amount: 0.01 },
+      { splitId: 'split-1', minor: 167, amount: 5 },
+      { splitId: 'split-2', minor: 167, amount: 5 },
+    ]);
+  });
+
+  it('counts splits in full when they exceed the transaction amount', () => {
+    const legs = allocate({ amount: '8', refMinor: 260 });
+
+    expect(legs).toEqual([
+      { splitId: 'split-1', minor: 167, amount: 5 },
+      { splitId: 'split-2', minor: 167, amount: 5 },
+    ]);
+  });
+
+  it('gives the primary leg of a partially split transaction the ref the splits leave', () => {
+    const legs = allocate({ amount: '12', refMinor: 400 });
+
+    expect(legs[0]).toEqual({ splitId: null, minor: 66, amount: 2 });
+    expect(legs.reduce((sum, leg) => sum + leg.minor, 0)).toBe(400);
   });
 });
 
@@ -133,5 +218,35 @@ describe('resolveRefundPairs partial links', () => {
     expect(pairs).toEqual([
       expect.objectContaining({ minor: 334, expenseCategoryId: 'cat-a', incomeCategoryId: 'cat-b' }),
     ]);
+  });
+});
+
+describe('refundLegs', () => {
+  const pair = {
+    minor: 100,
+    expenseTxId: 'tx-1',
+    incomeTxId: 'tx-2',
+    expenseTime: new Date('2026-01-10T12:00:00.000Z'),
+    incomeTime: new Date('2026-01-11T12:00:00.000Z'),
+    expenseCategoryId: 'cat-a',
+    incomeCategoryId: 'cat-b',
+    expenseInScope: true,
+    incomeInScope: true,
+    expenseTagIds: ['tag-1'],
+    incomeTagIds: [],
+  };
+
+  it('nets a matching refund leg only against a transaction that kept a base leg', () => {
+    const filters = { tagIds: ['tag-1'] };
+
+    expect(
+      refundLegs({ pairs: [pair], side: TRANSACTION_TYPES.expense, filters, countedTxIds: new Set(['tx-1']) }),
+    ).toEqual([expect.objectContaining({ transactionId: 'tx-1', minor: -100 })]);
+    expect(refundLegs({ pairs: [pair], side: TRANSACTION_TYPES.expense, filters, countedTxIds: new Set() })).toEqual(
+      [],
+    );
+    expect(
+      refundLegs({ pairs: [pair], side: TRANSACTION_TYPES.income, filters, countedTxIds: new Set(['tx-2']) }),
+    ).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { applyAutoTagOverride } from '@/common/utils/auto-tag-override';
+import { applyAutoTagOverride, getAutoAppliedTagIds } from '@/common/utils/auto-tag-override';
 import { watch, type Ref } from 'vue';
 
 /**
@@ -37,11 +37,14 @@ export function useAutoTagApply<S extends string>({
       autoTagIds,
       protectedTagIds: protectedIds,
     });
-    // A tag the user already had stays theirs: only tags this source actually added (or
-    // re-supplied, or shares with another source) are retracted on the next change.
     lastAutoApplied.set(
       source,
-      autoTagIds.filter((id) => !current.includes(id) || previousAuto.includes(id) || protectedIds.includes(id)),
+      getAutoAppliedTagIds({
+        currentTagIds: current,
+        lastAutoAppliedTagIds: previousAuto,
+        autoTagIds,
+        protectedTagIds: protectedIds,
+      }),
     );
   };
 

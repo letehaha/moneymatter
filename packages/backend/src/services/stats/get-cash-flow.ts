@@ -13,7 +13,7 @@ import {
   getAccessibleCategoryMap,
 } from '@services/categories/get-accessible-category-map.service';
 import { withTransaction } from '@services/common/with-transaction';
-import { type StatsScopeFilters, buildStatsScopeWhere } from '@services/stats/stats-scope-filters';
+import { type StatsScopeFilters, buildStatsScopeWhere, legCategoryWhere } from '@services/stats/stats-scope-filters';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
 import { format } from 'date-fns';
@@ -169,10 +169,6 @@ export const getCashFlow = withTransaction(
       });
     }
 
-    // Build where clause for categories
-    const categoryWhere =
-      queryFilterCategoryIds && queryFilterCategoryIds.length > 0 ? { [Op.in]: queryFilterCategoryIds } : undefined;
-
     // Fetch all transactions (both income and expense) in the date range. Refund pairs come
     // resolved because this report nets them against income as well as expenses.
     const { rows: transactions, refundPairs } = await statsTransactions({
@@ -191,8 +187,8 @@ export const getCashFlow = withTransaction(
             transactionType: {
               [Op.in]: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense],
             },
-            ...(categoryWhere ? { categoryId: categoryWhere } : {}),
           },
+          ...(queryFilterCategoryIds?.length ? [legCategoryWhere({ categoryIds: queryFilterCategoryIds })] : []),
           ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
         ],
       },
@@ -200,7 +196,13 @@ export const getCashFlow = withTransaction(
     });
 
     // Each leg carries its transaction's type, so one call covers both directions.
-    const allocations = await computeCategoryAllocations({ transactions, applyRefunds: false, decimals });
+    const legFilters = { categoryIds: queryFilterCategoryIds, tagIds, excludedTagIds };
+    const allocations = await computeCategoryAllocations({
+      transactions,
+      applyRefunds: false,
+      decimals,
+      filters: legFilters,
+    });
 
     // Determine which categories to report in the breakdown
     // If specific categories selected, report those exact categories (not aggregated to root)
@@ -300,10 +302,21 @@ export const getCashFlow = withTransaction(
       });
     }
 
-    for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.expense })) {
+    const countedTxIds = new Set(allocations.base.map((leg) => leg.transactionId));
+    for (const leg of refundLegs({
+      pairs: refundPairs,
+      side: TRANSACTION_TYPES.expense,
+      filters: legFilters,
+      countedTxIds,
+    })) {
       applyLeg({ ...leg, isExpense: true });
     }
-    for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.income })) {
+    for (const leg of refundLegs({
+      pairs: refundPairs,
+      side: TRANSACTION_TYPES.income,
+      filters: legFilters,
+      countedTxIds,
+    })) {
       applyLeg({ ...leg, isExpense: false });
     }
 

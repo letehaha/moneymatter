@@ -1884,4 +1884,40 @@ describe('prepareTxUpdationParams', () => {
       }
     });
   });
+
+  describe('splits', () => {
+    it('sends every split with its tags, an emptied tag list as [], an unknown one as undefined', () => {
+      const transaction = buildSystemExpenseTransaction();
+      const form: UI_FORM_STRUCT = {
+        ...buildBaseFormMock(transaction),
+        type: FORM_TYPES.expense,
+        account: getUahAccount() as AccountModel,
+        category: USER_CATEGORIES[0]!,
+        amount: transaction.amount,
+        splits: [
+          { id: 's1', category: USER_CATEGORIES[1]!, amount: 10, note: null, tagIds: ['t1'] },
+          { id: 's2', category: USER_CATEGORIES[0]!, amount: 5, tagIds: [] },
+          { id: 's3', category: USER_CATEGORIES[2]!, amount: 3 },
+        ],
+      };
+
+      const result = prepareTxUpdationParams({
+        form,
+        transaction,
+        linkedTransaction: null,
+        isTransferTx: false,
+        isRecordBankLocked: false,
+        isRecordOnBankAccount: false,
+        isCurrenciesDifferent: false,
+        isOriginalRefundsOverriden: false,
+      });
+
+      expect(result.splits).toEqual([
+        { categoryId: USER_CATEGORIES[1]!.id, amount: 10, note: undefined, tagIds: ['t1'] },
+        { categoryId: USER_CATEGORIES[0]!.id, amount: 5, note: undefined, tagIds: [] },
+        { categoryId: USER_CATEGORIES[2]!.id, amount: 3, note: undefined },
+      ]);
+      expect(result.splits![2]!.tagIds).toBeUndefined();
+    });
+  });
 });

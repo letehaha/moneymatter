@@ -101,6 +101,7 @@ interface SplitInput {
   categoryId: string;
   amount: number;
   note?: string | null;
+  tagIds?: string[];
 }
 
 interface UpdateTransactionBasePayload {

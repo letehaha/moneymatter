@@ -71,6 +71,7 @@ import TransactionAttachmentsModel from './transaction-attachments.model';
 import TransactionAutomationsModel from './transaction-automations.model';
 import TransactionGroupItemsModel from './transaction-group-items.model';
 import TransactionGroupsModel from './transaction-groups.model';
+import TransactionSplitTagsModel from './transaction-split-tags.model';
 import TransactionSplitsModel from './transaction-splits.model';
 import TransactionTagsModel from './transaction-tags.model';
 import TransactionTemplateTagsModel from './transaction-template-tags.model';
@@ -136,6 +137,7 @@ const models = [
   TagRemindersModel,
   TransactionTagsModel,
   TransactionSplitsModel,
+  TransactionSplitTagsModel,
   TransactionGroupsModel,
   TransactionGroupItemsModel,
   TransactionTemplatesModel,
