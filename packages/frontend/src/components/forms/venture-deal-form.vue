@@ -246,6 +246,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.principal"
         type="number"
+        only-positive
         :decimals="getCurrencyDecimals({ code: form.currencyCode })"
         :label="$t('venture.deals.form.principalLabel')"
         :disabled="isPending"
@@ -259,6 +260,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.entryFee"
         type="number"
+        only-positive
         :decimals="getCurrencyDecimals({ code: form.currencyCode })"
         :label="$t('venture.deals.form.entryFeeLabel')"
         :placeholder="$t('venture.deals.form.entryFeeAutoHint')"
@@ -294,6 +296,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.entryFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.entryFeePctLabel')"
         :disabled="isPending"
@@ -306,6 +309,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.mgmtFeePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.mgmtFeePctLabel')"
         :disabled="isPending"
@@ -318,6 +322,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.carryPctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.carryPctLabel')"
         :disabled="isPending"
@@ -330,6 +335,7 @@ const onSubmit = async () => {
       <InputField
         v-model="form.hurdlePctPercent"
         type="number"
+        only-positive
         step="0.01"
         :label="$t('venture.deals.form.hurdlePctLabel')"
         :disabled="isPending"

@@ -5,6 +5,7 @@ import {
   SharePermission,
   TransactionCreatorSnapshot,
 } from '@bt/shared/types';
+import { invalidateBaseCurrencyCache } from '@common/lib/base-currency-cache';
 import { invalidateCurrencyDecimalsCache } from '@common/lib/currency-decimals-cache';
 import { CacheClient } from '@js/utils/cache';
 import { logger } from '@js/utils/logger';
@@ -30,6 +31,7 @@ import {
   notifyShareOwnerTrackerDeleted,
 } from '../sharing/share-notifications';
 import { formatHouseholdLabel, toPositiveInt } from '../sharing/sharing-utils';
+import { invalidateUserSettingsCache } from '../user-settings/user-settings-cache';
 
 /**
  * Snapshotted ahead of the destroy step so post-commit notifications have everything they
@@ -156,6 +158,7 @@ export const runUserDestroyLifecycle = async ({
     const txResult = await runDestroyInTx({ userId, destroyInTx, stampCreatorSnapshot });
     if (!txResult) return false;
     invalidateCurrencyDecimalsCache({ userId });
+    await Promise.all([invalidateUserSettingsCache({ userId }), invalidateBaseCurrencyCache({ userId })]);
 
     const {
       notificationTargets,

@@ -161,11 +161,11 @@ describe('CreateAccountForm', () => {
       const { wrapper } = await mountComponent();
 
       // Fill name
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Savings');
 
       // Fill initialBalance (first number input)
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '250.50' });
 
       // Fill creditLimit (second number input)
@@ -192,7 +192,7 @@ describe('CreateAccountForm', () => {
     it('sends default 0 values when number fields are untouched', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Default Account');
 
       await submitForm({ wrapper });
@@ -211,7 +211,7 @@ describe('CreateAccountForm', () => {
     it.each(['', '   '])('does not call the API when name is %j', async (name) => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue(name);
 
       await submitForm({ wrapper });
@@ -224,10 +224,10 @@ describe('CreateAccountForm', () => {
     it('sends negative initialBalance without blocking', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test Account');
 
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '-500' });
 
       await submitForm({ wrapper });
@@ -240,10 +240,10 @@ describe('CreateAccountForm', () => {
     it('sends very large numbers without blocking', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Big Balance');
 
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '99999999.99' });
 
       await submitForm({ wrapper });
@@ -259,7 +259,7 @@ describe('CreateAccountForm', () => {
     it('defaults to "general" when no category is passed', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test');
 
       await submitForm({ wrapper });
@@ -271,7 +271,7 @@ describe('CreateAccountForm', () => {
     it('prefills with "saving" when the category is saving', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.saving });
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Savings Account');
 
       await submitForm({ wrapper });
@@ -283,7 +283,7 @@ describe('CreateAccountForm', () => {
     it('prefills with "creditCard" when the category is creditCard', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.creditCard });
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Credit Card');
 
       await submitForm({ wrapper });
@@ -295,7 +295,7 @@ describe('CreateAccountForm', () => {
     it('falls back to "general" for a category that has its own creation flow', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.vehicle });
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Car');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Car');
 
       await submitForm({ wrapper });
 
@@ -307,7 +307,7 @@ describe('CreateAccountForm', () => {
     it('defaults to the base currency code', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test');
 
       await submitForm({ wrapper });
@@ -330,7 +330,7 @@ describe('CreateAccountForm', () => {
       currencySelect!.vm.$emit('update:modelValue', eurCurrency!.currencyCode);
       await wrapper.vm.$nextTick();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('EUR Account');
 
       await submitForm({ wrapper });
@@ -347,7 +347,7 @@ describe('CreateAccountForm', () => {
       const { wrapper, queryClient } = await mountComponent();
       const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Test');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Test');
 
       await submitForm({ wrapper });
 
@@ -380,7 +380,7 @@ describe('CreateAccountForm', () => {
       );
 
       const { wrapper } = await mountComponent();
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Test');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Test');
 
       // First submit
       await wrapper.find('form').trigger('submit');
@@ -404,7 +404,7 @@ describe('CreateAccountForm', () => {
     it('omits every logo key when the picker is untouched', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('No Logo Account');
 
       await submitForm({ wrapper });
@@ -419,7 +419,7 @@ describe('CreateAccountForm', () => {
     it('sends logoDomain when a brand is picked', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Monobank');
       await pickLogo({ wrapper, selection: { kind: 'brand', domain: 'monobank.ua' } });
 
@@ -434,7 +434,7 @@ describe('CreateAccountForm', () => {
     it('sends logoInitials and logoColor when a monogram is picked', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Savings');
       await pickLogo({ wrapper, selection: { kind: 'monogram', initials: 'MS', color: '#7355be' } });
 
@@ -450,7 +450,7 @@ describe('CreateAccountForm', () => {
     it('omits externalUrl from the payload when left blank', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Plain Checking');
 
       const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
@@ -465,7 +465,7 @@ describe('CreateAccountForm', () => {
     it('trims and sends externalUrl when a valid URL is entered', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Chase Checking');
 
       const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
@@ -480,7 +480,7 @@ describe('CreateAccountForm', () => {
     it('blocks submit when an invalid externalUrl scheme is entered', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Unsafe URL Account');
 
       const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
@@ -499,8 +499,8 @@ describe('CreateAccountForm', () => {
       vi.setSystemTime(new Date(2026, 10, 29, 23, 59));
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       expect(numberInputs).toHaveLength(1);
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '120000' });
 
@@ -520,8 +520,8 @@ describe('CreateAccountForm', () => {
     it('drops a credit limit typed before switching to a value-tracked category', async () => {
       const { wrapper } = await mountComponent();
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '1000' });
 
       await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
@@ -536,9 +536,9 @@ describe('CreateAccountForm', () => {
     it('sends the purchase details typed in the purchase section, nulls for the empty ones', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
       await openPurchaseSection({ wrapper });
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       expect(numberInputs).toHaveLength(3);
       await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
 
@@ -552,7 +552,7 @@ describe('CreateAccountForm', () => {
     it('sends the picked purchase date as yyyy-MM-dd', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
       await openPurchaseSection({ wrapper });
       wrapper
         .findAllComponents(DateField)
@@ -568,9 +568,9 @@ describe('CreateAccountForm', () => {
     it('drops purchase details typed before switching back to a cash category', async () => {
       const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
       await openPurchaseSection({ wrapper });
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
       wrapper
         .findAllComponents(DateField)
@@ -589,8 +589,8 @@ describe('CreateAccountForm', () => {
     it('does not let a hidden credit limit block the submit', async () => {
       const { wrapper } = await mountComponent();
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Flat');
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '10.5' });
       await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
       // A currency with fewer decimals than the typed limit makes the limit invalid.
@@ -604,7 +604,7 @@ describe('CreateAccountForm', () => {
     it('sends no valueAsOf for a cash category', async () => {
       const { wrapper } = await mountComponent();
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Checking');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Checking');
 
       await submitForm({ wrapper });
 

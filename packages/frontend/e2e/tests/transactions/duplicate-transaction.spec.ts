@@ -62,7 +62,7 @@ const getDialogs = ({ page }: { page: Page }) => {
     editDialog,
     duplicateButton: editDialog.getByRole('button', { name: 'Duplicate' }),
     addDialog,
-    amountInput: addDialog.locator('input[type="number"]').first(),
+    amountInput: addDialog.locator('input[data-type="number"]').first(),
     accountSelect: addDialog.getByRole('combobox').first(),
     toAccountSelect: addDialog.getByRole('combobox').nth(1),
     dateInput: addDialog.locator('input[type="datetime-local"]'),

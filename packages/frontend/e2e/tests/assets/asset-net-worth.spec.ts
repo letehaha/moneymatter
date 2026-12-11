@@ -59,7 +59,7 @@ async function setValue({ page, value, days }: { page: Page; value: number; days
   await openFlat({ page });
   await page.getByRole('button', { name: 'Set value' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('input[type="number"]').fill(String(value));
+  await dialog.locator('input[data-type="number"]').fill(String(value));
   await dialog.locator('input[type="date"]').fill(dateInput({ days }));
   await dialog.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
@@ -95,7 +95,7 @@ async function addLinkedTransaction({
   await openFlat({ page });
   const dialog = await openAddTransaction({ page });
   await dialog.getByRole('button', { name: new RegExp(`select ${type}`, 'i') }).click();
-  await dialog.locator('input[type="number"]').first().fill(String(value));
+  await dialog.locator('input[data-type="number"]').first().fill(String(value));
   await dialog.locator('input[type="datetime-local"]').fill(dateTimeInput({ days }));
 
   await pickLinkedFlat({ page });
@@ -294,7 +294,7 @@ test.describe('Asset, mortgage and net worth', () => {
     await test.step('Create more starts the next entry without the link', async () => {
       await openFlat({ page });
       const dialog = await openAddTransaction({ page });
-      const amountInput = dialog.locator('input[type="number"]').first();
+      const amountInput = dialog.locator('input[data-type="number"]').first();
       await dialog.getByRole('switch', { name: 'Create more' }).click();
       await amountInput.fill('4321');
       await pickLinkedFlat({ page });
@@ -330,7 +330,7 @@ test.describe('Asset, mortgage and net worth', () => {
       await page.goto('/dashboard');
 
       const dialog = await openAddTransaction({ page });
-      await dialog.locator('input[type="number"]').first().fill('1234');
+      await dialog.locator('input[data-type="number"]').first().fill('1234');
       await pickLinkedFlat({ page });
       await dialog.getByRole('button', { name: /create transaction/i }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });

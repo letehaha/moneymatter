@@ -488,9 +488,9 @@ test.describe('FIRE planner', () => {
 
     await saveVia({
       page,
-      action: () => panel.getByRole('spinbutton', { name: 'Yearly spending in retirement' }).fill('40000'),
+      action: () => panel.getByRole('textbox', { name: 'Yearly spending in retirement' }).fill('40000'),
     });
-    await saveVia({ page, action: () => panel.getByRole('spinbutton', { name: 'Monthly contribution' }).fill('2500') });
+    await saveVia({ page, action: () => panel.getByRole('textbox', { name: 'Monthly contribution' }).fill('2500') });
 
     const contribution = 2_500;
     const target = 40_000 / 0.04;
@@ -583,7 +583,7 @@ test.describe('FIRE planner', () => {
     }
 
     await panel.getByRole('button', { name: 'Custom', exact: true }).click();
-    const customRate = panel.getByRole('spinbutton', { name: 'Withdrawal rate' });
+    const customRate = panel.getByRole('textbox', { name: 'Withdrawal rate' });
     await saveVia({ page, action: () => customRate.fill('5') });
     await expectFireNumber({ page, target: 800_000 });
     const customMonths = monthsToTarget({
@@ -661,7 +661,7 @@ test.describe('FIRE planner', () => {
     expect(treasuryMonths).toBeGreaterThan(worldMonths);
 
     await pickReturn({ option: 'Custom' });
-    const customReturn = panel.getByRole('spinbutton', { name: /return/i });
+    const customReturn = panel.getByRole('textbox', { name: /return/i });
     const typed = await saveVia({
       page,
       action: async () => {
@@ -728,7 +728,7 @@ test.describe('FIRE planner', () => {
     await page.waitForURL(/\/analytics\/fire$/);
     await openOthers({ page });
     const panel = await openAssumptions({ page });
-    await saveVia({ page, action: () => panel.getByRole('spinbutton', { name: 'Monthly contribution' }).fill('0') });
+    await saveVia({ page, action: () => panel.getByRole('textbox', { name: 'Monthly contribution' }).fill('0') });
 
     const growthOnly = ({ target, realAnnual = WORLD_STOCK_REAL }: { target: number; realAnnual?: number }) =>
       monthsToTarget({ balance: BALANCE, contribution: 0, realAnnual, target });
@@ -804,7 +804,7 @@ test.describe('FIRE planner', () => {
 
     const panel = await openAssumptions({ page });
     await coastChip.getByRole('button', { name: 'Add birth year' }).click();
-    const birthYear = panel.getByRole('spinbutton', { name: 'Birth year' });
+    const birthYear = panel.getByRole('textbox', { name: 'Birth year' });
     await expect(birthYear).toBeFocused();
     await saveVia({ page, action: () => birthYear.fill('1990') });
 
@@ -837,7 +837,7 @@ test.describe('FIRE planner', () => {
     // Retiring at 90 needs target / (1+r)^~54y ≈ $78K today, already below the balance.
     await saveVia({
       page,
-      action: () => panel.getByRole('spinbutton', { name: 'Coast FIRE target age' }).fill('90'),
+      action: () => panel.getByRole('textbox', { name: 'Coast FIRE target age' }).fill('90'),
     });
     await expect(coastChip).toContainText(/reached/i);
 
@@ -897,7 +897,7 @@ test.describe('FIRE planner', () => {
 
     const panel = await openAssumptions({ page });
     await baristaChip.getByRole('button', { name: 'Add part-time income' }).click();
-    const partTime = panel.getByRole('spinbutton', { name: /part-time income/i });
+    const partTime = panel.getByRole('textbox', { name: /part-time income/i });
     await expect(partTime).toBeFocused();
     await saveVia({ page, action: () => partTime.fill('1000') });
 
@@ -915,7 +915,7 @@ test.describe('FIRE planner', () => {
     const flushed = page.waitForRequest(
       (request) => request.method() === 'PATCH' && request.url().includes('/api/v1/user/settings'),
     );
-    await panel.getByRole('spinbutton', { name: 'Fat FIRE multiplier' }).fill('2');
+    await panel.getByRole('textbox', { name: 'Fat FIRE multiplier' }).fill('2');
     await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
     expect((await flushed).postDataJSON()).toEqual({ fire: { fatMultiplier: 2 } });
     await expect.poll(() => getFireSettings({ page })).toMatchObject({ fatMultiplier: 2 });
@@ -1107,7 +1107,7 @@ test.describe('FIRE planner without any data', () => {
     await expect(main).not.toContainText(/Time to FIRE\s*\d/i);
 
     const panel = await openAssumptions({ page });
-    const spending = panel.getByRole('spinbutton', { name: 'Yearly spending in retirement' });
+    const spending = panel.getByRole('textbox', { name: 'Yearly spending in retirement' });
     const spendingToggle = panel.getByRole('button', { name: /^Yearly spending in retirement/ });
     await spendingToggle.click();
     await expect(spending).toBeHidden();
@@ -1145,7 +1145,7 @@ test.describe('FIRE planner without any data', () => {
     await main.getByRole('button', { name: 'Enter spending' }).click();
     await expect(spending).toBeFocused();
     await saveVia({ page, action: () => spending.fill('40000') });
-    await saveVia({ page, action: () => panel.getByRole('spinbutton', { name: 'Monthly contribution' }).fill('1500') });
+    await saveVia({ page, action: () => panel.getByRole('textbox', { name: 'Monthly contribution' }).fill('1500') });
 
     await expectFireNumber({ page, target: 1_000_000 });
     expectProgressAmount({ actual: (await readProgress({ page })).balance, expected: balance });
@@ -1223,7 +1223,7 @@ test.describe('FIRE planner failures and callouts', () => {
     const enterContribution = page.locator('main').getByRole('button', { name: /^enter (a )?contribution$/i });
     await expect(enterContribution).toBeVisible({ timeout: 15_000 });
     await enterContribution.click();
-    const contribution = panel.getByRole('spinbutton', { name: 'Monthly contribution' });
+    const contribution = panel.getByRole('textbox', { name: 'Monthly contribution' });
     await expect(contribution).toBeFocused();
     await saveVia({ page, action: () => contribution.fill('500') });
     await expect(enterContribution).toHaveCount(0);

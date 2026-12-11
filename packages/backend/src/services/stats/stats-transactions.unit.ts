@@ -7,7 +7,10 @@ jest.mock('@models/accounts.model', () => ({ __esModule: true, default: { name: 
 jest.mock('@models/transactions.model', () => ({ __esModule: true, default: { name: 'Transactions' } }));
 jest.mock('@models/transactions-query', () => ({ __esModule: true, findTransactions: jest.fn() }));
 jest.mock('./category-allocation', () => ({ __esModule: true, resolveRefundPairs: jest.fn() }));
-jest.mock('@services/loans/principal-spending', () => ({ __esModule: true, applyLoanPrincipalSpending: jest.fn() }));
+jest.mock('@services/loans/principal-spending', () => {
+  const actual = jest.requireActual('@services/loans/principal-spending') as Record<string, unknown>;
+  return { ...actual, applyLoanPrincipalSpending: jest.fn() };
+});
 
 /* eslint-disable import/first */
 import { findTransactions } from '@models/transactions-query';
@@ -102,5 +105,74 @@ describe('statsTransactions refund pairs', () => {
 
     expect(result.refundPairs).toEqual([]);
     expect(resolveRefundPairsMock).not.toHaveBeenCalled();
+  });
+
+  it('forwards includeRefundTags to resolveRefundPairs and defaults to true when omitted', async () => {
+    findTransactionsMock.mockResolvedValue([{ id: 'tx-1' }] as never);
+    resolveRefundPairsMock.mockResolvedValue([]);
+
+    await statsTransactions({
+      access: { creator: 7 },
+      planned: 'exclude',
+      refunds: 'net',
+      includeRefundTags: false,
+      decimals: 2,
+      loanPrincipal: 'gross',
+      window: {},
+    });
+
+    expect(resolveRefundPairsMock).toHaveBeenLastCalledWith({
+      transactions: [{ id: 'tx-1' }],
+      decimals: 2,
+      includeTags: false,
+    });
+
+    await statsTransactions({
+      access: { creator: 7 },
+      planned: 'exclude',
+      refunds: 'net',
+      decimals: 2,
+      loanPrincipal: 'gross',
+      window: {},
+    });
+
+    expect(resolveRefundPairsMock).toHaveBeenLastCalledWith({
+      transactions: [{ id: 'tx-1' }],
+      decimals: 2,
+      includeTags: true,
+    });
+  });
+
+  it('appends missing loan principal attributes only when loanPrincipal is per-payment', async () => {
+    findTransactionsMock.mockResolvedValue([] as never);
+
+    await statsTransactions({
+      access: { creator: 7 },
+      planned: 'exclude',
+      refunds: 'ignore',
+      loanPrincipal: 'per-payment',
+      decimals: 2,
+      window: {},
+      attributes: ['id', 'refAmount', 'transactionType'],
+    });
+
+    expect(findTransactionsMock.mock.calls.at(-1)![0]!.attributes).toEqual([
+      'id',
+      'refAmount',
+      'transactionType',
+      'transferNature',
+      'countPrincipalAsSpending',
+    ]);
+
+    await statsTransactions({
+      access: { creator: 7 },
+      planned: 'exclude',
+      refunds: 'ignore',
+      loanPrincipal: 'gross',
+      window: {},
+      attributes: ['id', 'refAmount'],
+    });
+
+    expect(findTransactionsMock.mock.calls.at(-1)![0]!.attributes).toEqual(['id', 'refAmount']);
   });
 });

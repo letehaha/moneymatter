@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   FILTER_OPERATION,
@@ -60,6 +61,7 @@ export const transactionFilterFields = {
   // Amount filters accept decimals from API
   amountLte: z.preprocess((val) => Number(val), z.number().positive()).optional(),
   amountGte: z.preprocess((val) => Number(val), z.number().positive()).optional(),
+  amountCurrency: z.enum(AMOUNT_FILTER_CURRENCY).optional(),
   noteSearch: z
     .string()
     .optional()
@@ -106,24 +108,41 @@ export const transactionFiltersSchema = withDateOrder(
     .refine(isRefundPivotPaired, refundPivotPairIssue),
 );
 
+const toMoney = (value: number | undefined) => (value !== undefined ? Money.fromDecimal(value) : undefined);
+
 /**
  * The endpoints speak the shared request vocabulary (`from`/`to` date range, decimal
  * amounts); the transactions model date-filters on `startDate`/`endDate` and compares
  * amounts as `Money`. Both are mapped here, at the HTTP boundary.
  */
-export const toServiceFilters = <T extends { from?: string; to?: string; amountGte?: number; amountLte?: number }>({
+export const toServiceFilters = <
+  T extends {
+    from?: string;
+    to?: string;
+    amountGte?: number;
+    amountLte?: number;
+    amountCurrency?: AMOUNT_FILTER_CURRENCY;
+  },
+>({
   from,
   to,
   amountGte,
   amountLte,
+  amountCurrency,
   ...rest
-}: T) => ({
-  ...rest,
-  startDate: from,
-  endDate: to,
-  amountGte: amountGte !== undefined ? Money.fromDecimal(amountGte) : undefined,
-  amountLte: amountLte !== undefined ? Money.fromDecimal(amountLte) : undefined,
-});
+}: T) => {
+  const inBaseCurrency = amountCurrency === AMOUNT_FILTER_CURRENCY.base;
+
+  return {
+    ...rest,
+    startDate: from,
+    endDate: to,
+    amountGte: inBaseCurrency ? undefined : toMoney(amountGte),
+    amountLte: inBaseCurrency ? undefined : toMoney(amountLte),
+    refAmountGte: inBaseCurrency ? toMoney(amountGte) : undefined,
+    refAmountLte: inBaseCurrency ? toMoney(amountLte) : undefined,
+  };
+};
 
 /** A bulk action targets either explicit ids or everything matching the list filters. */
 export const bulkTargetFields = {

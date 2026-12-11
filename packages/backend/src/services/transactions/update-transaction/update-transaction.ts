@@ -602,12 +602,16 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     if (impliedDestinationAmount !== undefined) updateOppositeTxParams.amount = impliedDestinationAmount;
   }
 
+  const isLoanPayment = prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
+  const isSameCurrencyPair = baseTransaction.currencyCode === updateOppositeTxParams.currencyCode;
+
   // An entered destination amount must stay positive; one mirrored from a zero base amount may be zero.
   if (destinationAmount !== undefined) {
     updateOppositeTxParams.amount = await roundPositiveAmount({
       money: destinationAmount,
       userId: destinationOwnerUserId,
       currencyCode: updateOppositeTxParams.currencyCode,
+      allowZero: isLoanPayment && isSameCurrencyPair,
     });
   } else if (updateOppositeTxParams.amount !== undefined || isDestinationAccountChanged) {
     updateOppositeTxParams.amount = await roundToCurrency({
@@ -654,8 +658,6 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // value even when the edit doesn't touch amounts (e.g. a note-only edit).
   const effectiveDestinationAmount = updateOppositeTxParams.amount ?? oppositeTx.amount;
 
-  const isLoanPayment = prevData.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan;
-  const isSameCurrencyPair = baseTransaction.currencyCode === updateOppositeTxParams.currencyCode;
   if (newData.loanInterest != null && !(isLoanPayment && isSameCurrencyPair)) {
     const key = isLoanPayment ? 'transactions.loanInterestCrossCurrency' : 'transactions.loanInterestNotLoanPayment';
     throw new ValidationError({ message: t({ key }) });
@@ -680,6 +682,9 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     !baseTransaction.amount.equals(prevData.amount) ||
     !effectiveDestinationAmount.equals(oppositeTx.amount) ||
     newData.loanInterest !== undefined;
+  if (changesPair && isLoanPayment && !isSameCurrencyPair && effectiveDestinationAmount.isZero()) {
+    throw new ValidationError({ message: t({ key: 'transactions.destinationAmountRequiredCrossCurrency' }) });
+  }
   if (changesPair && isLoanPayment && isSameCurrencyPair) {
     await assertLoanPrincipalWithinPayment({
       principal: effectiveDestinationAmount,

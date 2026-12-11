@@ -16,6 +16,7 @@ import { applyCachedLogos, enqueueLogoResolution } from '@services/brand-logos';
 import { col, fn, literal, Op } from 'sequelize';
 
 import { OPEN_STATUSES } from './ensure-next-period';
+import { scheduleRuleOf } from './schedule-rule';
 import { sortSubscriptions, type SubscriptionSortBy } from './sort-subscriptions';
 import { resolveNextExpectedDate } from './subscription-date.utils';
 import { getSubscriptionTagIds, loadSubscriptionTagIds } from './subscription-tags';
@@ -46,6 +47,9 @@ interface SubscriptionBase extends Pick<
   | 'frequency'
   | 'intervalUnit'
   | 'intervalCount'
+  | 'anchorDay'
+  | 'secondAnchorDay'
+  | 'weekendShift'
   | 'startDate'
   | 'endDate'
   | 'dueDate'
@@ -99,6 +103,8 @@ async function backfillLogosForUnresolved({ subscriptions }: { subscriptions: Su
 interface CurrentPeriod {
   id: string;
   dueDate: string;
+  /** The schedule date before the weekend move; null when the period wasn't moved. */
+  nominalDueDate: string | null;
   status: SubscriptionPeriodStatus;
 }
 
@@ -240,16 +246,16 @@ export const getSubscriptions = async ({
       subscriptionId: { [Op.in]: subscriptionIds },
       status: { [Op.in]: [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue] },
     },
-    attributes: ['id', 'subscriptionId', 'dueDate', 'status'],
+    attributes: ['id', 'subscriptionId', 'dueDate', 'nominalDueDate', 'status'],
     order: [['dueDate', 'ASC']],
   });
 
   // Keep only the earliest open period per subscription (first occurrence wins because of ASC order).
   const earliestBySubscriptionId = new Map<string, CurrentPeriod>();
   for (const period of openPeriods) {
-    const { subscriptionId, id, dueDate, status } = period;
+    const { subscriptionId, id, dueDate, nominalDueDate, status } = period;
     if (!earliestBySubscriptionId.has(subscriptionId)) {
-      earliestBySubscriptionId.set(subscriptionId, { id, dueDate, status });
+      earliestBySubscriptionId.set(subscriptionId, { id, dueDate, nominalDueDate, status });
     }
   }
 
@@ -289,9 +295,7 @@ export const getSubscriptions = async ({
       paidPeriodsCount: paidCountBySubscriptionId.get(item.id) ?? 0,
       nextDueDate: resolveNextExpectedDate({
         startDate: item.startDate,
-        frequency: item.frequency,
-        intervalUnit: item.intervalUnit,
-        intervalCount: item.intervalCount,
+        ...scheduleRuleOf({ subscription: item }),
         transactions: latestTxTime ? [{ time: latestTxTime }] : [],
         isActive: item.isActive,
         endDate: item.endDate,
@@ -372,9 +376,7 @@ export const getSubscriptionById = async ({
 
   const nextExpectedDate = resolveNextExpectedDate({
     startDate: raw.startDate,
-    frequency: raw.frequency,
-    intervalUnit: raw.intervalUnit,
-    intervalCount: raw.intervalCount,
+    ...scheduleRuleOf({ subscription: raw }),
     transactions: transactions.filter((tx) => !tx.isPlanned),
     isActive: raw.isActive,
     endDate: raw.endDate,

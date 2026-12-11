@@ -280,10 +280,18 @@ describe('update_recurring_payment custom step', () => {
 describe('get_recurring_payments', () => {
   const tool = captureTools({ register: getRecurringPaymentsTool })[0]!;
 
-  it('returns the custom step of each recurring payment', async () => {
+  it('returns the custom step and the semi-monthly days of each recurring payment', async () => {
     list.mockResolvedValue([
       { id: SUB_ID, name: 'Magti', frequency: 'custom', intervalUnit: 'day', intervalCount: 30 },
       { id: PAYEE_ID, name: 'Netflix', frequency: 'monthly', intervalUnit: null, intervalCount: null },
+      {
+        id: TAG_ID,
+        name: 'Salary',
+        frequency: 'semi_monthly',
+        anchorDay: 15,
+        secondAnchorDay: 31,
+        weekendShift: 'before',
+      },
     ] as never);
 
     const result = parseToolResult({ result: await tool.handler({}, makeExtra({ scopes: ['finance:read'] })) });
@@ -291,6 +299,13 @@ describe('get_recurring_payments', () => {
     expect(result).toEqual([
       expect.objectContaining({ id: SUB_ID, frequency: 'custom', intervalUnit: 'day', intervalCount: 30 }),
       expect.objectContaining({ id: PAYEE_ID, frequency: 'monthly', intervalUnit: null, intervalCount: null }),
+      expect.objectContaining({
+        id: TAG_ID,
+        frequency: 'semi_monthly',
+        anchorDay: 15,
+        secondAnchorDay: 31,
+        weekendShift: 'before',
+      }),
     ]);
   });
 });

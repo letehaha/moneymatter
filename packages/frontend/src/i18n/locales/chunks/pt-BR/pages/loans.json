@@ -22,10 +22,20 @@
       "linkSelected": "Vincular selecionadas: {count}",
       "success": "{count} pagamento vinculado ao empréstimo. | {count} pagamentos vinculados ao empréstimo.",
       "preAnchorWarning": "{count} pagamento selecionado é anterior à data de referência do saldo do empréstimo ({date}) — ele fica vinculado só como histórico e não reduz o saldo devedor. | {count} pagamentos selecionados são anteriores à data de referência do saldo do empréstimo ({date}) — eles ficam vinculados só como histórico e não reduzem o saldo devedor.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Não foi possível vincular os pagamentos selecionados. Tente de novo.",
       "overpayTitle": "Os pagamentos passam do saldo devedor",
       "overpayDescription": "Os pagamentos selecionados somam {amount} a mais que o saldo devedor do empréstimo. Vincular mesmo assim?",
-      "overpayConfirmButton": "Vincular mesmo assim"
+      "overpayConfirmButton": "Vincular mesmo assim",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Adicionar um empréstimo",
@@ -120,9 +130,8 @@
       "backToList": "Voltar para os empréstimos",
       "loadError": "Não foi possível carregar este empréstimo.",
       "paidOffBadge": "Quitado",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Saldo devedor atual",
-        "principalOnlyTooltip": "O saldo considera só os pagamentos do valor principal. Os juros não são calculados automaticamente — o extrato do credor é a referência oficial.",
         "apr": "Taxa de juros anual",
         "originalPrincipal": "Valor principal original",
         "term": "Prazo",
@@ -132,48 +141,92 @@
         "dayOfMonth": "Dia {day} de cada mês",
         "accountNumber": "Número do contrato",
         "balanceAnchor": "Saldo de referência em",
-        "balanceAnchorTooltip": "O saldo devedor fica fixado nesta data. Os pagamentos anteriores a ela são mantidos no histórico, mas não mudam o progresso de “Pago”.",
-        "actualDuration": "Duração real",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "O saldo devedor fica fixado nesta data. Os pagamentos anteriores a ela são mantidos no histórico, mas não mudam o progresso de “Pago”."
       },
       "paidOff": {
-        "bannerTitle": "Empréstimo “{name}” — totalmente quitado",
-        "bannerSubline": "{type} · Contratado em {opened} · Encerrado em {closed}",
-        "took": "Duração",
         "monthsEarly": "Meses de antecedência: {count}",
         "duration": {
           "full": "{years} a {months} m",
           "years": "{years} a",
           "months": "{months} m"
-        },
-        "cost": {
-          "title": "Quanto este empréstimo custou",
-          "totalLabel": "Custo total",
-          "principal": "Valor principal",
-          "interest": "Juros (estim.)",
-          "estimateFootnote": "Os juros são uma estimativa pela tabela de amortização — os pagamentos são registrados como valor principal, então não há uma divisão exata de juros armazenada.",
-          "effectiveCost": "Custo efetivo: {percent} de juros sobre o valor emprestado"
-        },
-        "chart": {
-          "title": "Evolução do saldo",
-          "titleHint": "O saldo real registrado do seu empréstimo ao longo do tempo, comparado com a tabela de amortização original.",
-          "noData": "Não há histórico suficiente para mostrar a evolução do saldo deste empréstimo."
         }
       },
       "projection": {
-        "title": "Projeção",
-        "paidLabel": "Pago",
-        "paidOfOriginal": "{paid} de {original} pagos",
         "payoffDate": "Data de quitação",
-        "monthsRemaining": "Meses restantes",
-        "totalInterestRemaining": "Total de juros restantes",
-        "nextMonthInterest": "Juros do próximo mês",
-        "nextMonthPrincipal": "Valor principal do próximo mês",
-        "plannedPayment": "Pagamento planejado"
+        "totalInterestRemaining": "Total de juros restantes"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Linha do tempo",
-        "empty": "Nenhum histórico ainda — mudanças de taxa, correções de saldo e observações vão aparecer aqui.",
         "rateChange": "Taxa alterada de {from}% para {to}%",
         "termChange": "Prazo alterado de {from} para {to} meses",
         "plannedPaymentChange": "Pagamento planejado alterado de {from} para {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Saldo devedor corrigido de {from} para {to}"
       },
       "payments": {
-        "title": "Pagamentos recentes",
-        "empty": "Nenhum pagamento registrado para este empréstimo ainda.",
-        "loadError": "Não foi possível carregar os pagamentos recentes.",
-        "seeAll": "Ver todos",
-        "allTitle": "Todos os pagamentos"
+        "loadError": "Não foi possível carregar os pagamentos recentes."
       },
       "recordPayment": "Registrar pagamento",
       "payoffChart": {

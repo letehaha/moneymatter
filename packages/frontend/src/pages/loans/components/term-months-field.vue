@@ -2,6 +2,7 @@
   <InputField
     :model-value="modelValue"
     type="number"
+    only-positive
     :label="label"
     :placeholder="placeholder"
     :disabled="disabled"

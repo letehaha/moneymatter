@@ -16,7 +16,7 @@ import { statsTransactions } from '@services/stats/stats-transactions';
 import { format } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { findBucketIndex } from '../utils';
+import { buildBucketLookup } from '../utils';
 import { generatePivotBuckets, getBucketKey, getBucketLabel } from './buckets';
 import { getPivotStrategy } from './dimensions';
 import type { PivotReportResultMinor, PivotReportRowMinor } from './rows';
@@ -128,7 +128,8 @@ export const getPivotReport = async ({
     columns.set(columnKey, (columns.get(columnKey) ?? 0) + minor);
   };
 
-  const bucketIndexForTime = (time: Date): number => findBucketIndex({ transactionTime: time, buckets, timezone });
+  const lookupBucket = buildBucketLookup({ buckets, timezone });
+  const bucketIndexForTime = (time: Date): number => lookupBucket({ transactionTime: time });
 
   await strategy.aggregate({
     transactions,

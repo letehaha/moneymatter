@@ -18,13 +18,23 @@ jest.mock('@models/transactions-query', () => ({ __esModule: true, findTransacti
 
 /* eslint-disable import/first */
 import RefundTransactions from '@models/refund-transactions.model';
+import TransactionSplitTags from '@models/transaction-split-tags.model';
 import TransactionSplits from '@models/transaction-splits.model';
+import TransactionTags from '@models/transaction-tags.model';
 
-import { allocateTransaction, computeCategoryAllocations, refundLegs, resolveRefundPairs } from './category-allocation';
+import {
+  allocateTransaction,
+  computeCategoryAllocations,
+  loadTransactionLegs,
+  refundLegs,
+  resolveRefundPairs,
+} from './category-allocation';
 /* eslint-enable import/first */
 
 const splitsFindAll = jest.mocked(TransactionSplits.findAll) as unknown as jest.Mock<() => Promise<unknown[]>>;
 const refundsFindAll = jest.mocked(RefundTransactions.findAll) as unknown as jest.Mock<() => Promise<unknown[]>>;
+const txTagsFindAll = jest.mocked(TransactionTags.findAll) as unknown as jest.Mock<() => Promise<unknown[]>>;
+const splitTagsFindAll = jest.mocked(TransactionSplitTags.findAll) as unknown as jest.Mock<() => Promise<unknown[]>>;
 
 const buildTransaction = ({
   id,
@@ -248,5 +258,113 @@ describe('refundLegs', () => {
     expect(
       refundLegs({ pairs: [pair], side: TRANSACTION_TYPES.income, filters, countedTxIds: new Set(['tx-2']) }),
     ).toEqual([]);
+  });
+});
+
+describe('tag query gating', () => {
+  it('skips TransactionTags and TransactionSplitTags when no tag filters or withTagIds are set', async () => {
+    splitsFindAll.mockResolvedValue([
+      {
+        id: 'split-1',
+        transactionId: 'tx-1',
+        categoryId: 'cat-b',
+        amount: Money.fromDecimal('5'),
+        refAmount: Money.fromDecimal('5'),
+      },
+    ]);
+    refundsFindAll.mockResolvedValue([
+      { originalTxId: 'tx-1', refundTxId: 'tx-2', splitId: 'split-1', userId: 1, amount: null },
+    ]);
+
+    const result = await computeCategoryAllocations({
+      transactions: [
+        buildTransaction({ id: 'tx-1', refAmount: '10', refundLinked: true }),
+        buildTransaction({
+          id: 'tx-2',
+          refAmount: '3',
+          categoryId: 'cat-c',
+          transactionType: TRANSACTION_TYPES.income,
+          refundLinked: true,
+        }),
+      ],
+      applyRefunds: true,
+      decimals: 2,
+    });
+
+    expect(txTagsFindAll).not.toHaveBeenCalled();
+    expect(splitTagsFindAll).not.toHaveBeenCalled();
+    expect(result.refunds).toHaveLength(1);
+  });
+
+  it('loads TransactionTags and TransactionSplitTags when tag filters are active', async () => {
+    splitsFindAll.mockResolvedValue([
+      {
+        id: 'split-1',
+        transactionId: 'tx-1',
+        categoryId: 'cat-b',
+        amount: Money.fromDecimal('5'),
+        refAmount: Money.fromDecimal('5'),
+      },
+    ]);
+
+    await computeCategoryAllocations({
+      transactions: [buildTransaction({ id: 'tx-1', refAmount: '10' })],
+      applyRefunds: false,
+      decimals: 2,
+      filters: { tagIds: ['tag-1'] },
+    });
+
+    expect(txTagsFindAll).toHaveBeenCalledTimes(1);
+    expect(splitTagsFindAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads refund and leg tags when withTagIds is true', async () => {
+    refundsFindAll.mockResolvedValue([
+      { originalTxId: 'tx-1', refundTxId: 'tx-2', splitId: 'split-1', userId: 1, amount: null },
+    ]);
+
+    await computeCategoryAllocations({
+      transactions: [
+        buildTransaction({ id: 'tx-1', refAmount: '10', refundLinked: true }),
+        buildTransaction({
+          id: 'tx-2',
+          refAmount: '3',
+          categoryId: 'cat-c',
+          transactionType: TRANSACTION_TYPES.income,
+          refundLinked: true,
+        }),
+      ],
+      applyRefunds: true,
+      decimals: 2,
+      withTagIds: true,
+    });
+
+    expect(txTagsFindAll).toHaveBeenCalledTimes(2);
+    expect(splitTagsFindAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('loadTransactionLegs with split-rows queries TransactionTags only for rows that have splits', async () => {
+    splitsFindAll.mockResolvedValue([
+      {
+        id: 'split-1',
+        transactionId: 'tx-split',
+        categoryId: 'cat-b',
+        amount: Money.fromDecimal('5'),
+        refAmount: Money.fromDecimal('5'),
+      },
+    ]);
+
+    await loadTransactionLegs({
+      rows: [
+        buildTransaction({ id: 'tx-split', refAmount: '10' }),
+        buildTransaction({ id: 'tx-unsplit', refAmount: '20' }),
+      ],
+      decimals: 2,
+      txTags: 'split-rows',
+    });
+
+    expect(splitTagsFindAll).toHaveBeenCalledTimes(1);
+    expect(txTagsFindAll).toHaveBeenCalledTimes(1);
+    expect(txTagsFindAll).toHaveBeenCalledWith({ where: { transactionId: expect.anything() } });
   });
 });

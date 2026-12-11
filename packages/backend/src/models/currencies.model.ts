@@ -1,4 +1,5 @@
 import { MAX_CURRENCY_DECIMALS } from '@bt/shared/types';
+import { invalidateBaseCurrencyCache } from '@common/lib/base-currency-cache';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { invalidateCurrencyDecimalsCache } from '@common/lib/currency-decimals-cache';
 import { ValidationError } from '@js/errors';
@@ -12,6 +13,7 @@ import {
   DataType,
   AfterSave,
   AfterDestroy,
+  AfterBulkCreate,
   AfterBulkUpdate,
   AfterBulkDestroy,
 } from 'sequelize-typescript';
@@ -68,12 +70,18 @@ export default class Currencies extends Model {
   @AfterDestroy
   static invalidateDecimalsCacheForRow(instance: Currencies) {
     invalidateCurrencyDecimalsCache({ code: instance.code });
+    // Custom currencies cannot be base currencies, so skip invalidating every user's base cache for them.
+    if (!instance.isCustom) {
+      return invalidateBaseCurrencyCache();
+    }
   }
 
+  @AfterBulkCreate
   @AfterBulkUpdate
   @AfterBulkDestroy
   static invalidateDecimalsCacheForBulk() {
     invalidateCurrencyDecimalsCache();
+    return invalidateBaseCurrencyCache();
   }
 }
 

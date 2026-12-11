@@ -5,7 +5,7 @@
     "notFound": "Бюджет не найден",
     "notFoundDescription": "Не удалось найти этот бюджет. Возможно, он был удалён или у вас нет к нему доступа.",
     "backToList": "Вернуться к трекерам",
-    "newBudget": "Новый бюджет",
+    "newBudget": "Новый трекер",
     "createBudget": "Создать бюджет",
     "creation": {
       "success": "Бюджет создан",
@@ -86,9 +86,9 @@
         "title": "Трекеров пока нет",
         "description": "Создайте бюджет, чтобы отслеживать расходы или контролировать отдельные финансовые события."
       },
-      "searchPlaceholder": "Search trackers",
+      "searchPlaceholder": "Поиск трекеров",
       "filters": {
-        "all": "All",
+        "all": "Все",
         "autoAdd": "Auto-add on",
         "handPicked": "Hand-picked",
         "archived": "Archived"
@@ -113,14 +113,14 @@
       "menu": {
         "moreActions": "More actions",
         "open": "Open",
-        "duplicate": "Duplicate"
+        "duplicate": "Дублировать"
       },
       "duplicateSuccess": "Tracker duplicated",
       "duplicateError": "Failed to duplicate tracker",
       "archiveSuccess": "Tracker archived",
       "unarchiveSuccess": "Tracker unarchived",
       "noMatch": {
-        "title": "Nothing matches \"{query}\"",
+        "title": "Нет совпадений с \"{query}\"",
         "titleNoQuery": "No trackers match these filters",
         "description": "Try another name, or include archived trackers.",
         "includeArchived": "Include archived"
@@ -181,11 +181,11 @@
       "autoAdds": "Auto-adds",
       "membersLabel": "Members: {count}",
       "actions": {
-        "share": "Share",
-        "setLimits": "Set limits",
+        "share": "Поделиться",
+        "setLimits": "Задать лимиты",
         "removeLimits": "Remove limits",
         "duplicate": "Duplicate",
-        "openInTransactions": "Open in Transactions",
+        "openInTransactions": "Открыть в транзакциях",
         "more": "More actions"
       },
       "shareDialog": {
@@ -353,9 +353,9 @@
         "noStartDate": "Set a start date to use smart tracking"
       },
       "hideTip": {
-        "title": "Hide this tip?",
+        "title": "Скрыть этот совет?",
         "description": "You can still turn on smart tracking in the tracker's settings.",
-        "neverShow": "Never show again",
+        "neverShow": "Больше не показывать",
         "neverShowHint": "Hides it on every tracker, not just this one.",
         "confirm": "Hide"
       },

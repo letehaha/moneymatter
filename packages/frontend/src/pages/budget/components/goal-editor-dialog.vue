@@ -293,6 +293,7 @@ const submit = () => {
         <div v-if="state.repeats" class="grid grid-cols-2 gap-3">
           <InputField
             type="number"
+            only-positive
             :model-value="state.repeatEvery"
             :label="$t('budgetPlans.goals.repeatEveryLabel')"
             :placeholder="$t('budgetPlans.goals.repeatEveryPlaceholder')"

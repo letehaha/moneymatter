@@ -284,8 +284,6 @@
     "loan": {
       "nameLabel": "Nome do empréstimo",
       "namePlaceholder": "ex.: Financiamento do apartamento",
-      "loanTypeLabel": "Tipo de empréstimo",
-      "loanTypePlaceholder": "Escolha o tipo de empréstimo",
       "currencyLabel": "Moeda",
       "currencyPlaceholder": "Escolha uma moeda",
       "originalPrincipalLabel": "Valor principal original",
@@ -318,8 +316,12 @@
       "currentBalanceLabel": "Saldo devedor atual",
       "balanceAsOfLabel": "Saldo em",
       "balanceAsOfPlaceholder": "DD/MM/AAAA",
-      "securedByLabel": "Secured by",
+      "securedByLabel": "What does it pay for?",
       "securedByPlaceholder": "Not linked",
+      "applyToPaymentsTitle": "Apply to existing payments?",
+      "applyToPaymentsDescription": "This loan has 1 payment in its currency. Apply the new setting to it too? | This loan has {count} payments in its currency. Apply the new setting to them too?",
+      "applyToPaymentsConfirm": "Apply to 1 payment | Apply to {count} payments",
+      "applyToPaymentsOnlyNew": "Only new payments",
       "saveButton": "Salvar alterações",
       "submitButton": "Criar empréstimo",
       "submitButtonLoading": "Criando…",
@@ -340,7 +342,42 @@
         "asOfInFuture": "A data não pode estar no futuro",
         "startDateInFuture": "A data de início não pode estar no futuro"
       },
-      "balanceExceedsPrincipalWarning": "O saldo devedor é maior que o valor principal original — confira esses valores."
+      "balanceExceedsPrincipalWarning": "O saldo devedor é maior que o valor principal original — confira esses valores.",
+      "wizard": {
+        "steps": {
+          "basics": "Basics",
+          "amount": "Amount",
+          "schedule": "Schedule",
+          "spending": "Spending"
+        },
+        "basicsTitle": "What kind of loan is it?",
+        "basicsSubtitle": "We'll set it up to match.",
+        "amountTitle": "How much is it?",
+        "amountSubtitle": "Check your latest loan statement.",
+        "scheduleTitle": "Rate and schedule",
+        "scheduleSubtitle": "From your loan agreement, then how you actually pay.",
+        "spendingTitle": "How should payments count?",
+        "spendingSubtitle": "This decides what shows up as spending in your stats and budgets. You can change it later.",
+        "termsGroup": "Loan terms",
+        "paymentsGroup": "Your payments",
+        "paidOffSoFar": "paid off so far",
+        "securedByHint": "Link the home or car this loan bought, so you can see what you own against what you owe.",
+        "securedByEmptyHint": "You can add an asset that this loan pays for, then link it here to see your equity.",
+        "securedByEmptyPlaceholder": "No homes or vehicles yet",
+        "addExtraDetails": "Add lender or account number",
+        "continueButton": "Continue",
+        "backButton": "Back",
+        "spending": {
+          "wholeTitle": "Count the whole payment",
+          "wholeDescription": "The money left your account, so all of it is spending.",
+          "interestTitle": "Count only the interest",
+          "interestDescription": "Principal pays down your debt and isn't counted as spending.",
+          "spendingAmount": "{amount} spending",
+          "toLoanAmount": "{amount} to loan",
+          "howItWorks": "How it works",
+          "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
+        }
+      }
     },
     "assetPurchase": {
       "sectionTitle": "Purchase details",
@@ -397,7 +434,9 @@
     },
     "tagSelect": {
       "placeholder": "Escolha as tags...",
-      "noTagsAvailable": "Nenhuma tag disponível"
+      "noTagsAvailable": "Nenhuma tag disponível",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Escolha as categorias...",

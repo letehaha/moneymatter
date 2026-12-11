@@ -1,3 +1,4 @@
+import { SEMI_MONTHLY_MIN_GAP_DAYS, validateSemiMonthlyDays } from '@bt/shared/subscriptions/recurrence';
 import {
   ACCOUNT_TYPES,
   SUBSCRIPTION_FREQUENCIES,
@@ -80,6 +81,54 @@ export const findRecurrenceProblem = ({
     }
   }
   return null;
+};
+
+/** The two payment days of a semi-monthly schedule; ignored for every other frequency. */
+export interface SemiMonthlyDays {
+  anchorDay: number | null | undefined;
+  secondAnchorDay: number | null | undefined;
+}
+
+/**
+ * Which semi-monthly day rule a schedule breaks, as a backend i18n key plus the field at fault,
+ * or null when it holds: semi-monthly needs both days, far enough apart; other frequencies
+ * take no days, since their anchor comes from the due date.
+ */
+export const findSemiMonthlyDaysProblem = ({
+  frequency,
+  anchorDay,
+  secondAnchorDay,
+}: SemiMonthlyDays & { frequency: Partial<SubscriptionRecurrence>['frequency'] }): {
+  key: string;
+  field: 'anchorDay' | 'secondAnchorDay';
+  variables?: Record<string, number>;
+} | null => {
+  if (frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly) {
+    if (frequency === undefined || (anchorDay == null && secondAnchorDay == null)) return null;
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysConflict',
+      field: anchorDay != null ? 'anchorDay' : 'secondAnchorDay',
+    };
+  }
+  if (anchorDay == null || secondAnchorDay == null) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysRequired',
+      field: anchorDay == null ? 'anchorDay' : 'secondAnchorDay',
+    };
+  }
+  if (!validateSemiMonthlyDays({ anchorDay, secondAnchorDay })) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysTooClose',
+      field: 'secondAnchorDay',
+      variables: { days: SEMI_MONTHLY_MIN_GAP_DAYS },
+    };
+  }
+  return null;
+};
+
+export const assertSemiMonthlyDaysConsistent = (params: Parameters<typeof findSemiMonthlyDaysProblem>[0]): void => {
+  const problem = findSemiMonthlyDaysProblem(params);
+  if (problem) throw new ValidationError({ message: t({ key: problem.key, variables: problem.variables }) });
 };
 
 /**

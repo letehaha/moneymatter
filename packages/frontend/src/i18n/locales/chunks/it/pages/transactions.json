@@ -24,12 +24,11 @@
         "allTypes": "Tutti i tipi"
       },
       "amountRange": {
-        "from": "Importo da (≥)",
-        "to": "A (≤)",
-        "placeholderFrom": "≥ di",
-        "placeholderTo": "≤ di",
+        "label": "Amount",
         "compactFrom": "Importo minimo",
-        "compactTo": "Importo massimo"
+        "compactTo": "Importo massimo",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Rimborsi"
@@ -231,6 +230,10 @@
         "group": "Gruppo",
         "refund": "Rimborso",
         "split": "Suddivisione"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Fuori dai conti",
       "hint": "Fare clic su una cella per modificarla, oppure su ↗ per aprire la transazione completa. Selezionare le righe per la modifica multipla.",

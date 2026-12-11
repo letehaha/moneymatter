@@ -5,8 +5,37 @@ import {
   countDigitsBeforeCaret,
   limitAmountDecimals,
   limitDecimalDigits,
+  normalizeNumberInput,
   parseAmountInput,
 } from './formatted-amount';
+
+describe('normalizeNumberInput', () => {
+  it.each<[string, boolean, boolean, string]>([
+    ['1,5', true, false, '1.5'],
+    ['12.5,', true, false, '12.5'],
+    ['0.123,', true, false, '0.123'],
+    ['1.500,', true, false, '1.500'],
+    ['1,234.56', true, true, '1234.56'],
+    ['1.234,56', true, true, '1234.56'],
+    ['1,234,567', true, true, '1234567'],
+    ['1,234.56', true, false, '1.23456'],
+    ['1,234', true, true, '1.234'],
+    ['1.2.3', true, true, '1.23'],
+    ['-5', true, false, '-5'],
+    ['\u22125', true, false, '-5'],
+    ['-5', false, false, '5'],
+    ['5-3', true, false, '53'],
+    ['-', true, false, '-'],
+    ['', true, false, ''],
+    ['1e', true, false, '1'],
+    ['100 EUR', true, true, '100'],
+    ['1.5e3', true, true, '1.5e3'],
+    ['1e-7', false, true, '1e-7'],
+    ['-1e3', false, true, '1e3'],
+  ])('%s (negatives: %s, groups: %s) → %s', (raw, allowNegative, detectGroups, expected) => {
+    expect(normalizeNumberInput({ raw, allowNegative, detectGroups })).toBe(expected);
+  });
+});
 
 describe('parseAmountInput', () => {
   describe("decimalSeparator '.'", () => {

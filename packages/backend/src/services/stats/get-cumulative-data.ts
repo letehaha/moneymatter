@@ -173,6 +173,7 @@ async function getPeriodData({
     access: { accessibleTo: userId },
     planned: 'exclude',
     refunds: 'net',
+    includeRefundTags: Boolean(tagIds?.length || excludedTagIds?.length),
     loanPrincipal: 'per-payment',
     decimals,
     window: { from, to: effectiveTo, timezone },

@@ -1,3 +1,4 @@
+import { validateSemiMonthlyDays } from '@bt/shared/subscriptions/recurrence';
 import { BUDGET_PLAN_CADENCES, BUDGET_PLAN_CARRY_POLICIES, BUDGET_PLAN_MAX_INTERVAL_N } from '@bt/shared/types';
 import { dateBound } from '@common/lib/zod/custom-types';
 import { toUtcDateString } from '@common/utils/date';
@@ -11,7 +12,6 @@ import {
   PeriodCadenceConfig,
   anchorParts,
   countPeriodsBetween,
-  validateSemiMonthlyDays,
 } from './periods/period-enumerator';
 
 /** "Last day of the month" is `anchorDate.day = 31`; the enumerator clamps it. */

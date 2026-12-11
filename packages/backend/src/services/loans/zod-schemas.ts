@@ -166,7 +166,7 @@ export const linkLoanPaymentsBodySchema = z.object({
       message: 'transactionIds must not contain duplicates',
     }),
   confirmOverpay: z.boolean().optional(),
-  principals: z.record(recordId(), z.number().positive({ message: 'principal must be > 0' })).optional(),
+  principals: z.record(recordId(), z.number().nonnegative({ message: 'principal must be >= 0' })).optional(),
   interests: z.record(recordId(), z.number().nonnegative({ message: 'interest must be >= 0' })).optional(),
 });
 

@@ -81,6 +81,50 @@ export const parseAmountInput = ({
   return { fragment, numeric: Number.isNaN(numeric) ? null : numeric };
 };
 
+const EXPONENT_NUMBER = /^-?(\d+\.?\d*|\.\d+)e[+-]?\d+$/i;
+
+/**
+ * Canonicalizes typed or pasted number text to '.' decimals, whatever the user's locale.
+ * '.' and ',' both act as the decimal point; later separators are dropped, as is any '-' but a leading one.
+ * With `detectGroups` (a paste), separators that only split 3-digit groups ("1,234,567", "1.234,56") are
+ * thousands; it stays off for typing, where a stray separator after "0.123" must not make it 123.
+ */
+export const normalizeNumberInput = ({
+  raw,
+  allowNegative,
+  detectGroups,
+}: {
+  raw: string;
+  allowNegative: boolean;
+  detectGroups: boolean;
+}): string => {
+  const trimmed = raw.trim().replace(/\u2212/g, '-');
+  const sign = allowNegative && trimmed.startsWith('-') ? '-' : '';
+  if (EXPONENT_NUMBER.test(trimmed)) return sign + trimmed.replace(/^-/, '');
+
+  const stripped = trimmed.replace(/[^\d.,]/g, '');
+  const separators = stripped.replace(/\d/g, '');
+
+  if (detectGroups && separators.length > 1) {
+    const chunks = stripped.split(/[.,]/);
+    const group = separators[0]!;
+    const lastIsDecimal = separators.at(-1) !== group;
+    const groupCount = lastIsDecimal ? separators.length - 1 : separators.length;
+    const isGrouped =
+      [...separators.slice(0, groupCount)].every((separator) => separator === group) &&
+      chunks.slice(1, groupCount + 1).every((chunk) => chunk.length === 3);
+    if (isGrouped) {
+      const integer = chunks.slice(0, groupCount + 1).join('');
+      return sign + (lastIsDecimal ? `${integer}.${chunks.at(-1)}` : integer);
+    }
+  }
+
+  const first = stripped.search(/[.,]/);
+  return (
+    sign + (first === -1 ? stripped : `${stripped.slice(0, first)}.${stripped.slice(first + 1).replace(/[.,]/g, '')}`)
+  );
+};
+
 /**
  * Keeps at most `decimals` digits after the '.' of a plain number string; 0 drops the '.'
  * as well. Exponent notation ("1.5e3") comes back unchanged: slicing it would cut the exponent.

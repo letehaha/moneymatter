@@ -316,6 +316,7 @@ const onSubmit = async () => {
         v-model="form.quantity"
         :label="$t('forms.investmentTransaction.quantityLabel')"
         type="number"
+        only-positive
         step="any"
         :placeholder="$t('forms.investmentTransaction.quantityPlaceholder')"
         :disabled="createTransactionMutation.isPending.value"
@@ -328,6 +329,7 @@ const onSubmit = async () => {
           v-model="form.price"
           :label="$t('forms.investmentTransaction.priceLabel')"
           type="number"
+          only-positive
           step="any"
           :placeholder="$t('forms.investmentTransaction.pricePlaceholder')"
           :disabled="createTransactionMutation.isPending.value"
@@ -342,6 +344,7 @@ const onSubmit = async () => {
         v-model="form.fees"
         :label="$t('forms.investmentTransaction.feesLabel')"
         type="number"
+        only-positive
         step="any"
         :placeholder="$t('forms.investmentTransaction.feesPlaceholder')"
         :disabled="createTransactionMutation.isPending.value"
@@ -394,6 +397,7 @@ const onSubmit = async () => {
                     : $t('forms.investmentTransaction.settlement.totalPaidLabel')
                 "
                 type="number"
+                only-positive
                 step="any"
                 :placeholder="$t('forms.investmentTransaction.settlement.totalPlaceholder')"
                 :disabled="createTransactionMutation.isPending.value"
@@ -419,6 +423,7 @@ const onSubmit = async () => {
                   v-model="form.settlementFees"
                   :label="$t('forms.investmentTransaction.settlement.feeLabel')"
                   type="number"
+                  only-positive
                   step="any"
                   :placeholder="$t('forms.investmentTransaction.settlement.feePlaceholder')"
                   :disabled="createTransactionMutation.isPending.value"
@@ -433,6 +438,7 @@ const onSubmit = async () => {
                   v-model="form.settlementRate"
                   :label="$t('forms.investmentTransaction.settlement.rateLabel')"
                   type="number"
+                  only-positive
                   step="any"
                   :placeholder="$t('forms.investmentTransaction.settlement.ratePlaceholder')"
                   :disabled="createTransactionMutation.isPending.value"

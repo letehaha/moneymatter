@@ -416,7 +416,7 @@ test.describe('Family sharing — recipient view', () => {
     const dialog = page.getByRole('dialog').first();
     await expect(dialog).toBeVisible({ timeout: 10_000 });
 
-    await dialog.locator('input[type="number"]').first().fill('17');
+    await dialog.locator('input[data-type="number"]').first().fill('17');
     await dialog.getByRole('button', { name: /^create transaction$/i }).click();
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 15_000 });

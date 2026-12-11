@@ -1,3 +1,4 @@
+import { baseCurrencyCache, type BaseCurrencyPrecision } from '@common/lib/base-currency-cache';
 import { getCachedCurrencyDecimals, setCachedCurrencyDecimals } from '@common/lib/currency-decimals-cache';
 import { assertDecimals, Money } from '@common/types/money';
 import { t } from '@i18n/index';
@@ -89,16 +90,22 @@ export const getCurrencyDecimals = async ({ userId, code }: { userId: number; co
   return decimals;
 };
 
+type ReportBaseCurrencyPrecision = BaseCurrencyPrecision | { code: null; decimals: 2 };
+
 /** Code and decimals of the user's base currency, or null for a user who has not picked one yet. */
-const findBaseCurrencyPrecision = async ({ userId }: { userId: number }) => {
-  const baseCurrency = await getBaseCurrency({ userId });
-  if (!baseCurrency) return null;
+const findBaseCurrencyPrecision = ({ userId }: { userId: number }): Promise<BaseCurrencyPrecision | null> =>
+  baseCurrencyCache.getOrLoad({
+    userId,
+    load: async () => {
+      const baseCurrency = await getBaseCurrency({ userId });
+      if (!baseCurrency) return null;
 
-  const { code, digits } = baseCurrency.currency;
-  assertDecimals({ decimals: digits, caller: `Currency ${code}` });
+      const { code, digits } = baseCurrency.currency;
+      assertDecimals({ decimals: digits, caller: `Currency ${code}` });
 
-  return { code, decimals: digits };
-};
+      return { code, decimals: digits };
+    },
+  });
 
 /** Code and decimals of the user's base currency. A user without a base currency is an error. */
 export const getBaseCurrencyPrecision = async ({ userId }: { userId: number }) => {
@@ -120,11 +127,23 @@ export const getBaseCurrencyDecimals = async ({ userId }: { userId: number }): P
   (await getBaseCurrencyPrecision({ userId })).decimals;
 
 /**
+ * Code and decimals of the user's base currency for read-only reports. A user without a base
+ * currency has nothing converted into one, so the report computes its empty result at 2 decimals
+ * with `code: null` instead of failing.
+ */
+export const getReportBaseCurrencyPrecision = async ({
+  userId,
+}: {
+  userId: number;
+}): Promise<ReportBaseCurrencyPrecision> =>
+  (await findBaseCurrencyPrecision({ userId })) ?? { code: null, decimals: 2 };
+
+/**
  * `getBaseCurrencyDecimals` for read-only reports. A user without a base currency has nothing
  * converted into one, so the report computes its empty result at 2 decimals instead of failing.
  */
 export const getReportBaseCurrencyDecimals = async ({ userId }: { userId: number }): Promise<number> =>
-  (await findBaseCurrencyPrecision({ userId }))?.decimals ?? 2;
+  (await getReportBaseCurrencyPrecision({ userId })).decimals;
 
 /**
  * Decimals of both currencies of a conversion, in the shape `calculateRefAmountFromParams` takes.

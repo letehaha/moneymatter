@@ -32,7 +32,7 @@
       "principalPlaceholder": "Введіть основну суму",
       "principalEstimate": "Оцінка: {amount}",
       "interestEstimateLine": "Відсотки {interest} (оцінка) · Інше {other}",
-      "principalRangeError": "Має бути більше 0 і не більше {amount}",
+      "principalRangeError": "Має бути 0 або більше і не більше {amount}",
       "applyAllEstimates": "Застосувати оцінку до всіх",
       "fillPrincipals": "Заповніть {count} основну суму або застосуйте оцінки | Заповніть {count} основні суми або застосуйте оцінки | Заповніть {count} основних сум або застосуйте оцінки",
       "estimatesUnavailable": "Не вдалося завантажити історію балансу кредиту, тому оцінки основної суми недоступні."

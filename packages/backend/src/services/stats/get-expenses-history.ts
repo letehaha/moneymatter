@@ -1,6 +1,6 @@
 import { TRANSACTION_TYPES } from '@bt/shared/types';
 import * as Transactions from '@models/transactions.model';
-import { type StatsScopeFilters, buildStatsScopeWhere } from '@services/stats/stats-scope-filters';
+import { type StatsScopeFilters, buildStatsScopeWhere, legCategoryWhere } from '@services/stats/stats-scope-filters';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import { Op } from 'sequelize';
 
@@ -21,7 +21,10 @@ interface GetExpensesHistoryParams extends StatsScopeFilters {
   userId: number;
   from?: string;
   to?: string;
-  transactionType?: TRANSACTION_TYPES;
+  /** Transaction types to include in the query. Defaults to `[TRANSACTION_TYPES.expense]`. */
+  transactionTypes?: readonly [TRANSACTION_TYPES, ...TRANSACTION_TYPES[]];
+  /** Pre-expanded descendant category ids; narrows rows in SQL to those matching on primary or split category. */
+  expandedCategoryIds?: string[];
   /** Drops pending planned rows, leaving only money that actually moved. */
   excludePlanned?: boolean;
   /** IANA zone whose calendar days `from` and `to` name. Defaults to UTC. */
@@ -31,22 +34,11 @@ interface GetExpensesHistoryParams extends StatsScopeFilters {
 }
 
 /**
- * Fetches the expense history for a specified user within an optional date range and account.
+ * Fetches transaction history for spending-by-categories reports within an optional date range and scope.
  *
- * Category scoping (selected and hidden categories alike) and per-leg tag matching are left to the
- * caller: a transaction can split across several categories and tags, so a row that looks irrelevant
- * by its own `categoryId` may still carry legs that belong in the report.
- *
- * @param {Object} params - The parameters for fetching balances.
- * @param {number} params.userId - The ID of the user for whom balances are to be fetched.
- * @param {string} [params.from] - The start date (inclusive) of the date range in 'yyyy-mm-dd' format.
- * @param {string} [params.to] - The end date (inclusive) of the date range in 'yyyy-mm-dd' format.
- * @param {string} [params.accountId] - Load history for asked account.
- * @returns {Promise<BalanceModel[]>} - A promise that resolves to an array of expenses records.
- * @throws {Error} - Throws an error if the database query fails.
- *
- * @example
- * const balances = await getExpensesHistory({ userId: 1, from: '2023-01-01', to: '2023-12-31' });
+ * Optional `expandedCategoryIds` filters rows in SQL via `legCategoryWhere` (primary or any split);
+ * hidden categories and per-leg category/tag filtering remain on the caller so splits mixing
+ * included and excluded categories keep only their matching legs.
  */
 export const getExpensesHistory = async ({
   userId,
@@ -58,7 +50,8 @@ export const getExpensesHistory = async ({
   excludedPayeeIds,
   tagIds,
   excludedTagIds,
-  transactionType = TRANSACTION_TYPES.expense,
+  expandedCategoryIds,
+  transactionTypes = [TRANSACTION_TYPES.expense],
   excludePlanned,
   timezone = 'UTC',
   decimals,
@@ -75,6 +68,11 @@ export const getExpensesHistory = async ({
     'transactionType',
   ];
 
+  const typeCondition =
+    transactionTypes.length === 1
+      ? { transactionType: transactionTypes[0] }
+      : { transactionType: { [Op.in]: [...transactionTypes] } };
+
   // Refunds are left gross here: the caller runs them through the category-allocation engine,
   // which resolves the pairs itself.
   const { rows } = await statsTransactions({
@@ -88,11 +86,11 @@ export const getExpensesHistory = async ({
     window: { from, to, timezone },
     where: {
       [Op.and]: [
-        { transactionType },
+        typeCondition,
+        ...(expandedCategoryIds?.length ? [legCategoryWhere({ categoryIds: expandedCategoryIds })] : []),
         ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
       ],
     },
-    order: [['time', 'ASC']],
     attributes: dataAttributes,
   });
 

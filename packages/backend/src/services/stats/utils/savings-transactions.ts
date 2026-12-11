@@ -40,6 +40,7 @@ export const fetchSavingsTransactions = async ({
     statsTransactions({
       ...scope,
       refunds: 'net',
+      includeRefundTags: false,
       decimals,
       loanPrincipal: 'gross',
       where: {

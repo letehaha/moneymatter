@@ -168,6 +168,7 @@
               <InputField
                 v-model="form.percentThreshold"
                 type="number"
+                only-positive
                 :label="t('dashboard.widgets.balanceTrend.spikeSettings.percentThreshold')"
                 :error-message="getFieldErrorMessage('form.percentThreshold')"
                 @blur="touchField('form.percentThreshold')"
@@ -185,6 +186,7 @@
               <InputField
                 v-model="form.absoluteThreshold"
                 type="number"
+                only-positive
                 :label="
                   t('dashboard.widgets.balanceTrend.spikeSettings.absoluteThreshold', { symbol: getCurrencySymbol() })
                 "
@@ -204,6 +206,7 @@
               <InputField
                 v-model="form.maxSpikes"
                 type="number"
+                only-positive
                 :label="t('dashboard.widgets.balanceTrend.spikeSettings.maxMarkers')"
                 :error-message="getFieldErrorMessage('form.maxSpikes')"
                 @blur="touchField('form.maxSpikes')"

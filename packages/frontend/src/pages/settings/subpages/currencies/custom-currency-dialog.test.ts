@@ -196,7 +196,6 @@ describe('CustomCurrencyDialog', () => {
     it.each<[string, string]>([
       ['an empty rate', ''],
       ['a zero rate', '0'],
-      ['a negative rate', '-1'],
     ])('refuses %s without calling the API', async (_label, rate) => {
       const wrapper = mountDialog();
 

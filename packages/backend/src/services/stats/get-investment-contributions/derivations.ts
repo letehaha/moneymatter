@@ -1,6 +1,6 @@
 import { type MinorUnits, asMinorUnits } from '@bt/shared/types';
 import type { CategoryRefundPair } from '@services/stats/category-allocation';
-import { type PeriodBucket, findBucketIndex } from '@services/stats/utils';
+import { type PeriodBucket, buildBucketLookup } from '@services/stats/utils';
 
 import { type SavingsTransactionRow, accumulateSavings } from '../get-net-worth-drivers/savings';
 
@@ -45,6 +45,7 @@ export const accumulateContributions = ({
   scope: Set<string>;
 }): { byBucket: Map<string, MinorUnits>[]; activePortfolioIds: Set<string> } => {
   const byBucket: Map<string, MinorUnits>[] = buckets.map(() => new Map<string, MinorUnits>());
+  const lookupBucket = buildBucketLookup({ buckets });
 
   for (const transfer of transfers) {
     const inbound =
@@ -67,7 +68,7 @@ export const accumulateContributions = ({
 
     if (delta === 0) continue;
 
-    const bucketIndex = findBucketIndex({ transactionTime: new Date(transfer.date), buckets });
+    const bucketIndex = lookupBucket({ transactionTime: new Date(transfer.date) });
     if (bucketIndex === -1) continue;
 
     const bucketMap = byBucket[bucketIndex]!;

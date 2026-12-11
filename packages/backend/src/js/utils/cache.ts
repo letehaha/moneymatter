@@ -47,24 +47,43 @@ export class CacheClient<T = unknown> {
   async delete(keyOrPattern: string, isPattern = false): Promise<void> {
     try {
       if (isPattern) {
-        // ioredis applies `keyPrefix` to key arguments but not to the KEYS pattern, so the pattern
+        // ioredis applies `keyPrefix` to key arguments but not to SCAN MATCH, so the pattern
         // carries the prefix itself; otherwise a prefixed client matches nothing.
-        const keys = await redisClient.keys(`${REDIS_KEY_PREFIX ?? ''}${keyOrPattern}`);
-        if (keys.length > 0) {
-          // Strip keyPrefix from keys returned by keys() to avoid double-prefixing
-          const strippedKeys = REDIS_KEY_PREFIX ? keys.map((k) => k.slice(REDIS_KEY_PREFIX!.length)) : keys;
-          await redisClient.del(...strippedKeys);
+        const prefix = REDIS_KEY_PREFIX;
+        const stream = redisClient.scanStream({
+          match: `${prefix ?? ''}${keyOrPattern}`,
+          count: 200,
+        });
+        for await (const batch of stream as AsyncIterable<string[]>) {
+          if (batch.length === 0) continue;
+          // Strip keyPrefix from keys returned by SCAN to avoid double-prefixing on UNLINK.
+          const strippedKeys = prefix ? batch.map((k) => k.slice(prefix.length)) : batch;
+          await this.deleteBatch({ keys: strippedKeys });
         }
       } else {
-        await redisClient.del(keyOrPattern);
+        await redisClient.unlink(keyOrPattern);
       }
     } catch (error) {
       logger.error({ message: `${this.logPrefix} delete error for ${keyOrPattern}:`, error: error as Error });
     }
   }
 
+  async deleteBatch({ keys }: { keys: string[] }): Promise<void> {
+    if (keys.length === 0) return;
+
+    const UNLINK_CHUNK_SIZE = 500;
+    try {
+      for (let i = 0; i < keys.length; i += UNLINK_CHUNK_SIZE) {
+        await redisClient.unlink(...keys.slice(i, i + UNLINK_CHUNK_SIZE));
+      }
+    } catch (error) {
+      logger.error({ message: `${this.logPrefix} batch delete error:`, error: error as Error });
+    }
+  }
+
   async readBatch(keys: string[]): Promise<Map<string, T | null>> {
     const results = new Map<string, T | null>();
+    if (keys.length === 0) return results;
 
     try {
       const cachedResults = await redisClient.mget(...keys);

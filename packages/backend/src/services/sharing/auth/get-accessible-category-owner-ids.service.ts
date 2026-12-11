@@ -1,13 +1,19 @@
-import { RESOURCE_TYPES, RecordId } from '@bt/shared/types';
+import { RESOURCE_TYPES, type RecordId } from '@bt/shared/types';
 import Accounts from '@models/accounts.model';
 import ResourceShares from '@models/resource-shares.model';
 import TrackerTransactions from '@models/tracker-transactions.model';
 import Trackers from '@models/trackers.model';
 import { findTransactions } from '@models/transactions-query';
-import { Op } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
 
+import { parseHouseholdGrantorId } from '../sharing-utils';
 import { getAccessibleAccountIdsForUser } from './get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from './get-accessible-tracker-ids.service';
+
+type CategoryOwnerShareType =
+  | typeof RESOURCE_TYPES.account
+  | typeof RESOURCE_TYPES.household
+  | typeof RESOURCE_TYPES.tracker;
 
 /**
  * Returns the distinct user ids whose categories the caller can legitimately see in their
@@ -33,42 +39,76 @@ import { getAccessibleTrackerIdsForUser } from './get-accessible-tracker-ids.ser
  * cover shared transactions too.
  */
 export const getAccessibleCategoryOwnerIds = async ({ userId }: { userId: number }): Promise<number[]> => {
-  const [accessibleAccountIds, accessibleTrackerIds, ownedTrackerShareRecipientRows] = await Promise.all([
-    getAccessibleAccountIdsForUser({ userId }),
-    getAccessibleTrackerIdsForUser({ userId }),
-    ResourceShares.findAll({
-      where: {
-        ownerUserId: userId,
-        resourceType: RESOURCE_TYPES.tracker,
-        acceptedAt: { [Op.not]: null },
-      },
-      attributes: ['sharedWithUserId'],
-      raw: true,
-    }) as unknown as Promise<Array<{ sharedWithUserId: number }>>,
-  ]);
+  const shareRows = (await ResourceShares.findAll({
+    where: {
+      acceptedAt: { [Op.not]: null },
+      [Op.or]: [
+        {
+          sharedWithUserId: userId,
+          resourceType: { [Op.in]: [RESOURCE_TYPES.account, RESOURCE_TYPES.household, RESOURCE_TYPES.tracker] },
+        },
+        {
+          ownerUserId: userId,
+          resourceType: RESOURCE_TYPES.tracker,
+        },
+      ],
+    },
+    attributes: ['resourceType', 'resourceId', 'ownerUserId', 'sharedWithUserId'],
+    raw: true,
+  })) as unknown as Array<{
+    resourceType: CategoryOwnerShareType;
+    resourceId: string;
+    ownerUserId: number;
+    sharedWithUserId: number;
+  }>;
+
+  if (shareRows.length === 0) return [userId];
 
   const ownerUserIds = new Set<number>([userId]);
+  const sharedAccountIds: string[] = [];
+  const householdGrantorIds: number[] = [];
+  const sharedTrackerIds: string[] = [];
 
-  if (accessibleAccountIds.length) {
-    // `raw: true` is forbidden on the Accounts model because it has Money columns; the
-    // model instances respect the Money getters even though we only read `userId` here.
-    const accountRows = await Accounts.findAll({
-      where: { id: accessibleAccountIds },
-      attributes: ['userId'],
-    });
-    for (const row of accountRows) ownerUserIds.add(row.userId);
+  for (const row of shareRows) {
+    if (row.ownerUserId === userId && row.resourceType === RESOURCE_TYPES.tracker) {
+      ownerUserIds.add(row.sharedWithUserId);
+    }
+    if (row.sharedWithUserId !== userId) continue;
+
+    if (row.resourceType === RESOURCE_TYPES.account) {
+      if (row.resourceId) sharedAccountIds.push(row.resourceId);
+    } else if (row.resourceType === RESOURCE_TYPES.tracker) {
+      if (row.resourceId) sharedTrackerIds.push(row.resourceId);
+    } else if (row.resourceType === RESOURCE_TYPES.household) {
+      const numeric = parseHouseholdGrantorId({ userId, resourceId: row.resourceId });
+      if (numeric !== null) householdGrantorIds.push(numeric);
+    }
   }
 
-  if (accessibleTrackerIds.length) {
-    const trackerRows = (await Trackers.findAll({
-      where: { id: accessibleTrackerIds },
-      attributes: ['userId'],
-      raw: true,
-    })) as unknown as Array<{ userId: number }>;
-    for (const row of trackerRows) ownerUserIds.add(row.userId);
-  }
+  const accountPredicates: WhereOptions[] = [];
+  if (sharedAccountIds.length) accountPredicates.push({ id: { [Op.in]: sharedAccountIds } });
+  if (householdGrantorIds.length) accountPredicates.push({ userId: { [Op.in]: householdGrantorIds } });
 
-  for (const row of ownedTrackerShareRecipientRows) ownerUserIds.add(row.sharedWithUserId);
+  const [accountRows, trackerRows] = await Promise.all([
+    accountPredicates.length
+      ? (Accounts.findAll({
+          where: accountPredicates.length === 1 ? accountPredicates[0] : { [Op.or]: accountPredicates },
+          attributes: ['userId'],
+          // Safe: only `userId` is selected, no Money columns.
+          raw: true,
+        }) as unknown as Promise<Array<{ userId: number }>>)
+      : Promise.resolve<Array<{ userId: number }>>([]),
+    sharedTrackerIds.length
+      ? (Trackers.findAll({
+          where: { id: { [Op.in]: sharedTrackerIds } },
+          attributes: ['userId'],
+          raw: true,
+        }) as unknown as Promise<Array<{ userId: number }>>)
+      : Promise.resolve<Array<{ userId: number }>>([]),
+  ]);
+
+  for (const row of accountRows) ownerUserIds.add(row.userId);
+  for (const row of trackerRows) ownerUserIds.add(row.userId);
 
   return Array.from(ownerUserIds);
 };

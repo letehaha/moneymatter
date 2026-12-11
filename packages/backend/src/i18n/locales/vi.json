@@ -58,6 +58,7 @@
     "notFound": "Transaction not found",
     "missingRequiredFields": "One of required fields are missing: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount is required when changing the amount of a cross-currency transfer.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
     "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "It is not allowed to create a transaction that is a refund and a transfer at the same time",
     "notOwnTransaction": "You can only edit or delete transactions you created on this shared account.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Payment exceeds the remaining loan balance.",
     "loanAccountReadonly": "Loan accounts can only be changed by recording a payment. Use the loan's page to record one.",
     "loanPaymentMustBeExpense": "A loan payment must be an expense — income transactions can't be transferred to a loan.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "A planned transaction must be a plain income or expense — transfers, refunds and imported records are not supported.",
     "plannedAmountMustBePositive": "A planned transaction must have an amount greater than zero.",
     "plannedAccountNotSupported": "Planned transactions are not available on loan and vehicle accounts.",
@@ -210,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "This loan has recorded payments. Delete the payments before deleting the loan.",
     "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Some selected transactions can't be linked to this loan.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "These payments exceed the remaining balance. Confirming will pay the loan off; the extra won't be credited back.",
     "unlinkPaymentNotFound": "Loan payment not found.",
     "unlinkPaymentInvalidSelection": "This transaction is not a payment on this loan.",
@@ -881,6 +889,11 @@
         "required": "A custom frequency needs an interval unit and count.",
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },

@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "记录这笔转账以用于保留缴款历史，但不向投资组合增加现金。如果投资组合创建时已设定正确的当前余额，请使用此选项记录之前的交易。",
         "selectPortfolioPlaceholder": "选择投资组合",
         "noPortfoliosExist": "无投资组合",
-        "destinationTypeLoan": "贷款",
-        "toLoanLabel": "转到贷款",
-        "selectLoanPlaceholder": "选择贷款",
-        "noLoansExist": "无贷款",
         "validation": {
           "required": "此字段为必填",
           "minValue": "金额必须大于或等于 0",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "保存拆分",
         "errors": {
           "amountMustBePositive": "金额必须是正数",
-          "duplicateCategory": "复制分类",
-          "cannotUseMainCategory": "不可在拆分内使用主分类"
+          "duplicateCategory": "复制分类"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "无法更新模板。请重试。",
           "delete": "无法删除模板。请重试。"
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "适用于贷款的金额",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "原始账户货币为 {source}，贷款货币为 {loan}。我们会根据当前汇率预先填入金额——如果您的银行采用了不同的汇率，请进行调整。",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "保存",
       "recordButton": "记录",
       "overdrawWarning": "金额已超过 {account} 的余额，将导致账户透支。",

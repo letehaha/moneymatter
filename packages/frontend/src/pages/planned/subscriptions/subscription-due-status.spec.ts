@@ -16,7 +16,10 @@ const scheduled = ({
 }): SubscriptionListItem =>
   buildSubscription({
     nextDueDate,
-    currentPeriod: periodStatus && nextDueDate ? { id: 'period-1', dueDate: nextDueDate, status: periodStatus } : null,
+    currentPeriod:
+      periodStatus && nextDueDate
+        ? { id: 'period-1', dueDate: nextDueDate, nominalDueDate: nextDueDate, status: periodStatus }
+        : null,
   });
 
 describe('daysUntilDue', () => {
@@ -80,7 +83,12 @@ describe('isSubscriptionOverdue', () => {
   it('is false for a stored overdue period when there is no next due date (paused or ended)', () => {
     const subscription = buildSubscription({
       nextDueDate: null,
-      currentPeriod: { id: 'period-1', dueDate: '2025-06-12', status: SUBSCRIPTION_PERIOD_STATUSES.overdue },
+      currentPeriod: {
+        id: 'period-1',
+        dueDate: '2025-06-12',
+        nominalDueDate: '2025-06-12',
+        status: SUBSCRIPTION_PERIOD_STATUSES.overdue,
+      },
     });
     expect(isSubscriptionOverdue({ subscription, now: NOW })).toBe(false);
   });

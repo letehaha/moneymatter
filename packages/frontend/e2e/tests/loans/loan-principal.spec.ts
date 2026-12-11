@@ -108,7 +108,7 @@ const openLinkDialog = async ({ page }: { page: Page }) => {
 const linkRow = ({ dialog, amount }: { dialog: Locator; amount: number }) =>
   dialog.locator('[data-index]').filter({ hasText: amount.toLocaleString('en-US') });
 
-const principalInput = ({ row }: { row: Locator }) => row.locator('input[type="number"]');
+const principalInput = ({ row }: { row: Locator }) => row.locator('input[data-type="number"]');
 
 test.describe.configure({ mode: 'serial' });
 

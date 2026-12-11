@@ -38,7 +38,6 @@ export const getLoanPaymentRules = ({
   isInterestWithinRemainder: MaybeRefOrGetter<boolean>;
   requiredRule?: ValidationRule;
 }) => {
-  const loanAmount = { required: requiredRule, minValue: minValue(minAmount) };
   const notOverpay = helpers.withMessage(
     () => t('dialogs.loanPayment.overpayError', { max: toValue(formattedMaxPayment) }),
     (value: unknown) =>
@@ -49,7 +48,9 @@ export const getLoanPaymentRules = ({
 
   return {
     principal: {
-      ...loanAmount,
+      required: requiredRule,
+      // Zero is an interest-only payment.
+      minValue: minValue(0),
       notAboveAmount: helpers.withMessage(
         () => t('dialogs.loanPayment.principalAboveAmountError'),
         (value: unknown) => isEmpty(value) || isEmpty(toValue(amount)) || Number(value) <= Number(toValue(amount)),
@@ -62,6 +63,6 @@ export const getLoanPaymentRules = ({
         () => toValue(isInterestWithinRemainder),
       ),
     },
-    targetAmount: { ...loanAmount, notOverpay },
+    targetAmount: { required: requiredRule, minValue: minValue(minAmount), notOverpay },
   };
 };

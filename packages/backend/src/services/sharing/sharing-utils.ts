@@ -1,3 +1,5 @@
+import { logger } from '@js/utils/logger';
+
 /**
  * Coerces a string-or-number that is expected to encode a positive integer (e.g.
  * `ResourceShares.resourceId` — VARCHAR carrying an account id or owner user id) into a
@@ -11,6 +13,30 @@ export const toPositiveInt = (value: string | number | null | undefined): number
   if (value === null || value === undefined) return null;
   const n = typeof value === 'number' ? value : Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+/**
+ * Parses a household `ResourceShares.resourceId` into the grantor's numeric user id,
+ * logging an error and returning `null` if the stored id is malformed.
+ */
+export const parseHouseholdGrantorId = ({
+  userId,
+  resourceId,
+}: {
+  userId: number;
+  resourceId: string;
+}): number | null => {
+  const numeric = toPositiveInt(resourceId);
+  if (numeric !== null) return numeric;
+
+  logger.error(
+    {
+      message: 'Household share row has non-numeric resourceId',
+      error: new Error(`resourceId=${JSON.stringify(resourceId)}`),
+    },
+    { code: 'SHARED_HOUSEHOLD_INVALID_RESOURCE_ID', userId, resourceId },
+  );
+  return null;
 };
 
 /**

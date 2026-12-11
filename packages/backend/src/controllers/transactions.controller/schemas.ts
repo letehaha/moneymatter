@@ -87,7 +87,7 @@ export const createTransactionBodyShape = {
   transactionType: z.enum(TRANSACTION_TYPES),
   paymentType: z.enum(PAYMENT_TYPES).optional(),
   accountId: recordId(),
-  destinationAmount: positiveAmountSchema().optional(),
+  destinationAmount: nonNegativeAmountSchema().optional(),
   destinationAccountId: recordId().optional(),
   destinationTransactionId: recordId().optional(),
   categoryId: z.union([recordId(), z.undefined()]),
@@ -162,7 +162,7 @@ export const createTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && data.destinationTransactionId) {
-        return !(data.destinationAccountId || data.destinationAmount);
+        return !(data.destinationAccountId || data.destinationAmount !== undefined);
       }
       return true;
     },
@@ -174,7 +174,7 @@ export const createTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && !data.destinationTransactionId) {
-        return !!(data.destinationAccountId && data.destinationAmount);
+        return !!data.destinationAccountId && data.destinationAmount !== undefined;
       }
       return true;
     },
@@ -234,7 +234,7 @@ export const createTransactionBodySchema = z
 
 export const updateTransactionBodyShape = {
   amount: nonNegativeAmountSchema().optional(),
-  destinationAmount: positiveAmountSchema().optional(),
+  destinationAmount: nonNegativeAmountSchema().optional(),
   note: z.string().max(1000, 'The string must not exceed 1000 characters.').nullish(),
   ...transactionDetailFieldsSchema,
   time: transactionTimeSchema().optional(),
@@ -298,7 +298,7 @@ export const updateTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && data.destinationTransactionId) {
-        return !(data.destinationAccountId || data.destinationAmount);
+        return !(data.destinationAccountId || data.destinationAmount !== undefined);
       }
       return true;
     },
@@ -310,7 +310,7 @@ export const updateTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && !data.destinationTransactionId) {
-        return !!(data.destinationAccountId && data.destinationAmount);
+        return !!data.destinationAccountId && data.destinationAmount !== undefined;
       }
       return true;
     },
@@ -328,7 +328,7 @@ export const updateTransactionBodySchema = z
           return false;
         }
         // Implicit transfer via destination fields
-        if (data.destinationAccountId || data.destinationAmount || data.destinationTransactionId) {
+        if (data.destinationAccountId || data.destinationAmount !== undefined || data.destinationTransactionId) {
           return false;
         }
       }
@@ -352,7 +352,7 @@ export const updateTransactionBodySchema = z
     (data) => {
       if (data.originalAmount == null) return true;
       if (data.transferNature && data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer) return false;
-      return !(data.destinationAccountId || data.destinationAmount || data.destinationTransactionId);
+      return !(data.destinationAccountId || data.destinationAmount !== undefined || data.destinationTransactionId);
     },
     {
       message: 'Original currency metadata cannot be added to transfer transactions',

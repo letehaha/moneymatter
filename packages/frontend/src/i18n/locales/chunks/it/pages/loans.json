@@ -22,10 +22,20 @@
       "linkSelected": "Collega {count}",
       "success": "{count} pagamento collegato al prestito. | {count} pagamenti collegati al prestito.",
       "preAnchorWarning": "{count} pagamento selezionato ha una data precedente al saldo di riferimento del prestito ({date}): viene collegato solo come storico e non riduce il saldo residuo. | {count} pagamenti selezionati hanno una data precedente al saldo di riferimento del prestito ({date}): vengono collegati solo come storico e non riducono il saldo residuo.",
+      "changeBalanceDate": "Modifica la data del saldo",
+      "splitNotLinkable": "Le transazioni suddivise tra categorie non possono essere collegate. Rimuovere prima le suddivisioni.",
       "error": "Impossibile collegare i pagamenti selezionati. Riprovare.",
       "overpayTitle": "I pagamenti superano il saldo",
       "overpayDescription": "I pagamenti selezionati superano di {amount} il saldo residuo del prestito. Collegarli comunque?",
-      "overpayConfirmButton": "Collega comunque"
+      "overpayConfirmButton": "Collega comunque",
+      "principalLabel": "Capitale",
+      "principalPlaceholder": "Inserire il capitale",
+      "principalEstimate": "Stima: {amount}",
+      "interestEstimateLine": "Interessi {interest} (stima) · Altro {other}",
+      "principalRangeError": "Deve essere maggiore di 0 e al massimo {amount}",
+      "applyAllEstimates": "Applica la stima a tutti",
+      "fillPrincipals": "Inserire {count} capitale o applicare le stime | Inserire {count} capitali o applicare le stime",
+      "estimatesUnavailable": "Impossibile caricare lo storico del saldo del prestito: le stime del capitale non sono disponibili."
     },
     "dialog": {
       "createTitle": "Aggiungi un prestito",
@@ -120,9 +130,8 @@
       "backToList": "Torna ai prestiti",
       "loadError": "Caricamento del prestito non riuscito.",
       "paidOffBadge": "Estinto",
+      "plannedPaymentHint": "Solo la parte destinata al prestito: capitale e interessi. Escludere imposte sull'immobile, assicurazione e commissioni riscosse dal finanziatore insieme alla rata.",
       "summary": {
-        "outstanding": "Saldo attuale",
-        "principalOnlyTooltip": "Il saldo riflette solo i pagamenti in conto capitale. Gli interessi non vengono maturati automaticamente: fa fede l'estratto conto del finanziatore.",
         "apr": "TAEG",
         "originalPrincipal": "Capitale originario",
         "term": "Durata",
@@ -132,48 +141,92 @@
         "dayOfMonth": "Il {day} di ogni mese",
         "accountNumber": "Numero di conto",
         "balanceAnchor": "Saldo al",
-        "balanceAnchorTooltip": "Il saldo residuo è fissato a questa data. I pagamenti con data precedente vengono conservati come storico ma non modificano l'avanzamento Pagato.",
-        "actualDuration": "Durata effettiva",
-        "securedBy": "Garantito da"
+        "balanceAnchorTooltip": "Il saldo residuo è fissato a questa data. I pagamenti con data precedente vengono conservati come storico ma non modificano l'avanzamento Pagato."
       },
       "paidOff": {
-        "bannerTitle": "{name}: estinto completamente",
-        "bannerSubline": "{type} · Aperto {opened} · Chiuso {closed}",
-        "took": "Durata",
         "monthsEarly": "{count} mesi in anticipo",
         "duration": {
           "full": "{years} anni {months} mesi",
           "years": "{years} anni",
           "months": "{months} mesi"
-        },
-        "cost": {
-          "title": "Quanto è costato questo prestito",
-          "totalLabel": "Costo totale",
-          "principal": "Capitale",
-          "interest": "Interessi (stima)",
-          "estimateFootnote": "Gli interessi sono una stima basata sul piano di ammortamento: i pagamenti sono registrati come capitale, quindi non viene memorizzata una ripartizione esatta degli interessi.",
-          "effectiveCost": "Costo effettivo: {percent} di interessi sull'importo preso in prestito"
-        },
-        "chart": {
-          "title": "Andamento del saldo",
-          "titleHint": "Il saldo effettivo registrato del prestito nel tempo, rispetto al piano di ammortamento originale.",
-          "noData": "Storico insufficiente per rappresentare l'andamento del saldo di questo prestito."
         }
       },
       "projection": {
-        "title": "Proiezione",
-        "paidLabel": "Pagato",
-        "paidOfOriginal": "{paid} di {original} pagati",
         "payoffDate": "Data di estinzione",
-        "monthsRemaining": "Mesi rimanenti",
-        "totalInterestRemaining": "Interessi totali residui",
-        "nextMonthInterest": "Interessi del mese prossimo",
-        "nextMonthPrincipal": "Capitale del mese prossimo",
-        "plannedPayment": "Rata pianificata"
+        "totalInterestRemaining": "Interessi totali residui"
+      },
+      "overview": {
+        "principalLeft": "Capitale da rimborsare",
+        "repaid": "{percent} rimborsato",
+        "ofBorrowed": "di {amount} presi in prestito",
+        "paidSoFar": "Pagato finora",
+        "principal": "Capitale",
+        "interest": "Interessi",
+        "otherCharges": "Altri oneri",
+        "notSplitYet": "Non ancora suddiviso",
+        "paidOff": "Estinto",
+        "took": "in {duration}"
+      },
+      "tabs": {
+        "activity": "Attività",
+        "payoffPlan": "Piano di estinzione"
+      },
+      "activity": {
+        "filterLabel": "Mostra",
+        "filters": {
+          "all": "Tutto",
+          "payments": "Pagamenti",
+          "changes": "Modifiche"
+        },
+        "upcoming": "In scadenza",
+        "scheduledPayment": "Pagamento pianificato",
+        "addSplit": "Aggiungi suddivisione",
+        "addInterest": "Aggiungi interessi",
+        "linkPayments": "Collega pagamenti",
+        "loadingOlder": "Caricamento delle attività precedenti",
+        "empty": {
+          "title": "Ancora nessuna attività",
+          "description": "Qui compariranno i pagamenti e le modifiche a questo prestito."
+        }
+      },
+      "missingPayments": {
+        "title": "Pagamenti effettuati prima di aggiungere il prestito?",
+        "description": "Il prestito è iniziato a {start}, ma il primo pagamento registrato risale a {first}. Collegare i pagamenti già presenti nei conti.",
+        "link": "Collega pagamenti precedenti",
+        "notNow": "Non ora"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Prossimo pagamento",
+          "noPlan": "Impostare una rata pianificata per vedere il prossimo pagamento.",
+          "principal": "Capitale ~{amount}",
+          "interest": "Interessi ~{amount}",
+          "today": "oggi",
+          "inDays": "tra {count} giorno | tra {count} giorni"
+        },
+        "payoff": {
+          "title": "Estinzione",
+          "debtFree": "Senza debiti",
+          "interestToCome": "Interessi futuri",
+          "balance": "Saldo",
+          "schedule": "Piano originale",
+          "ahead": "{amount} in anticipo",
+          "behind": "{amount} in ritardo",
+          "chartAria": "Saldo finora ed estinzione prevista"
+        },
+        "terms": {
+          "title": "Condizioni del prestito",
+          "seeAll": "Mostra tutto",
+          "seeLess": "Mostra meno"
+        },
+        "securedBy": {
+          "title": "Garantito da",
+          "value": "Valore {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Cronologia",
-        "empty": "Ancora nessuno storico: variazioni di tasso, correzioni del saldo e note compariranno qui.",
         "rateChange": "Tasso cambiato da {from}% a {to}%",
         "termChange": "Durata cambiata da {from} a {to} mesi",
         "plannedPaymentChange": "Rata pianificata cambiata da {from} a {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Saldo residuo corretto da {from} a {to}"
       },
       "payments": {
-        "title": "Pagamenti recenti",
-        "empty": "Ancora nessun pagamento registrato per questo prestito.",
-        "loadError": "Caricamento dei pagamenti recenti non riuscito.",
-        "seeAll": "Vedi tutti",
-        "allTitle": "Tutti i pagamenti"
+        "loadError": "Caricamento dei pagamenti recenti non riuscito."
       },
       "recordPayment": "Registra pagamento",
       "payoffChart": {

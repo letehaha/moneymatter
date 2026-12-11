@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Mencatat transfer untuk riwayat kontribusi tanpa menambahkan kas ke portofolio. Gunakan ini untuk transaksi lama saat portofolio disiapkan dengan saldo yang berlaku saat ini.",
         "selectPortfolioPlaceholder": "Pilih portofolio",
         "noPortfoliosExist": "Tidak ada portofolio",
-        "destinationTypeLoan": "Pinjaman",
-        "toLoanLabel": "Ke pinjaman",
-        "selectLoanPlaceholder": "Pilih pinjaman",
-        "noLoansExist": "Tidak ada pinjaman",
         "validation": {
           "required": "Bidang ini wajib diisi",
           "minValue": "Jumlah harus lebih besar dari nol",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "Simpan pembagian",
         "errors": {
           "amountMustBePositive": "Jumlah harus positif",
-          "duplicateCategory": "Kategori duplikat",
-          "cannotUseMainCategory": "Tidak dapat menggunakan kategori utama dalam pembagian"
+          "duplicateCategory": "Kategori duplikat"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "Tidak dapat memperbarui templat. Silakan coba lagi.",
           "delete": "Tidak dapat menghapus templat. Silakan coba lagi."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "Jumlah yang diterapkan ke pinjaman",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Akun sumber dalam {source}, pinjaman dalam {loan}. Kami mengisi jumlah yang telah dikonversi menggunakan kurs saat ini — sesuaikan jika bank Anda menerapkan kurs yang berbeda.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Simpan",
       "recordButton": "Catat",
       "overdrawWarning": "Ini lebih besar dari saldo {account} dan akan membuat akun menjadi minus.",

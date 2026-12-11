@@ -64,6 +64,7 @@
         "savings": "Savings",
         "taxes": "Taxes",
         "deficit": "Deficit",
+        "debtPaydown": "Debt paydown",
         "other": "Other",
         "noData": "No transactions in this period",
         "noDataHint": "Pick another period or click a bar in the chart above",

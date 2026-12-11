@@ -1,3 +1,4 @@
+import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { connection } from '@models/connection';
 import { QueryTypes } from 'sequelize';
@@ -68,11 +69,27 @@ export const getLoanPaymentNonPrincipalParts = async ({
   );
 };
 
+/** Columns `applyLoanPrincipalSpending` inspects to skip non-qualifying rows before querying the DB. */
+export const LOAN_PRINCIPAL_FILTER_ATTRIBUTES = [
+  'transferNature',
+  'transactionType',
+  'countPrincipalAsSpending',
+] as const;
+
 /**
  * Rewrites the refAmount (and the amount, when selected) of each payment that leaves its principal
  * out of spending to the part that stays, and drops the rows with nothing left.
  */
-export const applyLoanPrincipalSpending = async <T extends { id: string; refAmount: Money; amount?: Money | null }>({
+export const applyLoanPrincipalSpending = async <
+  T extends {
+    id: string;
+    refAmount: Money;
+    amount?: Money | null;
+    transferNature?: TRANSACTION_TRANSFER_NATURE;
+    transactionType?: TRANSACTION_TYPES;
+    countPrincipalAsSpending?: boolean;
+  },
+>({
   rows,
   decimals,
 }: {
@@ -80,9 +97,19 @@ export const applyLoanPrincipalSpending = async <T extends { id: string; refAmou
   /** Decimals of the base currency. */
   decimals: number;
 }): Promise<T[]> => {
-  // ponytail: sends every row id; pre-filter to loan cash legs if long report windows get slow.
+  const candidateIds: string[] = [];
+  for (const row of rows) {
+    if (row.transferNature !== undefined && row.transferNature !== TRANSACTION_TRANSFER_NATURE.transfer_to_loan) {
+      continue;
+    }
+    if (row.transactionType !== undefined && row.transactionType !== TRANSACTION_TYPES.expense) continue;
+    if (row.countPrincipalAsSpending === true) continue;
+    candidateIds.push(row.id);
+  }
+  if (candidateIds.length === 0) return rows;
+
   const parts = await getLoanPaymentNonPrincipalParts({
-    ids: rows.map((row) => row.id),
+    ids: candidateIds,
     decimals,
     scope: 'principal-excluded',
   });

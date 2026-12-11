@@ -249,6 +249,7 @@ const submit = () => {
       <div v-if="preset === 'custom'" class="grid grid-cols-2 gap-3">
         <InputField
           type="number"
+          only-positive
           :model-value="customEvery"
           :label="$t('budgetPlans.create.customEveryLabel')"
           :placeholder="$t('budgetPlans.create.customEveryPlaceholder')"

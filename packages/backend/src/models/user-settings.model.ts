@@ -57,7 +57,21 @@ import {
   modelField,
   nameField,
 } from '@controllers/user-settings/ai-connections/connection-field-schemas';
-import { Table, Column, Model, ForeignKey, DataType, BelongsTo, Index } from 'sequelize-typescript';
+import { userSettingsCache } from '@services/user-settings/user-settings-cache';
+import {
+  Table,
+  Column,
+  Model,
+  ForeignKey,
+  DataType,
+  BelongsTo,
+  Index,
+  AfterSave,
+  AfterDestroy,
+  AfterBulkCreate,
+  AfterBulkUpdate,
+  AfterBulkDestroy,
+} from 'sequelize-typescript';
 import { z } from 'zod';
 
 import Users from './users.model';
@@ -766,4 +780,21 @@ export default class UserSettings extends Model {
     defaultValue: DataType.NOW,
   })
   declare updatedAt: Date;
+
+  @AfterSave
+  @AfterDestroy
+  static invalidateCacheForRow(instance: UserSettings) {
+    return userSettingsCache.invalidate({ userId: instance.userId });
+  }
+
+  @AfterBulkCreate
+  static invalidateCacheForBulkCreate(instances: UserSettings[]) {
+    return userSettingsCache.invalidateMany({ userIds: instances.map((i) => i.userId) });
+  }
+
+  @AfterBulkUpdate
+  @AfterBulkDestroy
+  static invalidateCacheForBulk(options?: { where?: unknown }) {
+    return userSettingsCache.invalidateForBulkOptions({ options });
+  }
 }

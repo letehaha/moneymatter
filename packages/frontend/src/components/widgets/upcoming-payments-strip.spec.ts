@@ -3,6 +3,7 @@ import {
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_PERIOD_STATUSES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
 
@@ -112,7 +113,12 @@ describe('components/widgets/upcoming-payments-strip', () => {
     const { days } = build([
       sub({
         nextDueDate: '2026-10-10',
-        currentPeriod: { id: 'p1', dueDate: '2026-10-10', status: SUBSCRIPTION_PERIOD_STATUSES.overdue },
+        currentPeriod: {
+          id: 'p1',
+          dueDate: '2026-10-10',
+          nominalDueDate: '2026-10-10',
+          status: SUBSCRIPTION_PERIOD_STATUSES.overdue,
+        },
       }),
     ]);
     expect(days[11]).toMatchObject({ outflow: 100, status: 'overdue' });
@@ -123,6 +129,48 @@ describe('components/widgets/upcoming-payments-strip', () => {
       sub({ nextDueDate: '2026-09-30', frequency: SUBSCRIPTION_FREQUENCIES.weekly, endDate: '2026-10-09' }),
     ]);
     expect(outflowIndexes({ days })).toEqual([1, 8]);
+  });
+
+  test('moves both semi-monthly days off the weekend', () => {
+    const { days } = build([
+      sub({
+        nextDueDate: '2026-10-05',
+        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+        anchorDay: 3,
+        secondAnchorDay: 17,
+        weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.after,
+        currentPeriod: {
+          id: 'p1',
+          dueDate: '2026-10-05',
+          nominalDueDate: '2026-10-03',
+          status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+        },
+      }),
+    ]);
+    // Sat Oct 3 and Sat Oct 17 move to the Mondays after.
+    expect(outflowIndexes({ days })).toEqual([6, 20]);
+  });
+
+  test('steps from the open period, not the first due date, after a frequency change', () => {
+    const { days } = buildPaymentsStrip({
+      subscriptions: [
+        sub({
+          dueDate: '2027-01-15',
+          nextDueDate: '2027-02-15',
+          frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+          currentPeriod: {
+            id: 'p1',
+            dueDate: '2027-02-15',
+            nominalDueDate: '2027-02-15',
+            status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+          },
+        }),
+      ],
+      now: new Date(2027, 1, 5, 12, 0),
+      toBase,
+    });
+    // Feb 15, Feb 22, Mar 1; stepping from Jan 15 would give Feb 19, Feb 26, Mar 5.
+    expect(outflowIndexes({ days })).toEqual([10, 17, 24]);
   });
 
   test('ends the due-soon window after 3 days and the strip after 30', () => {

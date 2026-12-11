@@ -1,4 +1,9 @@
-import type { RecurrenceInput } from '@bt/shared/subscriptions/recurrence';
+import { helpers } from '@/js/helpers/validators';
+import {
+  type RecurrenceInput,
+  SEMI_MONTHLY_MIN_GAP_DAYS,
+  validateSemiMonthlyDays,
+} from '@bt/shared/subscriptions/recurrence';
 import {
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_LIMITS,
@@ -32,6 +37,7 @@ export const formatFrequency = ({
   const map: Record<SUBSCRIPTION_FREQUENCIES, string> = {
     [SUBSCRIPTION_FREQUENCIES.weekly]: t('planned.subscriptions.frequency.weekly'),
     [SUBSCRIPTION_FREQUENCIES.biweekly]: t('planned.subscriptions.frequency.biweekly'),
+    [SUBSCRIPTION_FREQUENCIES.semiMonthly]: t('planned.subscriptions.frequency.semiMonthly'),
     [SUBSCRIPTION_FREQUENCIES.monthly]: t('planned.subscriptions.frequency.monthly'),
     [SUBSCRIPTION_FREQUENCIES.quarterly]: t('planned.subscriptions.frequency.quarterly'),
     [SUBSCRIPTION_FREQUENCIES.semiAnnual]: t('planned.subscriptions.frequency.semiAnnual'),
@@ -40,6 +46,21 @@ export const formatFrequency = ({
   };
   return map[frequency] || frequency;
 };
+
+/** Day 31 in a semi-monthly day picker, clamped to each month's length, so it reads "Last day". */
+export const LAST_DAY_OF_MONTH = 31;
+
+/** Payday defaults for a new twice-a-month schedule: the 15th and the last day. */
+export const DEFAULT_SEMI_MONTHLY_DAYS = { firstDay: 15, secondDay: LAST_DAY_OF_MONTH } as const;
+
+/** Vuelidate rule for the second semi-monthly day; passes while another frequency is picked. */
+export const semiMonthlyGapRule = ({ t }: { t: ComposerTranslation }) =>
+  helpers.withMessage(
+    () => t('planned.subscriptions.form.semiMonthly.validationTooClose', { days: SEMI_MONTHLY_MIN_GAP_DAYS }),
+    (value: number, siblings: { frequency: SUBSCRIPTION_FREQUENCIES; semiMonthlyFirstDay: number }) =>
+      siblings.frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly ||
+      validateSemiMonthlyDays({ anchorDay: siblings.semiMonthlyFirstDay, secondAnchorDay: value }),
+  );
 
 /** Whether a custom step's count is a whole number within its unit's limit. */
 export const isIntervalCountValid = ({

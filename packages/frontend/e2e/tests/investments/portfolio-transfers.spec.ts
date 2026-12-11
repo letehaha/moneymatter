@@ -95,7 +95,7 @@ test.describe('Portfolio Transfers', () => {
     await pickDialogSelect({ page, nth: 2, optionName: portfolioB.name });
     await pickDialogSelect({ page, nth: 3, optionName: CURRENCY });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('100');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('100');
 
     await submitTransferAndConfirm({ page });
   });
@@ -110,7 +110,7 @@ test.describe('Portfolio Transfers', () => {
 
     await pickDialogSelect({ page, nth: 2, optionName: testAccount.name });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('50');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('50');
 
     await submitTransferAndConfirm({ page });
   });
@@ -125,7 +125,7 @@ test.describe('Portfolio Transfers', () => {
 
     await pickDialogSelect({ page, nth: 2, optionName: portfolioA.name });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('200');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('200');
 
     await submitTransferAndConfirm({ page });
   });

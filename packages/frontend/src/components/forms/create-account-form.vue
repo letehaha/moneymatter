@@ -311,6 +311,7 @@ const submit = async () => {
       v-if="isCash"
       v-model="form.creditLimit"
       type="number"
+      only-positive
       :decimals="amountDecimals"
       :label="$t('forms.createAccount.creditLimitLabel')"
       :placeholder="$t('forms.createAccount.creditLimitPlaceholder')"

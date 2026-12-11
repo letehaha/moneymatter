@@ -665,8 +665,8 @@ describe('Loan payment integration', () => {
   });
 
   describe('principal-only loan leg on a same-currency payment', () => {
-    it('lowers the loan balance by the principal only, keeping the full amount on the cash leg', async () => {
-      const { loan, cashLeg, loanLeg } = await payPrincipalOnly();
+    it('lowers the loan balance by the principal only, and records an interest-only payment with a zero principal on create and on edit', async () => {
+      const { loan, sourceAccount, cashLeg, loanLeg } = await payPrincipalOnly();
 
       expect(cashLeg.amount).toBe(300);
       expect(cashLeg.refAmount).toBe(300);
@@ -677,8 +677,53 @@ describe('Loan payment integration', () => {
       expect(reloadedLoan.currentBalance).toBe(-800);
       expect(reloadedLoan.refCurrentBalance).toBe(-800);
 
+      expect((await helpers.getLoanBalanceHistory({ id: loan.id, raw: true })).at(-1)!.amount).toBe(-800);
+
+      const { cashLeg: interestCashLeg, loanLeg: interestLoanLeg } = await helpers.payLoan({
+        accountId: sourceAccount.id,
+        loanId: loan.id,
+        amount: 50,
+        principal: 0,
+        loanInterest: 50,
+      });
+      expect(interestCashLeg.amount).toBe(50);
+      expect(interestLoanLeg.amount).toBe(0);
+      expect(interestLoanLeg.refAmount).toBe(0);
+      expect(interestLoanLeg.interestAmount).toBe(50);
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+
+      await helpers.updateTransaction({
+        id: cashLeg.id,
+        payload: { destinationAmount: 0, loanInterest: 300 },
+        raw: true,
+      });
+      const legs = await reloadLegs({ cashLegId: cashLeg.id, loanLegId: loanLeg.id });
+      expect(legs.cashLeg.amount).toBe(300);
+      expect(legs.loanLeg.amount).toBe(0);
+      expect(legs.loanLeg.refAmount).toBe(0);
+      expect(legs.loanLeg.interestAmount).toBe(300);
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+
+      const [expense] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: sourceAccount.id, amount: 40 }),
+        raw: true,
+      });
+      const [, promotedLoanLeg] = await helpers.updateTransaction({
+        id: expense.id,
+        payload: {
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+          destinationAccountId: loan.id as RecordId,
+          destinationAmount: 0,
+          loanInterest: 40,
+        },
+        raw: true,
+      });
+      expect(promotedLoanLeg!.amount).toBe(0);
+      expect(promotedLoanLeg!.interestAmount).toBe(40);
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+
       const history = await helpers.getLoanBalanceHistory({ id: loan.id, raw: true });
-      expect(history.at(-1)!.amount).toBe(-800);
+      expect(history.at(-1)!.amount).toBe(-1_000);
     });
 
     it('stamps the converted principal as the loan leg refAmount on a loan outside the base currency', async () => {
@@ -692,36 +737,128 @@ describe('Loan payment integration', () => {
       expect(reloadedLoan.currentBalance).toBe(-800);
     });
 
-    it('rejects a principal above the payment amount and a zero principal, creating nothing', async () => {
-      const loan = await helpers.createLoan({
-        payload: helpers.buildCreateLoanPayload({
-          initialBalance: 1_000,
-          originalPrincipal: 1_000,
-          currencyCode: global.BASE_CURRENCY_CODE,
-        }),
-        raw: true,
-      });
+    it('rejects a principal above the payment, a zero payment and a zero loan leg outside a same-currency loan payment, changing nothing', async () => {
+      await helpers.addUserCurrencies({ currencyCodes: ['USD'] });
+      const [loan, usdLoan] = await Promise.all(
+        [global.BASE_CURRENCY_CODE, 'USD'].map((currencyCode) =>
+          helpers.createLoan({
+            payload: helpers.buildCreateLoanPayload({ initialBalance: 1_000, originalPrincipal: 1_000, currencyCode }),
+            raw: true,
+          }),
+        ),
+      );
       const sourceAccount = await helpers.createAccount({ raw: true });
-      const pay = (destinationAmount: number) =>
+      const otherAccount = await helpers.createAccount({ raw: true });
+      const pay = ({ amount = 300, destinationAmount }: { amount?: number; destinationAmount: number }) =>
         helpers.createTransaction({
           payload: {
-            ...helpers.buildTransactionPayload({ accountId: sourceAccount.id, amount: 300 }),
+            ...helpers.buildTransactionPayload({ accountId: sourceAccount.id, amount }),
             transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
             destinationAmount,
-            destinationAccountId: loan.id as RecordId,
+            destinationAccountId: loan!.id as RecordId,
           },
         });
+      const expectBalances = async ({ base, usd }: { base: number; usd: number }) => {
+        expect((await helpers.getLoanById({ id: loan!.id, raw: true })).currentBalance).toBe(base);
+        expect((await helpers.getLoanById({ id: usdLoan!.id, raw: true })).currentBalance).toBe(usd);
+      };
 
-      const tooBig = await pay(300.01);
+      const tooBig = await pay({ destinationAmount: 300.01 });
       expect(tooBig.statusCode).toBe(422);
       expect(extractError(tooBig).code).toBe(API_ERROR_CODES.validationError);
       expect(extractError(tooBig).message).toBe(principalExceedsPaymentMessage());
 
-      const zero = await pay(0);
-      expect(zero.statusCode).toBe(422);
+      const zeroPayment = await pay({ amount: 0, destinationAmount: 0 });
+      expect(zeroPayment.statusCode).toBe(422);
+      expect(extractError(zeroPayment)).toMatchObject({
+        code: API_ERROR_CODES.validationError,
+        message: t({
+          key: 'transactions.amountBelowSmallestUnit',
+          variables: { code: global.BASE_CURRENCY_CODE },
+          locale: 'en',
+        }),
+      });
+
+      const crossCurrency = await helpers.createTransaction({
+        payload: helpers.buildLoanPaymentPayload({
+          accountId: sourceAccount.id,
+          loanId: usdLoan!.id,
+          amount: 300,
+          principal: 0,
+        }),
+      });
+      expect(crossCurrency.statusCode).toBe(422);
+
+      const commonTransfer = await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({ accountId: sourceAccount.id, amount: 300 }),
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAmount: 0,
+          destinationAccountId: otherAccount.id,
+        },
+      });
+      expect(commonTransfer.statusCode).toBe(422);
 
       expect(await helpers.getTransactions({ accountIds: [sourceAccount.id], raw: true })).toHaveLength(0);
-      expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-1_000);
+      await expectBalances({ base: -1_000, usd: -1_000 });
+
+      const [transferBase, transferOpposite] = await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({ accountId: sourceAccount.id, amount: 300 }),
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAmount: 300,
+          destinationAccountId: otherAccount.id,
+        },
+        raw: true,
+      });
+      const zeroTransferEdit = await helpers.updateTransaction({
+        id: transferBase.id,
+        payload: { destinationAmount: 0 },
+      });
+      expect(zeroTransferEdit.statusCode).toBe(422);
+      expect((await helpers.getTransactionById({ id: transferBase.id, raw: true }))!.amount).toBe(300);
+      expect((await helpers.getTransactionById({ id: transferOpposite!.id, raw: true }))!.amount).toBe(300);
+
+      const { cashLeg: crossCashLeg, loanLeg: crossLoanLeg } = await helpers.payLoan({
+        accountId: sourceAccount.id,
+        loanId: usdLoan!.id,
+        amount: 300,
+        principal: 200,
+      });
+      const zeroCrossCurrencyEdit = await helpers.updateTransaction({
+        id: crossCashLeg.id,
+        payload: { destinationAmount: 0 },
+      });
+      expect(zeroCrossCurrencyEdit.statusCode).toBe(422);
+      let legs = await reloadLegs({ cashLegId: crossCashLeg.id, loanLegId: crossLoanLeg.id });
+      expect(legs.cashLeg.amount).toBe(300);
+      expect(legs.loanLeg.amount).toBe(200);
+      await expectBalances({ base: -1_000, usd: -800 });
+
+      const usdAccount = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ currencyCode: 'USD' }),
+        raw: true,
+      });
+      const { cashLeg: interestCashLeg, loanLeg: interestLoanLeg } = await helpers.payLoan({
+        accountId: usdAccount.id,
+        loanId: usdLoan!.id,
+        amount: 50,
+        principal: 0,
+        loanInterest: 50,
+      });
+      const crossCurrencyMove = await helpers.updateTransaction({
+        id: interestCashLeg.id,
+        payload: { accountId: sourceAccount.id },
+      });
+      expect(crossCurrencyMove.statusCode).toBe(422);
+      expect(extractError(crossCurrencyMove)).toMatchObject({
+        code: API_ERROR_CODES.validationError,
+        message: t({ key: 'transactions.destinationAmountRequiredCrossCurrency', locale: 'en' }),
+      });
+      legs = await reloadLegs({ cashLegId: interestCashLeg.id, loanLegId: interestLoanLeg.id });
+      expect(legs.cashLeg).toMatchObject({ accountId: usdAccount.id, amount: 50 });
+      expect(legs.loanLeg.amount).toBe(0);
+      await expectBalances({ base: -1_000, usd: -800 });
     });
 
     it('keeps the principal on a note-only edit of the cash leg', async () => {

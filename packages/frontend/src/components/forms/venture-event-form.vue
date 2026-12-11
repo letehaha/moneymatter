@@ -164,6 +164,7 @@ const eventTypeLabel = (type: VENTURE_EVENT_TYPE): string => `venture.events.typ
       v-if="requiresGross"
       v-model="form.grossAmount"
       type="number"
+      only-positive
       :decimals="amountDecimals"
       :label="$t('venture.events.form.grossAmountLabel')"
       :disabled="isPending"
@@ -173,6 +174,7 @@ const eventTypeLabel = (type: VENTURE_EVENT_TYPE): string => `venture.events.typ
       v-if="requiresNav"
       v-model="form.navAfter"
       type="number"
+      only-positive
       :decimals="amountDecimals"
       :label="$t('venture.events.form.navAfterLabel')"
       :disabled="isPending"
@@ -195,6 +197,7 @@ const eventTypeLabel = (type: VENTURE_EVENT_TYPE): string => `venture.events.typ
         <InputField
           v-model="form.gpCarryOverride"
           type="number"
+          only-positive
           :decimals="amountDecimals"
           :label="$t('venture.events.form.gpCarryLabel')"
           :disabled="isPending"
@@ -202,6 +205,7 @@ const eventTypeLabel = (type: VENTURE_EVENT_TYPE): string => `venture.events.typ
         <InputField
           v-model="form.lpNetAmountOverride"
           type="number"
+          only-positive
           :decimals="amountDecimals"
           :label="$t('venture.events.form.lpNetLabel')"
           :disabled="isPending"

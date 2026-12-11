@@ -162,7 +162,7 @@
           "totalCost": "Celkové náklady",
           "bought": "Kúpené",
           "boughtValue": "{date}, {relative}",
-          "empty": "Zadajte, koľko ste zaplatili, a uvidíte zisk. Nemení to hodnotu ani vaše zostatky.",
+          "empty": "Zadajte, koľko ste zaplatili, a uvidíte zisk. Ak zadáte skorší dátum nákupu, história hodnoty začne nákupnou cenou.",
           "addDetails": "Pridať údaje o kúpe",
           "dialogTitle": "Upraviť kúpu",
           "saveSuccess": "Údaje o kúpe sú uložené",

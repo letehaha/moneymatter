@@ -2,6 +2,7 @@ import {
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
   SubscriptionMatchingRules,
   RemindBeforePreset,
@@ -156,6 +157,19 @@ export default class Subscriptions extends Model {
     allowNull: true,
   })
   anchorDay!: number | null;
+
+  // The other payment day of a `semi_monthly` schedule; a CHECK keeps it set only there.
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: true,
+  })
+  secondAnchorDay!: number | null;
+
+  @Column({
+    type: DataType.STRING(10),
+    allowNull: true,
+  })
+  weekendShift!: SUBSCRIPTION_WEEKEND_SHIFTS | null;
 
   @Column({
     type: DataType.INTEGER,

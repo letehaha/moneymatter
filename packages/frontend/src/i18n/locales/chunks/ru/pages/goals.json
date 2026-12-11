@@ -23,7 +23,7 @@
         "description": "Point a goal at the accounts that hold the money. Progress updates as balances change."
       },
       "noMatch": {
-        "title": "Nothing matches \"{query}\"",
+        "title": "Нет совпадений с \"{query}\"",
         "titleNoQuery": "No goals match these filters",
         "description": "Try another name, or include archived goals.",
         "includeArchived": "Include archived"

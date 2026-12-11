@@ -35,9 +35,9 @@ const getDialog = ({ page }: { page: Page }) => {
     dialog,
     severalAccounts: dialog.getByRole('button', { name: 'Several accounts' }),
     total: dialog.getByRole('textbox', { name: 'Amount USD' }),
-    amounts: dialog.getByRole('spinbutton', { name: 'Amount', exact: true }),
+    amounts: dialog.getByRole('textbox', { name: 'Amount', exact: true }),
     accounts: dialog.getByRole('combobox'),
-    share: dialog.getByRole('spinbutton', { name: 'Amount in USD' }),
+    share: dialog.getByRole('textbox', { name: 'Amount in USD' }),
     removeButtons: dialog.getByRole('button', { name: 'Remove account' }),
     addAccount: dialog.getByRole('button', { name: 'Add account' }),
     linkExisting: dialog.getByRole('button', { name: 'Link existing' }),
@@ -269,7 +269,7 @@ test.describe('Multi-account payments', () => {
     ui = getDialog({ page });
     await ui.severalAccounts.click();
     await expect(ui.severalAccounts).toHaveAttribute('aria-pressed', 'false');
-    await expect(ui.dialog.getByRole('spinbutton', { name: 'Amount USD' })).toHaveValue('35.1');
+    await expect(ui.dialog.getByRole('textbox', { name: 'Amount USD' })).toHaveValue('35.1');
     await ui.saveButton.click();
     await expect(ui.dialog).toBeHidden();
 
@@ -290,15 +290,21 @@ test.describe('Multi-account payments', () => {
     await ui.linkExisting.click();
     const picker = page.getByRole('dialog', { name: 'Link existing transactions' });
     await expect(picker.getByText(NEAR_NOTE)).toBeVisible();
-    const pickerText = await picker.innerText();
-    const at = (text: string) => pickerText.indexOf(text);
-    expect(at('Recommended')).toBeGreaterThanOrEqual(0);
-    expect(at('Recommended')).toBeLessThan(at(NEAR_NOTE));
-    expect(at('Recommended')).toBeLessThan(at(SECOND_NEAR_NOTE));
-    expect(at(NEAR_NOTE)).toBeLessThan(at('All transactions'));
-    expect(at(SECOND_NEAR_NOTE)).toBeLessThan(at('All transactions'));
-    expect(at('All transactions')).toBeLessThan(at(FAR_NOTE));
-    expect(pickerText).not.toContain(INCOME_NOTE);
+    // The rows re-render right after the first paint, so a single innerText read can miss them.
+    await expect
+      .poll(async () => {
+        const pickerText = await picker.innerText();
+        const at = (text: string) => pickerText.indexOf(text);
+        const recommendedAt = at('Recommended');
+        const allAt = at('All transactions');
+        return (
+          recommendedAt >= 0 &&
+          [NEAR_NOTE, SECOND_NEAR_NOTE].every((note) => at(note) > recommendedAt && at(note) < allAt) &&
+          allAt < at(FAR_NOTE) &&
+          !pickerText.includes(INCOME_NOTE)
+        );
+      })
+      .toBe(true);
 
     await linkCandidate({ picker, note: NEAR_NOTE }).click();
     await linkCandidate({ picker, note: SECOND_NEAR_NOTE }).click();

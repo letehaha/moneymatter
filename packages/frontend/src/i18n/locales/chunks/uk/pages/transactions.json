@@ -24,12 +24,11 @@
         "allTypes": "Всі типи"
       },
       "amountRange": {
-        "from": "Сума від (включно)",
-        "to": "Сума до (включно)",
-        "placeholderFrom": ">= ніж",
-        "placeholderTo": "<= ніж",
+        "label": "Сума",
         "compactFrom": "Мін. сума",
-        "compactTo": "Макс. сума"
+        "compactTo": "Макс. сума",
+        "baseCurrencyTitle": "Базова валюта",
+        "baseCurrencyHint": "Якщо увімкнено, суми фільтруються за їхнім еквівалентом у базовій валюті."
       },
       "refundsFilter": {
         "label": "Повернення"
