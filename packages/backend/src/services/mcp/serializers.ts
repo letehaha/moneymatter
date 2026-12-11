@@ -162,6 +162,9 @@ export type SubscriptionDetailForMcp = Pick<
   | 'frequency'
   | 'intervalUnit'
   | 'intervalCount'
+  | 'anchorDay'
+  | 'secondAnchorDay'
+  | 'weekendShift'
   | 'startDate'
   | 'endDate'
   | 'isActive'
@@ -196,6 +199,9 @@ export function slimSubscriptionDetailForMcp(sub: SubscriptionDetailForMcp) {
     frequency: sub.frequency,
     intervalUnit: sub.intervalUnit,
     intervalCount: sub.intervalCount,
+    anchorDay: sub.anchorDay,
+    secondAnchorDay: sub.secondAnchorDay,
+    weekendShift: sub.weekendShift,
     startDate: sub.startDate,
     endDate: sub.endDate,
     isActive: sub.isActive,

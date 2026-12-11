@@ -23,6 +23,7 @@ import {
   SUBSCRIPTION_INTERVAL_LIMITS,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  type SUBSCRIPTION_WEEKEND_SHIFTS,
 } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
@@ -30,8 +31,10 @@ import { XIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { isIntervalCountValid } from '../utils';
+import { DEFAULT_SEMI_MONTHLY_DAYS, isIntervalCountValid, semiMonthlyGapRule } from '../utils';
 import CustomIntervalFields from './custom-interval-fields.vue';
+import SemiMonthlyDaysFields from './semi-monthly-days-fields.vue';
+import WeekendShiftField from './weekend-shift-field.vue';
 
 const props = defineProps<{ subscription: SubscriptionDetail }>();
 const open = defineModel<boolean>('open', { default: false });
@@ -43,6 +46,7 @@ const invalidateSubscriptionQueries = useInvalidateSubscriptionQueries();
 const FREQUENCY_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.frequency.weekly'), value: SUBSCRIPTION_FREQUENCIES.weekly },
   { label: t('planned.subscriptions.frequency.biweekly'), value: SUBSCRIPTION_FREQUENCIES.biweekly },
+  { label: t('planned.subscriptions.frequency.semiMonthly'), value: SUBSCRIPTION_FREQUENCIES.semiMonthly },
   { label: t('planned.subscriptions.frequency.monthly'), value: SUBSCRIPTION_FREQUENCIES.monthly },
   { label: t('planned.subscriptions.frequency.quarterly'), value: SUBSCRIPTION_FREQUENCIES.quarterly },
   { label: t('planned.subscriptions.frequency.semiAnnual'), value: SUBSCRIPTION_FREQUENCIES.semiAnnual },
@@ -60,6 +64,10 @@ interface ScheduleForm {
   /** Step of a custom frequency; sent only while `frequency` is custom. */
   intervalUnit: SUBSCRIPTION_INTERVAL_UNITS;
   intervalCount: number | null;
+  /** The two days of a semi-monthly frequency; sent only while `frequency` is semi-monthly. */
+  semiMonthlyFirstDay: number;
+  semiMonthlySecondDay: number;
+  weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   dueDate: Date | null;
   maxOccurrences: number | null;
   startDate: Date | null;
@@ -68,20 +76,26 @@ interface ScheduleForm {
   notifyEmail: boolean;
 }
 
-const buildFormState = (): ScheduleForm => ({
-  frequency: props.subscription.frequency,
-  intervalUnit: props.subscription.intervalUnit ?? SUBSCRIPTION_INTERVAL_UNITS.day,
-  intervalCount: props.subscription.intervalCount ?? null,
-  // parseISO reads date-only strings as local midnight, so re-formatting with
-  // 'yyyy-MM-dd' round-trips exactly; new Date() would parse them as UTC and
-  // shift a day west of UTC, which the backend reads as a real reschedule.
-  dueDate: props.subscription.dueDate ? parseISO(props.subscription.dueDate) : null,
-  maxOccurrences: props.subscription.maxOccurrences ?? null,
-  startDate: props.subscription.startDate ? parseISO(props.subscription.startDate) : new Date(),
-  endDate: props.subscription.endDate ? parseISO(props.subscription.endDate) : null,
-  remindBefore: [...(props.subscription.remindBefore ?? [])],
-  notifyEmail: props.subscription.notifyEmail ?? false,
-});
+const buildFormState = (): ScheduleForm => {
+  const stored = props.subscription.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly ? props.subscription : null;
+  return {
+    frequency: props.subscription.frequency,
+    intervalUnit: props.subscription.intervalUnit ?? SUBSCRIPTION_INTERVAL_UNITS.day,
+    intervalCount: props.subscription.intervalCount ?? null,
+    semiMonthlyFirstDay: stored?.anchorDay ?? DEFAULT_SEMI_MONTHLY_DAYS.firstDay,
+    semiMonthlySecondDay: stored?.secondAnchorDay ?? DEFAULT_SEMI_MONTHLY_DAYS.secondDay,
+    weekendShift: props.subscription.weekendShift ?? null,
+    // parseISO reads date-only strings as local midnight, so re-formatting with
+    // 'yyyy-MM-dd' round-trips exactly; new Date() would parse them as UTC and
+    // shift a day west of UTC, which the backend reads as a real reschedule.
+    dueDate: props.subscription.dueDate ? parseISO(props.subscription.dueDate) : null,
+    maxOccurrences: props.subscription.maxOccurrences ?? null,
+    startDate: props.subscription.startDate ? parseISO(props.subscription.startDate) : new Date(),
+    endDate: props.subscription.endDate ? parseISO(props.subscription.endDate) : null,
+    remindBefore: [...(props.subscription.remindBefore ?? [])],
+    notifyEmail: props.subscription.notifyEmail ?? false,
+  };
+};
 
 const form = ref<ScheduleForm>(buildFormState());
 const formError = ref<string | null>(null);
@@ -95,6 +109,7 @@ watch(open, (isOpen) => {
 
 const isInstallment = computed(() => props.subscription.type === SUBSCRIPTION_TYPES.installment);
 const isCustom = computed(() => form.value.frequency === SUBSCRIPTION_FREQUENCIES.custom);
+const isSemiMonthly = computed(() => form.value.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly);
 
 const selectedFrequency = computed(() => FREQUENCY_OPTIONS.value.find((f) => f.value === form.value.frequency) ?? null);
 
@@ -118,6 +133,7 @@ const validationRules = computed(() => ({
         !isCustom.value || isIntervalCountValid({ unit: form.value.intervalUnit, count: value }),
     ),
   },
+  semiMonthlySecondDay: { farEnoughApart: semiMonthlyGapRule({ t }) },
   dueDate: {
     requiredForInstallment: helpers.withMessage(
       t('planned.subscriptions.form.validationInstallmentRequiresSchedule'),
@@ -168,6 +184,10 @@ const handleSubmit = () => {
   mutate({
     frequency: form.value.frequency,
     ...(isCustom.value ? { intervalUnit: form.value.intervalUnit, intervalCount: form.value.intervalCount } : {}),
+    ...(isSemiMonthly.value
+      ? { anchorDay: form.value.semiMonthlyFirstDay, secondAnchorDay: form.value.semiMonthlySecondDay }
+      : {}),
+    weekendShift: form.value.weekendShift,
     dueDate: form.value.dueDate ? toIsoDate({ date: form.value.dueDate }) : null,
     maxOccurrences: form.value.maxOccurrences ?? null,
     startDate: form.value.startDate ? toIsoDate({ date: form.value.startDate }) : toIsoDate({ date: new Date() }),
@@ -202,6 +222,14 @@ const handleSubmit = () => {
         @count-blur="touchField('form.intervalCount')"
       />
 
+      <SemiMonthlyDaysFields
+        v-if="isSemiMonthly"
+        v-model:first-day="form.semiMonthlyFirstDay"
+        v-model:second-day="form.semiMonthlySecondDay"
+        :error-message="getFieldErrorMessage('form.semiMonthlySecondDay')"
+        @days-change="touchField('form.semiMonthlySecondDay')"
+      />
+
       <div class="grid gap-1.5">
         <div class="flex items-end gap-2">
           <DateField
@@ -232,6 +260,8 @@ const handleSubmit = () => {
           }}
         </p>
       </div>
+
+      <WeekendShiftField v-model="form.weekendShift" />
 
       <InputField
         :model-value="form.maxOccurrences ?? undefined"

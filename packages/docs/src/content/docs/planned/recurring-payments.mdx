@@ -32,7 +32,7 @@ Each one is also an **Expense** or **Income** (the **Transaction type**). Use **
 2. Enter a **Name**, for example "Netflix" or "Electricity bill".
 3. Choose the **Type** and the **Transaction type**.
 4. Enter the **Expected amount** and **Currency**. Leave the amount empty for a bill that varies.
-5. Choose the **Frequency**: **Weekly**, **Biweekly**, **Monthly**, **Quarterly**, **Semi-annual** or **Annual**. For any other rhythm, choose **Custom** and set **Repeat every** and the **Unit** (days, weeks, months or years).
+5. Choose the **Frequency**: **Weekly**, **Biweekly**, **Twice a month**, **Monthly**, **Quarterly**, **Semi-annual** or **Annual**. For **Twice a month**, pick the **First payment day** and **Second payment day**, at least 10 days apart, even in February; **Last day** follows each month's length, so the 15th and the last day suits a paycheck. For any other rhythm, choose **Custom** and set **Repeat every** and the **Unit** (days, weeks, months or years).
 6. Optionally pick the **Next payment** date. Without it, the recurring payment has no schedule: there's nothing to mark paid and no reminders. See [schedule and reminders](#schedule-and-reminders).
 7. For an installment, enter the **Number of installments**. The dialog shows the **Total commitment**.
 8. Click **Create**.
@@ -172,6 +172,8 @@ Set the next payment date in **Next payment** when you create a recurring paymen
 Once a date is set, **Schedule** also has **Remind me before due date**. Pick up to 3 of **On due date**, **1 day before**, **2 days before**, **3 days before**, **5 days before**, **1 week before**, **2 weeks before** and **1 month before**. Reminders show in the app's notifications, as a push notification on the iPhone app, and also by email if you turn on **Also email me**.
 
 A payment that isn't marked paid or skipped by its due date becomes **Overdue**.
+
+Turn on **Move weekend payments to a weekday** in **Schedule** when a payment that falls on a Saturday or Sunday really arrives on a weekday, then choose **Friday before** or **Monday after**. Only the due date moves: a paycheck on the last day that lands on Sunday is due on Friday, and the next one still comes on the 15th.
 
 You can also set a **Start date** and an **End date**. **Number of installments** caps how many payments there are, also for a subscription or bill. Leave it blank for no limit. An installment always needs a payment schedule date, so it has no **Clear** button.
 

@@ -22,6 +22,8 @@ const BASE_SUBSCRIPTION: SubscriptionListItem = {
   notes: null,
   dueDate: null,
   anchorDay: null,
+  secondAnchorDay: null,
+  weekendShift: null,
   maxOccurrences: null,
   completedAt: null,
   showInWidget: true,

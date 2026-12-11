@@ -32,6 +32,12 @@ export default class SubscriptionPeriods extends Model implements SubscriptionPe
   })
   dueDate!: string;
 
+  @Column({
+    type: DataType.DATEONLY,
+    allowNull: true,
+  })
+  nominalDueDate!: string | null;
+
   // STRING(50) not DataType.ENUM — TS-side SUBSCRIPTION_PERIOD_STATUSES enum
   // enforces the allowed set without requiring a DB migration on each status change.
   @Column({

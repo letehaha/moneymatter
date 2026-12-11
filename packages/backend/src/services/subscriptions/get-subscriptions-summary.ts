@@ -56,6 +56,7 @@ const getAverageMonthlyIncome = async ({
 const MONTHLY_MULTIPLIERS: Record<PresetFrequency, number> = {
   [SUBSCRIPTION_FREQUENCIES.weekly]: 4.33,
   [SUBSCRIPTION_FREQUENCIES.biweekly]: 2.17,
+  [SUBSCRIPTION_FREQUENCIES.semiMonthly]: 2,
   [SUBSCRIPTION_FREQUENCIES.monthly]: 1,
   [SUBSCRIPTION_FREQUENCIES.quarterly]: 1 / 3,
   [SUBSCRIPTION_FREQUENCIES.semiAnnual]: 1 / 6,

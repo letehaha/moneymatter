@@ -18,6 +18,8 @@ const buildForm = (overrides: Partial<QuickAddFormState> = {}): QuickAddFormStat
   expectedAmount: 9.99,
   expectedCurrencyCode: 'USD',
   frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+  semiMonthlyFirstDay: 15,
+  semiMonthlySecondDay: 31,
   intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
   intervalCount: null,
   nextPaymentDate: null,
@@ -53,6 +55,28 @@ describe('buildQuickAddPayload', () => {
 
     expect(payload).not.toHaveProperty('intervalUnit');
     expect(payload).not.toHaveProperty('intervalCount');
+  });
+
+  it('sends both days with a semi-monthly frequency and omits them otherwise', () => {
+    const semiMonthly = buildQuickAddPayload({
+      form: buildForm({
+        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+        semiMonthlyFirstDay: 1,
+        semiMonthlySecondDay: 15,
+      }),
+      now: NOW,
+    });
+    expect(semiMonthly).toMatchObject({
+      frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+      anchorDay: 1,
+      secondAnchorDay: 15,
+    });
+
+    for (const frequency of [SUBSCRIPTION_FREQUENCIES.monthly, SUBSCRIPTION_FREQUENCIES.custom]) {
+      const payload = buildQuickAddPayload({ form: buildForm({ frequency, intervalCount: 30 }), now: NOW });
+      expect(payload).not.toHaveProperty('anchorDay');
+      expect(payload).not.toHaveProperty('secondAnchorDay');
+    }
   });
 
   it('builds a subscription payload', () => {

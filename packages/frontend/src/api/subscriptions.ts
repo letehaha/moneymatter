@@ -11,6 +11,8 @@ import type {
 export interface SubscriptionListCurrentPeriod {
   id: string;
   dueDate: string;
+  /** `dueDate` before the weekend move; the schedule steps from it. */
+  nominalDueDate: string | null;
   status: SubscriptionPeriodModel['status'];
 }
 

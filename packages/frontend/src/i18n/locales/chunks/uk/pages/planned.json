@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Щотижня",
         "biweekly": "Раз на два тижні",
+        "semiMonthly": "Двічі на місяць",
         "monthly": "Щомісяця",
         "quarterly": "Щокварталу",
         "semiAnnual": "Раз на пів року",
@@ -104,6 +105,21 @@
         "intervalUnitLabel": "Одиниця",
         "intervalUnitPlaceholder": "Оберіть одиницю",
         "validationIntervalCount": "Введіть ціле число від 1 до {max}",
+        "semiMonthly": {
+          "firstDayLabel": "Перший день платежу",
+          "secondDayLabel": "Другий день платежу",
+          "dayPlaceholder": "Оберіть день",
+          "lastDay": "Останній день",
+          "validationTooClose": "Оберіть дні з різницею щонайменше {days} днів, навіть у лютому"
+        },
+        "weekendShift": {
+          "toggleLabel": "Переносити платежі з вихідних на будній день",
+          "directionLabel": "Перенести на",
+          "directionPlaceholder": "Оберіть будній день",
+          "before": "П’ятниця перед",
+          "after": "Понеділок після",
+          "hint": "Дата платежу в суботу або неділю переноситься на обраний будній день."
+        },
         "startDateLabel": "Дата початку",
         "endDateLabel": "Дата завершення",
         "accountLabel": "Рахунок",

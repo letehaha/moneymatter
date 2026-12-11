@@ -351,6 +351,9 @@ describe('MCP serializers', () => {
       frequency: 'custom',
       intervalUnit: 'day',
       intervalCount: 30,
+      anchorDay: null,
+      secondAnchorDay: null,
+      weekendShift: 'before',
       startDate: '2026-01-01',
       endDate: null,
       accountId: 'acc-1',
@@ -397,6 +400,7 @@ describe('MCP serializers', () => {
     it('keeps the frequency and its custom step', () => {
       const slim = slimSubscriptionDetailForMcp(fullSubscription);
       expect(slim).toMatchObject({ frequency: 'custom', intervalUnit: 'day', intervalCount: 30 });
+      expect(slim).toMatchObject({ anchorDay: null, secondAnchorDay: null, weekendShift: 'before' });
     });
 
     it('slims each linked transaction and surfaces junction match metadata', () => {

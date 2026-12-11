@@ -14,8 +14,6 @@ const today = () => toUtcDateString(new Date());
 const plusDays = ({ date, days }: { date: string; days: number }) =>
   toUtcDateString(new Date(Date.parse(`${date}T00:00:00.000Z`) + days * DAY_MS));
 
-const OPEN_STATUSES: string[] = [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue];
-
 const every30Days = {
   frequency: SUBSCRIPTION_FREQUENCIES.custom,
   intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
@@ -33,18 +31,6 @@ const createBill = (overrides: Partial<Parameters<typeof helpers.createSubscript
     raw: true,
   });
 
-const openPeriod = async ({ id }: { id: string }) => {
-  const detail = await helpers.getSubscriptionById({ id, raw: true });
-  const open = detail.periods.filter((p) => OPEN_STATUSES.includes(p.status));
-  expect(open).toHaveLength(1);
-  return open[0]!;
-};
-
-const payOpenPeriod = async ({ id }: { id: string }) => {
-  const period = await openPeriod({ id });
-  await helpers.markSubscriptionPeriodPaid({ id, periodId: period.id, raw: true });
-};
-
 describe('Subscriptions with a custom recurrence interval', () => {
   describe('create and read', () => {
     it('stores every 30 days and steps each next period by 30 days', async () => {
@@ -60,11 +46,15 @@ describe('Subscriptions with a custom recurrence interval', () => {
       const [listItem] = await helpers.getSubscriptions({ raw: true });
       expect(listItem).toMatchObject({ ...every30Days, nextDueDate: dueDate });
 
-      await payOpenPeriod({ id: created.id });
-      expect((await openPeriod({ id: created.id })).dueDate).toBe(plusDays({ date: dueDate, days: 30 }));
+      await helpers.payOpenSubscriptionPeriod({ id: created.id });
+      expect((await helpers.getOpenSubscriptionPeriod({ id: created.id })).dueDate).toBe(
+        plusDays({ date: dueDate, days: 30 }),
+      );
 
-      await payOpenPeriod({ id: created.id });
-      expect((await openPeriod({ id: created.id })).dueDate).toBe(plusDays({ date: dueDate, days: 60 }));
+      await helpers.payOpenSubscriptionPeriod({ id: created.id });
+      expect((await helpers.getOpenSubscriptionPeriod({ id: created.id })).dueDate).toBe(
+        plusDays({ date: dueDate, days: 60 }),
+      );
     });
 
     it('estimates the next date of an unscheduled custom subscription by its step', async () => {
@@ -225,11 +215,13 @@ describe('Subscriptions with a custom recurrence interval', () => {
       const updated = await helpers.updateSubscription({ id: created.id, ...every30Days, raw: true });
       expect(updated).toMatchObject(every30Days);
 
-      const open = await openPeriod({ id: created.id });
+      const open = await helpers.getOpenSubscriptionPeriod({ id: created.id });
       expect(open.dueDate).toBe(dueDate);
 
-      await payOpenPeriod({ id: created.id });
-      expect((await openPeriod({ id: created.id })).dueDate).toBe(plusDays({ date: dueDate, days: 30 }));
+      await helpers.payOpenSubscriptionPeriod({ id: created.id });
+      expect((await helpers.getOpenSubscriptionPeriod({ id: created.id })).dueDate).toBe(
+        plusDays({ date: dueDate, days: 30 }),
+      );
     });
 
     it('switches custom back to monthly and clears the step', async () => {
@@ -423,7 +415,7 @@ describe('Subscriptions with a custom recurrence interval', () => {
         raw: true,
       });
 
-      const period = await openPeriod({ id: created.id });
+      const period = await helpers.getOpenSubscriptionPeriod({ id: created.id });
       expect(period.dueDate).toBe(dueDate);
       const preview = await helpers.getSubscriptionPayPreview({ id: created.id, periodId: period.id, raw: true });
       expect(preview.linkedPayments.map((p) => p.id)).toEqual([inside.id]);

@@ -632,7 +632,15 @@ export async function createHolding({
 
 // ─── Subscriptions (Recurring Payments) ──────────────────────────────
 
-type SubscriptionFrequency = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'semi_annual' | 'annual' | 'custom';
+type SubscriptionFrequency =
+  | 'weekly'
+  | 'biweekly'
+  | 'semi_monthly'
+  | 'monthly'
+  | 'quarterly'
+  | 'semi_annual'
+  | 'annual'
+  | 'custom';
 
 /**
  * POST /subscriptions. `expectedAmount` is a decimal and must always travel with
