@@ -53,6 +53,9 @@ const pool = new Pool({
     process.env.NODE_ENV === 'test' && process.env.JEST_WORKER_ID
       ? `${process.env.APPLICATION_DB_DATABASE}-${process.env.JEST_WORKER_ID}`
       : process.env.APPLICATION_DB_DATABASE,
+  keepAlive: true,
+  max: 10,
+  idleTimeoutMillis: 30_000,
 });
 
 // Without a listener, an idle client killed by Postgres (e.g. DB restart) crashes the process.

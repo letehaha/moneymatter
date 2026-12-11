@@ -7,8 +7,10 @@ import {
   type PegRateSourceConfig,
   type RecordId,
 } from '@bt/shared/types';
+import { baseCurrencyCache } from '@common/lib/base-currency-cache';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { invalidateCurrencyDecimalsCache } from '@common/lib/currency-decimals-cache';
+import { extractUserIdFromBulkOptions } from '@common/lib/user-read-through-cache';
 import { IdColumn } from '@common/types/id-column';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -24,6 +26,9 @@ import {
   DataType,
   AfterSave,
   AfterDestroy,
+  AfterBulkCreate,
+  AfterBulkUpdate,
+  AfterBulkDestroy,
   DefaultScope,
 } from 'sequelize-typescript';
 
@@ -132,11 +137,27 @@ export default class UsersCurrencies extends Model {
   @Column({ allowNull: true, defaultValue: null, type: DataType.TEXT })
   declare rateSourceHeadersEncrypted: string | null;
 
-  // Cached decimals (`getCurrencyDecimals`) read `decimalsOverride`, so any change to a row drops them.
+  // Cached decimals (`getCurrencyDecimals`) and base currency precision read this table, so any change drops them.
   @AfterSave
   @AfterDestroy
   static invalidateDecimalsCacheForRow(instance: UsersCurrencies) {
     invalidateCurrencyDecimalsCache({ userId: instance.userId, code: instance.currencyCode });
+    return baseCurrencyCache.invalidate({ userId: instance.userId });
+  }
+
+  @AfterBulkCreate
+  static invalidateCachesForBulkCreate(instances: UsersCurrencies[]) {
+    const userIds = [...new Set(instances.map((i) => i.userId))];
+    for (const userId of userIds) invalidateCurrencyDecimalsCache({ userId });
+    return baseCurrencyCache.invalidateMany({ userIds });
+  }
+
+  @AfterBulkUpdate
+  @AfterBulkDestroy
+  static invalidateCachesForBulk(options?: { where?: unknown }) {
+    const userId = extractUserIdFromBulkOptions({ options });
+    invalidateCurrencyDecimalsCache({ userId });
+    return baseCurrencyCache.invalidate({ userId });
   }
 }
 

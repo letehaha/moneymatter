@@ -346,6 +346,7 @@ export const getCombinedBalanceHistory = async ({
   to,
   includeCreditLimit = false,
   decimals,
+  baseCurrencyCode,
 }: {
   userId: number;
   from?: string;
@@ -353,6 +354,8 @@ export const getCombinedBalanceHistory = async ({
   includeCreditLimit?: boolean;
   /** Decimals of the base currency: the minor-unit scale every series is summed at. */
   decimals: number;
+  /** User's base currency code, or null when unset. */
+  baseCurrencyCode: string | null;
 }): Promise<CombinedBalanceHistoryItem[]> => {
   try {
     const maxDate = to || format(new Date(), 'yyyy-MM-dd');
@@ -379,12 +382,9 @@ export const getCombinedBalanceHistory = async ({
       ventureValuesByDate,
       creditLimitSum,
     ] = await withTransaction(async () => {
-      // Shared by every sub-calculator that converts to base currency — fetch once.
-      const userBaseCurrencyPromise = UsersCurrencies.findOne({
-        where: { userId, isDefaultCurrency: true },
-        raw: true,
-        attributes: ['currencyCode'],
-      }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
+      const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
+        baseCurrencyCode !== null ? { currencyCode: baseCurrencyCode } : null,
+      );
 
       // Split accounts/real assets/vehicles/loans into separate filtered aggregations so
       // each keeps its own forward-fill partition (otherwise vehicle/loan anchor dates

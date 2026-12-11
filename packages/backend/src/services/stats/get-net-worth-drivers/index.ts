@@ -73,6 +73,8 @@ interface GetNetWorthDriversParams {
   portfolioIds?: RecordId[];
   /** Decimals of the base currency: the minor-unit scale every amount is summed at. */
   decimals: number;
+  /** User's base currency code, or null when unset. */
+  baseCurrencyCode: string | null;
 }
 
 interface InvestmentSlice {
@@ -516,6 +518,7 @@ export const getNetWorthDrivers = async ({
   granularity,
   portfolioIds,
   decimals,
+  baseCurrencyCode,
 }: GetNetWorthDriversParams): Promise<NetWorthDriversResultMinor> => {
   const buckets = generatePeriodBuckets({ from, to, granularity });
 
@@ -530,11 +533,9 @@ export const getNetWorthDrivers = async ({
   // below, rather than each branch checking out its own and a burst of report
   // loads draining the pool.
   const [savingsIntake, investmentSlice, accountsBalanceHistory] = await withTransaction(async () => {
-    const userBaseCurrencyPromise = UsersCurrencies.findOne({
-      where: { userId, isDefaultCurrency: true },
-      raw: true,
-      attributes: ['currencyCode'],
-    }) as Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
+    const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
+      baseCurrencyCode !== null ? { currencyCode: baseCurrencyCode } : null,
+    );
 
     return Promise.all([
       // Savings intake — real income and expense only, transfers dropped, user-wide.
