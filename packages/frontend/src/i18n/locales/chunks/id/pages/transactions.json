@@ -24,12 +24,11 @@
         "allTypes": "Semua jenis"
       },
       "amountRange": {
-        "from": "Jumlah dari (gte)",
-        "to": "Sampai (lte)",
-        "placeholderFrom": ">= dari",
-        "placeholderTo": "<= dari",
+        "label": "Amount",
         "compactFrom": "Min jumlah",
-        "compactTo": "Maks jumlah"
+        "compactTo": "Maks jumlah",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Pengembalian Dana"
@@ -231,6 +230,10 @@
         "group": "Grup",
         "refund": "Pengembalian Dana",
         "split": "Bagi"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Di luar dompet",
       "hint": "Klik baris untuk melihat detail. Pilih baris untuk mengedit massal.",

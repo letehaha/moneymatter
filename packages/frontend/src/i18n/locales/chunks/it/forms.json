@@ -284,8 +284,6 @@
     "loan": {
       "nameLabel": "Nome del prestito",
       "namePlaceholder": "es. Mutuo prima casa",
-      "loanTypeLabel": "Tipo di prestito",
-      "loanTypePlaceholder": "Selezionare il tipo di prestito",
       "currencyLabel": "Valuta",
       "currencyPlaceholder": "Selezionare la valuta",
       "originalPrincipalLabel": "Capitale iniziale",
@@ -306,7 +304,7 @@
       "startDatePlaceholder": "GG/MM/AAAA",
       "startDateTooltip": "La data di accensione del prestito. Lo storico del patrimonio netto conteggia il debito a partire da questo giorno. Non modifica il debito residuo attuale né la proiezione di estinzione.",
       "plannedPaymentLabel": "Rata mensile pianificata",
-      "plannedPaymentPlaceholder": "Quanto si paga effettivamente",
+      "plannedPaymentPlaceholder": "Solo capitale e interessi",
       "minPaymentLabel": "Rata mensile minima",
       "minPaymentPlaceholder": "Facoltativa, indicata dal finanziatore",
       "paymentDayLabel": "Giorno del mese del pagamento",
@@ -318,8 +316,12 @@
       "currentBalanceLabel": "Debito residuo attuale",
       "balanceAsOfLabel": "Saldo al",
       "balanceAsOfPlaceholder": "GG/MM/AAAA",
-      "securedByLabel": "Garantito da",
+      "securedByLabel": "Cosa finanzia?",
       "securedByPlaceholder": "Non collegato",
+      "applyToPaymentsTitle": "Applicare ai pagamenti esistenti?",
+      "applyToPaymentsDescription": "Questo prestito ha 1 pagamento nella sua valuta. Applicare la nuova impostazione anche a questo? | Questo prestito ha {count} pagamenti nella sua valuta. Applicare la nuova impostazione anche a questi?",
+      "applyToPaymentsConfirm": "Applica a 1 pagamento | Applica a {count} pagamenti",
+      "applyToPaymentsOnlyNew": "Solo i nuovi pagamenti",
       "saveButton": "Salva modifiche",
       "submitButton": "Crea prestito",
       "submitButtonLoading": "Creazione…",
@@ -340,7 +342,42 @@
         "asOfInFuture": "La data non può essere nel futuro",
         "startDateInFuture": "La data di inizio non può essere nel futuro"
       },
-      "balanceExceedsPrincipalWarning": "Il debito residuo è superiore al capitale iniziale: ricontrollare gli importi."
+      "balanceExceedsPrincipalWarning": "Il debito residuo è superiore al capitale iniziale: ricontrollare gli importi.",
+      "wizard": {
+        "steps": {
+          "basics": "Dati di base",
+          "amount": "Importo",
+          "schedule": "Piano",
+          "spending": "Spese"
+        },
+        "basicsTitle": "Che tipo di prestito è?",
+        "basicsSubtitle": "La configurazione verrà adattata di conseguenza.",
+        "amountTitle": "A quanto ammonta?",
+        "amountSubtitle": "Consultare l'ultimo estratto conto del prestito.",
+        "scheduleTitle": "Tasso e piano",
+        "scheduleSubtitle": "Dal contratto di prestito, poi come si paga effettivamente.",
+        "spendingTitle": "Come conteggiare i pagamenti?",
+        "spendingSubtitle": "Determina cosa compare come spesa nelle statistiche e nei budget. È possibile modificarlo in seguito.",
+        "termsGroup": "Condizioni del prestito",
+        "paymentsGroup": "Pagamenti",
+        "paidOffSoFar": "rimborsato finora",
+        "securedByHint": "Collegare la casa o l'auto acquistata con questo prestito per confrontare ciò che si possiede con ciò che si deve.",
+        "securedByEmptyHint": "È possibile aggiungere un asset finanziato da questo prestito e collegarlo qui per vederne l'equity.",
+        "securedByEmptyPlaceholder": "Ancora nessuna casa o veicolo",
+        "addExtraDetails": "Aggiungi finanziatore o numero di conto",
+        "continueButton": "Continua",
+        "backButton": "Indietro",
+        "spending": {
+          "wholeTitle": "Conteggiare l'intero pagamento",
+          "wholeDescription": "Il denaro è uscito dal conto, quindi è tutto spesa.",
+          "interestTitle": "Conteggiare solo gli interessi",
+          "interestDescription": "Il capitale riduce il debito e non viene conteggiato come spesa.",
+          "spendingAmount": "{amount} di spesa",
+          "toLoanAmount": "{amount} al prestito",
+          "howItWorks": "Come funziona",
+          "howItWorksDetails": "<p>La rata di un prestito ha quasi sempre due parti:</p><ul><li><strong>Interessi</strong>: il costo per l'utilizzo del prestito. Questo denaro è speso in modo definitivo.</li><li><strong>Capitale</strong>: il corpo del prestito. Pagarlo equivale a spostare denaro da una tasca all'altra: esce dal debito ed entra nel valore dell'asset, quindi il patrimonio netto resta invariato.</li></ul><p>Quale scegliere:</p><ul><li><strong>Conteggiare l'intero pagamento</strong> se si vuole che tutto valga come spesa mensile e incida sulle statistiche.</li><li><strong>Conteggiare solo gli interessi</strong> se si vuole che solo gli interessi e gli altri oneri contino come spesa. Il capitale non comparirà nelle spese mensili, perché confluisce nell'equity dell'asset.</li></ul>"
+        }
+      }
     },
     "assetPurchase": {
       "sectionTitle": "Dettagli dell'acquisto",
@@ -397,7 +434,9 @@
     },
     "tagSelect": {
       "placeholder": "Selezionare etichette...",
-      "noTagsAvailable": "Nessuna etichetta disponibile"
+      "noTagsAvailable": "Nessuna etichetta disponibile",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
     },
     "categoryMultiSelect": {
       "placeholder": "Selezionare categorie...",

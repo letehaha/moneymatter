@@ -64,6 +64,7 @@
         "savings": "Úspory",
         "taxes": "Dane",
         "deficit": "Schodok",
+        "debtPaydown": "Splácanie dlhov",
         "other": "Ostatné",
         "noData": "Za toto obdobie nie sú žiadne transakcie",
         "noDataHint": "Vyberte iné obdobie alebo kliknite na stĺpec v grafe vyššie",

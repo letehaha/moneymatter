@@ -24,12 +24,11 @@
         "allTypes": "Все типы"
       },
       "amountRange": {
-        "from": "Сумма от (≥)",
-        "to": "До (≤)",
-        "placeholderFrom": "≥",
-        "placeholderTo": "≤",
+        "label": "Amount",
         "compactFrom": "Мин. сумма",
-        "compactTo": "Макс. сумма"
+        "compactTo": "Макс. сумма",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Возвраты"
@@ -49,7 +48,7 @@
         "only": "Только"
       },
       "search": {
-        "placeholder": "Search notes, payees and tags"
+        "placeholder": "Поиск по заметкам, получателям и тегам"
       },
       "tags": {
         "allTags": "Все теги",
@@ -172,7 +171,7 @@
         "transactionCountLabel": "транзакций",
         "deleteError": "Не удалось удалить группу. Попробуйте снова.",
         "loadError": "Couldn't load transaction groups",
-        "description": "Bundle related transactions, like a trip or a transfer chain, and see them together.",
+        "description": "Список связанных транзакций, таких как путешествия и другие виды.",
         "noMatchTitle": "No groups match your search",
         "moreActions": "More actions for {name}",
         "columns": {
@@ -231,6 +230,10 @@
         "group": "Группа",
         "refund": "Возврат",
         "split": "Разбиение"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Вне кошелька",
       "hint": "Нажмите строку для просмотра. Выберите строки для массового редактирования.",
@@ -291,12 +294,12 @@
     },
     "savedViews": {
       "trigger": "Views",
-      "empty": "No saved views yet. Set up filters, then save them as a view.",
+      "empty": "Пока нет сохраненных представлений. Настройте фильтры, затем сохраните их в виде представления.",
       "modified": "Filters changed",
       "update": "Update “{name}” with current filters",
       "updateShort": "Update view",
       "revert": "Revert",
-      "saveNew": "Save as new view",
+      "saveNew": "Сохранить как новое представление",
       "actions": "View actions",
       "rename": "Rename",
       "moveUp": "Move up",

@@ -22,10 +22,20 @@
       "linkSelected": "Vincular {count}",
       "success": "Se vinculó {count} pago al préstamo. | Se vincularon {count} pagos al préstamo.",
       "preAnchorWarning": "{count} pago seleccionado tiene fecha anterior a la instantánea del saldo del préstamo ({date}) — se vinculará solo como historial y no reducirá el saldo pendiente. | {count} pagos seleccionados tienen fecha anterior a la instantánea del saldo del préstamo ({date}) — se vincularán solo como historial y no reducirán el saldo pendiente.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "No se pudieron vincular los pagos seleccionados. Por favor, inténtelo de nuevo.",
       "overpayTitle": "Los pagos superan el saldo",
       "overpayDescription": "Los pagos seleccionados suman {amount} más que el saldo restante del préstamo. ¿Vincularlos de todas formas?",
-      "overpayConfirmButton": "Vincular de todas formas"
+      "overpayConfirmButton": "Vincular de todas formas",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Añadir un préstamo",
@@ -120,9 +130,8 @@
       "backToList": "Volver a préstamos",
       "loadError": "Error al cargar este préstamo.",
       "paidOffBadge": "Liquidado",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Saldo actual",
-        "principalOnlyTooltip": "El saldo refleja solo los pagos de capital. Los intereses no se acumulan automáticamente – el extracto de su prestamista es la fuente de la verdad.",
         "apr": "TAE",
         "originalPrincipal": "Capital original",
         "term": "Plazo",
@@ -132,48 +141,92 @@
         "dayOfMonth": "El {day} de cada mes",
         "accountNumber": "Número de cuenta",
         "balanceAnchor": "Saldo a fecha de",
-        "balanceAnchorTooltip": "El saldo pendiente está fijado a esta fecha. Los pagos anteriores a ella se conservan en el historial pero no modifican el progreso de pago.",
-        "actualDuration": "Duración real",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "El saldo pendiente está fijado a esta fecha. Los pagos anteriores a ella se conservan en el historial pero no modifican el progreso de pago."
       },
       "paidOff": {
-        "bannerTitle": "{name} — pagado en su totalidad",
-        "bannerSubline": "{type} · Abierto {opened} · Cerrado {closed}",
-        "took": "Tardó",
         "monthsEarly": "{count} meses antes",
         "duration": {
           "full": "{years} años {months} meses",
           "years": "{years} años",
           "months": "{months} meses"
-        },
-        "cost": {
-          "title": "Costo de este préstamo",
-          "totalLabel": "Costo total",
-          "principal": "Capital",
-          "interest": "Interés (est.)",
-          "estimateFootnote": "El interés es una estimación del calendario de amortización — los pagos se registran como principal, por lo que no se almacena ninguna división de interés exacta.",
-          "effectiveCost": "Costo efectivo: {cents}¢ de interés por cada $1 prestado"
-        },
-        "chart": {
-          "title": "Historial de saldos",
-          "titleHint": "El saldo registrado real de su préstamo a lo largo del tiempo, en comparación con el calendario de amortización original.",
-          "noData": "No hay suficiente historial para mostrar el historial de saldos de este préstamo."
         }
       },
       "projection": {
-        "title": "Proyección",
-        "paidLabel": "Pagado",
-        "paidOfOriginal": "{paid} de {original} pagado",
         "payoffDate": "Fecha de liquidación",
-        "monthsRemaining": "Meses restantes",
-        "totalInterestRemaining": "Intereses restantes totales",
-        "nextMonthInterest": "Intereses del próximo mes",
-        "nextMonthPrincipal": "Capital del próximo mes",
-        "plannedPayment": "Pago planificado"
+        "totalInterestRemaining": "Intereses restantes totales"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Historial",
-        "empty": "Aún no hay historial – aquí aparecerán los cambios de tasa, correcciones de saldo y notas.",
         "rateChange": "Tasa cambiada de {from}% a {to}%",
         "termChange": "Plazo cambiado de {from} a {to} meses",
         "plannedPaymentChange": "Pago planificado cambiado de {from} a {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Saldo pendiente corregido de {from} a {to}"
       },
       "payments": {
-        "title": "Pagos recientes",
-        "empty": "Aún no hay pagos registrados para este préstamo.",
-        "loadError": "Error al cargar los pagos recientes.",
-        "seeAll": "Ver todos",
-        "allTitle": "Todos los pagos"
+        "loadError": "Error al cargar los pagos recientes."
       },
       "recordPayment": "Registrar pago",
       "payoffChart": {

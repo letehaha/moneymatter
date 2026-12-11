@@ -22,10 +22,20 @@
       "linkSelected": "Link {count}",
       "success": "Linked {count} payment to the loan. | Linked {count} payments to the loan.",
       "preAnchorWarning": "{count} selected payment is dated before the loan's balance anchor ({date}) — it links as history only and won't reduce the outstanding balance. | {count} selected payments are dated before the loan's balance anchor ({date}) — they link as history only and won't reduce the outstanding balance.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Couldn't link the selected payments. Please try again.",
       "overpayTitle": "Payments exceed the balance",
       "overpayDescription": "The selected payments add up to {amount} more than the remaining loan balance. Link them anyway?",
-      "overpayConfirmButton": "Link anyway"
+      "overpayConfirmButton": "Link anyway",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Add a loan",
@@ -120,9 +130,8 @@
       "backToList": "Back to loans",
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Current balance",
-        "principalOnlyTooltip": "Balance reflects principal payments only. Interest is not accrued automatically – your lender's statement is the source of truth.",
         "apr": "APR",
         "originalPrincipal": "Original principal",
         "term": "Term",
@@ -132,48 +141,92 @@
         "dayOfMonth": "{day} of each month",
         "accountNumber": "Account number",
         "balanceAnchor": "Balance as of",
-        "balanceAnchorTooltip": "The outstanding balance is fixed as of this date. Payments dated before it are kept for history but don't change the Paid progress.",
-        "actualDuration": "Actual duration",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "The outstanding balance is fixed as of this date. Payments dated before it are kept for history but don't change the Paid progress."
       },
       "paidOff": {
-        "bannerTitle": "{name} — paid off in full",
-        "bannerSubline": "{type} · Opened {opened} · Closed {closed}",
-        "took": "Took",
         "monthsEarly": "{count} mo early",
         "duration": {
           "full": "{years} yrs {months} mo",
           "years": "{years} yrs",
           "months": "{months} mo"
-        },
-        "cost": {
-          "title": "What this loan cost",
-          "totalLabel": "Total cost",
-          "principal": "Principal",
-          "interest": "Interest (est.)",
-          "estimateFootnote": "Interest is an amortization-schedule estimate — payments are recorded as principal, so no exact interest split is stored.",
-          "effectiveCost": "Effective cost: {percent} interest on the amount borrowed"
-        },
-        "chart": {
-          "title": "Balance journey",
-          "titleHint": "Your loan's actual recorded balance over time, against the original amortization schedule.",
-          "noData": "Not enough history to chart this loan's balance journey."
         }
       },
       "projection": {
-        "title": "Projection",
-        "paidLabel": "Paid",
-        "paidOfOriginal": "{paid} of {original} paid",
         "payoffDate": "Payoff date",
-        "monthsRemaining": "Months remaining",
-        "totalInterestRemaining": "Total interest remaining",
-        "nextMonthInterest": "Next month's interest",
-        "nextMonthPrincipal": "Next month's principal",
-        "plannedPayment": "Planned payment"
+        "totalInterestRemaining": "Total interest remaining"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Timeline",
-        "empty": "No history yet – rate changes, balance corrections, and notes will appear here.",
         "rateChange": "Rate changed from {from}% to {to}%",
         "termChange": "Term changed from {from} to {to} months",
         "plannedPaymentChange": "Planned payment changed from {from} to {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Outstanding balance corrected from {from} to {to}"
       },
       "payments": {
-        "title": "Recent payments",
-        "empty": "No payments recorded against this loan yet.",
-        "loadError": "Failed to load recent payments.",
-        "seeAll": "See all",
-        "allTitle": "All payments"
+        "loadError": "Failed to load recent payments."
       },
       "recordPayment": "Record payment",
       "payoffChart": {

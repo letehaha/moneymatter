@@ -22,10 +22,20 @@
       "linkSelected": "Hubungkan {count}",
       "success": "Berhasil menghubungkan {count} pembayaran ke pinjaman. | Berhasil menghubungkan {count} pembayaran ke pinjaman.",
       "preAnchorWarning": "{count} pembayaran yang dipilih tanggalnya sebelum saldo pinjaman ditetapkan ({date}) — hanya tertaut sebagai riwayat dan tidak akan mengurangi saldo terutang. | {count} pembayaran yang dipilih tanggalnya sebelum saldo pinjaman ditetapkan ({date}) — hanya tertaut sebagai riwayat dan tidak akan mengurangi saldo terutang.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Tidak dapat menghubungkan pembayaran yang dipilih. Silakan coba lagi.",
       "overpayTitle": "Pembayaran melebihi saldo",
       "overpayDescription": "Pembayaran yang dipilih berjumlah {amount} lebih dari sisa saldo pinjaman. Tetap hubungkan?",
-      "overpayConfirmButton": "Tetap hubungkan"
+      "overpayConfirmButton": "Tetap hubungkan",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Tambah pinjaman",
@@ -120,9 +130,8 @@
       "backToList": "Kembali ke pinjaman",
       "loadError": "Gagal memuat pinjaman ini.",
       "paidOffBadge": "Lunas",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Saldo saat ini",
-        "principalOnlyTooltip": "Saldo mencerminkan pembayaran pokok saja. Bunga tidak bertambah secara otomatis – pernyataan pemberi pinjaman Anda adalah sumber kebenaran.",
         "apr": "APR",
         "originalPrincipal": "Pokok awal",
         "term": "Jangka waktu",
@@ -132,48 +141,92 @@
         "dayOfMonth": "Tanggal {day} setiap bulan",
         "accountNumber": "Nomor akun",
         "balanceAnchor": "Saldo per",
-        "balanceAnchorTooltip": "Saldo terutang ditetapkan pada tanggal ini. Pembayaran sebelum tanggal ini disimpan untuk riwayat tetapi tidak mengubah progres Pembayaran.",
-        "actualDuration": "Durasi aktual",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "Saldo terutang ditetapkan pada tanggal ini. Pembayaran sebelum tanggal ini disimpan untuk riwayat tetapi tidak mengubah progres Pembayaran."
       },
       "paidOff": {
-        "bannerTitle": "{name} — lunas penuh",
-        "bannerSubline": "{type} · Dibuka {opened} · Ditutup {closed}",
-        "took": "Berlangsung",
         "monthsEarly": "{count} bln lebih awal",
         "duration": {
           "full": "{years} thn {months} bln",
           "years": "{years} thn",
           "months": "{months} bln"
-        },
-        "cost": {
-          "title": "Biaya pinjaman ini",
-          "totalLabel": "Total biaya",
-          "principal": "Pokok",
-          "interest": "Bunga (est.)",
-          "estimateFootnote": "Bunga adalah estimasi jadwal amortisasi — pembayaran dicatat sebagai pokok, sehingga tidak ada pemisahan bunga yang tepat.",
-          "effectiveCost": "Biaya efektif: {cents}¢ bunga per $1 dipinjam"
-        },
-        "chart": {
-          "title": "Perjalanan saldo",
-          "titleHint": "Saldo pinjaman aktual Anda dari waktu ke waktu, dibandingkan dengan jadwal amortisasi asli.",
-          "noData": "Riwayat tidak mencukupi untuk membuat grafik perjalanan saldo pinjaman ini."
         }
       },
       "projection": {
-        "title": "Proyeksi",
-        "paidLabel": "Dibayar",
-        "paidOfOriginal": "{paid} dari {original} dibayar",
         "payoffDate": "Tanggal pelunasan",
-        "monthsRemaining": "Sisa bulan",
-        "totalInterestRemaining": "Total sisa bunga",
-        "nextMonthInterest": "Bunga bulan depan",
-        "nextMonthPrincipal": "Pokok bulan depan",
-        "plannedPayment": "Pembayaran terencana"
+        "totalInterestRemaining": "Total sisa bunga"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Linimasa",
-        "empty": "Belum ada riwayat – perubahan suku bunga, koreksi saldo, dan catatan akan muncul di sini.",
         "rateChange": "Suku bunga berubah dari {from}% menjadi {to}%",
         "termChange": "Jangka waktu berubah dari {from} menjadi {to} bulan",
         "plannedPaymentChange": "Pembayaran terencana berubah dari {from} menjadi {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Saldo terutang dikoreksi dari {from} menjadi {to}"
       },
       "payments": {
-        "title": "Pembayaran terbaru",
-        "empty": "Belum ada pembayaran yang dicatat untuk pinjaman ini.",
-        "loadError": "Gagal memuat pembayaran terbaru.",
-        "seeAll": "Lihat semua",
-        "allTitle": "Semua pembayaran"
+        "loadError": "Gagal memuat pembayaran terbaru."
       },
       "recordPayment": "Catat pembayaran",
       "payoffChart": {

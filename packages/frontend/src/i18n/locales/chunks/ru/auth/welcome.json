@@ -2,25 +2,25 @@
   "auth": {
     "welcome": {
       "progressLabel": "Setup progress",
-      "goToStep": "Go to step {current}: {name}",
-      "progress": "{current} of {total} · {name}",
+      "goToStep": "Перейти к шагу {current}: {name}",
+      "progress": "{current} из {total} · {name}",
       "steps": {
-        "currency": "Currency",
-        "timezone": "Timezone",
-        "theme": "Theme",
-        "goals": "Goals",
+        "currency": "Валюта",
+        "timezone": "Часовой пояс",
+        "theme": "Тема",
+        "goals": "Цели",
         "holdings": "What you have",
         "tagSets": "Labels",
         "summary": "Your setup"
       },
       "logout": "Выйти",
-      "skipSetup": "Skip setup",
-      "back": "Back",
-      "continue": "Continue",
-      "skip": "Skip",
+      "skipSetup": "Пропустить настройку",
+      "back": "Назад",
+      "continue": "Продолжить",
+      "skip": "Пропустить",
       "currency": {
-        "kicker": "Welcome to MoneyMatter",
-        "title": "Which currency do you use most?",
+        "kicker": "Добро пожаловать в MoneyMatter",
+        "title": "Какой валютой вы больше всего пользуетесь?",
         "subtitle": "Totals, charts and budgets are shown in it. Accounts can still be in any currency.",
         "suggested": "Suggested",
         "reasons": {
@@ -37,24 +37,24 @@
         }
       },
       "timezone": {
-        "kicker": "Your timezone",
-        "title": "Where are you based?",
+        "kicker": "Ваш часовой пояс",
+        "title": "Откуда вы?",
         "subtitle": "We use your timezone to put bank-synced and manual transactions on the right day and to show your analytics correctly.",
-        "fieldLabel": "Timezone",
-        "placeholder": "Search timezones",
-        "localTime": "It's {time} there now.",
-        "tip": "You can change it later in Settings → General."
+        "fieldLabel": "Часовой пояс",
+        "placeholder": "Поиск часовых поясов",
+        "localTime": "Сейчас там {time}.",
+        "tip": "Можно изменить позже в Настройки → Общие."
       },
       "theme": {
         "kicker": "Make it yours",
         "title": "Pick a look",
         "subtitle": "Choose a color theme. You can change it any time in settings.",
-        "modeLabel": "Color mode",
+        "modeLabel": "Цветовой режим",
         "tip": "Your theme follows your account to every device. Light or dark mode stays per device."
       },
       "questions": {
         "goals": {
-          "kicker": "Your goals",
+          "kicker": "Ваши цели",
           "title": "What should MoneyMatter help you with?",
           "subtitle": "Pick all that apply. Each one adds to your dashboard.",
           "options": {
@@ -64,11 +64,11 @@
             },
             "budget": {
               "label": "Stick to a budget",
-              "hint": "Monthly limits and pace"
+              "hint": "Ежемесячные ограничения и темп"
             },
             "save": {
               "label": "Save for something",
-              "hint": "Goals and progress"
+              "hint": "Цели и прогресс"
             },
             "debt": {
               "label": "Pay off debt",

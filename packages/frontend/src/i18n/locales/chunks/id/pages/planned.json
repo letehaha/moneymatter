@@ -59,6 +59,7 @@
       "frequency": {
         "weekly": "Mingguan",
         "biweekly": "Dua Mingguan",
+        "semiMonthly": "Twice a month",
         "monthly": "Bulanan",
         "quarterly": "Triwulan",
         "semiAnnual": "Setengah Tahun",
@@ -104,6 +105,21 @@
         "intervalUnitLabel": "Unit",
         "intervalUnitPlaceholder": "Select a unit",
         "validationIntervalCount": "Enter a whole number from 1 to {max}",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
         "startDateLabel": "Tanggal mulai",
         "endDateLabel": "Tanggal akhir",
         "accountLabel": "Akun",

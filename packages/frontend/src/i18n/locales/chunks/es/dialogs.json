@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Registra la transferencia en el historial de aportaciones sin añadir efectivo a la cartera. Úselo para transacciones antiguas cuando la cartera se configuró con su saldo actual.",
         "selectPortfolioPlaceholder": "Seleccione una cartera",
         "noPortfoliosExist": "No existe ninguna cartera",
-        "destinationTypeLoan": "Préstamo",
-        "toLoanLabel": "Al préstamo",
-        "selectLoanPlaceholder": "Seleccione un préstamo",
-        "noLoansExist": "No existen préstamos",
         "validation": {
           "required": "Este campo es obligatorio",
           "minValue": "El importe debe ser mayor que cero",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "Guardar divisiones",
         "errors": {
           "amountMustBePositive": "El importe debe ser positivo",
-          "duplicateCategory": "Categoría duplicada",
-          "cannotUseMainCategory": "No se puede usar la categoría principal en las divisiones"
+          "duplicateCategory": "Categoría duplicada"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "No se pudo actualizar la plantilla. Inténtelo de nuevo.",
           "delete": "No se pudo eliminar la plantilla. Inténtelo de nuevo."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "Importe aplicado al préstamo",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "La cuenta de origen está en {source}, el préstamo está en {loan}. Rellenamos previamente el importe convertido usando el tipo de cambio actual — ajústelo si su banco aplicó una tasa diferente.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Guardar",
       "recordButton": "Registrar",
       "overdrawWarning": "Esto supera el saldo de {account} y dejará la cuenta en descubierto.",

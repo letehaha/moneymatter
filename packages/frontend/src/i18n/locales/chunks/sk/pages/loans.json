@@ -22,10 +22,20 @@
       "linkSelected": "Prepojiť {count}",
       "success": "K pôžičke prepojená {count} platba. | K pôžičke prepojené {count} platby. | K pôžičke prepojených {count} platieb.",
       "preAnchorWarning": "{count} vybraná platba je datovaná pred referenčným dátumom zostatku pôžičky ({date}) — prepojí sa len ako história a nezníži nesplatený zostatok. | {count} vybrané platby sú datované pred referenčným dátumom zostatku pôžičky ({date}) — prepoja sa len ako história a nezníži sa nesplatený zostatok. | {count} vybraných platieb je datovaných pred referenčným dátumom zostatku pôžičky ({date}) — prepoja sa len ako história a nezníži sa nesplatený zostatok.",
+      "changeBalanceDate": "Zmeniť dátum zostatku",
+      "splitNotLinkable": "Transakcie rozdelené medzi kategórie nemožno prepojiť. Najprv zrušte ich rozdelenie.",
       "error": "Vybrané platby sa nepodarilo prepojiť. Skúste to znova, prosím.",
       "overpayTitle": "Platby prevyšujú zostatok",
       "overpayDescription": "Vybrané platby v súčte prevyšujú zostávajúci zostatok pôžičky o {amount}. Napriek tomu ich prepojiť?",
-      "overpayConfirmButton": "Aj tak prepojiť"
+      "overpayConfirmButton": "Aj tak prepojiť",
+      "principalLabel": "Istina",
+      "principalPlaceholder": "Zadajte istinu",
+      "principalEstimate": "Odhad: {amount}",
+      "interestEstimateLine": "Úrok {interest} (odhad) · Ostatné {other}",
+      "principalRangeError": "Musí byť viac ako 0 a najviac {amount}",
+      "applyAllEstimates": "Použiť odhad pre všetky",
+      "fillPrincipals": "Vyplňte {count} istinu alebo použite odhady | Vyplňte {count} istiny alebo použite odhady | Vyplňte {count} istín alebo použite odhady",
+      "estimatesUnavailable": "Históriu zostatku úveru sa nepodarilo načítať, preto odhady istiny nie sú k dispozícii."
     },
     "dialog": {
       "createTitle": "Pridať pôžičku",
@@ -120,9 +130,8 @@
       "backToList": "Späť na Pôžičky",
       "loadError": "Túto pôžičku sa nepodarilo načítať.",
       "paidOffBadge": "Splatené",
+      "plannedPaymentHint": "Len časť, ktorá ide na úver: istina a úrok. Nezahŕňajte daň z nehnuteľnosti, poistenie ani poplatky, ktoré veriteľ vyberá spolu so splátkou.",
       "summary": {
-        "outstanding": "Aktuálny zostatok",
-        "principalOnlyTooltip": "Zostatok odráža len splátky istiny. Úrok sa automaticky nepripočítava – rozhodujúci je výpis od vášho veriteľa.",
         "apr": "RPMN",
         "originalPrincipal": "Pôvodná istina",
         "term": "Doba splácania",
@@ -132,48 +141,92 @@
         "dayOfMonth": "{day}. deň každého mesiaca",
         "accountNumber": "Číslo účtu",
         "balanceAnchor": "Zostatok k",
-        "balanceAnchorTooltip": "Nesplatený zostatok je fixovaný k tomuto dátumu. Platby datované pred ním sa zachovávajú v histórii, no nemenia priebeh splácania.",
-        "actualDuration": "Skutočné trvanie",
-        "securedBy": "Zabezpečenie"
+        "balanceAnchorTooltip": "Nesplatený zostatok je fixovaný k tomuto dátumu. Platby datované pred ním sa zachovávajú v histórii, no nemenia priebeh splácania."
       },
       "paidOff": {
-        "bannerTitle": "{name} — úplne splatená",
-        "bannerSubline": "{type} · Vznik {opened} · Splatená {closed}",
-        "took": "Trvalo",
         "monthsEarly": "o {count} mes. skôr",
         "duration": {
           "full": "{years} r. {months} mes.",
           "years": "{years} r.",
           "months": "{months} mes."
-        },
-        "cost": {
-          "title": "Koľko táto pôžička stála",
-          "totalLabel": "Celková cena",
-          "principal": "Istina",
-          "interest": "Úrok (odhad)",
-          "estimateFootnote": "Úrok je odhad podľa amortizačného plánu — platby sa zaznamenávajú ako istina, presné rozdelenie úroku sa neukladá.",
-          "effectiveCost": "Efektívna cena: úrok {percent} zo zapožičanej sumy"
-        },
-        "chart": {
-          "title": "Vývoj zostatku",
-          "titleHint": "Skutočný zaznamenaný zostatok vašej pôžičky v čase v porovnaní s pôvodným amortizačným plánom.",
-          "noData": "Nedostatok histórie na zobrazenie vývoja zostatku tejto pôžičky."
         }
       },
       "projection": {
-        "title": "Projekcia",
-        "paidLabel": "Splatené",
-        "paidOfOriginal": "Splatené {paid} z {original}",
         "payoffDate": "Dátum splatenia",
-        "monthsRemaining": "Zostávajúce mesiace",
-        "totalInterestRemaining": "Zostávajúci celkový úrok",
-        "nextMonthInterest": "Úrok na nasledujúci mesiac",
-        "nextMonthPrincipal": "Istina na nasledujúci mesiac",
-        "plannedPayment": "Plánovaná splátka"
+        "totalInterestRemaining": "Zostávajúci celkový úrok"
+      },
+      "overview": {
+        "principalLeft": "Zostávajúca istina",
+        "repaid": "Splatené {percent}",
+        "ofBorrowed": "z požičaných {amount}",
+        "paidSoFar": "Doteraz zaplatené",
+        "principal": "Istina",
+        "interest": "Úrok",
+        "otherCharges": "Ostatné poplatky",
+        "notSplitYet": "Zatiaľ nerozdelené",
+        "paidOff": "Splatené",
+        "took": "trvalo {duration}"
+      },
+      "tabs": {
+        "activity": "Aktivita",
+        "payoffPlan": "Plán splácania"
+      },
+      "activity": {
+        "filterLabel": "Zobraziť",
+        "filters": {
+          "all": "Všetko",
+          "payments": "Platby",
+          "changes": "Zmeny"
+        },
+        "upcoming": "Nadchádzajúce",
+        "scheduledPayment": "Naplánovaná platba",
+        "addSplit": "Pridať rozdelenie",
+        "addInterest": "Pridať úrok",
+        "linkPayments": "Prepojiť platby",
+        "loadingOlder": "Načítava sa staršia aktivita",
+        "empty": {
+          "title": "Zatiaľ žiadna aktivita",
+          "description": "Tu sa zobrazia platby a zmeny tohto úveru."
+        }
+      },
+      "missingPayments": {
+        "title": "Splácali ste tento úver ešte pred jeho pridaním?",
+        "description": "Úver začal {start}, no prvá platba tu je z {first}. Prepojte platby, ktoré už máte vo svojich účtoch.",
+        "link": "Prepojiť predchádzajúce platby",
+        "notNow": "Teraz nie"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Ďalšia platba",
+          "noPlan": "Ak chcete vidieť ďalšiu platbu, nastavte plánovanú platbu.",
+          "principal": "Istina ~{amount}",
+          "interest": "Úrok ~{amount}",
+          "today": "dnes",
+          "inDays": "o {count} deň | o {count} dni | o {count} dní"
+        },
+        "payoff": {
+          "title": "Splatenie",
+          "debtFree": "Bez dlhov",
+          "interestToCome": "Zostávajúci úrok",
+          "balance": "Zostatok",
+          "schedule": "Pôvodný plán",
+          "ahead": "o {amount} pred plánom",
+          "behind": "o {amount} za plánom",
+          "chartAria": "Doterajší zostatok a predpokladané splatenie"
+        },
+        "terms": {
+          "title": "Podmienky úveru",
+          "seeAll": "Zobraziť všetko",
+          "seeLess": "Zobraziť menej"
+        },
+        "securedBy": {
+          "title": "Zabezpečené",
+          "value": "Hodnota {amount}",
+          "equity": "Vlastný podiel {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Časová os",
-        "empty": "Zatiaľ žiadna história – tu sa zobrazia zmeny sadzby, úpravy zostatku a poznámky.",
         "rateChange": "Sadzba sa zmenila z {from} % na {to} %",
         "termChange": "Doba splácania sa zmenila z {from} na {to} mesiacov",
         "plannedPaymentChange": "Plánovaná splátka sa zmenila z {from} na {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Nesplatený zostatok upravený z {from} na {to}"
       },
       "payments": {
-        "title": "Nedávne platby",
-        "empty": "Zatiaľ nie sú k tejto pôžičke zaznamenané žiadne platby.",
-        "loadError": "Nedávne platby sa nepodarilo načítať.",
-        "seeAll": "Zobraziť všetky",
-        "allTitle": "Všetky platby"
+        "loadError": "Nedávne platby sa nepodarilo načítať."
       },
       "recordPayment": "Zaznamenať platbu",
       "payoffChart": {

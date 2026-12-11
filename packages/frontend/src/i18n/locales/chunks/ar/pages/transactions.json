@@ -24,12 +24,11 @@
         "allTypes": "All types"
       },
       "amountRange": {
-        "from": "Amount from (gte)",
-        "to": "To (lte)",
-        "placeholderFrom": ">= than",
-        "placeholderTo": "<= than",
+        "label": "Amount",
         "compactFrom": "Min amount",
-        "compactTo": "Max amount"
+        "compactTo": "Max amount",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Refunds"
@@ -231,6 +230,10 @@
         "group": "Group",
         "refund": "Refund",
         "split": "Split"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Out of wallet",
       "hint": "Click a cell to edit it, or ↗ to open the full transaction. Select rows to bulk edit.",

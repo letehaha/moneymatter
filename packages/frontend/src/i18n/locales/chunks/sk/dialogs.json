@@ -202,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Zaznamená prevod do histórie vkladov bez pridania hotovosti do portfólia. Použite pri starých transakciách, keď bolo portfólio nastavené so svojím aktuálnym zostatkom.",
         "selectPortfolioPlaceholder": "Vyberte portfólio",
         "noPortfoliosExist": "Neexistujú žiadne portfóliá",
-        "destinationTypeLoan": "Pôžička",
-        "toLoanLabel": "Na pôžičku",
-        "selectLoanPlaceholder": "Vyberte pôžičku",
-        "noLoansExist": "Neexistujú žiadne pôžičky",
         "validation": {
           "required": "Toto pole je povinné",
           "minValue": "Suma musí byť 0 alebo väčšia",
@@ -334,8 +330,7 @@
         "saveSplitsButton": "Uložiť rozdelenie",
         "errors": {
           "amountMustBePositive": "Suma musí byť kladná",
-          "duplicateCategory": "Duplicitná kategória",
-          "cannotUseMainCategory": "Hlavnú kategóriu nemožno použiť v rozdelení"
+          "duplicateCategory": "Duplicitná kategória"
         }
       },
       "markAsRefund": {
@@ -511,6 +506,24 @@
           "update": "Šablónu sa nepodarilo aktualizovať. Skúste to znova, prosím.",
           "delete": "Šablónu sa nepodarilo zmazať. Skúste to znova, prosím."
         }
+      },
+      "loanPayment": {
+        "pill": "Splátka pôžičky",
+        "dialogTitle": "Splátka pôžičky",
+        "loanLabel": "Pôžička",
+        "fromThisExpense": "Z tohto výdavku",
+        "amountAppliedToLoan": "Suma pripísaná na pôžičku",
+        "apply": "Použiť",
+        "cardLabel": "Splátka pôžičky",
+        "removeLabel": "Odstrániť splátku úveru",
+        "removedText": "Odstránené. Po uložení to bude opäť bežný výdavok.",
+        "undo": "Vrátiť späť",
+        "loadLegError": "Túto splátku úveru sa nepodarilo otvoriť. Skúste to znova.",
+        "loanUnavailable": "Úver tejto platby pre vás nie je dostupný, preto ju tu nemožno upraviť.",
+        "unlinkedEditFailed": "Prepojenie s úverom bolo odstránené, no ostatné zmeny sa neuložili.",
+        "loanPlaceholder": "Vyberte pôžičku",
+        "amountAppliedPlaceholder": "Suma v mene úveru",
+        "amountRequired": "Najprv zadajte vo formulári sumu výdavku a potom sa vráťte k rozdeleniu platby."
       }
     },
     "portfolioTransfer": {
@@ -866,6 +879,22 @@
       "targetAmountLabel": "Suma pripísaná na pôžičku",
       "targetAmountPlaceholder": "0,00",
       "targetAmountTooltip": "Zdrojový účet je v mene {source}, pôžička v mene {loan}. Prepočítanú sumu predvyplníme podľa aktuálneho výmenného kurzu — upravte ju, ak vaša banka použila iný kurz.",
+      "principalPlaceholder": "Zadajte časť, ktorá znižuje úver",
+      "principalHint": "Časť tejto platby, ktorá znižuje zostatok úveru. Zvyšok sa počíta ako úrok a ostatné poplatky.",
+      "principalAboveAmountError": "Istina nemôže byť vyššia ako suma",
+      "interestAboveRemainderError": "Istina a úrok spolu nemôžu presiahnuť sumu.",
+      "countPrincipalAsSpendingLabel": "Započítať istinu do výdavkov",
+      "countPrincipalAsSpendingHint": "Ak je vypnuté, do výdavkov sa započíta len časť nad istinu (úrok a ostatné poplatky).",
+      "breakdown": {
+        "title": "Na čo išla táto platba",
+        "principal": "Istina",
+        "interest": "Úrok",
+        "other": "Iné",
+        "otherHint": "daň z nehnuteľnosti, poistenie, poplatky",
+        "estimate": "Odhad",
+        "interestPlaceholder": "Úroková časť platby",
+        "crossCurrency": "Celá suma {amount} znižuje úver. Platbu v inej mene nemožno rozdeliť na istinu, úrok a poplatky. Ak ju chcete rozdeliť, plaťte z účtu v mene {currency}."
+      },
       "saveButton": "Uložiť",
       "recordButton": "Zaznamenať",
       "overdrawWarning": "Toto je viac než zostatok na účte {account} a účet sa dostane do mínusu.",

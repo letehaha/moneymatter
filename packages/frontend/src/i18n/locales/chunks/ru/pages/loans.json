@@ -22,10 +22,20 @@
       "linkSelected": "Связать {count}",
       "success": "Связан {count} платёж с кредитом. | Связано {count} платежа с кредитом. | Связано {count} платежей с кредитом.",
       "preAnchorWarning": "{count} выбранный платёж датирован раньше опорной даты баланса кредита ({date}) — он будет сохранён только в истории и не уменьшит задолженность. | {count} выбранных платежа датированы раньше опорной даты баланса кредита ({date}) — они будут сохранены только в истории и не уменьшат задолженность. | {count} выбранных платежей датированы раньше опорной даты баланса кредита ({date}) — они будут сохранены только в истории и не уменьшат задолженность.",
+      "changeBalanceDate": "Change the balance date",
+      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
       "error": "Не удалось связать выбранные платежи. Попробуйте снова.",
       "overpayTitle": "Платежи превышают остаток",
       "overpayDescription": "Выбранные платежи превышают оставшийся баланс кредита на {amount}. Всё равно связать их?",
-      "overpayConfirmButton": "Всё равно связать"
+      "overpayConfirmButton": "Всё равно связать",
+      "principalLabel": "Principal",
+      "principalPlaceholder": "Enter principal",
+      "principalEstimate": "Estimate: {amount}",
+      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
+      "principalRangeError": "Must be 0 or more and at most {amount}",
+      "applyAllEstimates": "Apply estimate to all",
+      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
+      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
     },
     "dialog": {
       "createTitle": "Добавить кредит",
@@ -120,9 +130,8 @@
       "backToList": "Назад к кредитам",
       "loadError": "Не удалось загрузить этот кредит.",
       "paidOffBadge": "Погашен",
+      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
       "summary": {
-        "outstanding": "Текущий баланс",
-        "principalOnlyTooltip": "Баланс отражает только платежи по основной сумме. Проценты не начисляются автоматически — источником истины является выписка кредитора.",
         "apr": "APR",
         "originalPrincipal": "Первоначальная сумма",
         "term": "Срок",
@@ -132,48 +141,92 @@
         "dayOfMonth": "{day}-го числа каждого месяца",
         "accountNumber": "Номер счёта",
         "balanceAnchor": "Баланс на дату",
-        "balanceAnchorTooltip": "Остаток задолженности зафиксирован на эту дату. Платежи до неё сохраняются в истории, но не влияют на прогресс погашения.",
-        "actualDuration": "Фактическая длительность",
-        "securedBy": "Secured by"
+        "balanceAnchorTooltip": "Остаток задолженности зафиксирован на эту дату. Платежи до неё сохраняются в истории, но не влияют на прогресс погашения."
       },
       "paidOff": {
-        "bannerTitle": "{name} — полностью погашен",
-        "bannerSubline": "{type} · Открыт {opened} · Закрыт {closed}",
-        "took": "Заняло",
         "monthsEarly": "на {count} мес. раньше",
         "duration": {
           "full": "{years} г. {months} мес.",
           "years": "{years} г.",
           "months": "{months} мес."
-        },
-        "cost": {
-          "title": "Стоимость кредита",
-          "totalLabel": "Общая стоимость",
-          "principal": "Основная сумма",
-          "interest": "Проценты (оценка)",
-          "estimateFootnote": "Проценты оцениваются по графику амортизации — платежи записываются как погашение основной суммы, поэтому точное разделение процентов не хранится.",
-          "effectiveCost": "Эффективная стоимость: {percent} процентов на заёмную сумму"
-        },
-        "chart": {
-          "title": "Динамика баланса",
-          "titleHint": "Фактически записанный баланс кредита во времени относительно исходного графика амортизации.",
-          "noData": "Недостаточно истории для построения графика баланса кредита."
         }
       },
       "projection": {
-        "title": "Прогноз",
-        "paidLabel": "Погашено",
-        "paidOfOriginal": "Погашено {paid} из {original}",
         "payoffDate": "Дата погашения",
-        "monthsRemaining": "Осталось месяцев",
-        "totalInterestRemaining": "Осталось процентов",
-        "nextMonthInterest": "Проценты следующего месяца",
-        "nextMonthPrincipal": "Основная сумма следующего месяца",
-        "plannedPayment": "Плановый платёж"
+        "totalInterestRemaining": "Осталось процентов"
+      },
+      "overview": {
+        "principalLeft": "Principal left to pay",
+        "repaid": "{percent} repaid",
+        "ofBorrowed": "of {amount} borrowed",
+        "paidSoFar": "Paid so far",
+        "principal": "Principal",
+        "interest": "Interest",
+        "otherCharges": "Other charges",
+        "notSplitYet": "Not split yet",
+        "paidOff": "Paid off",
+        "took": "took {duration}"
+      },
+      "tabs": {
+        "activity": "Activity",
+        "payoffPlan": "Payoff plan"
+      },
+      "activity": {
+        "filterLabel": "Show",
+        "filters": {
+          "all": "All",
+          "payments": "Payments",
+          "changes": "Changes"
+        },
+        "upcoming": "Upcoming",
+        "scheduledPayment": "Scheduled payment",
+        "addSplit": "Add split",
+        "addInterest": "Add interest",
+        "linkPayments": "Link payments",
+        "loadingOlder": "Loading older activity",
+        "empty": {
+          "title": "No activity yet",
+          "description": "Payments and changes to this loan will show up here."
+        }
+      },
+      "missingPayments": {
+        "title": "Paid this loan before you added it?",
+        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
+        "link": "Link previous payments",
+        "notNow": "Not now"
+      },
+      "rail": {
+        "nextPayment": {
+          "title": "Next payment",
+          "noPlan": "Set a planned payment to see your next one.",
+          "principal": "Principal ~{amount}",
+          "interest": "Interest ~{amount}",
+          "today": "today",
+          "inDays": "in {count} day | in {count} days"
+        },
+        "payoff": {
+          "title": "Payoff",
+          "debtFree": "Debt-free",
+          "interestToCome": "Interest to come",
+          "balance": "Balance",
+          "schedule": "Original schedule",
+          "ahead": "{amount} ahead",
+          "behind": "{amount} behind",
+          "chartAria": "Balance so far and projected payoff"
+        },
+        "terms": {
+          "title": "Loan terms",
+          "seeAll": "See all",
+          "seeLess": "See less"
+        },
+        "securedBy": {
+          "title": "Secured by",
+          "value": "Value {amount}",
+          "equity": "Equity {amount}",
+          "ltv": "LTV {percent}"
+        }
       },
       "events": {
-        "title": "Хронология",
-        "empty": "Истории пока нет — изменения ставки, корректировки баланса и заметки появятся здесь.",
         "rateChange": "Ставка изменена с {from}% на {to}%",
         "termChange": "Срок изменён с {from} на {to} мес.",
         "plannedPaymentChange": "Плановый платёж изменён с {from} на {to}",
@@ -181,11 +234,7 @@
         "balanceCorrection": "Остаток задолженности скорректирован с {from} на {to}"
       },
       "payments": {
-        "title": "Последние платежи",
-        "empty": "Платежей по этому кредиту пока нет.",
-        "loadError": "Не удалось загрузить последние платежи.",
-        "seeAll": "Показать все",
-        "allTitle": "Все платежи"
+        "loadError": "Не удалось загрузить последние платежи."
       },
       "recordPayment": "Записать платёж",
       "payoffChart": {

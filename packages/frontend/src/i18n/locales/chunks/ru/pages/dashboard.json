@@ -108,10 +108,10 @@
         "vsPreviousPeriod": "по сравнению с предыдущим периодом",
         "viewButton": "Просмотреть",
         "back": "Назад",
-        "openInAnalytics": "Open in Analytics",
+        "openInAnalytics": "Показать в Аналитике",
         "metric": {
-          "expenses": "Expenses",
-          "income": "Income"
+          "expenses": "Расходы",
+          "income": "Доходы"
         },
         "seeTransactions": "Показать транзакции"
       },
@@ -219,21 +219,21 @@
           "good": "3+ months: recommended range"
         },
         "settings": {
-          "hiddenAccountsLabel": "Hidden accounts",
-          "hiddenAccountsPlaceholder": "No hidden accounts"
+          "hiddenAccountsLabel": "Скрытые счета",
+          "hiddenAccountsPlaceholder": "Нет скрытых счетов"
         }
       },
       "assetsLiabilities": {
         "netWorth": "Net worth",
-        "owesShare": "You owe {percent} of what you own",
-        "noDebt": "No debt",
-        "assets": "Assets",
-        "liabilities": "Liabilities",
-        "loadFailed": "Couldn't load your assets and liabilities",
+        "owesShare": "Вы должны {percent} от суммы активов",
+        "noDebt": "Нет задолженности",
+        "assets": "Активы",
+        "liabilities": "Обязательства",
+        "loadFailed": "Не удалось загрузить данные",
         "buckets": {
-          "cash": "Cash",
-          "investments": "Investments",
-          "ventures": "Ventures",
+          "cash": "Наличные",
+          "investments": "Инвестиции",
+          "ventures": "Венчурные инвестиции",
           "vehicles": "Транспорт",
           "loans": "Кредиты",
           "realAssets": "Real assets",
@@ -242,12 +242,12 @@
       },
       "spendingPace": {
         "tabs": {
-          "lastMonth": "в сравнении с прошлым месяцем",
-          "average": "в сравнении с посл. 3 месяцами"
+          "lastMonth": "прошлый месяц",
+          "average": "посл. 3 месяца"
         },
         "spentIn": "Израсходовано за {month}",
-        "onTrackFor": "On track for {amount}",
-        "vsComparison": "{percent} vs {name}",
+        "onTrackFor": "Прогноз {amount}",
+        "vsComparison": "{percent} в сравнении с {name}",
         "comparison": {
           "average": "В среднем за {n} мес"
         },
@@ -286,7 +286,7 @@
           "compare": {
             "label": "Compare with"
           },
-          "saved": "Setting updated"
+          "saved": "Настройка обновлена"
         }
       },
       "plannedOverview": {
@@ -329,28 +329,28 @@
         }
       },
       "budget": {
-        "spent": "spent",
+        "spent": "израсходовано",
         "ringLabel": "{percent}% of the budget is spent",
         "leftOf": "left of {total}",
         "overOf": "over the {total} budget",
-        "headerLeft": "{amount} left",
+        "headerLeft": "Осталось {amount}",
         "headerOver": "{amount} over",
         "daysLeft": "{count} day left | {count} days left",
         "lastDay": "Last day of the period",
-        "empty": "No budget yet",
-        "create": "Set up a budget",
+        "empty": "Нет бюджетов",
+        "create": "Составить бюджет",
         "sort": {
           "overspent": "Most overspent first"
         }
       },
       "trackers": {
-        "spentOfLimit": "{spent} of {limit}",
+        "spentOfLimit": "{spent} из {limit}",
         "inOut": "{income} in, {expense} out",
         "net": "Net",
         "noLimit": "No limit",
         "empty": "No trackers yet",
         "ended": "Ended",
-        "create": "Create a tracker"
+        "create": "Создать трекер"
       },
       "tagAnalysis": {
         "title": "Tag analysis",
@@ -410,15 +410,15 @@
           "description": "Использование кредитных лимитов по счетам"
         },
         "cashAccounts": {
-          "name": "Cash & accounts",
+          "name": "Наличные и счета",
           "description": "Total cash across your accounts, its change since last month, and how many months of expenses it covers"
         },
         "assetsLiabilities": {
-          "name": "Assets & liabilities",
+          "name": "Активы и обязательства",
           "description": "What you own, what you owe, and the net worth between them"
         },
         "spendingPace": {
-          "name": "Spending pace",
+          "name": "Темп расходов",
           "description": "Month-to-date spending with a forecast for the rest of the month, compared with last month or your 3-month average."
         },
         "plannedOverview": {
@@ -434,7 +434,7 @@
           "description": "Share of income paid in taxes, with a 12-month trend"
         },
         "budget": {
-          "name": "Budget",
+          "name": "Бюджет",
           "description": "What is left in the current budget period, line by line"
         },
         "trackers": {
@@ -447,7 +447,7 @@
           "savedOfTarget": "{saved} of {target}",
           "empty": {
             "title": "Нет активных целей",
-            "description": "Set a goal and see how close you are.",
+            "description": "Задайте цель и наблюдайте, насколько вы близки к ней.",
             "action": "Создать цель"
           },
           "locked": {

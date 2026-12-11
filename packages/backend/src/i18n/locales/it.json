@@ -58,6 +58,7 @@
     "notFound": "Transazione non trovata",
     "missingRequiredFields": "Manca uno dei campi richiesti: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount è richiesto quando si cambia l'importo di un trasferimento tra conti con valute diverse.",
+    "destinationAmountRequiredOnCurrencyChange": "Il conto di destinazione usa una valuta diversa da prima. Indicare l'importo di destinazione.",
     "amountBelowSmallestUnit": "L'importo è inferiore all'unità minima di {{code}}.",
     "refundAndTransferNotAllowed": "Non è consentito creare una transazione che sia un rimborso e un trasferimento allo stesso tempo",
     "notOwnTransaction": "Su questo conto condiviso è possibile modificare o eliminare solo le transazioni create personalmente.",
@@ -105,6 +106,10 @@
     "loanPaymentOverpay": "Il pagamento supera il saldo residuo del prestito.",
     "loanAccountReadonly": "I conti di prestito possono essere modificati solo registrando un pagamento. Usare la pagina del prestito per registrarlo.",
     "loanPaymentMustBeExpense": "Il pagamento di un prestito deve essere un'uscita: le entrate non possono essere trasferite su un prestito.",
+    "loanPrincipalExceedsPayment": "L'importo destinato al prestito non può superare l'importo del pagamento.",
+    "loanInterestExceedsPayment": "Capitale e interessi insieme non possono superare il pagamento.",
+    "loanInterestCrossCurrency": "Gli interessi possono essere impostati solo su un pagamento del prestito nella valuta del prestito.",
+    "loanInterestNotLoanPayment": "Gli interessi possono essere impostati solo su un nuovo pagamento del prestito, non su altre transazioni né collegando una transazione esistente.",
     "plannedMustBeStandalone": "Una transazione pianificata deve essere una semplice entrata o uscita: trasferimenti, rimborsi e record importati non sono supportati.",
     "plannedAmountMustBePositive": "Una transazione pianificata deve avere un importo maggiore di zero.",
     "plannedAccountNotSupported": "Le transazioni pianificate non sono disponibili sui conti di prestito e dei veicoli.",
@@ -364,6 +369,9 @@
     "deleteBlockedByPayments": "Questo prestito ha pagamenti registrati. Eliminare i pagamenti prima di eliminare il prestito.",
     "securedByInvalidAccount": "Un prestito può essere garantito solo da uno dei propri conti asset o veicolo.",
     "linkPaymentsInvalidSelection": "Alcune transazioni selezionate non possono essere collegate a questo prestito.",
+    "linkPaymentsHasSplits": "Alcune transazioni selezionate sono suddivise tra categorie. Rimuovere le suddivisioni per collegarle come pagamenti del prestito.",
+    "linkPaymentsPrincipalCrossCurrency": "Il capitale può essere impostato solo per un pagamento nella valuta del prestito.",
+    "linkPaymentsPrincipalOutsideSelection": "Sono stati indicati capitale o interessi per una transazione non inclusa nei pagamenti selezionati.",
     "linkPaymentsOverpayConfirmation": "Questi pagamenti superano il saldo residuo. Confermando, il prestito verrà estinto; l'eccedenza non verrà riaccreditata.",
     "unlinkPaymentNotFound": "Pagamento del prestito non trovato.",
     "unlinkPaymentInvalidSelection": "Questa transazione non è un pagamento di questo prestito.",
@@ -881,6 +889,11 @@
         "required": "Una frequenza personalizzata richiede un'unità e un numero di intervalli.",
         "presetConflict": "L'unità e il numero di intervalli possono essere impostati solo con la frequenza personalizzata.",
         "countOutOfRange": "Il numero di intervalli deve essere compreso tra {{min}} e {{max}} per questa unità."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },
