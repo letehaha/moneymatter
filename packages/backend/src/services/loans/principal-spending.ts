@@ -80,7 +80,8 @@ export const applyLoanPrincipalSpending = async <T extends { id: string; refAmou
   /** Decimals of the base currency. */
   decimals: number;
 }): Promise<T[]> => {
-  // ponytail: sends every row id; pre-filter to loan cash legs if long report windows get slow.
+  // ponytail: sends every row id as one IN list (the loan-leg lookup is indexed on transferId);
+  // pre-filter to loan cash legs if planning time on long report windows shows up.
   const parts = await getLoanPaymentNonPrincipalParts({
     ids: rows.map((row) => row.id),
     decimals,
