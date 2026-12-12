@@ -1457,6 +1457,27 @@ describe('useImportExportStore – parseFiles', () => {
     // Travel appears only on Savings rows, so skipping that account hides it.
     expect(store.visibleCategoriesToResolve).toEqual(['Food']);
   });
+
+  it('auto-selects a matched Tags column and activates the categories resolve step', async () => {
+    mockParseCsvApi.mockResolvedValue({
+      headers: ['Date', 'Amount', 'Tags'],
+      preview: [{ Date: '2026-01-01', Amount: '100', Tags: 'travel; work' }],
+      detectedDelimiter: ',',
+      totalRows: 1,
+    });
+
+    const store = useImportExportStore();
+
+    await store.parseFiles({ files: [fakeFile('Date,Amount,Tags\n2026-01-01,100,travel; work')] });
+
+    expect(store.columnMatch?.tags).toEqual({ column: 'Tags', confidence: 'exact' });
+    expect(store.columnMapping.tags).toEqual({
+      option: TagOptionValue.mapDataSourceColumn,
+      columnName: 'Tags',
+    });
+    expect(store.needsTagResolution).toBe(true);
+    expect(store.visibleSteps.map((s) => s.key)).toContain('resolve-categories');
+  });
 });
 
 // Integration wiring only — the toggle's behavior matrix (persisted default,

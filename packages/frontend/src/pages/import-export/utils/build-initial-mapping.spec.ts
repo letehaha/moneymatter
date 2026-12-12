@@ -2,6 +2,7 @@ import {
   AccountOptionValue,
   CategoryOptionValue,
   CurrencyOptionValue,
+  TagOptionValue,
   TransactionTypeOptionValue,
 } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
@@ -90,8 +91,11 @@ describe('buildInitialColumnMapping — all columns matched', () => {
     });
   });
 
-  it('leaves tags unset even when a tags column matched (opt-in only)', () => {
-    expect(result.tags).toBeNull();
+  it('sets tags to map-data-source-column with the matched column', () => {
+    expect(result.tags).toEqual({
+      option: TagOptionValue.mapDataSourceColumn,
+      columnName: 'Labels',
+    });
   });
 });
 
