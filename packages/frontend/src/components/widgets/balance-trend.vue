@@ -163,6 +163,7 @@
             :transactions="spikeTransactions ?? []"
             :is-loading="isSpikeTransactionsLoading"
             :is-portfolio-mode="isPortfolioMode"
+            :is-exchange-rate-driven="isSpikeExchangeRateDriven"
             :accounts-delta="spikePanel.accountsDelta"
             :portfolios-delta="spikePanel.portfoliosDelta"
             :real-assets-delta="spikePanel.realAssetsDelta"
@@ -229,6 +230,7 @@ import { useDashboardWidgetSize } from './dashboard-widget-context';
 import { readIncludePlanned } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
 import BalanceTrendSkeleton from './skeletons/balance-trend-skeleton.vue';
+import { isExchangeRateDriven, selectSpikeAccounts } from './balance-trend-spike-scope';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {
@@ -740,10 +742,16 @@ const spikeDateLabel = computed(() => {
 
 const selectedSpikeDate = ref<string | null>(null);
 
+// Only the accounts behind the charted line can explain its move; unscoped, a real-assets
+// spike would list that day's bank transactions.
+const spikeScopeAccounts = computed(() =>
+  selectSpikeAccounts({ balanceType: selectedBalanceType.value.value, accounts: accounts.value ?? [] }),
+);
+const spikeAccountIds = computed(() => spikeScopeAccounts.value?.map((account) => account.id) ?? null);
 const { data: spikeTransactions, isLoading: isSpikeTransactionsLoading } = useQuery({
-  queryKey: ['spike-transactions', selectedSpikeDate],
+  queryKey: ['spike-transactions', selectedSpikeDate, spikeAccountIds],
   queryFn: async () => {
-    if (!selectedSpikeDate.value) return [];
+    if (!selectedSpikeDate.value || spikeAccountIds.value?.length === 0) return [];
     const dateStart = localDayStart({ day: selectedSpikeDate.value });
     const dateEnd = endOfDay(dateStart);
     const transactions = await loadTransactions({
@@ -751,6 +759,7 @@ const { data: spikeTransactions, isLoading: isSpikeTransactionsLoading } = useQu
       limit: 20,
       from: dateStart.toISOString(),
       to: dateEnd.toISOString(),
+      ...(spikeAccountIds.value && { accountIds: spikeAccountIds.value }),
     });
     // Sort by highest refAmount (base currency) so the biggest transactions show first
     return transactions.sort((a, b) => Math.abs(b.refAmount) - Math.abs(a.refAmount));
@@ -758,6 +767,16 @@ const { data: spikeTransactions, isLoading: isSpikeTransactionsLoading } = useQu
   enabled: computed(() => selectedSpikeDate.value !== null),
   staleTime: Infinity,
 });
+
+// The total line also moves with security prices, so its empty scope keeps the
+// exchange-rate message off it.
+const isSpikeExchangeRateDriven = computed(() =>
+  isExchangeRateDriven({
+    accounts: spikeScopeAccounts.value ?? [],
+    baseCurrencyCode: baseCurrency.value?.currency?.code,
+    transactions: spikeTransactions.value,
+  }),
+);
 
 function openSpikePanel({ event, spike }: { event: MouseEvent; spike: SpikePoint }) {
   const PANEL_WIDTH = 338;
@@ -817,7 +836,7 @@ function navigateToSpikeTransactions() {
 
   router.push({
     name: ROUTES_NAMES.transactions,
-    query: { start: dateStr, end: dateStr },
+    query: { start: dateStr, end: dateStr, ...(spikeAccountIds.value && { accountIds: spikeAccountIds.value }) },
   });
 }
 

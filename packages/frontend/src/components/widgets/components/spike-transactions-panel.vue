@@ -105,7 +105,11 @@
           </template>
           <template v-else-if="significantTransactions.length === 0">
             <p class="text-muted-foreground text-xs">
-              {{ t('dashboard.widgets.balanceTrend.spikePanel.noSignificantTransactions') }}
+              {{
+                isExchangeRateDriven
+                  ? $t('dashboard.widgets.balanceTrend.spikePanel.exchangeRateChange')
+                  : $t('dashboard.widgets.balanceTrend.spikePanel.noSignificantTransactions')
+              }}
             </p>
           </template>
           <template v-else>
@@ -154,6 +158,7 @@ const props = defineProps<{
   transactions: TransactionModel[];
   isLoading: boolean;
   isPortfolioMode: boolean;
+  isExchangeRateDriven: boolean;
   accountsDelta: number;
   portfoliosDelta: number;
   realAssetsDelta: number;
