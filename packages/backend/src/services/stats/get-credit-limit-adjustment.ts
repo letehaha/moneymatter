@@ -1,5 +1,4 @@
 import {
-  ACCOUNT_TYPES,
   type MinorUnits,
   NON_CASH_ACCOUNT_CATEGORIES,
   type RecordId,
@@ -12,9 +11,29 @@ import { Op } from 'sequelize';
 
 import { AccountScope } from './get-balance-history';
 
-const DEBT_STYLE_ACCOUNT_TYPES = Object.values(ACCOUNT_TYPES).filter((accountType) =>
-  isDebtStyleAccount({ accountType }),
-);
+/** Whether an account nets its credit limit against the cash balance. */
+export const isCreditLimitNetted = ({
+  account,
+}: {
+  account: Pick<Accounts, 'creditLimit' | 'accountCategory' | 'type'>;
+}): boolean =>
+  account.creditLimit.isPositive() &&
+  !NON_CASH_ACCOUNT_CATEGORIES.includes(account.accountCategory) &&
+  !isDebtStyleAccount({ accountType: account.type });
+
+/** Base-currency credit limit (minor units at `decimals`) of each account that nets it. */
+export const nettedCreditLimitMinorByAccount = ({
+  accounts,
+  decimals,
+}: {
+  accounts: Pick<Accounts, 'id' | 'creditLimit' | 'refCreditLimit' | 'accountCategory' | 'type'>[];
+  decimals: number;
+}): Map<RecordId, MinorUnits> =>
+  new Map(
+    accounts
+      .filter((account) => isCreditLimitNetted({ account }))
+      .map((account) => [account.id, account.refCreditLimit.toMinorUnits({ decimals })]),
+  );
 
 /**
  * Base-currency credit limit (minor units at `decimals`) per account, for the accounts named by
@@ -38,17 +57,11 @@ export const getCreditLimitMinorByAccount = async ({
     accountScope === 'accessible' ? { id: { [Op.in]: await getAccessibleAccountIdsForUser({ userId }) } } : { userId };
 
   const accounts = await Accounts.findAll({
-    where: {
-      ...scopeWhere,
-      excludeFromStats: false,
-      creditLimit: { [Op.gt]: 0 },
-      accountCategory: { [Op.notIn]: NON_CASH_ACCOUNT_CATEGORIES },
-      type: { [Op.notIn]: DEBT_STYLE_ACCOUNT_TYPES },
-    },
-    attributes: ['id', 'refCreditLimit'],
+    where: { ...scopeWhere, excludeFromStats: false, creditLimit: { [Op.gt]: 0 } },
+    attributes: ['id', 'creditLimit', 'refCreditLimit', 'accountCategory', 'type'],
   });
 
-  return new Map(accounts.map((account) => [account.id, account.refCreditLimit.toMinorUnits({ decimals })]));
+  return nettedCreditLimitMinorByAccount({ accounts, decimals });
 };
 
 /** Sum of `getCreditLimitMinorByAccount`, for reads that adjust one aggregate balance. */

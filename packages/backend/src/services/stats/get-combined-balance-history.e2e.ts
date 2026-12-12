@@ -344,6 +344,23 @@ describe('[Stats] Combined balance history', () => {
     for (const entry of data) {
       expect(entry.accountsBalance).toBe(5000);
     }
+
+    // Account B's only Balances row is today's, after `to`: it back-fills the range with that amount.
+    await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ initialBalance: 300 }),
+      raw: true,
+    });
+
+    const beforeToday = await helpers.getCombinedBalanceHistory({
+      from: fromDate,
+      to: format(subDays(new Date(), 1), 'yyyy-MM-dd'),
+      raw: true,
+    });
+
+    expect(beforeToday.length).toBeGreaterThan(0);
+    for (const entry of beforeToday) {
+      expect(entry.accountsBalance).toBe(5300);
+    }
   });
 
   it('keeps past totals unchanged after a same-day transfer into an account created today', async () => {
@@ -470,12 +487,8 @@ describe('[Stats] Combined balance history', () => {
       const baselinePortfolio = baselineEntry!.portfoliosBalance;
       expect(baselinePortfolio).not.toBe(costBasisPortfolio);
 
-      // Phase 2: add an EARLIER intraday row on the same UTC day. With correct
-      // bucketing (the new `formatDate(price.date)` key + last-write-wins on
-      // `pricesBySecurityAndDate.set`), the late row still wins → same value.
-      // With the OLD `String(price.date)` key, both rows would create distinct
-      // keys none of which match the daily `targetDate`, so the value would
-      // fall back to costBasis and diverge from baseline.
+      // Phase 2: an EARLIER intraday row on the same UTC day must not replace
+      // the day's latest close.
       await SecurityPricing.create({
         securityId: cryptoSecurity.id,
         date: new Date(pickedDayUtcMidnight + 6 * 60 * 60 * 1000),
@@ -496,6 +509,91 @@ describe('[Stats] Combined balance history', () => {
       const nextDayKey = format(new Date(pickedDayUtcMidnight + 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
       const nextDayEntry = (bothData as CombinedBalanceHistoryItem[]).find((e) => e.date === nextDayKey);
       expect(nextDayEntry?.portfoliosBalance).toBe(baselinePortfolio);
+
+      const portfolioOn = async ({ dateKey }: { dateKey: string }) => {
+        const data = (await helpers.getCombinedBalanceHistory({
+          from: fromDate,
+          to: toDate,
+          raw: true,
+        })) as CombinedBalanceHistoryItem[];
+        return data.find((e) => e.date === dateKey)!.portfoliosBalance;
+      };
+
+      // Phase 3: a LATER intraday row inserted afterwards takes over the day.
+      const lateRowDate = new Date(pickedDayUtcMidnight + 23 * 60 * 60 * 1000);
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: lateRowDate,
+        priceClose: '80000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      const lateRowPortfolio = await portfolioOn({ dateKey: dayKey });
+      expect(lateRowPortfolio).toBeGreaterThan(baselinePortfolio);
+
+      // The holding is 1 unit next to a fixed cash balance, so the balance moves linearly with
+      // the close: the 67000 and 80000 readings give the base-currency value of one price unit.
+      // Both readings are rounded to cents, so the extrapolated values carry a few cents of error.
+      const perPriceUnit = (lateRowPortfolio - baselinePortfolio) / (80000 - 67000);
+      const valueAt = ({ price }: { price: number }) => baselinePortfolio + (price - 67000) * perPriceUnit;
+
+      // Phase 4: updating the latest row's price changes the day's close.
+      await SecurityPricing.update(
+        { priceClose: '90000' },
+        { where: { securityId: cryptoSecurity.id, date: lateRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 90000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 90000 }), -1);
+
+      // Phase 5: deleting the latest row falls back to the day's remaining latest row.
+      await SecurityPricing.destroy({ where: { securityId: cryptoSecurity.id, date: lateRowDate } });
+      expect(await portfolioOn({ dateKey: dayKey })).toBe(baselinePortfolio);
+
+      // Phase 6: deleting the whole day falls back to the prior day's close.
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: new Date(pickedDayUtcMidnight - 12 * 60 * 60 * 1000),
+        priceClose: '55000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      await SecurityPricing.destroy({
+        where: {
+          securityId: cryptoSecurity.id,
+          date: { [Op.gte]: new Date(pickedDayUtcMidnight) },
+        },
+      });
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 55000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 55000 }), -1);
+
+      // Phase 7: moving the day's latest row earlier within the day hands the close to the new latest row.
+      const morningRowDate = new Date(pickedDayUtcMidnight + 6 * 60 * 60 * 1000);
+      const eveningRowDate = new Date(pickedDayUtcMidnight + 22 * 60 * 60 * 1000);
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: morningRowDate,
+        priceClose: '60000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      await SecurityPricing.create({
+        securityId: cryptoSecurity.id,
+        date: eveningRowDate,
+        priceClose: '70000',
+        source: SECURITY_PROVIDER.coingecko,
+      });
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 70000 }), -1);
+
+      await SecurityPricing.update(
+        { date: new Date(pickedDayUtcMidnight + 3 * 60 * 60 * 1000) },
+        { where: { securityId: cryptoSecurity.id, date: eveningRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 60000 }), -1);
+
+      // Phase 8: moving a row to another UTC day re-picks the old day's close and sets the new day's.
+      await SecurityPricing.update(
+        { date: new Date(pickedDayUtcMidnight + 30 * 60 * 60 * 1000) },
+        { where: { securityId: cryptoSecurity.id, date: morningRowDate } },
+      );
+      expect(await portfolioOn({ dateKey: dayKey })).toBeCloseTo(valueAt({ price: 70000 }), -1);
+      expect(await portfolioOn({ dateKey: nextDayKey })).toBeCloseTo(valueAt({ price: 60000 }), -1);
     });
   });
 
@@ -696,6 +794,42 @@ describe('[Stats] Combined balance history', () => {
       expect(entry).toBeDefined();
       // Pre-window anchor applied: 1 share * $100 * 4 AED/USD = 400 AED (not the 1:1 100).
       expect(entry!.portfoliosBalance).toBe(400);
+
+      // EUR whose only rate is dated after the window converts at that rate, not 1:1.
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      await ExchangeRates.bulkCreate(
+        [
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 1, date: pickedDay },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 1, date: pickedDay },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 1, date: today },
+          { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 1, date: today },
+        ],
+        { ignoreDuplicates: true },
+      );
+      await helpers.addUserCurrencies({ currencyCodes: ['EUR'] });
+      await helpers.directCashTransaction({
+        portfolioId: portfolio.id,
+        payload: { type: 'deposit', amount: '100', currencyCode: 'EUR', date: dayKey },
+        raw: true,
+      });
+
+      await wipeFxState();
+      await ExchangeRates.bulkCreate([
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 4, date: preWindowDay },
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 2, date: subDays(today, 1) },
+        { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'EUR', rate: 5, date: today },
+      ]);
+
+      // The window ends on `dayKey`, so both EUR rates are after it; the earliest one applies.
+      const withEur = (await helpers.getCombinedBalanceHistory({
+        from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
+        to: dayKey,
+        raw: true,
+      })) as CombinedBalanceHistoryItem[];
+
+      // $100 * 4 + €100 * (USD→AED 4 / USD→EUR 2) = 400 + 200 AED.
+      expect(withEur.find((e) => e.date === dayKey)!.portfoliosBalance).toBe(600);
     });
 
     it('prefers a UserExchangeRates override over the canonical USD-pivot rate', async () => {

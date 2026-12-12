@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE,
   MAX_NET_WORTH_HISTORY_BUCKETS,
   type LoanCollateralKind,
@@ -18,13 +19,17 @@ import type UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
 import { calculateVentureBalanceHistory } from '@services/stats/calculate-venture-balance-history';
-import { getPerAccountBalanceHistory, toBalanceDateKey } from '@services/stats/get-balance-history';
-import { getCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
+import {
+  fillPerAccountBalanceSeries,
+  getBalanceHistoryRows,
+  getLoanDebtStartByAccount,
+  toBalanceDateKey,
+} from '@services/stats/get-balance-history';
+import { nettedCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
 import { generatePeriodBuckets } from '@services/stats/utils';
 import { format } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { buildDenseDateRange } from '../get-net-worth-drivers/date-range';
 import { type AccountBalanceAtSnapshot, assembleNetWorthPoint } from './assemble-point';
 import { calculatePortfolioValueByDate } from './portfolio-value';
 import type { NetWorthHistoryResultMinor } from './types';
@@ -58,7 +63,7 @@ const getCollateralKindByLoan = async ({ userId }: { userId: number }): Promise<
  * Every account's balance at a snapshot date, netted against the account's credit
  * limit (absent when the setting is off, and never present for a loan). A missing
  * snapshot key on a present account is a key-derivation bug — the series fills
- * every day of its range — so it fails loud rather than zeroing the account.
+ * every snapshot day — so it fails loud rather than zeroing the account.
  */
 const readAccountBalances = ({
   series,
@@ -207,9 +212,6 @@ export const getNetWorthHistory = async ({
   // Holdings are valued on these days only (the boundary-dates optimization) —
   // never per calendar day, which is what keeps an all-time range affordable.
   const snapshotDates = buckets.map((bucket) => format(bucket.periodEnd, 'yyyy-MM-dd'));
-  // The portfolio cash replay only adds deltas landing exactly on a listed day,
-  // so it gets every day between the first and last snapshot.
-  const denseDates = buildDenseDateRange({ boundaryDates: snapshotDates });
 
   const minDate = snapshotDates[0]!;
   const maxDate = snapshotDates[snapshotDates.length - 1]!;
@@ -224,11 +226,10 @@ export const getNetWorthHistory = async ({
   // below, rather than each branch checking out its own and a burst of report
   // loads draining the pool.
   const [
-    { accountSeries, categoryByAccount },
+    { accountSeries, categoryByAccount, creditLimitMinorByAccount },
     vehicleValuesByDate,
     portfolioValuation,
     ventureValuesByDate,
-    creditLimitMinorByAccount,
     collateralKindByLoan,
   ] = await withTransaction(async () => {
     const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
@@ -243,7 +244,7 @@ export const getNetWorthHistory = async ({
       (async () => {
         const accounts = await Accounts.findAll({
           where: { userId, excludeFromStats: false, accountCategory: { [Op.notIn]: externallyValuedCategories } },
-          attributes: ['id', 'accountCategory', 'refInitialBalance'],
+          attributes: ['id', 'accountCategory', 'type', 'creditLimit', 'refCreditLimit', 'refInitialBalance'],
         });
         // Back-fill each loan's pre-anchor days from its opening balance
         // (`refInitialBalance`, immutable on payment) so a payoff dated on the
@@ -254,18 +255,33 @@ export const getNetWorthHistory = async ({
             .map((a) => [a.id, a.refInitialBalance.toMinorUnits({ decimals })]),
         );
 
-        const series = await getPerAccountBalanceHistory({
+        const rows = await getBalanceHistoryRows({
           userId,
-          accountScope: 'owned',
           ...accountsRange,
-          categoryFilter: { exclude: externallyValuedCategories },
-          openingMinorByAccount,
           decimals,
+          resolvedAccountIds: accounts.map((a) => a.id),
+        });
+
+        // Only loan-category accounts own a `LoanDetails` row.
+        const loanIds = new Set<string>(
+          accounts.filter((a) => a.accountCategory === ACCOUNT_CATEGORIES.loan).map((a) => a.id),
+        );
+        const debtStartByAccount = await getLoanDebtStartByAccount({
+          rows: rows.filter((row) => loanIds.has(row.accountId)),
         });
 
         return {
-          accountSeries: series,
+          accountSeries: fillPerAccountBalanceSeries({
+            data: rows,
+            ...accountsRange,
+            targetDates: snapshotDates,
+            openingMinorByAccount,
+            debtStartByAccount,
+          }),
           categoryByAccount: new Map(accounts.map((a) => [a.id as string, a.accountCategory])),
+          creditLimitMinorByAccount: includeCreditLimit
+            ? nettedCreditLimitMinorByAccount({ accounts, decimals })
+            : new Map<string, number>(),
         };
       })(),
       calculateVehiclesBalanceHistory({
@@ -275,7 +291,7 @@ export const getNetWorthHistory = async ({
         userBaseCurrencyPromise,
         decimals,
       }),
-      calculatePortfolioValueByDate({ userId, snapshotDates, denseDates, userBaseCurrencyPromise, decimals }),
+      calculatePortfolioValueByDate({ userId, snapshotDates, userBaseCurrencyPromise, decimals }),
       calculateVentureBalanceHistory({
         userId,
         minDate,
@@ -284,9 +300,6 @@ export const getNetWorthHistory = async ({
         userBaseCurrencyPromise,
         decimals,
       }),
-      includeCreditLimit
-        ? getCreditLimitMinorByAccount({ userId, accountScope: 'owned', decimals })
-        : new Map<string, number>(),
       getCollateralKindByLoan({ userId }),
     ]);
   })();

@@ -1,43 +1,37 @@
-import { Money } from '@common/types/money';
 import SecurityPricing from '@models/investments/security-pricing.model';
 
-import { formatDateKey } from './types';
-
-// Loaded via raw SQL (no Money hydration), so priceClose is a raw DECIMAL
-// string; Money is still allowed for hydrated callers (unit tests).
-type SecurityPriceRow = Pick<SecurityPricing, 'securityId' | 'date'> & {
-  priceClose: Money | string;
+/** A security's close on one UTC day, as read from `SecurityDailyCloses`. */
+export type SecurityPriceRow = Pick<SecurityPricing, 'securityId'> & {
+  /** yyyy-MM-dd UTC day. */
+  date: string;
+  /** The DECIMAL column's exact string. */
+  priceClose: string;
 };
 
 interface PriceLookup {
   /** Per-security ascending-date list, binary-searched by `createFindPriceForDate`. */
   pricesBySecurity: Map<string, Array<{ date: string; price: number }>>;
-  /** Direct lookup keyed `${securityId}_${dateStr}` — last write wins on intraday collisions. */
+  /** Direct lookup keyed `${securityId}_${dateStr}` — last write wins on a repeated day. */
   pricesBySecurityAndDate: Map<string, number>;
 }
 
 /**
- * Index prices by security and yyyy-MM-dd. `price.date` is TIMESTAMPTZ
- * (crypto carries intraday timestamps); formatting to `yyyy-MM-dd` collapses
- * same-day intraday rows onto a single daily bucket. Rows MUST be sorted
- * ascending by date so the per-security date list is ordered for the
- * binary-search fallback; last-write-wins on the exact-match map then picks the
- * latest intraday close for that day.
+ * Index prices by security and yyyy-MM-dd day. Rows MUST be sorted ascending by
+ * date so the per-security date list is ordered for the binary-search fallback;
+ * on a repeated day the exact-match map keeps the last row.
  */
 export const buildPriceLookup = (rows: SecurityPriceRow[]): PriceLookup => {
   const pricesBySecurity = new Map<string, Array<{ date: string; price: number }>>();
   const pricesBySecurityAndDate = new Map<string, number>();
 
-  for (const price of rows) {
-    const dateStr = formatDateKey(price.date);
-    // Raw rows carry priceClose as a decimal string; hydrated callers pass Money.
-    const priceValue = Money.isMoney(price.priceClose) ? price.priceClose.toNumber() : Number(price.priceClose);
+  for (const { securityId, date, priceClose } of rows) {
+    const priceValue = Number(priceClose);
 
-    if (!pricesBySecurity.has(price.securityId)) {
-      pricesBySecurity.set(price.securityId, []);
+    if (!pricesBySecurity.has(securityId)) {
+      pricesBySecurity.set(securityId, []);
     }
-    pricesBySecurity.get(price.securityId)!.push({ date: dateStr, price: priceValue });
-    pricesBySecurityAndDate.set(`${price.securityId}_${dateStr}`, priceValue);
+    pricesBySecurity.get(securityId)!.push({ date, price: priceValue });
+    pricesBySecurityAndDate.set(`${securityId}_${date}`, priceValue);
   }
 
   return { pricesBySecurity, pricesBySecurityAndDate };

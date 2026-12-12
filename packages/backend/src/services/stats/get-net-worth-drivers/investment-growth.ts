@@ -5,25 +5,6 @@ import { toUtcDateString } from '@common/utils/date';
 import type { InvestmentFlowRow, InvestmentFlowsMinor, NetWorthDriversPortfolioSliceMinor } from './types';
 
 /**
- * Bucket index for a UTC calendar day, or -1 when the day falls outside the
- * window.
- *
- * Deliberately resolved against the snapshot days rather than via
- * `buildBucketLookup`: a trade counts in bucket `i` exactly when it settled in
- * `(boundary[i], boundary[i + 1]]` — the same span over which the holdings
- * snapshots moved. Bucketing the trade by one rule and the holdings delta by
- * another would let a trade dated on a period edge land on the wrong side of
- * its own price move, and the growth identity would silently break by that
- * trade's notional.
- */
-const findBoundaryBucketIndex = ({ dayStr, boundaryDates }: { dayStr: string; boundaryDates: string[] }): number => {
-  if (boundaryDates.length < 2) return -1;
-  if (dayStr <= boundaryDates[0]! || dayStr > boundaryDates[boundaryDates.length - 1]!) return -1;
-
-  return boundaryDates.findIndex((_, index) => index > 0 && dayStr <= boundaryDates[index]!) - 1;
-};
-
-/**
  * Per-bucket investment cash flows in base-currency minor units.
  *
  * `refAmount` is the cash moved: `notional + fees` for buy, `notional - fees`
@@ -34,6 +15,15 @@ const findBoundaryBucketIndex = ({ dayStr, boundaryDates }: { dayStr: string; bo
  *
  * `transfer` / `cancel` / `other` move no cash (`calculateCashDelta` returns
  * null for them) and no shares, so they contribute nothing.
+ *
+ * A trade counts in bucket `i` exactly when it settled in
+ * `(boundary[i], boundary[i + 1]]`, the same span over which the holdings
+ * snapshots moved, rather than via `buildBucketLookup`: bucketing the trade by
+ * one rule and the holdings delta by another would let a trade dated on a
+ * period edge land on the wrong side of its own price move, and the growth
+ * identity would silently break by that trade's notional.
+ *
+ * `transactions` must be ascending by date: the bucket cursor only moves forward.
  */
 export const accumulateInvestmentFlows = ({
   transactions,
@@ -53,9 +43,17 @@ export const accumulateInvestmentFlows = ({
     feesAndTaxes: asMinorUnits(0),
   }));
 
+  if (bucketCount === 0) return flows;
+
+  const firstBoundary = boundaryDates[0]!;
+  const lastBoundary = boundaryDates[bucketCount]!;
+  let index = 0;
+
   for (const tx of transactions) {
-    const index = findBoundaryBucketIndex({ dayStr: toUtcDateString(tx.date), boundaryDates });
-    if (index === -1) continue;
+    const dayStr = toUtcDateString(tx.date);
+    if (dayStr <= firstBoundary) continue;
+    if (dayStr > lastBoundary) break;
+    while (dayStr > boundaryDates[index + 1]!) index += 1;
 
     const bucket = flows[index]!;
     // Raw rows carry DECIMAL strings; Money.fromDecimal is the same conversion

@@ -31,10 +31,9 @@ interface UsdRate {
  * coverage), then the earliest stored rate for a date that predates all of
  * them. Returns `null` only when no rate at all is known for this currency.
  *
- * `usdRateDatesByQuote` MUST be ascending per quote — the walk stops at the
- * first date strictly greater than `dateStr` and relies on lexicographic order
- * to keep "most recent prior" correct, and the first entry is read as the
- * earliest rate.
+ * `usdRateDatesByQuote` MUST be ascending per quote — the binary search relies
+ * on lexicographic order to find the latest date on or before `dateStr`, and
+ * the first entry is read as the earliest rate.
  */
 export const createFindLatestUsdRate = ({
   usdRatesMap,
@@ -46,24 +45,24 @@ export const createFindLatestUsdRate = ({
   return (quoteCode: string, dateStr: string): UsdRate | null => {
     if (quoteCode === API_LAYER_BASE_CURRENCY_CODE) return { rate: 1, approximated: false };
 
-    const exact = usdRatesMap.get(`${quoteCode}_${dateStr}`);
-    if (exact !== undefined) return { rate: exact, approximated: false };
-
     const dates = usdRateDatesByQuote.get(quoteCode);
     if (!dates || dates.length === 0) return null;
 
-    let candidate: number | null = null;
-    for (const d of dates) {
-      if (d <= dateStr) {
-        candidate = usdRatesMap.get(`${quoteCode}_${d}`) ?? candidate;
+    let lo = 0;
+    let hi = dates.length - 1;
+    let latestIndex = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      if (dates[mid]! <= dateStr) {
+        latestIndex = mid;
+        lo = mid + 1;
       } else {
-        break;
+        hi = mid - 1;
       }
     }
-    if (candidate !== null) return { rate: candidate, approximated: false };
 
-    const earliest = usdRatesMap.get(`${quoteCode}_${dates[0]!}`);
-    return earliest === undefined ? null : { rate: earliest, approximated: true };
+    const rate = usdRatesMap.get(`${quoteCode}_${dates[latestIndex === -1 ? 0 : latestIndex]!}`);
+    return rate === undefined ? null : { rate, approximated: latestIndex === -1 };
   };
 };
 
@@ -71,9 +70,10 @@ export const createFindLatestUsdRate = ({
  * Closure factory: resolves `currencyCode → userBase` for `dateStr`. Order of
  * precedence: user override > USD-pivot cross-rate > 1:1 fallback.
  *
- * `onMissingRate` fires whenever the result is not a real rate for that day:
+ * `onMissingRate` fires when the result is not a real rate for that day:
  * with `approximated: true` when a leg used its earliest stored rate for an
  * earlier date, with `approximated: false` when the conversion fell to 1:1.
+ * Results are memoized per currency and day, so it fires once per such pair.
  *
  * A stored zero USD-rate is treated as data corruption (only a bad DB write or
  * an upstream provider bug can produce it) — surfaced as an error and declined
@@ -94,12 +94,7 @@ export const createGetExchangeRate = ({
   findLatestUsdRate: (quoteCode: string, dateStr: string) => UsdRate | null;
   onMissingRate: ({ currencyCode, approximated }: { currencyCode: string; approximated: boolean }) => void;
 }) => {
-  return (currencyCode: string, dateStr: string): number => {
-    if (currencyCode === userBaseCurrencyCode) return 1;
-
-    const userOverride = userRatesMap.get(`${currencyCode}_${dateStr}`);
-    if (userOverride !== undefined) return userOverride;
-
+  const resolveCrossRate = (currencyCode: string, dateStr: string): number => {
     // Cross-rate via USD pivot: value_in_userBase = value_in_currencyCode *
     // (USD→userBase) / (USD→currencyCode).
     const usdToCurrency = findLatestUsdRate(currencyCode, dateStr);
@@ -121,5 +116,19 @@ export const createGetExchangeRate = ({
     }
 
     return usdToBase.rate / usdToCurrency.rate;
+  };
+
+  const resolvedRates = new Map<string, number>();
+
+  return (currencyCode: string, dateStr: string): number => {
+    if (currencyCode === userBaseCurrencyCode) return 1;
+
+    const key = `${currencyCode}_${dateStr}`;
+    let rate = resolvedRates.get(key);
+    if (rate === undefined) {
+      rate = userRatesMap.get(key) ?? resolveCrossRate(currencyCode, dateStr);
+      resolvedRates.set(key, rate);
+    }
+    return rate;
   };
 };

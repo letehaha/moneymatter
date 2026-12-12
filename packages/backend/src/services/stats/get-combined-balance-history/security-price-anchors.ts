@@ -1,29 +1,13 @@
-import type { Money } from '@common/types/money';
 import { connection } from '@models/connection';
-import SecurityPricing from '@models/investments/security-pricing.model';
-import { endOfDay, parseISO, startOfDay } from 'date-fns';
 import { QueryTypes } from 'sequelize';
 
-import { buildPriceLookup } from './security-price-lookup';
-
-// `loadDailySecurityPrices` returns these unhydrated, so priceClose arrives as a
-// raw DECIMAL string; Money stays allowed for hydrated callers, matching what
-// `buildPriceLookup` accepts.
-type SecurityPriceRow = Pick<SecurityPricing, 'securityId' | 'date'> & {
-  priceClose: Money | string;
-};
-
-// Raw SQL result: TIMESTAMPTZ comes back as a JS Date, DECIMAL as a string —
-// the same shapes a `raw: true` model query produces.
-type RawSecurityPriceRow = Pick<SecurityPricing, 'securityId' | 'date'> & {
-  priceClose: string;
-};
+import { type SecurityPriceRow, buildPriceLookup } from './security-price-lookup';
 
 /**
- * Latest close per security per day within `[fromDate, toDate]`, ordered by
- * securityId then day ascending — the order `buildPriceLookup` requires. Crypto
- * stores hourly rows and the lookup only reads each day's last close, so Postgres
- * drops the rest. Days bucket in the process time zone to match `formatDateKey`.
+ * Each security's last close per UTC day within `[fromDate, toDate]`, read from
+ * the `SecurityDailyCloses` rollup (one row per security per UTC day, kept in
+ * sync with `SecurityPricings` by triggers). Ordered by securityId then day
+ * ascending, the order `buildPriceLookup` requires.
  */
 export const loadDailySecurityPrices = async ({
   securityIds,
@@ -33,28 +17,23 @@ export const loadDailySecurityPrices = async ({
   securityIds: string[];
   /** yyyy-MM-dd, inclusive. */
   fromDate: string;
-  /** yyyy-MM-dd, inclusive; the end-of-day bound keeps the final day's intraday rows. */
+  /** yyyy-MM-dd, inclusive. */
   toDate: string;
-}): Promise<RawSecurityPriceRow[]> => {
+}): Promise<SecurityPriceRow[]> => {
   if (!securityIds.length) return [];
   return (await connection.sequelize.query(
     `
-    SELECT DISTINCT ON ("securityId", ("date" AT TIME ZONE :timeZone)::date) "securityId", "date", "priceClose"
-      FROM "SecurityPricings"
+    SELECT "securityId", to_char("day", 'YYYY-MM-DD') AS "date", "priceClose"
+      FROM "SecurityDailyCloses"
      WHERE "securityId" IN (:securityIds)
-       AND "date" BETWEEN :from AND :to
-     ORDER BY "securityId", ("date" AT TIME ZONE :timeZone)::date, "date" DESC
+       AND "day" BETWEEN :fromDate AND :toDate
+     ORDER BY "securityId", "day"
     `,
     {
       type: QueryTypes.SELECT,
-      replacements: {
-        securityIds,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        from: startOfDay(parseISO(fromDate)),
-        to: endOfDay(parseISO(toDate)),
-      },
+      replacements: { securityIds, fromDate, toDate },
     },
-  )) as RawSecurityPriceRow[];
+  )) as SecurityPriceRow[];
 };
 
 /**
@@ -66,9 +45,9 @@ export const loadDailySecurityPrices = async ({
  * so `createFindPriceForDate`'s backward binary-search finds nothing and returns
  * null — the replay values that holding at cost basis instead, and the difference
  * between cost and the last real close reads as a price move the market never made,
- * landing in `priceEffect` and `composition.holdingsValue`. Querying the single
- * latest close before `windowStart` per security gives the search a valid prior
- * price to carry forward. (A security with no stored price anywhere is still absent
+ * landing in `priceEffect` and `composition.holdingsValue`. The anchor is each
+ * security's latest `SecurityDailyCloses` day before `windowStart`, one top-1 index
+ * probe per security. (A security with no stored price anywhere is still absent
  * here — that is a price-coverage gap upstream, not a read-path bug.)
  *
  * `windowPrices` MUST already be sorted ascending by date within each securityId
@@ -86,28 +65,25 @@ export const buildPriceLookupWithPreWindowAnchors = async ({
   /** yyyy-MM-dd — inclusive lower bound of the preloaded window. */
   windowStart: string;
 }): Promise<ReturnType<typeof buildPriceLookup>> => {
-  // Only one row per security is ever needed (the latest close before the
-  // window), so DISTINCT ON does the per-security top-1 inside Postgres and
-  // returns ~N anchor rows regardless of how deep price history goes. A
-  // findOne-per-security Promise.all would fan out into N parallel
-  // `pg.connect` spans that Sentry's detector flags as N+1.
   const preWindowAnchors = securityIds.length
     ? ((await connection.sequelize.query(
         `
-        SELECT DISTINCT ON ("securityId") "securityId", "date", "priceClose"
-          FROM "SecurityPricings"
-         WHERE "securityId" IN (:securityIds)
-           AND "date" < :windowStart
-         ORDER BY "securityId", "date" DESC
+        SELECT p."securityId", to_char(p."day", 'YYYY-MM-DD') AS "date", p."priceClose"
+          FROM unnest(ARRAY[:securityIds]::uuid[]) AS s(id)
+         CROSS JOIN LATERAL (
+           SELECT "securityId", "day", "priceClose"
+             FROM "SecurityDailyCloses"
+            WHERE "securityId" = s.id
+              AND "day" < :windowStart
+            ORDER BY "day" DESC
+            LIMIT 1
+         ) p
         `,
         {
           type: QueryTypes.SELECT,
-          replacements: {
-            securityIds,
-            windowStart: startOfDay(parseISO(windowStart)),
-          },
+          replacements: { securityIds, windowStart },
         },
-      )) as RawSecurityPriceRow[])
+      )) as SecurityPriceRow[])
     : [];
 
   // Anchors first (each strictly older than every in-window date), then the
