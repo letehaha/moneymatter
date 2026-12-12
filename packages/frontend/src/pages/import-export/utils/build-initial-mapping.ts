@@ -4,8 +4,9 @@
  *
  * Method inference:
  *   - simple fields (date/amount/description/payee) take the matched column name
- *   - tags adopts map-data-source-column when a tags column matched, otherwise
- *     stays unset (`null`) since tags are optional
+ *   - tags adopt an exact / starts-with match only: a `contains` hit on the
+ *     short `tag` synonym ("Buchungstag", "Percentage") would create a tag per
+ *     cell value on import
  *   - category/account/currency adopt a per-value / from-column method when a
  *     column matched, otherwise stay unset (`null`) so the UI flags them as
  *     "needs attention"
@@ -101,9 +102,10 @@ export function buildInitialColumnMapping({
     ? { option: CategoryOptionValue.mapDataSourceColumn, columnName: matchResult.category.column }
     : null;
 
-  const tags: TagOption | null = matchResult.tags
-    ? { option: TagOptionValue.mapDataSourceColumn, columnName: matchResult.tags.column }
-    : null;
+  const tags: TagOption | null =
+    matchResult.tags && matchResult.tags.confidence !== 'contains'
+      ? { option: TagOptionValue.mapDataSourceColumn, columnName: matchResult.tags.column }
+      : null;
 
   const account: AccountOption | null = matchResult.account
     ? { option: AccountOptionValue.dataSourceColumn, columnName: matchResult.account.column }

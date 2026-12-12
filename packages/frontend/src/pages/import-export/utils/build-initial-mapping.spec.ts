@@ -97,6 +97,14 @@ describe('buildInitialColumnMapping — all columns matched', () => {
       columnName: 'Labels',
     });
   });
+
+  it('leaves tags unset on a low-confidence (contains) match', () => {
+    const { tags } = buildInitialColumnMapping({
+      matchResult: { ...emptyMatch, tags: { column: 'Buchungstag', confidence: 'contains' } },
+      preview: [],
+    });
+    expect(tags).toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

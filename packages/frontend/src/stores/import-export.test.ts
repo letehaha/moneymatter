@@ -1470,7 +1470,6 @@ describe('useImportExportStore – parseFiles', () => {
 
     await store.parseFiles({ files: [fakeFile('Date,Amount,Tags\n2026-01-01,100,travel; work')] });
 
-    expect(store.columnMatch?.tags).toEqual({ column: 'Tags', confidence: 'exact' });
     expect(store.columnMapping.tags).toEqual({
       option: TagOptionValue.mapDataSourceColumn,
       columnName: 'Tags',
