@@ -65,7 +65,7 @@ const balanceRows = computed(() =>
         hint: t('budgetPlans.pool.calc.cashHint'),
         term: props.pool.balance.cash,
       },
-      forecastRow.value,
+      { ...forecastRow.value, term: props.pool.balance.expectedRecurringIncome ?? forecastRow.value.term },
       {
         key: 'inLines',
         label: t('budgetPlans.pool.calc.inLines'),
