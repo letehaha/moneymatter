@@ -9,6 +9,7 @@ import deleteLine from '@controllers/budget-plans/delete-line';
 import deleteLineGoal from '@controllers/budget-plans/delete-line-goal';
 import deletePlan from '@controllers/budget-plans/delete-plan';
 import getLineTransactions from '@controllers/budget-plans/get-line-transactions';
+import getPeriodTransactions from '@controllers/budget-plans/get-period-transactions';
 import getPeriodView from '@controllers/budget-plans/get-period-view';
 import getPlan from '@controllers/budget-plans/get-plan';
 import getScheduled from '@controllers/budget-plans/get-scheduled';
@@ -49,6 +50,7 @@ router.get('/:planId/periods', authenticateSession, listPeriods);
 router.get('/:planId/periods/:periodId', authenticateSession, getPeriodView);
 router.get('/:planId/periods/:periodId/scheduled', authenticateSession, getScheduled);
 router.get('/:planId/periods/:periodId/lines/:lineId/transactions', authenticateSession, getLineTransactions);
+router.get('/:planId/periods/:periodId/transactions', authenticateSession, getPeriodTransactions);
 
 router.post('/', ...gatedWrite, createPlan);
 router.patch('/:planId', ...gatedWrite, updatePlan);

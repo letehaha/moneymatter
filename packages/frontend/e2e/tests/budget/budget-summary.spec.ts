@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { apiPost, completeOnboarding, createAccount, extractId } from '../../helpers/api-client';
+import {
+  apiPost,
+  completeOnboarding,
+  createAccount,
+  createCategory,
+  createSubscription,
+  createTransaction,
+  extractId,
+} from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
 
@@ -36,16 +44,103 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
   await page.waitForURL(/\/budget\/[^/]+$/);
 
   const totals = page.getByRole('heading', { name: 'Budget status', exact: true });
-  const upcoming = page.getByRole('heading', { name: 'Upcoming payments', exact: true });
+  const scheduled = page.getByRole('heading', { name: 'Scheduled payments', exact: true });
   await expect(totals.locator('..')).toContainText(/Assigned.*Spent.*Available.*Overspent.*0 lines/);
-  await expect(upcoming.locator('..')).toContainText(/Inflows.*Outflows/);
+  await expect(scheduled.locator('..')).toContainText(/Received.*Incoming.*Paid.*Outgoing/);
   await expect(page.getByRole('heading', { name: 'Ready to assign', exact: true })).toBeVisible();
   await expect(page.getByText('Net cash flow', { exact: true }).locator('..').locator('dd')).toHaveText('$125.00');
 
+  const headerActions = page.getByRole('link', { name: 'How budgeting works' }).locator('..');
+  const controls = headerActions.locator('a, button');
+  for (const [index, name] of ['How budgeting works', 'Options', 'Budget settings', 'Summary'].entries()) {
+    await expect(controls.nth(index)).toHaveAccessibleName(name);
+  }
+  await headerActions.getByRole('button', { name: 'Options' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Manage layout' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  const sidebar = headerActions.getByRole('button', { name: 'Summary' });
+  const panelWasOpen = await sidebar.getAttribute('aria-pressed');
+  await sidebar.click();
+  await expect(sidebar).toHaveAttribute('aria-pressed', panelWasOpen === 'true' ? 'false' : 'true');
+  await sidebar.click();
+
+  const planId = new URL(page.url()).pathname.split('/').at(-1)!;
+  const groceries = extractId(
+    await createCategory({ request: page.request, name: 'Market groceries', color: '#222222' }),
+  );
+  await apiPost({
+    request: page.request,
+    path: `/api/v1/budget-plans/${planId}/lines`,
+    data: { name: 'Groceries', categoryIds: [groceries] },
+  });
+  const checkout = await createTransaction({
+    request: page.request,
+    accountId: extractId(account),
+    categoryId: groceries,
+    amount: 30,
+    note: 'Market checkout',
+  });
+  const dueDate = new Date().toISOString().slice(0, 10);
+  const schedule = {
+    frequency: 'monthly',
+    dueDate,
+    startDate: dueDate,
+    accountId: extractId(account),
+    expectedCurrencyCode: 'USD',
+  } as const;
+  const bill = await createSubscription({
+    request: page.request,
+    payload: { ...schedule, name: 'Market membership', expectedAmount: 30 },
+  });
+  await apiPost({
+    request: page.request,
+    path: `/api/v1/subscriptions/${extractId(bill)}/transactions`,
+    data: { transactionIds: [extractId(checkout)] },
+  });
+  await createSubscription({
+    request: page.request,
+    payload: { ...schedule, name: 'Expected salary', expectedAmount: 50, transactionType: 'income' },
+  });
+  await page.reload();
+  await totals
+    .locator('..')
+    .getByRole('button', { name: /^Spent/ })
+    .click();
+  const spent = page.getByRole('dialog', { name: 'Transactions included in Spent' });
+  await expect(spent.getByText('Market checkout')).toBeVisible();
+  await expect(spent.getByText('Budget activity')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(spent).toBeHidden();
+
+  for (const [name, text] of [
+    ['Received', 'No matching transactions in this period.'],
+    ['Incoming', 'Expected salary'],
+    ['Paid', 'Market checkout'],
+    ['Outgoing', 'No matching transactions in this period.'],
+  ]) {
+    await scheduled
+      .locator('..')
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .click();
+    const payment = page.getByRole('dialog', { name, exact: true });
+    await expect(payment.getByText(text, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(payment).toBeHidden();
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(upcoming).toBeVisible();
+  await expect(controls.nth(3)).toHaveAccessibleName('Period overview');
+  await expect(scheduled).toBeVisible();
   await expect(totals).toBeVisible();
+  await totals
+    .locator('..')
+    .getByRole('button', { name: /^Overspent/ })
+    .click();
+  const overspent = page.getByRole('dialog', { name: 'Transactions on overspent lines' });
+  await expect(overspent.getByText('Market checkout')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.keyboard.press('Escape');
+  await expect(overspent).toBeHidden();
 
   await page.getByRole('button', { name: 'Budget settings' }).first().click();
   const settings = page.getByRole('dialog');

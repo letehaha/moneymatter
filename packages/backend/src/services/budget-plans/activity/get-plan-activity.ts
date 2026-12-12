@@ -256,17 +256,18 @@ interface PlanTransactionActivityRow extends FoldActivityRow {
 
 /**
  * `getPlanActivity` rows of one period, split by the transaction that produced them.
- * ponytail: the scan stops at the period end, so a refund dated before an original
- * from a later period keeps its own category here; widen `until` if that case matters.
+ * Read through `until` when attribution must include originals from later periods.
  */
 export const getPlanPeriodTransactionActivity = async ({
   plan,
   period,
+  until = period.endDate,
   decimals,
   timezone,
 }: {
   plan: BudgetPlans;
   period: BudgetPeriods;
+  until?: string | Date;
   /** The plan currency's decimals. */
   decimals: number;
   timezone: string;
@@ -274,7 +275,7 @@ export const getPlanPeriodTransactionActivity = async ({
   const rows = await queryActivity({
     plan,
     from: plan.epochDate,
-    until: period.endDate,
+    until,
     grouping: { kind: 'transaction', periodId: period.id },
     decimals,
     timezone,

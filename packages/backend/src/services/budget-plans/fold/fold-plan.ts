@@ -64,7 +64,7 @@ export type FoldedPeriodViewLine = Omit<
 
 export type FoldedPeriodView = Omit<
   BudgetPlanPeriodView,
-  'pool' | 'goals' | 'coverage' | 'lines' | 'groups' | 'upcoming' | 'cashForecast'
+  'pool' | 'goals' | 'coverage' | 'lines' | 'groups' | 'upcoming' | 'cashForecast' | 'scheduledPayments'
 > & {
   lines: FoldedPeriodViewLine[];
   uncovered: { income: number; spending: number };

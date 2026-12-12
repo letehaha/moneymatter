@@ -1,5 +1,5 @@
 import { nextScheduledDate, type ScheduledDate } from '@bt/shared/subscriptions/recurrence';
-import { SUBSCRIPTION_LINK_STATUS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { RecordId, SUBSCRIPTION_LINK_STATUS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toZonedDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
@@ -15,9 +15,12 @@ import type { FoldedPeriodView } from './fold/fold-plan';
 import { planAccountIds, planSubscriptionsWhere, subscriptionAmountInPlanCurrency } from './get-scheduled';
 
 type ForecastPeriod = Pick<FoldedPeriodView, 'period'> & { lineOf: (categoryId: string | null) => string | null };
+type ScheduledItem = { subscriptionId: string; name: string; date: string; transactionId?: RecordId };
 
 export const emptyRecurringPaymentTotals = () => ({
   upcoming: { income: 0, expense: 0 },
+  scheduled: { income: 0, expense: 0 },
+  scheduledItems: [] as (ScheduledItem & { type: TRANSACTION_TYPES; amount: number })[],
   poolIncome: 0,
   expensesByLine: new Map<string, number>(),
 });
@@ -29,13 +32,21 @@ const addPayment = ({
   type,
   amount,
   lineId,
+  stillDue,
+  item,
 }: {
   totals: PeriodTotals;
   type: TRANSACTION_TYPES;
   amount: number;
   lineId: string | null;
+  stillDue: boolean;
+  item?: ScheduledItem;
 }) => {
   totals.upcoming[type] += amount;
+  if (stillDue) {
+    totals.scheduled[type] += amount;
+    if (item) totals.scheduledItems.push({ ...item, type, amount });
+  }
   if (type === TRANSACTION_TYPES.income && lineId === null) totals.poolIncome += amount;
   if (type === TRANSACTION_TYPES.expense && lineId !== null) {
     totals.expensesByLine.set(lineId, (totals.expensesByLine.get(lineId) ?? 0) + amount);
@@ -56,12 +67,14 @@ export const getRecurringPaymentTotals = async ({
   today,
   timezone,
   decimals,
+  includeScheduledItems = false,
 }: {
   plan: BudgetPlans;
   periods: ForecastPeriod[];
   today: string;
   timezone: string;
   decimals: number;
+  includeScheduledItems?: boolean;
 }) => {
   const totalsByPeriod = new Map(periods.map(({ period }) => [period.id, emptyRecurringPaymentTotals()]));
   if (!periods.length) return totalsByPeriod;
@@ -228,6 +241,7 @@ export const getRecurringPaymentTotals = async ({
         const lineId = period.lineOf(subscription.categoryId);
         if (subscription.accountId === null && lineId === null) continue;
         const totals = totalsByPeriod.get(period.period.id)!;
+        const item = includeScheduledItems ? { subscriptionId: id, name: subscription.name, date: dueDate } : undefined;
         const planned = plannedByDate.get(dueDate);
         if (planned) {
           for (const tx of planned) {
@@ -236,6 +250,8 @@ export const getRecurringPaymentTotals = async ({
               type: tx.transactionType,
               amount: tx.refAmount.toMinorUnits({ decimals }),
               lineId: period.lineOf(tx.categoryId),
+              stillDue: dueDate >= today,
+              item: item && { ...item, transactionId: tx.id },
             });
           }
           continue;
@@ -249,7 +265,7 @@ export const getRecurringPaymentTotals = async ({
           });
           estimate = amount?.toMinorUnits({ decimals }) ?? null;
         }
-        if (estimate !== null) addPayment({ totals, type, amount: estimate, lineId });
+        if (estimate !== null) addPayment({ totals, type, amount: estimate, lineId, stillDue: dueDate >= today, item });
       }
     }),
   );

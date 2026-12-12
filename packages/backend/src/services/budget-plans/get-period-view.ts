@@ -31,6 +31,7 @@ import { FoldedPeriodView, foldPlan, lineOwnerResolver } from './fold/fold-plan'
 import { foldPool } from './fold/fold-pool';
 import { GoalEvaluation, GoalPeriodAssigned, GoalSpec, evaluateGoal } from './fold/goal-ask';
 import { assignmentMinorUnits } from './fold/resolve-assigned';
+import { getRecordedRecurringPayments } from './get-recorded-recurring-payments';
 import { emptyRecurringPaymentTotals, getRecurringPaymentTotals } from './get-recurring-payment-totals';
 import { goalSpecToApi, toGoalSpec } from './line-goals';
 import { loadGroups } from './line-groups';
@@ -295,6 +296,7 @@ const goalToApi = ({
 const toApi = ({
   view,
   upcoming,
+  scheduledPayments,
   cashForecast,
   groups,
   groupIds,
@@ -310,6 +312,7 @@ const toApi = ({
 }: {
   view: FoldedPeriodView;
   upcoming: BudgetPlanPeriodView['upcoming'];
+  scheduledPayments: BudgetPlanPeriodView['scheduledPayments'];
   cashForecast: BudgetPlanPeriodView['cashForecast'];
   groups: BudgetPlanLineGroup[];
   groupIds: Map<string, string | null>;
@@ -335,6 +338,12 @@ const toApi = ({
     upcoming: {
       income: minorUnitsToApiDecimal({ value: upcoming.income, decimals }),
       expense: minorUnitsToApiDecimal({ value: upcoming.expense, decimals }),
+    },
+    scheduledPayments: {
+      received: minorUnitsToApiDecimal({ value: scheduledPayments.received, decimals }),
+      paid: minorUnitsToApiDecimal({ value: scheduledPayments.paid, decimals }),
+      incoming: minorUnitsToApiDecimal({ value: scheduledPayments.incoming, decimals }),
+      outgoing: minorUnitsToApiDecimal({ value: scheduledPayments.outgoing, decimals }),
     },
     cashForecast: cashForecast && {
       openingBalance: minorUnitsToApiDecimal({ value: cashForecast.openingBalance, decimals }),
@@ -484,7 +493,7 @@ export const getPeriodView = async ({
         : [];
   const tomorrow = addUtcDays({ date: today, days: 1 });
   const byId = new Map(foldInput.categories.map((category) => [category.id, category]));
-  const [cash, paces, noteRows, recurringByPeriod] = await Promise.all([
+  const [cash, paces, noteRows, recurringByPeriod, recordedPayments] = await Promise.all([
     poolFrom !== null || isCurrent
       ? getPlanCash({
           plan,
@@ -518,6 +527,7 @@ export const getPeriodView = async ({
         }),
       })),
     }),
+    getRecordedRecurringPayments({ plan, start, end, tomorrow, timezone, decimals }),
   ]);
 
   const recurring = recurringByPeriod.get(periodId) ?? emptyRecurringPaymentTotals();
@@ -552,6 +562,11 @@ export const getPeriodView = async ({
   return toApi({
     view,
     upcoming,
+    scheduledPayments: {
+      ...recordedPayments,
+      incoming: recordedPayments.incoming + recurring.scheduled.income,
+      outgoing: recordedPayments.outgoing + recurring.scheduled.expense,
+    },
     cashForecast,
     groups,
     groupIds: new Map(foldInput.lines.map((line) => [line.id, line.groupId])),
