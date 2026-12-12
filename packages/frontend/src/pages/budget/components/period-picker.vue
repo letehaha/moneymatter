@@ -72,7 +72,7 @@ watch([isOpen, listRef], ([open, list]) => {
       content-class="w-max min-w-48 p-1"
     >
       <template #trigger>
-        <Button variant="ghost" size="sm" class="min-w-0 px-2 text-base font-semibold" :disabled="!selectedPeriod">
+        <Button variant="ghost" size="sm" class="px-2 text-base font-semibold" :disabled="!selectedPeriod">
           <template v-if="compact">
             <span class="truncate tabular-nums">
               {{ selectedPeriod ? formatPeriodShortLabel({ ...selectedPeriod, locale }) : '' }}
@@ -87,7 +87,7 @@ watch([isOpen, listRef], ([open, list]) => {
               {{ $t('budgetPlans.period.current') }}
             </StatusBadge>
           </template>
-          <ChevronDownIcon class="text-muted-foreground size-4 shrink-0" />
+          <ChevronDownIcon class="text-muted-foreground size-4" />
         </Button>
       </template>
 

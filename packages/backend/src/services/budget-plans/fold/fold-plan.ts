@@ -135,9 +135,9 @@ export const lineOwnerResolver = ({
   membership,
   byId,
 }: {
-  membership: FoldLineCategory[];
+  membership: Pick<FoldLineCategory, 'lineId' | 'categoryId'>[];
   byId: Map<string, FoldCategory>;
-}): ((categoryId: string) => string | null) => {
+}): ((categoryId: string | null) => string | null) => {
   // Ties on one membership category go to the smallest line id; nearest
   // ancestor wins across categories, which is what a re-parent needs.
   const holders = new Map<string, string>();
@@ -147,6 +147,7 @@ export const lineOwnerResolver = ({
   }
 
   return (categoryId) => {
+    if (categoryId === null) return null;
     for (const id of [categoryId, ...getAncestorIds({ categoryId, byId })]) {
       const owner = holders.get(id);
       if (owner !== undefined) return owner;
@@ -216,7 +217,7 @@ export const foldPlan = ({
     const unbudgetedByRoot = new Map<string, number>();
     const uncovered = { income: 0, spending: 0 };
     for (const row of activityByPeriod.get(period.id) ?? []) {
-      const owner = row.categoryId === null ? null : ownerOf(row.categoryId);
+      const owner = ownerOf(row.categoryId);
 
       if (owner !== null) {
         lineActivity.set(owner, (lineActivity.get(owner) ?? 0) + row.activity);

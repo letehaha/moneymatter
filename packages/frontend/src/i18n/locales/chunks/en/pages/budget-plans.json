@@ -403,7 +403,6 @@
       "zeroSumHint": "The header asks you to assign what's left until ready to assign is 0.",
       "includeExpectedRecurringIncomeLabel": "Include expected recurring income",
       "includeExpectedRecurringIncomeHint": "Add a payment in {recurringPayments}, set Transaction type to Income, choose a next payment date, and link an account included in this budget. Linked receipts replace estimates with the amounts you actually receive.",
-      "recurringPayments": "Recurring payments",
       "assignAmount": "Assign {amount}",
       "zeroSumNag": "Assign the rest to keep ready to assign at 0",
       "allAssigned": "All money assigned",

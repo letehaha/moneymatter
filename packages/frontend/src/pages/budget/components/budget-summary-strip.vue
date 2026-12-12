@@ -42,12 +42,24 @@ const previousPeriodLabel = computed(() =>
 const groups = computed(
   () =>
     [
-      { key: 'budgetStatus', title: 'budgetPlans.tiles.budgetStatus', stats: props.stats.totals, twoColumns: true },
+      { title: 'budgetPlans.tiles.budgetStatus', stats: props.stats.stats, twoColumns: true },
       {
-        key: 'upcomingPayments',
         title: 'budgetPlans.tiles.upcomingPayments',
-        stats: props.stats.upcoming,
         twoColumns: false,
+        stats: [
+          {
+            key: 'inflows',
+            labelKey: 'budgetPlans.panel.inflows',
+            amount: props.view.upcoming?.income ?? 0,
+            toned: true,
+          },
+          {
+            key: 'outflows',
+            labelKey: 'budgetPlans.panel.outflows',
+            amount: props.view.upcoming?.expense ?? 0,
+            toned: true,
+          },
+        ],
       },
     ] as const,
 );
@@ -199,7 +211,7 @@ const forecastRows = computed(() => {
           <p class="text-muted-foreground mt-3 text-sm">{{ $t('budgetPlans.cashForecast.hint') }}</p>
         </ResponsiveDialog>
       </section>
-      <section v-for="group in groups" :key="group.key">
+      <section v-for="group in groups" :key="group.title">
         <h2 class="text-muted-foreground flex min-h-5 items-center text-xs font-medium tracking-wide uppercase">
           {{ $t(group.title) }}
         </h2>
@@ -224,7 +236,14 @@ const forecastRows = computed(() => {
                 · {{ $t('budgetPlans.tiles.overspentLines', { count: stats.overspentLineCount }) }}
               </span>
             </dt>
-            <dd :class="cn('text-right font-semibold whitespace-nowrap tabular-nums', stat.toneClass)">
+            <dd
+              :class="
+                cn(
+                  'text-right font-semibold whitespace-nowrap tabular-nums',
+                  stat.toned && amountToneClass({ amount: stat.key === 'outflows' ? -stat.amount : stat.amount }),
+                )
+              "
+            >
               {{ formatBaseCurrency(stat.amount) }}
             </dd>
           </div>

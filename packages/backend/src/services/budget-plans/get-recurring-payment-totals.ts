@@ -1,6 +1,6 @@
 import { nextScheduledDate, type ScheduledDate } from '@bt/shared/subscriptions/recurrence';
 import { SUBSCRIPTION_LINK_STATUS, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
-import { toUtcDateString, toZonedDateString } from '@common/utils/date';
+import { toZonedDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
@@ -8,18 +8,13 @@ import { transactionsInclude } from '@models/transactions-query';
 import { OPEN_STATUSES } from '@services/subscriptions/ensure-next-period';
 import { matchToleranceDays, pickNearestOpenPeriod } from '@services/subscriptions/period-match-window';
 import { periodNominalDate, scheduleRuleOf } from '@services/subscriptions/schedule-rule';
-import { Op, col, fn } from 'sequelize';
+import { Op, literal } from 'sequelize';
 
 import { addUtcDays, utcInstant } from './date-ranges';
-import { planAccountIds, subscriptionAmountInPlanCurrency } from './get-scheduled';
+import type { FoldedPeriodView } from './fold/fold-plan';
+import { planAccountIds, planSubscriptionsWhere, subscriptionAmountInPlanCurrency } from './get-scheduled';
 
-type ForecastPeriod = {
-  id: string;
-  startDate: string;
-  endDate: string;
-  isCurrent: boolean;
-  lineOf: (categoryId: string) => string | null;
-};
+type ForecastPeriod = Pick<FoldedPeriodView, 'period'> & { lineOf: (categoryId: string | null) => string | null };
 
 export const emptyRecurringPaymentTotals = () => ({
   upcoming: { income: 0, expense: 0 },
@@ -52,6 +47,8 @@ const dateWindow = ({ start, end, days }: { start: string; end: string; days: nu
   until: addUtcDays({ date: end, days: 2 * days }),
 });
 
+const PERIODS_FOR_SUBSCRIPTION = `FROM "SubscriptionPeriods" p WHERE p."subscriptionId" = "Subscriptions".id`;
+
 /** Load only the open schedules and the history that can affect occurrences in the requested periods. */
 export const getRecurringPaymentTotals = async ({
   plan,
@@ -66,30 +63,40 @@ export const getRecurringPaymentTotals = async ({
   timezone: string;
   decimals: number;
 }) => {
-  const totalsByPeriod = new Map(periods.map(({ id }) => [id, emptyRecurringPaymentTotals()]));
+  const totalsByPeriod = new Map(periods.map(({ period }) => [period.id, emptyRecurringPaymentTotals()]));
   if (!periods.length) return totalsByPeriod;
 
-  const start = periods[0]!.startDate;
-  const end = periods.at(-1)!.endDate;
-  const current = periods.find(({ isCurrent }) => isCurrent);
+  const start = periods[0]!.period.startDate;
+  const end = periods.at(-1)!.period.endDate;
+  const current = periods.find(({ period }) => period.isCurrent);
   const accountIds = await planAccountIds({ plan });
   const subscriptions = await Subscriptions.findAll({
+    attributes: {
+      // A rescheduled open period can precede the latest closed one. Only capped schedules need a count.
+      include: [
+        [
+          literal(`(SELECT json_build_object('dueDate', p."dueDate", 'nominalDueDate', p."nominalDueDate")
+          ${PERIODS_FOR_SUBSCRIPTION} ORDER BY p."dueDate" DESC LIMIT 1)`),
+          'latestPeriod',
+        ],
+        [
+          literal(`CASE WHEN "Subscriptions"."maxOccurrences" IS NOT NULL
+          THEN (SELECT COUNT(*) ${PERIODS_FOR_SUBSCRIPTION}) END`),
+          'periodCount',
+        ],
+      ],
+    },
     where: {
-      userId: plan.userId,
-      isActive: true,
-      expectedAmount: { [Op.ne]: null },
+      ...planSubscriptionsWhere({ plan, accountIds }),
       dueDate: { [Op.ne]: null },
       startDate: { [Op.lt]: addUtcDays({ date: end, days: 2 }) },
-      [Op.and]: [
-        { [Op.or]: [{ accountId: { [Op.in]: accountIds } }, { accountId: null, categoryId: { [Op.ne]: null } }] },
-        {
-          [Op.or]: [
-            { endDate: null },
-            { endDate: { [Op.gte]: start } },
-            ...(current ? [{ transactionType: TRANSACTION_TYPES.expense }] : []),
-          ],
-        },
-      ],
+      [Op.and]: {
+        [Op.or]: [
+          { endDate: null },
+          { endDate: { [Op.gte]: start } },
+          ...(current ? [{ transactionType: TRANSACTION_TYPES.expense }] : []),
+        ],
+      },
     },
     include: [
       {
@@ -102,8 +109,7 @@ export const getRecurringPaymentTotals = async ({
   });
   const schedules = subscriptions
     .filter(
-      ({ accountId, categoryId }) =>
-        accountId !== null || (categoryId !== null && periods.some(({ lineOf }) => lineOf(categoryId) !== null)),
+      ({ accountId, categoryId }) => accountId !== null || periods.some(({ lineOf }) => lineOf(categoryId) !== null),
     )
     .map((subscription) => {
       const rule = scheduleRuleOf({ subscription });
@@ -118,102 +124,76 @@ export const getRecurringPaymentTotals = async ({
     });
   if (!schedules.length) return totalsByPeriod;
 
-  const [counts, linked] = await Promise.all([
-    // The cap uses all stored periods, and a rescheduled open period can precede the latest closed one.
-    SubscriptionPeriods.findAll({
-      attributes: ['subscriptionId', [fn('COUNT', col('id')), 'count'], [fn('MAX', col('dueDate')), 'latest']],
-      where: { subscriptionId: { [Op.in]: schedules.map(({ subscription }) => subscription.id) } },
-      group: ['subscriptionId'],
-      raw: true,
-    }) as unknown as Promise<{ subscriptionId: string; count: string; latest: string | Date }[]>,
-    Subscriptions.findAll({
-      attributes: ['id'],
-      where: {
-        [Op.or]: schedules.flatMap(({ subscription, windows }) =>
-          windows.map(({ from, until }) => ({
-            id: subscription.id,
-            '$transactions.time$': { [Op.gte]: utcInstant({ date: from }), [Op.lt]: utcInstant({ date: until }) },
-          })),
-        ),
-      },
-      include: [
-        transactionsInclude({
-          planned: 'include',
-          required: true,
-          through: { attributes: [], where: { status: SUBSCRIPTION_LINK_STATUS.active } },
-          attributes: [
-            'id',
-            'time',
-            'isPlanned',
-            'transactionType',
-            'refAmount',
-            'accountId',
-            'categoryId',
-            'transferNature',
-            'externalData',
-          ],
-        }),
-      ],
-    }),
-  ]);
-
-  const scheduleState = new Map(
-    counts.map(({ subscriptionId, count, latest }) => [
-      subscriptionId,
-      { count: Number(count), latest: toUtcDateString(latest) },
-    ]),
-  );
-  const payments = new Map(linked.map(({ id, transactions }) => [id, transactions]));
-  const historyWhere = schedules.flatMap(({ subscription, days, windows }) => {
-    const latest = scheduleState.get(subscription.id)?.latest;
-    const missingLatest = latest && !subscription.periods.some(({ dueDate }) => dueDate === latest);
-    const matches = payments.get(subscription.id) ?? [];
-    const dueDates = matches.some(({ isPlanned }) => !isPlanned)
-      ? windows.map(({ from, until }) => ({
-          dueDate: { [Op.gte]: addUtcDays({ date: from, days: -days }), [Op.lt]: until },
-        }))
-      : [];
-    const realIds = matches.filter(({ isPlanned }) => !isPlanned).map(({ id }) => id);
-    if (!dueDates.length && !realIds.length && !missingLatest) return [];
-    return [
-      {
-        subscriptionId: subscription.id,
-        [Op.or]: [
-          ...dueDates,
-          ...(missingLatest ? [{ dueDate: latest }] : []),
-          ...(realIds.length ? [{ transactionId: { [Op.in]: realIds } }] : []),
+  const linked = await Subscriptions.findAll({
+    attributes: ['id'],
+    where: {
+      [Op.or]: schedules.flatMap(({ subscription, windows }) =>
+        windows.map(({ from, until }) => ({
+          id: subscription.id,
+          '$transactions.time$': { [Op.gte]: utcInstant({ date: from }), [Op.lt]: utcInstant({ date: until }) },
+        })),
+      ),
+      // A receipt that already settled a period must not cover a second occurrence.
+      [Op.and]: literal(`("transactions"."isPlanned" OR NOT EXISTS (
+        SELECT 1 ${PERIODS_FOR_SUBSCRIPTION} AND p."transactionId" = "transactions".id
+      ))`),
+    },
+    include: [
+      transactionsInclude({
+        planned: 'include',
+        required: true,
+        through: { attributes: [], where: { status: SUBSCRIPTION_LINK_STATUS.active } },
+        attributes: [
+          'id',
+          'time',
+          'isPlanned',
+          'transactionType',
+          'refAmount',
+          'accountId',
+          'categoryId',
+          'transferNature',
+          'externalData',
         ],
-      },
-    ];
+      }),
+    ],
   });
-  const history = historyWhere.length
+
+  const payments = new Map(linked.map(({ id, transactions }) => [id, transactions]));
+  // A manually linked receipt can be closer to a previous occurrence than an open one.
+  const neighborsWhere = schedules
+    .filter(({ subscription }) => payments.get(subscription.id)?.some((tx) => !tx.isPlanned))
+    .flatMap(({ subscription, days, windows }) =>
+      windows.map(({ from, until }) => ({
+        subscriptionId: subscription.id,
+        dueDate: { [Op.gte]: addUtcDays({ date: from, days: -days }), [Op.lt]: until },
+      })),
+    );
+  const neighbors = neighborsWhere.length
     ? await SubscriptionPeriods.findAll({
-        attributes: ['subscriptionId', 'dueDate', 'nominalDueDate', 'transactionId'],
-        where: { [Op.or]: historyWhere },
+        attributes: ['subscriptionId', 'dueDate'],
+        where: { [Op.or]: neighborsWhere },
       })
     : [];
-  const historyBySubscription = Map.groupBy(history, ({ subscriptionId }) => subscriptionId);
+  const neighborsBySubscription = Map.groupBy(neighbors, ({ subscriptionId }) => subscriptionId);
 
   await Promise.all(
     schedules.map(async ({ subscription, rule, days }) => {
       const { id, periods: open, startDate, endDate, maxOccurrences, transactionType: type } = subscription;
-      const stored = [...open, ...(historyBySubscription.get(id) ?? [])];
-      const state = scheduleState.get(id);
-      const latest = stored.find(({ dueDate }) => dueDate === state?.latest);
-      if (!state || !latest) return;
+      const latest: Pick<SubscriptionPeriods, 'dueDate' | 'nominalDueDate'> = subscription.getDataValue('latestPeriod');
+      const remaining =
+        maxOccurrences === null ? Infinity : maxOccurrences - Number(subscription.getDataValue('periodCount'));
 
       let occurrence = { nominal: periodNominalDate({ period: latest }), dueDate: latest.dueDate };
       const projected: ScheduledDate[] = [];
       const until = addUtcDays({ date: end, days: 2 * days });
-      for (let count = state.count; count < (maxOccurrences ?? Infinity); count += 1) {
+      for (let count = 0; count < remaining; count += 1) {
         occurrence = nextScheduledDate({ rule, nominal: occurrence.nominal, after: occurrence.dueDate });
         if (occurrence.dueDate >= until || (endDate && occurrence.dueDate > endDate)) break;
         projected.push(occurrence);
       }
-      const settledIds = new Set(stored.map(({ transactionId }) => transactionId));
       const coveredDates = new Set<string>();
       const linkedPayments = payments.get(id) ?? [];
-      const candidates = [...stored, ...projected];
+      const candidates = [...open, ...(neighborsBySubscription.get(id) ?? []), ...projected];
       const plannedByDate = Map.groupBy(
         linkedPayments.filter(
           (tx) =>
@@ -225,7 +205,7 @@ export const getRecurringPaymentTotals = async ({
         ({ time }) => toZonedDateString({ date: time, timezone }),
       );
       for (const tx of linkedPayments) {
-        if (tx.isPlanned || settledIds.has(tx.id)) continue;
+        if (tx.isPlanned) continue;
         const nearest = pickNearestOpenPeriod({
           ...rule,
           periods: candidates,
@@ -243,11 +223,11 @@ export const getRecurringPaymentTotals = async ({
         const period =
           dueDate < start && type === TRANSACTION_TYPES.expense
             ? current
-            : periods.find((candidate) => candidate.startDate <= dueDate && dueDate < candidate.endDate);
+            : periods.find(({ period: candidate }) => candidate.startDate <= dueDate && dueDate < candidate.endDate);
         if (!period) continue;
-        const lineId = subscription.categoryId === null ? null : period.lineOf(subscription.categoryId);
+        const lineId = period.lineOf(subscription.categoryId);
         if (subscription.accountId === null && lineId === null) continue;
-        const totals = totalsByPeriod.get(period.id)!;
+        const totals = totalsByPeriod.get(period.period.id)!;
         const planned = plannedByDate.get(dueDate);
         if (planned) {
           for (const tx of planned) {
@@ -255,7 +235,7 @@ export const getRecurringPaymentTotals = async ({
               totals,
               type: tx.transactionType,
               amount: tx.refAmount.toMinorUnits({ decimals }),
-              lineId: tx.categoryId === null ? null : period.lineOf(tx.categoryId),
+              lineId: period.lineOf(tx.categoryId),
             });
           }
           continue;
