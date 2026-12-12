@@ -281,6 +281,8 @@ export interface BudgetPlanPeriodView {
   header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
   /** Unpaid recurring payments due in the viewed period, plus earlier overdue bills in the current period. */
   upcoming: { income: number; expense: number };
+  /** Recurring payments in the viewed period, in the plan currency. */
+  scheduledPayments: { received: number; paid: number; incoming: number; outgoing: number };
   /** The projected cash position for the current period. */
   cashForecast: BudgetPlanCashForecast | null;
   /** Sorted by `sortOrder`. */
@@ -342,6 +344,27 @@ export interface BudgetPlanLineTransactions<TTransaction = TransactionModel> {
   total: number;
   /** Newest first, at most `limit` from `offset`. */
   transactions: TTransaction[];
+}
+
+export type BudgetPlanPaymentScope = keyof BudgetPlanPeriodView['scheduledPayments'];
+export type BudgetPlanTransactionScope = 'spent' | 'overspent' | BudgetPlanPaymentScope;
+
+export interface BudgetPlanPaymentEstimate {
+  subscriptionId: string;
+  name: string;
+  date: string;
+  amount: number;
+}
+
+export type BudgetPlanPaymentRow = { transactionId: string } | { estimate: BudgetPlanPaymentEstimate };
+
+export interface BudgetPlanPeriodTransactions<
+  TTransaction = TransactionModel,
+> extends BudgetPlanLineTransactions<TTransaction> {
+  /** Signed contribution to the budget total, in plan currency, by transaction ID. */
+  activity: Record<string, number>;
+  /** Scheduled-payment results in display order, including estimates without a transaction. */
+  paymentRows?: BudgetPlanPaymentRow[];
 }
 
 /** `false` undoes the reset. */

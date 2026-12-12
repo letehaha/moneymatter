@@ -239,12 +239,21 @@
     },
     "tiles": {
       "budgetStatus": "Стан бюджету",
-      "upcomingPayments": "Майбутні платежі",
+      "scheduledPayments": "Регулярні платежі",
+      "received": "Отримано",
+      "paid": "Сплачено",
+      "incoming": "До отримання",
+      "outgoing": "До сплати",
       "assigned": "Заплановано",
       "spent": "Витрачено",
       "available": "Доступно",
       "overspent": "Перевитрата",
-      "overspentLines": "{count} стаття | {count} статті | {count} статей"
+      "overspentLines": "{count} стаття | {count} статті | {count} статей",
+      "spentTransactions": "Транзакції, враховані у «Витрачено»",
+      "overspentTransactions": "Транзакції у статтях з перевитратою",
+      "overspentTransactionsHint": "«Перевитрата» також враховує заплановані суми й залишки, перенесені з попередніх періодів.",
+      "periodTransactionsEmpty": "У цьому періоді немає відповідних транзакцій.",
+      "budgetActivity": "Рух коштів у бюджеті"
     },
     "cashForecast": {
       "title": "Прогнозований баланс на кінець періоду",

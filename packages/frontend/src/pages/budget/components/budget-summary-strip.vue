@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { loadBudgetPeriodTransactions } from '@/api/budget-plans';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
-import type { BudgetPlanPeriod, BudgetPlanPeriodView } from '@bt/shared/types';
+import type { BudgetPlanPeriod, BudgetPlanPeriodView, BudgetPlanTransactionScope } from '@bt/shared/types';
 import { CircleCheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 import { type headerStats, amountToneClass, formatPeriodLabel, isPastPeriod } from '../helpers';
+import BudgetTransactionsDialog from './budget-transactions-dialog.vue';
 import PoolActionsPopover from './pool-actions-popover.vue';
 import PoolCalculationDialog from './pool-calculation-dialog.vue';
 
@@ -39,30 +42,43 @@ const previousPeriodLabel = computed(() =>
   props.previousPeriod ? formatPeriodLabel({ ...props.previousPeriod, locale: locale.value }) : undefined,
 );
 
+const paymentTiles = [
+  { key: 'received', labelKey: 'budgetPlans.tiles.received' },
+  { key: 'incoming', labelKey: 'budgetPlans.tiles.incoming' },
+  { key: 'paid', labelKey: 'budgetPlans.tiles.paid' },
+  { key: 'outgoing', labelKey: 'budgetPlans.tiles.outgoing' },
+] as const;
+
 const groups = computed(
   () =>
     [
-      { title: 'budgetPlans.tiles.budgetStatus', stats: props.stats.stats, twoColumns: true },
       {
-        title: 'budgetPlans.tiles.upcomingPayments',
-        twoColumns: false,
-        stats: [
-          {
-            key: 'inflows',
-            labelKey: 'budgetPlans.panel.inflows',
-            amount: props.view.upcoming?.income ?? 0,
-            toned: true,
-          },
-          {
-            key: 'outflows',
-            labelKey: 'budgetPlans.panel.outflows',
-            amount: props.view.upcoming?.expense ?? 0,
-            toned: true,
-          },
-        ],
+        title: 'budgetPlans.tiles.budgetStatus',
+        stats: props.stats.stats.map(
+          (stat) => ({ ...stat, scope: stat.key === 'spent' || stat.key === 'overspent' ? stat.key : null }) as const,
+        ),
+      },
+      {
+        title: 'budgetPlans.tiles.scheduledPayments',
+        stats: paymentTiles.map((tile) => ({
+          ...tile,
+          scope: tile.key,
+          amount: props.view.scheduledPayments?.[tile.key] ?? 0,
+          toned: true,
+        })),
       },
     ] as const,
 );
+
+const loadTransactions = ({
+  scope,
+  limit,
+  offset,
+}: {
+  scope: BudgetPlanTransactionScope;
+  limit: number;
+  offset: number;
+}) => loadBudgetPeriodTransactions({ planId: props.planId, periodId: props.view.period.id, scope, limit, offset });
 
 const showForecast = computed(() => Boolean(props.view.cashForecast) || !isPast.value);
 
@@ -216,19 +232,12 @@ const forecastRows = computed(() => {
           {{ $t(group.title) }}
         </h2>
         <dl
-          :class="
-            cn(
-              'grid grid-cols-[minmax(0,1fr)_max-content] gap-x-2 gap-y-1 text-sm @md/budget-plan:w-fit',
-              group.twoColumns && '@lg/budget-plan:grid-cols-[repeat(2,minmax(0,1fr)_max-content)]',
-            )
-          "
+          class="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-2 gap-y-1 text-sm @md/budget-plan:w-fit @lg/budget-plan:grid-cols-[repeat(2,minmax(0,1fr)_max-content)]"
         >
           <div
             v-for="stat in group.stats"
             :key="stat.key"
-            :class="
-              cn('col-span-2 grid grid-cols-subgrid items-baseline', group.twoColumns && '@lg/budget-plan:odd:pr-3')
-            "
+            class="relative col-span-2 grid grid-cols-subgrid items-baseline @lg/budget-plan:odd:pr-3"
           >
             <dt class="text-muted-foreground">
               {{ $t(stat.labelKey) }}
@@ -240,11 +249,46 @@ const forecastRows = computed(() => {
               :class="
                 cn(
                   'text-right font-semibold whitespace-nowrap tabular-nums',
-                  stat.toned && amountToneClass({ amount: stat.key === 'outflows' ? -stat.amount : stat.amount }),
+                  stat.toned &&
+                    amountToneClass({
+                      amount: stat.key === 'paid' || stat.key === 'outgoing' ? -stat.amount : stat.amount,
+                    }),
                 )
               "
             >
-              {{ formatBaseCurrency(stat.amount) }}
+              <BudgetTransactionsDialog
+                v-if="stat.scope"
+                :query-key="[...VUE_QUERY_CACHE_KEYS.budgetPlanPeriodTransactions, planId, view.period.id, stat.key]"
+                :load-page="(page) => loadTransactions({ scope: stat.scope!, ...page })"
+              >
+                <template #trigger>
+                  <button
+                    type="button"
+                    class="focus-visible:ring-ring/25 cursor-pointer rounded-sm underline decoration-dotted underline-offset-2 after:absolute after:inset-0 hover:decoration-solid focus-visible:ring-[3px] focus-visible:outline-hidden"
+                  >
+                    <span class="sr-only">{{ $t(stat.labelKey) }} </span>{{ formatBaseCurrency(stat.amount) }}
+                  </button>
+                </template>
+                <template #title>
+                  {{
+                    $t(
+                      stat.scope === 'spent'
+                        ? 'budgetPlans.tiles.spentTransactions'
+                        : stat.scope === 'overspent'
+                          ? 'budgetPlans.tiles.overspentTransactions'
+                          : stat.labelKey,
+                    )
+                  }}
+                </template>
+                <template #description>
+                  {{ periodLabel }}
+                  <span v-if="stat.key === 'overspent'" class="block">{{
+                    $t('budgetPlans.tiles.overspentTransactionsHint')
+                  }}</span>
+                </template>
+                <template #empty>{{ $t('budgetPlans.tiles.periodTransactionsEmpty') }}</template>
+              </BudgetTransactionsDialog>
+              <template v-else>{{ formatBaseCurrency(stat.amount) }}</template>
             </dd>
           </div>
         </dl>

@@ -54,6 +54,7 @@ export const useInvalidateSubscriptionQueries = () => {
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsList });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanPeriodView });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanPeriodTransactions });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanScheduled });
   };
 };

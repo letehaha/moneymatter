@@ -239,12 +239,21 @@
     },
     "tiles": {
       "budgetStatus": "Budget status",
-      "upcomingPayments": "Upcoming payments",
+      "scheduledPayments": "Scheduled payments",
+      "received": "Received",
+      "paid": "Paid",
+      "incoming": "Incoming",
+      "outgoing": "Outgoing",
       "assigned": "Assigned",
       "spent": "Spent",
       "available": "Available",
       "overspent": "Overspent",
-      "overspentLines": "{count} line | {count} lines"
+      "overspentLines": "{count} line | {count} lines",
+      "spentTransactions": "Transactions included in Spent",
+      "overspentTransactions": "Transactions on overspent lines",
+      "overspentTransactionsHint": "Overspent also includes assignments and amounts carried in from earlier periods.",
+      "periodTransactionsEmpty": "No matching transactions in this period.",
+      "budgetActivity": "Budget activity"
     },
     "cashForecast": {
       "title": "Projected closing balance",
