@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computeCreditUsed } from '@/common/utils/account-balance';
+import { computeCreditUsed, getCreditBalanceMode } from '@/common/utils/account-balance';
 import AccountLogo from '@/components/common/account-logo.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -10,7 +10,7 @@ import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { formatCompactUIAmount } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ACCOUNT_STATUSES, ACCOUNT_TYPES, isCashCategory } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, isCashCategory } from '@bt/shared/types';
 import { CircleCheckIcon, InfoIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
@@ -43,17 +43,11 @@ const creditAccounts = computed(() => {
         isCashCategory({ category: a.accountCategory }),
     )
     .map((a) => {
-      // Provider-synced (non-system) cards report a balance that already nets off the
-      // credit limit, so their drawn amount is the limit minus the balance at any sign.
-      const balanceIncludesCreditLimit = a.type !== ACCOUNT_TYPES.system;
-      // With the setting off, manual cards track debt, so a positive balance is an overpayment.
-      const balanceIsAvailableCredit = !!userSettings.value?.includeCreditLimitInStats;
-      const used = computeCreditUsed({
-        balance: a.currentBalance,
-        creditLimit: a.creditLimit,
-        balanceIncludesCreditLimit,
-        balanceIsAvailableCredit,
+      const balanceMode = getCreditBalanceMode({
+        accountType: a.type,
+        includeCreditLimitInStats: !!userSettings.value?.includeCreditLimitInStats,
       });
+      const used = computeCreditUsed({ balance: a.currentBalance, creditLimit: a.creditLimit, ...balanceMode });
       const limit = a.creditLimit;
       const utilization = limit > 0 ? Math.round((used / limit) * 100) : 0;
 
@@ -68,8 +62,7 @@ const creditAccounts = computed(() => {
         refUsed: computeCreditUsed({
           balance: a.refCurrentBalance,
           creditLimit: a.refCreditLimit,
-          balanceIncludesCreditLimit,
-          balanceIsAvailableCredit,
+          ...balanceMode,
         }),
         refLimit: a.refCreditLimit,
       };

@@ -1220,6 +1220,64 @@ describe('SimpleFIN Data Provider E2E', () => {
     });
   });
 
+  describe('Credit limit on link', () => {
+    it('keeps the user-entered limit and compares own funds when SimpleFIN reports no limit', async () => {
+      await helpers.addUserCurrencies({ currencyCodes: ['USD'], raw: true });
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ currencyCode: 'USD', initialBalance: 1000, creditLimit: 300 }),
+        raw: true,
+      });
+      const connectionId = await connectSimplefin();
+      global.mswMockServer.use(getSimplefinAccountsMock({ response: getMockedSimplefinAccountSet() }));
+
+      await helpers.linkAccountToBankConnection({
+        id: account.id,
+        connectionId,
+        externalAccountId: SIMPLEFIN_ACCOUNT_1,
+        raw: true,
+      });
+      await waitForCompletedSync({ accountId: account.id });
+
+      const linked = (await Accounts.findByPk(account.id))!;
+      expect(linked.creditLimit.toNumber()).toBe(300);
+      expect(linked.currentBalance.toNumber()).toBe(1523.45);
+      expect(linked.externalData?.bankConnection?.balanceReconciliation).toMatchObject({
+        systemBalance: 1000,
+        externalBalance: 1523.45,
+      });
+
+      const goal = await helpers.createGoal({
+        payload: { accounts: [{ accountId: account.id, sharePercent: 100 }] },
+        raw: true,
+      });
+      expect(goal.insights!.input.accounts[0]!.creditLimit).toBe(0);
+      expect(goal.insights!.currentValue).toBe(goal.insights!.input.accounts[0]!.currentBalance);
+
+      // With the setting on, the manual 1000 includes the 300 limit: own funds are 700.
+      await helpers.patchUserSettings({ patch: { includeCreditLimitInStats: true }, raw: true });
+      const card = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ currencyCode: 'USD', initialBalance: 1000, creditLimit: 300 }),
+        raw: true,
+      });
+      await helpers.linkAccountToBankConnection({
+        id: card.id,
+        connectionId,
+        externalAccountId: SIMPLEFIN_ACCOUNT_2,
+        raw: true,
+      });
+      await waitForCompletedSync({ accountId: card.id });
+
+      const linkedCard = (await Accounts.findByPk(card.id))!;
+      expect(linkedCard.creditLimit.toNumber()).toBe(300);
+      expect(linkedCard.currentBalance.toNumber()).toBe(850);
+      expect(linkedCard.externalData?.bankConnection?.balanceReconciliation).toMatchObject({
+        systemBalance: 700,
+        externalBalance: 850,
+        difference: 150,
+      });
+    });
+  });
+
   describe('Forward-only link window', () => {
     it('does not import the bank copy of a pre-link manual transaction when linking', async () => {
       const manualSpentAt = subHours(new Date(), 3);

@@ -8,6 +8,7 @@ import {
 } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import Accounts from '@models/accounts.model';
 import Transactions from '@models/transactions.model';
 import type { AkahuApiTransaction, AkahuApiTransactionsResponse } from '@services/bank-data-providers/akahu/types';
 import * as helpers from '@tests/helpers';
@@ -27,7 +28,7 @@ import {
   akahuHandlers,
   getAkahuTransactionsMock,
 } from '@tests/mocks/akahu/mock-api';
-import { addHours, subDays } from 'date-fns';
+import { addHours, format, subDays } from 'date-fns';
 import { HttpResponse, http } from 'msw';
 import { Op } from 'sequelize';
 
@@ -115,7 +116,7 @@ describe('Akahu Data Provider E2E', () => {
   });
 
   describe('Account listing', () => {
-    it('returns ACTIVE accounts, including balance-only ones without TRANSACTIONS', async () => {
+    it('lists ACTIVE accounts and stores a credit account limit as a positive decimal on connect', async () => {
       const { connectionId } = await helpers.akahu.pairAkahuUser();
 
       const { accounts } = await helpers.bankDataProviders.listExternalAccounts({ connectionId, raw: true });
@@ -127,12 +128,7 @@ describe('Akahu Data Provider E2E', () => {
 
       const first = accounts.find((a: { externalId: string }) => a.externalId === AKAHU_ACCOUNT_1_ID);
       expect(first).toMatchObject({ balance: 1523.45, currency: 'NZD', metadata: { institutionName: 'Test Bank NZ' } });
-    });
 
-    it('reports a credit account limit as a positive decimal and stores it on connect', async () => {
-      const { connectionId } = await helpers.akahu.pairAkahuUser();
-
-      const { accounts } = await helpers.bankDataProviders.listExternalAccounts({ connectionId, raw: true });
       const credit = accounts.find((a: { externalId: string }) => a.externalId === AKAHU_ACCOUNT_CREDIT_ID);
       expect(credit).toMatchObject({ balance: -120.5, creditLimit: 500 });
 
@@ -143,6 +139,12 @@ describe('Akahu Data Provider E2E', () => {
       });
       const account = await helpers.getAccount({ id: syncedAccounts[0]!.id, raw: true });
       expect(account.creditLimit).toBe(500);
+
+      // Akahu reports what is owed, so the credit-limit setting never nets the limit off.
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const rawTotal = await helpers.getTotalBalance({ date: today, raw: true });
+      await helpers.patchUserSettings({ patch: { includeCreditLimitInStats: true }, raw: true });
+      expect(await helpers.getTotalBalance({ date: today, raw: true })).toBe(rawTotal);
     });
   });
 
@@ -557,6 +559,24 @@ describe('Akahu Data Provider E2E', () => {
         raw: true,
       });
       expect(imported.map((tx) => tx.originalId)).toEqual(['trans_post']);
+
+      // A reported limit replaces the user's without shifting the debt-style balance.
+      const card = await helpers.createAccountIn({ currencyCode: 'NZD', initialBalance: 200, creditLimit: 300 });
+      const { balanceDifference } = await helpers.linkAccountToBankConnection({
+        id: card.id,
+        connectionId,
+        externalAccountId: AKAHU_ACCOUNT_CREDIT_ID,
+        raw: true,
+      });
+      expect(balanceDifference).toBe(-320.5);
+
+      const linkedCard = await helpers.getAccount({ id: card.id, raw: true });
+      expect(linkedCard.creditLimit).toBe(500);
+      expect(linkedCard.currentBalance).toBe(-120.5);
+      expect((await Accounts.findByPk(card.id))!.externalData?.bankConnection?.balanceReconciliation).toMatchObject({
+        systemBalance: 200,
+        externalBalance: -120.5,
+      });
     });
 
     it('does not duplicate transactions when the account is unlinked and relinked', async () => {

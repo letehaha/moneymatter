@@ -18,6 +18,7 @@ import {
   type GoalModel,
   type GoalProgress,
   type GoalScheduleOffset,
+  isDebtStyleAccount,
   type RecordId,
 } from '@bt/shared/types';
 import { sumBy } from 'lodash-es';
@@ -235,7 +236,7 @@ export const countedFromAccount = ({
   holders,
   baseDecimals,
 }: {
-  account: Pick<AccountModel, 'currencyCode' | 'currentBalance' | 'creditLimit' | 'refCurrentBalance'>;
+  account: Pick<AccountModel, 'type' | 'currencyCode' | 'currentBalance' | 'creditLimit' | 'refCurrentBalance'>;
   share: Pick<GoalAccountShare, 'sharePercent' | 'fixedAmount' | 'fixedPosition'>;
   holders: Pick<FixedAmountHolder, 'fixedAmount'>[];
   baseDecimals: number;
@@ -243,7 +244,7 @@ export const countedFromAccount = ({
   const position = Math.min(share.fixedPosition ?? holders.length, holders.length);
   const counted = accountGoalValue({
     balance: account.currentBalance,
-    creditLimit: account.creditLimit,
+    creditLimit: isDebtStyleAccount({ accountType: account.type }) ? 0 : account.creditLimit,
     sharePercent: share.sharePercent,
     fixedAmount: share.fixedAmount,
     fixedAhead: sumBy(holders.slice(0, position), 'fixedAmount'),

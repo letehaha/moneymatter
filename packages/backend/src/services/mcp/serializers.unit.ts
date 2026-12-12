@@ -1,5 +1,6 @@
 import {
   ACCOUNT_STATUSES,
+  ACCOUNT_TYPES,
   type GoalInsights,
   type GoalModel,
   type RecordId,
@@ -28,7 +29,7 @@ const fullAccount: AccountApiResponse = {
   refCurrentBalance: 230.25,
   creditLimit: 0,
   refCreditLimit: 0,
-  type: 'system',
+  type: ACCOUNT_TYPES.system,
   accountCategory: 'general',
   defaultPaymentType: null,
   currencyCode: 'USD',

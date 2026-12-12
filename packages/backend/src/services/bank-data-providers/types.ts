@@ -3,7 +3,7 @@
  * This system allows users to connect multiple bank accounts from various providers
  * (Monobank, Enable Banking, etc.) in a unified, modular way.
  */
-import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE, type DeactivationReason } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, type DeactivationReason } from '@bt/shared/types';
 import type { Money } from '@common/types/money';
 
 /**
@@ -65,15 +65,7 @@ export interface ProviderMetadata {
   redirectUrl?: string;
 }
 
-export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES> = {
-  [BANK_PROVIDER_TYPE.MONOBANK]: ACCOUNT_TYPES.monobank,
-  [BANK_PROVIDER_TYPE.ENABLE_BANKING]: ACCOUNT_TYPES.enableBanking,
-  [BANK_PROVIDER_TYPE.LUNCHFLOW]: ACCOUNT_TYPES.lunchflow,
-  [BANK_PROVIDER_TYPE.WALUTOMAT]: ACCOUNT_TYPES.walutomat,
-  [BANK_PROVIDER_TYPE.SIMPLEFIN]: ACCOUNT_TYPES.simplefin,
-  [BANK_PROVIDER_TYPE.AKAHU]: ACCOUNT_TYPES.akahu,
-  [BANK_PROVIDER_TYPE.PLAID]: ACCOUNT_TYPES.plaid,
-};
+export { PROVIDER_TO_ACCOUNT_TYPE } from '@bt/shared/types';
 
 // ============================================================================
 // Provider Data Types

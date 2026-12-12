@@ -1,4 +1,4 @@
-import type { GoalAccountShare, GoalModel, RecordId } from '@bt/shared/types';
+import { ACCOUNT_TYPES, type GoalAccountShare, type GoalModel, type RecordId } from '@bt/shared/types';
 import { subDays } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
@@ -293,7 +293,13 @@ describe('getAccountFixedHolders', () => {
 });
 
 describe('countedFromAccount', () => {
-  const account = { currencyCode: 'USD', currentBalance: 1000, creditLimit: 0, refCurrentBalance: 1000 };
+  const account = {
+    type: ACCOUNT_TYPES.system,
+    currencyCode: 'USD',
+    currentBalance: 1000,
+    creditLimit: 0,
+    refCurrentBalance: 1000,
+  };
   const holders = [{ fixedAmount: 300 }, { fixedAmount: 500 }];
   const baseDecimals = 2;
 
@@ -303,13 +309,28 @@ describe('countedFromAccount', () => {
     expect(countedFromAccount({ account, share: { ...share, fixedPosition: 0 }, holders, baseDecimals })).toBe(400);
   });
 
+  it('nets the credit limit off a limit-inclusive balance but not off a raw-debt one', () => {
+    const share = buildShare({ accountId: id('a'), sharePercent: 100 });
+    const card = { ...account, creditLimit: 600 };
+    expect(countedFromAccount({ account: card, share, holders: [], baseDecimals })).toBe(400);
+    expect(
+      countedFromAccount({ account: { ...card, type: ACCOUNT_TYPES.simplefin }, share, holders: [], baseDecimals }),
+    ).toBe(1000);
+  });
+
   it('applies a percent share to what all fixed amounts leave', () => {
     const share = buildShare({ accountId: id('a'), sharePercent: 50 });
     expect(countedFromAccount({ account, share, holders, baseDecimals })).toBe(100);
   });
 
   it('converts to base with the balance ratio for a foreign-currency account', () => {
-    const foreign = { currencyCode: 'EUR', currentBalance: 100, creditLimit: 0, refCurrentBalance: 4500 };
+    const foreign = {
+      type: ACCOUNT_TYPES.system,
+      currencyCode: 'EUR',
+      currentBalance: 100,
+      creditLimit: 0,
+      refCurrentBalance: 4500,
+    };
     const share = buildShare({ accountId: id('a'), sharePercent: 50 });
     expect(countedFromAccount({ account: foreign, share, holders: [], baseDecimals })).toBe(2250);
   });
@@ -317,14 +338,26 @@ describe('countedFromAccount', () => {
   it("counts at the account currency's decimals and converts to the base currency's", () => {
     const share = buildShare({ accountId: id('a'), sharePercent: 33.33 });
     // 33.33% of 1000 yen is 333.3, counted as 333 yen; the 1000 yen are worth 6.667 KWD, so 333 count as 2.220.
-    const yen = { currencyCode: 'JPY', currentBalance: 1000, creditLimit: 0, refCurrentBalance: 6.667 };
+    const yen = {
+      type: ACCOUNT_TYPES.system,
+      currencyCode: 'JPY',
+      currentBalance: 1000,
+      creditLimit: 0,
+      refCurrentBalance: 6.667,
+    };
     expect(countedFromAccount({ account: yen, share, holders: [], baseDecimals: 3 })).toBe(2.22);
     expect(countedFromAccount({ account: yen, share, holders: [], baseDecimals: 0 })).toBe(2);
   });
 
   it('is unknown when the account has a balance but no base-currency value', () => {
     const share = buildShare({ accountId: id('a'), sharePercent: 50 });
-    const noRate = { currencyCode: 'EUR', currentBalance: 100, creditLimit: 0, refCurrentBalance: 0 };
+    const noRate = {
+      type: ACCOUNT_TYPES.system,
+      currencyCode: 'EUR',
+      currentBalance: 100,
+      creditLimit: 0,
+      refCurrentBalance: 0,
+    };
     expect(countedFromAccount({ account: noRate, share, holders: [], baseDecimals })).toBeNull();
     expect(countedFromAccount({ account: { ...noRate, currentBalance: 0 }, share, holders: [], baseDecimals })).toBe(0);
   });

@@ -5,6 +5,7 @@ import {
   BANK_PROVIDER_TYPE,
   type LinkResidualTarget,
   type RecordId,
+  isDebtStyleAccount,
 } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
@@ -33,6 +34,7 @@ import { SyncStatus, setAccountSyncStatus } from '@services/bank-data-providers/
 import { writeBankBalanceWithHistory } from '@services/bank-data-providers/utils/write-bank-balance-with-history';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertNoUnfinishedImport } from '@services/import-export/core/unfinished-import';
+import { getUserSettings } from '@services/user-settings/get-user-settings';
 
 interface LinkAccountToBankConnectionPayload {
   accountId: string;
@@ -127,20 +129,27 @@ export const linkAccountToBankConnection = withTransaction(
       externalId: externalAccountId,
     });
 
-    // Stored balances include the credit limit. Adopting the bank's limit shifts
-    // the stored balance by the same delta so displayed history stays put.
+    const newAccountType = PROVIDER_TO_ACCOUNT_TYPE[bankConnection.providerType as BANK_PROVIDER_TYPE];
     const newCreditLimit = await roundToCurrency({
       money: externalAccount.creditLimit ?? Money.zero(),
       userId,
       currencyCode: account.currencyCode,
       mode: 'half-up',
     });
-    if (!newCreditLimit.equals(account.creditLimit)) {
+    const isDebtStyle = isDebtStyleAccount({ accountType: newAccountType });
+    // Debt-style balances never include the limit, so only a reported limit replaces the user's.
+    const creditLimit = isDebtStyle && !newCreditLimit.isPositive() ? account.creditLimit : newCreditLimit;
+    // The stored balance swaps the limit it embeds for the one the new type embeds, so displayed history stays put.
+    const embedsOldLimit = !isDebtStyle || (await getUserSettings({ userId })).includeCreditLimitInStats;
+    const balanceShift = (isDebtStyle ? Money.zero() : creditLimit).subtract(
+      embedsOldLimit ? account.creditLimit : Money.zero(),
+    );
+    if (!creditLimit.equals(account.creditLimit) || !balanceShift.isZero()) {
       await updateAccount({
         id: accountId,
         userId,
-        creditLimit: newCreditLimit,
-        currentBalance: account.currentBalance.add(newCreditLimit.subtract(account.creditLimit)),
+        creditLimit,
+        currentBalance: account.currentBalance.add(balanceShift),
       });
       await account.reload();
     }
@@ -183,8 +192,6 @@ export const linkAccountToBankConnection = withTransaction(
         },
       },
     };
-
-    const newAccountType = PROVIDER_TO_ACCOUNT_TYPE[bankConnection.providerType as BANK_PROVIDER_TYPE];
 
     await lockedAccount.update({
       type: newAccountType,

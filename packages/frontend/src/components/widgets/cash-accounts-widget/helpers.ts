@@ -1,6 +1,6 @@
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { type AccountModel, isCashCategory } from '@bt/shared/types';
+import { type ACCOUNT_TYPES, type AccountModel, isCashCategory } from '@bt/shared/types';
 import {
   addMonths,
   differenceInCalendarMonths,
@@ -99,7 +99,7 @@ export const sumBalancesOnDate = ({
   includeCreditLimit,
 }: {
   rows: { accountId: string; amount: number }[];
-  accounts: { id: string; creditLimit: number; refCreditLimit: number; accountCategory: string }[];
+  accounts: { id: string; type: ACCOUNT_TYPES; creditLimit: number; refCreditLimit: number; accountCategory: string }[];
   includeCreditLimit: boolean;
 }): number => {
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
@@ -117,6 +117,7 @@ export const sumBalancesOnDate = ({
         refCreditLimit: account.refCreditLimit,
         includeCreditLimit,
         accountCategory: account.accountCategory,
+        accountType: account.type,
       }).displayRefBalance
     );
   }, 0);

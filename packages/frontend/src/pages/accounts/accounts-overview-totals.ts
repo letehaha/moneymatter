@@ -1,3 +1,5 @@
+import type { ACCOUNT_TYPES } from '@bt/shared/types';
+
 import { accountBaseValue } from './accounts-sort';
 
 /** The only fields the overview roll-up reads off an account. */
@@ -8,6 +10,7 @@ interface OverviewAccount {
   refCreditLimit: number;
   currencyCode: string;
   accountCategory: string;
+  type: ACCOUNT_TYPES;
 }
 
 export interface AccountsOverview {

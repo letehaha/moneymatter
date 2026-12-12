@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
@@ -133,8 +133,20 @@ describe('computeRunwayMonths', () => {
 
 describe('sumBalancesOnDate', () => {
   const accounts = [
-    { id: 'checking', accountCategory: ACCOUNT_CATEGORIES.general, creditLimit: 0, refCreditLimit: 0 },
-    { id: 'card', accountCategory: ACCOUNT_CATEGORIES.creditCard, creditLimit: 80, refCreditLimit: 2_000 },
+    {
+      id: 'checking',
+      type: ACCOUNT_TYPES.system,
+      accountCategory: ACCOUNT_CATEGORIES.general,
+      creditLimit: 0,
+      refCreditLimit: 0,
+    },
+    {
+      id: 'card',
+      type: ACCOUNT_TYPES.system,
+      accountCategory: ACCOUNT_CATEGORIES.creditCard,
+      creditLimit: 80,
+      refCreditLimit: 2_000,
+    },
   ];
   const rows = [
     { accountId: 'checking', amount: 1_000 },

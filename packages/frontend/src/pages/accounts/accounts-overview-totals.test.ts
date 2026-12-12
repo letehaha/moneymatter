@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { computeAccountsOverview } from './accounts-overview-totals';
@@ -10,6 +10,7 @@ const makeAccount = (partial: {
   refCreditLimit?: number;
   currencyCode?: string;
 }) => ({
+  type: ACCOUNT_TYPES.system,
   accountCategory: ACCOUNT_CATEGORIES.general,
   currentBalance: 0,
   refCurrentBalance: 0,

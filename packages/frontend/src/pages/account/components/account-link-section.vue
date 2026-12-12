@@ -18,11 +18,12 @@ import * as Select from '@/components/lib/ui/select';
 import { useNotificationCenter } from '@/components/notification-center';
 import { ApiErrorResponseError } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
+import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { useFormatCurrency } from '@/composable/formatters';
 import { getCurrencyDecimals, trimAmountNoise } from '@/js/helpers/currency-decimals';
 import { cn } from '@/lib/utils';
 import { useAccountsStore } from '@/stores';
-import { AccountModel, type LinkResidualTarget } from '@bt/shared/types';
+import { AccountModel, type LinkResidualTarget, PROVIDER_TO_ACCOUNT_TYPE, isDebtStyleAccount } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { CheckIcon, Link2Icon } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -36,6 +37,7 @@ const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();
 const { formatAmountByCurrencyCode, formatAccountAmount } = useFormatCurrency();
 const accountsStore = useAccountsStore();
+const { data: userSettings } = useUserSettings();
 const queryClient = useQueryClient();
 
 const isAccountLinkedToBank = computed(() => !!props.account.bankDataProviderConnectionId);
@@ -142,9 +144,23 @@ const selectedExternalAccount = computed(() => {
   return externalAccounts.value.find((a) => a.externalId === selectedExternalAccountId.value);
 });
 
-const systemOwnFunds = computed(() => props.account.currentBalance - props.account.creditLimit);
+// Limit-inclusive providers compare own funds (balance minus limit), debt-style ones raw balances.
+const isDebtStyleProvider = computed(
+  () =>
+    !!selectedConnection.value &&
+    isDebtStyleAccount({ accountType: PROVIDER_TO_ACCOUNT_TYPE[selectedConnection.value.providerType] }),
+);
+const comparableBalance = ({ balance, creditLimit }: { balance: number; creditLimit: number }) =>
+  isDebtStyleProvider.value ? balance : balance - creditLimit;
+
+// A manual balance embeds the limit only when the user counts it in stats.
+const systemOwnFunds = computed(() =>
+  !isDebtStyleProvider.value || userSettings.value?.includeCreditLimitInStats
+    ? props.account.currentBalance - props.account.creditLimit
+    : props.account.currentBalance,
+);
 const externalOwnFunds = computed(() =>
-  selectedExternalAccount.value ? selectedExternalAccount.value.balance - selectedExternalAccount.value.creditLimit : 0,
+  selectedExternalAccount.value ? comparableBalance(selectedExternalAccount.value) : 0,
 );
 
 const balanceDifference = computed(() =>
@@ -271,7 +287,7 @@ const linkingError = computed(() => {
               <template v-else-if="hasExternalAccounts">
                 <Select.SelectItem v-for="acc in externalAccounts" :key="acc.externalId" :value="acc.externalId">
                   {{ acc.name }} ({{
-                    formatAmountByCurrencyCode({ amount: acc.balance - acc.creditLimit, currencyCode: acc.currency })
+                    formatAmountByCurrencyCode({ amount: comparableBalance(acc), currencyCode: acc.currency })
                   }})
                 </Select.SelectItem>
               </template>

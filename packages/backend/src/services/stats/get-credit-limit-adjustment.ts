@@ -1,9 +1,20 @@
-import { NON_CASH_ACCOUNT_CATEGORIES, type MinorUnits, type RecordId, asMinorUnits } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  type MinorUnits,
+  NON_CASH_ACCOUNT_CATEGORIES,
+  type RecordId,
+  asMinorUnits,
+  isDebtStyleAccount,
+} from '@bt/shared/types';
 import Accounts from '@models/accounts.model';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { Op } from 'sequelize';
 
 import { AccountScope } from './get-balance-history';
+
+const DEBT_STYLE_ACCOUNT_TYPES = Object.values(ACCOUNT_TYPES).filter((accountType) =>
+  isDebtStyleAccount({ accountType }),
+);
 
 /**
  * Base-currency credit limit (minor units at `decimals`) per account, for the accounts named by
@@ -11,7 +22,7 @@ import { AccountScope } from './get-balance-history';
  * `accountScope` must match the scope of the balance read being adjusted: a limit
  * subtracted from a balance that never included that account is a wrong number.
  * Only cash categories are netted against a limit, the same accounts the cash
- * balance reads include.
+ * balance reads include. Debt-style accounts never net their limit.
  */
 export const getCreditLimitMinorByAccount = async ({
   userId,
@@ -32,6 +43,7 @@ export const getCreditLimitMinorByAccount = async ({
       excludeFromStats: false,
       creditLimit: { [Op.gt]: 0 },
       accountCategory: { [Op.notIn]: NON_CASH_ACCOUNT_CATEGORIES },
+      type: { [Op.notIn]: DEBT_STYLE_ACCOUNT_TYPES },
     },
     attributes: ['id', 'refCreditLimit'],
   });

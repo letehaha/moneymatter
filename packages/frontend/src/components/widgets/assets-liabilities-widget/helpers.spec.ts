@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { computeAssetsLiabilities, formatShareLabel } from './helpers';
@@ -16,6 +16,7 @@ type Account = Parameters<typeof computeAssetsLiabilities>[0]['accounts'][number
 
 const account = ({ balance, ...rest }: { balance: number } & Partial<Account>): Account => ({
   excludeFromStats: false,
+  type: ACCOUNT_TYPES.system,
   accountCategory: ACCOUNT_CATEGORIES.general,
   currentBalance: balance,
   refCurrentBalance: balance,

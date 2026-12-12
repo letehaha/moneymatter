@@ -1,7 +1,7 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { computeAccountDisplayBalances, computeCreditUsed } from './account-balance';
+import { computeAccountDisplayBalances, computeCreditUsed, getCreditBalanceMode } from './account-balance';
 
 describe('computeCreditUsed', () => {
   const manual = { balanceIncludesCreditLimit: false };
@@ -54,6 +54,50 @@ describe('computeCreditUsed', () => {
   });
 });
 
+describe('getCreditBalanceMode', () => {
+  const used = ({
+    accountType,
+    balance,
+    creditLimit,
+    includeCreditLimitInStats,
+  }: {
+    accountType: ACCOUNT_TYPES;
+    balance: number;
+    creditLimit: number;
+    includeCreditLimitInStats: boolean;
+  }) =>
+    computeCreditUsed({ balance, creditLimit, ...getCreditBalanceMode({ accountType, includeCreditLimitInStats }) });
+
+  it('reads raw-debt bank balances as debt, whatever the credit-limit setting', () => {
+    for (const includeCreditLimitInStats of [true, false]) {
+      expect(
+        used({ accountType: ACCOUNT_TYPES.simplefin, balance: -265.62, creditLimit: 300, includeCreditLimitInStats }),
+      ).toBe(265.62);
+      expect(
+        used({ accountType: ACCOUNT_TYPES.akahu, balance: -120.5, creditLimit: 500, includeCreditLimitInStats }),
+      ).toBe(120.5);
+      expect(
+        used({ accountType: ACCOUNT_TYPES.simplefin, balance: 0, creditLimit: 300, includeCreditLimitInStats }),
+      ).toBe(0);
+      expect(
+        used({ accountType: ACCOUNT_TYPES.enableBanking, balance: -200, creditLimit: 1000, includeCreditLimitInStats }),
+      ).toBe(200);
+    }
+  });
+
+  it('reads limit-inclusive bank balances as available credit', () => {
+    for (const accountType of [ACCOUNT_TYPES.monobank, ACCOUNT_TYPES.plaid]) {
+      expect(used({ accountType, balance: 4000, creditLimit: 5000, includeCreditLimitInStats: false })).toBe(1000);
+    }
+  });
+
+  it('lets the credit-limit setting decide for manual accounts', () => {
+    const manual = { accountType: ACCOUNT_TYPES.system, balance: 4000, creditLimit: 5000 };
+    expect(used({ ...manual, includeCreditLimitInStats: true })).toBe(1000);
+    expect(used({ ...manual, includeCreditLimitInStats: false })).toBe(0);
+  });
+});
+
 describe('computeAccountDisplayBalances', () => {
   const account = {
     currentBalance: 200,
@@ -61,7 +105,22 @@ describe('computeAccountDisplayBalances', () => {
     creditLimit: 500,
     refCreditLimit: 1000,
     accountCategory: ACCOUNT_CATEGORIES.creditCard,
+    accountType: ACCOUNT_TYPES.system,
   };
+
+  it('nets the limit for limit-inclusive bank balances and never for raw-debt ones', () => {
+    expect(
+      computeAccountDisplayBalances({ ...account, accountType: ACCOUNT_TYPES.monobank, includeCreditLimit: true }),
+    ).toMatchObject({ hasCreditLimitAdjustment: true, displayBalance: -300 });
+    expect(
+      computeAccountDisplayBalances({
+        ...account,
+        accountType: ACCOUNT_TYPES.simplefin,
+        currentBalance: -265.62,
+        includeCreditLimit: true,
+      }),
+    ).toMatchObject({ hasCreditLimitAdjustment: false, displayBalance: -265.62 });
+  });
 
   it('returns the raw balances when the credit-limit setting is off', () => {
     expect(computeAccountDisplayBalances({ ...account, includeCreditLimit: false })).toEqual({

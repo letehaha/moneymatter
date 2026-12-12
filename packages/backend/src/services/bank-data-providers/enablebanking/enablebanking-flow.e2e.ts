@@ -2976,7 +2976,7 @@ describe('Enable Banking Data Provider E2E', () => {
   });
 
   describe('Credit limit lifecycle', () => {
-    it('imports the bank limit, lets the owner edit it, and keeps stats in step', async () => {
+    it('imports the bank limit, lets the owner edit it, and never nets it off the total', async () => {
       const connectResult = await helpers.bankDataProviders.connectProvider({
         providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
         credentials: helpers.enablebanking.mockCredentials(),
@@ -3026,8 +3026,9 @@ describe('Enable Banking Data Provider E2E', () => {
         helpers.patchUserSettings({ patch: { includeCreditLimitInStats: on }, raw: true });
       const rawTotal = await helpers.getTotalBalance({ date: today, raw: true });
 
+      // Enable Banking balances are booked ledger figures, so the setting never nets a limit off.
       await setIncludeLimit({ on: true });
-      expect(await helpers.getTotalBalance({ date: today, raw: true })).toEqualRefValue(rawTotal - 1500 * EUR_TO_AED);
+      expect(await helpers.getTotalBalance({ date: today, raw: true })).toBe(rawTotal);
 
       // Owner raises the imported limit; balances stay untouched.
       const raised = await helpers.updateAccount({ id: creditId, payload: { creditLimit: 2000 }, raw: true });
@@ -3044,14 +3045,13 @@ describe('Enable Banking Data Provider E2E', () => {
         raw: true,
       });
       expect(mismatchWithLimit.creditLimit).toBe(500);
-      expect(await helpers.getTotalBalance({ date: today, raw: true })).toEqualRefValue(rawTotal - 2500 * EUR_TO_AED);
+      expect(await helpers.getTotalBalance({ date: today, raw: true })).toBe(rawTotal);
 
-      // Back to zero drops the account out of the adjustment entirely.
       const zeroed = await helpers.updateAccount({ id: creditId, payload: { creditLimit: 0 }, raw: true });
       expect(zeroed.creditLimit).toBe(0);
       expect(zeroed.refCreditLimit).toBe(0);
       expect(zeroed.currentBalance).toBe(credit.currentBalance);
-      expect(await helpers.getTotalBalance({ date: today, raw: true })).toEqualRefValue(rawTotal - 500 * EUR_TO_AED);
+      expect(await helpers.getTotalBalance({ date: today, raw: true })).toBe(rawTotal);
 
       // Balance itself stays bank-owned.
       const res = await helpers.updateAccount({ id: creditId, payload: { currentBalance: 1 } });

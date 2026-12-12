@@ -2,6 +2,7 @@ import { ApiErrorResponseError } from '@/js/errors';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
+  ACCOUNT_TYPES,
   API_ERROR_CODES,
   GOAL_REACHED_HOLD_DAYS_MAX,
   type GoalAccountShare,
@@ -237,8 +238,20 @@ describe('buildGoalPayload', () => {
 describe('counted amounts', () => {
   it('subtracts the credit limit, clamps at 0 and applies the share', () => {
     const accountsById = {
-      [id('a1')]: { currencyCode: 'USD', currentBalance: 1200, creditLimit: 200, refCurrentBalance: 1200 },
-      [id('a2')]: { currencyCode: 'USD', currentBalance: -50, creditLimit: 0, refCurrentBalance: -50 },
+      [id('a1')]: {
+        type: ACCOUNT_TYPES.system,
+        currencyCode: 'USD',
+        currentBalance: 1200,
+        creditLimit: 200,
+        refCurrentBalance: 1200,
+      },
+      [id('a2')]: {
+        type: ACCOUNT_TYPES.system,
+        currencyCode: 'USD',
+        currentBalance: -50,
+        creditLimit: 0,
+        refCurrentBalance: -50,
+      },
     };
     const shares = [
       buildShare({ accountId: id('a1'), sharePercent: 25 }),
@@ -250,7 +263,13 @@ describe('counted amounts', () => {
 
   it('sums the shares and skips accounts it does not know', () => {
     const accountsById = {
-      [id('a1')]: { currencyCode: 'USD', currentBalance: 1000, creditLimit: 0, refCurrentBalance: 1000 },
+      [id('a1')]: {
+        type: ACCOUNT_TYPES.system,
+        currencyCode: 'USD',
+        currentBalance: 1000,
+        creditLimit: 0,
+        refCurrentBalance: 1000,
+      },
     };
     const shares = [
       buildShare({ accountId: id('a1'), sharePercent: 50 }),
@@ -262,8 +281,20 @@ describe('counted amounts', () => {
 
   it('is unknown when one account has no rate', () => {
     const accountsById = {
-      [id('a1')]: { currencyCode: 'USD', currentBalance: 1000, creditLimit: 0, refCurrentBalance: 1000 },
-      [id('a2')]: { currencyCode: 'USD', currentBalance: 100, creditLimit: 0, refCurrentBalance: 0 },
+      [id('a1')]: {
+        type: ACCOUNT_TYPES.system,
+        currencyCode: 'USD',
+        currentBalance: 1000,
+        creditLimit: 0,
+        refCurrentBalance: 1000,
+      },
+      [id('a2')]: {
+        type: ACCOUNT_TYPES.system,
+        currencyCode: 'USD',
+        currentBalance: 100,
+        creditLimit: 0,
+        refCurrentBalance: 0,
+      },
     };
     const shares = [
       buildShare({ accountId: id('a1'), sharePercent: 50 }),
