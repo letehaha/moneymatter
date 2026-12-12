@@ -351,6 +351,7 @@ async function seedBudgetPlans() {
       accountIds: [checking.id, savings.id],
       epochDate: helpers.budgetPeriodStart({ monthsAgo: 2 }),
       poolEnabled: true,
+      includeExpectedRecurringIncome: true,
     },
     raw: true,
   });
@@ -1295,6 +1296,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           const targetAccountIds = new Set<string>((await helpers.getAccounts()).map((a) => a.id));
 
           const details = await helpers.getBudgetPlan({ planId: main.id, raw: true });
+          expect(details.plan.includeExpectedRecurringIncome).toBe(true);
           expect(details.accountIds).toHaveLength(2);
           for (const id of details.accountIds) expect(targetAccountIds.has(id)).toBe(true);
           expect(details.plan.ignoredCategoryIds).toEqual([categoryIdByName.get('Plan old')]);

@@ -26,6 +26,7 @@ export function presentBudgetPlan({ plan }: { plan: PlanSource }) {
     carryPolicy: plan.carryPolicy,
     autoAttachAccounts: plan.autoAttachAccounts,
     poolFrom: plan.poolFrom,
+    includeExpectedRecurringIncome: plan.includeExpectedRecurringIncome,
     zeroSum: plan.zeroSum,
     ignoredCategoryIds: plan.ignoredCategoryIds,
     expectedIncome:

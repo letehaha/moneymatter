@@ -200,6 +200,7 @@ export const updateBudgetPlan = async ({
     autoAttachAccounts?: boolean;
     carryPolicy?: BudgetPlanCarryPolicy;
     poolEnabled?: boolean;
+    includeExpectedRecurringIncome?: boolean;
     zeroSum?: boolean;
     expectedIncome?: number | null;
     ignoredCategoryIds?: string[];

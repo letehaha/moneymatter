@@ -5,7 +5,7 @@ export interface PoolPeriodInput {
   uncovered: { income: number; spending: number };
 }
 
-type PoolLedgerEntry = Omit<BudgetPlanPool, 'balance'>;
+type PoolLedgerEntry = Omit<BudgetPlanPool, 'balance' | 'expectedRecurringIncome'>;
 
 /**
  * Pure: the pool periods oldest first, integer minor units. What lines carry into the

@@ -1790,20 +1790,37 @@ describe('groupLines', () => {
 });
 
 describe('headerStats', () => {
-  it('lists assigned, spent, available and overspent with the overspent line count', () => {
-    const result = headerStats({
-      view: {
-        header: { totalAssigned: 500, totalActivity: -320, totalAvailable: 180 },
-        lines: [{ available: -20 }, { available: 250 }, { available: -50 }],
-      } as Parameters<typeof headerStats>[0]['view'],
-    });
+  const view = {
+    header: { totalAssigned: 500, totalActivity: -320, totalAvailable: 180 },
+    lines: [{ available: -20 }, { available: 250 }, { available: -50 }],
+    upcoming: { expense: 50, income: 700 },
+  } satisfies Parameters<typeof headerStats>[0]['view'];
+
+  it('groups budget status and upcoming payments with the overspent line count', () => {
+    const result = headerStats({ view });
     expect(result.overspentLineCount).toBe(2);
-    expect(result.stats.map(({ key, amount, toned }) => ({ key, amount, toned }))).toEqual([
-      { key: 'assigned', amount: 500, toned: false },
-      { key: 'spent', amount: 320, toned: false },
-      { key: 'available', amount: 180, toned: true },
-      { key: 'overspent', amount: -70, toned: true },
+    expect(result.totals.map(({ key, amount }) => [key, amount])).toEqual([
+      ['assigned', 500],
+      ['spent', 320],
+      ['available', 180],
+      ['overspent', -70],
     ]);
+    expect(result.upcoming.map(({ key, amount }) => [key, amount])).toEqual([
+      ['inflows', 700],
+      ['outflows', 50],
+    ]);
+  });
+
+  it('keeps available based on the budget lines when the pool includes forecast income', () => {
+    const forecastView = { ...view, pool: { expectedRecurringIncome: 700, readyToAssign: 250 } };
+    expect(headerStats({ view: forecastView }).totals.find(({ key }) => key === 'available')?.amount).toBe(180);
+  });
+
+  it('keeps the budget totals usable when an older period response omits upcoming payments', () => {
+    const { header, lines } = view;
+    const result = headerStats({ view: { header, lines } });
+    expect(result.totals.find(({ key }) => key === 'available')?.amount).toBe(180);
+    expect(result.upcoming.map(({ amount }) => amount)).toEqual([0, 0]);
   });
 });
 

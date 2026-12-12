@@ -4,7 +4,7 @@ import { moneyToApiDecimalOrNull } from '@common/types/money';
 import Categories from '@models/categories.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
-import Transactions from '@models/transactions.model';
+import { transactionsInclude } from '@models/transactions-query';
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
 import { addDays, format, parseISO } from 'date-fns';
 import { Includeable, Op } from 'sequelize';
@@ -12,18 +12,19 @@ import { Includeable, Op } from 'sequelize';
 import { periodNominalDate, scheduleRuleOf, type ScheduleFields } from './schedule-rule';
 import { resolveNextExpectedOccurrence } from './subscription-date.utils';
 
+export const linkedRealPaymentsInclude = transactionsInclude({
+  planned: 'exclude',
+  through: {
+    attributes: [],
+    where: { status: SUBSCRIPTION_LINK_STATUS.active },
+  },
+  attributes: ['id', 'time'],
+  required: false,
+});
+
 /** What `nextPaymentDate` reads: linked real payments and the earliest open period. */
 export const scheduleInclude: Includeable[] = [
-  {
-    model: Transactions,
-    through: {
-      attributes: [],
-      where: { status: SUBSCRIPTION_LINK_STATUS.active },
-    },
-    attributes: ['id', 'time'],
-    where: { isPlanned: false },
-    required: false,
-  },
+  linkedRealPaymentsInclude,
   {
     model: SubscriptionPeriods,
     where: {

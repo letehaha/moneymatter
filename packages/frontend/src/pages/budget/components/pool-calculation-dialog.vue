@@ -44,6 +44,18 @@ const flip = ({ op }: { op: Operator }): Operator => (op === '+' ? '−' : '+');
 const operatorOf = ({ row }: { row: Row }) => (row.op && row.term < 0 ? flip({ op: row.op }) : row.op);
 const amountOf = ({ row }: { row: Row }) => (row.op ? Math.abs(row.term) : row.term);
 
+const isForecast = computed(() => props.pool.expectedRecurringIncome != null);
+const readyLabel = computed(() =>
+  t(isForecast.value ? 'budgetPlans.pool.readyToAssignForecast' : 'budgetPlans.pool.readyToAssign'),
+);
+const forecastRow = computed<Row>(() => ({
+  key: 'expectedRecurringIncome',
+  label: t('budgetPlans.pool.calc.expectedRecurringIncome'),
+  op: '+',
+  term: props.pool.expectedRecurringIncome ?? 0,
+  show: isForecast.value,
+}));
+
 const balanceRows = computed(() =>
   visible({
     rows: [
@@ -53,6 +65,7 @@ const balanceRows = computed(() =>
         hint: t('budgetPlans.pool.calc.cashHint'),
         term: props.pool.balance.cash,
       },
+      forecastRow.value,
       {
         key: 'inLines',
         label: t('budgetPlans.pool.calc.inLines'),
@@ -94,10 +107,11 @@ const flowRows = computed(() =>
       },
       {
         key: 'income',
-        label: t('budgetPlans.pool.calc.income'),
+        label: t(isForecast.value ? 'budgetPlans.pool.calc.actualIncome' : 'budgetPlans.pool.calc.income'),
         op: '+',
         term: props.pool.flow.income,
       },
+      forecastRow.value,
       {
         key: 'outsideSpending',
         label: t('budgetPlans.pool.calc.outsideSpending'),
@@ -154,7 +168,7 @@ const changedTitle = computed(() =>
       </div>
       <div class="border-border flex items-start gap-2 border-t pt-2 font-semibold">
         <span class="text-muted-foreground w-3 shrink-0 text-center font-normal">=</span>
-        <span class="min-w-0 flex-1">{{ $t('budgetPlans.pool.readyToAssign') }}</span>
+        <span class="min-w-0 flex-1">{{ readyLabel }}</span>
         <span :class="cn('tabular-nums', amountToneClass({ amount: pool.readyToAssign }))">
           {{ formatBaseCurrency(pool.readyToAssign) }}
         </span>

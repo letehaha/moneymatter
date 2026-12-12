@@ -90,6 +90,7 @@ export interface BudgetPlanModel {
   autoAttachAccounts: boolean;
   /** 'yyyy-MM-dd', the start of the pool's first period; `null` when the plan isn't funded from a pool. */
   poolFrom: string | null;
+  includeExpectedRecurringIncome: boolean;
   /** Keep Ready to Assign at 0. Only `true` while the pool is on. */
   zeroSum: boolean;
   expectedIncome: number | null;
@@ -251,6 +252,8 @@ export interface BudgetPlanCoverage {
 
 export interface BudgetPlanPool {
   readyToAssign: number;
+  /** This period's forecast funding, or null when the pool is actual-only. */
+  expectedRecurringIncome: number | null;
   /** Assigned in later periods out of this period's money. */
   committedLater: number;
   /** `outsideSpending` is <= 0. */
@@ -258,10 +261,22 @@ export interface BudgetPlanPool {
   balance: { cash: number; inLines: number; drift: number };
 }
 
+export interface BudgetPlanCashForecast {
+  openingBalance: number;
+  income: number;
+  spending: number;
+  otherMovements: number;
+  closingBalance: number;
+}
+
 export interface BudgetPlanPeriodView {
   period: BudgetPlanPeriod;
   /** `totalAssigned` includes the lines' `autoAssigned`. */
   header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
+  /** Unpaid recurring payments due during the viewed period, including overdue payments. */
+  upcoming: { income: number; expense: number };
+  /** The projected cash position for the current period. */
+  cashForecast: BudgetPlanCashForecast | null;
   /** Sorted by `sortOrder`. */
   groups: BudgetPlanLineGroup[];
   lines: BudgetPlanPeriodViewLine[];
@@ -379,6 +394,7 @@ export interface CreateBudgetPlanPayload {
   autoAttachAccounts?: boolean;
   carryPolicy?: BudgetPlanCarryPolicy;
   poolEnabled?: boolean;
+  includeExpectedRecurringIncome?: boolean;
   withSuggestedLines?: boolean;
   suggestionAnswers?: BudgetSuggestionAnswers;
 }

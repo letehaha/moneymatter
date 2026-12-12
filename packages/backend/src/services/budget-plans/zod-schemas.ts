@@ -31,6 +31,7 @@ export const createPlanBodyFields = {
   autoAttachAccounts: z.boolean().optional(),
   carryPolicy: z.enum(BUDGET_PLAN_CARRY_POLICIES).optional(),
   poolEnabled: z.boolean().optional(),
+  includeExpectedRecurringIncome: z.boolean().optional(),
   withSuggestedLines: z.boolean().optional(),
   suggestionAnswers: budgetSuggestionAnswers().optional(),
 };
@@ -46,6 +47,7 @@ export const updatePlanBodyFields = {
   autoAttachAccounts: z.boolean().optional(),
   carryPolicy: z.enum(BUDGET_PLAN_CARRY_POLICIES).optional(),
   poolEnabled: z.boolean().optional(),
+  includeExpectedRecurringIncome: z.boolean().optional(),
   zeroSum: z.boolean().optional(),
   expectedIncome: boundedDecimalAmount().nullable().optional(),
   ignoredCategoryIds: uniqueRecordIds({ max: 500 }).optional(),

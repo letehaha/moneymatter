@@ -304,6 +304,39 @@ const submitAccounts = ({ accountIds }: { accountIds: string[] }) => {
             <DocsLink path="/budgeting/ready-to-assign/#keep-ready-to-assign-at-0" class="text-xs" />
           </p>
         </div>
+
+        <div v-if="plan.plan.poolFrom !== null" class="grid gap-1">
+          <div class="flex items-center justify-between gap-3">
+            <Label for="budget-expected-recurring-income" class="cursor-pointer text-sm font-normal">
+              {{ $t('budgetPlans.pool.includeExpectedRecurringIncomeLabel') }}
+            </Label>
+            <Switch
+              id="budget-expected-recurring-income"
+              aria-describedby="budget-expected-recurring-income-hint"
+              :model-value="plan.plan.includeExpectedRecurringIncome"
+              :disabled="isPatching"
+              @update:model-value="
+                (value) => patchPlan({ planId, payload: { includeExpectedRecurringIncome: Boolean(value) } })
+              "
+            />
+          </div>
+          <i18n-t
+            id="budget-expected-recurring-income-hint"
+            keypath="budgetPlans.pool.includeExpectedRecurringIncomeHint"
+            tag="p"
+            class="text-muted-foreground text-xs"
+          >
+            <template #recurringPayments>
+              <RouterLink
+                :to="{ name: ROUTES_NAMES.plannedSubscriptions }"
+                class="text-primary-text underline underline-offset-2"
+                @click="isOpen = false"
+              >
+                {{ $t('budgetPlans.pool.recurringPayments') }}
+              </RouterLink>
+            </template>
+          </i18n-t>
+        </div>
       </div>
 
       <div class="grid gap-2">

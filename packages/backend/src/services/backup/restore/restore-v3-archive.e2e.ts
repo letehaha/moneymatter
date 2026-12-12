@@ -42,6 +42,7 @@ describe('Restoring a format version 3 backup (cents to decimals)', () => {
 
     const [plan] = helpers.backupRows({ archive, name: 'budget-plans' });
     helpers.expectDecimal({ actual: plan!.expectedIncome, expected: '3200.45' });
+    expect(plan!.includeExpectedRecurringIncome).toBe(false);
 
     const assignments = helpers.backupRows({ archive, name: 'budget-assignments' });
     const baseline = assignments.find((row) => row.baselineAmount !== null)!;

@@ -562,6 +562,8 @@ describe('Budget plan period view: line edits', () => {
     expect(await helpers.getBudgetPlanPeriodView({ planId: plan.id, periodId: periods[0]!.id, raw: true })).toEqual({
       period: { ...periods[0]!, isCurrent: true },
       header: { totalAssigned: 0, totalActivity: 0, totalAvailable: 0, totalCarriedIn: 0 },
+      upcoming: { income: 0, expense: 0 },
+      cashForecast: { openingBalance: 0, income: 0, spending: 0, otherMovements: 0, closingBalance: 0 },
       lines: [],
       groups: [],
       unbudgeted: [],

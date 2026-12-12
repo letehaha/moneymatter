@@ -119,15 +119,8 @@ watch(isNarrow, (narrow) => {
   if (!narrow) selectMode.value = false;
 });
 
-const [DefineOptionsMenu, OptionsMenu] = createReusableTemplate();
-const [DefineSettingsButton, SettingsButton] = createReusableTemplate();
 const [DefineMobileToolbar, MobileToolbar] = createReusableTemplate();
 const [DefineProgressLabel, ProgressLabel] = createReusableTemplate();
-
-const togglePanel = () => {
-  if (isNarrow.value) isPanelSheetOpen.value = true;
-  else panelOpen.value = !panelOpen.value;
-};
 
 const ROW_BAR_OPTIONS = ROW_BAR_MODES.map((value) => ({
   value,
@@ -310,7 +303,11 @@ const toggleLine = ({ lineId }: { lineId: string }) => {
   openPanelIfHidden();
 };
 
-const openOverviewSheet = () => {
+const togglePanel = () => {
+  if (!isNarrow.value) {
+    panelOpen.value = !panelOpen.value;
+    return;
+  }
   if (!selectMode.value) selection.clear();
   isPanelSheetOpen.value = true;
 };
@@ -378,79 +375,13 @@ const openLineDialog = ({
 <template>
   <PageWrapper>
     <div class="@container/budget-plan grid gap-2">
-      <DefineOptionsMenu>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button
-              variant="outline"
-              :size="isNarrow ? 'sm' : 'default'"
-              :class="isNarrow && '@max-lg/budget-plan:w-9 @max-lg/budget-plan:px-0'"
-              :disabled="!plan || !view"
-              :aria-label="$t('budgetPlans.options.title')"
-            >
-              <SlidersHorizontalIcon class="size-4" />
-              <span class="hidden @lg/budget-plan:inline">{{ $t('budgetPlans.options.title') }}</span>
-              <ChevronDownIcon class="text-muted-foreground hidden size-4 @lg/budget-plan:inline" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="min-w-48">
-            <DropdownMenuLabel class="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-              {{ $t('budgetPlans.options.rowBars') }}
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              :model-value="rowBars"
-              @update:model-value="(value) => (rowBars = value as RowBarMode)"
-            >
-              <DropdownMenuRadioItem v-for="option in ROW_BAR_OPTIONS" :key="option.value" :value="option.value">
-                {{ $t(option.labelKey) }}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem v-model="paceHint">
-              {{ $t('budgetPlans.options.paceHint') }}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem @select="isLayoutOpen = true">
-              <LayoutListIcon class="size-4" />
-              {{ $t('budgetPlans.options.manageLayout') }}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              v-if="view?.period.carryReset"
-              :disabled="isCarryResetLocked"
-              @select="setCarryReset({ reset: false })"
-            >
-              <Undo2Icon class="size-4" />
-              {{ $t('budgetPlans.carryReset.undo') }}
-            </DropdownMenuItem>
-            <DropdownMenuItem v-else :disabled="isCarryResetLocked" @select="isCarryResetOpen = true">
-              <RotateCcwIcon class="size-4" />
-              {{ $t('budgetPlans.carryReset.action') }}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </DefineOptionsMenu>
-
       <DefineMobileToolbar>
         <div :class="cn('bg-card z-10', !selectMode && FRAME_STICKY_CLASS)">
-          <div class="border-border bg-muted/40 flex items-center gap-1.5 border-b px-2 py-1.5">
+          <div class="border-border bg-muted/40 flex items-center justify-between gap-1.5 border-b px-2 py-1.5">
             <Button size="sm" :disabled="!view" @click="openLineDialog({})">
               <PlusIcon class="size-4" />
               {{ $t('budgetPlans.grid.addLine') }}
             </Button>
-            <DesktopOnlyTooltip :content="$t('budgetPlans.panel.overview')">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                class="size-9"
-                :disabled="!view"
-                :aria-label="$t('budgetPlans.panel.overview')"
-                @click="openOverviewSheet"
-              >
-                <PieChartIcon class="size-4" />
-              </Button>
-            </DesktopOnlyTooltip>
-            <span class="flex-1" />
             <DesktopOnlyTooltip v-if="!selectMode" :content="$t('budgetPlans.grid.selectMode')">
               <Button
                 variant="outline"
@@ -463,26 +394,9 @@ const openLineDialog = ({
                 <ListChecksIcon class="size-4" />
               </Button>
             </DesktopOnlyTooltip>
-            <OptionsMenu />
-            <SettingsButton />
           </div>
         </div>
       </DefineMobileToolbar>
-
-      <DefineSettingsButton>
-        <DesktopOnlyTooltip :content="$t('budgetPlans.settings.title')">
-          <Button
-            variant="outline"
-            :size="isNarrow ? 'icon-sm' : 'icon'"
-            :class="isNarrow && 'size-9'"
-            :disabled="!plan"
-            :aria-label="$t('budgetPlans.settings.title')"
-            @click="isSettingsOpen = true"
-          >
-            <Settings2Icon class="size-4" />
-          </Button>
-        </DesktopOnlyTooltip>
-      </DefineSettingsButton>
 
       <DefineProgressLabel>
         <span v-if="progress" class="text-muted-foreground min-w-0 truncate text-sm">
@@ -504,29 +418,101 @@ const openLineDialog = ({
         </h1>
         <span aria-hidden="true" class="text-muted-foreground/50 text-2xl font-light select-none">/</span>
         <PeriodPicker
-          class="shrink-0"
+          :class="!isNarrow && 'shrink-0'"
           :compact="isNarrow"
           :periods="periods ?? []"
           :selected-id="selectedPeriodId"
           @select="(periodId) => selectPeriod({ periodId })"
         />
         <ProgressLabel v-if="!isNarrow" />
-        <Button
-          as-child
-          variant="ghost"
-          :size="isNarrow ? 'icon-sm' : 'sm'"
-          class="text-muted-foreground ml-auto shrink-0"
-        >
-          <a
-            :href="`${config.docsUrl}/budgeting/start-budgeting/`"
-            target="_blank"
-            rel="noopener noreferrer"
-            :aria-label="$t('budgetPlans.docs.howItWorks')"
-          >
-            <BookOpenIcon class="size-4" />
-            <span v-if="!isNarrow">{{ $t('budgetPlans.docs.howItWorks') }}</span>
-          </a>
-        </Button>
+        <div class="ml-auto flex shrink-0 items-center gap-1.5 @2xl/budget-plan:gap-2">
+          <Button as-child variant="ghost" :size="isNarrow ? 'icon-sm' : 'sm'" class="text-muted-foreground shrink-0">
+            <a
+              :href="`${config.docsUrl}/budgeting/start-budgeting/`"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="$t('budgetPlans.docs.howItWorks')"
+            >
+              <BookOpenIcon class="size-4" />
+              <span v-if="!isNarrow">{{ $t('budgetPlans.docs.howItWorks') }}</span>
+            </a>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button
+                variant="outline"
+                :size="isNarrow ? 'icon-sm' : 'default'"
+                :disabled="!plan || !view"
+                :aria-label="$t('budgetPlans.options.title')"
+              >
+                <SlidersHorizontalIcon class="size-4" />
+                <span v-if="!isNarrow">{{ $t('budgetPlans.options.title') }}</span>
+                <ChevronDownIcon v-if="!isNarrow" class="text-muted-foreground size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="min-w-48">
+              <DropdownMenuLabel class="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+                {{ $t('budgetPlans.options.rowBars') }}
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                :model-value="rowBars"
+                @update:model-value="(value) => (rowBars = value as RowBarMode)"
+              >
+                <DropdownMenuRadioItem v-for="option in ROW_BAR_OPTIONS" :key="option.value" :value="option.value">
+                  {{ $t(option.labelKey) }}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem v-model="paceHint">
+                {{ $t('budgetPlans.options.paceHint') }}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @select="isLayoutOpen = true">
+                <LayoutListIcon class="size-4" />
+                {{ $t('budgetPlans.options.manageLayout') }}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                v-if="view?.period.carryReset"
+                :disabled="isCarryResetLocked"
+                @select="setCarryReset({ reset: false })"
+              >
+                <Undo2Icon class="size-4" />
+                {{ $t('budgetPlans.carryReset.undo') }}
+              </DropdownMenuItem>
+              <DropdownMenuItem v-else :disabled="isCarryResetLocked" @select="isCarryResetOpen = true">
+                <RotateCcwIcon class="size-4" />
+                {{ $t('budgetPlans.carryReset.action') }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DesktopOnlyTooltip :content="$t('budgetPlans.settings.title')">
+            <Button
+              variant="outline"
+              :size="isNarrow ? 'icon-sm' : 'icon'"
+              :disabled="!plan"
+              :aria-label="$t('budgetPlans.settings.title')"
+              @click="isSettingsOpen = true"
+            >
+              <Settings2Icon class="size-4" />
+            </Button>
+          </DesktopOnlyTooltip>
+          <DesktopOnlyTooltip :content="$t(isNarrow ? 'budgetPlans.panel.overview' : 'budgetPlans.panel.summary')">
+            <Button
+              variant="outline"
+              :size="isNarrow ? 'icon-sm' : 'icon'"
+              :class="!isNarrow && panelOpen && 'text-primary-text'"
+              :disabled="!view"
+              :aria-label="$t(isNarrow ? 'budgetPlans.panel.overview' : 'budgetPlans.panel.summary')"
+              :aria-pressed="isNarrow ? undefined : panelOpen"
+              :aria-expanded="isNarrow ? isPanelSheetOpen : undefined"
+              @click="togglePanel"
+            >
+              <PieChartIcon v-if="isNarrow" class="size-4" />
+              <PanelRightIcon v-else class="size-4" />
+            </Button>
+          </DesktopOnlyTooltip>
+        </div>
       </div>
       <div v-if="isNarrow && progress"><ProgressLabel /></div>
 
@@ -571,80 +557,18 @@ const openLineDialog = ({
           </div>
 
           <div
-            v-else-if="!isNarrow"
+            v-else-if="!isNarrow && view && overviewStats"
             ref="stripRef"
-            :class="
-              cn('border-border bg-card z-10 flex min-w-0 items-center gap-4 border-b px-4 py-2', FRAME_STICKY_CLASS)
-            "
+            :class="cn('border-border bg-card z-10 min-w-0 border-b px-4 py-2', FRAME_STICKY_CLASS)"
           >
             <BudgetSummaryStrip
-              v-if="view?.pool"
               :plan-id="planId"
               :view="view"
+              :stats="overviewStats"
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
               @add-line="openLineDialog({})"
             />
-            <dl
-              v-if="overviewStats"
-              :class="
-                cn(
-                  'min-w-0',
-                  view?.pool
-                    ? 'border-border grid max-w-130 grid-cols-2 gap-x-7 gap-y-1 border-x px-5'
-                    : 'divide-border flex flex-1 divide-x',
-                )
-              "
-            >
-              <div
-                v-for="stat in overviewStats.stats"
-                :key="stat.key"
-                :class="
-                  cn('min-w-0', view?.pool ? 'flex items-baseline justify-between gap-3' : 'flex-1 px-4 first:pl-0')
-                "
-              >
-                <dt class="text-muted-foreground flex min-w-0 gap-1 text-[11px] font-medium tracking-wide uppercase">
-                  <span class="truncate">{{ $t(stat.labelKey) }}</span>
-                  <span v-if="stat.key === 'overspent'" class="shrink-0">
-                    ·
-                    {{
-                      $t('budgetPlans.tiles.overspentLines', {
-                        count: overviewStats.overspentLineCount,
-                      })
-                    }}
-                  </span>
-                </dt>
-                <dd
-                  :class="
-                    cn(
-                      'font-bold tabular-nums',
-                      view?.pool ? 'text-sm' : 'text-lg',
-                      stat.toned && amountToneClass({ amount: stat.amount }),
-                    )
-                  "
-                >
-                  {{ formatBaseCurrency(stat.amount) }}
-                </dd>
-              </div>
-            </dl>
-
-            <div class="ml-auto flex shrink-0 items-center gap-2">
-              <OptionsMenu />
-              <SettingsButton />
-              <DesktopOnlyTooltip :content="$t('budgetPlans.panel.summary')">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  :class="cn(panelOpen && 'text-primary-text')"
-                  :disabled="!view"
-                  :aria-label="$t('budgetPlans.panel.summary')"
-                  :aria-pressed="panelOpen"
-                  @click="togglePanel"
-                >
-                  <PanelRightIcon class="size-4" />
-                </Button>
-              </DesktopOnlyTooltip>
-            </div>
           </div>
 
           <MobileToolbar v-if="isNarrow && (hasLoadError || !view)" />
@@ -664,10 +588,11 @@ const openLineDialog = ({
             :class="cn('min-w-0 transition-opacity', isViewPlaceholder && 'opacity-60')"
           >
             <BudgetSummaryStrip
-              v-if="view.pool && isNarrow"
+              v-if="isNarrow && overviewStats"
               class="border-border border-b px-4 py-2.5"
               :plan-id="planId"
               :view="view"
+              :stats="overviewStats"
               :previous-period="previousPeriod"
               :zero-sum="plan?.plan.zeroSum ?? false"
               @add-line="openLineDialog({})"
@@ -889,18 +814,14 @@ const openLineDialog = ({
                 <template v-if="!selectedLines.length && overviewStats" #summary>
                   <dl class="grid grid-cols-2 gap-3">
                     <div
-                      v-for="stat in overviewStats.stats"
+                      v-for="stat in overviewStats.totals"
                       :key="stat.key"
                       class="border-border bg-muted/40 rounded-lg border px-3 py-2"
                     >
                       <dt class="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
                         {{ $t(stat.labelKey) }}
                       </dt>
-                      <dd
-                        :class="
-                          cn('text-lg font-bold tabular-nums', stat.toned && amountToneClass({ amount: stat.amount }))
-                        "
-                      >
+                      <dd :class="cn('text-lg font-bold tabular-nums', stat.toneClass)">
                         {{ formatBaseCurrency(stat.amount) }}
                       </dd>
                       <dd v-if="stat.key === 'overspent'" class="text-muted-foreground text-[11px]">
