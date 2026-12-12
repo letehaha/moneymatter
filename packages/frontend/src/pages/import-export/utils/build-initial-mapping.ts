@@ -3,7 +3,10 @@
  * (from `auto-match.ts`) into the wizard's initial working column mapping.
  *
  * Method inference:
- *   - simple fields (date/amount/description) take the matched column name
+ *   - simple fields (date/amount/description/payee) take the matched column name
+ *   - tags adopt an exact / starts-with match only: a `contains` hit on the
+ *     short `tag` synonym ("Buchungstag", "Percentage") would create a tag per
+ *     cell value on import
  *   - category/account/currency adopt a per-value / from-column method when a
  *     column matched, otherwise stay unset (`null`) so the UI flags them as
  *     "needs attention"
@@ -22,6 +25,7 @@ import {
   CurrencyOptionValue,
   type DateFieldOrder,
   type TagOption,
+  TagOptionValue,
   type TransactionTypeOption,
   TransactionTypeOptionValue,
 } from '@bt/shared/types';
@@ -98,6 +102,11 @@ export function buildInitialColumnMapping({
     ? { option: CategoryOptionValue.mapDataSourceColumn, columnName: matchResult.category.column }
     : null;
 
+  const tags: TagOption | null =
+    matchResult.tags && matchResult.tags.confidence !== 'contains'
+      ? { option: TagOptionValue.mapDataSourceColumn, columnName: matchResult.tags.column }
+      : null;
+
   const account: AccountOption | null = matchResult.account
     ? { option: AccountOptionValue.dataSourceColumn, columnName: matchResult.account.column }
     : null;
@@ -130,8 +139,7 @@ export function buildInitialColumnMapping({
     description: matchResult.description?.column ?? null,
     payee: matchResult.payee?.column ?? null,
     category,
-    // Tags stay unset on initial build; the user opts in via the Map step.
-    tags: null,
+    tags,
     account,
     currency,
     transactionType,
