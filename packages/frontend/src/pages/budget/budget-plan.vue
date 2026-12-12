@@ -438,18 +438,22 @@ const openLineDialog = ({
             </a>
           </Button>
           <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button
-                variant="outline"
-                :size="isNarrow ? 'icon-sm' : 'default'"
-                :disabled="!plan || !view"
-                :aria-label="$t('budgetPlans.options.title')"
-              >
-                <SlidersHorizontalIcon class="size-4" />
-                <span v-if="!isNarrow">{{ $t('budgetPlans.options.title') }}</span>
-                <ChevronDownIcon v-if="!isNarrow" class="text-muted-foreground size-4" />
-              </Button>
-            </DropdownMenuTrigger>
+            <DesktopOnlyTooltip :content="$t('budgetPlans.options.title')" :disabled="!isNarrow">
+              <span class="inline-flex">
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    variant="outline"
+                    :size="isNarrow ? 'icon-sm' : 'default'"
+                    :disabled="!plan || !view"
+                    :aria-label="$t('budgetPlans.options.title')"
+                  >
+                    <SlidersHorizontalIcon class="size-4" />
+                    <span v-if="!isNarrow">{{ $t('budgetPlans.options.title') }}</span>
+                    <ChevronDownIcon v-if="!isNarrow" class="text-muted-foreground size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </span>
+            </DesktopOnlyTooltip>
             <DropdownMenuContent align="end" class="min-w-48">
               <DropdownMenuLabel class="text-muted-foreground px-2 py-1.5 text-xs font-medium">
                 {{ $t('budgetPlans.options.rowBars') }}

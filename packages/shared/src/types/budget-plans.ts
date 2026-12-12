@@ -258,7 +258,13 @@ export interface BudgetPlanPool {
   committedLater: number;
   /** `outsideSpending` is <= 0. */
   flow: { leftOver: number; income: number; outsideSpending: number; fromLines: number; assigned: number };
-  balance: { cash: number; inLines: number; drift: number };
+  balance: {
+    cash: number;
+    inLines: number;
+    drift: number;
+    /** Cumulative forecast funding through the viewed period, when the forecast is enabled. */
+    expectedRecurringIncome?: number;
+  };
 }
 
 export interface BudgetPlanCashForecast {
@@ -273,7 +279,7 @@ export interface BudgetPlanPeriodView {
   period: BudgetPlanPeriod;
   /** `totalAssigned` includes the lines' `autoAssigned`. */
   header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
-  /** Unpaid recurring payments due during the viewed period, including overdue payments. */
+  /** Unpaid recurring payments due in the viewed period, plus earlier overdue bills in the current period. */
   upcoming: { income: number; expense: number };
   /** The projected cash position for the current period. */
   cashForecast: BudgetPlanCashForecast | null;

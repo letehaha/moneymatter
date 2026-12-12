@@ -4,7 +4,7 @@ import {
   SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
-import type { CreateBudgetPlanPayload } from '@bt/shared/types';
+import type { CreateBudgetPlanPayload, RecordId } from '@bt/shared/types';
 import { describe, expect, it, jest } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 import { startOfDay } from 'date-fns';
@@ -51,11 +51,13 @@ const setup = async ({ settings = {} }: { settings?: Partial<CreateBudgetPlanPay
   const receipt = async ({
     amount,
     time,
+    categoryId = global.DEFAULT_CATEGORY_ID,
     note,
     isPlanned,
   }: {
     amount: number;
     time: string;
+    categoryId?: RecordId;
     note?: string;
     isPlanned?: boolean;
   }) => {
@@ -65,6 +67,7 @@ const setup = async ({ settings = {} }: { settings?: Partial<CreateBudgetPlanPay
         transactionType: TRANSACTION_TYPES.income,
         amount,
         time,
+        categoryId,
         note,
         isPlanned,
       }),
@@ -78,7 +81,7 @@ const setup = async ({ settings = {} }: { settings?: Partial<CreateBudgetPlanPay
 
 describe('Expected recurring income in the budget pool', () => {
   it('defaults to actual-only, saves changes, and only applies while pooling', async () => {
-    const { plan, planId, current, view, income } = await setup();
+    const { plan, planId, current, next, view, income } = await setup({ settings: { carryPolicy: 'floor' } });
     await income({ dueDate: current.startDate });
     const actualOnly = (await view()).pool;
     expect(plan.includeExpectedRecurringIncome).toBe(false);
@@ -93,6 +96,33 @@ describe('Expected recurring income in the budget pool', () => {
     expect(await view()).toMatchObject({ pool: null, upcoming: { income: 1000, expense: 0 } });
     await patch({ poolEnabled: true, includeExpectedRecurringIncome: false });
     expect((await view()).pool).toEqual(actualOnly);
+
+    const category = await helpers.addCustomCategory({ name: 'Rent', color: '#222222', raw: true });
+    const line = await helpers.createBudgetPlanLine({
+      planId,
+      payload: { name: 'Rent', categoryIds: [category.id] },
+      raw: true,
+    });
+    await patch({ includeExpectedRecurringIncome: true });
+    for (const [periodId, amount] of [
+      [current.id, 750],
+      [next.id, 600],
+    ] as const) {
+      await helpers.setBudgetAssignment({
+        planId,
+        periodId,
+        lineId: line.id,
+        payload: { scope: 'this_period', amount },
+        raw: true,
+      });
+    }
+    expect((await view()).pool).toMatchObject({ readyToAssign: 250, committedLater: 0 });
+    expect((await view({ periodId: next.id })).pool).toMatchObject({
+      readyToAssign: 650,
+      expectedRecurringIncome: 1000,
+      balance: { cash: 0, drift: 0, expectedRecurringIncome: 2000 },
+      flow: { leftOver: 250, income: 0 },
+    });
   });
 
   it('totals unpaid recurring expenses and income due in the viewed period', async () => {
@@ -100,7 +130,9 @@ describe('Expected recurring income in the budget pool', () => {
       monthsAgo: 0,
       at: '12T12:00:00.000Z',
       fn: async () => {
-        const { account, planId, current, past, next, view, income } = await setup();
+        const { account, planId, current, past, next, view, income, receipt } = await setup({
+          settings: { includeExpectedRecurringIncome: true },
+        });
         const dueDate = `${current.startDate.slice(0, 8)}05`;
         const category = await helpers.addCustomCategory({ name: 'Household bills', color: '#222222', raw: true });
         await helpers.createBudgetPlanLine({
@@ -108,8 +140,16 @@ describe('Expected recurring income in the budget pool', () => {
           payload: { name: 'Household bills', categoryIds: [category.id] },
           raw: true,
         });
-        const [bill] = await Promise.all([
+        const [bill, lineIncome] = await Promise.all([
           income({ name: 'Overdue bill', dueDate, transactionType: TRANSACTION_TYPES.expense, expectedAmount: 150 }),
+          income({ name: 'Freelance', dueDate, categoryId: category.id, expectedAmount: 1000 }),
+          income({
+            name: 'Accountless income',
+            dueDate: `${current.startDate.slice(0, 8)}15`,
+            accountId: null,
+            categoryId: category.id,
+            expectedAmount: 60,
+          }),
           income({
             name: 'Categorised bill',
             dueDate,
@@ -122,7 +162,12 @@ describe('Expected recurring income in the budget pool', () => {
           income({ dueDate, expectedAmount: 500 }),
           income({ dueDate: next.startDate, expectedAmount: 200 }),
         ]);
-        expect((await view()).upcoming).toEqual({ income: 500, expense: 180 });
+        expect(await view()).toMatchObject({
+          upcoming: { income: 1560, expense: 180 },
+          pool: { readyToAssign: 500, expectedRecurringIncome: 500 },
+        });
+        const scheduled = await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true });
+        expect(scheduled.items).toContainEqual(expect.objectContaining({ name: 'Accountless income', amount: 60 }));
         expect((await view({ periodId: past.id })).upcoming).toEqual({ income: 0, expense: 0 });
 
         const [payment] = await helpers.createTransaction({
@@ -134,7 +179,15 @@ describe('Expected recurring income in the budget pool', () => {
           raw: true,
         });
         await helpers.linkTransactionsToSubscription({ id: bill.id, transactionIds: [payment!.id], raw: true });
-        expect((await view()).upcoming).toEqual({ income: 500, expense: 30 });
+        const beforeReceipt = (await view()).pool;
+        expect(beforeReceipt?.readyToAssign).toBe(360);
+        const paidIncome = await receipt({ amount: 1000, categoryId: category.id, time: `${dueDate}T12:00:00Z` });
+        await helpers.linkTransactionsToSubscription({ id: lineIncome.id, transactionIds: [paidIncome.id], raw: true });
+        expect(await view()).toMatchObject({
+          upcoming: { income: 560, expense: 30 },
+          pool: { readyToAssign: beforeReceipt?.readyToAssign, expectedRecurringIncome: 500 },
+          lines: [{ activity: 1000 }],
+        });
       },
     });
   });
@@ -240,6 +293,14 @@ describe('Expected recurring income in the budget pool', () => {
           transactionType: TRANSACTION_TYPES.expense,
           expectedAmount: 150,
         });
+        const overdue = await income({
+          name: 'Unpaid rent',
+          dueDate: past.startDate,
+          endDate: past.startDate,
+          maxOccurrences: 1,
+          transactionType: TRANSACTION_TYPES.expense,
+          expectedAmount: 100,
+        });
         await helpers.setBudgetAssignment({
           planId,
           periodId: current.id,
@@ -249,20 +310,36 @@ describe('Expected recurring income in the budget pool', () => {
         });
 
         expect(await view()).toMatchObject({
+          upcoming: { income: 500, expense: 250 },
+          cashForecast: { openingBalance: 500, income: 1500, spending: 350, otherMovements: 0, closingBalance: 1650 },
+        });
+
+        const [rentPayment] = await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({
+            accountId: account.id,
+            amount: 100,
+            time: `${past.startDate}T12:00:00Z`,
+          }),
+          raw: true,
+        });
+        await helpers.linkTransactionsToSubscription({ id: overdue.id, transactionIds: [rentPayment.id], raw: true });
+        expect(await view()).toMatchObject({
           upcoming: { income: 500, expense: 150 },
-          cashForecast: { openingBalance: 500, income: 1500, spending: 250, otherMovements: 0, closingBalance: 1750 },
+          cashForecast: { openingBalance: 400, closingBalance: 1650 },
         });
       },
     });
   });
 
-  it('keeps a scheduled income estimate until a real linked receipt replaces it', async () => {
+  it('uses the linked planned amount on its due date until a real receipt replaces it', async () => {
     await helpers.atBudgetMonthsAgo({
       monthsAgo: 0,
       at: '12T12:00:00.000Z',
       fn: async () => {
-        const { current, income, receipt, view } = await setup({ settings: { includeExpectedRecurringIncome: true } });
-        const dueDate = `${current.startDate.slice(0, 8)}10`;
+        const { planId, current, income, receipt, view } = await setup({
+          settings: { includeExpectedRecurringIncome: true },
+        });
+        const dueDate = `${current.startDate.slice(0, 8)}12`;
         const payment = await income({
           type: SUBSCRIPTION_TYPES.bill,
           dueDate,
@@ -277,9 +354,14 @@ describe('Expected recurring income in the budget pool', () => {
         });
 
         const time = `${dueDate}T12:00:00Z`;
-        const planned = await receipt({ amount: 2400, time, isPlanned: true });
+        const planned = await receipt({ amount: 2300, time, isPlanned: true });
         await helpers.linkTransactionsToSubscription({ id: payment.id, transactionIds: [planned.id], raw: true });
-        expect((await view()).pool).toEqual(before);
+        expect(await view()).toMatchObject({
+          upcoming: { income: 2300 },
+          pool: { expectedRecurringIncome: 2300, readyToAssign: 2300, flow: { income: 0 } },
+        });
+        const scheduled = await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true });
+        expect(scheduled.items).toMatchObject([{ id: planned.id, source: 'planned', amount: 2300 }]);
 
         const received = await receipt({ amount: 2435, time });
         await helpers.linkTransactionsToSubscription({ id: payment.id, transactionIds: [received.id], raw: true });
@@ -331,7 +413,7 @@ describe('Expected recurring income in the budget pool', () => {
         expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 1000, readyToAssign: 1000 });
         expect((await view({ periodId: next.id })).pool).toMatchObject({
           expectedRecurringIncome: 250,
-          readyToAssign: 250,
+          readyToAssign: 1250,
         });
       },
     });
@@ -375,7 +457,7 @@ describe('Expected recurring income in the budget pool', () => {
         expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 1000, readyToAssign: 1000 });
         expect((await view({ periodId: next.id })).pool).toMatchObject({
           expectedRecurringIncome: nextIncome,
-          readyToAssign: nextIncome,
+          readyToAssign: 1000 + nextIncome,
         });
       } finally {
         jest.useRealTimers();

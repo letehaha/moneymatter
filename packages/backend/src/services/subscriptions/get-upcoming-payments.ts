@@ -12,19 +12,17 @@ import { Includeable, Op } from 'sequelize';
 import { periodNominalDate, scheduleRuleOf, type ScheduleFields } from './schedule-rule';
 import { resolveNextExpectedOccurrence } from './subscription-date.utils';
 
-export const linkedRealPaymentsInclude = transactionsInclude({
-  planned: 'exclude',
-  through: {
-    attributes: [],
-    where: { status: SUBSCRIPTION_LINK_STATUS.active },
-  },
-  attributes: ['id', 'time'],
-  required: false,
-});
-
 /** What `nextPaymentDate` reads: linked real payments and the earliest open period. */
 export const scheduleInclude: Includeable[] = [
-  linkedRealPaymentsInclude,
+  transactionsInclude({
+    planned: 'exclude',
+    through: {
+      attributes: [],
+      where: { status: SUBSCRIPTION_LINK_STATUS.active },
+    },
+    attributes: ['id', 'time'],
+    required: false,
+  }),
   {
     model: SubscriptionPeriods,
     where: {
