@@ -63,7 +63,7 @@
                 <Checkbox :model-value="isSelected(account)" class="pointer-events-none" tabindex="-1" />
                 <AccountLogo :account="account" class="size-5 shrink-0" />
                 <span class="min-w-0 flex-1 truncate text-sm">{{ account.name }}</span>
-                <span class="text-muted-foreground shrink-0 text-xs">{{ account.currencyCode }}</span>
+                <CurrencyChip :code="account.currencyCode" />
               </MultiSelectItem>
             </CollapsibleContent>
           </Collapsible>
@@ -80,7 +80,7 @@
               <Checkbox :model-value="isSelected(account)" class="pointer-events-none" tabindex="-1" />
               <AccountLogo :account="account" class="size-5 shrink-0" />
               <span class="min-w-0 flex-1 truncate text-sm">{{ account.name }}</span>
-              <span class="text-muted-foreground shrink-0 text-xs">{{ account.currencyCode }}</span>
+              <CurrencyChip :code="account.currencyCode" />
             </MultiSelectItem>
           </template>
         </template>
@@ -91,6 +91,7 @@
 
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import MultiSelectField from '@/components/fields/multi-select-field.vue';
 import { Checkbox, type CheckedState } from '@/components/lib/ui/checkbox';
 import { Collapsible, CollapsibleContent } from '@/components/lib/ui/collapsible';

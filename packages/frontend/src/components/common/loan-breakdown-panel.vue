@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import HintIcon from '@/components/common/hint-icon.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
@@ -68,10 +69,11 @@ const { formatAmountByCurrencyCode } = useFormatCurrency();
             :placeholder="$t('dialogs.loanPayment.principalPlaceholder')"
             :disabled="disabled"
             :error-message="principalError"
+            trailing-icon-css-class="px-2"
             @blur="emit('principal-blur')"
           >
             <template #iconTrailing>
-              <span>{{ currencyCode }}</span>
+              <CurrencyChip :code="currencyCode" />
             </template>
           </InputField>
         </div>
@@ -97,10 +99,11 @@ const { formatAmountByCurrencyCode } = useFormatCurrency();
             :placeholder="$t('dialogs.loanPayment.breakdown.interestPlaceholder')"
             :disabled="disabled"
             :error-message="interestError"
+            trailing-icon-css-class="px-2"
             @blur="emit('interest-blur')"
           >
             <template #iconTrailing>
-              <span>{{ currencyCode }}</span>
+              <CurrencyChip :code="currencyCode" />
             </template>
           </InputField>
         </div>

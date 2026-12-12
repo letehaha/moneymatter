@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import * as Popover from '@/components/lib/ui/popover';
@@ -95,10 +96,11 @@ watch([isOpen, () => props.account.id], () => {
             :label="$t('pages.account.details.creditLimit')"
             :only-positive="true"
             :error-message="getFieldErrorMessage('form.creditLimit')"
+            trailing-icon-css-class="px-2"
             @blur="touchField('form.creditLimit')"
           >
             <template #iconTrailing>
-              <span class="text-muted-foreground text-sm">{{ currencyCode }}</span>
+              <CurrencyChip :code="currencyCode" />
             </template>
           </InputField>
           <p class="text-muted-foreground text-xs">{{ $t('pages.account.details.creditLimitHint') }}</p>

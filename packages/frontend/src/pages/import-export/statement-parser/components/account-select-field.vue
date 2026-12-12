@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
@@ -88,7 +89,7 @@ watch(isOpen, (open) => {
           <span class="flex min-w-0 items-center gap-1.5">
             <AccountLogo :account="modelValue" class="size-5 shrink-0" />
             <span class="truncate">{{ modelValue.name }}</span>
-            <span class="text-muted-foreground shrink-0">({{ modelValue.currencyCode }})</span>
+            <CurrencyChip :code="modelValue.currencyCode" />
             <span v-if="isNewAccount" class="text-primary-text shrink-0">
               {{ t('pages.statementParser.accountSelect.newlyCreated') }}
             </span>
@@ -130,7 +131,7 @@ watch(isOpen, (open) => {
             <AccountLogo :account="account" class="size-6 shrink-0" />
             <span>
               {{ account.name }}
-              <span class="text-muted-foreground ml-1">{{ account.currencyCode }}</span>
+              <CurrencyChip class="ml-1" :code="account.currencyCode" />
               <span v-if="isNewAccount && modelValue?.id === account.id" class="text-primary-text ml-1">
                 {{ t('pages.statementParser.accountSelect.newlyCreated') }}
               </span>
@@ -156,7 +157,7 @@ watch(isOpen, (open) => {
               <AccountLogo :account="account" class="size-6 shrink-0" />
               <span>
                 {{ account.name }}
-                <span class="text-muted-foreground ml-1">{{ account.currencyCode }}</span>
+                <CurrencyChip class="ml-1" :code="account.currencyCode" />
               </span>
             </span>
           </Select.SelectItem>
@@ -183,7 +184,7 @@ watch(isOpen, (open) => {
               <AccountLogo :account="account" class="size-6 shrink-0" />
               <span>
                 {{ account.name }}
-                <span class="text-muted-foreground ml-1">{{ account.currencyCode }}</span>
+                <CurrencyChip class="ml-1" :code="account.currencyCode" />
               </span>
             </span>
           </Select.SelectItem>

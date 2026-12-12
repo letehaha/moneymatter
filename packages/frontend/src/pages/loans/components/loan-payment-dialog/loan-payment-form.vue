@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
 import { getMaxLoanPayment, hasUnequalLoanLegs, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -401,10 +402,11 @@ const unlinkPayment = () => {
           :placeholder="$t('dialogs.loanPayment.amountPlaceholder')"
           :disabled="isLoading"
           :error-message="amountErrorMessage"
+          trailing-icon-css-class="px-2"
           @blur="onAmountBlur"
         >
-          <template #iconTrailing>
-            <span>{{ sourceCurrency }}</span>
+          <template v-if="sourceCurrency" #iconTrailing>
+            <CurrencyChip :code="sourceCurrency" />
           </template>
         </InputField>
       </FormRow>
@@ -423,6 +425,7 @@ const unlinkPayment = () => {
           :placeholder="$t('dialogs.loanPayment.targetAmountPlaceholder')"
           :disabled="isLoading"
           :error-message="targetAmountErrorMessage"
+          trailing-icon-css-class="px-2"
           @blur="touchField('form.targetAmount')"
         >
           <template #label-after>
@@ -439,7 +442,7 @@ const unlinkPayment = () => {
             </DesktopOnlyTooltip>
           </template>
           <template #iconTrailing>
-            <span>{{ loanCurrency }}</span>
+            <CurrencyChip :code="loanCurrency" />
           </template>
         </InputField>
       </FormRow>

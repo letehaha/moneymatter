@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -197,10 +198,11 @@ watch(mode, () => {
         :placeholder="mode === 'set-to' ? label('enterTargetBalance') : label('enterAmount')"
         :only-positive="mode === 'adjust-by'"
         :error-message="getFieldErrorMessage('form.amount')"
+        trailing-icon-css-class="px-2"
         @blur="touchField('form.amount')"
       >
         <template #iconTrailing>
-          <span class="text-muted-foreground text-sm">{{ currencyCode }}</span>
+          <CurrencyChip :code="currencyCode" />
         </template>
       </InputField>
 

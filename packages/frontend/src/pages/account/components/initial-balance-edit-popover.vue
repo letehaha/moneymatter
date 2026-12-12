@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import InputField from '@/components/fields/input-field.vue';
 import DocsLink from '@/components/common/docs-link.vue';
 import { Button } from '@/components/lib/ui/button';
@@ -103,10 +104,11 @@ watch([isOpen, () => props.account.id], () => {
             :label="$t('pages.account.details.initialBalance')"
             :placeholder="$t('pages.account.details.initialBalancePlaceholder')"
             :error-message="getFieldErrorMessage('form.initialBalance')"
+            trailing-icon-css-class="px-2"
             @blur="touchField('form.initialBalance')"
           >
             <template #iconTrailing>
-              <span class="text-muted-foreground text-sm">{{ currencyCode }}</span>
+              <CurrencyChip :code="currencyCode" />
             </template>
           </InputField>
           <p class="text-muted-foreground text-xs">

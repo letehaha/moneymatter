@@ -19,6 +19,7 @@ export interface AdjustShareRow {
 
 <script lang="ts" setup>
 import CategoryCircle from '@/components/common/category-circle.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
@@ -204,7 +205,7 @@ const apply = () => {
               type="number"
               :decimals="decimals"
               only-positive
-              trailing-icon-css-class="px-3"
+              trailing-icon-css-class="px-2"
               :class="validation.errors[index] && 'border-destructive'"
               :model-value="shares[index]"
               :placeholder="$t(`${KEY}.sharePlaceholder`)"
@@ -213,7 +214,7 @@ const apply = () => {
               @update:model-value="setShare({ index, value: $event === null ? null : Number($event) })"
             >
               <template #iconTrailing>
-                <span class="text-muted-foreground text-sm">{{ refundCurrencyCode }}</span>
+                <CurrencyChip :code="refundCurrencyCode" />
               </template>
             </InputField>
           </div>

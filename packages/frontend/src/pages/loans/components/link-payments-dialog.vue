@@ -3,6 +3,7 @@ import { type LoanApi, getLoanBalanceHistory } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { utcDayKey } from '@/common/utils/date';
 import { isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -424,6 +425,7 @@ watch(
                           })
                         : undefined
                     "
+                    trailing-icon-css-class="px-2"
                     @update:model-value="onPrincipalInput({ id: tx.id, value: $event })"
                   >
                     <template v-if="principalEstimates[tx.id] != null" #label-right>
@@ -442,7 +444,7 @@ watch(
                       </Button>
                     </template>
                     <template #iconTrailing>
-                      <span>{{ loan.currencyCode }}</span>
+                      <CurrencyChip :code="loan.currencyCode" />
                     </template>
                   </InputField>
                   <p v-if="interestEstimates[tx.id] != null" class="text-muted-foreground mt-1 text-xs">

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { VERBOSE_PAYMENT_TYPES, type VerbosePaymentType } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
@@ -345,10 +346,11 @@ const confirmDelete = async () => {
           :placeholder="$t('dialogs.manageTransaction.form.amountPlaceholder')"
           :disabled="form.noAmount"
           :error-message="getFieldErrorMessage('form.amount')"
+          trailing-icon-css-class="px-2"
           @blur="touchField('form.amount')"
         >
-          <template #iconTrailing>
-            <span>{{ form.account?.currencyCode }}</span>
+          <template v-if="form.account" #iconTrailing>
+            <CurrencyChip :code="form.account.currencyCode" />
           </template>
         </InputField>
         <label class="mt-2 flex min-h-11 items-center gap-2 text-sm">
