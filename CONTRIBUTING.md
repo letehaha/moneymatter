@@ -95,7 +95,14 @@ PR is welcome when:
   defensive code for cases that cannot happen, no restating-the-code comments, no unrelated
   rewrites.
 - It is scoped like a human PR: one logical change, sized so a person can review it.
-- You say in the PR description that AI was involved and which tool you used.
+- You reviewed it with the repo's review flow before opening the PR: run `/review-all` in Claude
+  Code, or have your tool follow [`.claude/commands/review-all.md`](./.claude/commands/review-all.md),
+  then address what it finds. The command uses two Claude Code plugins: `pr-review-toolkit`
+  (marketplace `anthropics/claude-code`) and `ponytail` (marketplace `DietrichGebert/ponytail`).
+  If you do not have them, ask your model to skip the missing ones: the review is still worth
+  running without them.
+- You say in the PR description that AI was involved and which tool you used, and tick the
+  `/review-all` checkbox there.
 
 PRs that read as unreviewed model output (generic boilerplate, hallucinated APIs, comments and
 docstrings on every line, tests that assert nothing, changes nobody asked for) will be closed
