@@ -1,5 +1,6 @@
-import { BudgetPlanLineTransactions, RecordId } from '@bt/shared/types';
+import { BudgetPlanLineTransactions, BudgetPlanPeriodTransactions, RecordId } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
+import { minorUnitsToApiDecimal } from '@common/types/money';
 import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
@@ -10,7 +11,47 @@ import { findPlan } from './find-plan';
 import { ensurePeriods } from './periods/ensure-periods';
 import { loadLineOwnerResolver } from './validate-line-categories';
 
-type LineTransactions = BudgetPlanLineTransactions<Awaited<ReturnType<typeof getTransactionsByIds>>[number]>;
+type Transaction = Awaited<ReturnType<typeof getTransactionsByIds>>[number];
+
+export const pageTransactionActivity = async ({
+  rows,
+  includesCategory,
+  userId,
+  decimals,
+  limit,
+  offset,
+}: {
+  rows: Awaited<ReturnType<typeof getPlanPeriodTransactionActivity>>;
+  includesCategory: (categoryId: string | null) => boolean;
+  userId: number;
+  decimals: number;
+  limit: number;
+  offset: number;
+}): Promise<BudgetPlanPeriodTransactions<Transaction>> => {
+  const byTransaction = new Map<RecordId, { time: Date; activity: number }>();
+  for (const row of rows) {
+    if (!includesCategory(row.categoryId)) continue;
+    const entry = byTransaction.get(row.transactionId) ?? { time: row.time, activity: 0 };
+    entry.activity += row.activity;
+    byTransaction.set(row.transactionId, entry);
+  }
+
+  const ids = [...byTransaction.entries()]
+    .filter(([, entry]) => entry.activity !== 0)
+    .toSorted(([idA, a], [idB, b]) => b.time.getTime() - a.time.getTime() || idB.localeCompare(idA))
+    .map(([id]) => id);
+  const page = ids.slice(offset, offset + limit);
+  const fetched = new Map((await getTransactionsByIds({ userId, ids: page })).map((tx) => [tx.id, tx]));
+  const transactions = page.flatMap((id) => fetched.get(id) ?? []);
+  const activity = Object.fromEntries(
+    page
+      .filter((id) => fetched.has(id))
+      .map((id) => [id, minorUnitsToApiDecimal({ value: byTransaction.get(id)!.activity, decimals })]),
+  );
+
+  // ponytail: only this page's dropped rows leave `total`; drops on other pages still count.
+  return { total: ids.length - (page.length - transactions.length), transactions, activity };
+};
 
 /**
  * The transactions whose activity the fold credits to the line in the period,
@@ -32,7 +73,7 @@ export const getLineTransactions = async ({
   limit: number;
   offset: number;
   timezone: string;
-}): Promise<LineTransactions> => {
+}): Promise<BudgetPlanLineTransactions<Transaction>> => {
   const plan = await findPlan({ planId, userId });
 
   const today = toZonedDateString({ date: new Date(), timezone });
@@ -48,24 +89,13 @@ export const getLineTransactions = async ({
     throw new NotFoundError({ message: t({ key: 'budgetPlans.lineNotFound' }) });
   }
 
-  const byTransaction = new Map<RecordId, { time: Date; activity: number }>();
-  for (const row of rows) {
-    if (row.categoryId === null || ownerOf(row.categoryId) !== lineId) continue;
-    const entry = byTransaction.get(row.transactionId) ?? { time: row.time, activity: 0 };
-    entry.activity += row.activity;
-    byTransaction.set(row.transactionId, entry);
-  }
-
-  // A refund link can leave a zero share under this line; it moves no money here.
-  const ids = [...byTransaction.entries()]
-    .filter(([, entry]) => entry.activity !== 0)
-    .toSorted(([idA, a], [idB, b]) => b.time.getTime() - a.time.getTime() || idB.localeCompare(idA))
-    .map(([id]) => id);
-
-  const page = ids.slice(offset, offset + limit);
-  const fetched = new Map((await getTransactionsByIds({ userId, ids: page })).map((tx) => [tx.id, tx]));
-  const transactions = page.flatMap((id) => fetched.get(id) ?? []);
-
-  // ponytail: only this page's dropped rows leave `total`; drops on other pages still count.
-  return { total: ids.length - (page.length - transactions.length), transactions };
+  const { total, transactions } = await pageTransactionActivity({
+    rows,
+    includesCategory: (categoryId) => ownerOf(categoryId) === lineId,
+    userId,
+    decimals,
+    limit,
+    offset,
+  });
+  return { total, transactions };
 };

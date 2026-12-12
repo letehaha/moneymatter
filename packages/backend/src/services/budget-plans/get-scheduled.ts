@@ -46,16 +46,12 @@ export const planAccountIds = async ({ plan }: { plan: BudgetPlans }): Promise<s
     })
   ).map((row) => row.accountId);
 
-export const findPlanSubscriptions = ({ plan, accountIds }: { plan: BudgetPlans; accountIds: string[] }) =>
-  Subscriptions.findAll({
-    where: {
-      userId: plan.userId,
-      isActive: true,
-      expectedAmount: { [Op.ne]: null },
-      accountId: { [Op.or]: [{ [Op.in]: accountIds }, { [Op.is]: null }] },
-    },
-    include: scheduleInclude,
-  });
+export const planSubscriptionsWhere = ({ plan, accountIds }: { plan: BudgetPlans; accountIds: string[] }) => ({
+  userId: plan.userId,
+  isActive: true,
+  expectedAmount: { [Op.ne]: null },
+  [Op.or]: [{ accountId: { [Op.in]: accountIds } }, { accountId: null, categoryId: { [Op.ne]: null } }],
+});
 
 /** `null`, with a warning, when no exchange rate converts it. */
 export const subscriptionAmountInPlanCurrency = async ({
@@ -122,11 +118,9 @@ export const getScheduled = async ({
     planAccountIds({ plan }),
     loadLineOwnerResolver({ plan, start }),
   ]);
-  const lineOfCategory = ({ categoryId }: { categoryId: string | null }) =>
-    categoryId === null ? null : lineOf(categoryId);
 
   const [subscriptions, plannedNearby] = await Promise.all([
-    findPlanSubscriptions({ plan, accountIds }),
+    Subscriptions.findAll({ where: planSubscriptionsWhere({ plan, accountIds }), include: scheduleInclude }),
     findTransactions({
       planned: 'only',
       access: { creator: plan.userId },
@@ -165,7 +159,7 @@ export const getScheduled = async ({
 
   const subscriptionItems = await Promise.all(
     subscriptions
-      .filter((sub) => sub.accountId !== null || lineOfCategory({ categoryId: sub.categoryId }) !== null)
+      .filter((sub) => sub.accountId !== null || lineOf(sub.categoryId) !== null)
       .flatMap((sub) =>
         paymentDatesInRange({ subscription: sub, from, until })
           .filter((date) => !coveredOccurrences.has(`${sub.id}:${date}`))
@@ -186,7 +180,7 @@ export const getScheduled = async ({
           currencyCode,
           nativeAmount: native.toNumber(),
           categoryId: sub.categoryId,
-          lineId: lineOfCategory({ categoryId: sub.categoryId }),
+          lineId: lineOf(sub.categoryId),
           accountId: sub.accountId,
         };
       }),
@@ -202,7 +196,7 @@ export const getScheduled = async ({
       currencyCode: tx.currencyCode,
       nativeAmount: signed({ amount: tx.amount, type: tx.transactionType }).toNumber(),
       categoryId: tx.categoryId,
-      lineId: lineOfCategory({ categoryId: tx.categoryId }),
+      lineId: lineOf(tx.categoryId),
       accountId: tx.accountId,
     }),
   );

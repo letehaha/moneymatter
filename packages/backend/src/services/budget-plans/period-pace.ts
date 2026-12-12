@@ -1,6 +1,7 @@
 import { BudgetPlanLinePace, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
+import Subscriptions from '@models/subscriptions.model';
 import { unskippedScheduleDates } from '@services/subscriptions/get-upcoming-payments';
 
 import { getPlanDailyActivity } from './activity/get-plan-activity';
@@ -14,7 +15,7 @@ import {
   schedulePercent,
 } from './fold/line-pace';
 import type { FoldInput } from './get-period-view';
-import { findPlanSubscriptions, planAccountIds, subscriptionAmountInPlanCurrency } from './get-scheduled';
+import { planAccountIds, planSubscriptionsWhere, subscriptionAmountInPlanCurrency } from './get-scheduled';
 
 const HISTORY_PERIODS = 3;
 
@@ -84,12 +85,17 @@ const scheduledOccurrences = async ({
   /** The plan currency's decimals. */
   decimals: number;
 }): Promise<Map<string, { date: string; amount: number }[]>> => {
-  const subscriptions = await findPlanSubscriptions({ plan, accountIds: await planAccountIds({ plan }) });
+  const subscriptions = await Subscriptions.findAll({
+    where: {
+      ...planSubscriptionsWhere({ plan, accountIds: await planAccountIds({ plan }) }),
+      transactionType: TRANSACTION_TYPES.expense,
+    },
+  });
   const datesOf = await unskippedScheduleDates({ subscriptions, from: start, until: end });
 
   const byLine = new Map<string, { date: string; amount: number }[]>();
   for (const subscription of subscriptions) {
-    if (subscription.transactionType !== TRANSACTION_TYPES.expense || subscription.categoryId === null) continue;
+    if (subscription.categoryId === null) continue;
     const lineId = ownerOf(subscription.categoryId);
     if (lineId === null || !lineIds.has(lineId)) continue;
 

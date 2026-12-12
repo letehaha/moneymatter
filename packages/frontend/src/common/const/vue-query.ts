@@ -178,6 +178,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   budgetPlanTrends: [...budgetPlans, 'trends'] as const,
   budgetPlanScheduled: [...budgetPlans, 'scheduled'] as const,
   budgetPlanLineTransactions: [...budgetPlans, 'line-transactions'] as const,
+  budgetPlanPeriodTransactions: [...budgetPlans, 'period-transactions'] as const,
   budgetSuggestionContext: [...budgetPlans, 'suggestion-context'] as const,
 
   goals,

@@ -1,4 +1,4 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { SUBSCRIPTION_FREQUENCIES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import type { Decimal, RecordId } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
@@ -255,7 +255,7 @@ describe('Budget plan period view: scope rules', () => {
       }),
       raw: true,
     });
-    await helpers.createTransaction({
+    const [loanPayment] = await helpers.createTransaction({
       payload: {
         ...helpers.buildTransactionPayload({
           accountId: account.id,
@@ -270,7 +270,23 @@ describe('Budget plan period view: scope rules', () => {
       raw: true,
     });
 
-    expect((await view({ planId, period: periods[0]! })).lines[0]!.activity).toBe(-500);
+    const period = periods[0]!;
+    const installment = await helpers.createSubscription({
+      name: 'Loan repayment',
+      accountId: account.id,
+      startDate: period.startDate,
+      dueDate: period.startDate,
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      expectedAmount: 500,
+      expectedCurrencyCode: global.BASE_CURRENCY.code,
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: installment.id, transactionIds: [loanPayment.id], raw: true });
+    const result = await view({ planId, period });
+    expect(result.lines[0]!.activity).toBe(-500);
+    expect(result.scheduledPayments.paid).toBe(500);
+    const paid = await helpers.getBudgetPeriodTransactions({ planId, periodId: period.id, scope: 'paid', raw: true });
+    expect(paid.transactions.map(({ id }) => id)).toEqual([loanPayment.id]);
   });
 
   it('ignores a counted transaction that carries no category', async () => {
@@ -562,6 +578,9 @@ describe('Budget plan period view: line edits', () => {
     expect(await helpers.getBudgetPlanPeriodView({ planId: plan.id, periodId: periods[0]!.id, raw: true })).toEqual({
       period: { ...periods[0]!, isCurrent: true },
       header: { totalAssigned: 0, totalActivity: 0, totalAvailable: 0, totalCarriedIn: 0 },
+      upcoming: { income: 0, expense: 0 },
+      scheduledPayments: { received: 0, paid: 0, incoming: 0, outgoing: 0 },
+      cashForecast: { openingBalance: 0, income: 0, spending: 0, otherMovements: 0, closingBalance: 0 },
       lines: [],
       groups: [],
       unbudgeted: [],

@@ -151,6 +151,7 @@ describe('Budget plan pool: switch', () => {
 
     expect(await pool({ planId, period: periods[0]! })).toEqual({
       readyToAssign: 1000,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 1000,
@@ -285,6 +286,7 @@ describe('Budget plan pool: flow', () => {
 
     expect(await pool({ planId, period: periods[0]! })).toEqual({
       readyToAssign: 800,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 1000,
@@ -385,6 +387,7 @@ describe('Budget plan pool: flow', () => {
 
     expect(await pool({ planId, period: periods[0]! })).toEqual({
       readyToAssign: 700,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 1000,
@@ -628,6 +631,7 @@ describe('Budget plan pool: account boundary', () => {
 
     expect(await pool({ planId, period: periods[0]! })).toEqual({
       readyToAssign: 1000,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 1000,
@@ -785,6 +789,7 @@ describe('Budget plan pool: enabling on a plan with caps history', () => {
     expect(current.header.totalCarriedIn).toBe(170);
     expect(current.pool).toEqual({
       readyToAssign: 1300,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 1300,
@@ -891,6 +896,7 @@ describe('Budget plan pool: foreign currency', () => {
 
     expect(await pool({ planId: plan.id, period: periods[2]! })).toEqual({
       readyToAssign: 0,
+      expectedRecurringIncome: null,
       committedLater: 0,
       flow: {
         leftOver: 0,

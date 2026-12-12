@@ -90,6 +90,7 @@ export interface BudgetPlanModel {
   autoAttachAccounts: boolean;
   /** 'yyyy-MM-dd', the start of the pool's first period; `null` when the plan isn't funded from a pool. */
   poolFrom: string | null;
+  includeExpectedRecurringIncome: boolean;
   /** Keep Ready to Assign at 0. Only `true` while the pool is on. */
   zeroSum: boolean;
   expectedIncome: number | null;
@@ -251,17 +252,39 @@ export interface BudgetPlanCoverage {
 
 export interface BudgetPlanPool {
   readyToAssign: number;
+  /** This period's forecast funding, or null when the pool is actual-only. */
+  expectedRecurringIncome: number | null;
   /** Assigned in later periods out of this period's money. */
   committedLater: number;
   /** `outsideSpending` is <= 0. */
   flow: { leftOver: number; income: number; outsideSpending: number; fromLines: number; assigned: number };
-  balance: { cash: number; inLines: number; drift: number };
+  balance: {
+    cash: number;
+    inLines: number;
+    drift: number;
+    /** Cumulative forecast funding through the viewed period, when the forecast is enabled. */
+    expectedRecurringIncome?: number;
+  };
+}
+
+export interface BudgetPlanCashForecast {
+  openingBalance: number;
+  income: number;
+  spending: number;
+  otherMovements: number;
+  closingBalance: number;
 }
 
 export interface BudgetPlanPeriodView {
   period: BudgetPlanPeriod;
   /** `totalAssigned` includes the lines' `autoAssigned`. */
   header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
+  /** Unpaid recurring payments due in the viewed period, plus earlier overdue bills in the current period. */
+  upcoming: { income: number; expense: number };
+  /** Recurring payments in the viewed period, in the plan currency. */
+  scheduledPayments: { received: number; paid: number; incoming: number; outgoing: number };
+  /** The projected cash position for the current period. */
+  cashForecast: BudgetPlanCashForecast | null;
   /** Sorted by `sortOrder`. */
   groups: BudgetPlanLineGroup[];
   lines: BudgetPlanPeriodViewLine[];
@@ -323,6 +346,27 @@ export interface BudgetPlanLineTransactions<TTransaction = TransactionModel> {
   transactions: TTransaction[];
 }
 
+export type BudgetPlanPaymentScope = keyof BudgetPlanPeriodView['scheduledPayments'];
+export type BudgetPlanTransactionScope = 'spent' | 'overspent' | BudgetPlanPaymentScope;
+
+export interface BudgetPlanPaymentEstimate {
+  subscriptionId: string;
+  name: string;
+  date: string;
+  amount: number;
+}
+
+export type BudgetPlanPaymentRow = { transactionId: string } | { estimate: BudgetPlanPaymentEstimate };
+
+export interface BudgetPlanPeriodTransactions<
+  TTransaction = TransactionModel,
+> extends BudgetPlanLineTransactions<TTransaction> {
+  /** Signed contribution to the budget total, in plan currency, by transaction ID. */
+  activity: Record<string, number>;
+  /** Scheduled-payment results in display order, including estimates without a transaction. */
+  paymentRows?: BudgetPlanPaymentRow[];
+}
+
 /** `false` undoes the reset. */
 export interface SetBudgetPlanCarryResetPayload {
   reset: boolean;
@@ -379,6 +423,7 @@ export interface CreateBudgetPlanPayload {
   autoAttachAccounts?: boolean;
   carryPolicy?: BudgetPlanCarryPolicy;
   poolEnabled?: boolean;
+  includeExpectedRecurringIncome?: boolean;
   withSuggestedLines?: boolean;
   suggestionAnswers?: BudgetSuggestionAnswers;
 }

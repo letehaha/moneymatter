@@ -9,11 +9,13 @@ import type {
   BudgetPlanLineTransactions,
   BudgetPlanModel,
   BudgetPlanPeriod,
+  BudgetPlanPeriodTransactions,
   BudgetPlanPeriodView,
   BudgetPlanScheduled,
   BudgetSuggestionAnswers,
   BudgetSuggestionContext,
   BudgetPlanTrends,
+  BudgetPlanTransactionScope,
   CreateBudgetPlanPayload,
   CreateBudgetPlanResponse,
   SetBudgetLineGoalPayload,
@@ -86,6 +88,18 @@ export const loadBudgetLineTransactions = async ({
   offset?: number;
 }): Promise<BudgetPlanLineTransactions> =>
   api.get(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`, page);
+
+export const loadBudgetPeriodTransactions = async ({
+  planId,
+  periodId,
+  ...query
+}: {
+  planId: string;
+  periodId: string;
+  scope: BudgetPlanTransactionScope;
+  limit: number;
+  offset: number;
+}): Promise<BudgetPlanPeriodTransactions> => api.get(`/budget-plans/${planId}/periods/${periodId}/transactions`, query);
 
 export const createBudgetPlanLine = async ({
   planId,
@@ -200,6 +214,7 @@ export const updateBudgetPlan = async ({
     autoAttachAccounts?: boolean;
     carryPolicy?: BudgetPlanCarryPolicy;
     poolEnabled?: boolean;
+    includeExpectedRecurringIncome?: boolean;
     zeroSum?: boolean;
     expectedIncome?: number | null;
     ignoredCategoryIds?: string[];

@@ -148,8 +148,7 @@ const handleToggleActive = async () => {
 const handleDelete = async () => {
   try {
     await deleteSubscription({ id: subscriptionId.value });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsList });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
+    invalidateSubscriptionQueries();
     addSuccessNotification(t('planned.subscriptions.deleteSuccess'));
     router.push({ name: ROUTES_NAMES.plannedSubscriptions });
   } catch {

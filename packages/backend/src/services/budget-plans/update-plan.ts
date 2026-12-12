@@ -24,6 +24,7 @@ const updatePlanImpl = async ({
   autoAttachAccounts,
   carryPolicy,
   poolEnabled,
+  includeExpectedRecurringIncome,
   zeroSum,
   expectedIncome,
   ignoredCategoryIds,
@@ -34,6 +35,7 @@ const updatePlanImpl = async ({
   autoAttachAccounts?: boolean;
   carryPolicy?: BudgetPlanCarryPolicy;
   poolEnabled?: boolean;
+  includeExpectedRecurringIncome?: boolean;
   zeroSum?: boolean;
   /** Decimal; `null` clears it. */
   expectedIncome?: number | null;
@@ -72,6 +74,7 @@ const updatePlanImpl = async ({
       autoAttachAccounts,
       carryPolicy,
       poolFrom,
+      includeExpectedRecurringIncome,
       zeroSum: poolOn ? zeroSum : false,
       expectedIncome: income,
       ignoredCategoryIds: ignored,

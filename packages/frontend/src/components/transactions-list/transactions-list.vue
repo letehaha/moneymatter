@@ -272,6 +272,11 @@ watchEffect(() => {
     <template v-else>
       <div v-bind="$attrs" class="grid grid-cols-1 gap-2">
         <template v-for="(item, index) in rows" :key="rowKey(index)">
+          <slot
+            v-if="$slots['before-transaction'] && item !== PLANNED_HEADER && !isGroupRow(item)"
+            name="before-transaction"
+            :tx="item"
+          />
           <UseRowTemplate :item="item" :index="index" />
         </template>
       </div>
