@@ -238,11 +238,24 @@
       "dayOf": "Day {day} of {totalDays}"
     },
     "tiles": {
+      "budgetStatus": "Budget status",
+      "upcomingPayments": "Upcoming payments",
       "assigned": "Assigned",
       "spent": "Spent",
       "available": "Available",
       "overspent": "Overspent",
       "overspentLines": "{count} line | {count} lines"
+    },
+    "cashForecast": {
+      "title": "Projected closing balance",
+      "currentPeriodOnly": "Current period only",
+      "detailsTitle": "Cash forecast",
+      "netCashFlow": "Net cash flow",
+      "openingBalance": "Opening balance",
+      "income": "Forecast income",
+      "spending": "Forecast spending",
+      "otherMovements": "Other balance changes",
+      "hint": "Income includes money received and recurring payments still due. Spending includes money already spent, unpaid recurring expenses, and remaining assignments after accounting for any bills they cover."
     },
     "grid": {
       "assigned": "Assigned",
@@ -357,6 +370,7 @@
     },
     "pool": {
       "readyToAssign": "Ready to assign",
+      "readyToAssignForecast": "Ready to assign (forecast)",
       "assign": "Assign",
       "calc": {
         "title": "Budget calculation",
@@ -368,6 +382,8 @@
         "changedThisPeriod": "What changed this period",
         "startingBalance": "Starting balance",
         "income": "Income",
+        "actualIncome": "Actual income",
+        "expectedRecurringIncome": "Expected recurring income",
         "outsideSpending": "Spending outside your lines",
         "fromLines": "From lines (rollover returned / overspending covered)",
         "assigned": "Assigned this period",
@@ -385,6 +401,9 @@
       "enableConfirmDescription": "The pool starts from the current period. Earlier periods won't show ready to assign.",
       "zeroSumLabel": "Keep ready to assign at 0",
       "zeroSumHint": "The header asks you to assign what's left until ready to assign is 0.",
+      "includeExpectedRecurringIncomeLabel": "Include expected recurring income",
+      "includeExpectedRecurringIncomeHint": "Add a payment in {recurringPayments}, set Transaction type to Income, choose a next payment date, and link an account included in this budget. Linked receipts replace estimates with the amounts you actually receive.",
+      "recurringPayments": "Recurring payments",
       "assignAmount": "Assign {amount}",
       "zeroSumNag": "Assign the rest to keep ready to assign at 0",
       "allAssigned": "All money assigned",

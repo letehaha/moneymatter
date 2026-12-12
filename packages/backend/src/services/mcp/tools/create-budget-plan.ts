@@ -11,7 +11,7 @@ export const createBudgetPlanTool = defineTool({
   access: 'write',
   feature: FEATURES.budget_plan,
   description:
-    'Create a budget plan (the "Budget" in the app: period envelopes where money is assigned to lines, not the trackers behind create_tracker). Only one plan can be active at a time: creating a second fails; delete the current one with delete_budget_plan first. Read the existing plans with list_budget_plans. Required: name, type, cadence, anchorDate, accountIds (at least one). The plan is in your base currency. Cadence, anchor, epoch and type cannot be changed afterwards. Optional: intervalN, secondAnchorDay (semi_monthly), epochDate, autoAttachAccounts, carryPolicy, poolEnabled, and withSuggestedLines (+ suggestionAnswers) to draft starter lines; suggestedLinesFailed in the result means the plan exists without them. Returns the plan with its accountIds and lines. Needs a plan that includes budget plans.',
+    'Create a budget plan (the "Budget" in the app: period envelopes where money is assigned to lines, not the trackers behind create_tracker). Only one plan can be active at a time: creating a second fails; delete the current one with delete_budget_plan first. Read the existing plans with list_budget_plans. Required: name, type, cadence, anchorDate, accountIds (at least one). The plan is in your base currency. Cadence, anchor, epoch and type cannot be changed afterwards. Optional: intervalN, secondAnchorDay (semi_monthly), epochDate, autoAttachAccounts, carryPolicy, poolEnabled, includeExpectedRecurringIncome, and withSuggestedLines (+ suggestionAnswers) to draft starter lines; suggestedLinesFailed in the result means the plan exists without them. Returns the plan with its accountIds and lines. Needs a plan that includes budget plans.',
   input: {
     name: createPlanBodyFields.name.describe('Name of the plan, 1 to 200 characters, e.g. "Household"'),
     type: createPlanBodyFields.type.describe(
@@ -43,6 +43,9 @@ export const createBudgetPlanTool = defineTool({
     ),
     poolEnabled: createPlanBodyFields.poolEnabled.describe(
       'Fund the plan from a pool of income that lines are assigned from, starting at the epoch',
+    ),
+    includeExpectedRecurringIncome: createPlanBodyFields.includeExpectedRecurringIncome.describe(
+      'Include unpaid scheduled income in the pool for current and future periods. Defaults to false and requires the pool to be on to affect totals',
     ),
     withSuggestedLines: createPlanBodyFields.withSuggestedLines.describe(
       'Also draft starter lines from the spending history of the accounts. This can take a while',

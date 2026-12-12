@@ -66,6 +66,7 @@ interface CreatePlanParams {
   autoAttachAccounts?: boolean;
   carryPolicy?: BudgetPlanCarryPolicy;
   poolEnabled?: boolean;
+  includeExpectedRecurringIncome?: boolean;
   withSuggestedLines?: boolean;
   suggestionAnswers?: BudgetSuggestionAnswers;
 }
@@ -83,6 +84,7 @@ const createPlanImpl = async ({
   autoAttachAccounts = false,
   carryPolicy = 'none',
   poolEnabled = false,
+  includeExpectedRecurringIncome = false,
 }: Omit<CreatePlanParams, 'withSuggestedLines' | 'suggestionAnswers'>): Promise<BudgetPlans> => {
   const cadenceConfig: PeriodCadenceConfig = { cadence, intervalN, anchorDate, secondAnchorDay };
   validateCadence(cadenceConfig);
@@ -116,6 +118,7 @@ const createPlanImpl = async ({
       carryPolicy,
       autoAttachAccounts,
       poolFrom: poolEnabled ? epoch : null,
+      includeExpectedRecurringIncome,
     }),
   });
   await recordFirstBudgetPlan({ userId });
