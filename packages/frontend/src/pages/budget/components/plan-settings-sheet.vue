@@ -332,7 +332,7 @@ const submitAccounts = ({ accountIds }: { accountIds: string[] }) => {
                 class="text-primary-text underline underline-offset-2"
                 @click="isOpen = false"
               >
-                {{ $t('budgetPlans.pool.recurringPayments') }}
+                {{ $t('navigation.planned.subscriptions') }}
               </RouterLink>
             </template>
           </i18n-t>

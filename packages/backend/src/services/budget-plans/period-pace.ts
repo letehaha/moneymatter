@@ -1,6 +1,7 @@
 import { BudgetPlanLinePace, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
+import Subscriptions from '@models/subscriptions.model';
 import { unskippedScheduleDates } from '@services/subscriptions/get-upcoming-payments';
 import { convertSubscriptionAmount } from '@services/subscriptions/recurring-occurrences';
 
@@ -15,7 +16,7 @@ import {
   schedulePercent,
 } from './fold/line-pace';
 import type { FoldInput } from './get-period-view';
-import { findPlanSubscriptions, planAccountIds } from './get-scheduled';
+import { planSubscriptionsWhere } from './get-scheduled';
 
 const HISTORY_PERIODS = 3;
 
@@ -69,6 +70,7 @@ const priorSpend = async ({
  */
 const scheduledOccurrences = async ({
   plan,
+  accountIds,
   start,
   end,
   ownerOf,
@@ -77,6 +79,7 @@ const scheduledOccurrences = async ({
   decimals,
 }: {
   plan: BudgetPlans;
+  accountIds: string[];
   start: string;
   end: string;
   ownerOf: OwnerOf;
@@ -85,12 +88,17 @@ const scheduledOccurrences = async ({
   /** The plan currency's decimals. */
   decimals: number;
 }): Promise<Map<string, { date: string; amount: number }[]>> => {
-  const subscriptions = await findPlanSubscriptions({ plan, accountIds: await planAccountIds({ plan }) });
+  const subscriptions = await Subscriptions.findAll({
+    where: {
+      ...planSubscriptionsWhere({ plan, accountIds }),
+      transactionType: TRANSACTION_TYPES.expense,
+    },
+  });
   const datesOf = await unskippedScheduleDates({ subscriptions, from: start, until: end });
 
   const byLine = new Map<string, { date: string; amount: number }[]>();
   for (const subscription of subscriptions) {
-    if (subscription.transactionType !== TRANSACTION_TYPES.expense || subscription.categoryId === null) continue;
+    if (subscription.categoryId === null) continue;
     const lineId = ownerOf(subscription.categoryId);
     if (lineId === null || !lineIds.has(lineId)) continue;
 
@@ -120,6 +128,7 @@ const scheduledOccurrences = async ({
  */
 export const periodPaces = async ({
   plan,
+  accountIds,
   foldInput,
   index,
   view,
@@ -127,6 +136,7 @@ export const periodPaces = async ({
   timezone,
 }: {
   plan: BudgetPlans;
+  accountIds: string[];
   foldInput: FoldInput;
   index: number;
   view: FoldedPeriodView;
@@ -156,6 +166,7 @@ export const periodPaces = async ({
   const scheduled = rest.size
     ? await scheduledOccurrences({
         plan,
+        accountIds,
         start,
         end,
         ownerOf: ownerResolverAt({ foldInput, start }),

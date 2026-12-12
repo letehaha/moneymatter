@@ -260,48 +260,35 @@ export const sumOverspent = ({ lines }: { lines: { available: number }[] }): { t
   };
 };
 
-export const headerStats = ({
-  view,
-}: {
-  view: {
-    header: Pick<BudgetPlanPeriodView['header'], 'totalAssigned' | 'totalActivity' | 'totalAvailable'>;
-    lines: Pick<BudgetPlanPeriodView['lines'][number], 'available'>[];
-    upcoming?: BudgetPlanPeriodView['upcoming'];
-  };
-}) => {
+/** The four period figures shown in the summary strip and the mobile overview. */
+export const headerStats = ({ view }: { view: Pick<BudgetPlanPeriodView, 'header' | 'lines'> }) => {
   const overspent = sumOverspent({ lines: view.lines });
-  const { totalAssigned, totalActivity, totalAvailable } = view.header;
-  const { income, expense } = view.upcoming ?? { income: 0, expense: 0 };
   return {
     overspentLineCount: overspent.lineCount,
-    totals: [
-      { key: 'assigned', labelKey: 'budgetPlans.tiles.assigned', amount: totalAssigned, toneClass: '' },
-      { key: 'spent', labelKey: 'budgetPlans.tiles.spent', amount: -totalActivity, toneClass: '' },
+    stats: [
+      {
+        key: 'assigned',
+        labelKey: 'budgetPlans.tiles.assigned',
+        amount: view.header.totalAssigned,
+        toned: false,
+      },
+      {
+        key: 'spent',
+        labelKey: 'budgetPlans.tiles.spent',
+        amount: -view.header.totalActivity,
+        toned: false,
+      },
       {
         key: 'available',
         labelKey: 'budgetPlans.tiles.available',
-        amount: totalAvailable,
-        toneClass: amountToneClass({ amount: totalAvailable }),
+        amount: view.header.totalAvailable,
+        toned: true,
       },
       {
         key: 'overspent',
         labelKey: 'budgetPlans.tiles.overspent',
         amount: overspent.total,
-        toneClass: amountToneClass({ amount: overspent.total }),
-      },
-    ],
-    upcoming: [
-      {
-        key: 'inflows',
-        labelKey: 'budgetPlans.panel.inflows',
-        amount: income,
-        toneClass: amountToneClass({ amount: income }),
-      },
-      {
-        key: 'outflows',
-        labelKey: 'budgetPlans.panel.outflows',
-        amount: expense,
-        toneClass: amountToneClass({ amount: -expense }),
+        toned: true,
       },
     ],
   };

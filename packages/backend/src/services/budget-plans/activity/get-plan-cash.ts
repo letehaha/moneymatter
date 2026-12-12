@@ -3,7 +3,6 @@ import { Money } from '@common/types/money';
 import { logger } from '@js/utils/logger';
 import BudgetPlans from '@models/budget-plans.model';
 import { connection } from '@models/connection';
-import { getBaseCurrency } from '@models/users-currencies.model';
 import { buildRateForDay } from '@services/balances/revalue-balance-history.service';
 import { toDayKey } from '@services/exchange-rates/build-daily-pair-rate-resolver';
 import { getCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
@@ -22,6 +21,7 @@ interface CashRow {
   closing: string;
   nativeFlowOpening: string;
   flowOpening: string;
+  afterClosing: string;
   income: string;
   spending: string;
 }
@@ -30,11 +30,8 @@ const decimalToMinor = ({ value, decimals }: { value: string; decimals: number }
   Money.fromDecimal(value).toMinorUnits({ decimals });
 
 /**
- * Base-currency minor units at `decimals` (converted from the DECIMAL columns at the query boundary) held in the plan's accounts just before the `opening` and
- * `closing` days start ('yyyy-MM-dd', in `timezone`): the current balance minus every
- * transaction from then on, a card net of its credit limit when the user's
- * include-credit-limits setting is on. A foreign account's
- * opening is valued at the opening day's rate, so a later rate move shows as drift.
+ * Balances at local midnight in base-currency minor units. Card balances can be net of
+ * credit limits. Foreign opening balances use the opening day's rate.
  *
  * ponytail: every attached account counts as attached since the epoch; an
  * `attachedAt` column is the upgrade once attaching mid-plan must add inflow.
@@ -43,29 +40,29 @@ export const getPlanCash = async ({
   plan,
   opening,
   closing,
-  flowFrom = closing,
+  flowRange,
   decimals,
   timezone,
 }: {
   plan: BudgetPlans;
   opening: string;
   closing: string;
-  /** Day the cash-flow breakdown starts, inclusive. Defaults to an empty range. */
-  flowFrom?: string;
+  flowRange?: { from: string; until: string };
   /** The plan currency's decimals, which is the base currency's. */
   decimals: number;
   timezone: string;
 }) => {
   const openingAt = localMidnight({ param: 'opening' });
   const closingAt = localMidnight({ param: 'closing' });
+  const flowFrom = flowRange?.from ?? closing;
   const flowFromAt = localMidnight({ param: 'flowFrom' });
-  const [limits, baseCurrency, rows] = await Promise.all([
+  const flowUntilAt = localMidnight({ param: 'flowUntil' });
+  const [limits, rows] = await Promise.all([
     getUserSettings({ userId: plan.userId }).then((settings) =>
       settings.includeCreditLimitInStats
         ? getCreditLimitMinorByAccount({ userId: plan.userId, accountScope: 'owned', decimals })
         : new Map<RecordId, MinorUnits>(),
     ),
-    getBaseCurrency({ userId: plan.userId }),
     connection.sequelize.query(
       `
       WITH plan_accounts AS (
@@ -77,12 +74,12 @@ export const getPlanCash = async ({
         SELECT t."accountId", t."time",
                CASE WHEN t."transactionType" = 'income' THEN t."refAmount" ELSE -t."refAmount" END AS "ref",
                CASE WHEN t."transactionType" = 'income' THEN t."amount" ELSE -t."amount" END AS "native",
-               CASE WHEN t."time" >= ${flowFromAt} AND t."time" < ${closingAt} THEN
+               CASE WHEN t."time" >= ${flowFromAt} AND t."time" < ${flowUntilAt} THEN
                  CASE WHEN t."externalData" @> '{"balanceAdjustment": true}'::jsonb OR (t."transferId" IS NOT NULL AND EXISTS (
                    SELECT 1 FROM real_transactions peer
                    JOIN plan_accounts pa ON pa.id = peer."accountId"
                    WHERE peer."transferId" = t."transferId" AND peer.id <> t.id
-                     AND peer."time" >= ${flowFromAt} AND peer."time" < ${closingAt}
+                     AND peer."time" >= ${flowFromAt} AND peer."time" < ${flowUntilAt}
                  )) THEN 'other' ELSE t."transactionType"::text END
                END AS "flowType"
         FROM real_transactions t
@@ -95,6 +92,7 @@ export const getPlanCash = async ({
              a."refCurrentBalance" - COALESCE(SUM(s."ref") FILTER (WHERE s."time" >= ${closingAt}), 0) AS "closing",
              a."currentBalance" - COALESCE(SUM(s."native") FILTER (WHERE s."time" >= ${flowFromAt}), 0) AS "nativeFlowOpening",
              a."refCurrentBalance" - COALESCE(SUM(s."ref") FILTER (WHERE s."time" >= ${flowFromAt}), 0) AS "flowOpening",
+             COALESCE(SUM(s."ref") FILTER (WHERE s."time" >= ${closingAt} AND s."time" < ${flowUntilAt}), 0) AS "afterClosing",
              COALESCE(SUM(s."ref") FILTER (WHERE s."flowType" = 'income'), 0) AS "income",
              COALESCE(SUM(-s."ref") FILTER (WHERE s."flowType" = 'expense'), 0) AS "spending"
       FROM plan_accounts a
@@ -109,31 +107,24 @@ export const getPlanCash = async ({
           opening,
           closing,
           flowFrom,
+          flowUntil: flowRange?.until ?? closing,
           timezone,
         },
       },
     ) as Promise<CashRow[]>,
   ]);
 
-  const valueOpening = async ({
-    row,
-    date,
-    nativeAmount,
-    refAmount,
-  }: {
-    row: CashRow;
-    date: string;
-    nativeAmount: string;
-    refAmount: string;
-  }) => {
-    if (row.currencyCode === baseCurrency?.currencyCode)
-      return decimalToMinor({ value: refAmount, decimals }) - (limits.get(row.accountId) ?? 0);
+  const valueOpening = async ({ row, date }: { row: CashRow; date: string }) => {
+    const native = date === opening ? row.nativeOpening : row.nativeFlowOpening;
+    const ref = date === opening ? row.opening : row.flowOpening;
+    const bookValue = decimalToMinor({ value: ref, decimals }) - (limits.get(row.accountId) ?? 0);
+    if (row.currencyCode === plan.currencyCode) return bookValue;
 
     // The rate Balances revalue uses for the day; it reads stored rates only, never a provider.
     const openingDate = utcInstant({ date });
     const rateForDay = await buildRateForDay({
       account: { id: row.accountId, userId: plan.userId, currencyCode: row.currencyCode },
-      baseCurrencyCode: baseCurrency!.currencyCode,
+      baseCurrencyCode: plan.currencyCode,
       from: openingDate,
       to: openingDate,
     });
@@ -144,13 +135,13 @@ export const getPlanCash = async ({
         accountId: row.accountId,
         currency: row.currencyCode,
       });
-      return decimalToMinor({ value: refAmount, decimals }) - (limits.get(row.accountId) ?? 0);
+      return bookValue;
     }
 
     // The native figure stays a decimal through the rate and is rounded once, to the base minor unit:
     // rounding it to the base scale first would lose value (USD 0.60 at 100 JPY/USD is 60 JPY, not 100).
     const nativeLimit = limits.has(row.accountId) ? Money.fromDecimal(row.nativeLimit) : Money.zero();
-    return Money.fromDecimal(nativeAmount)
+    return Money.fromDecimal(native)
       .subtract(nativeLimit)
       .multiply(rate)
       .roundHalfEven(decimals)
@@ -162,16 +153,9 @@ export const getPlanCash = async ({
     0,
   );
   const openingBalance = ({ date }: { date: string }) =>
-    Promise.all(
-      rows.map((row) =>
-        valueOpening({
-          row,
-          date,
-          nativeAmount: date === opening ? row.nativeOpening : row.nativeFlowOpening,
-          refAmount: date === opening ? row.opening : row.flowOpening,
-        }),
-      ),
-    ).then((amounts) => amounts.reduce((sum, minor) => sum + minor, 0));
+    Promise.all(rows.map((row) => valueOpening({ row, date }))).then((amounts) =>
+      amounts.reduce((sum, minor) => sum + minor, 0),
+    );
 
   const poolOpening = openingBalance({ date: opening });
   const [openingCash, flowOpeningCash] = await Promise.all([
@@ -183,8 +167,9 @@ export const getPlanCash = async ({
     (total, row) => ({
       income: total.income + decimalToMinor({ value: row.income, decimals }),
       spending: total.spending + decimalToMinor({ value: row.spending, decimals }),
+      closing: total.closing + decimalToMinor({ value: row.afterClosing, decimals }),
     }),
-    { income: 0, spending: 0 },
+    { income: 0, spending: 0, closing: closingBalance },
   );
   return {
     opening: openingCash,

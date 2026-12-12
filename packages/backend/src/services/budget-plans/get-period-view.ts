@@ -27,7 +27,7 @@ import { getPlanActivity } from './activity/get-plan-activity';
 import { getPlanCash } from './activity/get-plan-cash';
 import { addUtcDays } from './date-ranges';
 import { findPlan } from './find-plan';
-import { FoldedPeriodView, foldPlan, lineOwnerResolver, periodMembership } from './fold/fold-plan';
+import { FoldedPeriodView, foldPlan, lineOwnerResolver } from './fold/fold-plan';
 import { foldPool } from './fold/fold-pool';
 import { GoalEvaluation, GoalPeriodAssigned, GoalSpec, evaluateGoal } from './fold/goal-ask';
 import { assignmentMinorUnits } from './fold/resolve-assigned';
@@ -39,29 +39,26 @@ import { ensurePeriods, loadLines } from './periods/ensure-periods';
 import { ownerCategories } from './validate-line-categories';
 
 const poolToApi = ({ pool, decimals }: { pool: BudgetPlanPool; decimals: number }): BudgetPlanPool => {
+  const decimal = (value: number) => minorUnitsToApiDecimal({ value, decimals });
+  const { readyToAssign, expectedRecurringIncome, committedLater, flow, balance } = pool;
   return {
-    readyToAssign: minorUnitsToApiDecimal({ value: pool.readyToAssign, decimals }),
-    expectedRecurringIncome:
-      pool.expectedRecurringIncome === null
-        ? null
-        : minorUnitsToApiDecimal({ value: pool.expectedRecurringIncome, decimals }),
-    committedLater: minorUnitsToApiDecimal({ value: pool.committedLater, decimals }),
+    readyToAssign: decimal(readyToAssign),
+    expectedRecurringIncome: expectedRecurringIncome === null ? null : decimal(expectedRecurringIncome),
+    committedLater: decimal(committedLater),
     flow: {
-      leftOver: minorUnitsToApiDecimal({ value: pool.flow.leftOver, decimals }),
-      income: minorUnitsToApiDecimal({ value: pool.flow.income, decimals }),
-      outsideSpending: minorUnitsToApiDecimal({ value: pool.flow.outsideSpending, decimals }),
-      fromLines: minorUnitsToApiDecimal({ value: pool.flow.fromLines, decimals }),
-      assigned: minorUnitsToApiDecimal({ value: pool.flow.assigned, decimals }),
+      leftOver: decimal(flow.leftOver),
+      income: decimal(flow.income),
+      outsideSpending: decimal(flow.outsideSpending),
+      fromLines: decimal(flow.fromLines),
+      assigned: decimal(flow.assigned),
     },
     balance: {
-      cash: minorUnitsToApiDecimal({ value: pool.balance.cash, decimals }),
-      inLines: minorUnitsToApiDecimal({ value: pool.balance.inLines, decimals }),
-      drift: minorUnitsToApiDecimal({ value: pool.balance.drift, decimals }),
-      ...(pool.balance.expectedRecurringIncome === undefined
+      cash: decimal(balance.cash),
+      inLines: decimal(balance.inLines),
+      drift: decimal(balance.drift),
+      ...(balance.expectedRecurringIncome === undefined
         ? {}
-        : {
-            expectedRecurringIncome: minorUnitsToApiDecimal({ value: pool.balance.expectedRecurringIncome, decimals }),
-          }),
+        : { expectedRecurringIncome: decimal(balance.expectedRecurringIncome) }),
     },
   };
 };
@@ -82,29 +79,21 @@ const periodPool = ({
   recurringByPeriod: Awaited<ReturnType<typeof getRecurringPaymentTotals>>;
   forecast: boolean;
 }): { pool: BudgetPlanPool; nextReadyToAssign: number | null } => {
-  const view = views.find((entry) => entry.period.id === periodId)!;
   const poolViews = views.filter((entry) => entry.period.startDate >= poolFrom);
+  const index = poolViews.findIndex(({ period }) => period.id === periodId);
+  const inLines = poolViews[index]!.header.totalAvailable;
+  const expected = ({ period }: FoldedPeriodView) => recurringByPeriod.get(period.id)?.poolIncome ?? 0;
   const poolPeriods = forecast
-    ? poolViews.map((entry) => ({
-        ...entry,
-        expectedRecurringIncome: recurringByPeriod.get(entry.period.id)?.poolIncome ?? 0,
-      }))
+    ? poolViews.map((entry) => ({ ...entry, expectedRecurringIncome: expected(entry) }))
     : poolViews;
   const entries = foldPool({ periods: poolPeriods, openingCash: cash.opening });
-  const index = poolViews.indexOf(view);
   const entry = entries[index]!;
-  const inLines = view.header.totalAvailable;
-  const expectedRecurringIncome = forecast ? (recurringByPeriod.get(periodId)?.poolIncome ?? 0) : null;
-  const totalExpected = forecast
-    ? poolViews
-        .slice(0, index + 1)
-        .reduce((sum, { period }) => sum + (recurringByPeriod.get(period.id)?.poolIncome ?? 0), 0)
-    : 0;
+  const totalExpected = forecast ? poolViews.slice(0, index + 1).reduce((sum, period) => sum + expected(period), 0) : 0;
 
   return {
     pool: {
       ...entry,
-      expectedRecurringIncome,
+      expectedRecurringIncome: forecast ? expected(poolViews[index]!) : null,
       balance: {
         cash: cash.closing,
         inLines,
@@ -132,13 +121,13 @@ const projectCash = ({
     remainingSpending += Math.max(0, unspentAssignment - (recurring.expensesByLine.get(line.lineId) ?? 0));
   }
 
-  const { opening: openingBalance, income, spending } = cash.flow;
+  const { opening: openingBalance, closing, income, spending } = cash.flow;
   return {
     openingBalance,
     income: income + recurring.upcoming.income,
     spending: spending + remainingSpending,
-    otherMovements: cash.closing - openingBalance - income + spending,
-    closingBalance: cash.closing + recurring.upcoming.income - remainingSpending,
+    otherMovements: closing - openingBalance - income + spending,
+    closingBalance: closing + recurring.upcoming.income - remainingSpending,
   };
 };
 
@@ -493,15 +482,15 @@ export const getPeriodView = async ({
       : end > today
         ? [view]
         : [];
-  const byId = new Map(foldInput.categories.map((category) => [category.id, category]));
   const tomorrow = addUtcDays({ date: today, days: 1 });
+  const byId = new Map(foldInput.categories.map((category) => [category.id, category]));
   const [cash, paces, noteRows, recurringByPeriod] = await Promise.all([
     poolFrom !== null || isCurrent
       ? getPlanCash({
           plan,
           opening: poolFrom ?? start,
           closing: end < tomorrow ? end : tomorrow,
-          flowFrom: isCurrent ? start : undefined,
+          flowRange: isCurrent ? { from: start, until: end } : undefined,
           decimals,
           timezone,
         })
@@ -519,14 +508,12 @@ export const getPeriodView = async ({
       today,
       timezone,
       decimals,
-      periods: recurringPeriods.map(({ period }) => ({
-        ...period,
+      periods: recurringPeriods.map(({ period, lines }) => ({
+        period,
         lineOf: lineOwnerResolver({
-          membership: periodMembership({
-            lines: foldInput.lines,
-            lineCategories: foldInput.lineCategories,
-            start: period.startDate,
-          }).membership,
+          membership: lines.flatMap(({ lineId, categoryIds }) =>
+            categoryIds.map((categoryId) => ({ lineId, categoryId })),
+          ),
           byId,
         }),
       })),
