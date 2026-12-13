@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const';
 import AccountLogo from '@/components/common/account-logo.vue';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
@@ -407,13 +408,12 @@ const apply = () => {
                       : $t('goals.accountsDialog.shareAriaLabel', { name: row.account.name })
                   "
                   :error-message="errorText({ row })"
-                  trailing-icon-css-class="px-3"
+                  trailing-icon-css-class="px-2"
                   @update:model-value="(value) => setValue({ row, value })"
                 >
                   <template #iconTrailing>
-                    <span class="text-muted-foreground text-sm">
-                      {{ isAmountMode({ row }) ? row.account.currencyCode : '%' }}
-                    </span>
+                    <CurrencyChip v-if="isAmountMode({ row })" :code="row.account.currencyCode" />
+                    <span v-else class="text-muted-foreground text-sm">%</span>
                   </template>
                 </InputField>
               </div>

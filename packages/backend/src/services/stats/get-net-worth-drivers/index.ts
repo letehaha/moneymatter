@@ -11,30 +11,22 @@ import {
 import { Money } from '@common/types/money';
 import { UnexpectedError } from '@js/errors';
 import { logger } from '@js/utils';
-import ExchangeRates from '@models/exchange-rates.model';
 import InvestmentTransaction from '@models/investments/investment-transaction.model';
 import PortfolioBalances from '@models/investments/portfolio-balances.model';
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Securities from '@models/investments/securities.model';
-import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
-import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
-import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
 import { getAggregatedBalanceHistory, toBalanceDateKey } from '@services/stats/get-balance-history';
+import { loadHistoricalFxLookup } from '@services/stats/load-historical-fx-lookup';
 import { fetchSavingsTransactions, generatePeriodBuckets, getScopedEnabledPortfolios } from '@services/stats/utils';
-import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 // The holdings/cash replays and their price + FX lookups are shared with
 // `get-combined-balance-history`, deliberately: this report's investment values
 // must agree with the net-worth chart the user reads them next to, and forking
 // the replay would let the two drift apart on every future fix.
-import {
-  buildUserRatesMap,
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '../get-combined-balance-history/exchange-rate-lookup';
 import { computeHoldingsValueByDate } from '../get-combined-balance-history/holdings-replay';
 import {
   accumulateCashDeltas,
@@ -46,7 +38,7 @@ import {
 } from '../get-combined-balance-history/security-price-anchors';
 import { createFindPriceForDate } from '../get-combined-balance-history/security-price-lookup';
 import type { CurrentBalanceRow, SecurityRow, TransferRow } from '../get-combined-balance-history/types';
-import { buildBoundaryDates, buildDenseDateRange } from './date-range';
+import { buildBoundaryDates } from './date-range';
 import {
   type InvestmentGrowthMinor,
   type PortfolioGrowthSeries,
@@ -148,21 +140,19 @@ const buildDegraded = ({
 };
 
 /**
- * Investment slice: holdings value on each snapshot day, uninvested portfolio
- * cash on every day, and the per-bucket growth that separates market movement from
+ * Investment slice: holdings value and uninvested portfolio cash on each
+ * snapshot day, and the per-bucket growth that separates market movement from
  * money the user put in — derived one portfolio at a time and summed.
  */
 const calculateInvestmentSlice = async ({
   userId,
   boundaryDates,
-  denseDates,
   userBaseCurrencyPromise,
   portfolioIdsFilter,
   decimals,
 }: {
   userId: number;
   boundaryDates: string[];
-  denseDates: string[];
   userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
   /**
    * When non-empty, restricts the slice to these portfolios. The restriction is
@@ -305,33 +295,17 @@ const calculateInvestmentSlice = async ({
   // the prior trading day's price and rate.
   const dataFetchMinDate = format(subDays(parseISO(minDate), 7), 'yyyy-MM-dd');
 
-  const usdRateQuoteCodes = [...new Set([userBaseCurrency.currencyCode, ...currencyCodes])].filter(
-    (code) => code !== API_LAYER_BASE_CURRENCY_CODE,
-  );
+  const missingRateCurrencies = new Set<string>();
 
-  const [securityPrices, userCustomExchangeRates, systemExchangeRates] = await Promise.all([
+  const [securityPrices, getExchangeRate] = await Promise.all([
     loadDailySecurityPrices({ securityIds, fromDate: dataFetchMinDate, toDate: maxDate }),
-    UserExchangeRates.findAll({
-      where: {
-        userId,
-        baseCode: { [Op.in]: currencyCodes },
-        quoteCode: userBaseCurrency.currencyCode,
-        date: { [Op.between]: [dataFetchMinDate, maxDate] },
-      },
-      attributes: ['baseCode', 'quoteCode', 'date', 'rate'],
-      raw: true,
-    }),
-    ExchangeRates.findAll({
-      where: {
-        baseCode: API_LAYER_BASE_CURRENCY_CODE,
-        quoteCode: { [Op.in]: usdRateQuoteCodes },
-        date: { [Op.between]: [startOfDay(parseISO(dataFetchMinDate)), endOfDay(parseISO(maxDate))] },
-      },
-      order: [
-        ['quoteCode', 'ASC'],
-        ['date', 'ASC'],
-      ],
-      raw: true,
+    loadHistoricalFxLookup({
+      userId,
+      baseCurrencyCode: userBaseCurrency.currencyCode,
+      currencyCodes,
+      fromDate: dataFetchMinDate,
+      toDate: maxDate,
+      onMissingRate: ({ currencyCode }) => missingRateCurrencies.add(currencyCode),
     }),
   ]);
 
@@ -345,21 +319,6 @@ const calculateInvestmentSlice = async ({
       windowStart: dataFetchMinDate,
     }),
   );
-  const userRatesMap = buildUserRatesMap(userCustomExchangeRates);
-
-  const { usdRatesMap, usdRateDatesByQuote } = await buildUsdRateLookup({
-    systemRates: systemExchangeRates,
-    quoteCodes: usdRateQuoteCodes,
-    windowStart: dataFetchMinDate,
-  });
-
-  const missingRateCurrencies = new Set<string>();
-  const getExchangeRate = createGetExchangeRate({
-    userBaseCurrencyCode: userBaseCurrency.currencyCode,
-    userRatesMap,
-    findLatestUsdRate: createFindLatestUsdRate({ usdRatesMap, usdRateDatesByQuote }),
-    onMissingRate: ({ currencyCode }) => missingRateCurrencies.add(currencyCode),
-  });
 
   // A holding with no price on a snapshot day is carried at cost basis by the
   // replay, understating its price movement; collect which securities and which
@@ -369,11 +328,11 @@ const calculateInvestmentSlice = async ({
 
   const transactionsByPortfolio = Map.groupBy(transactions, (tx) => tx.portfolioId);
 
-  // Holdings take the sparse snapshot days: the replay folds every transaction
+  // Holdings and cash take the sparse snapshot days: both replays fold every row
   // dated on or before each day, so skipping days between them changes nothing
   // and saves valuing every holding on every date.
   //
-  // Replayed one portfolio at a time so each portfolio's growth is derived from its
+  // Holdings are replayed one portfolio at a time so each portfolio's growth is derived from its
   // own holdings and its own flows. The replay is already per-portfolio internally
   // and every fold downstream is linear over integer minor units, so the totals summed
   // back up are the same numbers a single whole-scope pass would produce.
@@ -393,8 +352,6 @@ const calculateInvestmentSlice = async ({
     }),
   }));
 
-  // Cash, by contrast, only adds deltas landing exactly on a listed day, so a
-  // sparse list would silently drop every delta in between. It gets every day.
   const cashInBaseByDate = computePortfolioCashByDate({
     cashDeltaByCurrencyDay: accumulateCashDeltas({
       transactions,
@@ -402,7 +359,7 @@ const calculateInvestmentSlice = async ({
       portfolioIdSet: new Set(portfolioIds),
     }),
     currentBalances,
-    uniqueDates: denseDates,
+    uniqueDates: boundaryDates,
     maxDate,
     getExchangeRate,
     // Same key the cash-row fetch was bounded with — avoids a midnight-boundary disagreement mid-request.
@@ -477,7 +434,7 @@ const calculateInvestmentSlice = async ({
   });
 
   const cashMinorByDate = new Map<string, MinorUnits>();
-  for (const dateStr of denseDates) {
+  for (const dateStr of boundaryDates) {
     // `computePortfolioCashByDate` omits days whose running cash nets to zero, so a missing
     // entry legitimately means zero cash — the fallback stays.
     cashMinorByDate.set(dateStr, Money.fromDecimal(cashInBaseByDate.get(dateStr) ?? 0).toMinorUnits({ decimals }));
@@ -527,7 +484,6 @@ export const getNetWorthDrivers = async ({
   }
 
   const boundaryDates = buildBoundaryDates({ buckets });
-  const denseDates = buildDenseDateRange({ boundaryDates });
 
   // One read transaction pins a single Postgres connection across the fan-out
   // below, rather than each branch checking out its own and a burst of report
@@ -543,7 +499,6 @@ export const getNetWorthDrivers = async ({
       calculateInvestmentSlice({
         userId,
         boundaryDates,
-        denseDates,
         userBaseCurrencyPromise,
         portfolioIdsFilter: portfolioIds,
         decimals,
@@ -556,6 +511,7 @@ export const getNetWorthDrivers = async ({
         accountScope: 'owned',
         from: boundaryDates[0]!,
         to: boundaryDates[boundaryDates.length - 1]!,
+        targetDates: boundaryDates,
         categoryFilter: { exclude: NON_CASH_ACCOUNT_CATEGORIES },
         decimals,
       }),
@@ -571,8 +527,8 @@ export const getNetWorthDrivers = async ({
 
   const accountsMinorByDate = new Map(accountsBalanceHistory.map((item) => [item.date, asMinorUnits(item.amount)]));
 
-  // `getAggregatedBalanceHistory` fills every day in its range, so a non-empty history that
-  // misses a boundary day is a key-derivation bug, not zero cash. Fail loud rather than let
+  // `getAggregatedBalanceHistory` fills every boundary day, so a non-empty history that
+  // misses one is a key-derivation bug, not zero cash. Fail loud rather than let
   // `?? 0` silently drop the whole account-cash component of this bucket's net worth. An empty
   // history (user with no account balances at all) is a real zero.
   const resolveAccountsMinor = (periodEndKey: string): MinorUnits => {

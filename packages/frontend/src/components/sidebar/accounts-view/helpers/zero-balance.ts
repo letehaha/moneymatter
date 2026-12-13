@@ -1,6 +1,6 @@
 import type { AccountGroups } from '@/common/types/models';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_TYPES, AccountModel } from '@bt/shared/types';
 
 import { collectGroupAccounts } from './account-totals';
 
@@ -11,6 +11,7 @@ interface ZeroBalanceAccount {
   creditLimit: number;
   refCreditLimit: number;
   accountCategory: string;
+  type: ACCOUNT_TYPES;
 }
 
 /**
@@ -32,6 +33,7 @@ export const isZeroBalanceAccount = ({
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
     accountCategory: account.accountCategory,
+    accountType: account.type,
   }).displayBalance === 0;
 
 /**

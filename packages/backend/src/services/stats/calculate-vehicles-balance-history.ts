@@ -3,20 +3,13 @@ import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
-import ExchangeRates from '@models/exchange-rates.model';
 import { findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
-import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import Vehicles from '@models/vehicles.model';
-import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
-import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
-import {
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { loadHistoricalFxLookup } from '@services/stats/load-historical-fx-lookup';
 import { computeVehicleValue } from '@services/vehicles/compute-vehicle-value';
-import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
+import { endOfDay, format, parseISO, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 const formatDate = (date: Date | string): string => format(date, 'yyyy-MM-dd');
@@ -146,10 +139,12 @@ export const calculateVehiclesBalanceHistory = async ({
     else txsByAccount.set(tx.accountId, [tx]);
   }
 
-  const decimalsByCurrency = new Map<string, number>();
-  for (const { account } of activeVehicles) {
-    decimalsByCurrency.set(account.currencyCode, await getCurrencyDecimals({ userId, code: account.currencyCode }));
-  }
+  const accountCurrencyCodes = [...new Set(activeVehicles.map(({ account }) => account.currencyCode))];
+  const decimalsByCurrency = new Map(
+    await Promise.all(
+      accountCurrencyCodes.map(async (code) => [code, await getCurrencyDecimals({ userId, code })] as const),
+    ),
+  );
 
   const vehicleComputes: VehicleCompute[] = activeVehicles.map((vehicle) => {
     const accountDecimals = decimalsByCurrency.get(vehicle.account.currencyCode)!;
@@ -196,56 +191,13 @@ export const calculateVehiclesBalanceHistory = async ({
   const minRangeDate = uniqueDates[0] ?? maxDate;
   const dataFetchMinDate = format(subDays(parseISO(minRangeDate), 7), 'yyyy-MM-dd');
 
-  const vehicleCurrencyCodes = [...new Set(vehicleComputes.map((v) => v.accountCurrencyCode))];
-  const usdRateQuoteCodes = [...new Set([userBaseCurrency.currencyCode, ...vehicleCurrencyCodes])].filter(
-    (code) => code !== API_LAYER_BASE_CURRENCY_CODE,
-  );
-
-  type ExchangeRateRow = Pick<UserExchangeRates, 'baseCode' | 'quoteCode' | 'date' | 'rate'>;
-
-  const [userCustomExchangeRates, systemExchangeRates] = await Promise.all([
-    UserExchangeRates.findAll({
-      where: {
-        userId,
-        baseCode: { [Op.in]: vehicleCurrencyCodes },
-        quoteCode: userBaseCurrency.currencyCode,
-        date: { [Op.between]: [dataFetchMinDate, maxDate] },
-      },
-      attributes: ['baseCode', 'quoteCode', 'date', 'rate'],
-      raw: true,
-    }) as Promise<ExchangeRateRow[]>,
-    ExchangeRates.findAll({
-      where: {
-        baseCode: API_LAYER_BASE_CURRENCY_CODE,
-        quoteCode: { [Op.in]: usdRateQuoteCodes },
-        date: {
-          [Op.between]: [startOfDay(parseISO(dataFetchMinDate)), endOfDay(parseISO(maxDate))],
-        },
-      },
-      order: [
-        ['quoteCode', 'ASC'],
-        ['date', 'ASC'],
-      ],
-      raw: true,
-    }),
-  ]);
-
-  const userRatesMap = new Map<string, number>();
-  for (const r of userCustomExchangeRates) {
-    userRatesMap.set(`${r.baseCode}_${formatDate(r.date)}`, r.rate);
-  }
-
-  const { usdRatesMap, usdRateDatesByQuote } = await buildUsdRateLookup({
-    systemRates: systemExchangeRates,
-    quoteCodes: usdRateQuoteCodes,
-    windowStart: dataFetchMinDate,
-  });
-
   const missingRateCurrencies = new Set<string>();
-  const getExchangeRate = createGetExchangeRate({
-    userBaseCurrencyCode: userBaseCurrency.currencyCode,
-    userRatesMap,
-    findLatestUsdRate: createFindLatestUsdRate({ usdRatesMap, usdRateDatesByQuote }),
+  const getExchangeRate = await loadHistoricalFxLookup({
+    userId,
+    baseCurrencyCode: userBaseCurrency.currencyCode,
+    currencyCodes: vehicleComputes.map((v) => v.accountCurrencyCode),
+    fromDate: dataFetchMinDate,
+    toDate: maxDate,
     onMissingRate: ({ currencyCode, approximated }) => {
       if (!approximated) missingRateCurrencies.add(currencyCode);
     },
@@ -258,6 +210,10 @@ export const calculateVehiclesBalanceHistory = async ({
       const valueInAccountMinor = vehicleValueAtDate(vehicle, dateStr);
       if (valueInAccountMinor === 0) continue;
       const rate = getExchangeRate(vehicle.accountCurrencyCode, dateStr);
+      if (rate === 1 && vehicle.accountDecimals === decimals) {
+        totalInBaseMinor += valueInAccountMinor;
+        continue;
+      }
       totalInBaseMinor += Money.fromMinorUnits({ value: valueInAccountMinor, decimals: vehicle.accountDecimals })
         .multiply(rate)
         .roundHalfEven(decimals)

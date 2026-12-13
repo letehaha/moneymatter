@@ -93,69 +93,65 @@ async function buildAccountWhere({
  */
 export const toBalanceDateKey = toUtcDateString;
 
+type BalanceRowsAccounts =
+  | ({
+      accountScope: AccountScope;
+      categoryFilter?: AccountCategoryFilter;
+      resolvedAccountIds?: never;
+    } & AccountSelection)
+  | {
+      /** Account ids the caller already resolved: skips the `Accounts` read. */
+      resolvedAccountIds: string[];
+      accountScope?: never;
+      categoryFilter?: never;
+      accountIds?: never;
+      ignoreExcludeFromStats?: never;
+    };
+
 /**
- * Fetches the balance rows for the accounts named by `accountScope` within a specified date
- * range.
+ * Fetches the balance rows for the selected accounts within a specified date range.
  * An account with no row dated on "from" also gets its latest earlier balance as a row
  * dated "from". An account with no row in the range and none before "from" gets its
  * earliest balance after "to" instead, dated "from" (or "to" when "from" is absent).
  */
 export const getBalanceHistoryRows = async ({
   userId,
-  accountScope,
   from,
   to,
-  categoryFilter,
-  accountIds,
-  ignoreExcludeFromStats,
   decimals,
+  ...selection
 }: {
   userId: number;
-  accountScope: AccountScope;
   from?: string;
   to?: string;
-  categoryFilter?: AccountCategoryFilter;
   decimals: number;
-} & AccountSelection): Promise<BalanceHistoryRow[]> => {
-  const dataAttributes = ['date', 'amount', 'accountId'];
-  const accountWhere = await buildAccountWhere({
-    userId,
-    accountScope,
-    categoryFilter,
-    accountIds,
-    ignoreExcludeFromStats,
-  });
+} & BalanceRowsAccounts): Promise<BalanceHistoryRow[]> => {
+  const allAccountIds = selection.resolvedAccountIds
+    ? selection.resolvedAccountIds
+    : (
+        (await Accounts.default.findAll({
+          where: await buildAccountWhere({ userId, ...selection }),
+          attributes: ['id'],
+          raw: true,
+        })) as { id: string }[]
+      ).map((acc) => acc.id);
 
-  const [allUserAccounts, balancesInRange] = await Promise.all([
-    Accounts.default.findAll({
-      where: accountWhere,
-      attributes: ['id'],
-    }),
-    Balances.default.findAll({
-      where: getWhereConditionForTime({ from, to, columnName: 'date' }),
-      // `accountId` as secondary sort to make ties deterministic across query
-      // plans. Without it, Postgres returns same-date rows in whatever order
-      // the chosen access path produces (heap order under a seq scan, index
-      // order under the `(accountId, date)` unique index), which differs
-      // between environments and across schema changes.
-      order: [
-        ['date', 'ASC'],
-        ['accountId', 'ASC'],
-      ],
-      include: [
-        {
-          model: Accounts.default,
-          where: accountWhere,
-          attributes: [],
-        },
-      ],
-      attributes: dataAttributes,
-      raw: true,
-    }) as unknown as Promise<RawBalanceRow[]>,
-  ]);
+  if (!allAccountIds.length) return [];
+
+  const balancesInRange = (await Balances.default.findAll({
+    where: { accountId: { [Op.in]: allAccountIds }, ...getWhereConditionForTime({ from, to, columnName: 'date' }) },
+    // `accountId` as secondary sort to make ties deterministic across query
+    // plans. Without it, Postgres returns same-date rows in whatever order
+    // the chosen access path produces.
+    order: [
+      ['date', 'ASC'],
+      ['accountId', 'ASC'],
+    ],
+    attributes: ['date', 'amount', 'accountId'],
+    raw: true,
+  })) as unknown as RawBalanceRow[];
 
   let data = balancesInRange.map((row) => toMinorRow({ row, decimals }));
-  const allAccountIds = allUserAccounts.map((acc) => acc.id);
 
   const accountIdsWithRecordsInRange = new Set(balancesInRange.map((b) => b.accountId));
   const accountIdsWithNoRecords = allAccountIds.filter((id) => !accountIdsWithRecordsInRange.has(id));
@@ -163,49 +159,50 @@ export const getBalanceHistoryRows = async ({
   // Balances rows are sparse, so an account without a row on `from` is seeded there with its
   // latest pre-range balance; unseeded, its first in-range value would back-fill earlier days.
   // `toBalanceDateKey(from)` is the day the range query's lower bound resolves to.
-  if ((from && allAccountIds.length) || (accountIdsWithNoRecords.length && to)) {
-    const [latestBalancesBeforeFrom, balancesAfterTo] = await Promise.all([
-      from && allAccountIds.length
+  if (from || (accountIdsWithNoRecords.length && to)) {
+    const fromKey = from ? toBalanceDateKey(from) : undefined;
+    const accountIdsOnFrom = new Set(
+      balancesInRange.filter((b) => toBalanceDateKey(b.date) === fromKey).map((b) => b.accountId),
+    );
+    const accountIdsMissingOnFrom = fromKey ? allAccountIds.filter((id) => !accountIdsOnFrom.has(id)) : [];
+
+    const [latestBalancesBeforeFrom, earliestBalancesAfterTo] = await Promise.all([
+      accountIdsMissingOnFrom.length
         ? (connection.sequelize.query(
             `
-            SELECT DISTINCT ON (b."accountId") b."accountId", b."amount"
-              FROM "Balances" b
-             WHERE b."accountId" IN (:accountIds)
-               AND b."date" < :from
-               AND NOT EXISTS (
-                 SELECT 1 FROM "Balances" on_from
-                  WHERE on_from."accountId" = b."accountId" AND on_from."date" = :from
-               )
-             ORDER BY b."accountId", b."date" DESC
+            SELECT b."accountId", b."amount"
+              FROM unnest(ARRAY[:accountIds]::uuid[]) AS a(id)
+             CROSS JOIN LATERAL (
+               SELECT "accountId", "amount"
+                 FROM "Balances"
+                WHERE "accountId" = a.id AND "date" < :from
+                ORDER BY "date" DESC
+                LIMIT 1
+             ) b
             `,
-            { type: QueryTypes.SELECT, replacements: { accountIds: allAccountIds, from: toBalanceDateKey(from) } },
+            { type: QueryTypes.SELECT, replacements: { accountIds: accountIdsMissingOnFrom, from: fromKey } },
           ) as Promise<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>)
         : Promise.resolve<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>([]),
       to && accountIdsWithNoRecords.length
-        ? (Balances.default.findAll({
-            where: {
-              accountId: { [Op.in]: accountIdsWithNoRecords },
-              date: { [Op.gt]: to },
+        ? (connection.sequelize.query(
+            `
+            SELECT b."accountId", b."amount"
+              FROM unnest(ARRAY[:accountIds]::uuid[]) AS a(id)
+             CROSS JOIN LATERAL (
+               SELECT "accountId", "amount"
+                 FROM "Balances"
+                WHERE "accountId" = a.id AND "date" > :to
+                ORDER BY "date" ASC
+                LIMIT 1
+             ) b
+            `,
+            {
+              type: QueryTypes.SELECT,
+              replacements: { accountIds: accountIdsWithNoRecords, to: toBalanceDateKey(to) },
             },
-            attributes: dataAttributes,
-            raw: true,
-          }) as unknown as Promise<RawBalanceRow[]>)
-        : Promise.resolve<RawBalanceRow[]>([]),
+          ) as Promise<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>)
+        : Promise.resolve<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>([]),
     ]);
-
-    const afterByAccount = new Map<string, BalanceHistoryRow[]>();
-    for (const b of balancesAfterTo.map((row) => toMinorRow({ row, decimals }))) {
-      const items = afterByAccount.get(b.accountId);
-      if (items) {
-        items.push(b);
-      } else {
-        afterByAccount.set(b.accountId, [b]);
-      }
-    }
-
-    for (const items of afterByAccount.values()) {
-      items.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    }
 
     const overrideDate = new Date(from ?? to ?? new Date());
     const latestBalances: BalanceHistoryRow[] = latestBalancesBeforeFrom.map((b) => ({
@@ -215,18 +212,9 @@ export const getBalanceHistoryRows = async ({
     const seededAccountIds = new Set(latestBalancesBeforeFrom.map((b) => b.accountId));
 
     // Accounts with no in-range and no pre-range row take their earliest post-range balance.
-    for (const accountId of accountIdsWithNoRecords) {
-      if (seededAccountIds.has(accountId)) continue;
-
-      const afterBalances = afterByAccount.get(accountId);
-      if (afterBalances && afterBalances.length > 0) {
-        const b = afterBalances[0]!;
-        latestBalances.push({
-          accountId: b.accountId,
-          amount: b.amount,
-          date: overrideDate,
-        });
-      }
+    for (const b of earliestBalancesAfterTo) {
+      if (seededAccountIds.has(b.accountId)) continue;
+      latestBalances.push({ ...toMinorRow({ row: b, decimals }), date: overrideDate });
     }
 
     // Combine results — same `(date, accountId)` order as the main query so
@@ -295,8 +283,11 @@ export const getLoanDebtStartByAccount = async ({
 }: {
   rows: Pick<BalanceHistoryRow, 'accountId'>[];
 }): Promise<Map<string, string>> => {
+  const accountIds = [...new Set(rows.map((row) => row.accountId))];
+  if (!accountIds.length) return new Map();
+
   const loans = await LoanDetails.findAll({
-    where: { accountId: { [Op.in]: [...new Set(rows.map((row) => row.accountId))] } },
+    where: { accountId: { [Op.in]: accountIds } },
     attributes: ['accountId', 'startDate', 'balanceAnchorDate'],
   });
 
@@ -308,105 +299,135 @@ export const getLoanDebtStartByAccount = async ({
   );
 };
 
+/**
+ * Only loan-category accounts own a `LoanDetails` row: it is created with the loan account and
+ * a loan's category cannot change.
+ */
+const selectionMayHoldLoans = ({ categoryFilter }: { categoryFilter?: AccountCategoryFilter }): boolean => {
+  if (categoryFilter?.only?.length) return categoryFilter.only.includes(ACCOUNT_CATEGORIES.loan);
+  if (categoryFilter?.exclude?.length) return !categoryFilter.exclude.includes(ACCOUNT_CATEGORIES.loan);
+  return true;
+};
+
+const getSelectionDebtStartByAccount = ({
+  rows,
+  categoryFilter,
+}: {
+  rows: Pick<BalanceHistoryRow, 'accountId'>[];
+  categoryFilter?: AccountCategoryFilter;
+}): Promise<Map<string, string>> =>
+  selectionMayHoldLoans({ categoryFilter }) ? getLoanDebtStartByAccount({ rows }) : Promise.resolve(new Map());
+
 interface AggregatedBalanceHistoryItem {
   date: string;
   amount: number;
 }
 
-interface BalanceFillIndex {
-  /** Accounts that carry at least one row, so they get a value on every date. */
-  accountIds: Set<string>;
-  /** Every date in the requested range, ascending. */
-  allDates: string[];
-  /** "accountId_date" -> minor units, for O(1) lookup of a known value. */
-  minorByAccountAndDate: Map<string, number>;
-  /** accountId -> earliest row's (date, minor units), used for back-fill. */
-  earliestRowByAccount: Map<string, { dateStr: string; minor: number }>;
+interface BalanceFillRow {
+  dateStr: string;
+  minor: number;
 }
 
+interface BalanceFillIndex {
+  /** accountId -> its rows ascending by day (same-day rows in input order), in first-appearance order. */
+  rowsByAccount: Map<string, BalanceFillRow[]>;
+  /** The dates to emit, ascending. */
+  dates: string[];
+  /** First day of the filled range. Rows before it never carry into it. */
+  rangeStart: string;
+}
+
+const compareFillRows = (a: BalanceFillRow, b: BalanceFillRow): number => a.dateStr.localeCompare(b.dateStr);
+
 /**
- * Builds the shared lookup structures both fills iterate over: the ascending
- * date range and, in a single pass over the rows, an "accountId_date -> minor units"
- * map plus each account's earliest row for back-filling prior dates.
+ * Groups the rows per account and resolves the dates to emit: `targetDates` when given,
+ * else every day from `from` (or the earliest row) to `to` (or the latest row).
  */
 function buildBalanceFillIndex({
   data,
   from,
   to,
+  targetDates,
 }: {
   data: BalanceHistoryRow[];
   from?: string;
   to?: string;
+  targetDates?: string[];
 }): BalanceFillIndex {
-  // Extract unique account IDs and dates from the data.
-  const accountIds = new Set(data.map((item) => item.accountId));
-  const datesList = new Set(data.map((item) => toBalanceDateKey(item.date)));
+  const rowsByAccount = new Map<string, BalanceFillRow[]>();
+  let minDateStr = '';
+  let maxDateStr = '';
+  for (const item of data) {
+    const row = { dateStr: toBalanceDateKey(item.date), minor: item.amount };
+    const rows = rowsByAccount.get(item.accountId);
+    if (rows) rows.push(row);
+    else rowsByAccount.set(item.accountId, [row]);
 
-  // Determine the earliest and latest dates in the dataset.
-  const sortedDates = Array.from(datesList).toSorted();
+    if (!minDateStr || row.dateStr < minDateStr) minDateStr = row.dateStr;
+    if (!maxDateStr || row.dateStr > maxDateStr) maxDateStr = row.dateStr;
+  }
 
-  // Use requested from/to dates if provided, otherwise use data range
-  const firstDate = from ? new Date(from) : new Date(sortedDates[0]!);
-  const lastDate = to ? new Date(to) : new Date(sortedDates[sortedDates.length - 1]!);
+  for (const rows of rowsByAccount.values()) {
+    if (rows.some((row, i) => i > 0 && row.dateStr < rows[i - 1]!.dateStr)) rows.sort(compareFillRows);
+  }
 
-  // Generate a list of all dates from the earliest to the latest.
-  const allDates: string[] = [];
+  const firstDate = from ? new Date(from) : new Date(minDateStr);
+  const rangeStart = toBalanceDateKey(firstDate);
+
+  if (targetDates) return { rowsByAccount, dates: targetDates, rangeStart };
+
+  const lastDate = to ? new Date(to) : new Date(maxDateStr);
+  const dates: string[] = [];
   // oxlint-disable-next-line no-unmodified-loop-condition -- dt is mutated via setUTCDate()
   for (let dt = new Date(firstDate); dt <= lastDate; dt.setUTCDate(dt.getUTCDate() + 1)) {
-    allDates.push(toBalanceDateKey(dt));
+    dates.push(toBalanceDateKey(dt));
   }
 
-  const minorByAccountAndDate = new Map<string, number>();
-  const earliestRowByAccount = new Map<string, { dateStr: string; minor: number }>();
-  for (const item of data) {
-    const dateStr = toBalanceDateKey(item.date);
-    minorByAccountAndDate.set(`${item.accountId}_${dateStr}`, item.amount);
-
-    const earliest = earliestRowByAccount.get(item.accountId);
-    if (!earliest || dateStr < earliest.dateStr) {
-      earliestRowByAccount.set(item.accountId, { dateStr, minor: item.amount });
-    }
-  }
-
-  return { accountIds, allDates, minorByAccountAndDate, earliestRowByAccount };
+  return { rowsByAccount, dates, rangeStart };
 }
 
 /**
- * The minor units an account carries on `date` while forward-filling: the row on that
- * date if present, otherwise the opening/earliest value for dates before the
- * account's first record, otherwise the previous day's carried value.
+ * One account's minor units on each of `dates`: the latest row on or before the date,
+ * the opening/earliest value for dates before the account's first row, and 0 for days before
+ * `debtStart` while the carried value keeps advancing so the debt appears on `debtStart`.
  *
  * `openingMinor` back-fills the dates STRICTLY BEFORE the account's earliest
  * record. Loans pass their `initialBalance` here (the outstanding as-of the
  * anchor date) so a payoff dated on the anchor day — which folds the anchor-day
  * row toward zero — can't retroactively rewrite the outstanding shown on earlier
- * days. `initialBalance` never changes on payment, so pre-anchor days stay
- * stable. The earliest record's own date always keeps its real value.
+ * days. The earliest record's own date always keeps its real value.
  */
-function carryForwardMinor({
-  date,
-  previousMinor,
-  earliest,
-  actualMinor,
+function fillAccountDays({
+  rows,
+  dates,
+  rangeStart,
   openingMinor,
+  debtStart,
 }: {
-  date: string;
-  previousMinor: number;
-  earliest: { dateStr: string; minor: number };
-  actualMinor: number | undefined;
+  rows: BalanceFillRow[];
+  dates: string[];
+  rangeStart: string;
   openingMinor: number | undefined;
-}): number {
-  if (actualMinor !== undefined) {
-    return actualMinor;
-  }
-  if (date < earliest.dateStr) {
-    return openingMinor !== undefined ? openingMinor : earliest.minor;
-  }
-  if (date === earliest.dateStr) {
-    return earliest.minor;
-  }
-  // Dates after the earliest record with no row keep the previous day's value.
-  return previousMinor;
+  debtStart: string | undefined;
+}): number[] {
+  const earliest = rows[0]!;
+  const beforeEarliestMinor = openingMinor ?? earliest.minor;
+
+  let next = 0;
+  while (next < rows.length && rows[next]!.dateStr < rangeStart) next += 1;
+
+  let currentMinor = 0;
+  return dates.map((date) => {
+    if (date < earliest.dateStr) {
+      currentMinor = beforeEarliestMinor;
+    } else {
+      while (next < rows.length && rows[next]!.dateStr <= date) {
+        currentMinor = rows[next]!.minor;
+        next += 1;
+      }
+    }
+    return debtStart && date < debtStart ? 0 : currentMinor;
+  });
 }
 
 /**
@@ -415,18 +436,21 @@ function carryForwardMinor({
  * when provided), and known values carry forward across dates with no rows.
  * Days before an account's `debtStartByAccount` day read 0.
  * Keyed `accountId → yyyy-MM-dd → minor units`. Every account present carries a value
- * for every date in the range.
+ * for every date in the range, or for every `targetDates` entry when given.
  */
 export function fillPerAccountBalanceSeries({
   data,
   from,
   to,
+  targetDates,
   openingMinorByAccount,
   debtStartByAccount,
 }: {
   data: BalanceHistoryRow[];
   from?: string;
   to?: string;
+  /** Ascending `yyyy-MM-dd` days to emit instead of every day; each reads as in the daily fill. */
+  targetDates?: string[];
   openingMinorByAccount?: Map<string, number>;
   debtStartByAccount?: Map<string, string>;
 }): Record<string, Record<string, number>> {
@@ -434,35 +458,22 @@ export function fillPerAccountBalanceSeries({
     return {};
   }
 
-  const { accountIds, allDates, minorByAccountAndDate, earliestRowByAccount } = buildBalanceFillIndex({
-    data,
-    from,
-    to,
-  });
+  const { rowsByAccount, dates, rangeStart } = buildBalanceFillIndex({ data, from, to, targetDates });
 
   const seriesByAccount: Record<string, Record<string, number>> = {};
 
-  for (const accountId of accountIds) {
-    const earliest = earliestRowByAccount.get(accountId);
-    if (!earliest) continue;
-
-    const openingMinor = openingMinorByAccount?.get(accountId);
-    const debtStart = debtStartByAccount?.get(accountId);
-    let currentMinor = 0;
+  for (const [accountId, rows] of rowsByAccount) {
+    const values = fillAccountDays({
+      rows,
+      dates,
+      rangeStart,
+      openingMinor: openingMinorByAccount?.get(accountId),
+      debtStart: debtStartByAccount?.get(accountId),
+    });
     const series: Record<string, number> = {};
-
-    for (const date of allDates) {
-      currentMinor = carryForwardMinor({
-        date,
-        previousMinor: currentMinor,
-        earliest,
-        actualMinor: minorByAccountAndDate.get(`${accountId}_${date}`),
-        openingMinor,
-      });
-      // Only the output is zeroed: `currentMinor` must keep carrying so the debt appears on `debtStart`.
-      series[date] = debtStart && date < debtStart ? 0 : currentMinor;
-    }
-
+    dates.forEach((date, i) => {
+      series[date] = values[i]!;
+    });
     seriesByAccount[accountId] = series;
   }
 
@@ -471,19 +482,20 @@ export function fillPerAccountBalanceSeries({
 
 /**
  * Aggregates balance trend data by filling gaps and summing all accounts per date.
- * Sums each account's forward-filled value straight into a single per-date total,
- * so no per-account day map is ever materialized.
  */
-function aggregateBalanceTrendData({
+export function aggregateBalanceTrendData({
   data,
   from,
   to,
+  targetDates,
   openingMinorByAccount,
   debtStartByAccount,
 }: {
   data: BalanceHistoryRow[];
   from?: string;
   to?: string;
+  /** Ascending `yyyy-MM-dd` days to emit instead of every day; each reads as in the daily fill. */
+  targetDates?: string[];
   openingMinorByAccount?: Map<string, number>;
   debtStartByAccount: Map<string, string>;
 }): AggregatedBalanceHistoryItem[] {
@@ -491,40 +503,24 @@ function aggregateBalanceTrendData({
     return [];
   }
 
-  const { accountIds, allDates, minorByAccountAndDate, earliestRowByAccount } = buildBalanceFillIndex({
-    data,
-    from,
-    to,
-  });
+  const { rowsByAccount, dates, rangeStart } = buildBalanceFillIndex({ data, from, to, targetDates });
 
-  const totalMinorByDate = new Map<string, number>();
+  const totals: number[] = dates.map(() => 0);
 
-  for (const accountId of accountIds) {
-    const earliest = earliestRowByAccount.get(accountId);
-    if (!earliest) continue;
-
-    const openingMinor = openingMinorByAccount?.get(accountId);
-    const debtStart = debtStartByAccount.get(accountId);
-    let currentMinor = 0;
-
-    for (const date of allDates) {
-      currentMinor = carryForwardMinor({
-        date,
-        previousMinor: currentMinor,
-        earliest,
-        actualMinor: minorByAccountAndDate.get(`${accountId}_${date}`),
-        openingMinor,
-      });
-      const minor = debtStart && date < debtStart ? 0 : currentMinor;
-      totalMinorByDate.set(date, (totalMinorByDate.get(date) ?? 0) + minor);
-    }
+  for (const [accountId, rows] of rowsByAccount) {
+    const values = fillAccountDays({
+      rows,
+      dates,
+      rangeStart,
+      openingMinor: openingMinorByAccount?.get(accountId),
+      debtStart: debtStartByAccount.get(accountId),
+    });
+    values.forEach((minor, i) => {
+      totals[i]! += minor;
+    });
   }
 
-  // `allDates` is already ascending, so the result is sorted by date.
-  return allDates.map((date) => ({
-    date,
-    amount: totalMinorByDate.get(date) ?? 0,
-  }));
+  return dates.map((date, i) => ({ date, amount: totals[i]! }));
 }
 
 /**
@@ -544,36 +540,31 @@ export const getAggregatedBalanceHistory = async ({
   accountScope,
   from,
   to,
+  targetDates,
   categoryFilter,
-  openingMinorByAccount,
   decimals,
 }: {
   userId: number;
   accountScope: AccountScope;
   from: string;
   to: string;
+  /** Ascending `yyyy-MM-dd` days to emit instead of every day in `[from, to]`. */
+  targetDates?: string[];
   categoryFilter?: AccountCategoryFilter;
   /** Decimals of the base currency: the scale the amounts are summed at. */
   decimals: number;
-  /**
-   * Per-account opening balance (minor units) used to back-fill dates before an
-   * account's earliest record. Supplied for the loan partition so same-day
-   * payoffs can't retroactively move earlier days (see aggregateBalanceTrendData).
-   */
-  openingMinorByAccount?: Map<string, number>;
 }): Promise<AggregatedBalanceHistoryItem[]> => {
   const rawBalanceHistory = await getBalanceHistoryRows({ userId, accountScope, from, to, categoryFilter, decimals });
 
-  const debtStartByAccount = await getLoanDebtStartByAccount({ rows: rawBalanceHistory });
+  const debtStartByAccount = await getSelectionDebtStartByAccount({ rows: rawBalanceHistory, categoryFilter });
 
-  return aggregateBalanceTrendData({ data: rawBalanceHistory, from, to, openingMinorByAccount, debtStartByAccount });
+  return aggregateBalanceTrendData({ data: rawBalanceHistory, from, to, targetDates, debtStartByAccount });
 };
 
 /**
  * Per-account daily balance series over the range, gap-filled with the same
  * carry-forward/back-fill rules as `getAggregatedBalanceHistory` but WITHOUT the
- * cross-account summation. For callers that classify each account individually
- * (e.g. the net-worth history splits credit cards by balance sign per account).
+ * cross-account summation, for callers that read each account individually.
  * Keyed `accountId → yyyy-MM-dd → minor units`; empty object when no balance data.
  */
 export const getPerAccountBalanceHistory = async ({
@@ -581,8 +572,6 @@ export const getPerAccountBalanceHistory = async ({
   accountScope,
   from,
   to,
-  categoryFilter,
-  openingMinorByAccount,
   accountIds,
   ignoreExcludeFromStats,
   decimals,
@@ -591,8 +580,6 @@ export const getPerAccountBalanceHistory = async ({
   accountScope: AccountScope;
   from: string;
   to: string;
-  categoryFilter?: AccountCategoryFilter;
-  openingMinorByAccount?: Map<string, number>;
   /** Decimals of the base currency: the scale the amounts are summed at. */
   decimals: number;
 } & AccountSelection): Promise<Record<string, Record<string, number>>> => {
@@ -601,7 +588,6 @@ export const getPerAccountBalanceHistory = async ({
     accountScope,
     from,
     to,
-    categoryFilter,
     accountIds,
     ignoreExcludeFromStats,
     decimals,
@@ -609,5 +595,5 @@ export const getPerAccountBalanceHistory = async ({
 
   const debtStartByAccount = await getLoanDebtStartByAccount({ rows: rawBalanceHistory });
 
-  return fillPerAccountBalanceSeries({ data: rawBalanceHistory, from, to, openingMinorByAccount, debtStartByAccount });
+  return fillPerAccountBalanceSeries({ data: rawBalanceHistory, from, to, debtStartByAccount });
 };

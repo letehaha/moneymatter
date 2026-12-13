@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { FormattedCategory } from '@/common/types';
 import { applyAutoTagOverride, getAutoAppliedTagIds } from '@/common/utils/auto-tag-override';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -247,12 +248,12 @@ const handleClearAll = () => {
                 :decimals="decimals"
                 only-positive
                 :placeholder="$t('dialogs.manageTransaction.splitDialog.amountPlaceholder')"
-                trailing-icon-css-class="px-3"
+                trailing-icon-css-class="px-2"
                 class="rounded-none border-0 bg-transparent tabular-nums focus-visible:ring-0 focus-visible:ring-offset-0"
                 @update:model-value="(val) => updateSplitAmount(index, val)"
               >
-                <template #iconTrailing>
-                  <span class="text-muted-foreground text-xs">{{ currencyCode }}</span>
+                <template v-if="currencyCode" #iconTrailing>
+                  <CurrencyChip :code="currencyCode" />
                 </template>
               </InputField>
             </div>

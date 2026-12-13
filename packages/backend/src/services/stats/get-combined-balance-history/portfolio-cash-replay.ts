@@ -108,7 +108,9 @@ export const computeOpeningCash = ({
 
 /**
  * Replay per-currency cash balances across the chart window, converting each
- * day's running balance to user base via `getExchangeRate` (day-of FX).
+ * listed day's running balance to user base via `getExchangeRate` (day-of FX).
+ * `uniqueDates` must be ascending and may be sparse: each listed day reads the
+ * running cash through that day, including deltas on unlisted days before it.
  *
  * Anchor formula `seed = stored - sum(all deltas through end-of-today)`:
  * shadow writers (importer cash seeds, the test/dev-only
@@ -116,7 +118,7 @@ export const computeOpeningCash = ({
  * rows, so anchoring on the stored value shifts every replayed day by the
  * same offset and the chart matches the portfolio detail page. This only
  * works when `cashDeltaByCurrencyDay` also includes deltas AFTER `maxDate`:
- * the seed subtracts them and the per-day loop (which stops at `maxDate`)
+ * the seed subtracts them and the replay (which stops at the last listed day)
  * never re-adds them.
  */
 export const computePortfolioCashByDate = ({
@@ -141,15 +143,21 @@ export const computePortfolioCashByDate = ({
   const firstDate = uniqueDates[0]!;
 
   for (const [cashCurrency, seed] of computeOpeningCash({ cashDeltaByCurrencyDay, currentBalances })) {
-    const byDay = cashDeltaByCurrencyDay.get(cashCurrency);
+    // Pre-window deltas share one sort key, so the stable sort keeps their Map insertion
+    // order and the float sum adds in the same order every run.
+    const deltas = [...(cashDeltaByCurrencyDay.get(cashCurrency) ?? [])].toSorted(([a], [b]) => {
+      const keyA = a < firstDate ? '' : a;
+      const keyB = b < firstDate ? '' : b;
+      if (keyA === keyB) return 0;
+      return keyA < keyB ? -1 : 1;
+    });
     let running = seed;
-    if (byDay) {
-      for (const [dateStr, delta] of byDay) {
-        if (dateStr < firstDate) running += delta;
-      }
-    }
+    let cursor = 0;
     for (const dateStr of uniqueDates) {
-      if (byDay) running += byDay.get(dateStr) ?? 0;
+      while (cursor < deltas.length && deltas[cursor]![0] <= dateStr) {
+        running += deltas[cursor]![1];
+        cursor += 1;
+      }
       if (running === 0) continue;
       const rate = getExchangeRate(cashCurrency, dateStr);
       cashInBaseByDate.set(dateStr, (cashInBaseByDate.get(dateStr) ?? 0) + running * rate);
@@ -157,10 +165,10 @@ export const computePortfolioCashByDate = ({
   }
 
   // Overwrite today's cell with the stored `refTotalCash` sum, but only when
-  // today is actually inside the window. A past-only window (`maxDate` before
-  // today) gets no overwrite — its replayed values ARE the historical truth,
-  // and today's stored cash does not belong on a historical date.
-  if (todayKey >= firstDate && todayKey <= maxDate) {
+  // today is a listed day inside the window. A past-only window (`maxDate`
+  // before today) gets no overwrite — its replayed values ARE the historical
+  // truth, and today's stored cash does not belong on a historical date.
+  if (todayKey <= maxDate && uniqueDates.includes(todayKey)) {
     let refTotalCashSum = 0;
     for (const b of currentBalances) refTotalCashSum += b.refTotalCash.toNumber();
     cashInBaseByDate.set(todayKey, refTotalCashSum);

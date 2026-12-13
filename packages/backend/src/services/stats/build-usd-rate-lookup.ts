@@ -48,23 +48,27 @@ export const buildUsdRateLookup = async ({
 }): Promise<UsdRateLookup> => {
   const anchorCodes = quoteCodes.filter((code) => code !== API_LAYER_BASE_CURRENCY_CODE);
 
-  // Only one row per currency is ever needed (the latest rate before the
-  // window), so DISTINCT ON does the per-currency top-1 inside Postgres and
-  // returns ~30 anchor rows — ExchangeRates is a global every-currency×every-day
-  // table, so anything broader ships tens of thousands of rows. A
-  // findOne-per-currency Promise.all would fan out into N parallel
-  // `pg.connect` spans that Sentry's detector flags as N+1.
+  // One top-1 index probe per currency via LATERAL: ExchangeRates is a global
+  // every-currency×every-day table, so a `DISTINCT ON` over everything before the
+  // window reads each currency's whole history to keep one row. A
+  // findOne-per-currency Promise.all would fan out into N parallel `pg.connect`
+  // spans that Sentry's detector flags as N+1.
   // TIMESTAMPTZ `date` comes back as a JS Date and FLOAT `rate` as a number,
   // matching UsdRateRow.
   const preWindowAnchors = anchorCodes.length
     ? ((await connection.sequelize.query(
         `
-        SELECT DISTINCT ON ("quoteCode") "quoteCode", "date", "rate"
-          FROM "ExchangeRates"
-         WHERE "baseCode" = :baseCode
-           AND "quoteCode" IN (:anchorCodes)
-           AND "date" < :windowStart
-         ORDER BY "quoteCode", "date" DESC
+        SELECT r."quoteCode", r."date", r."rate"
+          FROM unnest(ARRAY[:anchorCodes]::varchar[]) AS q(code)
+         CROSS JOIN LATERAL (
+           SELECT "quoteCode", "date", "rate"
+             FROM "ExchangeRates"
+            WHERE "baseCode" = :baseCode
+              AND "quoteCode" = q.code
+              AND "date" < :windowStart
+            ORDER BY "date" DESC
+            LIMIT 1
+         ) r
         `,
         {
           type: QueryTypes.SELECT,
@@ -84,11 +88,16 @@ export const buildUsdRateLookup = async ({
   const earliestRatesAfterWindow = uncoveredCodes.length
     ? ((await connection.sequelize.query(
         `
-        SELECT DISTINCT ON ("quoteCode") "quoteCode", "date", "rate"
-          FROM "ExchangeRates"
-         WHERE "baseCode" = :baseCode
-           AND "quoteCode" IN (:uncoveredCodes)
-         ORDER BY "quoteCode", "date" ASC
+        SELECT r."quoteCode", r."date", r."rate"
+          FROM unnest(ARRAY[:uncoveredCodes]::varchar[]) AS q(code)
+         CROSS JOIN LATERAL (
+           SELECT "quoteCode", "date", "rate"
+             FROM "ExchangeRates"
+            WHERE "baseCode" = :baseCode
+              AND "quoteCode" = q.code
+            ORDER BY "date" ASC
+            LIMIT 1
+         ) r
         `,
         {
           type: QueryTypes.SELECT,

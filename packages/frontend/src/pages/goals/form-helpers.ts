@@ -146,7 +146,7 @@ export const sumCountedAmount = ({
   shares: GoalAccountShare[];
   accountsById: Record<
     string,
-    Pick<AccountModel, 'currencyCode' | 'currentBalance' | 'creditLimit' | 'refCurrentBalance'> | undefined
+    Pick<AccountModel, 'type' | 'currencyCode' | 'currentBalance' | 'creditLimit' | 'refCurrentBalance'> | undefined
   >;
   holdersOf: (params: { accountId: RecordId }) => FixedAmountHolder[];
   baseDecimals: number;

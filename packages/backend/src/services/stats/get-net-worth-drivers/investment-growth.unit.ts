@@ -130,6 +130,23 @@ describe('accumulateInvestmentFlows', () => {
     expect(flows[1]!.buyNotional).toBe(80_000);
   });
 
+  it('steps over an empty bucket and stops at the window end', () => {
+    const flows = accumulateInvestmentFlows({
+      decimals: 2,
+      transactions: [
+        buildTx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2026-01-15', amount: 100 }),
+        buildTx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2026-01-31', amount: 200 }),
+        // Nothing in February: the next trade lands two buckets on.
+        buildTx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2026-03-01', amount: 400 }),
+        buildTx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2026-03-31', amount: 800 }),
+        buildTx({ category: INVESTMENT_TRANSACTION_CATEGORY.buy, date: '2026-04-01', amount: 1_600 }),
+      ],
+      boundaryDates: ['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-31'],
+    });
+
+    expect(flows.map((flow) => flow.buyNotional)).toEqual([30_000, 0, 120_000]);
+  });
+
   it('converts the cash legs at the decimals handed in', () => {
     const flows = accumulateInvestmentFlows({
       decimals: 3,

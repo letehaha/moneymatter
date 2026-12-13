@@ -9,6 +9,7 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import LoanBreakdownPanel from '@/components/common/loan-breakdown-panel.vue';
 import { toNumberOrNull, useLoanBreakdown } from '@/composable/use-loan-breakdown';
 import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
@@ -197,10 +198,11 @@ const expenseSummary = computed(() =>
         only-positive
         :disabled="isLoansPending"
         :error-message="getFieldErrorMessage('local.targetAmount')"
+        trailing-icon-css-class="px-2"
         @blur="touchField('local.targetAmount')"
       >
         <template #iconTrailing>
-          <span>{{ loan.currencyCode }}</span>
+          <CurrencyChip :code="loan.currencyCode" />
         </template>
       </InputField>
 

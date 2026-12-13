@@ -7,6 +7,7 @@ import {
 } from '@/api/subscriptions';
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { getAccountDisplayLabel } from '@/common/utils/account-display';
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
@@ -405,9 +406,10 @@ defineExpose({ triggerPay, isPending });
           :label="$t('dialogs.subscriptionMarkPaid.amountLabel')"
           :placeholder="$t('dialogs.subscriptionMarkPaid.amountPlaceholder')"
           :error-message="amountDecimalError"
+          trailing-icon-css-class="px-2"
         >
           <template v-if="dialogAmountCurrency" #iconTrailing>
-            <span>{{ dialogAmountCurrency }}</span>
+            <CurrencyChip :code="dialogAmountCurrency" />
           </template>
         </InputField>
 

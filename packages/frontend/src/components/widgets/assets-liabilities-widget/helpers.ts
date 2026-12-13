@@ -20,7 +20,13 @@ export interface Bucket {
 
 type CreditDebtAccount = Pick<
   AccountModel,
-  'excludeFromStats' | 'accountCategory' | 'currentBalance' | 'refCurrentBalance' | 'creditLimit' | 'refCreditLimit'
+  | 'excludeFromStats'
+  | 'type'
+  | 'accountCategory'
+  | 'currentBalance'
+  | 'refCurrentBalance'
+  | 'creditLimit'
+  | 'refCreditLimit'
 > & { share?: Pick<ResourceShareInfo, 'isOwner'> };
 
 const positiveDesc = ({ buckets }: { buckets: Bucket[] }): Bucket[] =>
@@ -55,6 +61,7 @@ export const computeAssetsLiabilities = ({
       refCreditLimit: account.refCreditLimit,
       includeCreditLimit,
       accountCategory: account.accountCategory,
+      accountType: account.type,
     });
     return displayRefBalance < 0 ? total - displayRefBalance : total;
   }, 0);

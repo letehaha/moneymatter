@@ -18,6 +18,28 @@ export enum ACCOUNT_TYPES {
 }
 
 /**
+ * How a credit account's stored balance relates to its credit limit.
+ * `limit-inclusive`: the balance is available credit (limit included).
+ * `debt`: the raw ledger balance, negative when owed; the limit is never netted off it.
+ * `user-setting`: manual accounts, read per the `includeCreditLimitInStats` setting.
+ */
+export type CreditBalanceStyle = 'limit-inclusive' | 'debt' | 'user-setting';
+
+export const CREDIT_BALANCE_STYLE: Record<ACCOUNT_TYPES, CreditBalanceStyle> = {
+  [ACCOUNT_TYPES.system]: 'user-setting',
+  [ACCOUNT_TYPES.monobank]: 'limit-inclusive',
+  [ACCOUNT_TYPES.plaid]: 'limit-inclusive',
+  [ACCOUNT_TYPES.enableBanking]: 'debt',
+  [ACCOUNT_TYPES.lunchflow]: 'debt',
+  [ACCOUNT_TYPES.walutomat]: 'debt',
+  [ACCOUNT_TYPES.simplefin]: 'debt',
+  [ACCOUNT_TYPES.akahu]: 'debt',
+};
+
+export const isDebtStyleAccount = ({ accountType }: { accountType: ACCOUNT_TYPES }): boolean =>
+  CREDIT_BALANCE_STYLE[accountType] === 'debt';
+
+/**
  * Supported bank data provider types
  */
 export enum BANK_PROVIDER_TYPE {
@@ -29,6 +51,16 @@ export enum BANK_PROVIDER_TYPE {
   AKAHU = 'akahu',
   PLAID = 'plaid',
 }
+
+export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES> = {
+  [BANK_PROVIDER_TYPE.MONOBANK]: ACCOUNT_TYPES.monobank,
+  [BANK_PROVIDER_TYPE.ENABLE_BANKING]: ACCOUNT_TYPES.enableBanking,
+  [BANK_PROVIDER_TYPE.LUNCHFLOW]: ACCOUNT_TYPES.lunchflow,
+  [BANK_PROVIDER_TYPE.WALUTOMAT]: ACCOUNT_TYPES.walutomat,
+  [BANK_PROVIDER_TYPE.SIMPLEFIN]: ACCOUNT_TYPES.simplefin,
+  [BANK_PROVIDER_TYPE.AKAHU]: ACCOUNT_TYPES.akahu,
+  [BANK_PROVIDER_TYPE.PLAID]: ACCOUNT_TYPES.plaid,
+};
 
 export interface PlaidLinkTokenResponse {
   linkToken: string;
@@ -314,7 +346,7 @@ export interface AccountApiResponse extends EntityLogoFields {
   refCurrentBalance: number;
   creditLimit: number;
   refCreditLimit: number;
-  type: string;
+  type: ACCOUNT_TYPES;
   accountCategory: string;
   defaultPaymentType: PAYMENT_TYPES | null;
   currencyCode: string;

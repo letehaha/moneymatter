@@ -21,12 +21,7 @@ export const buildBoundaryDates = ({ buckets }: { buckets: PeriodBucket[] }): st
   return dates;
 };
 
-/**
- * Dense day list spanning the snapshot range. `computePortfolioCashByDate` and
- * `getAggregatedBalanceHistory` both replay day-by-day and read wrong on a
- * sparse list, so they get every day and the caller picks the boundaries back
- * out. Holdings, which fold a cursor forward, take the sparse list directly.
- */
+/** Every calendar day from the first to the last boundary date, for reports that emit a daily series. */
 export const buildDenseDateRange = ({ boundaryDates }: { boundaryDates: string[] }): string[] => {
   if (boundaryDates.length === 0) return [];
 

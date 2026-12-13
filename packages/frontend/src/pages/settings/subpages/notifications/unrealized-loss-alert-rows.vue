@@ -46,11 +46,11 @@
           :placeholder="String(UNREALIZED_LOSS_ALERT_DEFAULTS.amountThreshold)"
           :disabled="isPatching"
           class="w-28 shrink-0"
-          trailing-icon-css-class="px-3"
+          trailing-icon-css-class="px-2"
           @blur="saveThreshold({ key: 'amountThreshold' })"
         >
-          <template #iconTrailing>
-            <span class="text-muted-foreground text-sm">{{ baseCurrencyCode }}</span>
+          <template v-if="baseCurrencyCode" #iconTrailing>
+            <CurrencyChip :code="baseCurrencyCode" />
           </template>
         </InputField>
       </SettingRow>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import CurrencyChip from '@/components/common/currency-chip.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
