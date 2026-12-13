@@ -316,6 +316,7 @@
       "currentBalanceLabel": "Поточний залишок боргу",
       "balanceAsOfLabel": "Залишок станом на",
       "balanceAsOfPlaceholder": "ДД.ММ.РРРР",
+      "balanceAsOfHint": "Залишок боргу на цю дату до платежів цього дня. Прив'язані платежі з цієї дати й далі зменшують його.",
       "securedByLabel": "Що він оплачує?",
       "securedByPlaceholder": "Не прив'язано",
       "applyToPaymentsTitle": "Застосувати до наявних платежів?",

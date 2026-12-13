@@ -307,18 +307,7 @@ export const updateTransactionBodySchema = z
       path: ['destinationAccountId', 'destinationAmount', 'destinationTransactionId'],
     },
   )
-  .refine(
-    (data) => {
-      if (isTwoLegTransfer(data.transferNature) && !data.destinationTransactionId) {
-        return !!data.destinationAccountId && data.destinationAmount !== undefined;
-      }
-      return true;
-    },
-    {
-      message: `For two-leg transfers (${TRANSACTION_TRANSFER_NATURE.common_transfer} / ${TRANSACTION_TRANSFER_NATURE.transfer_to_loan}) without "destinationTransactionId" - "destinationAccountId" and "destinationAmount" must be provided`,
-      path: ['destinationAccountId', 'destinationAmount', 'destinationTransactionId'],
-    },
-  )
+  // The service checks the destination fields when a tx becomes a transfer: an edit of an existing pair may omit them.
   .refine(
     (data) => {
       // Splits are not allowed on transfer transactions

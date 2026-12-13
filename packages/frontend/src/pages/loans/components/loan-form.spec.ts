@@ -1,6 +1,7 @@
 import type { LoanApi } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
+import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
@@ -16,6 +17,7 @@ import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import * as dataMocks from '@tests/mocks';
 import { type VueWrapper, flushPromises, mount } from '@vue/test-utils';
+import { format } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
@@ -258,6 +260,38 @@ describe('LoanForm steps', () => {
     await fillLoan({ wrapper });
     await wrapper.find('form').trigger('submit');
     expect(wrapper.emitted('update:step')).toEqual([[3]]);
+  });
+});
+
+describe('LoanForm balance as-of date', () => {
+  const asOfField = ({ wrapper }: { wrapper: VueWrapper }) =>
+    fieldByLabel({ fields: wrapper.findAllComponents(DateField), label: 'forms.loan.balanceAsOfLabel' });
+
+  it('re-anchors on a date-only change by resending the unchanged balance, and sends nothing when untouched', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    const untouched = await submit();
+    expect(untouched).not.toHaveProperty('currentBalance');
+    expect(untouched).not.toHaveProperty('currentBalanceAsOf');
+
+    asOfField({ wrapper }).vm.$emit('update:modelValue', new Date(2025, 0, 15));
+    await flushPromises();
+    expect(await submit()).toMatchObject({ currentBalance: 1_000, currentBalanceAsOf: '2025-01-15' });
+  });
+
+  it('dates an amount-only change today', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    fieldByLabel({
+      fields: wrapper.findAllComponents(FormattedAmountField),
+      label: 'forms.loan.currentBalanceLabel',
+    }).vm.$emit('update:modelValue', 900);
+    await flushPromises();
+
+    expect(await submit()).toMatchObject({
+      currentBalance: 900,
+      currentBalanceAsOf: format(new Date(), 'yyyy-MM-dd'),
+    });
   });
 });
 

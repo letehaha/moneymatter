@@ -154,6 +154,7 @@ const buildInitialState = (): FormState => {
 
 const form = reactive<FormState>(buildInitialState());
 const initialSecuredByAccountId = form.securedByAccountId;
+const initialBalanceAsOf = form.balanceAsOf;
 
 const loanTypeOptions = computed(() =>
   SUPPORTED_LOAN_TYPES.map((value) => ({
@@ -269,13 +270,6 @@ const isCollateralUnavailable = computed(
     !isAccountsError.value &&
     collateralOptions.value.length === 0 &&
     !form.securedByAccountId,
-);
-
-// Show the "as of" picker only when the balance actually changed – the server skips the
-// correction event entirely for unchanged values, so the field is irrelevant otherwise.
-const isBalanceChanged = computed(
-  () =>
-    isEdit.value && props.initialLoan !== null && Math.abs(props.initialLoan.currentBalance) !== Number(form.balance),
 );
 
 // Bridges DateField's Date object and form.balanceAsOf's yyyy-MM-dd string without a separate Date field.
@@ -398,10 +392,11 @@ const submit = () => {
     if (form.countPrincipalAsSpending !== props.initialLoan?.loanDetails.countPrincipalAsSpending) {
       payload.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
-    // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
-    // only send it when actually changed. `currentBalanceAsOf` travels with it.
+    // `currentBalance` triggers a manual balance correction (appends a timeline event server-side), so it is
+    // sent only when the amount or its as-of date changed. A date-only change resends the same amount to re-anchor.
     const balance = Number(form.balance);
-    if (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance) {
+    const isBalanceChanged = !props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance;
+    if (isBalanceChanged || form.balanceAsOf !== initialBalanceAsOf) {
       payload.currentBalance = balance;
       payload.currentBalanceAsOf = form.balanceAsOf;
     }
@@ -549,15 +544,16 @@ const submit = () => {
         {{ $t('forms.loan.balanceExceedsPrincipalWarning') }}
       </p>
 
-      <DateField
-        v-if="isBalanceChanged"
-        v-model="balanceAsOfDate"
-        :label="$t('forms.loan.balanceAsOfLabel')"
-        :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
-        :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
-        :error-message="getFieldErrorMessage('form.balanceAsOf')"
-        error-placement="absolute"
-      />
+      <div v-if="isEdit" class="grid gap-1.5">
+        <DateField
+          v-model="balanceAsOfDate"
+          :label="$t('forms.loan.balanceAsOfLabel')"
+          :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
+          :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
+          :error-message="getFieldErrorMessage('form.balanceAsOf')"
+        />
+        <p class="text-muted-foreground text-xs">{{ $t('forms.loan.balanceAsOfHint') }}</p>
+      </div>
 
       <div
         v-if="paidOffPercent !== null && !balanceExceedsPrincipal"
