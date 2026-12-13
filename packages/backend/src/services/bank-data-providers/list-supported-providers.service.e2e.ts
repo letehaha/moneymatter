@@ -127,6 +127,20 @@ describe('Bank Data Providers controller', () => {
       expect(await listProviderTypes()).toContain(BANK_PROVIDER_TYPE.ENABLE_BANKING);
       expect((await connectEnableBanking()).statusCode).toBe(200);
     });
+    it('opens Enable Banking to cloud users listed in ENABLE_BANKING_ALLOWED_USER_IDS', async () => {
+      const { id: userId } = await helpers.getUserInfo({ raw: true });
+
+      try {
+        process.env.ENABLE_BANKING_ALLOWED_USER_IDS = '999999';
+        expect(await listProviderTypes()).not.toContain(BANK_PROVIDER_TYPE.ENABLE_BANKING);
+
+        process.env.ENABLE_BANKING_ALLOWED_USER_IDS = `999999, ${userId}`;
+        expect(await listProviderTypes()).toContain(BANK_PROVIDER_TYPE.ENABLE_BANKING);
+        expect((await connectEnableBanking()).statusCode).toBe(200);
+      } finally {
+        delete process.env.ENABLE_BANKING_ALLOWED_USER_IDS;
+      }
+    });
   });
 
   describe('DISABLE_BANK_LINKING', () => {
