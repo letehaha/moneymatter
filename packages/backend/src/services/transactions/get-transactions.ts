@@ -10,6 +10,8 @@ import TrackerTransactions, {
 import Trackers from '@models/trackers.model';
 import * as Transactions from '@models/transactions.model';
 import Users from '@models/users.model';
+import { expandCategoryIdsWithDescendants } from '@services/categories/category-hierarchy';
+import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from '@services/sharing/auth/get-accessible-tracker-ids.service';
 import { getMatchedShares } from '@services/transactions/matched-legs';
@@ -76,6 +78,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     userId,
     accountIds,
     trackerIds,
+    excludedCategoryIds,
     from,
     limit,
     isPlanned,
@@ -128,10 +131,23 @@ export const getTransactions = async (params: GetTransactionsParams) => {
   // each account's own row of a multi-account payment.
   const collapsePayments = !accountIds?.length;
 
+  // Expanding excluded categories to descendants keeps newly added subcategories hidden
+  // under an excluded parent even when the caller only stored the parent id.
+  let expandedExcludedCategoryIds = excludedCategoryIds;
+  if (excludedCategoryIds?.length) {
+    const { categories, byId } = await getAccessibleCategoryMap({ userId });
+    expandedExcludedCategoryIds = expandCategoryIdsWithDescendants({
+      categoryIds: excludedCategoryIds,
+      categories,
+      byId,
+    });
+  }
+
   // `isPlanned: true` means "only the plans I authored": creator scope is what reproduces
   // that, on top of the account/tracker ids resolved above.
   const rows = await Transactions.findWithFilters({
     ...rest,
+    excludedCategoryIds: expandedExcludedCategoryIds,
     accountIds: scopedAccountIds,
     trackerIds: scopedTrackerIds,
     planned: isPlanned === undefined ? { visibleTo: userId } : isPlanned ? 'only' : 'exclude',

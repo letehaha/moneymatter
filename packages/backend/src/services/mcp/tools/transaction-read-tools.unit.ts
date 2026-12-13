@@ -66,6 +66,7 @@ import { getTransactionsByIdTool } from './get-transactions-by-id';
 import { getTransactionsSummaryTool } from './get-transactions-summary';
 import { listTransactionAttachmentsTool } from './list-transaction-attachments';
 import { searchTransactionsTool } from './search-transactions';
+import { hasNarrowingFilter, parseTransactionFilters } from './transaction-filter-input';
 
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE = makeExtra({ scopes: ['finance:read', 'finance:delete'], features: [FEATURES.attachments] });
@@ -409,9 +410,16 @@ describe('get_transactions_summary', () => {
       schema.safeParse({
         isPlanned: false,
         tagIds: ['blank'],
+        excludedCategoryIds: [ID_1],
         transferNatures: [TRANSACTION_TRANSFER_NATURE.common_transfer],
       }).success,
     ).toBe(true);
+    expect(hasNarrowingFilter({ filters: parseTransactionFilters({ filters: { excludedCategoryIds: [ID_1] } }) })).toBe(
+      true,
+    );
+    expect(hasNarrowingFilter({ filters: parseTransactionFilters({ filters: { excludedCategoryIds: [] } }) })).toBe(
+      false,
+    );
   });
 });
 

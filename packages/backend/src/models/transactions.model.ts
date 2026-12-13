@@ -1245,6 +1245,7 @@ export const findWithFilters = async ({
   refAmountGte,
   refAmountLte,
   categoryIds,
+  excludedCategoryIds,
   payeeIds,
   noteSearch,
   search,
@@ -1320,6 +1321,8 @@ export const findWithFilters = async ({
   /** Filter: refAmount <= this value - for cross-currency matching */
   refAmountLte?: Money;
   categoryIds?: string[];
+  /** Exclude rows whose main `categoryId` is in this list; uncategorized rows (`null`) and splits stay untouched. */
+  excludedCategoryIds?: string[];
   payeeIds?: string[];
   noteSearch?: string[]; // array of keywords
   /** Free-text search over note, payee name and tag names. Words are AND-ed, each matched case-insensitively. */
@@ -1522,6 +1525,13 @@ export const findWithFilters = async ({
     pushAndCondition(
       literal(
         `NOT EXISTS (SELECT 1 FROM "TransactionTags" xt WHERE xt."transactionId" = "Transactions"."id" AND xt."tagId" IN (${toSqlIdList({ ids: excludedTagIds, paramName: 'excludedTagIds' })}))`,
+      ),
+    );
+  }
+  if (excludedCategoryIds?.length) {
+    pushAndCondition(
+      literal(
+        `("Transactions"."categoryId" IS NULL OR "Transactions"."categoryId" NOT IN (${toSqlIdList({ ids: excludedCategoryIds, paramName: 'excludedCategoryIds' })}))`,
       ),
     );
   }

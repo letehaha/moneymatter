@@ -41,6 +41,10 @@ export const transactionFilterInput = {
   trackerIds: z.array(recordId()).optional().describe('Only rows linked to these tracker IDs'),
   excludedTrackerIds: z.array(recordId()).optional().describe('Leave out rows linked to these tracker IDs'),
   categoryIds: z.array(recordId()).optional().describe('Only rows in these category IDs'),
+  excludedCategoryIds: z
+    .array(recordId())
+    .optional()
+    .describe('Leave out rows in these category IDs (a parent hides its subcategories)'),
   tagIds: z
     .array(idOrBlank)
     .optional()
@@ -135,6 +139,7 @@ export function hasNarrowingFilter({ filters }: { filters: ReturnType<typeof par
     filters.trackerIds,
     filters.excludedTrackerIds,
     filters.categoryIds,
+    filters.excludedCategoryIds,
     filters.tagIds,
     filters.excludedTagIds,
     filters.payeeIds,

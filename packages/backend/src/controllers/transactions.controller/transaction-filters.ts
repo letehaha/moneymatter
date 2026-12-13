@@ -36,6 +36,7 @@ export const transactionFilterFields = {
   tagIds: csvArray({ item: idOrBlank }).optional(),
   excludedTagIds: csvArray({ item: recordId() }).optional(),
   categoryIds: csvArray({ item: recordId() }).optional(),
+  excludedCategoryIds: csvArray({ item: recordId() }).optional(),
   payeeIds: csvArray({ item: idOrBlank }).optional(),
   excludeAccountIds: csvArray({ item: recordId() }).optional(),
   excludeTransfer: booleanQuery().optional(),

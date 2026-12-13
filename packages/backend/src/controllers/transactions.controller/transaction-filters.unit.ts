@@ -1,7 +1,7 @@
 import { AMOUNT_FILTER_CURRENCY } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 
-import { toServiceFilters } from './transaction-filters';
+import { toServiceFilters, transactionFiltersSchema } from './transaction-filters';
 
 describe('toServiceFilters', () => {
   it('maps the amount bounds onto the transaction amount by default', () => {
@@ -44,5 +44,25 @@ describe('toServiceFilters', () => {
     });
     expect(filters).not.toHaveProperty('from');
     expect(filters).not.toHaveProperty('to');
+  });
+
+  it('passes excludedCategoryIds through', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const filters = toServiceFilters(transactionFiltersSchema.parse({ excludedCategoryIds: id }));
+
+    expect(filters.excludedCategoryIds).toEqual([id]);
+  });
+});
+
+describe('transactionFiltersSchema', () => {
+  it('parses comma-separated excludedCategoryIds and rejects non-UUIDs', () => {
+    const id1 = '11111111-1111-4111-8111-111111111111';
+    const id2 = '22222222-2222-4222-8222-222222222222';
+
+    expect(transactionFiltersSchema.parse({ excludedCategoryIds: `${id1},${id2}` }).excludedCategoryIds).toEqual([
+      id1,
+      id2,
+    ]);
+    expect(transactionFiltersSchema.safeParse({ excludedCategoryIds: 'not-a-uuid' }).success).toBe(false);
   });
 });
