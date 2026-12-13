@@ -1,5 +1,6 @@
 import { FEATURES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { transactionFilterFields } from '@controllers/transactions.controller/transaction-filters';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getTransactionPortfolioLink } from '@services/investments/portfolios/transfers';
@@ -69,7 +70,7 @@ import { searchTransactionsTool } from './search-transactions';
 
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE = makeExtra({ scopes: ['finance:read', 'finance:delete'], features: [FEATURES.attachments] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const searchService = jest.mocked(getTransactions);

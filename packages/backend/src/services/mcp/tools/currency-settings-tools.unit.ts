@@ -1,3 +1,4 @@
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ExchangeRateUnavailableError } from '@js/errors';
 import { getExchangeRatesForDate } from '@services/exchange-rates';
@@ -42,7 +43,7 @@ const ratesForDate = jest.mocked(getExchangeRatesForDate);
 const addCurrencies = jest.mocked(addUserCurrencies);
 const systemCurrencies = jest.mocked(getAllSystemCurrencies);
 
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 beforeEach(() => {
   jest.resetAllMocks();

@@ -4,6 +4,7 @@ import {
   getPeriodsQuerySchema,
   markPeriodPaidBodySchema,
 } from '@controllers/subscriptions/shared-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { getPayeeNames } from '@services/payees/get-payee-names';
 import { getSubscriptionPayPreview } from '@services/subscriptions/get-pay-preview';
@@ -44,7 +45,7 @@ const READ_ONLY = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const WRITE_DELETE = makeExtra({ scopes: ['finance:read', 'finance:write', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const payeeNames = jest.mocked(getPayeeNames);
