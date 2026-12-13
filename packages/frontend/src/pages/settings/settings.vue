@@ -255,7 +255,7 @@ const groups = computed(() =>
   SETTINGS_GROUPS.map((group) => ({
     ...group,
     pages: visiblePages.value.filter((page) => page.group === group.key),
-  })),
+  })).filter((group) => group.pages.length > 0),
 );
 
 const searchQuery = ref('');

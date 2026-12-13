@@ -10,6 +10,7 @@ import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
  *   - SimpleFIN reconnects by claiming a fresh setup token, sent as `setupToken`.
  *   - Walutomat needs an API key plus a private key.
  *   - Akahu needs its User Access Token plus the App ID Token.
+ *   - Enable Banking needs its App ID plus the PEM private key.
  *   - LunchFlow (and any other single-key provider) uses `apiKey`.
  */
 export function buildProviderCredentials({
@@ -30,6 +31,8 @@ export function buildProviderCredentials({
       return { apiKey, privateKey };
     case BANK_PROVIDER_TYPE.AKAHU:
       return { userToken: apiKey, appToken: privateKey };
+    case BANK_PROVIDER_TYPE.ENABLE_BANKING:
+      return { appId: apiKey, privateKey };
     default:
       return { apiKey };
   }
