@@ -126,7 +126,16 @@ export const handleBillingWebhook = async ({ event }: { event: ParsedSubscriptio
       tier: event.tier,
       billingCycle: event.billingCycle,
     });
-    await sendSubscriptionWelcomeEmail({ userId: startedForUserId, tier: event.tier });
+    if (event.status === SUBSCRIPTION_STATUSES.active || event.status === SUBSCRIPTION_STATUSES.trialing) {
+      await sendSubscriptionWelcomeEmail({
+        userId: startedForUserId,
+        tier: event.tier,
+        closing:
+          event.scheduledChange?.action === 'cancel'
+            ? { kind: 'ending', billingCycle: event.billingCycle, endsAt: event.currentPeriodEndsAt }
+            : { kind: 'renewing', billingCycle: event.billingCycle, renewsAt: event.currentPeriodEndsAt },
+      });
+    }
   }
   return outcome;
 };

@@ -23,7 +23,8 @@ import { appName, fromEmail, isEmailEnabled } from '@services/email';
 import { sendEmail } from '@services/email/send-email';
 import { OAUTH_PROVIDER_SCOPES } from '@services/mcp/oauth-scopes';
 import { createAppUserWithUniqueUsername, seedUserDefaults } from '@services/user/create-user-with-defaults.service';
-import { sendPasswordResetEmail } from '@services/user/send-password-reset-email';
+import { sendPasswordResetEmail } from '@services/user/emails/send-password-reset-email';
+import { buildVerificationEmailHtml, verificationEmailSubject } from '@services/user/emails/verification-email';
 import { areSignupsOpen } from '@services/user/signups-open.service';
 import bcrypt from 'bcryptjs';
 import { APIError, betterAuth } from 'better-auth';
@@ -250,25 +251,8 @@ export const auth = betterAuth({
         const result = await sendEmail({
           from: `${appName} <${fromEmail}>`,
           to: user.email,
-          subject: `Verify your ${appName} email`,
-          html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2>Welcome to ${appName}!</h2>
-              <p>Please verify your email address by clicking the button below:</p>
-              <p style="margin: 24px 0;">
-                <a href="${url}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
-                  Verify Email
-                </a>
-              </p>
-              <p style="color: #666; font-size: 14px;">
-                Or copy and paste this link: <br/>
-                <a href="${url}" style="color: #0070f3;">${url}</a>
-              </p>
-              <p style="color: #999; font-size: 12px; margin-top: 32px;">
-                If you didn't create an account, you can safely ignore this email.
-              </p>
-            </div>
-          `,
+          subject: verificationEmailSubject,
+          html: buildVerificationEmailHtml({ url }),
         });
         if (result) {
           logger.info(`Verification email sent to ${user.email}, resendId: ${result.data?.id}`);

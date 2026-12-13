@@ -81,7 +81,11 @@ export async function redeemGift({ userId, code }: { userId: number; code: strin
 
   const row = await grantGift({ userId, giftId: gift.id });
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
-  await sendSubscriptionWelcomeEmail({ userId, tier: gift.tier });
+  await sendSubscriptionWelcomeEmail({
+    userId,
+    tier: gift.tier,
+    closing: { kind: 'gift', gifterName: gift.buyerName, endsAt: row.currentPeriodEndsAt },
+  });
   return {
     tier: gift.tier,
     currentPeriodStartsAt: row.currentPeriodStartsAt!.toISOString(),

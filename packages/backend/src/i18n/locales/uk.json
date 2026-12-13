@@ -1060,5 +1060,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Налаштування вже завершено."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Налаштування сповіщень",
+      "help": "Довідка"
+    }
   }
 }
