@@ -11,7 +11,7 @@ export const updateLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, paymentDayOfMonth, lenderName, accountNumber, securedByAccountId, countPrincipalAsSpending (with applyToExistingPayments to rewrite past payments). Send null to clear termMonths, minPayment, plannedPayment, paymentDayOfMonth, lenderName, accountNumber or securedByAccountId. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
+    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber, securedByAccountId, countPrincipalAsSpending (with applyToExistingPayments to rewrite past payments). Send null to clear termMonths, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber or securedByAccountId. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
   input: {
     loanId: recordId().describe('ID of the loan to update (from get_loans)'),
     ...updateLoanBodyFields,
@@ -28,6 +28,9 @@ export const updateLoanTool = defineTool({
     minPayment: updateLoanBodyFields.minPayment.describe('Minimum monthly payment; null clears it'),
     plannedPayment: updateLoanBodyFields.plannedPayment.describe(
       'Planned monthly payment, principal and interest only; null clears it. A change is added to the timeline',
+    ),
+    fixedPrincipal: updateLoanBodyFields.fixedPrincipal.describe(
+      'Straight-line amortization: the same principal repaid every month (interest comes on top). When set, the projection uses it instead of plannedPayment; null or 0 clears it',
     ),
     securedByAccountId: updateLoanBodyFields.securedByAccountId.describe(
       'Account ID of the asset or vehicle that secures the loan; null removes the link',

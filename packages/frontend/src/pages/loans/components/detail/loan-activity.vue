@@ -83,6 +83,7 @@ import { loadTransactions, loadTransactionsByTransferId } from '@/api/transactio
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { useNotificationCenter } from '@/components/notification-center';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { captureException } from '@/lib/sentry';
@@ -146,7 +147,7 @@ const groups = computed(() =>
 );
 
 const upcoming = computed(() => {
-  const planned = props.loan.loanDetails.plannedPayment;
+  const planned = getNextMonthlyPayment(props.loan);
   if (props.filter === 'changes' || props.loan.projection.isPaidOff || planned === null) return null;
   const date = nextPaymentDate({ paymentDayOfMonth: props.loan.loanDetails.paymentDayOfMonth, today: new Date() });
   if (!date) return null;

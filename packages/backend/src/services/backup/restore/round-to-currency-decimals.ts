@@ -82,6 +82,7 @@ const COLUMN_CURRENCIES: Record<string, CurrencySource> = {
   'loan-details.originalPrincipal': ACCOUNT,
   'loan-details.minPayment': ACCOUNT,
   'loan-details.plannedPayment': ACCOUNT,
+  'loan-details.fixedPrincipal': ACCOUNT,
   'loan-details.refOriginalPrincipal': ACCOUNT_REF,
   'loan-details.refMinPayment': ACCOUNT_REF,
   'loan-details.refPlannedPayment': ACCOUNT_REF,

@@ -109,6 +109,7 @@ const estimatePrincipals = ({ applyEstimates }: { applyEstimates: boolean }) =>
     balanceHistory: balanceHistoryQuery.data.value ?? [],
     balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate,
     plannedPayment: props.loan.loanDetails.plannedPayment,
+    fixedPrincipal: props.loan.loanDetails.fixedPrincipal,
     interestRate: props.loan.loanDetails.interestRate,
     decimals: loanDecimals.value,
     applyEstimates,
@@ -123,6 +124,7 @@ const interestEstimates = computed(() =>
     rows: principalRows.value.filter((row) => !isPrincipalInvalid(principalTxs.value.find((tx) => tx.id === row.id)!)),
     balanceHistory: balanceHistoryQuery.data.value ?? [],
     balanceAnchorDate: props.loan.loanDetails.balanceAnchorDate,
+    fixedPrincipal: props.loan.loanDetails.fixedPrincipal,
     interestRate: props.loan.loanDetails.interestRate,
     decimals: loanDecimals.value,
   }),
@@ -348,7 +350,10 @@ watch(
           </Button>
         </div>
         <Callout
-          v-if="balanceHistoryQuery.isError.value && loan.loanDetails.plannedPayment != null"
+          v-if="
+            balanceHistoryQuery.isError.value &&
+            (loan.loanDetails.plannedPayment != null || loan.loanDetails.fixedPrincipal != null)
+          "
           variant="destructive"
           class="mb-3"
         >

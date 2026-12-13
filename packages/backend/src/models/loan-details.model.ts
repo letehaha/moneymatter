@@ -88,6 +88,9 @@ export default class LoanDetails extends Model {
   @MoneyField({ allowNull: true })
   declare refPlannedPayment: Money | null;
 
+  @MoneyField({ allowNull: true })
+  declare fixedPrincipal: Money | null;
+
   @Column({
     type: DataType.SMALLINT,
     allowNull: true,

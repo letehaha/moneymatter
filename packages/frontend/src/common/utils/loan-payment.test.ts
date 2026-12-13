@@ -1,6 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
-import { getMaxLoanPayment, hasUnequalLoanLegs, isLoanOverpayment, isLoanPaymentPreAnchor } from './loan-payment';
+import {
+  getMaxLoanPayment,
+  getNextMonthlyPayment,
+  hasUnequalLoanLegs,
+  isLoanOverpayment,
+  isLoanPaymentPreAnchor,
+} from './loan-payment';
+
+describe('getNextMonthlyPayment', () => {
+  it('adds the month interest to the capped fixed principal and falls back to the planned payment', () => {
+    const next = ({
+      plannedPayment = null,
+      fixedPrincipal = null,
+      monthlyInterest = 2679.84,
+      monthlyPrincipal = 6000,
+    }: {
+      plannedPayment?: number | null;
+      fixedPrincipal?: number | null;
+      monthlyInterest?: number;
+      monthlyPrincipal?: number | null;
+    }) =>
+      getNextMonthlyPayment({
+        currencyCode: 'USD',
+        loanDetails: { plannedPayment, fixedPrincipal },
+        projection: { monthlyInterest, monthlyPrincipal },
+      });
+
+    expect(next({ plannedPayment: 9000, fixedPrincipal: 6000 })).toBe(8679.84);
+    expect(next({ fixedPrincipal: 6000, monthlyPrincipal: null })).toBe(8679.84);
+    // Final month: the backend caps the principal at the 4900 balance left.
+    expect(next({ fixedPrincipal: 6000, monthlyInterest: 11.84, monthlyPrincipal: 4900 })).toBe(4911.84);
+    expect(next({ plannedPayment: 9000 })).toBe(9000);
+    expect(next({})).toBeNull();
+  });
+});
 
 describe('getMaxLoanPayment', () => {
   it('returns the magnitude of a negative (owed) loan balance', () => {

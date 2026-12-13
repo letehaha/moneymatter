@@ -57,6 +57,7 @@ function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse 
     refMinPayment: moneyToApiDecimalOrNull(loanDetails.refMinPayment),
     plannedPayment: moneyToApiDecimalOrNull(loanDetails.plannedPayment),
     refPlannedPayment: moneyToApiDecimalOrNull(loanDetails.refPlannedPayment),
+    fixedPrincipal: moneyToApiDecimalOrNull(loanDetails.fixedPrincipal),
     paymentDayOfMonth: loanDetails.paymentDayOfMonth,
     lenderName: loanDetails.lenderName,
     accountNumber: loanDetails.accountNumber,

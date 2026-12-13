@@ -36,6 +36,7 @@ export interface CreateLoanPayload {
   startDate: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  fixedPrincipal?: number | null;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
@@ -62,6 +63,7 @@ export interface UpdateLoanPayload {
   startDate?: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  fixedPrincipal?: number | null;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;

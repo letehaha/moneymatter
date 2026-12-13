@@ -13,6 +13,7 @@ interface FormState {
   startDate: Date;
   minPayment: number | null;
   plannedPayment: number | null;
+  fixedPrincipal: number | null;
   paymentDayOfMonth: number | null;
   lenderName: string;
   accountNumber: string;
@@ -26,7 +27,15 @@ export const LOAN_FORM_STEPS = [
   { key: 'amount', fields: ['currencyCode', 'originalPrincipal', 'balance', 'balanceAsOf'] },
   {
     key: 'schedule',
-    fields: ['interestRate', 'termMonths', 'startDate', 'plannedPayment', 'minPayment', 'paymentDayOfMonth'],
+    fields: [
+      'interestRate',
+      'termMonths',
+      'startDate',
+      'plannedPayment',
+      'fixedPrincipal',
+      'minPayment',
+      'paymentDayOfMonth',
+    ],
   },
   { key: 'spending', fields: ['lenderName', 'accountNumber'] },
 ] as const satisfies readonly { key: string; fields: readonly (keyof FormState)[] }[];
@@ -125,6 +134,7 @@ const buildInitialState = (): FormState => {
       startDate: parseISO(loan.loanDetails.startDate),
       minPayment: loan.loanDetails.minPayment,
       plannedPayment: loan.loanDetails.plannedPayment,
+      fixedPrincipal: loan.loanDetails.fixedPrincipal,
       paymentDayOfMonth: loan.loanDetails.paymentDayOfMonth,
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
@@ -144,6 +154,7 @@ const buildInitialState = (): FormState => {
     startDate: new Date(),
     minPayment: null,
     plannedPayment: null,
+    fixedPrincipal: null,
     paymentDayOfMonth: null,
     lenderName: '',
     accountNumber: '',
@@ -239,10 +250,12 @@ const previewPayment = computed(
 
 const paymentSplit = computed(() => {
   const balance = previewBalance.value;
-  const payment = previewPayment.value;
+  const payment = previewPayment.value ?? 0;
+  const fixedPrincipal = toNumberOrNull(form.fixedPrincipal) || null;
   const interestRate = toNumberOrNull(form.interestRate);
-  if (!balance || balance <= 0 || !payment || payment <= 0 || interestRate === null || interestRate < 0) return null;
-  return computePaymentSplit({ balance, interestRate, payment, decimals: amountDecimals.value });
+  if (!balance || balance <= 0 || interestRate === null || interestRate < 0) return null;
+  if (fixedPrincipal === null && payment <= 0) return null;
+  return computePaymentSplit({ balance, interestRate, payment, fixedPrincipal, decimals: amountDecimals.value });
 });
 
 const spendingChoice = computed(() => (form.countPrincipalAsSpending ? 'whole' : 'interest'));
@@ -335,6 +348,7 @@ const validationRules = {
   },
   minPayment: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
   plannedPayment: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
+  fixedPrincipal: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
   paymentDayOfMonth: {
     integer,
     range: helpers.withMessage(
@@ -378,6 +392,7 @@ const submit = () => {
     startDate: format(form.startDate, 'yyyy-MM-dd'),
     minPayment: toNumberOrNull(form.minPayment),
     plannedPayment: toNumberOrNull(form.plannedPayment),
+    fixedPrincipal: toNumberOrNull(form.fixedPrincipal) || null,
     paymentDayOfMonth: toNumberOrNull(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
@@ -617,7 +632,7 @@ const submit = () => {
         <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {{ $t('forms.loan.wizard.paymentsGroup') }}
         </span>
-        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-[1.4fr_1.4fr_1fr]">
+        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-2">
           <InputField
             v-model="form.plannedPayment"
             type="number"
@@ -631,6 +646,21 @@ const submit = () => {
           >
             <template #label-after>
               <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
+            </template>
+          </InputField>
+          <InputField
+            v-model="form.fixedPrincipal"
+            type="number"
+            only-positive
+            :decimals="amountDecimals"
+            :label="$t('forms.loan.fixedPrincipalLabel')"
+            :placeholder="$t('forms.loan.fixedPrincipalPlaceholder')"
+            :error-message="getFieldErrorMessage('form.fixedPrincipal')"
+            error-placement="absolute"
+            @blur="touchField('form.fixedPrincipal')"
+          >
+            <template #label-after>
+              <HintIcon :content="$t('forms.loan.fixedPrincipalHint')" />
             </template>
           </InputField>
           <InputField

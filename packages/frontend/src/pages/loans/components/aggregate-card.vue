@@ -65,6 +65,7 @@ import { useI18n } from 'vue-i18n';
 import { getLoanTypeBarClass } from '@/components/common/loan-type-presentation';
 import { activePrincipalRepaid, projectedInterestRemaining, weightedAvgApr } from '../utils/aggregate-metrics';
 import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
 import Metric from './aggregate-metric.vue';
 
 const props = defineProps<{ loans: LoanApi[] }>();
@@ -126,7 +127,12 @@ const avgAprDisplay = computed(() => {
 
 const monthlyObligation = computed(() => {
   const values = activeLoans.value
-    .map((loan) => loan.loanDetails.refPlannedPayment)
+    .map((loan) => {
+      if (loan.loanDetails.fixedPrincipal == null) return loan.loanDetails.refPlannedPayment;
+      const amount = getNextMonthlyPayment(loan);
+      const baseCode = baseCurrency.value?.currencyCode;
+      return amount == null || !baseCode ? null : convert({ amount, from: loan.currencyCode, to: baseCode });
+    })
     .filter((v): v is number => v !== null && v !== undefined);
   if (!values.length) return null;
   return values.reduce((acc, v) => acc + v, 0);

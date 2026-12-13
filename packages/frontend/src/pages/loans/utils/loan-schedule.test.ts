@@ -17,6 +17,21 @@ describe('buildScheduleSeries', () => {
 
   it('is null without a term', () => {
     expect(buildScheduleSeries({ ...TERMS, termMonths: null })).toBeNull();
+    expect(buildScheduleSeries({ ...TERMS, termMonths: null, fixedPrincipal: 500 })).toBeNull();
+  });
+
+  it('pays the same share of the original principal every month with a fixed principal', () => {
+    const series = buildScheduleSeries({ ...TERMS, fixedPrincipal: 500 })!;
+
+    expect(series).toHaveLength(361);
+    expect(series[1]!.balance).toBe(239_333.33);
+    expect(series[180]!.balance).toBe(119_999.4);
+    expect(series.at(-1)!.balance).toBe(0);
+    expect(
+      buildScheduleSeries({ ...TERMS, originalPrincipal: 1000, termMonths: 3, fixedPrincipal: 500 })!.map(
+        (p) => p.balance,
+      ),
+    ).toEqual([1000, 666.66, 333.32, 0]);
   });
 });
 

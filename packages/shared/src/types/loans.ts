@@ -135,7 +135,7 @@ interface AmortizingLoanProjection extends LoanProjectionProgress {
    * stored — so this is derived, not measured.
    */
   estimatedInterestPaid: number | null;
-  /** plannedPayment − monthlyInterest. */
+  /** min(fixedPrincipal, balance) when set, else plannedPayment − monthlyInterest. */
   monthlyPrincipal: number;
 }
 
@@ -164,6 +164,8 @@ export interface LoanDetailsApiResponse {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  /** Straight-line amortization: the same principal every month. Wins over `plannedPayment` in the projection. */
+  fixedPrincipal: number | null;
   paymentDayOfMonth: number | null;
   lenderName: string | null;
   accountNumber: string | null;
@@ -252,6 +254,8 @@ export interface LoanDetailsModel {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  /** Straight-line amortization: the same principal every month. Wins over `plannedPayment` in the projection. */
+  fixedPrincipal: number | null;
   /** Day-of-month [1, 31]. Values 29/30/31 clamp to the last day of short months at display/schedule time. */
   paymentDayOfMonth: number | null;
   lenderName: string | null;

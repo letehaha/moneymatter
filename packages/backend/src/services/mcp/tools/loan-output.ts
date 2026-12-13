@@ -26,6 +26,7 @@ export function presentLoan({ loan, includeEvents = true }: { loan: LoanApiRespo
       balanceAnchorDate: details.balanceAnchorDate,
       minPayment: details.minPayment,
       plannedPayment: details.plannedPayment,
+      fixedPrincipal: details.fixedPrincipal,
       paymentDayOfMonth: details.paymentDayOfMonth,
       lenderName: details.lenderName,
       accountNumber: details.accountNumber,

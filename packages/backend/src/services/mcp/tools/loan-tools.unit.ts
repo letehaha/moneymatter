@@ -112,6 +112,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       refMinPayment: 1_100,
       plannedPayment: 1_200,
       refPlannedPayment: 1_200,
+      fixedPrincipal: null,
       paymentDayOfMonth: 15,
       lenderName: 'Chase',
       accountNumber: '4521',
@@ -157,6 +158,7 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     balanceAnchorDate: '2020-06-15',
     minPayment: 1_100,
     plannedPayment: 1_200,
+    fixedPrincipal: null,
     paymentDayOfMonth: 15,
     lenderName: 'Chase',
     accountNumber: '4521',
@@ -364,7 +366,7 @@ describe('create_loan', () => {
 
     const data = await call({
       tool,
-      args: { ...VALID_CREATE, minPayment: 250.25, plannedPayment: 300, lenderName: 'Bank' },
+      args: { ...VALID_CREATE, minPayment: 250.25, plannedPayment: 300, fixedPrincipal: 150.5, lenderName: 'Bank' },
       extra: WRITE,
     });
 
@@ -386,6 +388,7 @@ describe('create_loan', () => {
     expect(params.minPayment).toBeInstanceOf(Money);
     expect(params.minPayment?.toNumber()).toBe(250.25);
     expect(params.plannedPayment?.toNumber()).toBe(300);
+    expect(params.fixedPrincipal?.toNumber()).toBe(150.5);
     expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, isNew: true });
     expect(data).toEqual(presentedLoan({ paymentsCount: 0 }));
   });
@@ -469,7 +472,13 @@ describe('update_loan', () => {
 
     const data = await call({
       tool,
-      args: { loanId: LOAN_ID, currentBalance: 150_000.25, currentBalanceAsOf: '2026-09-01', plannedPayment: null },
+      args: {
+        loanId: LOAN_ID,
+        currentBalance: 150_000.25,
+        currentBalanceAsOf: '2026-09-01',
+        plannedPayment: null,
+        fixedPrincipal: null,
+      },
       extra: WRITE,
     });
 
@@ -480,9 +489,15 @@ describe('update_loan', () => {
     expect(params.currentBalance).toBeInstanceOf(Money);
     expect(params.currentBalance?.toNumber()).toBe(150_000.25);
     expect(params.plannedPayment).toBeNull();
+    expect(params.fixedPrincipal).toBeNull();
     expect(params.minPayment).toBeUndefined();
     expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details });
     expect(data).toEqual(presentedLoan());
+
+    await call({ tool, args: { loanId: LOAN_ID, fixedPrincipal: 6_000.5 }, extra: WRITE });
+    const fixedParams = updateLoanService.mock.calls[1]![0];
+    expect(fixedParams.fixedPrincipal).toBeInstanceOf(Money);
+    expect(fixedParams.fixedPrincipal?.toNumber()).toBe(6_000.5);
   });
 
   it("passes another user's loan through as the service not-found error", async () => {

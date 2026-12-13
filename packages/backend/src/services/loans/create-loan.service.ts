@@ -42,12 +42,14 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     originalPrincipal,
     minPayment = null,
     plannedPayment = null,
+    fixedPrincipal = null,
   } = await roundMoneyValues({
     values: {
       initialBalance: params.initialBalance,
       originalPrincipal: params.originalPrincipal,
       minPayment: params.minPayment,
       plannedPayment: params.plannedPayment,
+      fixedPrincipal: params.fixedPrincipal,
     },
     userId,
     currencyCode,
@@ -133,6 +135,8 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     refMinPayment,
     plannedPayment,
     refPlannedPayment,
+    // 0 means "not set".
+    fixedPrincipal: fixedPrincipal?.isZero() ? null : fixedPrincipal,
     paymentDayOfMonth,
     lenderName,
     accountNumber,

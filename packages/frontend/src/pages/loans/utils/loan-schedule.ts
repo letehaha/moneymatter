@@ -1,5 +1,6 @@
 import {
   type PayoffPoint,
+  computeFixedPrincipalFromTerm,
   computeMinimumPaymentFromTerm,
   computePayoffScenario,
 } from '@/common/utils/loan-payoff-schedule';
@@ -10,7 +11,8 @@ const SCHEDULE_GAP_MIN_SHARE = 0.01;
 
 /**
  * The balance path the loan's terms set: the original principal amortized over the term at the
- * minimum payment, month by month from the start date. Null without a term.
+ * minimum payment, month by month from the start date. With a fixed principal, straight-line:
+ * the same share of the original principal every month. Null without a term.
  */
 export const buildScheduleSeries = ({
   originalPrincipal,
@@ -18,6 +20,7 @@ export const buildScheduleSeries = ({
   termMonths,
   startDate,
   decimals,
+  fixedPrincipal = null,
 }: {
   originalPrincipal: number;
   /** APR as percent. */
@@ -25,8 +28,12 @@ export const buildScheduleSeries = ({
   termMonths: number | null;
   startDate: Date;
   decimals: number;
+  fixedPrincipal?: number | null;
 }): PayoffPoint[] | null => {
-  const payment = computeMinimumPaymentFromTerm({ principal: originalPrincipal, interestRate, termMonths, decimals });
+  const isFixedPrincipal = fixedPrincipal != null;
+  const payment = isFixedPrincipal
+    ? computeFixedPrincipalFromTerm({ principal: originalPrincipal, termMonths, decimals })
+    : computeMinimumPaymentFromTerm({ principal: originalPrincipal, interestRate, termMonths, decimals });
   if (payment === null) return null;
   const scenario = computePayoffScenario({
     balance: originalPrincipal,
@@ -34,6 +41,7 @@ export const buildScheduleSeries = ({
     payment,
     today: startDate,
     decimals,
+    isFixedPrincipal,
   });
   return scenario.paysOff ? scenario.points : null;
 };

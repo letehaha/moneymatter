@@ -50,9 +50,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   });
 
   // Every amount of the loan is held at the decimals of the loan account's currency.
-  const { plannedPayment, minPayment, currentBalance } = await roundMoneyValues({
+  const { plannedPayment, minPayment, currentBalance, fixedPrincipal } = await roundMoneyValues({
     values: {
       plannedPayment: detailFields.plannedPayment,
+      fixedPrincipal: detailFields.fixedPrincipal,
       minPayment: detailFields.minPayment,
       currentBalance: requestedCurrentBalance,
     },
@@ -128,6 +129,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
           });
   }
 
+  if (fixedPrincipal !== undefined) detailUpdates.fixedPrincipal = fixedPrincipal?.isZero() ? null : fixedPrincipal;
   if (detailFields.startDate !== undefined) detailUpdates.startDate = detailFields.startDate;
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;

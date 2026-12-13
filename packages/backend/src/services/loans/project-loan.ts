@@ -38,6 +38,7 @@ export async function projectLoan({
     originalPrincipalMinorUnits: loanDetails.originalPrincipal.toMinorUnits({ decimals }),
     interestRate: loanDetails.interestRate,
     plannedPaymentMinorUnits: plannedPaymentMoney === null ? null : plannedPaymentMoney.toMinorUnits({ decimals }),
+    fixedPrincipalMinorUnits: loanDetails.fixedPrincipal?.toMinorUnits({ decimals }) ?? null,
     termMonths: loanDetails.termMonths,
     startDate: loanDetails.startDate,
     settleDate,
