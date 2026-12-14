@@ -56,6 +56,7 @@ import {
   baseUrlField,
   modelField,
   nameField,
+  reasoningEffortField,
 } from '@controllers/user-settings/ai-connections/connection-field-schemas';
 import { userSettingsCache } from '@services/user-settings/user-settings-cache';
 import {
@@ -90,6 +91,7 @@ const ZodAiConnectionSchema = z
     provider: z.enum(AI_PROVIDER),
     name: nameField,
     baseUrl: baseUrlField.optional(),
+    reasoningEffort: reasoningEffortField.optional(),
     keyEncrypted: z.string().optional(),
     model: modelField,
     createdAt: z.iso.datetime(),
@@ -105,6 +107,13 @@ const ZodAiConnectionSchema = z
         code: 'custom',
         path: ['baseUrl'],
         message: 'baseUrl must be set exactly when provider is custom',
+      });
+    }
+    if (connection.provider !== AI_PROVIDER.custom && connection.reasoningEffort !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reasoningEffort'],
+        message: 'reasoningEffort is only allowed when provider is custom',
       });
     }
   });

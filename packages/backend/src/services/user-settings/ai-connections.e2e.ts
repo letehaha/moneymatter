@@ -179,6 +179,7 @@ describe('AI connections', () => {
         name: FIRST_CONNECTION_NAME,
         baseUrl: CUSTOM_ENDPOINT_BASE_URL,
         model: CUSTOM_ENDPOINT_MODEL,
+        reasoningEffort: 'low',
       });
 
       expect(response.statusCode).toBe(201);
@@ -190,6 +191,7 @@ describe('AI connections', () => {
         name: FIRST_CONNECTION_NAME,
         baseUrl: CUSTOM_ENDPOINT_BASE_URL,
         model: CUSTOM_ENDPOINT_MODEL,
+        reasoningEffort: 'low',
         hasApiKey: false,
         status: 'valid',
         lastValidatedAt: expect.any(String),
@@ -197,6 +199,7 @@ describe('AI connections', () => {
       });
       expect(created.lastError).toBeUndefined();
       expect(created.invalidatedAt).toBeUndefined();
+      expect(await helpers.getAiConnections({ raw: true })).toEqual([created]);
     });
 
     it('trims the name and model and strips trailing slashes from the base URL', async () => {
@@ -211,6 +214,7 @@ describe('AI connections', () => {
       expect(created.name).toBe(FIRST_CONNECTION_NAME);
       expect(created.baseUrl).toBe(CUSTOM_ENDPOINT_BASE_URL);
       expect(created.model).toBe(CUSTOM_ENDPOINT_MODEL);
+      expect(created).not.toHaveProperty('reasoningEffort');
     });
 
     it('stores the API key encrypted', async () => {
@@ -246,6 +250,8 @@ describe('AI connections', () => {
         { ...valid, baseUrl: 'not-a-url' },
         { ...valid, baseUrl: `${CUSTOM_ENDPOINT_BASE_URL}/${'p'.repeat(500)}` },
         { ...valid, keyFromConnectionId: 'not-a-uuid' },
+        { ...valid, reasoningEffort: 'extreme' },
+        { ...valid, reasoningEffort: null },
       ];
 
       for (const payload of invalidPayloads) {
@@ -485,16 +491,21 @@ describe('AI connections', () => {
       },
     );
 
-    it('refuses a base URL for a native provider', async () => {
-      const response = await helpers.createAiConnection({
+    it('refuses a base URL or a reasoning effort for a native provider', async () => {
+      const probes = countCalls({ url: OPENAI_RESPONSES_URL });
+      const native = {
         provider: AI_PROVIDER.openai,
         name: 'GPT fast',
         model: OPENAI_MODEL,
         apiKey: VALID_OPENAI_API_KEY,
-        baseUrl: CUSTOM_ENDPOINT_BASE_URL,
-      });
+      };
 
-      expect(response.statusCode).toBe(422);
+      const withBaseUrl = await helpers.createAiConnection({ ...native, baseUrl: CUSTOM_ENDPOINT_BASE_URL });
+      const withReasoningEffort = await helpers.createAiConnection({ ...native, reasoningEffort: 'low' });
+
+      expect(withBaseUrl.statusCode).toBe(422);
+      expect(withReasoningEffort.statusCode).toBe(422);
+      expect(probes.count).toBe(0);
       expect(await helpers.getAiConnections({ raw: true })).toEqual([]);
     });
   });
@@ -623,6 +634,31 @@ describe('AI connections', () => {
 
       expect(probes.count).toBe(0);
       expect(renamed).toEqual({ ...created, name: 'Renamed Ollama' });
+    });
+
+    it('sets, keeps and clears the reasoning effort without an outbound call', async () => {
+      const created = await createFirstConnection();
+      const probes = countChatCalls();
+      const update = (body: UpdateAIConnectionBody) =>
+        helpers.updateAiConnection({ id: created.id, ...body, raw: true });
+
+      expect(await update({ reasoningEffort: 'high' })).toEqual({ ...created, reasoningEffort: 'high' });
+      expect(await update({ name: 'Renamed' })).toEqual({ ...created, name: 'Renamed', reasoningEffort: 'high' });
+      expect(await update({ reasoningEffort: 'none' })).toMatchObject({ reasoningEffort: 'none' });
+
+      const cleared = await update({ reasoningEffort: null });
+      expect(cleared).not.toHaveProperty('reasoningEffort');
+      const [listed] = await helpers.getAiConnections({ raw: true });
+      expect(listed).toEqual({ ...created, name: 'Renamed' });
+      expect(listed).not.toHaveProperty('reasoningEffort');
+
+      const bogus = await helpers.updateAiConnection({
+        id: created.id,
+        reasoningEffort: 'bogus',
+      } as unknown as UpdateAIConnectionBody & { id: string });
+      expect(bogus.statusCode).toBe(422);
+
+      expect(probes.count).toBe(0);
     });
 
     it('re-runs the live check when the model changes', async () => {
@@ -781,17 +817,20 @@ describe('AI connections', () => {
       expect(after?.keyEncrypted).toBe(before?.keyEncrypted);
     });
 
-    it('refuses a base URL on a native connection and dials nothing', async () => {
+    it('refuses a base URL or a reasoning effort on a native connection and dials nothing', async () => {
       const created = await createOpenAiConnection();
       const probes = countChatCalls();
+      const nativeProbes = countCalls({ url: OPENAI_RESPONSES_URL });
 
-      const response = await helpers.updateAiConnection({
-        id: created.id,
-        baseUrl: CUSTOM_ENDPOINT_BASE_URL,
-      });
+      const withBaseUrl = await helpers.updateAiConnection({ id: created.id, baseUrl: CUSTOM_ENDPOINT_BASE_URL });
+      const withReasoningEffort = await helpers.updateAiConnection({ id: created.id, reasoningEffort: 'low' });
+      const clearingReasoningEffort = await helpers.updateAiConnection({ id: created.id, reasoningEffort: null });
 
-      expect(response.statusCode).toBe(422);
+      expect(withBaseUrl.statusCode).toBe(422);
+      expect(withReasoningEffort.statusCode).toBe(422);
+      expect(clearingReasoningEffort.statusCode).toBe(200);
       expect(probes.count).toBe(0);
+      expect(nativeProbes.count).toBe(0);
       expect(await helpers.getAiConnections({ raw: true })).toEqual([created]);
     });
 
