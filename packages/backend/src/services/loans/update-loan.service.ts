@@ -130,7 +130,8 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   }
 
   if (fixedPrincipal !== undefined) detailUpdates.fixedPrincipal = fixedPrincipal?.isZero() ? null : fixedPrincipal;
-  if (detailFields.startDate !== undefined) detailUpdates.startDate = detailFields.startDate;
+  const startDateChanged = detailFields.startDate !== undefined && detailFields.startDate !== loan.startDate;
+  if (startDateChanged) detailUpdates.startDate = detailFields.startDate;
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
@@ -168,9 +169,6 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     // that day's payments — keeps "create loan today, log today's payment"
     // working. Accepted trade-off: correcting to a post-payment statement
     // balance on the day that payment is logged applies it twice.
-    //
-    // The default anchor uses the UTC calendar day so it matches how the SQL
-    // `DATE("time")` payment filter classifies same-day legs on non-UTC servers.
     const asOfDate = currentBalanceAsOf ?? utcDayKey({ date: now });
 
     // The outstanding balance can't be known before the loan originated. The
@@ -270,9 +268,11 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
       { initialBalance: anchorInitialBalance, refInitialBalance: anchorRefInitialBalance },
       { where: { id: accountId, userId } },
     );
+  }
 
-    // Recompute last — it reads both the persisted balanceAnchorDate (LoanDetails)
-    // and initialBalance (Accounts) to derive the authoritative currentBalance.
+  // Recompute last — it reads the persisted balanceAnchorDate and startDate
+  // (LoanDetails) and initialBalance (Accounts).
+  if (anchorInitialBalance !== null || startDateChanged) {
     await recomputeLoanBalance({ loanAccountId: accountId, userId });
   }
 

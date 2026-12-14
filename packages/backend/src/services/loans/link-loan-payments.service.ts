@@ -158,10 +158,9 @@ const linkLoanPaymentsImpl = async ({
         });
       }
 
-      // Only payments dated on/after the anchor move the balance; the recompute
-      // ignores earlier legs, so they're excluded from the overpay projection
-      // too. The UTC calendar day matches how the SQL `DATE("time")` payment
-      // filter classifies same-day legs on non-UTC servers.
+      // Only payments dated on/after the anchor move the outstanding; earlier
+      // legs only reshape the history before the anchor, so they're excluded
+      // from the overpay projection too.
       const countsTowardBalance = isOnOrAfterAnchorDay({ time: tx.time, anchorDate });
 
       return { txId: tx.id, destinationAmount, loanInterest, countsTowardBalance };

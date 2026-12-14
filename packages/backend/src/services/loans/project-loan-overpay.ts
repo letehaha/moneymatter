@@ -1,7 +1,8 @@
 import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
-import { getPostAnchorPaymentLegs } from '@services/loans/get-post-anchor-payment-legs';
+import { isOnOrAfterAnchorDay } from '@services/loans/anchor-day';
+import { getLoanPaymentLegs } from '@services/loans/get-loan-payment-legs';
 
 /**
  * SELECT ... FOR UPDATE on a loan's account row within the ambient CLS
@@ -36,8 +37,8 @@ export const sumPostAnchorPaymentLegs = async ({
   /** yyyy-MM-dd inclusive boundary. */
   anchorDate: string;
 }): Promise<Money> => {
-  const legs = await getPostAnchorPaymentLegs({ loanAccountId, userId, anchorDate });
-  return Money.sum(legs.map((leg) => leg.amount));
+  const legs = await getLoanPaymentLegs({ loanAccountId, userId });
+  return Money.sum(legs.filter((leg) => isOnOrAfterAnchorDay({ time: leg.time, anchorDate })).map((leg) => leg.amount));
 };
 
 /**

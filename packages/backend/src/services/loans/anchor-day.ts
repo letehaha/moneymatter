@@ -1,10 +1,7 @@
 /**
- * Single home for the loan "calendar day" definition. The canonical filter is
- * the SQL `DATE("time") >= anchorDate` in `getPostAnchorPaymentLegs`, which a
- * UTC database evaluates as the UTC calendar day — so every JS-side day
- * classification must use the UTC day too, never the server-local day, or the
- * SQL filter and the in-process grouping/guards would disagree for timestamps
- * near midnight on non-UTC servers.
+ * Single home for the loan "calendar day" definition. `isOnOrAfterAnchorDay` is
+ * the canonical pre/post-anchor rule, on the UTC calendar day so the
+ * classification never depends on the server's timezone.
  */
 
 /** UTC calendar day of `date` as `yyyy-MM-dd` — exactly what SQL `DATE("time")` yields in a UTC database. */

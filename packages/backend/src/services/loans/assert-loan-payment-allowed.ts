@@ -61,10 +61,9 @@ export const assertLoanPaymentAllowed = async ({
   // the overpay guard doesn't apply.
   if (!loanDetails) return;
 
-  // A leg counts toward `currentBalance` only when dated on/after the anchor
-  // (UTC calendar day — the same day definition as the SQL `DATE(time)` filter
-  // that feeds the balance recompute); pre-anchor legs are already baked into
-  // the snapshot and stay informational.
+  // A leg counts toward `currentBalance` only when dated on/after the anchor;
+  // pre-anchor legs are already baked into the snapshot and only shape the
+  // history before it.
   const isCounted = (date: string | Date | null) =>
     date == null || isOnOrAfterAnchorDay({ time: date, anchorDate: loanDetails.balanceAnchorDate });
 

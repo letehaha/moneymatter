@@ -1173,6 +1173,15 @@ describe('Loans read API', () => {
         raw: true,
       });
 
+      // Pre-anchor payment: baked into the snapshot, so it must not count toward
+      // settlement (counted, it would settle the loan on the first payment).
+      await payLoan({
+        loanId: loan.id,
+        sourceAccountId: sourceAccount.id as RecordId,
+        amount: 700,
+        time: subDays(new Date(), 40).toISOString(),
+      });
+
       // First payment leaves −600 owed; the second (later-dated) one settles.
       const firstTime = subDays(new Date(), 20);
       const secondTime = subDays(new Date(), 10);

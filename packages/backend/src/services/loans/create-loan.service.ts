@@ -127,9 +127,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     termMonths,
     startDate,
     // Anchor defaults to the creation date — the outstanding balance snapshot is
-    // true as-of when the loan was entered into the system. The UTC calendar day
-    // is used so the anchor matches how the SQL `DATE("time")` payment filter
-    // classifies same-day legs on non-UTC servers.
+    // true as-of when the loan was entered into the system.
     balanceAnchorDate: utcDayKey({ date: now }),
     minPayment,
     refMinPayment,

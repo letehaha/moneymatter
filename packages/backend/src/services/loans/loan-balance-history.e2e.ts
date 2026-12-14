@@ -1,10 +1,13 @@
-import { TRANSACTION_TRANSFER_NATURE, type RecordId } from '@bt/shared/types';
+import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { connection } from '@models/index';
+import type { CombinedBalanceHistoryItem } from '@services/stats/get-combined-balance-history';
 import * as helpers from '@tests/helpers';
 import { format, startOfDay, subDays } from 'date-fns';
 
+const DAY_60_AGO = format(subDays(new Date(), 60), 'yyyy-MM-dd');
+const DAY_40_AGO = format(subDays(new Date(), 40), 'yyyy-MM-dd');
 const DAY_30_AGO = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 const DAY_20_AGO = format(subDays(new Date(), 20), 'yyyy-MM-dd');
 const DAY_10_AGO = format(subDays(new Date(), 10), 'yyyy-MM-dd');
@@ -212,6 +215,120 @@ describe('Loan Balances history rebuild', () => {
     expect(history).toEqual([{ date: TODAY, amount: -9_200 }]);
   });
 
+  it('rebuilds history before the anchor from linked payments, and follows unlinks, corrections and start date edits', async () => {
+    const loan = await helpers.createLoan({
+      payload: helpers.buildCreateLoanPayload({
+        currencyCode: global.BASE_CURRENCY_CODE,
+        initialBalance: 10_000,
+        originalPrincipal: 10_000,
+        startDate: DAY_60_AGO,
+      }),
+      raw: true,
+    });
+    const sourceAccount = await helpers.createAccount({ raw: true });
+
+    const createExpense = async ({ amount, daysAgo }: { amount: number; daysAgo: number }) => {
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: sourceAccount.id as RecordId,
+          amount,
+          transactionType: TRANSACTION_TYPES.expense,
+          time: subDays(new Date(), daysAgo).toISOString(),
+        }),
+        raw: true,
+      });
+      return tx;
+    };
+
+    /** Base-currency loan: the Balances rows and the loan-currency series must agree. */
+    const expectHistory = async ({ expected }: { expected: { date: string; amount: number }[] }) => {
+      expect(await getLoanHistory({ loanId: loan.id })).toEqual(expected);
+      expect(await helpers.getLoanBalanceHistory({ id: loan.id, raw: true })).toEqual(expected);
+    };
+
+    // a. A pre-anchor payment of 1500 (1000 principal + 500 interest) leaves the
+    // outstanding alone but the debt was 1000 higher before that day.
+    const prepayment = await createExpense({ amount: 1_500, daysAgo: 20 });
+    await helpers.linkLoanPayments({
+      id: loan.id,
+      transactionIds: [prepayment.id],
+      principals: { [prepayment.id]: 1_000 },
+      raw: true,
+    });
+
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-10_000);
+    const prepaidHistory = [
+      { date: DAY_60_AGO, amount: -11_000 },
+      { date: DAY_20_AGO, amount: -10_000 },
+      { date: TODAY, amount: -10_000 },
+    ];
+    await expectHistory({ expected: prepaidHistory });
+
+    // `from` sits between the start date and the payment day, so the loan is
+    // seeded from its start-date row.
+    const combined = (await helpers.getCombinedBalanceHistory({
+      from: DAY_30_AGO,
+      to: TODAY,
+      raw: true,
+    })) as CombinedBalanceHistoryItem[];
+    const loansOn = ({ date }: { date: string }) => combined.find((entry) => entry.date === date)!.loansBalance;
+    expect(loansOn({ date: DAY_30_AGO })).toBe(-11_000);
+    expect(loansOn({ date: DAY_10_AGO })).toBe(-10_000);
+    expect(loansOn({ date: TODAY })).toBe(-10_000);
+
+    // b. A payment dated before the start date folds onto the start-date row and moves nothing.
+    const beforeStart = await createExpense({ amount: 400, daysAgo: 90 });
+    await helpers.linkLoanPayments({ id: loan.id, transactionIds: [beforeStart.id], raw: true });
+    await expectHistory({ expected: prepaidHistory });
+
+    // c. Unlinking drops the payment's day and its add-back without ghost rows.
+    await helpers.unlinkLoanPayment({ id: loan.id, transactionId: prepayment.id, raw: true });
+    await expectHistory({
+      expected: [
+        { date: DAY_60_AGO, amount: -10_000 },
+        { date: TODAY, amount: -10_000 },
+      ],
+    });
+    await helpers.unlinkLoanPayment({ id: loan.id, transactionId: beforeStart.id, raw: true });
+    await expectHistory({ expected: [{ date: TODAY, amount: -10_000 }] });
+
+    // d. A correction dated after a counted payment turns it into a pre-anchor
+    // one: its day is rebuilt backwards and the old anchor row is gone.
+    await reAnchorLoan({ loanId: loan.id, balance: 10_000, asOf: DAY_30_AGO });
+    await payLoan({
+      loanId: loan.id,
+      sourceAccountId: sourceAccount.id as RecordId,
+      amount: 1_000,
+      time: subDays(new Date(), 20).toISOString(),
+    });
+    await expectHistory({
+      expected: [
+        { date: DAY_30_AGO, amount: -10_000 },
+        { date: DAY_20_AGO, amount: -9_000 },
+      ],
+    });
+
+    await reAnchorLoan({ loanId: loan.id, balance: 8_500, asOf: DAY_10_AGO });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-8_500);
+    await expectHistory({
+      expected: [
+        { date: DAY_60_AGO, amount: -9_500 },
+        { date: DAY_20_AGO, amount: -8_500 },
+        { date: DAY_10_AGO, amount: -8_500 },
+      ],
+    });
+
+    // e. Moving the start date moves the opening row.
+    await helpers.updateLoan({ id: loan.id, payload: { startDate: DAY_40_AGO }, raw: true });
+    await expectHistory({
+      expected: [
+        { date: DAY_40_AGO, amount: -9_500 },
+        { date: DAY_20_AGO, amount: -8_500 },
+        { date: DAY_10_AGO, amount: -8_500 },
+      ],
+    });
+  });
+
   it('keeps a foreign-currency loan on its own event-shaped history while the FX source account is revalued', async () => {
     // USD under the AED test base: both accounts are foreign-currency, but only the
     // non-loan one becomes a per-day revaluation grid. The loan owns its own rows.
@@ -221,11 +338,18 @@ describe('Loan Balances history rebuild', () => {
         currencyCode: 'USD',
         initialBalance: 10_000,
         originalPrincipal: 10_000,
+        startDate: DAY_60_AGO,
       }),
       raw: true,
     });
 
     await reAnchorLoan({ loanId: loan.id, balance: 10_000, asOf: DAY_30_AGO });
+    const prePayment = await payLoan({
+      loanId: loan.id,
+      sourceAccountId: sourceAccount.id as RecordId,
+      amount: 500,
+      time: subDays(new Date(), 40).toISOString(),
+    });
     await payLoan({
       loanId: loan.id,
       sourceAccountId: sourceAccount.id as RecordId,
@@ -233,8 +357,22 @@ describe('Loan Balances history rebuild', () => {
       time: subDays(new Date(), 20).toISOString(),
     });
 
+    expect(await helpers.getLoanBalanceHistory({ id: loan.id, raw: true })).toEqual([
+      { date: DAY_60_AGO, amount: -10_500 },
+      { date: DAY_40_AGO, amount: -10_000 },
+      { date: DAY_30_AGO, amount: -10_000 },
+      { date: DAY_20_AGO, amount: -8_000 },
+    ]);
+
     const loanHistory = await getLoanHistory({ loanId: loan.id });
-    expect(loanHistory.map((row) => row.date)).toEqual([DAY_30_AGO, DAY_20_AGO]);
+    expect(loanHistory.map((row) => row.date)).toEqual([DAY_60_AGO, DAY_40_AGO, DAY_30_AGO, DAY_20_AGO]);
+
+    // The anchor row carries refInitialBalance; the start row sits one pre-anchor refAmount below it.
+    const refInitialBalance = loanHistory[2]!.amount;
+    const loanLegs = await helpers.getTransactions({ accountIds: [loan.id], raw: true });
+    const preAnchorLeg = loanLegs.find((leg) => leg.transferId === prePayment!.transferId);
+    expect(loanHistory[1]!.amount).toBe(refInitialBalance);
+    expect(loanHistory[0]!.amount).toBeCloseTo(refInitialBalance - Number(preAnchorLeg!.refAmount), 2);
 
     const sourceHistory = await helpers.getBalanceHistory({
       accountId: sourceAccount.id,

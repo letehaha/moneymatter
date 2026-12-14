@@ -246,7 +246,7 @@ export const getNetWorthHistory = async ({
           where: { userId, excludeFromStats: false, accountCategory: { [Op.notIn]: externallyValuedCategories } },
           attributes: ['id', 'accountCategory', 'type', 'creditLimit', 'refCreditLimit', 'refInitialBalance'],
         });
-        // Back-fill each loan's pre-anchor days from its opening balance
+        // Back-fill the days before each loan's first row from its opening balance
         // (`refInitialBalance`, immutable on payment) so a payoff dated on the
         // anchor day can't retroactively rewrite the loan balance on earlier days.
         const openingMinorByAccount = new Map(

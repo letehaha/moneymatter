@@ -69,7 +69,7 @@ export default class LoanDetails extends Model {
   startDate!: string;
 
   // Date the outstanding balance (Account.initialBalance) is asserted as-of;
-  // distinct from startDate, the contractual origination date, which never moves.
+  // distinct from startDate, the contractual origination date.
   @Column({
     type: DataType.DATEONLY,
     allowNull: false,
