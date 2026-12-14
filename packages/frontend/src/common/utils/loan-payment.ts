@@ -1,4 +1,23 @@
 import { utcDayKey } from '@/common/utils/date';
+import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
+import type { LoanDetailsApiResponse, LoanProjection } from '@bt/shared/types';
+
+/** The next monthly payment: the planned payment, or with a fixed principal that principal plus the month's interest. */
+export const getNextMonthlyPayment = ({
+  currencyCode,
+  loanDetails,
+  projection,
+}: {
+  currencyCode: string;
+  loanDetails: Pick<LoanDetailsApiResponse, 'plannedPayment' | 'fixedPrincipal'>;
+  projection: Pick<LoanProjection, 'monthlyInterest' | 'monthlyPrincipal'>;
+}): number | null =>
+  loanDetails.fixedPrincipal == null
+    ? loanDetails.plannedPayment
+    : roundToDecimals({
+        value: (projection.monthlyPrincipal ?? loanDetails.fixedPrincipal) + projection.monthlyInterest,
+        decimals: getCurrencyDecimals({ code: currencyCode }),
+      });
 
 /**
  * Max payment that keeps the loan at/above zero, as a positive decimal.

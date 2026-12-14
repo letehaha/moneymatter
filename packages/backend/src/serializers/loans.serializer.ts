@@ -7,8 +7,16 @@ import {
   type LoanProjection,
 } from '@bt/shared/types';
 import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
+import Accounts from '@models/accounts.model';
 import type LoanDetails from '@models/loan-details.model';
+import Tags from '@models/tags.model';
 import { serializeAccount } from '@root/serializers/accounts.serializer';
+
+/** Everything `serializeLoan` reads besides the LoanDetails row. */
+export const loanViewInclude = () => [
+  { model: Accounts, as: 'account' },
+  { model: Tags, as: 'paymentTags', attributes: ['id'], through: { attributes: [] } },
+];
 
 // Events store decimals under the historical `fromCents`/`toCents` keys; the wire shape
 // calls them `from`/`to` like every other event.
@@ -44,6 +52,9 @@ function serializeLoanEvent(event: LoanEvent): LoanEventApi {
 }
 
 function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse {
+  if (!loanDetails.paymentTags) {
+    throw new Error('serializeLoan: loanDetails.paymentTags is missing — use loanViewInclude in the query');
+  }
   return {
     id: loanDetails.id,
     loanType: loanDetails.loanType,
@@ -57,11 +68,13 @@ function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse 
     refMinPayment: moneyToApiDecimalOrNull(loanDetails.refMinPayment),
     plannedPayment: moneyToApiDecimalOrNull(loanDetails.plannedPayment),
     refPlannedPayment: moneyToApiDecimalOrNull(loanDetails.refPlannedPayment),
+    fixedPrincipal: moneyToApiDecimalOrNull(loanDetails.fixedPrincipal),
     paymentDayOfMonth: loanDetails.paymentDayOfMonth,
     lenderName: loanDetails.lenderName,
     accountNumber: loanDetails.accountNumber,
     securedByAccountId: loanDetails.securedByAccountId,
     countPrincipalAsSpending: loanDetails.countPrincipalAsSpending,
+    paymentTagIds: loanDetails.paymentTags.map((tag) => tag.id),
     events: (loanDetails.events ?? []).map(serializeLoanEvent),
     createdAt: loanDetails.createdAt.toISOString(),
     updatedAt: loanDetails.updatedAt.toISOString(),

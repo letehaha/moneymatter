@@ -13,11 +13,13 @@ interface FormState {
   startDate: Date;
   minPayment: number | null;
   plannedPayment: number | null;
+  fixedPrincipal: number | null;
   paymentDayOfMonth: number | null;
   lenderName: string;
   accountNumber: string;
   securedByAccountId: string | null;
   countPrincipalAsSpending: boolean;
+  paymentTagIds: string[];
 }
 
 /** Create mode walks through these one at a time; edit mode shows them all on one page. */
@@ -26,7 +28,15 @@ export const LOAN_FORM_STEPS = [
   { key: 'amount', fields: ['currencyCode', 'originalPrincipal', 'balance', 'balanceAsOf'] },
   {
     key: 'schedule',
-    fields: ['interestRate', 'termMonths', 'startDate', 'plannedPayment', 'minPayment', 'paymentDayOfMonth'],
+    fields: [
+      'interestRate',
+      'termMonths',
+      'startDate',
+      'plannedPayment',
+      'fixedPrincipal',
+      'minPayment',
+      'paymentDayOfMonth',
+    ],
   },
   { key: 'spending', fields: ['lenderName', 'accountNumber'] },
 ] as const satisfies readonly { key: string; fields: readonly (keyof FormState)[] }[];
@@ -39,6 +49,7 @@ import RichText from '@/components/common/rich-text';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import TagSelectField from '@/components/fields/tag-select-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Label } from '@/components/lib/ui/label';
@@ -50,15 +61,17 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import WizardStepper from '@/components/common/wizard-stepper.vue';
+import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/components/common/loan-type-presentation';
 import { computePaidOffPercent, computePaymentSplit } from '@/pages/loans/utils/loan-form-preview';
 import { computeMinimumPaymentFromTerm } from '@/common/utils/loan-payoff-schedule';
-import { useAccountsStore, useCurrenciesStore } from '@/stores';
+import { useAccountsStore, useCurrenciesStore, useTagsStore } from '@/stores';
 import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { CheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
+import { xor } from 'lodash-es';
 import { RadioGroupItem as TileRadioItem } from 'reka-ui';
 import { storeToRefs } from 'pinia';
 import { computed, reactive, ref } from 'vue';
@@ -102,6 +115,15 @@ const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { baseCurrency, isoCurrenciesVerbose } = storeToRefs(currenciesStore);
+const tagsStore = useTagsStore();
+const loadTags = async () => {
+  try {
+    await tagsStore.loadTags();
+  } catch (error) {
+    captureException({ error, context: { source: 'loanForm.loadTags' } });
+  }
+};
+if (!tagsStore.isFetched && !tagsStore.isLoading) loadTags();
 
 const defaultCurrency = computed(
   () =>
@@ -125,11 +147,13 @@ const buildInitialState = (): FormState => {
       startDate: parseISO(loan.loanDetails.startDate),
       minPayment: loan.loanDetails.minPayment,
       plannedPayment: loan.loanDetails.plannedPayment,
+      fixedPrincipal: loan.loanDetails.fixedPrincipal,
       paymentDayOfMonth: loan.loanDetails.paymentDayOfMonth,
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
       securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
       countPrincipalAsSpending: loan.loanDetails.countPrincipalAsSpending,
+      paymentTagIds: [...loan.loanDetails.paymentTagIds],
     };
   }
   return {
@@ -144,16 +168,19 @@ const buildInitialState = (): FormState => {
     startDate: new Date(),
     minPayment: null,
     plannedPayment: null,
+    fixedPrincipal: null,
     paymentDayOfMonth: null,
     lenderName: '',
     accountNumber: '',
     securedByAccountId: null,
     countPrincipalAsSpending: true,
+    paymentTagIds: [],
   };
 };
 
 const form = reactive<FormState>(buildInitialState());
 const initialSecuredByAccountId = form.securedByAccountId;
+const initialBalanceAsOf = form.balanceAsOf;
 
 const loanTypeOptions = computed(() =>
   SUPPORTED_LOAN_TYPES.map((value) => ({
@@ -238,10 +265,12 @@ const previewPayment = computed(
 
 const paymentSplit = computed(() => {
   const balance = previewBalance.value;
-  const payment = previewPayment.value;
+  const payment = previewPayment.value ?? 0;
+  const fixedPrincipal = toNumberOrNull(form.fixedPrincipal) || null;
   const interestRate = toNumberOrNull(form.interestRate);
-  if (!balance || balance <= 0 || !payment || payment <= 0 || interestRate === null || interestRate < 0) return null;
-  return computePaymentSplit({ balance, interestRate, payment, decimals: amountDecimals.value });
+  if (!balance || balance <= 0 || interestRate === null || interestRate < 0) return null;
+  if (fixedPrincipal === null && payment <= 0) return null;
+  return computePaymentSplit({ balance, interestRate, payment, fixedPrincipal, decimals: amountDecimals.value });
 });
 
 const spendingChoice = computed(() => (form.countPrincipalAsSpending ? 'whole' : 'interest'));
@@ -269,13 +298,6 @@ const isCollateralUnavailable = computed(
     !isAccountsError.value &&
     collateralOptions.value.length === 0 &&
     !form.securedByAccountId,
-);
-
-// Show the "as of" picker only when the balance actually changed – the server skips the
-// correction event entirely for unchanged values, so the field is irrelevant otherwise.
-const isBalanceChanged = computed(
-  () =>
-    isEdit.value && props.initialLoan !== null && Math.abs(props.initialLoan.currentBalance) !== Number(form.balance),
 );
 
 // Bridges DateField's Date object and form.balanceAsOf's yyyy-MM-dd string without a separate Date field.
@@ -341,6 +363,7 @@ const validationRules = {
   },
   minPayment: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
   plannedPayment: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
+  fixedPrincipal: { nonNegative: nonNegativeMoney, currencyDecimal: currencyDecimalRule },
   paymentDayOfMonth: {
     integer,
     range: helpers.withMessage(
@@ -384,6 +407,7 @@ const submit = () => {
     startDate: format(form.startDate, 'yyyy-MM-dd'),
     minPayment: toNumberOrNull(form.minPayment),
     plannedPayment: toNumberOrNull(form.plannedPayment),
+    fixedPrincipal: toNumberOrNull(form.fixedPrincipal) || null,
     paymentDayOfMonth: toNumberOrNull(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
@@ -398,10 +422,14 @@ const submit = () => {
     if (form.countPrincipalAsSpending !== props.initialLoan?.loanDetails.countPrincipalAsSpending) {
       payload.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
-    // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
-    // only send it when actually changed. `currentBalanceAsOf` travels with it.
+    if (xor(form.paymentTagIds, props.initialLoan?.loanDetails.paymentTagIds ?? []).length > 0) {
+      payload.paymentTagIds = form.paymentTagIds;
+    }
+    // `currentBalance` triggers a manual balance correction (appends a timeline event server-side), so it is
+    // sent only when the amount or its as-of date changed. A date-only change resends the same amount to re-anchor.
     const balance = Number(form.balance);
-    if (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance) {
+    const isBalanceChanged = !props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance;
+    if (isBalanceChanged || form.balanceAsOf !== initialBalanceAsOf) {
       payload.currentBalance = balance;
       payload.currentBalanceAsOf = form.balanceAsOf;
     }
@@ -416,6 +444,7 @@ const submit = () => {
     loanType: form.loanType,
     originalPrincipal: Number(form.originalPrincipal),
     countPrincipalAsSpending: form.countPrincipalAsSpending,
+    paymentTagIds: form.paymentTagIds,
   };
 
   emit('submit', payload);
@@ -549,15 +578,16 @@ const submit = () => {
         {{ $t('forms.loan.balanceExceedsPrincipalWarning') }}
       </p>
 
-      <DateField
-        v-if="isBalanceChanged"
-        v-model="balanceAsOfDate"
-        :label="$t('forms.loan.balanceAsOfLabel')"
-        :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
-        :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
-        :error-message="getFieldErrorMessage('form.balanceAsOf')"
-        error-placement="absolute"
-      />
+      <div v-if="isEdit" class="grid gap-1.5">
+        <DateField
+          v-model="balanceAsOfDate"
+          :label="$t('forms.loan.balanceAsOfLabel')"
+          :placeholder="$t('forms.loan.balanceAsOfPlaceholder')"
+          :calendar-options="{ minDate: form.startDate, maxDate: new Date() }"
+          :error-message="getFieldErrorMessage('form.balanceAsOf')"
+        />
+        <p class="text-muted-foreground text-xs">{{ $t('forms.loan.balanceAsOfHint') }}</p>
+      </div>
 
       <div
         v-if="paidOffPercent !== null && !balanceExceedsPrincipal"
@@ -621,7 +651,7 @@ const submit = () => {
         <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {{ $t('forms.loan.wizard.paymentsGroup') }}
         </span>
-        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-[1.4fr_1.4fr_1fr]">
+        <div class="grid grid-cols-1 items-end gap-x-4 gap-y-5 @lg/loan-form:grid-cols-2">
           <InputField
             v-model="form.plannedPayment"
             type="number"
@@ -635,6 +665,21 @@ const submit = () => {
           >
             <template #label-after>
               <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
+            </template>
+          </InputField>
+          <InputField
+            v-model="form.fixedPrincipal"
+            type="number"
+            only-positive
+            :decimals="amountDecimals"
+            :label="$t('forms.loan.fixedPrincipalLabel')"
+            :placeholder="$t('forms.loan.fixedPrincipalPlaceholder')"
+            :error-message="getFieldErrorMessage('form.fixedPrincipal')"
+            error-placement="absolute"
+            @blur="touchField('form.fixedPrincipal')"
+          >
+            <template #label-after>
+              <HintIcon :content="$t('forms.loan.fixedPrincipalHint')" />
             </template>
           </InputField>
           <InputField
@@ -745,6 +790,11 @@ const submit = () => {
           </Label>
         </div>
       </RadioGroup>
+
+      <div class="grid gap-1.5">
+        <TagSelectField v-model="form.paymentTagIds" :label="$t('forms.loan.wizard.spending.paymentTagsLabel')" />
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.spending.paymentTagsHint') }}</p>
+      </div>
 
       <UiButton
         v-if="!showExtraDetails"

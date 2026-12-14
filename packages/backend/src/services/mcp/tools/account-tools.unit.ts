@@ -1,5 +1,6 @@
 import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, USER_ROLES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import Accounts from '@models/accounts.model';
 import * as accountsService from '@services/accounts.service';
@@ -123,7 +124,9 @@ describe('get_account', () => {
   it('throws a not-found error for an unknown account', async () => {
     service.getAccountById.mockResolvedValueOnce(null);
 
-    await expect(tool.handler({ accountId: ACCOUNT_ID }, makeExtra())).rejects.toThrow(/accounts.accountNotFound/);
+    await expect(tool.handler({ accountId: ACCOUNT_ID }, makeExtra())).rejects.toThrow(
+      t({ key: 'accounts.accountNotFound' }),
+    );
     expect(transactionCount).not.toHaveBeenCalled();
   });
 });
@@ -260,7 +263,7 @@ describe('create_account', () => {
   it('is refused while the base-currency lock is set', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(input, WRITE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(input, WRITE)).rejects.toThrow(t({ key: 'currencies.baseCurrencyChangeInProgress' }));
     expect(service.createAccount).not.toHaveBeenCalled();
   });
 });
@@ -439,7 +442,7 @@ describe('update_account', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID, name: 'x' }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.updateAccount).not.toHaveBeenCalled();
   });
@@ -487,7 +490,7 @@ describe('delete_account', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID }, DELETE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.deleteAccountById).not.toHaveBeenCalled();
   });
@@ -535,7 +538,7 @@ describe('unlink_account_from_bank_connection', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ accountId: ACCOUNT_ID }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.unlinkAccountFromBankConnection).not.toHaveBeenCalled();
   });

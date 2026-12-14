@@ -114,10 +114,16 @@ function handleCancel() {
         <slot name="trigger" :trigger-text="triggerText" />
       </PopoverTrigger>
       <PopoverContent
-        :class="cn(['w-auto max-w-[calc(100vw-1rem)] p-4 md:min-w-150', popoverClassName])"
+        :class="
+          cn([
+            'max-h-(--reka-popover-content-available-height) w-auto max-w-[calc(100vw-1rem)] overflow-y-auto px-4 pt-4 pb-0 md:min-w-150',
+            popoverClassName,
+          ])
+        "
         align="center"
         side="top"
         :side-offset="8"
+        :collision-padding="8"
       >
         <SlotContent />
       </PopoverContent>

@@ -1,5 +1,5 @@
 import { Money } from '@common/types/money';
-import { utcDayKey } from '@services/loans/anchor-day';
+import { isOnOrAfterAnchorDay, utcDayKey } from '@services/loans/anchor-day';
 
 /**
  * Replay a loan's post-anchor payment legs into a per-day outstanding-balance
@@ -10,11 +10,10 @@ import { utcDayKey } from '@services/loans/anchor-day';
  * matching anchor snapshot; everything else about the walk is identical, so the
  * two currencies can never disagree on day grouping, ordering, or the zero floor.
  *
- * Legs are grouped by UTC calendar day (`utcDayKey`) because that is exactly how
- * the SQL `DATE("time") >= anchorDate` filter classifies them in a UTC database;
- * a server-local day would disagree near midnight on non-UTC servers. A leg that
- * classifies before the anchor is folded onto the anchor day — an invariant
- * guard so no point ever lands ahead of the series start.
+ * Legs are grouped by UTC calendar day (`utcDayKey`), the same day
+ * `isOnOrAfterAnchorDay` classifies them by. A leg that classifies before the anchor is folded onto the anchor day, so no point ever
+ * lands ahead of the series start; `replayLoanHistory` relies on this to fold
+ * legs dated before the loan's start date onto the start-date row.
  *
  * Balances are stored negative (liability); income legs add toward zero. A batch
  * that overshoots the owed amount would push the balance positive (credit), but a
@@ -57,4 +56,46 @@ export const replayLoanOutstanding = <TLeg extends { time: Date | string }>({
   }
 
   return series;
+};
+
+/**
+ * Post-anchor walk plus a rebuild back to `startDate`: pre-anchor day X reads the opening
+ * minus every pre-anchor leg dated after X. Legs on/before `startDate` fold onto its row.
+ */
+export const replayLoanHistory = <TLeg extends { time: Date | string }>({
+  legs,
+  anchorDate,
+  startDate,
+  openingBalance,
+  decimals,
+  pickAmount,
+}: {
+  legs: TLeg[];
+  /** yyyy-MM-dd inclusive boundary; the opening balance is the outstanding before this day's payments. */
+  anchorDate: string;
+  /** yyyy-MM-dd origination date: the first pre-anchor row. Ignored unless before `anchorDate` and pre-anchor legs exist. */
+  startDate: string;
+  openingBalance: Money;
+  decimals: number;
+  pickAmount: ({ leg }: { leg: TLeg }) => Money;
+}): { date: string; balance: Money }[] => {
+  const postLegs = legs.filter((leg) => isOnOrAfterAnchorDay({ time: leg.time, anchorDate }));
+  const preLegs = legs.filter((leg) => !isOnOrAfterAnchorDay({ time: leg.time, anchorDate }));
+
+  const post = replayLoanOutstanding({ legs: postLegs, anchorDate, openingBalance, decimals, pickAmount });
+  if (startDate >= anchorDate || preLegs.length === 0) return post;
+
+  const preTotalMinor = preLegs.reduce((sum, leg) => sum + pickAmount({ leg }).toMinorUnits({ decimals }), 0);
+  const pre = replayLoanOutstanding({
+    legs: preLegs,
+    anchorDate: startDate,
+    openingBalance: Money.fromMinorUnits({
+      value: openingBalance.toMinorUnits({ decimals }) - preTotalMinor,
+      decimals,
+    }),
+    decimals,
+    pickAmount,
+  });
+
+  return [...pre, ...post];
 };

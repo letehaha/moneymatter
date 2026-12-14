@@ -8,8 +8,9 @@ import { roundHalfToEven } from '@common/utils/round-half-to-even';
  * rounding for monthly interest); outputs are decimals ready for `res.json()`. The ACTIVE
  * payoff trajectory must stay in lockstep with the frontend's `computePayoffScenario`
  * (common/utils/loan-payoff-schedule.ts) so the Projection card and the payoff chart agree
- * to the minor unit; the paid-off interest estimate has no frontend
- * counterpart — paid-off surfaces read `estimatedInterestPaid` from the API.
+ * to the minor unit, for both the annuity and the fixed-principal (straight-line) loop; the
+ * paid-off interest estimate has no frontend counterpart — paid-off surfaces read
+ * `estimatedInterestPaid` from the API.
  */
 interface LoanProjectionInput {
   /** Outstanding balance in minor units, non-negative. Zero projects as `isPaidOff: true`. */
@@ -20,6 +21,8 @@ interface LoanProjectionInput {
   interestRate: number;
   /** Planned monthly payment, in minor units. `null` when the user hasn't set one. */
   plannedPaymentMinorUnits: number | null;
+  /** Straight-line amortization: principal repaid every month, in minor units. Wins over `plannedPaymentMinorUnits`. */
+  fixedPrincipalMinorUnits?: number | null;
   /**
    * Contractual term in months, used only to derive `estimatedInterestPaid`
    * from the original amortization schedule. Omitted/`null` means the term is
@@ -55,6 +58,8 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
   // A planned payment of 0 means "no plan", not underfunded — normalize to null
   // so it yields `no_planned_payment`, not `payment_below_interest`.
   const plannedPaymentMinorUnits = input.plannedPaymentMinorUnits === 0 ? null : input.plannedPaymentMinorUnits;
+  const fixedPrincipalMinorUnits =
+    input.fixedPrincipalMinorUnits && input.fixedPrincipalMinorUnits > 0 ? input.fixedPrincipalMinorUnits : null;
   const today = input.today instanceof Date ? input.today : new Date(input.today);
 
   // A balance above the original principal (negative amortization) would make
@@ -65,10 +70,12 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
 
   const isPaidOff = currentBalanceMinorUnits <= 0;
 
+  const straightLine = fixedPrincipalMinorUnits !== null;
   const scheduledLifetimeInterestMinorUnits = computeScheduledInterestMinorUnits({
     originalPrincipalMinorUnits,
     interestRate,
     termMonths: input.termMonths ?? null,
+    straightLine,
   });
 
   if (isPaidOff) {
@@ -89,6 +96,7 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
             interestRate,
             termMonths: input.termMonths ?? null,
             accrueMonths: openMonths,
+            straightLine,
           });
 
     return {
@@ -107,6 +115,74 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
 
   const monthlyInterestMinorUnits = roundHalfToEven((currentBalanceMinorUnits * interestRate) / 100 / MONTHS_PER_YEAR);
 
+  // A payment ≤ monthly interest never reduces principal (equality counts as
+  // below), so `monthlyPrincipal` is null — there is nothing to display.
+  const paymentBelowInterest = {
+    payoffDate: null,
+    monthsRemaining: null,
+    totalInterestRemaining: null,
+    estimatedInterestPaid: null,
+    paidToDate,
+    paidToDatePercent,
+    monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
+    monthlyPrincipal: null,
+    isPaidOff: false,
+    warning: 'payment_below_interest',
+  } as const;
+
+  const projectTrajectory = ({
+    monthsRemaining,
+    totalInterestRemainingMinorUnits,
+    monthlyPrincipalMinorUnits,
+  }: {
+    monthsRemaining: number;
+    totalInterestRemainingMinorUnits: number;
+    monthlyPrincipalMinorUnits: number;
+  }): LoanProjection => {
+    // Beyond safe-integer minor units the total can't convert to a decimal.
+    if (!Number.isSafeInteger(totalInterestRemainingMinorUnits)) {
+      return paymentBelowInterest;
+    }
+
+    return {
+      payoffDate: addMonthsIso({ from: today, months: monthsRemaining }),
+      monthsRemaining,
+      totalInterestRemaining: minorUnitsToApiDecimal({ value: totalInterestRemainingMinorUnits, decimals }),
+      // Clamped at 0: a payoff trajectory faster than the contractual schedule
+      // makes remaining interest exceed the scheduled share "used up" so far.
+      estimatedInterestPaid:
+        scheduledLifetimeInterestMinorUnits === null
+          ? null
+          : minorUnitsToApiDecimal({
+              value: Math.max(0, scheduledLifetimeInterestMinorUnits - totalInterestRemainingMinorUnits),
+              decimals,
+            }),
+      paidToDate,
+      paidToDatePercent,
+      monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
+      monthlyPrincipal: minorUnitsToApiDecimal({ value: monthlyPrincipalMinorUnits, decimals }),
+      isPaidOff: false,
+      warning: null,
+    };
+  };
+
+  if (fixedPrincipalMinorUnits !== null) {
+    const monthsRemaining = Math.ceil(currentBalanceMinorUnits / fixedPrincipalMinorUnits);
+    if (monthsRemaining > MAX_PROJECTION_MONTHS) {
+      return paymentBelowInterest;
+    }
+    return projectTrajectory({
+      monthsRemaining,
+      totalInterestRemainingMinorUnits: computeStraightLineInterestMinorUnits({
+        balanceMinorUnits: currentBalanceMinorUnits,
+        principalMinorUnits: fixedPrincipalMinorUnits,
+        interestRate,
+        months: monthsRemaining,
+      }),
+      monthlyPrincipalMinorUnits: Math.min(fixedPrincipalMinorUnits, currentBalanceMinorUnits),
+    });
+  }
+
   if (plannedPaymentMinorUnits === null) {
     return {
       payoffDate: null,
@@ -124,21 +200,6 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
     };
   }
 
-  // A payment ≤ monthly interest never reduces principal (equality counts as
-  // below), so `monthlyPrincipal` is null — there is nothing to display.
-  const paymentBelowInterest = {
-    payoffDate: null,
-    monthsRemaining: null,
-    totalInterestRemaining: null,
-    estimatedInterestPaid: null,
-    paidToDate,
-    paidToDatePercent,
-    monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
-    monthlyPrincipal: null,
-    isPaidOff: false,
-    warning: 'payment_below_interest',
-  } as const;
-
   if (plannedPaymentMinorUnits <= monthlyInterestMinorUnits) {
     return paymentBelowInterest;
   }
@@ -155,38 +216,16 @@ export function computeLoanProjection(input: LoanProjectionInput): LoanProjectio
     return paymentBelowInterest;
   }
 
-  const totalInterestRemainingMinorUnits = computeTotalInterestMinorUnits({
-    balanceMinorUnits: currentBalanceMinorUnits,
-    paymentMinorUnits: plannedPaymentMinorUnits,
-    interestRate,
-    months: monthsRemaining,
-  });
-
-  // Beyond safe-integer minor units the total can't convert to a decimal.
-  if (!Number.isSafeInteger(totalInterestRemainingMinorUnits)) {
-    return paymentBelowInterest;
-  }
-
-  return {
-    payoffDate: addMonthsIso({ from: today, months: monthsRemaining }),
+  return projectTrajectory({
     monthsRemaining,
-    totalInterestRemaining: minorUnitsToApiDecimal({ value: totalInterestRemainingMinorUnits, decimals }),
-    // Clamped at 0: a payoff trajectory faster than the contractual schedule
-    // makes remaining interest exceed the scheduled share "used up" so far.
-    estimatedInterestPaid:
-      scheduledLifetimeInterestMinorUnits === null
-        ? null
-        : minorUnitsToApiDecimal({
-            value: Math.max(0, scheduledLifetimeInterestMinorUnits - totalInterestRemainingMinorUnits),
-            decimals,
-          }),
-    paidToDate,
-    paidToDatePercent,
-    monthlyInterest: minorUnitsToApiDecimal({ value: monthlyInterestMinorUnits, decimals }),
-    monthlyPrincipal: minorUnitsToApiDecimal({ value: plannedPaymentMinorUnits - monthlyInterestMinorUnits, decimals }),
-    isPaidOff: false,
-    warning: null,
-  };
+    totalInterestRemainingMinorUnits: computeTotalInterestMinorUnits({
+      balanceMinorUnits: currentBalanceMinorUnits,
+      paymentMinorUnits: plannedPaymentMinorUnits,
+      interestRate,
+      months: monthsRemaining,
+    }),
+    monthlyPrincipalMinorUnits: plannedPaymentMinorUnits - monthlyInterestMinorUnits,
+  });
 }
 
 function computeMonthsRemaining({
@@ -238,6 +277,27 @@ function computeTotalInterestMinorUnits({
   return totalInterestMinorUnits;
 }
 
+/** Month-by-month interest when the same principal is repaid every month. */
+function computeStraightLineInterestMinorUnits({
+  balanceMinorUnits,
+  principalMinorUnits,
+  interestRate,
+  months,
+}: {
+  balanceMinorUnits: number;
+  principalMinorUnits: number;
+  interestRate: number;
+  months: number;
+}): number {
+  let remainingMinorUnits = balanceMinorUnits;
+  let totalInterestMinorUnits = 0;
+  for (let month = 1; month <= months && remainingMinorUnits > 0; month += 1) {
+    totalInterestMinorUnits += roundHalfToEven((remainingMinorUnits * interestRate) / 100 / MONTHS_PER_YEAR);
+    remainingMinorUnits -= Math.min(principalMinorUnits, remainingMinorUnits);
+  }
+  return totalInterestMinorUnits;
+}
+
 /**
  * Interest a borrower pays when following the original amortization schedule:
  * `originalPrincipal` amortized over `termMonths` at `interestRate`, accrued
@@ -249,22 +309,36 @@ function computeTotalInterestMinorUnits({
  * recorded payments carry no interest split, so the schedule is the only
  * interest model available. `null` when there is no usable schedule
  * (missing/degenerate term or principal, or a total beyond safe-integer minor
- * units); a zero-APR schedule costs 0.
+ * units); a zero-APR schedule costs 0. `straightLine` swaps the annuity for an
+ * equal-principal schedule (`originalPrincipal / termMonths` a month).
  */
 function computeScheduledInterestMinorUnits({
   originalPrincipalMinorUnits,
   interestRate,
   termMonths,
   accrueMonths,
+  straightLine,
 }: {
   originalPrincipalMinorUnits: number;
   interestRate: number;
   termMonths: number | null;
   accrueMonths?: number;
+  straightLine: boolean;
 }): number | null {
   if (termMonths === null || termMonths <= 0 || termMonths > MAX_PROJECTION_MONTHS) return null;
   if (originalPrincipalMinorUnits <= 0) return null;
   if (interestRate === 0) return 0;
+
+  const months = Math.min(accrueMonths ?? termMonths, termMonths);
+  if (straightLine) {
+    const totalMinorUnits = computeStraightLineInterestMinorUnits({
+      balanceMinorUnits: originalPrincipalMinorUnits,
+      principalMinorUnits: roundHalfToEven(originalPrincipalMinorUnits / termMonths),
+      interestRate,
+      months,
+    });
+    return Number.isSafeInteger(totalMinorUnits) ? totalMinorUnits : null;
+  }
 
   const monthlyRate = interestRate / 100 / MONTHS_PER_YEAR;
   // Standard amortized payment. Rounding it to a whole minor unit can leave a
@@ -278,7 +352,7 @@ function computeScheduledInterestMinorUnits({
     balanceMinorUnits: originalPrincipalMinorUnits,
     paymentMinorUnits: scheduledPaymentMinorUnits,
     interestRate,
-    months: Math.min(accrueMonths ?? termMonths, termMonths),
+    months,
   });
   return Number.isSafeInteger(totalMinorUnits) ? totalMinorUnits : null;
 }

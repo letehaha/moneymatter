@@ -169,7 +169,8 @@
       "channels": {
         "inApp": "У застосунку",
         "push": "Push (застосунок для iOS)",
-        "email": "Електронна пошта"
+        "email": "Електронна пошта",
+        "browser": "Браузер"
       },
       "categories": {
         "watchlistAlerts": {

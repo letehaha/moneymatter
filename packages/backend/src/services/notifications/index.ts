@@ -10,8 +10,11 @@ import {
   getNotificationChannels,
 } from '@bt/shared/types';
 import Notifications from '@models/notifications.model';
+import PushSubscriptions from '@models/push-subscriptions.model';
 import { runAfterCommit } from '@services/common/run-after-commit';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getWebPushConfig } from '@services/web-push/config';
+import { enqueueWebPush } from '@services/web-push/enqueue-web-push';
 
 import { withTransaction } from '../common/with-transaction';
 import { isApnsConfigured, sendNotificationPush } from './apns';
@@ -26,7 +29,7 @@ interface CreateNotificationParams {
   expiresAt?: Date | null;
   /** Off for notifications the user creates themselves, which their own preferences shouldn't drop. */
   applyPreferences?: boolean;
-  /** Also sends an APNs push once committed; off by default so user-created notifications never push. */
+  /** Also sends an APNs and a Web Push once committed; off by default so user-created notifications never push. */
   push?: boolean;
 }
 
@@ -46,13 +49,17 @@ export const createNotification = withTransaction(
     applyPreferences = true,
     push = false,
   }: CreateNotificationParams): Promise<NotificationModel | null> => {
+    let pushBrowser = push;
     const category = applyPreferences && NOTIFICATION_TYPE_CATEGORIES[type];
     if (category) {
       const channels = getNotificationChannels({
         category,
         preferences: (await getUserSettings({ userId })).notifications,
+        // Without a subscribed browser the Browser channel reaches nothing, so it must not keep in-app on.
+        browserAvailable: getWebPushConfig() !== null && (await PushSubscriptions.count({ where: { userId } })) > 0,
       });
       if (!channels.inApp) return null;
+      pushBrowser &&= channels.browser;
       push &&= channels.push;
     }
 
@@ -63,6 +70,9 @@ export const createNotification = withTransaction(
     if (push && isApnsConfigured()) {
       // `void`: a slow APNs call must not hold up the commit hook.
       await runAfterCommit({ fn: () => void sendNotificationPush({ notification: created }) });
+    }
+    if (pushBrowser) {
+      await runAfterCommit({ fn: () => void enqueueWebPush({ notificationId: created.id }) });
     }
     return created;
   },

@@ -6,6 +6,7 @@ import {
   MAX_BULK_DELETE_PAYEE_IDS,
   updatePayeeBodyShape,
 } from '@controllers/payees/shared-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   addPayeeIgnoredName,
@@ -49,7 +50,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const WRITE_DELETE = makeExtra({ scopes: ['finance:read', 'finance:write', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const update = jest.mocked(updatePayee);

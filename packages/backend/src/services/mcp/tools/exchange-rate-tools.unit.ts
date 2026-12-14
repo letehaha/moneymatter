@@ -1,4 +1,5 @@
 import { USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -112,7 +113,7 @@ describe('set_exchange_rates', () => {
       /no longer includes editing/,
     );
     lockCheck.mockResolvedValueOnce(true);
-    await expect(tool.handler({ pairs }, WRITE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler({ pairs }, WRITE)).rejects.toThrow(t({ key: 'currencies.baseCurrencyChangeInProgress' }));
     expect(ratesService.editUserExchangeRates).not.toHaveBeenCalled();
   });
 });
@@ -174,7 +175,9 @@ describe('delete_exchange_rates', () => {
   it('is refused while the base-currency lock is set', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler({ pairs }, DELETE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler({ pairs }, DELETE)).rejects.toThrow(
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
+    );
     expect(ratesService.removeUserExchangeRates).not.toHaveBeenCalled();
   });
 });

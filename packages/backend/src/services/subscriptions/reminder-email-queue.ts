@@ -3,8 +3,9 @@ import { SentryTraceData, withQueueProcessSpan, withQueuePublishSpan } from '@js
 import { connection } from '@models/index';
 import SubscriptionPeriodNotifications from '@models/subscription-period-notifications.model';
 import Users from '@models/users.model';
-import { appName, appUrl, buildEmailShell, escapeHtml, fromEmail } from '@services/email';
+import { appName, appUrl, fromEmail } from '@services/email';
 import { sendEmail } from '@services/email/send-email';
+import { buildReminderEmail } from '@services/subscriptions/reminder-email-html';
 import { Job, Queue, Worker } from 'bullmq';
 
 interface SubscriptionReminderEmailJobData extends SentryTraceData {
@@ -68,7 +69,7 @@ export const subscriptionReminderEmailWorker = new Worker<SubscriptionReminderEm
 
         const deepLink = `${appUrl}/planned/recurring-payments/${subscriptionId}`;
 
-        const html = buildEmailHtml({ subscriptionName, dueDate, amountDisplay, deepLink });
+        const { subject, html } = buildReminderEmail({ subscriptionName, dueDate, amountDisplay, deepLink });
 
         // Fetch user's email from better-auth table via authUserId
         const appUser = await Users.findByPk(job.data.userId, { attributes: ['authUserId'] });
@@ -91,7 +92,7 @@ export const subscriptionReminderEmailWorker = new Worker<SubscriptionReminderEm
         const result = await sendEmail({
           from: `${appName} <${fromEmail}>`,
           to: email,
-          subject: `Payment reminder: ${subscriptionName} due ${dueDate}`,
+          subject,
           html,
         });
 
@@ -197,58 +198,4 @@ export async function queueSubscriptionReminderEmail(data: SubscriptionReminderE
   );
 
   return jobId;
-}
-
-function buildEmailHtml({
-  subscriptionName,
-  dueDate,
-  amountDisplay,
-  deepLink,
-}: {
-  subscriptionName: string;
-  dueDate: string;
-  amountDisplay: string | null;
-  deepLink: string;
-}): string {
-  const safeAppName = escapeHtml(appName);
-  const safeSubscriptionName = escapeHtml(subscriptionName);
-  const safeDueDate = escapeHtml(dueDate);
-  const safeDeepLink = escapeHtml(deepLink);
-  const amountLine = amountDisplay
-    ? `<tr><td style="padding: 0 0 6px 0; font-size: 15px; color: #6b7280;">Amount</td><td style="padding: 0 0 6px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${escapeHtml(amountDisplay)}</strong></td></tr>`
-    : '';
-
-  return buildEmailShell({
-    innerHtml: `
-          <tr>
-            <td style="padding: 28px 40px 0 40px;">
-              <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #1a1a1a; line-height: 1.3;">Payment Reminder</h1>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 20px 40px 0 40px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                <tr>
-                  <td style="padding: 0 0 6px 0; font-size: 15px; color: #6b7280;">Name</td>
-                  <td style="padding: 0 0 6px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${safeSubscriptionName}</strong></td>
-                </tr>
-                <tr>
-                  <td style="padding: 0 0 6px 0; font-size: 15px; color: #6b7280;">Due date</td>
-                  <td style="padding: 0 0 6px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${safeDueDate}</strong></td>
-                </tr>
-                ${amountLine}
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 32px 40px 0 40px;">
-              <a href="${safeDeepLink}" style="display: inline-block; background-color: #8b5cf6; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">View in App</a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 32px 40px 36px 40px;">
-              <p style="margin: 0; font-size: 13px; color: #9ca3af; line-height: 1.5;">You're receiving this because you enabled email notifications for this subscription in ${safeAppName}.</p>
-            </td>
-          </tr>`,
-  });
 }

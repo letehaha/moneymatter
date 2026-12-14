@@ -173,7 +173,6 @@ describe('update_transaction', () => {
     for (const args of [
       { id: ID, splits: [split], transferNature: 'transfer_out_wallet' },
       { id: ID, splits: [split], destinationAccountId: ACCOUNT_ID },
-      { id: ID, transferNature: 'transfer_between_user_accounts', destinationAccountId: ACCOUNT_ID },
       { id: ID, originalAmount: 66.42 },
       { id: ID, originalAmount: null, originalCurrencyCode: 'PLN' },
       { id: ID, originalAmount: 1, originalCurrencyCode: 'PLN', destinationAmount: 5 },

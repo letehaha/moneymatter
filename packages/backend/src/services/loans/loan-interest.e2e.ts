@@ -135,7 +135,26 @@ describe('Interest on a loan payment', () => {
   });
 
   it('keeps the interest on edits that omit it, refuses an amount below principal plus interest, and changes or clears it when sent', async () => {
-    const { cashLeg, loanLeg } = await payWithInterest();
+    const { loan, cashLeg, loanLeg } = await payWithInterest();
+    const payee = await helpers.createPayee({ payload: { name: 'Bank' }, raw: true });
+
+    // The expense form keeps the loan and leaves the unchanged loan leg out of the payload.
+    const payeeEdit = await helpers.updateTransaction({
+      id: cashLeg.id,
+      payload: {
+        amount: 300,
+        payeeId: payee.id as RecordId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: loan.id as RecordId,
+      },
+    });
+    expect(payeeEdit.statusCode).toBe(200);
+    expect((await helpers.getTransactionById({ id: cashLeg.id, raw: true }))!.payeeId).toBe(payee.id);
+    expect(await helpers.getTransactionById({ id: loanLeg.id, raw: true })).toMatchObject({
+      amount: 200,
+      interestAmount: 40,
+    });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
 
     await helpers.updateTransaction({ id: cashLeg.id, payload: { note: 'March' }, raw: true });
     await helpers.updateTransaction({ id: cashLeg.id, payload: { amount: 350 }, raw: true });
@@ -308,7 +327,7 @@ const promoteToLoanPayment = async ({ id, loanId }: { id: string; loanId: string
 };
 
 describe('Turning an expense into a loan payment with one update', () => {
-  it('pairs a bank-synced expense with the loan, keeping its category and storing the interest', async () => {
+  it('pairs a bank-synced or manual expense with the loan, keeping its category and storing the interest, and refuses a manual promotion without a principal', async () => {
     const { account, transactions } = await helpers.monobank.mockTransactions({ transactions: [{ amount: -30_000 }] });
     const bankExpense = transactions.find((tx) => tx.accountId === account.id);
     expect(bankExpense).toBeDefined();
@@ -338,27 +357,58 @@ describe('Turning an expense into a loan payment with one update', () => {
     expect((await helpers.getTransactionById({ id: bankExpense!.id, raw: true }))!.categoryId).toBe(category.id);
     expect(await readInterest({ id: loanLeg.id })).toBe(40);
     expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
-  });
 
-  it('keeps the category of a manual expense promoted the same way', async () => {
-    const loan = await createLoan();
-    const account = await helpers.createAccount({ raw: true });
-    const category = await helpers.addCustomCategory({ name: 'Mortgage', color: '#123456', raw: true });
+    // A bank-locked row is edited without amount or time; the loan leg stays out of the payload.
+    const payee = await helpers.createPayee({ payload: { name: 'Bank' }, raw: true });
+    const payeeEdit = await helpers.updateTransaction({
+      id: bankExpense!.id as RecordId,
+      payload: {
+        note: 'Mortgage',
+        payeeId: payee.id as RecordId,
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: loan.id as RecordId,
+      },
+    });
+    expect(payeeEdit.statusCode).toBe(200);
+    expect((await helpers.getTransactionById({ id: bankExpense!.id, raw: true }))!.payeeId).toBe(payee.id);
+    expect(await helpers.getTransactionById({ id: loanLeg.id, raw: true })).toMatchObject({
+      amount: 200,
+      interestAmount: 40,
+    });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+
+    const manualLoan = await createLoan();
+    const manualAccount = await helpers.createAccount({ raw: true });
     const [expense] = await helpers.createTransaction({
       payload: helpers.buildTransactionPayload({
-        accountId: account.id,
+        accountId: manualAccount.id,
         amount: 300,
         categoryId: category.id as RecordId,
       }),
       raw: true,
     });
 
-    const { baseTx, loanLeg } = await promoteToLoanPayment({ id: expense!.id, loanId: loan.id });
+    const withoutPrincipal = await helpers.updateTransaction({
+      id: expense!.id as RecordId,
+      payload: {
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: manualLoan.id as RecordId,
+      },
+    });
+    expect(withoutPrincipal.statusCode).toBe(422);
+    expect(extractError(withoutPrincipal).message).toBe(t({ key: 'transactions.missingRequiredFields', locale: 'en' }));
+    expect((await helpers.getLoanById({ id: manualLoan.id, raw: true })).currentBalance).toBe(-1_000);
+    expect(await helpers.getTransactionById({ id: expense!.id, raw: true })).toMatchObject({
+      transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+      transferId: null,
+    });
 
-    expect(baseTx).toMatchObject({ categoryId: category.id, interestAmount: null });
+    const manual = await promoteToLoanPayment({ id: expense!.id, loanId: manualLoan.id });
+
+    expect(manual.baseTx).toMatchObject({ categoryId: category.id, interestAmount: null });
     expect((await helpers.getTransactionById({ id: expense!.id, raw: true }))!.categoryId).toBe(category.id);
-    expect(loanLeg).toMatchObject({ accountId: loan.id, amount: 200, interestAmount: 40 });
-    expect(await readInterest({ id: loanLeg.id })).toBe(40);
-    expect((await helpers.getLoanById({ id: loan.id, raw: true })).currentBalance).toBe(-800);
+    expect(manual.loanLeg).toMatchObject({ accountId: manualLoan.id, amount: 200, interestAmount: 40 });
+    expect(await readInterest({ id: manual.loanLeg.id })).toBe(40);
+    expect((await helpers.getLoanById({ id: manualLoan.id, raw: true })).currentBalance).toBe(-800);
   });
 });

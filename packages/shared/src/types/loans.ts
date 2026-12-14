@@ -135,7 +135,7 @@ interface AmortizingLoanProjection extends LoanProjectionProgress {
    * stored — so this is derived, not measured.
    */
   estimatedInterestPaid: number | null;
-  /** plannedPayment − monthlyInterest. */
+  /** min(fixedPrincipal, balance) when set, else plannedPayment − monthlyInterest. */
   monthlyPrincipal: number;
 }
 
@@ -164,6 +164,8 @@ export interface LoanDetailsApiResponse {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  /** Straight-line amortization: the same principal every month. Wins over `plannedPayment` in the projection. */
+  fixedPrincipal: number | null;
   paymentDayOfMonth: number | null;
   lenderName: string | null;
   accountNumber: string | null;
@@ -171,6 +173,8 @@ export interface LoanDetailsApiResponse {
   securedByAccountId: RecordId | null;
   /** Default of `countPrincipalAsSpending` for new payments to this loan in its own currency. */
   countPrincipalAsSpending: boolean;
+  /** Tags added to a transaction when it becomes a payment on this loan. */
+  paymentTagIds: RecordId[];
   events: LoanEventApi[];
   createdAt: string;
   updatedAt: string;
@@ -252,6 +256,8 @@ export interface LoanDetailsModel {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  /** Straight-line amortization: the same principal every month. Wins over `plannedPayment` in the projection. */
+  fixedPrincipal: number | null;
   /** Day-of-month [1, 31]. Values 29/30/31 clamp to the last day of short months at display/schedule time. */
   paymentDayOfMonth: number | null;
   lenderName: string | null;
@@ -261,4 +267,30 @@ export interface LoanDetailsModel {
   events: LoanEvent[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * How much of a payment's split is known. `missing_interest`: the principal is known but the rest
+ * isn't split into interest and fees. `not_split`: linked at the full amount with nothing split,
+ * so the principal isn't known either. `other_currency`: paid from another currency, which can't be
+ * split. On a 0% loan a payment with no interest counts as `split`.
+ */
+export type LoanPaymentSplitStatus = 'split' | 'missing_interest' | 'not_split' | 'other_currency';
+
+/** One payment of a loan, decimals in the loan's currency. */
+export interface LoanPaymentSplitApi {
+  /** Loan-leg transaction id. */
+  id: RecordId;
+  transferId: string | null;
+  /** ISO timestamp. */
+  time: string;
+  status: LoanPaymentSplitStatus;
+  /** Cash paid; the loan-leg amount for `other_currency`. */
+  total: number;
+  /** Loan-leg amount. */
+  principal: number;
+  /** Set only when `status` is `split`. */
+  interest: number | null;
+  /** Set only when `status` is `split`. */
+  fees: number | null;
 }

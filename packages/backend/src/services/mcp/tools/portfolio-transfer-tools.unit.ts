@@ -5,6 +5,7 @@ import {
   portfolioTransferBodySchema,
   transferAdjustmentBodySchema,
 } from '@controllers/investments/portfolios/schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getPortfolioSummaries } from '@services/investments/portfolios/get-portfolio-summaries.service';
@@ -57,7 +58,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
 const READ_ONLY_USER_WITH_SCOPES = makeExtra({ readOnly: true });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const portfolioById = jest.mocked(getPortfolio);

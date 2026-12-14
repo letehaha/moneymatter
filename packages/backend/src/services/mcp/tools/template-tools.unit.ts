@@ -1,5 +1,6 @@
 import { PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { templateBodySchema, updateTemplateBodySchema } from '@controllers/transaction-templates/schema';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
 import { countCategoryTransactions } from '@services/categories/count-category-transactions';
@@ -55,7 +56,7 @@ const READ_ONLY = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const listTemplates = jest.mocked(getTransactionTemplates);

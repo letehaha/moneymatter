@@ -1,7 +1,7 @@
 import { TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { connection } from '@models/connection';
-import { findTransactions } from '@models/transactions-query';
+import { type FindTransactionsOptions, findTransactions } from '@models/transactions-query';
 import { Op, QueryTypes, col, fn, literal } from 'sequelize';
 
 export interface LoanPaymentTotals {
@@ -24,11 +24,14 @@ const sameCurrencyCashLegOfSql = ({ loanLeg }: { loanLeg: string }): string => `
     AND c."currencyCode" = ${loanLeg}."currencyCode"
     AND c."userId" = ${loanLeg}."userId"`;
 
-const cashLegAmountSql = `COALESCE((
+/** Cash leg amount of loan leg `"Transactions"` when the loan owner paid in the loan currency, else NULL. */
+export const sameCurrencyCashAmountSql = `(
   -- planned-ok: the cash leg shares its loan leg's planned state
   SELECT c."amount" FROM "Transactions" c
   WHERE ${sameCurrencyCashLegOfSql({ loanLeg: '"Transactions"' })} AND c."deletedAt" IS NULL
-), "Transactions"."amount")`;
+)`;
+
+const cashLegAmountSql = `COALESCE(${sameCurrencyCashAmountSql}, "Transactions"."amount")`;
 
 const interestPaidSql = `COALESCE((
   -- planned-ok: the cash leg shares its loan leg's planned state
@@ -38,6 +41,20 @@ const interestPaidSql = `COALESCE((
 
 const unsplitPaidSql = `CASE WHEN "Transactions"."interestAmount" IS NULL
   THEN ${cashLegAmountSql} - "Transactions"."amount" ELSE 0 END`;
+
+/** Which legs on a loan account are its payments. */
+export const loanPaymentLegsPolicy = ({
+  userId,
+}: {
+  userId: number;
+}): Pick<FindTransactionsOptions, 'planned' | 'access' | 'transfers' | 'balanceAdjustments' | 'completeness'> => ({
+  planned: 'exclude',
+  access: { creator: userId },
+  transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
+  // An adjustment-flagged leg still moved the loan balance, so it is a payment.
+  balanceAdjustments: 'include',
+  completeness: 'all',
+});
 
 // One query for every loan instead of a per-loan round trip. Loans with zero
 // payments are absent from the result.
@@ -52,12 +69,7 @@ export const getLoanPaymentTotalsByAccountIds = async ({
 
   // Aggregates only, no Money attribute is read through raw.
   const grouped = (await findTransactions({
-    planned: 'exclude',
-    access: { creator: userId },
-    transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
-    // An adjustment-flagged leg still moved the loan balance, so it is a payment.
-    balanceAdjustments: 'include',
-    completeness: 'all',
+    ...loanPaymentLegsPolicy({ userId }),
     where: { accountId: { [Op.in]: accountIds } },
     attributes: [
       'accountId',

@@ -24,7 +24,7 @@
           :payment="item.payment"
           :currency-code="loan.currencyCode"
           :currency-meta="loan.currencyMeta"
-          @open="openPayment"
+          @open="openRow"
         />
         <div v-else class="flex items-center gap-3 px-2 py-2.5">
           <span class="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
@@ -63,8 +63,13 @@
       <div class="bg-muted mb-4 flex size-12 items-center justify-center rounded-full">
         <HistoryIcon class="text-muted-foreground size-6" />
       </div>
-      <h3 class="mb-2 text-lg font-semibold">{{ $t('loans.detail.activity.empty.title') }}</h3>
-      <p class="text-muted-foreground max-w-md text-sm">{{ $t('loans.detail.activity.empty.description') }}</p>
+      <h3 v-if="filter === 'notSplit'" class="text-lg font-semibold">
+        {{ $t('loans.detail.activity.empty.allSplit') }}
+      </h3>
+      <template v-else>
+        <h3 class="mb-2 text-lg font-semibold">{{ $t('loans.detail.activity.empty.title') }}</h3>
+        <p class="text-muted-foreground max-w-md text-sm">{{ $t('loans.detail.activity.empty.description') }}</p>
+      </template>
     </div>
 
     <LoanPaymentDialog
@@ -79,23 +84,23 @@
 
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
-import { loadTransactions, loadTransactionsByTransferId } from '@/api/transactions';
+import { loadTransactions } from '@/api/transactions';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import UiButton from '@/components/lib/ui/button/Button.vue';
-import { useNotificationCenter } from '@/components/notification-center';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
+import { useLoanPaymentSplits } from '@/composable/data-queries/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
 import { TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
 import { CalendarIcon, HistoryIcon } from '@lucide/vue';
 import { useInfiniteQuery } from '@tanstack/vue-query';
 import { useIntersectionObserver } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
-import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed, ref, watch } from 'vue';
 
 import { useLoanEventLabel } from '../../composables/use-loan-event-label';
+import { useOpenLoanPayment } from '../../composables/use-open-loan-payment';
 import { type ActivityFilter, buildActivityGroups } from '../../utils/activity-timeline';
 import { nextPaymentDate } from '../../utils/loan-schedule';
 import LoanPaymentDialog from '../loan-payment-dialog/index.vue';
@@ -107,10 +112,8 @@ const SKELETON_ROWS = 2;
 
 const props = defineProps<{ loan: LoanApi; filter: ActivityFilter }>();
 
-const { t } = useI18n();
 const { format: formatDate } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
-const { addErrorNotification } = useNotificationCenter();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const { describeEvent, eventIcon } = useLoanEventLabel({ currencyCode: () => props.loan.currencyCode });
 
@@ -132,8 +135,26 @@ const paymentsQuery = useInfiniteQuery({
 });
 
 const payments = computed(() => paymentsQuery.data.value?.pages.flat() ?? []);
+
+const splitsQuery = useLoanPaymentSplits({ loanId: computed(() => props.loan.id) });
+const notSplitIds = computed(
+  () =>
+    new Set(
+      (splitsQuery.data.value ?? [])
+        .filter((split) => split.status === 'missing_interest' || split.status === 'not_split')
+        .map((split) => split.id),
+    ),
+);
+
+const isNotSplitLoading = computed(
+  () =>
+    props.filter === 'notSplit' &&
+    (splitsQuery.isLoading.value || (paymentsQuery.hasNextPage.value && !paymentsQuery.isFetchNextPageError.value)),
+);
 const isLoadingRows = computed(
-  () => props.filter !== 'changes' && (paymentsQuery.isLoading.value || paymentsQuery.isFetchingNextPage.value),
+  () =>
+    props.filter !== 'changes' &&
+    (paymentsQuery.isLoading.value || paymentsQuery.isFetchingNextPage.value || isNotSplitLoading.value),
 );
 
 const groups = computed(() =>
@@ -142,12 +163,20 @@ const groups = computed(() =>
     events: props.loan.loanDetails.events,
     filter: props.filter,
     hasMorePayments: paymentsQuery.hasNextPage.value,
+    notSplitIds: notSplitIds.value,
   }),
 );
 
 const upcoming = computed(() => {
-  const planned = props.loan.loanDetails.plannedPayment;
-  if (props.filter === 'changes' || props.loan.projection.isPaidOff || planned === null) return null;
+  const planned = getNextMonthlyPayment(props.loan);
+  if (
+    props.filter === 'changes' ||
+    props.filter === 'notSplit' ||
+    props.loan.projection.isPaidOff ||
+    planned === null
+  ) {
+    return null;
+  }
   const date = nextPaymentDate({ paymentDayOfMonth: props.loan.loanDetails.paymentDayOfMonth, today: new Date() });
   if (!date) return null;
   return {
@@ -156,11 +185,18 @@ const upcoming = computed(() => {
   };
 });
 
-const showPaymentsError = computed(
-  () => props.filter !== 'changes' && !!paymentsQuery.error.value && !paymentsQuery.isFetching.value,
+const showSplitsError = computed(
+  () => props.filter === 'notSplit' && splitsQuery.isError.value && !splitsQuery.isFetching.value,
 );
-const retryPayments = () =>
-  paymentsQuery.isFetchNextPageError.value ? paymentsQuery.fetchNextPage() : paymentsQuery.refetch();
+const showPaymentsError = computed(
+  () =>
+    showSplitsError.value ||
+    (props.filter !== 'changes' && !!paymentsQuery.error.value && !paymentsQuery.isFetching.value),
+);
+const retryPayments = () => {
+  if (showSplitsError.value) return splitsQuery.refetch();
+  return paymentsQuery.isFetchNextPageError.value ? paymentsQuery.fetchNextPage() : paymentsQuery.refetch();
+};
 
 const isEmpty = computed(
   () => !isLoadingRows.value && !showPaymentsError.value && !upcoming.value && groups.value.length === 0,
@@ -173,41 +209,21 @@ useIntersectionObserver(sentinelRef, ([entry]) => {
   }
 });
 
-const isDialogOpen = ref(false);
-const dialogLegs = ref<{ cashLeg: TransactionModel; loanLeg: TransactionModel } | null>(null);
+// The filtered list may not fill the screen, so the sentinel would never come into view.
+// ponytail: loads every page client-side; a server-side status filter is the upgrade once loans have thousands of payments.
+watch(
+  () =>
+    props.filter === 'notSplit' &&
+    paymentsQuery.hasNextPage.value &&
+    !paymentsQuery.isFetchingNextPage.value &&
+    !paymentsQuery.isFetchNextPageError.value,
+  (shouldFetch) => {
+    if (shouldFetch) paymentsQuery.fetchNextPage();
+  },
+  { immediate: true },
+);
 
-const showDialog = ({ cashLeg, loanLeg }: { cashLeg: TransactionModel; loanLeg: TransactionModel }) => {
-  dialogLegs.value = { cashLeg, loanLeg };
-  isDialogOpen.value = true;
-};
-
-const openPayment = async ({
-  loanLeg,
-  cashLeg,
-}: {
-  loanLeg: TransactionModel;
-  cashLeg: TransactionModel | undefined;
-}) => {
-  if (cashLeg) {
-    showDialog({ cashLeg, loanLeg });
-    return;
-  }
-  // An orphaned leg has no transferId: there is no cash leg to edit through the loan dialog.
-  if (!loanLeg.transferId) {
-    addErrorNotification(t('loans.detail.payments.loadError'));
-    return;
-  }
-  try {
-    const legs = await loadTransactionsByTransferId(loanLeg.transferId);
-    const found = legs?.find((leg) => leg.id !== loanLeg.id);
-    if (!found) {
-      addErrorNotification(t('loans.detail.payments.loadError'));
-      return;
-    }
-    showDialog({ cashLeg: found, loanLeg });
-  } catch (error) {
-    captureException({ error, context: { source: 'loanActivity', transferId: loanLeg.transferId } });
-    addErrorNotification(t('loans.detail.payments.loadError'));
-  }
-};
+const { isDialogOpen, dialogLegs, openPayment } = useOpenLoanPayment();
+const openRow = ({ loanLeg, cashLeg }: { loanLeg: TransactionModel; cashLeg: TransactionModel | undefined }) =>
+  openPayment({ loanLegId: loanLeg.id, transferId: loanLeg.transferId ?? null, loanLeg, cashLeg });
 </script>

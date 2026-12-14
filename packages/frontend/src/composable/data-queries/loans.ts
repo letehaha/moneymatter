@@ -2,6 +2,7 @@ import {
   createLoan,
   deleteLoan,
   getLoanById,
+  getLoanPaymentSplits,
   getLoans,
   linkLoanPayments,
   unlinkLoanPayment,
@@ -96,6 +97,14 @@ export const useUnlinkLoanPayment = () => {
     },
   });
 };
+
+export const useLoanPaymentSplits = ({ loanId }: { loanId: MaybeRef<string> }) =>
+  useQuery({
+    queryFn: () => getLoanPaymentSplits({ id: unref(loanId) }),
+    queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.loanPaymentSplits, unref(loanId)] as const),
+    staleTime: 1000 * 60 * 5,
+    enabled: computed(() => Boolean(unref(loanId))),
+  });
 
 export const useLoanById = ({ id }: { id: MaybeRef<string> }) => {
   const queryClient = useQueryClient();

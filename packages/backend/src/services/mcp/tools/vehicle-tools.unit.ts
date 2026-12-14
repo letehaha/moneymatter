@@ -1,5 +1,6 @@
 import { ACCOUNT_CATEGORIES, DEPRECIATION_PRESET, VEHICLE_CLASS } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import type Vehicles from '@models/vehicles.model';
@@ -31,7 +32,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
 const READ_ONLY_USER_WITH_SCOPES = makeExtra({ readOnly: true });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const createService = jest.mocked(createVehicle);
@@ -213,7 +214,7 @@ describe('get_vehicles', () => {
   it('reports a missing vehicle as not found rather than returning null', async () => {
     getOneService.mockResolvedValue(null as never);
 
-    await expect(call({ tool, args: { vehicleId: VEHICLE_ID } })).rejects.toThrow(/vehicles.notFound/);
+    await expect(call({ tool, args: { vehicleId: VEHICLE_ID } })).rejects.toThrow(t({ key: 'vehicles.notFound' }));
   });
 
   it('says what the balance means and how to override the value', () => {

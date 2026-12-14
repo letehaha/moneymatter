@@ -1,5 +1,6 @@
 import { LOAN_TYPE, type LoanApiResponse } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -48,7 +49,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
 const READ_ONLY_USER_WITH_SCOPES = makeExtra({ readOnly: true });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const createLoanService = jest.mocked(createLoan);
@@ -64,6 +65,7 @@ const assembleView = jest.mocked(toLoanView);
 const LOAN_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_LOAN_ID = '22222222-2222-4222-8222-222222222222';
 const TX_ID = '33333333-3333-4333-8333-333333333333';
+const TAG_ID = '55555555-5555-4555-8555-555555555556';
 const TX_ID_2 = '44444444-4444-4444-8444-444444444444';
 
 const call = async ({
@@ -112,11 +114,13 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       refMinPayment: 1_100,
       plannedPayment: 1_200,
       refPlannedPayment: 1_200,
+      fixedPrincipal: null,
       paymentDayOfMonth: 15,
       lenderName: 'Chase',
       accountNumber: '4521',
       securedByAccountId: OTHER_LOAN_ID,
       countPrincipalAsSpending: false,
+      paymentTagIds: [TAG_ID],
       events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
       createdAt: '2026-10-01T10:00:00.000Z',
       updatedAt: '2026-10-02T10:00:00.000Z',
@@ -157,11 +161,13 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     balanceAnchorDate: '2020-06-15',
     minPayment: 1_100,
     plannedPayment: 1_200,
+    fixedPrincipal: null,
     paymentDayOfMonth: 15,
     lenderName: 'Chase',
     accountNumber: '4521',
     securedByAccountId: OTHER_LOAN_ID,
     countPrincipalAsSpending: false,
+    paymentTagIds: [TAG_ID],
     events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
   },
   projection: makeLoanView().projection,
@@ -351,6 +357,7 @@ describe('create_loan', () => {
       { loanType: LOAN_TYPE.heloc },
       { minPayment: -1 },
       { plannedPayment: -1 },
+      { paymentTagIds: ['not-a-uuid'] },
     ];
     for (const patch of invalid) {
       expect([patch, schema.safeParse({ ...VALID_CREATE, ...patch }).success]).toEqual([patch, false]);
@@ -364,7 +371,14 @@ describe('create_loan', () => {
 
     const data = await call({
       tool,
-      args: { ...VALID_CREATE, minPayment: 250.25, plannedPayment: 300, lenderName: 'Bank' },
+      args: {
+        ...VALID_CREATE,
+        minPayment: 250.25,
+        plannedPayment: 300,
+        fixedPrincipal: 150.5,
+        lenderName: 'Bank',
+        paymentTagIds: [TAG_ID],
+      },
       extra: WRITE,
     });
 
@@ -378,6 +392,7 @@ describe('create_loan', () => {
       interestRate: 4.5,
       startDate: '2024-01-15',
       lenderName: 'Bank',
+      paymentTagIds: [TAG_ID],
     });
     expect(params.initialBalance).toBeInstanceOf(Money);
     expect(params.initialBalance.toNumber()).toBe(15_000.55);
@@ -386,6 +401,7 @@ describe('create_loan', () => {
     expect(params.minPayment).toBeInstanceOf(Money);
     expect(params.minPayment?.toNumber()).toBe(250.25);
     expect(params.plannedPayment?.toNumber()).toBe(300);
+    expect(params.fixedPrincipal?.toNumber()).toBe(150.5);
     expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, isNew: true });
     expect(data).toEqual(presentedLoan({ paymentsCount: 0 }));
   });
@@ -437,6 +453,7 @@ describe('update_loan', () => {
   it('applies the REST field validation', () => {
     expect(schema.safeParse({ loanId: LOAN_ID, interestRate: 5 }).success).toBe(true);
     expect(schema.safeParse({ loanId: LOAN_ID, termMonths: null, plannedPayment: null }).success).toBe(true);
+    expect(schema.safeParse({ loanId: LOAN_ID, paymentTagIds: [] }).success).toBe(true);
 
     const invalid: Record<string, unknown>[] = [
       { currentBalance: -50 },
@@ -448,6 +465,7 @@ describe('update_loan', () => {
       { plannedPayment: -1 },
       { paymentDayOfMonth: 0 },
       { name: '' },
+      { paymentTagIds: Array.from({ length: 21 }, () => TAG_ID) },
     ];
     for (const patch of invalid) {
       expect([patch, schema.safeParse({ loanId: LOAN_ID, ...patch }).success]).toEqual([patch, false]);
@@ -469,7 +487,13 @@ describe('update_loan', () => {
 
     const data = await call({
       tool,
-      args: { loanId: LOAN_ID, currentBalance: 150_000.25, currentBalanceAsOf: '2026-09-01', plannedPayment: null },
+      args: {
+        loanId: LOAN_ID,
+        currentBalance: 150_000.25,
+        currentBalanceAsOf: '2026-09-01',
+        plannedPayment: null,
+        fixedPrincipal: null,
+      },
       extra: WRITE,
     });
 
@@ -480,9 +504,15 @@ describe('update_loan', () => {
     expect(params.currentBalance).toBeInstanceOf(Money);
     expect(params.currentBalance?.toNumber()).toBe(150_000.25);
     expect(params.plannedPayment).toBeNull();
+    expect(params.fixedPrincipal).toBeNull();
     expect(params.minPayment).toBeUndefined();
     expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details });
     expect(data).toEqual(presentedLoan());
+
+    await call({ tool, args: { loanId: LOAN_ID, fixedPrincipal: 6_000.5 }, extra: WRITE });
+    const fixedParams = updateLoanService.mock.calls[1]![0];
+    expect(fixedParams.fixedPrincipal).toBeInstanceOf(Money);
+    expect(fixedParams.fixedPrincipal?.toNumber()).toBe(6_000.5);
   });
 
   it("passes another user's loan through as the service not-found error", async () => {

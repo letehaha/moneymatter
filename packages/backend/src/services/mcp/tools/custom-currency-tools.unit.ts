@@ -1,4 +1,5 @@
 import { FEATURES, USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as customCurrencies from '@services/currencies/custom-currencies.service';
 import { captureTools, makeExtra, parseToolResult, type ToolResult } from '@tests/helpers/mcp-tools';
@@ -144,7 +145,9 @@ describe('create_custom_currency', () => {
   it('is refused while the base-currency lock is set', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(createInput, WRITE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(createInput, WRITE)).rejects.toThrow(
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
+    );
     expect(service.createCustomCurrency).not.toHaveBeenCalled();
   });
 });
@@ -208,7 +211,7 @@ describe('update_custom_currency', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ code: 'PTS', name: 'x' }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(service.updateCustomCurrency).not.toHaveBeenCalled();
   });
@@ -244,7 +247,9 @@ describe('delete_custom_currency', () => {
   it('is refused while the base-currency lock is set', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler({ code: 'PTS' }, DELETE)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler({ code: 'PTS' }, DELETE)).rejects.toThrow(
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
+    );
     expect(service.deleteCustomCurrency).not.toHaveBeenCalled();
   });
 });

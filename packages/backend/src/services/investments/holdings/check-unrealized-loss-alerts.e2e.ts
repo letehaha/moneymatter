@@ -155,7 +155,7 @@ describe('Unrealized loss alerts check', () => {
 
     await seedHolding({ symbol: 'LOUD', price: '80' });
     await helpers.patchUserSettings({
-      patch: { notifications: { unrealizedLoss: { email: true, inApp: false, push: false } } },
+      patch: { notifications: { unrealizedLoss: { email: true, inApp: false, push: false, browser: false } } },
       raw: true,
     });
 

@@ -599,6 +599,103 @@ describe('computeLoanProjection', () => {
     });
   });
 
+  describe('fixed monthly principal (straight-line amortization)', () => {
+    const SEK_MORTGAGE = {
+      currentBalanceMinorUnits: 110_890_000,
+      originalPrincipalMinorUnits: 150_000_000,
+      interestRate: 2.9,
+      fixedPrincipalMinorUnits: 600_000,
+      today: new Date('2026-12-14T00:00:00Z'),
+    };
+
+    it('repays the same principal every month and wins over the planned payment', () => {
+      const result = project({ ...SEK_MORTGAGE, plannedPaymentMinorUnits: 850_000 });
+
+      expect(result).toMatchObject({
+        warning: null,
+        monthsRemaining: 185,
+        payoffDate: '2042-05-14',
+        monthlyPrincipal: 6_000,
+        monthlyInterest: 2_679.84,
+        totalInterestRemaining: 248_980.4,
+      });
+    });
+
+    it('projects without a planned payment and raises no warning', () => {
+      const result = project({ ...SEK_MORTGAGE, plannedPaymentMinorUnits: null });
+
+      expect(result.warning).toBeNull();
+      expect(result.monthsRemaining).toBe(185);
+      expect(result.totalInterestRemaining).toBe(248_980.4);
+
+      expect(
+        project({
+          currentBalanceMinorUnits: 1_000_000,
+          originalPrincipalMinorUnits: 1_000_000,
+          interestRate: 0,
+          plannedPaymentMinorUnits: null,
+          fixedPrincipalMinorUnits: 300_000,
+        }),
+      ).toMatchObject({
+        warning: null,
+        monthsRemaining: 4,
+        totalInterestRemaining: 0,
+        monthlyInterest: 0,
+        monthlyPrincipal: 3_000,
+      });
+    });
+
+    it('pays off in one month, principal capped at the balance, when the fixed principal exceeds it', () => {
+      const result = project({
+        currentBalanceMinorUnits: 100_000,
+        originalPrincipalMinorUnits: 100_000,
+        interestRate: 12,
+        plannedPaymentMinorUnits: null,
+        fixedPrincipalMinorUnits: 500_000,
+      });
+
+      expect(result).toMatchObject({ monthsRemaining: 1, monthlyPrincipal: 1_000, totalInterestRemaining: 10 });
+    });
+
+    it('treats a fixed principal of 0 or below as not set', () => {
+      const base = { ...SEK_MORTGAGE, fixedPrincipalMinorUnits: 0 };
+
+      expect(project({ ...base, plannedPaymentMinorUnits: null }).warning).toBe('no_planned_payment');
+      expect(
+        project({ ...SEK_MORTGAGE, fixedPrincipalMinorUnits: -600_000, plannedPaymentMinorUnits: null }).warning,
+      ).toBe('no_planned_payment');
+      expect(project({ ...base, plannedPaymentMinorUnits: 850_000 })).toEqual(
+        project({ ...SEK_MORTGAGE, fixedPrincipalMinorUnits: null, plannedPaymentMinorUnits: 850_000 }),
+      );
+    });
+
+    it('reports payment_below_interest when the payoff outlasts the horizon', () => {
+      const result = project({ ...SEK_MORTGAGE, plannedPaymentMinorUnits: null, fixedPrincipalMinorUnits: 1 });
+
+      expect(result.warning).toBe('payment_below_interest');
+      expect(result.monthsRemaining).toBeNull();
+    });
+
+    it('estimates paid interest from a straight-line schedule of the original principal', () => {
+      // $1,000 at 12% APR over 3 months, 33,333¢ principal a month: 1,000¢ + 667¢ + 333¢ = $20.00.
+      const termLoan = {
+        originalPrincipalMinorUnits: 100_000,
+        interestRate: 12,
+        termMonths: 3,
+        plannedPaymentMinorUnits: null,
+        fixedPrincipalMinorUnits: 33_333,
+      };
+
+      expect(project({ ...termLoan, currentBalanceMinorUnits: 0 }).estimatedInterestPaid).toBe(20);
+      expect(
+        project({ ...termLoan, currentBalanceMinorUnits: 0, startDate: '2026-01-10', settleDate: '2026-02-10' })
+          .estimatedInterestPaid,
+      ).toBe(10);
+      // Remaining 1,000¢ + 667¢ + 333¢ from a fresh balance leaves nothing consumed yet.
+      expect(project({ ...termLoan, currentBalanceMinorUnits: 100_000 }).estimatedInterestPaid).toBe(0);
+    });
+  });
+
   describe('interest totals beyond safe integer minor units', () => {
     it('returns a null estimate for a paid-off loan whose scheduled interest is not a safe integer', () => {
       const result = project({

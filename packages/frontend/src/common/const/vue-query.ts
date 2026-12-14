@@ -232,6 +232,10 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   notificationsList: [notifications, 'notifications-list'] as const,
   notificationsUnreadCount: [notifications, 'notifications-unread-count'] as const,
 
+  // web push
+  pushConfig: ['push-config'] as const,
+  pushDevices: ['push-devices'] as const,
+
   // subscriptions
   subscriptionsList: [transactionChange, 'subscriptions-list'] as const,
   subscriptionDetails: [transactionChange, 'subscription-details'] as const,
@@ -270,6 +274,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   loanDetail: [transactionChange, 'loan-detail'] as const,
   loanAllPayments: [transactionChange, 'loan-all-payments'] as const,
   loanBalanceHistory: [transactionChange, 'loan-balance-history'] as const,
+  loanPaymentSplits: [transactionChange, 'loan-payment-splits'] as const,
 
   // user settings
   userSettings: ['user-settings'] as const,

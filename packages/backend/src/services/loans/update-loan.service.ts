@@ -7,6 +7,7 @@ import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
 import { updateTransactions } from '@models/transactions-query';
+import { loanViewInclude } from '@root/serializers/loans.serializer';
 import { updateAccount } from '@services/accounts.service';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
@@ -15,6 +16,7 @@ import { utcDayKey } from '@services/loans/anchor-day';
 import { sameCurrencyLoanCashLegsSql } from '@services/loans/count-loan-payments.service';
 import { projectLoanOverpay, sumPostAnchorPaymentLegs } from '@services/loans/project-loan-overpay';
 import { recomputeLoanBalance } from '@services/loans/recompute-loan-balance.service';
+import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 import { Op, literal } from 'sequelize';
 
 import type { UpdateLoanBody } from './zod-schemas';
@@ -38,6 +40,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     currentBalanceAsOf,
     appendNote,
     applyToExistingPayments,
+    paymentTagIds,
     ...detailFields
   } = params;
 
@@ -50,9 +53,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   });
 
   // Every amount of the loan is held at the decimals of the loan account's currency.
-  const { plannedPayment, minPayment, currentBalance } = await roundMoneyValues({
+  const { plannedPayment, minPayment, currentBalance, fixedPrincipal } = await roundMoneyValues({
     values: {
       plannedPayment: detailFields.plannedPayment,
+      fixedPrincipal: detailFields.fixedPrincipal,
       minPayment: detailFields.minPayment,
       currentBalance: requestedCurrentBalance,
     },
@@ -128,7 +132,9 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
           });
   }
 
-  if (detailFields.startDate !== undefined) detailUpdates.startDate = detailFields.startDate;
+  if (fixedPrincipal !== undefined) detailUpdates.fixedPrincipal = fixedPrincipal?.isZero() ? null : fixedPrincipal;
+  const startDateChanged = detailFields.startDate !== undefined && detailFields.startDate !== loan.startDate;
+  if (startDateChanged) detailUpdates.startDate = detailFields.startDate;
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;
@@ -166,9 +172,6 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     // that day's payments — keeps "create loan today, log today's payment"
     // working. Accepted trade-off: correcting to a post-payment statement
     // balance on the day that payment is logged applies it twice.
-    //
-    // The default anchor uses the UTC calendar day so it matches how the SQL
-    // `DATE("time")` payment filter classifies same-day legs on non-UTC servers.
     const asOfDate = currentBalanceAsOf ?? utcDayKey({ date: now });
 
     // The outstanding balance can't be known before the loan originated. The
@@ -239,6 +242,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     await loan.update(detailUpdates);
   }
 
+  if (paymentTagIds !== undefined) {
+    await loan.$set('paymentTags', await assertTagsOwnedByUser({ userId, tagIds: paymentTagIds }));
+  }
+
   // Planned and trashed payments follow too, so a later confirm or restore keeps the setting.
   if (applyToExistingPayments) {
     await updateTransactions({
@@ -268,13 +275,15 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
       { initialBalance: anchorInitialBalance, refInitialBalance: anchorRefInitialBalance },
       { where: { id: accountId, userId } },
     );
+  }
 
-    // Recompute last — it reads both the persisted balanceAnchorDate (LoanDetails)
-    // and initialBalance (Accounts) to derive the authoritative currentBalance.
+  // Recompute last — it reads the persisted balanceAnchorDate and startDate
+  // (LoanDetails) and initialBalance (Accounts).
+  if (anchorInitialBalance !== null || startDateChanged) {
     await recomputeLoanBalance({ loanAccountId: accountId, userId });
   }
 
-  return loan.reload({ include: [{ model: Accounts, as: 'account' }] });
+  return loan.reload({ include: loanViewInclude() });
 };
 
 export const updateLoan = withTransaction(updateLoanImpl);

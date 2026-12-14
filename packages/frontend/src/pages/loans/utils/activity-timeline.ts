@@ -1,7 +1,7 @@
 import type { LoanEventApi } from '@bt/shared/types';
 import { format, parseISO } from 'date-fns';
 
-export const ACTIVITY_FILTERS = ['all', 'payments', 'changes'] as const;
+export const ACTIVITY_FILTERS = ['all', 'payments', 'changes', 'notSplit'] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 
 type ActivityItem<TPayment> =
@@ -19,23 +19,28 @@ interface ActivityGroup<TPayment> {
 /**
  * Payments newest first, merged with the loan's events and grouped by month. While older payment
  * pages are still to load, events older than the oldest loaded payment wait, so a month never
- * renders without the payments that will later land in it.
+ * renders without the payments that will later land in it. `notSplit` keeps only the payments in
+ * `notSplitIds`, without events.
  */
 export const buildActivityGroups = <TPayment extends { id: string; time: Date | string }>({
   payments,
   events,
   filter,
   hasMorePayments,
+  notSplitIds,
 }: {
   payments: TPayment[];
   events: LoanEventApi[];
   filter: ActivityFilter;
   hasMorePayments: boolean;
+  notSplitIds?: ReadonlySet<string>;
 }): ActivityGroup<TPayment>[] => {
   const paymentItems: ActivityItem<TPayment>[] =
     filter === 'changes'
       ? []
-      : payments.map((payment) => ({ kind: 'payment', key: payment.id, date: new Date(payment.time), payment }));
+      : payments
+          .filter((payment) => filter !== 'notSplit' || !!notSplitIds?.has(payment.id))
+          .map((payment) => ({ kind: 'payment', key: payment.id, date: new Date(payment.time), payment }));
 
   const oldestLoaded = paymentItems.reduce<Date | null>(
     (oldest, item) => (oldest === null || item.date < oldest ? item.date : oldest),
@@ -44,7 +49,7 @@ export const buildActivityGroups = <TPayment extends { id: string; time: Date | 
   const holdOlderEvents = filter === 'all' && hasMorePayments && oldestLoaded !== null;
 
   const eventItems: ActivityItem<TPayment>[] =
-    filter === 'payments'
+    filter === 'payments' || filter === 'notSplit'
       ? []
       : events
           .map(

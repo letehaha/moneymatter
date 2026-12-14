@@ -266,7 +266,7 @@ describe('Update transaction controller', () => {
   });
 
   describe('amount-only edits on transfer pairs', () => {
-    it('re-derives the opposite leg amount on a same-currency transfer and keeps refAmounts consistent', async () => {
+    it('re-derives the opposite leg amount on a same-currency transfer, keeps both legs on a payee edit without destinationAmount, and refuses promoting an expense without it', async () => {
       const [accountA, accountB] = await Promise.all([
         helpers.createAccount({ raw: true }),
         helpers.createAccount({ raw: true }),
@@ -299,6 +299,42 @@ describe('Update transaction controller', () => {
       const transactions = (await helpers.getTransactions({ raw: true }))!;
       expect(transactions.find((tx) => tx.id === updatedBaseTx.id)!.amount).toBe(250);
       expect(transactions.find((tx) => tx.id === updatedOppositeTx!.id)!.amount).toBe(250);
+
+      const payee = await helpers.createPayee({ payload: { name: 'Landlord' }, raw: true });
+      const payeeEdit = await helpers.updateTransaction({
+        id: baseTx.id,
+        payload: {
+          payeeId: payee.id as RecordId,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAccountId: accountB.id,
+        },
+      });
+      expect(payeeEdit.statusCode).toBe(200);
+      const afterPayeeEdit = (await helpers.getTransactions({ raw: true }))!;
+      expect(afterPayeeEdit.find((tx) => tx.id === updatedBaseTx.id)).toMatchObject({
+        payeeId: payee.id,
+        amount: 250,
+      });
+      expect(afterPayeeEdit.find((tx) => tx.id === updatedOppositeTx!.id)!.amount).toBe(250);
+
+      const [expense] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: accountA.id, amount: 50 }),
+        raw: true,
+      });
+      const promotion = await helpers.updateTransaction({
+        id: expense.id,
+        payload: {
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAccountId: accountB.id,
+        },
+      });
+      expect(promotion.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(helpers.errorMessage({ response: promotion })).toBe(
+        t({ key: 'transactions.missingRequiredFields', locale: 'en' }),
+      );
+      expect((await helpers.getTransactionById({ id: expense.id, raw: true }))!.transferNature).toBe(
+        TRANSACTION_TRANSFER_NATURE.not_transfer,
+      );
     });
 
     it('rejects an amount-only edit on a cross-currency transfer and leaves both legs unchanged', async () => {

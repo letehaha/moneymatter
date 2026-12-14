@@ -193,7 +193,7 @@ describe('Gift subscriptions', () => {
       expect(tier).toBe(PLANS.plus);
       expect(currentPeriodEndsAt.slice(0, 10)).toBe(addMonths(new Date(), 12).toISOString().slice(0, 10));
 
-      const { entitlements } = await getUser();
+      const { entitlements, email } = await getUser();
       expect(entitlements!.features).toContain(FEATURES.bank_providers);
       expect(entitlements!.subscriptions).toEqual([
         expect.objectContaining({
@@ -204,6 +204,9 @@ describe('Gift subscriptions', () => {
           scheduledChange: { action: 'cancel', effectiveAt: currentPeriodEndsAt },
         }),
       ]);
+      const welcomeHtml = sendSpy.mock.calls.find(([payload]) => payload.to === email)![0].html;
+      expect(welcomeHtml).toContain('Gift from Alex');
+      expect(welcomeHtml).toContain('gift-light.png');
 
       const again = await helpers.redeemGift({ code });
       expect(again.statusCode).toBe(ERROR_CODES.ConflictError);

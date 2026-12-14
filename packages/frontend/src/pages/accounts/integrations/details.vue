@@ -92,6 +92,10 @@
                 <PencilIcon class="size-4" />
                 {{ $t('pages.integrations.details.actions.renameButton') }}
               </DropdownMenuItem>
+              <DropdownMenuItem v-if="!isPlaidConnection" @select="isUpdateCredentialsDialogOpen = true">
+                <KeyRoundIcon class="size-4" />
+                {{ $t('pages.integrations.authFailure.updateButton') }}
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 class="text-destructive-text"
@@ -225,7 +229,7 @@
           </p>
         </div>
 
-        <!-- Enable Banking and Plaid are excluded: their credentials can't be re-supplied inline. -->
+        <!-- Plaid reconnects only via Plaid Link. Enable Banking recovers via the consent strip's Reconnect: new keys don't reactivate it. -->
         <div
           v-if="
             needsReconnect && !isPlaidConnection && connectionDetails.providerType !== BANK_PROVIDER_TYPE.ENABLE_BANKING
@@ -283,7 +287,21 @@
             <DialogTitle>{{ $t('pages.integrations.updateCredentials.title') }}</DialogTitle>
           </DialogHeader>
           <div class="space-y-4">
+            <template v-if="connectionDetails.providerType === BANK_PROVIDER_TYPE.ENABLE_BANKING">
+              <InputField
+                v-model="newApiKey"
+                :label="$t('pages.integrations.enableBankingConnector.credentials.appIdLabel')"
+                :placeholder="$t('pages.integrations.enableBanking.placeholders.appId')"
+              />
+              <TextareaField
+                v-model="newPrivateKey"
+                :rows="6"
+                :label="$t('pages.integrations.enableBankingConnector.credentials.privateKeyLabel')"
+                :placeholder="$t('pages.integrations.enableBanking.placeholders.privateKey')"
+              />
+            </template>
             <InputField
+              v-else
               v-model="newApiKey"
               type="password"
               :label="
@@ -450,6 +468,12 @@ const isReconnectDialogOpen = ref(false);
 const isUpdateCredentialsDialogOpen = ref(false);
 const newApiKey = ref('');
 const newPrivateKey = ref('');
+watch(isUpdateCredentialsDialogOpen, (open) => {
+  if (!open) {
+    newApiKey.value = '';
+    newPrivateKey.value = '';
+  }
+});
 
 const isReconnectPending = ref(false);
 
@@ -578,8 +602,6 @@ const { mutate: updateCredentialsMutation, isPending: isUpdatingCredentials } = 
       },
     });
     isUpdateCredentialsDialogOpen.value = false;
-    newApiKey.value = '';
-    newPrivateKey.value = '';
   },
   onError: (err) => {
     const message = err instanceof Error ? err.message : t('pages.integrations.updateCredentials.failed');
@@ -591,7 +613,8 @@ const canUpdateCredentials = computed(() => {
   if (!newApiKey.value.trim()) return false;
   if (
     connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.WALUTOMAT ||
-    connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.AKAHU
+    connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.AKAHU ||
+    connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.ENABLE_BANKING
   ) {
     return !!newPrivateKey.value.trim();
   }

@@ -35,6 +35,16 @@ describe('buildProviderCredentials', () => {
     });
   });
 
+  it('sends the app ID and private key for Enable Banking', () => {
+    expect(
+      buildProviderCredentials({
+        providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
+        apiKey: 'app-id',
+        privateKey: 'pem',
+      }),
+    ).toEqual({ appId: 'app-id', privateKey: 'pem' });
+  });
+
   it('sends `apiKey` for LunchFlow', () => {
     expect(buildProviderCredentials({ providerType: BANK_PROVIDER_TYPE.LUNCHFLOW, apiKey: 'lf-key' })).toEqual({
       apiKey: 'lf-key',

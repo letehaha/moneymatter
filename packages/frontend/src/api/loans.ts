@@ -1,5 +1,5 @@
 import { api } from '@/api/_api';
-import type { LoanApiResponse, LoanBalanceHistoryPoint } from '@bt/shared/types';
+import type { LoanApiResponse, LoanBalanceHistoryPoint, LoanPaymentSplitApi } from '@bt/shared/types';
 import { LOAN_TYPE } from '@bt/shared/types';
 
 // The loan wire shape lives in @bt/shared/types, shared with the backend serializer so the two can't drift.
@@ -23,6 +23,11 @@ export const getLoanBalanceHistory = async ({ id }: { id: string }): Promise<Loa
   return api.get(`/loans/${id}/balance-history`);
 };
 
+/** Every payment of the loan with its principal/interest/fees split, oldest first, decimals in the loan's currency. */
+export const getLoanPaymentSplits = async ({ id }: { id: string }): Promise<LoanPaymentSplitApi[]> => {
+  return api.get(`/loans/${id}/payment-splits`);
+};
+
 /** Amounts in and out are decimals; never send cents. */
 export interface CreateLoanPayload {
   name: string;
@@ -36,11 +41,13 @@ export interface CreateLoanPayload {
   startDate: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  fixedPrincipal?: number | null;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
   securedByAccountId?: string | null;
   countPrincipalAsSpending?: boolean;
+  paymentTagIds?: string[];
 }
 
 export const createLoan = async (payload: CreateLoanPayload): Promise<LoanApiResponse> => {
@@ -62,11 +69,14 @@ export interface UpdateLoanPayload {
   startDate?: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  fixedPrincipal?: number | null;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
   securedByAccountId?: string | null;
   countPrincipalAsSpending?: boolean;
+  /** Replaces the list; [] clears it. */
+  paymentTagIds?: string[];
   /**
    * Writes the loan's `countPrincipalAsSpending` onto the loan owner's same-currency payments.
    * Household members' payments keep their own setting.

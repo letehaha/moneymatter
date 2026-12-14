@@ -1,4 +1,5 @@
 import { USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as usersCurrencies from '@models/users-currencies.model';
 import { RateLimitService } from '@services/common/rate-limit.service';
@@ -249,7 +250,7 @@ describe('set_currency_rate_source', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler({ code: 'USDT', rateSource: 'manual' }, WRITE)).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(checkRateLimit).not.toHaveBeenCalled();
     expect(saveService.saveCurrencyRateSource).not.toHaveBeenCalled();
@@ -312,7 +313,7 @@ describe('test_currency_rate_source', () => {
     checkRateLimit.mockResolvedValueOnce({ allowed: true, serviceUnavailable: true });
 
     await expect(tool.handler({ code: 'USDT', config: httpConfig }, WRITE)).rejects.toThrow(
-      /middleware.tooManyRequests/,
+      t({ key: 'middleware.tooManyRequests' }),
     );
     expect(testService.testHttpRateSource).not.toHaveBeenCalled();
   });

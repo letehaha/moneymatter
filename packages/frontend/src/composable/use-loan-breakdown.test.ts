@@ -4,9 +4,10 @@ import { effectScope, nextTick, ref } from 'vue';
 import { useLoanBreakdown } from './use-loan-breakdown';
 
 // 6% APR on 120,000 is 600 of interest a month, so a 1,000 planned payment leaves 400 of principal.
-const LOAN_DETAILS = { plannedPayment: 1000, interestRate: 6, countPrincipalAsSpending: true };
+const LOAN_DETAILS = { plannedPayment: 1000, fixedPrincipal: null, interestRate: 6, countPrincipalAsSpending: true };
 
 const setup = ({
+  loanDetails = LOAN_DETAILS,
   amount = null,
   principal = null,
   interest = null,
@@ -14,6 +15,12 @@ const setup = ({
   isCrossCurrency = false,
   startPrincipalTouched = false,
 }: {
+  loanDetails?: {
+    plannedPayment: number | null;
+    fixedPrincipal: number | null;
+    interestRate: number;
+    countPrincipalAsSpending: boolean;
+  };
   amount?: number | null;
   principal?: number | null;
   interest?: number | null;
@@ -30,7 +37,7 @@ const setup = ({
   };
   const result = effectScope().run(() =>
     useLoanBreakdown({
-      loanDetails: LOAN_DETAILS,
+      loanDetails,
       currentBalance: -120_000,
       decimals: 2,
       amount: refs.amount,
@@ -68,6 +75,13 @@ describe('useLoanBreakdown', () => {
     state.amount.value = 1200;
     await nextTick();
     expect(state.principal.value).toBe(450);
+  });
+
+  it('splits a new payment around the fixed principal', () => {
+    const state = setup({ loanDetails: { ...LOAN_DETAILS, plannedPayment: null, fixedPrincipal: 300 }, amount: 1000 });
+    expect(state.principal.value).toBe(300);
+    expect(state.interest.value).toBe(700);
+    expect(state.breakdown.value).toEqual({ principal: 300, interest: 700, other: 0 });
   });
 
   it('estimates from an amount that is already set', () => {

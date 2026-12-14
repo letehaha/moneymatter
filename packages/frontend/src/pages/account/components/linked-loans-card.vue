@@ -20,6 +20,7 @@ import { extractApiErrorMessage, isApiErrorWithCode, isHandledByApiClient } from
 import { captureException } from '@/lib/sentry';
 import { collateralSummary } from '@/common/utils/loan-collateral-summary';
 import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
 import { ROUTES_NAMES } from '@/routes';
 import { API_ERROR_CODES, type AccountModel } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronRightIcon, LinkIcon, UnlinkIcon } from '@lucide/vue';
@@ -56,20 +57,20 @@ const updateLoan = useUpdateLoan();
 
 const summary = computed(() => collateralSummary({ refValue: props.account.refCurrentBalance, loans: loans.value }));
 
-const loanTerms = ({ loan }: { loan: LoanApi }) => [
-  { labelKey: 'pages.account.linkedLoans.terms.rate', value: `${loan.loanDetails.interestRate.toFixed(2)}%` },
-  {
-    labelKey: 'pages.account.linkedLoans.terms.monthly',
-    value:
-      loan.loanDetails.plannedPayment === null
-        ? '—'
-        : formatAmountByCurrencyCode({ amount: loan.loanDetails.plannedPayment, currencyCode: loan.currencyCode }),
-  },
-  {
-    labelKey: 'pages.account.linkedLoans.terms.payoff',
-    value: loan.projection.payoffDate ? format(parseISO(loan.projection.payoffDate), 'MMM yyyy') : '—',
-  },
-];
+const loanTerms = ({ loan }: { loan: LoanApi }) => {
+  const monthly = getNextMonthlyPayment(loan);
+  return [
+    { labelKey: 'pages.account.linkedLoans.terms.rate', value: `${loan.loanDetails.interestRate.toFixed(2)}%` },
+    {
+      labelKey: 'pages.account.linkedLoans.terms.monthly',
+      value: monthly === null ? '—' : formatAmountByCurrencyCode({ amount: monthly, currencyCode: loan.currencyCode }),
+    },
+    {
+      labelKey: 'pages.account.linkedLoans.terms.payoff',
+      value: loan.projection.payoffDate ? format(parseISO(loan.projection.payoffDate), 'MMM yyyy') : '—',
+    },
+  ];
+};
 
 const isLinkDialogOpen = ref(false);
 const isUnlinkDialogOpen = ref(false);

@@ -134,13 +134,29 @@ const optionalFlag = z.boolean().optional();
 // not rejected; the PATCH schema adds `.strict()` so a misspelled category fails instead of saving nothing.
 const ZodNotificationPreferencesSchema = z.object({
   watchlistAlerts: z
-    .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, email: optionalFlag })
+    .strictObject({
+      enabled: optionalFlag,
+      inApp: optionalFlag,
+      push: optionalFlag,
+      browser: optionalFlag,
+      email: optionalFlag,
+    })
     .optional(),
-  unrealizedLoss: z.strictObject({ inApp: optionalFlag, push: optionalFlag, email: optionalFlag }).optional(),
+  unrealizedLoss: z
+    .strictObject({ inApp: optionalFlag, push: optionalFlag, browser: optionalFlag, email: optionalFlag })
+    .optional(),
   subscriptionReminders: z
-    .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, email: optionalFlag })
+    .strictObject({
+      enabled: optionalFlag,
+      inApp: optionalFlag,
+      push: optionalFlag,
+      browser: optionalFlag,
+      email: optionalFlag,
+    })
     .optional(),
-  invitations: z.strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag }).optional(),
+  invitations: z
+    .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, browser: optionalFlag })
+    .optional(),
   appUpdates: z.strictObject({ enabled: optionalFlag }).optional(),
 });
 
