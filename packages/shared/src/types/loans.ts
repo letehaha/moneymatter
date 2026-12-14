@@ -268,3 +268,29 @@ export interface LoanDetailsModel {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/**
+ * How much of a payment's split is known. `missing_interest`: the principal is known but the rest
+ * isn't split into interest and fees. `not_split`: linked at the full amount with nothing split,
+ * so the principal isn't known either. `other_currency`: paid from another currency, which can't be
+ * split. On a 0% loan a payment with no interest counts as `split`.
+ */
+export type LoanPaymentSplitStatus = 'split' | 'missing_interest' | 'not_split' | 'other_currency';
+
+/** One payment of a loan, decimals in the loan's currency. */
+export interface LoanPaymentSplitApi {
+  /** Loan-leg transaction id. */
+  id: RecordId;
+  transferId: string | null;
+  /** ISO timestamp. */
+  time: string;
+  status: LoanPaymentSplitStatus;
+  /** Cash paid; the loan-leg amount for `other_currency`. */
+  total: number;
+  /** Loan-leg amount. */
+  principal: number;
+  /** Set only when `status` is `split`. */
+  interest: number | null;
+  /** Set only when `status` is `split`. */
+  fees: number | null;
+}

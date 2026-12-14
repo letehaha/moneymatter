@@ -1,6 +1,7 @@
 import {
   type LoanApiResponse,
   type LoanBalanceHistoryPoint,
+  type LoanPaymentSplitApi,
   type RecordId,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -35,6 +36,20 @@ export async function getLoanBalanceHistory<R extends boolean | undefined = unde
   return makeRequest<LoanBalanceHistoryPoint[], R>({
     method: 'get',
     url: `/loans/${id}/balance-history`,
+    raw,
+  });
+}
+
+export async function getLoanPaymentSplits<R extends boolean | undefined = undefined>({
+  id,
+  raw,
+}: {
+  id: string;
+  raw?: R;
+}) {
+  return makeRequest<LoanPaymentSplitApi[], R>({
+    method: 'get',
+    url: `/loans/${id}/payment-splits`,
     raw,
   });
 }

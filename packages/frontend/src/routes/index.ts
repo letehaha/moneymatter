@@ -83,7 +83,7 @@ const routes: RouteRecordRaw[] = [
         path: '/loans/:id',
         name: ROUTES_NAMES.loanDetail,
         component: () => import('@/pages/loans/detail.vue'),
-        meta: { navSection: 'accounts', i18nChunks: ['pages/loans', 'pages/transactions'] },
+        meta: { navSection: 'accounts', i18nChunks: ['pages/loans', 'pages/transactions', 'pages/account'] },
       },
       {
         path: '/investments',

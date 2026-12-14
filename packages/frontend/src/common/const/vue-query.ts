@@ -270,6 +270,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   loanDetail: [transactionChange, 'loan-detail'] as const,
   loanAllPayments: [transactionChange, 'loan-all-payments'] as const,
   loanBalanceHistory: [transactionChange, 'loan-balance-history'] as const,
+  loanPaymentSplits: [transactionChange, 'loan-payment-splits'] as const,
 
   // user settings
   userSettings: ['user-settings'] as const,

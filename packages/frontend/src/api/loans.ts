@@ -1,5 +1,5 @@
 import { api } from '@/api/_api';
-import type { LoanApiResponse, LoanBalanceHistoryPoint } from '@bt/shared/types';
+import type { LoanApiResponse, LoanBalanceHistoryPoint, LoanPaymentSplitApi } from '@bt/shared/types';
 import { LOAN_TYPE } from '@bt/shared/types';
 
 // The loan wire shape lives in @bt/shared/types, shared with the backend serializer so the two can't drift.
@@ -21,6 +21,11 @@ export const getLoanById = async ({ id }: { id: string }): Promise<LoanApiRespon
  */
 export const getLoanBalanceHistory = async ({ id }: { id: string }): Promise<LoanBalanceHistoryPoint[]> => {
   return api.get(`/loans/${id}/balance-history`);
+};
+
+/** Every payment of the loan with its principal/interest/fees split, oldest first, decimals in the loan's currency. */
+export const getLoanPaymentSplits = async ({ id }: { id: string }): Promise<LoanPaymentSplitApi[]> => {
+  return api.get(`/loans/${id}/payment-splits`);
 };
 
 /** Amounts in and out are decimals; never send cents. */
