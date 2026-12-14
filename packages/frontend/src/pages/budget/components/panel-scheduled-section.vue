@@ -16,12 +16,21 @@ import {
   buildPoolAssignPayload,
   scheduledItemKey,
 } from '../helpers';
+import PeriodTransactionsAmount from './period-transactions-amount.vue';
+
+const PAYMENT_TILES = [
+  { key: 'received', labelKey: 'budgetPlans.tiles.received', sign: 1 },
+  { key: 'incoming', labelKey: 'budgetPlans.tiles.incoming', sign: 1 },
+  { key: 'paid', labelKey: 'budgetPlans.tiles.paid', sign: -1 },
+  { key: 'outgoing', labelKey: 'budgetPlans.tiles.outgoing', sign: -1 },
+] as const;
 
 const props = defineProps<{
   context: PanelContext;
   /** Set in line details. */
   detail?: { line: BudgetPlanPeriodViewLine; coverage: ScheduledCoverage };
   shortLines: { lineId: string; name: string; short: number; bill: BudgetPlanScheduledItem }[];
+  paymentsLoading?: boolean;
 }>();
 const emit = defineEmits<{ selectLine: [lineId: string] }>();
 
@@ -30,6 +39,9 @@ const { format } = useDateLocale();
 const { isPending, mutate } = useSetAssignment();
 
 const formatDate = ({ date }: { date: string }) => format(parseISO(date), 'd MMM');
+
+const isOverview = computed(() => props.context.lineIds.length === 0);
+const payments = computed(() => props.context.cashSummary?.scheduledPayments);
 
 /** `bill` is undefined for items the coverage does not judge: inflows, and every item outside line details. */
 const rows = computed(() => {
@@ -54,11 +66,35 @@ const assignShort = computed(() => {
 </script>
 
 <template>
-  <p v-if="!context.scheduled?.items.length" class="text-muted-foreground text-sm">
+  <div v-if="payments || paymentsLoading" class="mb-3">
+    <div v-if="!payments" class="grid animate-pulse grid-cols-2 gap-2" aria-hidden="true">
+      <div v-for="tile in PAYMENT_TILES" :key="tile.key" class="bg-muted h-14 rounded-md" />
+    </div>
+    <dl v-else class="grid grid-cols-2 gap-2 text-sm">
+      <div
+        v-for="tile in PAYMENT_TILES"
+        :key="tile.key"
+        class="border-border bg-background relative min-w-0 rounded-md border p-2"
+      >
+        <dt class="text-muted-foreground truncate text-xs">{{ $t(tile.labelKey) }}</dt>
+        <dd :class="cn('font-semibold tabular-nums', amountToneClass({ amount: tile.sign * payments[tile.key] }))">
+          <PeriodTransactionsAmount
+            :plan-id="context.planId"
+            :period="context.period"
+            :scope="tile.key"
+            :amount="payments[tile.key]"
+            :label="$t(tile.labelKey)"
+          />
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <p v-if="context.scheduled && !context.scheduled.items.length" class="text-muted-foreground text-sm">
     {{ $t('budgetPlans.panel.nothingScheduled') }}
   </p>
 
-  <div v-else class="grid gap-3 text-sm">
+  <div v-else-if="context.scheduled" class="grid gap-3 text-sm">
     <div class="flex min-w-0 items-center justify-between gap-2 text-xs">
       <span v-if="context.scheduled.nextDate" class="text-muted-foreground truncate">
         {{ $t('budgetPlans.panel.nextOn', { date: formatDate({ date: context.scheduled.nextDate }) }) }}
@@ -68,7 +104,7 @@ const assignShort = computed(() => {
       </span>
     </div>
 
-    <div class="grid grid-cols-2 gap-2">
+    <div v-if="!isOverview" class="grid grid-cols-2 gap-2">
       <div class="border-border bg-background rounded-md border p-2">
         <p class="text-muted-foreground text-[10px] font-medium uppercase">{{ $t('budgetPlans.panel.outflows') }}</p>
         <p class="text-app-expense-color font-semibold tabular-nums">

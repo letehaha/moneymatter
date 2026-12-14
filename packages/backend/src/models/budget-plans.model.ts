@@ -71,6 +71,9 @@ export default class BudgetPlans
   @Column({ type: DataType.DATEONLY, allowNull: true })
   poolFrom!: string | null;
 
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
+  includeExpectedRecurringIncome!: boolean;
+
   /** Keep Ready to Assign at 0. A CHECK requires a pool. */
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   zeroSum!: boolean;

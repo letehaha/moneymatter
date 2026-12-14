@@ -8,6 +8,8 @@ import { jest } from '@jest/globals';
 import { createLine as _createLine } from '@services/budget-plans/create-line';
 import { createPlan as _createPlan } from '@services/budget-plans/create-plan';
 import { getLineTransactions as _getLineTransactions } from '@services/budget-plans/get-line-transactions';
+import type { getPeriodCashSummary as _getPeriodCashSummary } from '@services/budget-plans/get-period-cash-summary';
+import type { getPeriodTransactions as _getPeriodTransactions } from '@services/budget-plans/get-period-transactions';
 import { getPeriodView as _getPeriodView } from '@services/budget-plans/get-period-view';
 import { getPlan as _getPlan, listPlans as _listPlans } from '@services/budget-plans/get-plan';
 import { getScheduled as _getScheduled } from '@services/budget-plans/get-scheduled';
@@ -334,6 +336,25 @@ export function getBudgetPlanPeriodView<R extends boolean | undefined = false>({
   });
 }
 
+export function getBudgetPlanPeriodCashSummary<R extends boolean | undefined = false>({
+  planId,
+  periodId,
+  headers,
+  raw,
+}: {
+  planId: string;
+  periodId: string;
+  headers?: object;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof _getPeriodCashSummary>>, R>({
+    method: 'get',
+    url: `/budget-plans/${planId}/periods/${periodId}/cash-summary`,
+    headers,
+    raw,
+  });
+}
+
 export function getBudgetPlanTrends<R extends boolean | undefined = false>({
   planId,
   until,
@@ -400,6 +421,33 @@ export function getBudgetLineTransactions<R extends boolean | undefined = false>
       ...(offset !== undefined && { offset: String(offset) }),
     },
     headers,
+    raw,
+  });
+}
+
+export function getBudgetPeriodTransactions<R extends boolean | undefined = false>({
+  planId,
+  periodId,
+  scope,
+  limit,
+  offset,
+  raw,
+}: {
+  planId: string;
+  periodId: string;
+  scope: string;
+  limit?: number;
+  offset?: number;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof _getPeriodTransactions>>, R>({
+    method: 'get',
+    url: `/budget-plans/${planId}/periods/${periodId}/transactions`,
+    payload: {
+      scope,
+      ...(limit !== undefined && { limit: String(limit) }),
+      ...(offset !== undefined && { offset: String(offset) }),
+    },
     raw,
   });
 }
