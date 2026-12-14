@@ -9,7 +9,20 @@ import {
   isTestEmail,
 } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
-import { appName, appUrl, buildEmailShell, escapeHtml, fromEmail, resend } from '@services/email';
+import {
+  appName,
+  appUrl,
+  button,
+  buildEmailShell,
+  detailsTable,
+  firstWord,
+  formatEmailDate,
+  fromEmail,
+  heading,
+  paragraph,
+  resend,
+  smallPrint,
+} from '@services/email';
 
 const PERMISSION_LABELS: Record<SharePermission, string> = {
   [SHARE_PERMISSIONS.read]: 'View only',
@@ -36,8 +49,24 @@ const policySummary = ({ permission, policy }: { permission: SharePermission; po
   if (permission === SHARE_PERMISSIONS.read) return null;
   const scope = policy?.transactionsWriteScope ?? TRANSACTIONS_WRITE_SCOPES.all;
   return scope === TRANSACTIONS_WRITE_SCOPES.own
-    ? 'Can edit only transactions they create themselves.'
-    : 'Can edit any transaction on the account.';
+    ? 'Only transactions you add yourself'
+    : 'Any transaction on the account';
+};
+
+export const invitationAccess = ({
+  resourceType,
+  permission,
+  policy,
+}: {
+  resourceType: ResourceType;
+  permission: SharePermission;
+  policy: SharePolicy | null;
+}) => {
+  const isTracker = resourceType === RESOURCE_TYPES.tracker;
+  return {
+    permissionLabel: (isTracker ? TRACKER_PERMISSION_LABELS : PERMISSION_LABELS)[permission],
+    summaryLine: isTracker ? null : policySummary({ permission, policy }),
+  };
 };
 
 interface SendInvitationEmailParams {
@@ -98,13 +127,11 @@ export const sendInvitationEmail = async ({
   const isTracker = resourceType === RESOURCE_TYPES.tracker;
   const landingPath = isTracker ? '/planned/trackers' : '/accounts';
   const acceptUrl = `${appUrl}${landingPath}?invitation_token=${encodeURIComponent(token)}`;
-  const summaryLine = isTracker ? null : policySummary({ permission, policy });
   const html = buildEmailHtml({
     ownerDisplayName,
     resourceTypeLabel: RESOURCE_TYPE_LABELS[resourceType],
     resourceName,
-    permissionLabel: (isTracker ? TRACKER_PERMISSION_LABELS : PERMISSION_LABELS)[permission],
-    summaryLine,
+    ...invitationAccess({ resourceType, permission, policy }),
     acceptUrl,
     expiresAt,
     recipientIsRegistered,
@@ -114,7 +141,7 @@ export const sendInvitationEmail = async ({
     const result = await resend.emails.send({
       from: `${appName} <${fromEmail}>`,
       to: toEmail,
-      subject: `${ownerDisplayName} invited you to "${resourceName}" on ${appName}`,
+      subject: `${ownerDisplayName} shared "${resourceName}" with you`,
       html,
     });
     logger.info(`[ShareInvitationEmail] Sent to ${toEmail}, resendId: ${result.data?.id}`);
@@ -134,7 +161,7 @@ export const sendInvitationEmail = async ({
   }
 };
 
-const buildEmailHtml = ({
+export const buildEmailHtml = ({
   ownerDisplayName,
   resourceTypeLabel,
   resourceName,
@@ -153,36 +180,24 @@ const buildEmailHtml = ({
   expiresAt: Date;
   recipientIsRegistered: boolean;
 }) => {
-  const safeOwner = escapeHtml(ownerDisplayName);
-  const safeResourceType = escapeHtml(resourceTypeLabel);
-  const safeResourceName = escapeHtml(resourceName);
-  const safePermission = escapeHtml(permissionLabel);
-  const safeUrl = escapeHtml(acceptUrl);
-  const safeExpires = escapeHtml(expiresAt.toISOString().slice(0, 10));
-  const summaryRow = summaryLine
-    ? `<tr><td style="padding: 0 0 6px 0; font-size: 14px; color: #6b7280;" colspan="2">${escapeHtml(summaryLine)}</td></tr>`
-    : '';
-  const signupHint = recipientIsRegistered
-    ? ''
-    : `<p style="margin: 0 0 10px 0; font-size: 13px; color: #9ca3af; line-height: 1.5;">New to ${escapeHtml(appName)}? Create an account with this email address to accept the invitation.</p>`;
+  const article = /^[aeiou]/i.test(resourceTypeLabel) ? 'an' : 'a';
+  const signupHint = recipientIsRegistered ? '' : `New to ${appName}? Sign up with this email address to accept. `;
 
   return buildEmailShell({
-    innerHtml: `
-          <tr><td style="padding: 28px 40px 0 40px;"><h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #1a1a1a; line-height: 1.3;">${safeOwner} shared a${safeResourceType.match(/^[aeiou]/i) ? 'n' : ''} ${safeResourceType} with you</h1></td></tr>
-          <tr><td style="padding: 16px 40px 0 40px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-              <tr><td style="padding: 0 0 6px 0; font-size: 15px; color: #6b7280;">Resource</td><td style="padding: 0 0 6px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${safeResourceName}</strong></td></tr>
-              <tr><td style="padding: 0 0 6px 0; font-size: 15px; color: #6b7280;">Access</td><td style="padding: 0 0 6px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${safePermission}</strong></td></tr>
-              <tr><td style="padding: 0 0 12px 0; font-size: 15px; color: #6b7280;">Expires</td><td style="padding: 0 0 12px 0; font-size: 15px; color: #1a1a1a; text-align: right;"><strong>${safeExpires}</strong></td></tr>
-              ${summaryRow}
-            </table>
-          </td></tr>
-          <tr><td style="padding: 24px 40px 0 40px;">
-            <a href="${safeUrl}" style="display: inline-block; background-color: #8b5cf6; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">View invitation</a>
-          </td></tr>
-          <tr><td style="padding: 32px 40px 36px 40px;">
-            ${signupHint}
-            <p style="margin: 0; font-size: 13px; color: #9ca3af; line-height: 1.5;">If you weren't expecting this invitation, you can safely ignore this email — it expires on ${safeExpires}.</p>
-          </td></tr>`,
+    innerHtml:
+      heading({
+        text: `${firstWord({ text: ownerDisplayName })} shared ${article} ${resourceTypeLabel} with you`,
+      }) +
+      paragraph({ text: `${ownerDisplayName} invited you to ${article} ${resourceTypeLabel} on ${appName}.` }) +
+      detailsTable({
+        rows: [
+          { label: `${resourceTypeLabel.charAt(0).toUpperCase()}${resourceTypeLabel.slice(1)}`, value: resourceName },
+          { label: 'Access', value: permissionLabel, sub: summaryLine },
+          { label: 'Accept by', value: formatEmailDate({ date: expiresAt }) },
+        ],
+      }) +
+      button({ label: 'View invitation', href: acceptUrl }) +
+      smallPrint({ text: `${signupHint}Not expecting this? Ignore this email and the invitation lapses.` }),
+    reason: `You get this email because someone invited this address on ${appName}.`,
   });
 };

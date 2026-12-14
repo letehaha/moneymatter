@@ -1,4 +1,5 @@
 import { matchingRulesSchema } from '@controllers/subscriptions/shared-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createSubscription, getSubscriptions, updateSubscription } from '@services/subscriptions';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
@@ -181,9 +182,8 @@ describe('create_recurring_payment REST validation', () => {
   });
 
   it('refuses custom without a step with the REST message, with the service not called', async () => {
-    // Unit tests run without the i18n resources, so the message is its key.
     await expect(tool.handler({ ...base, frequency: 'custom' }, WRITE)).rejects.toThrow(
-      'subscriptions.validation.customInterval.required',
+      t({ key: 'subscriptions.validation.customInterval.required' }),
     );
     expect(create).not.toHaveBeenCalled();
   });

@@ -1,4 +1,5 @@
 import { FEATURES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
 import { z } from 'zod';
@@ -108,13 +109,13 @@ describe('registerDefinedTool', () => {
     lockCheck.mockResolvedValue(true);
 
     await expect(toolOf({ access: 'write' }).handler({ id: ID }, WRITE)).rejects.toThrow(
-      /baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     await expect(toolOf({ access: 'delete' }).handler({ id: ID }, DELETE)).rejects.toThrow(
-      /baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     await expect(toolOf({ access: 'read', lock: true }).handler({ id: ID }, READ)).rejects.toThrow(
-      /baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(run).not.toHaveBeenCalled();
 

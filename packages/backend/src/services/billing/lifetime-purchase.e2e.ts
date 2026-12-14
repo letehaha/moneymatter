@@ -65,6 +65,7 @@ describe('Stripe lifetime purchase (POST /webhooks/billing)', () => {
     expect((await getUser()).entitlements!.plan).toBe(PLANS.essential);
     expect(calls.paymentIntents.pi_01test).toEqual({ userId: String(id), lifetime_plan: 'essential' });
     expect(sendSpy).toHaveBeenCalledTimes(1);
+    expect(sendSpy.mock.calls[0]![0].html).toContain('Lifetime plan · no renewals');
   });
 
   it('falls back to the checkout email when no account id is passed', async () => {

@@ -1,4 +1,5 @@
 import { type Entitlements, FEATURES, USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { describe, expect, it, jest } from '@jest/globals';
 import { RateLimitService } from '@services/common/rate-limit.service';
 import { RATE_SOURCE_SAVE_LIMIT } from '@services/common/user-rate-limits';
@@ -95,14 +96,18 @@ describe('assertBaseCurrencyUnlocked', () => {
   it('throws while a base-currency change holds the lock', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(assertBaseCurrencyUnlocked({ userId: 7 })).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(assertBaseCurrencyUnlocked({ userId: 7 })).rejects.toThrow(
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
+    );
     expect(lockCheck).toHaveBeenCalledWith({ userId: 7 });
   });
 
   it('fails closed with the unavailable message when the lock check errors', async () => {
     lockCheck.mockRejectedValueOnce(new Error('redis down'));
 
-    await expect(assertBaseCurrencyUnlocked({ userId: 7 })).rejects.toThrow(/common.serviceTemporarilyUnavailable/);
+    await expect(assertBaseCurrencyUnlocked({ userId: 7 })).rejects.toThrow(
+      t({ key: 'common.serviceTemporarilyUnavailable' }),
+    );
   });
 
   it('passes while the user is unlocked', async () => {
@@ -127,7 +132,7 @@ describe('enforceUserRateLimit', () => {
     checkRateLimit.mockResolvedValueOnce({ allowed: false, remainingSeconds: 30 });
 
     await expect(enforceUserRateLimit({ userId: 7, limit: RATE_SOURCE_SAVE_LIMIT })).rejects.toThrow(
-      /middleware.tooManyRequests/,
+      t({ key: 'middleware.tooManyRequests' }),
     );
   });
 
@@ -138,7 +143,7 @@ describe('enforceUserRateLimit', () => {
 
     await expect(enforceUserRateLimit({ userId: 7, limit: RATE_SOURCE_SAVE_LIMIT })).resolves.toBeUndefined();
     await expect(enforceUserRateLimit({ userId: 7, limit: RATE_SOURCE_SAVE_LIMIT, failClosed: true })).rejects.toThrow(
-      /middleware.tooManyRequests/,
+      t({ key: 'middleware.tooManyRequests' }),
     );
   });
 });

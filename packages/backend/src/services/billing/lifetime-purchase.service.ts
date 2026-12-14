@@ -128,7 +128,7 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
 
   if (!(await grantPlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
-  await sendSubscriptionWelcomeEmail({ userId: user.id, tier: plan });
+  await sendSubscriptionWelcomeEmail({ userId: user.id, tier: plan, closing: { kind: 'lifetime' } });
   return 'granted';
 }
 

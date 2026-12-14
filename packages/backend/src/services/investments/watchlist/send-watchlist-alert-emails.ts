@@ -34,12 +34,14 @@ const buildDigest = ({ payloads, locale }: { payloads: WatchlistAlertNotificatio
         text: message,
         caption: payload.portfolioName,
       })),
+      tone: 'neutral',
       link:
         portfolioIds.size === 1
           ? `${appUrl}/portfolios/${payloads[0]!.portfolioId}?tab=watchlist`
           : `${appUrl}/investments`,
       cta: t({ key: 'investments.watchlistAlert.emailCta', locale }),
-      footer: t({ key: 'investments.watchlistAlert.emailFooter', locale }),
+      reason: t({ key: 'investments.watchlistAlert.emailFooter', locale }),
+      locale,
     }),
   };
 };

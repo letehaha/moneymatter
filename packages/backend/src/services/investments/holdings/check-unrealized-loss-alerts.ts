@@ -93,12 +93,14 @@ const sendLossEmail = async ({ userId, holdings }: { userId: number; holdings: A
         title: subject,
         items: holdings.map(({ symbol, lossPercent, portfolioName }) => ({
           heading: symbol,
-          text: `−${lossPercent}%`,
-          caption: portfolioName,
+          text: portfolioName,
+          value: `−${lossPercent}%`,
         })),
+        tone: 'loss',
         link: portfolioIds.size === 1 ? `${appUrl}/portfolios/${holdings[0]!.portfolioId}` : `${appUrl}/investments`,
         cta: t({ key: 'investments.unrealizedLossAlert.emailCta', locale }),
-        footer: t({ key: 'investments.unrealizedLossAlert.emailFooter', locale }),
+        reason: t({ key: 'investments.unrealizedLossAlert.emailFooter', locale }),
+        locale,
       }),
     });
     if (result?.error) throw new Error(`${result.error.name}: ${result.error.message}`);

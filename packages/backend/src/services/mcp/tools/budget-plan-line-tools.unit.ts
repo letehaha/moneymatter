@@ -1,4 +1,5 @@
 import { FEATURES, USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { archiveLine } from '@services/budget-plans/archive-line';
@@ -493,7 +494,7 @@ describe.each(LINE_TOOLS)('$name write guards', ({ register, name, args, service
   it('is refused while the base-currency lock is set, with the service not called', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(args, ok)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(args, ok)).rejects.toThrow(t({ key: 'currencies.baseCurrencyChangeInProgress' }));
     expect(service).not.toHaveBeenCalled();
   });
 

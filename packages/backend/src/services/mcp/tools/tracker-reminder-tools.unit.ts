@@ -1,6 +1,7 @@
 import { TRACKER_STATUSES, TAG_REMINDER_FREQUENCIES, TAG_REMINDER_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { createReminderBodySchema, updateReminderBodySchema } from '@controllers/tag-reminders/shared-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
 import {
@@ -41,7 +42,7 @@ const READ_ONLY = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const trackerById = jest.mocked(getTrackerById);
@@ -212,7 +213,7 @@ describe('get_tracker', () => {
   it('answers not found, without reading stats, when the lookup finds no tracker for the caller', async () => {
     trackerById.mockResolvedValue(null);
 
-    await expect(call({ tool, args: { trackerId: TRACKER_ID } })).rejects.toThrow(/budgets.budgetNotFound/);
+    await expect(call({ tool, args: { trackerId: TRACKER_ID } })).rejects.toThrow(t({ key: 'budgets.budgetNotFound' }));
     expect(trackerStats).not.toHaveBeenCalled();
   });
 
