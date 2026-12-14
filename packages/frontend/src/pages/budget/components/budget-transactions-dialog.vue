@@ -125,7 +125,7 @@ const retry = () => (isFetchNextPageError.value ? fetchNextPage() : refetch());
           <template #row-trailing="{ tx }">
             <div v-if="activity[tx.id] !== undefined" class="shrink-0 text-right text-xs">
               <span class="text-muted-foreground block">{{ $t('budgetPlans.tiles.budgetActivity') }}</span>
-              <span class="font-medium tabular-nums">{{ formatBaseCurrency(activity[tx.id]!) }}</span>
+              <span class="text-sm font-medium tabular-nums">{{ formatBaseCurrency(activity[tx.id]!) }}</span>
             </div>
           </template>
         </TransactionsList>

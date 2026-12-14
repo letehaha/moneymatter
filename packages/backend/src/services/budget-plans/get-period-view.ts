@@ -1,6 +1,5 @@
 import { RecordId } from '@bt/shared/types';
 import {
-  BudgetPlanCashForecast,
   BudgetPlanCoverage,
   BudgetPlanGoalsSummary,
   BudgetPlanLineGroup,
@@ -24,15 +23,15 @@ import BudgetPlans from '@models/budget-plans.model';
 import { Op } from 'sequelize';
 
 import { getPlanActivity } from './activity/get-plan-activity';
-import { getPlanCash } from './activity/get-plan-cash';
-import { addUtcDays } from './date-ranges';
+import { getPlanCash, type PlanCash } from './activity/get-plan-cash';
+import { periodCutoffs } from './date-ranges';
 import { findPlan } from './find-plan';
 import { FoldedPeriodView, foldPlan, lineOwnerResolver } from './fold/fold-plan';
 import { foldPool } from './fold/fold-pool';
 import { GoalEvaluation, GoalPeriodAssigned, GoalSpec, evaluateGoal } from './fold/goal-ask';
 import { assignmentMinorUnits } from './fold/resolve-assigned';
-import { getRecordedRecurringPayments } from './get-recorded-recurring-payments';
-import { emptyRecurringPaymentTotals, getRecurringPaymentTotals } from './get-recurring-payment-totals';
+import { type RecurringTotalsByPeriod, getRecurringPaymentTotals } from './get-recurring-payment-totals';
+import { planAccountIds } from './get-scheduled';
 import { goalSpecToApi, toGoalSpec } from './line-goals';
 import { loadGroups } from './line-groups';
 import { periodPaces } from './period-pace';
@@ -71,19 +70,19 @@ const periodPool = ({
   poolFrom,
   cash,
   recurringByPeriod,
-  forecast,
 }: {
   views: FoldedPeriodView[];
   periodId: RecordId;
   poolFrom: string;
-  cash: Awaited<ReturnType<typeof getPlanCash>>;
-  recurringByPeriod: Awaited<ReturnType<typeof getRecurringPaymentTotals>>;
-  forecast: boolean;
+  cash: Pick<PlanCash, 'opening' | 'closing'>;
+  /** `null` when no forecast applies: the setting is off or the period has ended. */
+  recurringByPeriod: RecurringTotalsByPeriod | null;
 }): { pool: BudgetPlanPool; nextReadyToAssign: number | null } => {
   const poolViews = views.filter((entry) => entry.period.startDate >= poolFrom);
   const index = poolViews.findIndex(({ period }) => period.id === periodId);
   const inLines = poolViews[index]!.header.totalAvailable;
-  const expected = ({ period }: FoldedPeriodView) => recurringByPeriod.get(period.id)?.poolIncome ?? 0;
+  const forecast = recurringByPeriod !== null;
+  const expected = ({ period }: FoldedPeriodView) => recurringByPeriod?.get(period.id)?.poolIncome ?? 0;
   const poolPeriods = forecast
     ? poolViews.map((entry) => ({ ...entry, expectedRecurringIncome: expected(entry) }))
     : poolViews;
@@ -103,32 +102,6 @@ const periodPool = ({
       },
     },
     nextReadyToAssign: entries[index + 1]?.readyToAssign ?? null,
-  };
-};
-
-const projectCash = ({
-  view,
-  cash,
-  recurring,
-}: {
-  view: FoldedPeriodView;
-  cash: Awaited<ReturnType<typeof getPlanCash>>;
-  recurring: ReturnType<typeof emptyRecurringPaymentTotals>;
-}): BudgetPlanCashForecast => {
-  let remainingSpending = recurring.upcoming.expense;
-  for (const line of view.lines) {
-    const unspentAssignment = Math.max(0, line.assigned + line.autoAssigned + Math.min(0, line.activity));
-    // Scheduled bills already count in remainingSpending. Add only the assignment left over after those bills.
-    remainingSpending += Math.max(0, unspentAssignment - (recurring.expensesByLine.get(line.lineId) ?? 0));
-  }
-
-  const { opening: openingBalance, closing, income, spending } = cash.flow;
-  return {
-    openingBalance,
-    income: income + recurring.upcoming.income,
-    spending: spending + remainingSpending,
-    otherMovements: closing - openingBalance - income + spending,
-    closingBalance: closing + recurring.upcoming.income - remainingSpending,
   };
 };
 
@@ -295,9 +268,6 @@ const goalToApi = ({
 
 const toApi = ({
   view,
-  upcoming,
-  scheduledPayments,
-  cashForecast,
   groups,
   groupIds,
   pool,
@@ -311,9 +281,6 @@ const toApi = ({
   notes,
 }: {
   view: FoldedPeriodView;
-  upcoming: BudgetPlanPeriodView['upcoming'];
-  scheduledPayments: BudgetPlanPeriodView['scheduledPayments'];
-  cashForecast: BudgetPlanPeriodView['cashForecast'];
   groups: BudgetPlanLineGroup[];
   groupIds: Map<string, string | null>;
   pool: BudgetPlanPool | null;
@@ -334,23 +301,6 @@ const toApi = ({
       totalActivity: minorUnitsToApiDecimal({ value: view.header.totalActivity, decimals }),
       totalAvailable: minorUnitsToApiDecimal({ value: view.header.totalAvailable, decimals }),
       totalCarriedIn: minorUnitsToApiDecimal({ value: view.header.totalCarriedIn, decimals }),
-    },
-    upcoming: {
-      income: minorUnitsToApiDecimal({ value: upcoming.income, decimals }),
-      expense: minorUnitsToApiDecimal({ value: upcoming.expense, decimals }),
-    },
-    scheduledPayments: {
-      received: minorUnitsToApiDecimal({ value: scheduledPayments.received, decimals }),
-      paid: minorUnitsToApiDecimal({ value: scheduledPayments.paid, decimals }),
-      incoming: minorUnitsToApiDecimal({ value: scheduledPayments.incoming, decimals }),
-      outgoing: minorUnitsToApiDecimal({ value: scheduledPayments.outgoing, decimals }),
-    },
-    cashForecast: cashForecast && {
-      openingBalance: minorUnitsToApiDecimal({ value: cashForecast.openingBalance, decimals }),
-      income: minorUnitsToApiDecimal({ value: cashForecast.income, decimals }),
-      spending: minorUnitsToApiDecimal({ value: cashForecast.spending, decimals }),
-      otherMovements: minorUnitsToApiDecimal({ value: cashForecast.otherMovements, decimals }),
-      closingBalance: minorUnitsToApiDecimal({ value: cashForecast.closingBalance, decimals }),
     },
     groups,
     lines: view.lines.map((line) => ({
@@ -439,6 +389,70 @@ export const loadFoldInput = async ({
 
 export type FoldInput = Awaited<ReturnType<typeof loadFoldInput>>;
 
+/** The plain fold, with the index and view of one period in it. */
+export const foldPeriod = ({ foldInput, periodId }: { foldInput: FoldInput; periodId: RecordId }) => {
+  const index = foldInput.periods.findIndex((period) => period.id === periodId);
+  if (index === -1) {
+    throw new NotFoundError({
+      message: t({ key: 'budgetPlans.periodNotFound' }),
+    });
+  }
+
+  const views = foldPlan(foldInput);
+  return { index, views, view: views[index]! };
+};
+
+/** Each view's period, with `lineOf` mapping a category to the line owning it there. */
+export const forecastPeriods = ({ foldInput, views }: { foldInput: FoldInput; views: FoldedPeriodView[] }) => {
+  const byId = new Map(foldInput.categories.map((category) => [category.id, category]));
+  return views.map(({ period, lines }) => ({
+    period,
+    lineOf: lineOwnerResolver({
+      membership: lines.flatMap(({ lineId, categoryIds }) => categoryIds.map((categoryId) => ({ lineId, categoryId }))),
+      byId,
+    }),
+  }));
+};
+
+/**
+ * Pool forecast only: the explicit periods still running from `forecastFrom`, through the
+ * next one and the last whose shortfall future funding can change.
+ */
+const getPeriodRecurringTotals = ({
+  plan,
+  accountIds,
+  foldInput,
+  index,
+  explicitViews,
+  forecastFrom,
+  today,
+  timezone,
+}: {
+  plan: BudgetPlans;
+  accountIds: string[];
+  foldInput: FoldInput;
+  index: number;
+  explicitViews: FoldedPeriodView[];
+  forecastFrom: string;
+  today: string;
+  timezone: string;
+}): Promise<RecurringTotalsByPeriod> => {
+  const lastShortfall = explicitViews.findLastIndex(
+    ({ header, uncovered }) => header.totalAssigned > uncovered.income + uncovered.spending,
+  );
+  const views = explicitViews
+    .slice(0, Math.max(index + 2, lastShortfall + 1))
+    .filter(({ period }) => period.endDate > today && period.startDate >= forecastFrom);
+  return getRecurringPaymentTotals({
+    plan,
+    accountIds,
+    today,
+    timezone,
+    decimals: foldInput.decimals,
+    periods: forecastPeriods({ foldInput, views }),
+  });
+};
+
 /** Folds the whole plan from the epoch to answer for one period. */
 export const getPeriodView = async ({
   userId,
@@ -454,57 +468,25 @@ export const getPeriodView = async ({
   const plan = await findPlan({ planId, userId });
 
   const today = toZonedDateString({ date: new Date(), timezone });
-  const [foldInput, groups, goalRows] = await Promise.all([
+  const [foldInput, groups, goalRows, accountIds] = await Promise.all([
     loadFoldInput({ plan, today, timezone }),
     loadGroups({ planId: plan.id }),
     loadGoalRows({ planId: plan.id }),
+    planAccountIds({ plan }),
   ]);
   const { decimals } = foldInput;
   const goals = new Map(goalRows.map((row) => [row.lineId, toGoalSpec({ row, decimals })]));
-  const index = foldInput.periods.findIndex((period) => period.id === periodId);
-  if (index === -1) {
-    throw new NotFoundError({
-      message: t({ key: 'budgetPlans.periodNotFound' }),
-    });
-  }
-
-  const views = foldPlan(foldInput);
-  const view = views[index]!;
+  const { index, views, view } = foldPeriod({ foldInput, periodId });
   const { startDate: start, endDate: end } = view.period;
   const poolStart = plan.poolFrom ? toUtcDateString(plan.poolFrom) : null;
   const poolFrom = poolStart !== null && poolStart <= start ? poolStart : null;
   const explicitViews = poolFrom !== null ? foldPlan({ ...foldInput, explicitFutureOnly: true }) : [];
-  const isCurrent = view.period.isCurrent;
   const forecastFrom = plan.includeExpectedRecurringIncome && end > today ? poolFrom : null;
-  // Future funding can only change a commitment through the last period with a shortfall.
-  const lastShortfall =
-    forecastFrom !== null
-      ? explicitViews.findLastIndex(
-          ({ header, uncovered }) => header.totalAssigned > uncovered.income + uncovered.spending,
-        )
-      : -1;
-  const recurringPeriods =
-    forecastFrom !== null
-      ? explicitViews
-          .slice(0, Math.max(index + 2, lastShortfall + 1))
-          .filter(({ period }) => period.endDate > today && period.startDate >= forecastFrom)
-      : end > today
-        ? [view]
-        : [];
-  const tomorrow = addUtcDays({ date: today, days: 1 });
-  const byId = new Map(foldInput.categories.map((category) => [category.id, category]));
-  const [cash, paces, noteRows, recurringByPeriod, recordedPayments] = await Promise.all([
-    poolFrom !== null || isCurrent
-      ? getPlanCash({
-          plan,
-          opening: poolFrom ?? start,
-          closing: end < tomorrow ? end : tomorrow,
-          flowRange: isCurrent ? { from: start, until: end } : undefined,
-          decimals,
-          timezone,
-        })
+  const [cash, paces, noteRows, recurringByPeriod] = await Promise.all([
+    poolFrom !== null
+      ? getPlanCash({ plan, opening: poolFrom, closing: periodCutoffs({ today, end }).closing, decimals, timezone })
       : null,
-    periodPaces({ plan, foldInput, index, view, today, timezone }).catch((error) => {
+    periodPaces({ plan, accountIds, foldInput, index, view, today, timezone }).catch((error) => {
       logger.error({ message: 'Failed to compute budget line paces', error }, { planId: plan.id, periodId });
       return new Map<string, BudgetPlanLinePace>();
     }),
@@ -512,37 +494,14 @@ export const getPeriodView = async ({
       where: { periodId, lineId: { [Op.in]: view.lines.map((line) => line.lineId) } },
       attributes: ['lineId', 'note'],
     }),
-    getRecurringPaymentTotals({
-      plan,
-      today,
-      timezone,
-      decimals,
-      periods: recurringPeriods.map(({ period, lines }) => ({
-        period,
-        lineOf: lineOwnerResolver({
-          membership: lines.flatMap(({ lineId, categoryIds }) =>
-            categoryIds.map((categoryId) => ({ lineId, categoryId })),
-          ),
-          byId,
-        }),
-      })),
-    }),
-    getRecordedRecurringPayments({ plan, start, end, tomorrow, timezone, decimals }),
+    forecastFrom !== null
+      ? getPeriodRecurringTotals({ plan, accountIds, foldInput, index, explicitViews, forecastFrom, today, timezone })
+      : null,
   ]);
 
-  const recurring = recurringByPeriod.get(periodId) ?? emptyRecurringPaymentTotals();
-  const { upcoming } = recurring;
-  const cashForecast = isCurrent && cash ? projectCash({ view, cash, recurring }) : null;
   const poolResult =
     cash && poolFrom !== null
-      ? periodPool({
-          views: explicitViews,
-          periodId,
-          poolFrom,
-          cash,
-          recurringByPeriod,
-          forecast: forecastFrom !== null,
-        })
+      ? periodPool({ views: explicitViews, periodId, poolFrom, cash, recurringByPeriod })
       : null;
 
   const asks = evaluateGoals({ plan, view, views, goals });
@@ -561,13 +520,6 @@ export const getPeriodView = async ({
 
   return toApi({
     view,
-    upcoming,
-    scheduledPayments: {
-      ...recordedPayments,
-      incoming: recordedPayments.incoming + recurring.scheduled.income,
-      outgoing: recordedPayments.outgoing + recurring.scheduled.expense,
-    },
-    cashForecast,
     groups,
     groupIds: new Map(foldInput.lines.map((line) => [line.id, line.groupId])),
     pool: poolResult?.pool ?? null,

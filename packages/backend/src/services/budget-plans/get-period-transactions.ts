@@ -1,6 +1,7 @@
 import {
   BudgetPlanPaymentRow,
   BudgetPlanPaymentScope,
+  BudgetPlanPeriodTransactions,
   BudgetPlanTransactionScope,
   RecordId,
   TRANSACTION_TYPES,
@@ -22,8 +23,11 @@ import { pageTransactionActivity } from './get-line-transactions';
 import { loadFoldInput } from './get-period-view';
 import { listRecordedRecurringPayments } from './get-recorded-recurring-payments';
 import { getRecurringPaymentTotals } from './get-recurring-payment-totals';
+import { planAccountIds } from './get-scheduled';
 import { ensurePeriods } from './periods/ensure-periods';
 import { loadLineOwnerResolver } from './validate-line-categories';
+
+type Transaction = Awaited<ReturnType<typeof getTransactionsByIds>>[number];
 
 const scheduledPaymentPage = async ({
   plan,
@@ -57,15 +61,17 @@ const scheduledPaymentPage = async ({
       scope,
     }),
     upcoming && end > today
-      ? loadLineOwnerResolver({ plan, start }).then(({ ownerOf: lineOf }) =>
-          getRecurringPaymentTotals({
-            plan,
-            periods: [{ period: viewPeriod, lineOf }],
-            today,
-            timezone,
-            decimals,
-            includeScheduledItems: true,
-          }),
+      ? Promise.all([loadLineOwnerResolver({ plan, start }), planAccountIds({ plan })]).then(
+          ([{ ownerOf: lineOf }, accountIds]) =>
+            getRecurringPaymentTotals({
+              plan,
+              accountIds,
+              periods: [{ period: viewPeriod, lineOf }],
+              today,
+              timezone,
+              decimals,
+              includeScheduledItems: true,
+            }),
         )
       : null,
   ]);
@@ -97,7 +103,7 @@ const scheduledPaymentPage = async ({
   const page = rows.slice(offset, offset + limit);
   const ids = page.flatMap(({ transactionId }) => transactionId ?? []);
   const fetched = new Map((await getTransactionsByIds({ userId: plan.userId, ids })).map((tx) => [tx.id, tx]));
-  const transactions: Awaited<ReturnType<typeof getTransactionsByIds>> = [];
+  const transactions: Transaction[] = [];
   const paymentRows: BudgetPlanPaymentRow[] = [];
   const activity: Record<string, number> = {};
   for (const { transactionId, amount, estimate } of page) {
@@ -135,7 +141,7 @@ export const getPeriodTransactions = async ({
   limit: number;
   offset: number;
   timezone: string;
-}) => {
+}): Promise<BudgetPlanPeriodTransactions<Transaction>> => {
   const plan = await findPlan({ planId, userId });
   const today = toZonedDateString({ date: new Date(), timezone });
   const foldInput = scope === 'overspent' ? await loadFoldInput({ plan, today, timezone }) : null;

@@ -234,7 +234,7 @@ describe('GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions
   });
 
   it('lists an expense and its full refund separately while the line activity nets to zero', async () => {
-    const { planId, period, line, food, transport, account } = await setup();
+    const { planId, period, periods, line, food, transport, account } = await setup();
     const original = await expense({ accountId: account.id, categoryId: food.id, amount: 100, time: at({ period }) });
     const refund = await expense({
       accountId: account.id,
@@ -253,6 +253,30 @@ describe('GET /budget-plans/:planId/periods/:periodId/lines/:lineId/transactions
     expect(result.total).toBe(2);
     expect(result.transactions.map((tx) => tx.id)).toEqual([refund.id, original.id]);
     expect(view.lines.find((entry) => entry.lineId === line.id)!.activity).toBe(0);
+
+    const laterOriginal = await expense({
+      accountId: account.id,
+      categoryId: food.id,
+      amount: 50,
+      time: at({ period: periods[2]! }),
+    });
+    const earlierRefund = await expense({
+      accountId: account.id,
+      categoryId: transport.id,
+      amount: 30,
+      time: at({ period: periods[1]! }),
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    await helpers.createSingleRefund({ originalTxId: laterOriginal.id, refundTxId: earlierRefund.id }, true);
+
+    const [refundPeriodList, refundPeriodView] = await Promise.all([
+      helpers.getBudgetLineTransactions({ planId, periodId: periods[1]!.id, lineId: line.id, raw: true }),
+      helpers.getBudgetPlanPeriodView({ planId, periodId: periods[1]!.id, raw: true }),
+    ]);
+
+    expect(refundPeriodList.total).toBe(1);
+    expect(refundPeriodList.transactions.map((tx) => tx.id)).toEqual([earlierRefund.id]);
+    expect(refundPeriodView.lines.find((entry) => entry.lineId === line.id)!.activity).toBe(30);
   });
 
   it('rejects a limit outside 1..50 or not a number', async () => {

@@ -9,6 +9,7 @@ import type {
   BudgetPlanLineTransactions,
   BudgetPlanModel,
   BudgetPlanPeriod,
+  BudgetPlanPeriodCashSummary,
   BudgetPlanPeriodTransactions,
   BudgetPlanPeriodView,
   BudgetPlanScheduled,
@@ -100,6 +101,14 @@ export const loadBudgetPeriodTransactions = async ({
   limit: number;
   offset: number;
 }): Promise<BudgetPlanPeriodTransactions> => api.get(`/budget-plans/${planId}/periods/${periodId}/transactions`, query);
+
+export const loadBudgetPeriodCashSummary = async ({
+  planId,
+  periodId,
+}: {
+  planId: string;
+  periodId: string;
+}): Promise<BudgetPlanPeriodCashSummary> => api.get(`/budget-plans/${planId}/periods/${periodId}/cash-summary`);
 
 export const createBudgetPlanLine = async ({
   planId,

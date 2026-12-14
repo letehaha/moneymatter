@@ -62,10 +62,7 @@ export type FoldedPeriodViewLine = Omit<
   'goal' | 'groupId' | 'poolAssigned' | 'pace' | 'note'
 >;
 
-export type FoldedPeriodView = Omit<
-  BudgetPlanPeriodView,
-  'pool' | 'goals' | 'coverage' | 'lines' | 'groups' | 'upcoming' | 'cashForecast' | 'scheduledPayments'
-> & {
+export type FoldedPeriodView = Omit<BudgetPlanPeriodView, 'pool' | 'goals' | 'coverage' | 'lines' | 'groups'> & {
   lines: FoldedPeriodViewLine[];
   uncovered: { income: number; spending: number };
 };

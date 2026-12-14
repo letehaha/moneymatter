@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { format } from 'date-fns';
 
 import {
   apiPost,
@@ -44,11 +45,9 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
   await page.waitForURL(/\/budget\/[^/]+$/);
 
   const totals = page.getByRole('heading', { name: 'Budget status', exact: true });
-  const scheduled = page.getByRole('heading', { name: 'Scheduled payments', exact: true });
   await expect(totals.locator('..')).toContainText(/Assigned.*Spent.*Available.*Overspent.*0 lines/);
-  await expect(scheduled.locator('..')).toContainText(/Received.*Incoming.*Paid.*Outgoing/);
   await expect(page.getByRole('heading', { name: 'Ready to assign', exact: true })).toBeVisible();
-  await expect(page.getByText('Net cash flow', { exact: true }).locator('..').locator('dd')).toHaveText('$125.00');
+  await expect(page.getByRole('heading', { name: 'Projected closing balance' })).toHaveCount(0);
 
   const headerActions = page.getByRole('link', { name: 'How budgeting works' }).locator('..');
   const controls = headerActions.locator('a, button');
@@ -63,6 +62,19 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
   await sidebar.click();
   await expect(sidebar).toHaveAttribute('aria-pressed', panelWasOpen === 'true' ? 'false' : 'true');
   await sidebar.click();
+
+  const openPanel = async () => {
+    if ((await sidebar.getAttribute('aria-pressed')) !== 'true') await sidebar.click();
+    await expect(sidebar).toHaveAttribute('aria-pressed', 'true');
+  };
+  const scheduled = page.getByRole('button', { name: /^Scheduled/ }).locator('..');
+  const cashForecast = page.getByRole('button', { name: /^Cash forecast/ }).locator('..');
+  await openPanel();
+  await expect(scheduled).toContainText(/Received.*Incoming.*Paid.*Outgoing/);
+  await expect(cashForecast).toContainText('Projected closing balance');
+  await expect(cashForecast.getByText('Net cash flow', { exact: true }).locator('..').locator('dd')).toHaveText(
+    '$125.00',
+  );
 
   const planId = new URL(page.url()).pathname.split('/').at(-1)!;
   const groceries = extractId(
@@ -80,7 +92,7 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
     amount: 30,
     note: 'Market checkout',
   });
-  const dueDate = new Date().toISOString().slice(0, 10);
+  const dueDate = format(new Date(), 'yyyy-MM-dd');
   const schedule = {
     frequency: 'monthly',
     dueDate,
@@ -102,6 +114,7 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
     payload: { ...schedule, name: 'Expected salary', expectedAmount: 50, transactionType: 'income' },
   });
   await page.reload();
+  await openPanel();
   await totals
     .locator('..')
     .getByRole('button', { name: /^Spent/ })
@@ -118,10 +131,7 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
     ['Paid', 'Market checkout'],
     ['Outgoing', 'No matching transactions in this period.'],
   ]) {
-    await scheduled
-      .locator('..')
-      .getByRole('button', { name: new RegExp(`^${name}`) })
-      .click();
+    await scheduled.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     const payment = page.getByRole('dialog', { name, exact: true });
     await expect(payment.getByText(text, { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -130,7 +140,11 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(controls.nth(3)).toHaveAccessibleName('Period overview');
-  await expect(scheduled).toBeVisible();
+  await controls.nth(3).click();
+  await expect(cashForecast).toContainText('Projected closing balance');
+  await expect(scheduled).toContainText(/Received.*Incoming.*Paid.*Outgoing/);
+  await page.keyboard.press('Escape');
+  await expect(scheduled).toBeHidden();
   await expect(totals).toBeVisible();
   await totals
     .locator('..')

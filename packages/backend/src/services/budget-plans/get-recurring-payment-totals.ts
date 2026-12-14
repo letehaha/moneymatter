@@ -12,7 +12,7 @@ import { Op, literal } from 'sequelize';
 
 import { addUtcDays, utcInstant } from './date-ranges';
 import type { FoldedPeriodView } from './fold/fold-plan';
-import { planAccountIds, planSubscriptionsWhere, subscriptionAmountInPlanCurrency } from './get-scheduled';
+import { planSubscriptionsWhere, subscriptionAmountInPlanCurrency } from './get-scheduled';
 
 type ForecastPeriod = Pick<FoldedPeriodView, 'period'> & { lineOf: (categoryId: string | null) => string | null };
 type ScheduledItem = { subscriptionId: string; name: string; date: string; transactionId?: RecordId };
@@ -25,7 +25,8 @@ export const emptyRecurringPaymentTotals = () => ({
   expensesByLine: new Map<string, number>(),
 });
 
-type PeriodTotals = ReturnType<typeof emptyRecurringPaymentTotals>;
+export type PeriodTotals = ReturnType<typeof emptyRecurringPaymentTotals>;
+export type RecurringTotalsByPeriod = Map<string, PeriodTotals>;
 
 const addPayment = ({
   totals,
@@ -63,6 +64,7 @@ const PERIODS_FOR_SUBSCRIPTION = `FROM "SubscriptionPeriods" p WHERE p."subscrip
 /** Load only the open schedules and the history that can affect occurrences in the requested periods. */
 export const getRecurringPaymentTotals = async ({
   plan,
+  accountIds,
   periods,
   today,
   timezone,
@@ -70,19 +72,21 @@ export const getRecurringPaymentTotals = async ({
   includeScheduledItems = false,
 }: {
   plan: BudgetPlans;
+  accountIds: string[];
   periods: ForecastPeriod[];
   today: string;
   timezone: string;
   decimals: number;
   includeScheduledItems?: boolean;
-}) => {
-  const totalsByPeriod = new Map(periods.map(({ period }) => [period.id, emptyRecurringPaymentTotals()]));
+}): Promise<RecurringTotalsByPeriod> => {
+  const totalsByPeriod: RecurringTotalsByPeriod = new Map(
+    periods.map(({ period }) => [period.id, emptyRecurringPaymentTotals()]),
+  );
   if (!periods.length) return totalsByPeriod;
 
   const start = periods[0]!.period.startDate;
   const end = periods.at(-1)!.period.endDate;
   const current = periods.find(({ period }) => period.isCurrent);
-  const accountIds = await planAccountIds({ plan });
   const subscriptions = await Subscriptions.findAll({
     attributes: {
       // A rescheduled open period can precede the latest closed one. Only capped schedules need a count.

@@ -22,6 +22,7 @@ import {
   type BudgetPlanPeriodView,
   type BudgetPlanPeriodViewLine,
   type BudgetPlanPeriodViewLineGoal,
+  type BudgetPlanPeriodCashSummary,
   type BudgetPlanScheduled,
   type BudgetPlanScheduledItem,
   type BudgetPlanTrendPeriod,
@@ -912,6 +913,8 @@ export interface PanelContext {
   trends?: BudgetPlanTrends;
   /** Already narrowed to `lineIds`. */
   scheduled?: BudgetPlanScheduled;
+  /** Overview of a current or future period only; undefined while loading or on error. */
+  cashSummary?: BudgetPlanPeriodCashSummary;
   pace: ReturnType<typeof aggregatePace>;
 }
 

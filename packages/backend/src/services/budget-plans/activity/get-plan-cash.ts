@@ -26,6 +26,13 @@ interface CashRow {
   spending: string;
 }
 
+/** Base-currency minor units. */
+export interface PlanCash {
+  opening: number;
+  closing: number;
+  flow: { opening: number; income: number; spending: number; closing: number };
+}
+
 const decimalToMinor = ({ value, decimals }: { value: string; decimals: number }): number =>
   Money.fromDecimal(value).toMinorUnits({ decimals });
 
@@ -51,7 +58,7 @@ export const getPlanCash = async ({
   /** The plan currency's decimals, which is the base currency's. */
   decimals: number;
   timezone: string;
-}) => {
+}): Promise<PlanCash> => {
   const openingAt = localMidnight({ param: 'opening' });
   const closingAt = localMidnight({ param: 'closing' });
   const flowFrom = flowRange?.from ?? closing;
