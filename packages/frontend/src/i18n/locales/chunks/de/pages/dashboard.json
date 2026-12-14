@@ -92,6 +92,7 @@
           "description": "Wähle, welche Komponenten zur Gesamtsaldo-Linie zählen.",
           "vehicles": "Fahrzeuge",
           "ventures": "Beteiligungen",
+          "realAssets": "Sachwerte",
           "loans": "Kredite",
           "loansTooltip": "Wenn aktiviert, werden offene Kreditsalden vom Gesamtwert abgezogen (echtes Nettovermögen). Wenn deaktiviert, werden Kredite ignoriert, sodass nur Vermögenswerte angezeigt werden.",
           "allIncluded": "Alle Komponenten",
@@ -186,6 +187,7 @@
         "loadFailed": "Daten zum Nettovermögen konnten nicht geladen werden.",
         "components": {
           "ventures": "Beteiligungen",
+          "realAssets": "Sachwerte",
           "vehicles": "Fahrzeuge",
           "loans": "Kredite"
         },
@@ -193,7 +195,8 @@
           "title": "In Nettovermögen einbeziehen",
           "loans": "Kredite",
           "vehicles": "Fahrzeuge",
-          "ventures": "Beteiligungen"
+          "ventures": "Beteiligungen",
+          "realAssets": "Sachwerte"
         },
         "trendTooltip": {
           "change": "Änderung",

@@ -319,6 +319,10 @@ const includeVenturesInTotal = computed<boolean>(() => {
   const cfg = widgetConfigRef?.value?.config;
   return (cfg?.includeVenturesInTotal as boolean | undefined) ?? true;
 });
+const includeRealAssetsInTotal = computed<boolean>(() => {
+  const cfg = widgetConfigRef?.value?.config;
+  return (cfg?.includeRealAssetsInTotal as boolean | undefined) ?? true;
+});
 const includeLoansInTotal = computed<boolean>(() => {
   const cfg = widgetConfigRef?.value?.config;
   return (cfg?.includeLoansInTotal as boolean | undefined) ?? true;
@@ -327,6 +331,7 @@ const includeLoansInTotal = computed<boolean>(() => {
 const compositionSettings = computed<NetWorthIncludeSettings>(() => ({
   includeVentures: includeVenturesInTotal.value,
   includeVehicles: includeVehiclesInTotal.value,
+  includeRealAssets: includeRealAssetsInTotal.value,
   includeLoans: includeLoansInTotal.value,
 }));
 const includePlanned = computed<boolean>(() => readIncludePlanned({ config: widgetConfigRef?.value?.config }));
@@ -479,6 +484,11 @@ const showVenturesRow = computed(() => {
   if (selectedBalanceType.value.value === 'ventures') return true;
   return includeVenturesInTotal.value;
 });
+const showRealAssetsRow = computed(() => {
+  if (!hasRealAssetsData.value) return false;
+  if (selectedBalanceType.value.value === 'realAssets') return true;
+  return includeRealAssetsInTotal.value;
+});
 const showLoansRow = computed(() => {
   if (!hasLoanData.value) return false;
   if (selectedBalanceType.value.value === 'loans') return true;
@@ -531,7 +541,7 @@ const tooltipComponentRows = computed(() =>
       label: t('dashboard.widgets.balanceTrend.tooltip.realAssets'),
       value: tooltip.realAssetsBalance,
       delta: tooltip.realAssetsDelta,
-      show: hasRealAssetsData.value,
+      show: showRealAssetsRow.value,
     },
     {
       key: 'loans',

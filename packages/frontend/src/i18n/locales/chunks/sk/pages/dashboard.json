@@ -92,6 +92,7 @@
           "description": "Vyberte, ktoré zložky sa počítajú do súčtovej krivky zostatku.",
           "vehicles": "Vozidlá",
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "loans": "Pôžičky",
           "loansTooltip": "Keď je zapnuté, nesplatené zostatky pôžičiek sa od súčtu odpočítajú (skutočná čistá hodnota majetku). Keď je vypnuté, pôžičky sa ignorujú a súčet ukazuje len aktíva.",
           "allIncluded": "Všetky zložky",
@@ -186,6 +187,7 @@
         "loadFailed": "Údaje o čistej hodnote majetku sa nepodarilo načítať.",
         "components": {
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "vehicles": "Vozidlá",
           "loans": "Pôžičky"
         },
@@ -193,7 +195,8 @@
           "title": "Zahrnúť do čistej hodnoty majetku",
           "loans": "Pôžičky",
           "vehicles": "Vozidlá",
-          "ventures": "Rizikové kapitály"
+          "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok"
         },
         "trendTooltip": {
           "change": "Zmena",

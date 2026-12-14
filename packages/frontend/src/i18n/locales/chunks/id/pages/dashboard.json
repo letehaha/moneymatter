@@ -92,6 +92,7 @@
           "description": "Pilih komponen mana yang dihitung dalam garis Total saldo.",
           "vehicles": "Kendaraan",
           "ventures": "Ventura",
+          "realAssets": "Real assets",
           "loans": "Pinjaman",
           "loansTooltip": "Saat aktif, saldo pinjaman Anda dikurangkan dari total (kekayaan bersih sebenarnya). Saat nonaktif, pinjaman diabaikan sehingga total hanya menunjukkan aset.",
           "allIncluded": "Semua komponen",
@@ -186,6 +187,7 @@
         "loadFailed": "Tidak dapat memuat data kekayaan bersih.",
         "components": {
           "ventures": "Ventura",
+          "realAssets": "Real assets",
           "vehicles": "Kendaraan",
           "loans": "Pinjaman"
         },
@@ -193,7 +195,8 @@
           "title": "Sertakan dalam kekayaan bersih",
           "loans": "Pinjaman",
           "vehicles": "Kendaraan",
-          "ventures": "Ventura"
+          "ventures": "Ventura",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Perubahan",
