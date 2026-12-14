@@ -284,7 +284,12 @@ describe('Budget plan period view: scope rules', () => {
     await helpers.linkTransactionsToSubscription({ id: installment.id, transactionIds: [loanPayment.id], raw: true });
     const result = await view({ planId, period });
     expect(result.lines[0]!.activity).toBe(-500);
-    expect(result.scheduledPayments.paid).toBe(500);
+    const { scheduledPayments } = await helpers.getBudgetPlanPeriodCashSummary({
+      planId,
+      periodId: period.id,
+      raw: true,
+    });
+    expect(scheduledPayments.paid).toBe(500);
     const paid = await helpers.getBudgetPeriodTransactions({ planId, periodId: period.id, scope: 'paid', raw: true });
     expect(paid.transactions.map(({ id }) => id)).toEqual([loanPayment.id]);
   });
@@ -557,32 +562,19 @@ describe('Budget plan period view: line edits', () => {
     expect(current.unbudgeted).toEqual([{ categoryId: food.id, activity: -60 }]);
   });
 
-  it('404s on an unknown period and on an unknown plan', async () => {
-    const { planId } = await setup();
-
-    expect((await helpers.getBudgetPlanPeriodView({ planId, periodId: generateRandomRecordId() })).statusCode).toBe(
-      ERROR_CODES.NotFoundError,
-    );
-    expect(
-      (
-        await helpers.getBudgetPlanPeriodView({
-          planId: generateRandomRecordId(),
-          periodId: generateRandomRecordId(),
-        })
-      ).statusCode,
-    ).toBe(ERROR_CODES.NotFoundError);
-  });
-
-  it('returns an empty view for a plan with no lines', async () => {
+  it("returns an empty view and cash summary for a plan with no lines, and 404s on an unknown period, an unknown plan and another user's plan", async () => {
     const { plan } = await helpers.createBudgetPlan({ raw: true });
     const periods = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
+    const params = { planId: plan.id, periodId: periods[0]!.id, raw: true } as const;
 
-    expect(await helpers.getBudgetPlanPeriodView({ planId: plan.id, periodId: periods[0]!.id, raw: true })).toEqual({
-      period: { ...periods[0]!, isCurrent: true },
-      header: { totalAssigned: 0, totalActivity: 0, totalAvailable: 0, totalCarriedIn: 0 },
+    expect(await helpers.getBudgetPlanPeriodCashSummary(params)).toEqual({
       upcoming: { income: 0, expense: 0 },
       scheduledPayments: { received: 0, paid: 0, incoming: 0, outgoing: 0 },
       cashForecast: { openingBalance: 0, income: 0, spending: 0, otherMovements: 0, closingBalance: 0 },
+    });
+    expect(await helpers.getBudgetPlanPeriodView(params)).toEqual({
+      period: { ...periods[0]!, isCurrent: true },
+      header: { totalAssigned: 0, totalActivity: 0, totalAvailable: 0, totalCarriedIn: 0 },
       lines: [],
       groups: [],
       unbudgeted: [],
@@ -590,6 +582,20 @@ describe('Budget plan period view: line edits', () => {
       goals: null,
       coverage: null,
     });
+
+    const unknownPeriod = { planId: plan.id, periodId: generateRandomRecordId() };
+    const unknownPlan = { planId: generateRandomRecordId(), periodId: generateRandomRecordId() };
+    for (const unknown of [unknownPeriod, unknownPlan]) {
+      expect((await helpers.getBudgetPlanPeriodView(unknown)).statusCode).toBe(ERROR_CODES.NotFoundError);
+      expect((await helpers.getBudgetPlanPeriodCashSummary(unknown)).statusCode).toBe(ERROR_CODES.NotFoundError);
+    }
+
+    const other = await helpers.provisionSecondUserWithBaseCurrency();
+    const foreign = await helpers.asUser({
+      cookies: other.cookies,
+      fn: () => helpers.getBudgetPlanPeriodCashSummary({ planId: plan.id, periodId: periods[0]!.id }),
+    });
+    expect(foreign.statusCode).toBe(ERROR_CODES.NotFoundError);
   });
 });
 

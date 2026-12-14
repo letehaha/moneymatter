@@ -239,7 +239,6 @@
     },
     "tiles": {
       "budgetStatus": "Budget status",
-      "scheduledPayments": "Scheduled payments",
       "received": "Received",
       "paid": "Paid",
       "incoming": "Incoming",
@@ -258,7 +257,6 @@
     "cashForecast": {
       "title": "Projected closing balance",
       "currentPeriodOnly": "Current period only",
-      "detailsTitle": "Cash forecast",
       "netCashFlow": "Net cash flow",
       "openingBalance": "Opening balance",
       "income": "Forecast income",
@@ -517,6 +515,7 @@
       "inflows": "Inflows",
       "transactionCount": "{count} transaction | {count} transactions",
       "nothingScheduled": "Nothing scheduled",
+      "cashForecast": "Cash forecast",
       "trend": {
         "title": "Assigned vs spent",
         "assigned": "Assigned",

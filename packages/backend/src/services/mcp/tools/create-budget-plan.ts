@@ -45,7 +45,7 @@ export const createBudgetPlanTool = defineTool({
       'Fund the plan from a pool of income that lines are assigned from, starting at the epoch',
     ),
     includeExpectedRecurringIncome: createPlanBodyFields.includeExpectedRecurringIncome.describe(
-      'Include unpaid scheduled income in the pool for current and future periods. Defaults to false and requires the pool to be on to affect totals',
+      'Include unpaid scheduled income in the pool for current and future periods. Defaults to false; stored as false unless poolEnabled is true',
     ),
     withSuggestedLines: createPlanBodyFields.withSuggestedLines.describe(
       'Also draft starter lines from the spending history of the accounts. This can take a while',

@@ -8,6 +8,7 @@ import { jest } from '@jest/globals';
 import { createLine as _createLine } from '@services/budget-plans/create-line';
 import { createPlan as _createPlan } from '@services/budget-plans/create-plan';
 import { getLineTransactions as _getLineTransactions } from '@services/budget-plans/get-line-transactions';
+import type { getPeriodCashSummary as _getPeriodCashSummary } from '@services/budget-plans/get-period-cash-summary';
 import type { getPeriodTransactions as _getPeriodTransactions } from '@services/budget-plans/get-period-transactions';
 import { getPeriodView as _getPeriodView } from '@services/budget-plans/get-period-view';
 import { getPlan as _getPlan, listPlans as _listPlans } from '@services/budget-plans/get-plan';
@@ -330,6 +331,25 @@ export function getBudgetPlanPeriodView<R extends boolean | undefined = false>({
   return makeRequest<Awaited<ReturnType<typeof _getPeriodView>>, R>({
     method: 'get',
     url: `/budget-plans/${planId}/periods/${periodId}`,
+    headers,
+    raw,
+  });
+}
+
+export function getBudgetPlanPeriodCashSummary<R extends boolean | undefined = false>({
+  planId,
+  periodId,
+  headers,
+  raw,
+}: {
+  planId: string;
+  periodId: string;
+  headers?: object;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof _getPeriodCashSummary>>, R>({
+    method: 'get',
+    url: `/budget-plans/${planId}/periods/${periodId}/cash-summary`,
     headers,
     raw,
   });

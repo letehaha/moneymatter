@@ -74,7 +74,7 @@ const updatePlanImpl = async ({
       autoAttachAccounts,
       carryPolicy,
       poolFrom,
-      includeExpectedRecurringIncome,
+      includeExpectedRecurringIncome: poolOn ? includeExpectedRecurringIncome : false,
       zeroSum: poolOn ? zeroSum : false,
       expectedIncome: income,
       ignoredCategoryIds: ignored,

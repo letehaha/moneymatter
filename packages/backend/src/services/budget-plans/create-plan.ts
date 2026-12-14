@@ -118,7 +118,7 @@ const createPlanImpl = async ({
       carryPolicy,
       autoAttachAccounts,
       poolFrom: poolEnabled ? epoch : null,
-      includeExpectedRecurringIncome,
+      includeExpectedRecurringIncome: poolEnabled && includeExpectedRecurringIncome,
     }),
   });
   await recordFirstBudgetPlan({ userId });

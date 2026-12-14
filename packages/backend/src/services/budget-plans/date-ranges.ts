@@ -8,6 +8,12 @@ export const utcInstant = ({ date }: { date: string | Date }): Date =>
 export const addUtcDays = ({ date, days }: { date: string; days: number }): string =>
   toUtcDateString(new Date(utcInstant({ date }).getTime() + days * MS_PER_DAY));
 
+/** `closing` is the period's `end`, or `tomorrow` while the period runs. */
+export const periodCutoffs = ({ today, end }: { today: string; end: string }) => {
+  const tomorrow = addUtcDays({ date: today, days: 1 });
+  return { tomorrow, closing: end < tomorrow ? end : tomorrow };
+};
+
 /** SQL for the instant the `:param` day starts in the `:timezone` replacement. */
 export const localMidnight = ({ param }: { param: string }): string =>
   `(CAST(:${param} AS date)::timestamp AT TIME ZONE :timezone)`;

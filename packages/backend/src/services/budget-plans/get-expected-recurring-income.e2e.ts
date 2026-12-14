@@ -31,6 +31,8 @@ const setup = async ({
   const [past, current, next] = [periods[index - 1]!, periods[index]!, periods[index + 1]!];
   const view = ({ periodId = current.id }: { periodId?: string } = {}) =>
     helpers.getBudgetPlanPeriodView({ planId, periodId, raw: true });
+  const cash = ({ periodId = current.id }: { periodId?: string } = {}) =>
+    helpers.getBudgetPlanPeriodCashSummary({ planId, periodId, raw: true });
   const schedule = ({
     dueDate,
     ...overrides
@@ -69,7 +71,7 @@ const setup = async ({
   };
   const assign = ({ lineId, amount, periodId = current.id }: { lineId: string; amount: number; periodId?: string }) =>
     helpers.setBudgetAssignment({ planId, periodId, lineId, payload: { scope: 'this_period', amount }, raw: true });
-  return { account, plan, planId, current, next, past, view, schedule, transaction, line, assign };
+  return { account, plan, planId, current, next, past, view, cash, schedule, transaction, line, assign };
 };
 
 describe('Expected recurring income in the budget pool', () => {
@@ -85,24 +87,33 @@ describe('Expected recurring income in the budget pool', () => {
   });
 
   it('opts in only when pooling and carries forecast funding through later assignments', async () => {
-    const { plan, planId, current, next, view, schedule, line, assign } = await setup({
-      settings: { carryPolicy: 'floor' },
+    const { plan, planId, current, next, view, cash, schedule, line, assign } = await setup({
+      settings: { carryPolicy: 'floor', poolEnabled: false, includeExpectedRecurringIncome: true },
     });
-    await schedule({ dueDate: current.startDate });
     expect(plan.includeExpectedRecurringIncome).toBe(false);
-    const actualOnly = await view();
-    expect(actualOnly).toMatchObject({
-      pool: { expectedRecurringIncome: null, readyToAssign: 0 },
-      upcoming: { income: 1000, expense: 0 },
-    });
-
     const patch = (payload: Record<string, unknown>) => helpers.updateBudgetPlan({ planId, payload, raw: true });
+    await patch({ poolEnabled: true });
+    await schedule({ dueDate: current.startDate });
+    const actualOnly = await view();
+    expect(actualOnly).toMatchObject({ pool: { expectedRecurringIncome: null, readyToAssign: 0 } });
+    const actualOnlyCash = await cash();
+    expect(actualOnlyCash.upcoming).toEqual({ income: 1000, expense: 0 });
+    const nextCash = {
+      upcoming: { income: 1000, expense: 0 },
+      scheduledPayments: { received: 0, paid: 0, incoming: 1000, outgoing: 0 },
+      cashForecast: null,
+    };
+    expect(await cash({ periodId: next.id })).toEqual(nextCash);
+
     await patch({ includeExpectedRecurringIncome: true });
     expect((await helpers.getBudgetPlan({ planId, raw: true })).plan.includeExpectedRecurringIncome).toBe(true);
     expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 1000, readyToAssign: 1000 });
-    await patch({ poolEnabled: false });
-    expect(await view()).toMatchObject({ pool: null, upcoming: actualOnly.upcoming });
-    await patch({ poolEnabled: true, includeExpectedRecurringIncome: false });
+    expect(await cash({ periodId: next.id })).toEqual(nextCash);
+    expect((await patch({ poolEnabled: false })).plan.includeExpectedRecurringIncome).toBe(false);
+    expect((await patch({ includeExpectedRecurringIncome: true })).plan.includeExpectedRecurringIncome).toBe(false);
+    expect((await view()).pool).toBeNull();
+    expect((await cash()).upcoming).toEqual(actualOnlyCash.upcoming);
+    await patch({ poolEnabled: true });
     expect((await view()).pool).toEqual(actualOnly.pool);
 
     const { id: lineId } = await line({ name: 'Rent' });
@@ -118,8 +129,32 @@ describe('Expected recurring income in the budget pool', () => {
     });
   });
 
-  it('keeps line income out of the pool while including accountless payments on budget lines', async () => {
-    const { planId, current, past, next, view, schedule, transaction, line } = await setup();
+  it('forecasts semi-monthly income across a month boundary and keeps line income out of the pool', async () => {
+    const { planId, current, past, next, view, cash, schedule, transaction, line } = await setup();
+    const semiMonthly = await Promise.all([
+      schedule({
+        dueDate: date('16'),
+        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+        anchorDay: 16,
+        secondAnchorDay: 31,
+        weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.after,
+        expectedAmount: 200,
+      }),
+      schedule({
+        dueDate: '2026-11-01',
+        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
+        anchorDay: 1,
+        secondAnchorDay: 15,
+        weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
+      }),
+    ]);
+    expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 1200, readyToAssign: 1200 });
+    expect((await view({ periodId: next.id })).pool).toMatchObject({
+      expectedRecurringIncome: 1600,
+      readyToAssign: 2800,
+    });
+    await Promise.all(semiMonthly.map(({ id }) => helpers.deleteSubscription({ id, raw: true })));
+
     const { categoryId } = await line({ name: 'Household bills' });
     const dueDate = date('05');
     const [freelance] = await Promise.all([
@@ -136,25 +171,26 @@ describe('Expected recurring income in the budget pool', () => {
       schedule({ dueDate, expectedAmount: 500 }),
       schedule({ dueDate: next.startDate, expectedAmount: 200 }),
     ]);
-    expect(await view()).toMatchObject({
-      upcoming: { income: 1560, expense: 30 },
-      pool: { readyToAssign: 500, expectedRecurringIncome: 500 },
-    });
+    expect((await view()).pool).toMatchObject({ readyToAssign: 500, expectedRecurringIncome: 500 });
+    expect((await cash()).upcoming).toEqual({ income: 1560, expense: 30 });
     const scheduled = await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true });
     expect(scheduled.items).toContainEqual(expect.objectContaining({ name: 'Accountless income', amount: 60 }));
-    expect((await view({ periodId: past.id })).upcoming).toEqual({ income: 0, expense: 0 });
+    expect(await cash({ periodId: past.id })).toMatchObject({
+      upcoming: { income: 0, expense: 0 },
+      cashForecast: null,
+    });
 
     const paid = await transaction({ amount: 1000, categoryId, time: noon('05') });
     await helpers.linkTransactionsToSubscription({ id: freelance.id, transactionIds: [paid.id], raw: true });
     expect(await view()).toMatchObject({
-      upcoming: { income: 560, expense: 30 },
       pool: { readyToAssign: 500, expectedRecurringIncome: 500 },
       lines: [{ activity: 1000 }],
     });
+    expect((await cash()).upcoming).toEqual({ income: 560, expense: 30 });
   });
 
   it('replaces estimates with same-day plans and linked receipts while keeping cash reconciled', async () => {
-    const { planId, current, view, schedule, transaction, line, assign } = await setup();
+    const { planId, current, view, cash, schedule, transaction, line, assign } = await setup();
     const [automatic, manual] = await Promise.all([
       schedule({
         dueDate: date('03'),
@@ -175,8 +211,8 @@ describe('Expected recurring income in the budget pool', () => {
       expected: number;
       remainder: number;
     }) => {
+      expect((await cash()).upcoming).toMatchObject({ income: expected });
       expect(await view()).toMatchObject({
-        upcoming: { income: expected },
         pool: {
           readyToAssign: remainder,
           expectedRecurringIncome: expected,
@@ -224,7 +260,7 @@ describe('Expected recurring income in the budget pool', () => {
       raw: true,
     });
     await helpers.toggleSubscriptionActive({ id: bill.id, isActive: false, raw: true });
-    expect((await view()).scheduledPayments).toEqual({ received: 7335, paid: 85, incoming: 0, outgoing: 0 });
+    expect((await cash()).scheduledPayments).toEqual({ received: 7335, paid: 85, incoming: 0, outgoing: 0 });
     expect(await drilldown('received')).toMatchObject({
       total: 2,
       transactions: [{ id: received.id }, { amount: 4900 }],
@@ -235,7 +271,7 @@ describe('Expected recurring income in the budget pool', () => {
   });
 
   it('projects overdue bills and later receipts without counting assigned bills twice', async () => {
-    const { planId, current, past, view, schedule, transaction, line, assign } = await setup({ settings: {} });
+    const { planId, current, past, view, cash, schedule, transaction, line, assign } = await setup({ settings: {} });
     const drilldown = (scope: string) =>
       helpers.getBudgetPeriodTransactions({ planId, periodId: current.id, scope, raw: true });
     const { id: lineId, categoryId } = await line({ name: 'Household bills' });
@@ -253,9 +289,10 @@ describe('Expected recurring income in the budget pool', () => {
         expectedAmount: 100,
       }),
       schedule({ dueDate: date('20'), categoryId, transactionType: TRANSACTION_TYPES.expense, expectedAmount: 150 }),
+      schedule({ name: 'Missed bonus', dueDate: past.startDate, maxOccurrences: 1, expectedAmount: 2000 }),
     ]);
     await assign({ lineId, amount: 250 });
-    expect(await view()).toMatchObject({
+    expect(await cash()).toEqual({
       upcoming: { income: 500, expense: 250 },
       scheduledPayments: { received: 0, paid: 0, incoming: 500, outgoing: 150 },
       cashForecast: { openingBalance: 500, income: 1500, spending: 350, otherMovements: 0, closingBalance: 1650 },
@@ -270,28 +307,37 @@ describe('Expected recurring income in the budget pool', () => {
       transactions: [],
       paymentRows: [{ estimate: { subscriptionId: laterBill.id, date: date('20'), amount: -150 } }],
     });
+    const actualPool = (await view()).pool!;
+    const actualCash = await cash();
+    await helpers.updateBudgetPlan({ planId, payload: { includeExpectedRecurringIncome: true }, raw: true });
+    expect((await view()).pool).toMatchObject({
+      expectedRecurringIncome: 500,
+      readyToAssign: actualPool.readyToAssign + 500,
+    });
+    expect(await cash()).toEqual(actualCash);
+    await helpers.updateBudgetPlan({ planId, payload: { includeExpectedRecurringIncome: false }, raw: true });
 
     const rent = await transaction({ amount: 100, time: pastNoon, transactionType: TRANSACTION_TYPES.expense });
     await helpers.linkTransactionsToSubscription({ id: overdue.id, transactionIds: [rent.id], raw: true });
-    expect((await view({ periodId: past.id })).scheduledPayments).toEqual({
+    expect((await cash({ periodId: past.id })).scheduledPayments).toEqual({
       received: 0,
       paid: 100,
       incoming: 0,
       outgoing: 0,
     });
-    expect(await view()).toMatchObject({
+    expect(await cash()).toMatchObject({
       upcoming: { income: 500, expense: 150 },
       cashForecast: { openingBalance: 400, closingBalance: 1650 },
     });
 
     const receipt = await transaction({ amount: 450, time: noon('25') });
     await helpers.linkTransactionsToSubscription({ id: salary.id, transactionIds: [receipt.id], raw: true });
-    expect(await view()).toMatchObject({
+    expect(await cash()).toMatchObject({
       upcoming: { income: 0, expense: 150 },
       scheduledPayments: { received: 0, paid: 0, incoming: 450, outgoing: 150 },
       cashForecast: { openingBalance: 400, income: 1450, closingBalance: 1600 },
-      pool: { balance: { cash: 1350 } },
     });
+    expect((await view()).pool).toMatchObject({ balance: { cash: 1350 } });
     expect(await drilldown('incoming')).toMatchObject({
       total: 1,
       transactions: [{ id: receipt.id, amount: 450 }],
@@ -380,32 +426,6 @@ describe('Expected recurring income in the budget pool', () => {
     });
     expect(second.activity[payment.id]).toBe(second.transactions[0]!.refAmount);
     expect(second.activity[payment.id]).not.toBe(64);
-  });
-
-  it('forecasts semi-monthly income shifted both ways across a month boundary', async () => {
-    const { next, schedule, view } = await setup();
-    await Promise.all([
-      schedule({
-        dueDate: date('16'),
-        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
-        anchorDay: 16,
-        secondAnchorDay: 31,
-        weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.after,
-        expectedAmount: 200,
-      }),
-      schedule({
-        dueDate: '2026-11-01',
-        frequency: SUBSCRIPTION_FREQUENCIES.semiMonthly,
-        anchorDay: 1,
-        secondAnchorDay: 15,
-        weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
-      }),
-    ]);
-    expect((await view()).pool).toMatchObject({ expectedRecurringIncome: 1200, readyToAssign: 1200 });
-    expect((await view({ periodId: next.id })).pool).toMatchObject({
-      expectedRecurringIncome: 1600,
-      readyToAssign: 2800,
-    });
   });
 
   it('keeps a boundary receipt on its local day and history actual-only after schedule changes', async () => {

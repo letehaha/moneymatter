@@ -239,7 +239,6 @@
     },
     "tiles": {
       "budgetStatus": "Стан бюджету",
-      "scheduledPayments": "Регулярні платежі",
       "received": "Отримано",
       "paid": "Сплачено",
       "incoming": "До отримання",
@@ -258,7 +257,6 @@
     "cashForecast": {
       "title": "Прогнозований баланс на кінець періоду",
       "currentPeriodOnly": "Лише поточний період",
-      "detailsTitle": "Прогноз грошових потоків",
       "netCashFlow": "Чистий грошовий потік",
       "openingBalance": "Баланс на початок періоду",
       "income": "Прогнозований дохід",
@@ -517,6 +515,7 @@
       "inflows": "Надходження",
       "transactionCount": "{count} операція | {count} операції | {count} операцій",
       "nothingScheduled": "Нічого не заплановано",
+      "cashForecast": "Прогноз грошових потоків",
       "trend": {
         "title": "Заплановано та витрачено",
         "assigned": "Заплановано",

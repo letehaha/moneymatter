@@ -275,16 +275,19 @@ export interface BudgetPlanCashForecast {
   closingBalance: number;
 }
 
-export interface BudgetPlanPeriodView {
-  period: BudgetPlanPeriod;
-  /** `totalAssigned` includes the lines' `autoAssigned`. */
-  header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
+export interface BudgetPlanPeriodCashSummary {
   /** Unpaid recurring payments due in the viewed period, plus earlier overdue bills in the current period. */
   upcoming: { income: number; expense: number };
   /** Recurring payments in the viewed period, in the plan currency. */
   scheduledPayments: { received: number; paid: number; incoming: number; outgoing: number };
   /** The projected cash position for the current period. */
   cashForecast: BudgetPlanCashForecast | null;
+}
+
+export interface BudgetPlanPeriodView {
+  period: BudgetPlanPeriod;
+  /** `totalAssigned` includes the lines' `autoAssigned`. */
+  header: { totalAssigned: number; totalActivity: number; totalAvailable: number; totalCarriedIn: number };
   /** Sorted by `sortOrder`. */
   groups: BudgetPlanLineGroup[];
   lines: BudgetPlanPeriodViewLine[];
@@ -346,7 +349,7 @@ export interface BudgetPlanLineTransactions<TTransaction = TransactionModel> {
   transactions: TTransaction[];
 }
 
-export type BudgetPlanPaymentScope = keyof BudgetPlanPeriodView['scheduledPayments'];
+export type BudgetPlanPaymentScope = keyof BudgetPlanPeriodCashSummary['scheduledPayments'];
 export type BudgetPlanTransactionScope = 'spent' | 'overspent' | BudgetPlanPaymentScope;
 
 export interface BudgetPlanPaymentEstimate {
@@ -361,7 +364,10 @@ export type BudgetPlanPaymentRow = { transactionId: string } | { estimate: Budge
 export interface BudgetPlanPeriodTransactions<
   TTransaction = TransactionModel,
 > extends BudgetPlanLineTransactions<TTransaction> {
-  /** Signed contribution to the budget total, in plan currency, by transaction ID. */
+  /**
+   * Signed amount in plan currency, by transaction ID. `spent`/`overspent`: every transaction's contribution
+   * to the budget total. Scheduled-payment scopes: only transactions in a currency other than the plan's.
+   */
   activity: Record<string, number>;
   /** Scheduled-payment results in display order, including estimates without a transaction. */
   paymentRows?: BudgetPlanPaymentRow[];

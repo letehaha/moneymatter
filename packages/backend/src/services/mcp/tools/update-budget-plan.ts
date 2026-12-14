@@ -23,10 +23,10 @@ export const updateBudgetPlanTool = defineTool({
       'What carries from a period to the next: "floor", "signed" or "none". It applies to every period and line without a setting of its own, past ones included',
     ),
     poolEnabled: updatePlanBodyFields.poolEnabled.describe(
-      'true: fund the plan from a pool, starting at the current period. false: stop using the pool (this also turns zeroSum off)',
+      'true: fund the plan from a pool, starting at the current period. false: stop using the pool (this also turns zeroSum and includeExpectedRecurringIncome off)',
     ),
     includeExpectedRecurringIncome: updatePlanBodyFields.includeExpectedRecurringIncome.describe(
-      'Include unpaid scheduled income in the pool for current and future periods while pool funding is on',
+      'Include unpaid scheduled income in the pool for current and future periods. Stays false while the pool is off',
     ),
     zeroSum: updatePlanBodyFields.zeroSum.describe(
       'Require every unit of income in the pool to be assigned. Needs the pool to be on',

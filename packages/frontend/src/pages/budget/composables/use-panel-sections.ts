@@ -1,10 +1,12 @@
 import { useLocalStorage } from '@vueuse/core';
 
+// Key order is the default panel order and the anchor for inserting new sections into saved layouts.
 export const PANEL_SECTION_TITLES = {
   breakdown: 'budgetPlans.panel.breakdown',
   note: 'budgetPlans.panel.note.label',
   transactions: 'budgetPlans.panel.lineTransactions.title',
   coverage: 'budgetPlans.panel.nextPeriodCoverage',
+  cashForecast: 'budgetPlans.panel.cashForecast',
   scheduled: 'budgetPlans.panel.scheduled',
   trend: 'budgetPlans.panel.trend.title',
   averages: 'budgetPlans.panel.averages.title',
@@ -40,14 +42,21 @@ const knownSections = (value: unknown): PanelSection[] =>
       ]
     : [];
 
-/** Stored layout with unknown or repeated keys dropped and sections added since it was saved appended. */
+/**
+ * Stored layout with unknown or repeated keys dropped. A section added since it was saved goes right
+ * before its default successor when the layout has it, otherwise last.
+ */
 export const sanitizePanelSectionLayout = (stored: unknown): PanelSectionLayout => {
-  const { order, hidden } = (stored ?? {}) as Partial<Record<keyof PanelSectionLayout, unknown>>;
-  const known = knownSections(order);
-  return {
-    order: [...known, ...PANEL_SECTIONS.filter((key) => !known.includes(key))],
-    hidden: knownSections(hidden),
-  };
+  const { order: storedOrder, hidden } = (stored ?? {}) as Partial<Record<keyof PanelSectionLayout, unknown>>;
+  const order = knownSections(storedOrder);
+  for (let index = PANEL_SECTIONS.length - 1; index >= 0; index--) {
+    const key = PANEL_SECTIONS[index]!;
+    if (order.includes(key)) continue;
+    const successor = PANEL_SECTIONS[index + 1];
+    const at = successor ? order.indexOf(successor) : -1;
+    order.splice(at === -1 ? order.length : at, 0, key);
+  }
+  return { order, hidden: knownSections(hidden) };
 };
 
 export const usePanelSectionLayout = () =>

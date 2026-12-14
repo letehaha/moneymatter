@@ -77,13 +77,14 @@ export const getLineTransactions = async ({
   const plan = await findPlan({ planId, userId });
 
   const today = toZonedDateString({ date: new Date(), timezone });
-  const period = (await ensurePeriods({ plan, today })).find((entry) => entry.id === periodId);
+  const periods = await ensurePeriods({ plan, today });
+  const period = periods.find((entry) => entry.id === periodId);
   if (!period) throw new NotFoundError({ message: t({ key: 'budgetPlans.periodNotFound' }) });
 
   const decimals = await getCurrencyDecimals({ userId: plan.userId, code: plan.currencyCode });
   const [{ lines, ownerOf }, rows] = await Promise.all([
     loadLineOwnerResolver({ plan, start: toUtcDateString(period.startDate) }),
-    getPlanPeriodTransactionActivity({ plan, period, decimals, timezone }),
+    getPlanPeriodTransactionActivity({ plan, period, until: periods.at(-1)!.endDate, decimals, timezone }),
   ]);
   if (!lines.some((line) => line.id === lineId)) {
     throw new NotFoundError({ message: t({ key: 'budgetPlans.lineNotFound' }) });

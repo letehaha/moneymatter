@@ -151,9 +151,9 @@ const handleToggleActive = async () => {
 const handleDelete = async () => {
   try {
     await deleteSubscription({ id: subscriptionId.value });
-    invalidateSubscriptionQueries();
     addSuccessNotification(t('planned.subscriptions.deleteSuccess'));
-    router.push({ name: ROUTES_NAMES.plannedSubscriptions });
+    await router.push({ name: ROUTES_NAMES.plannedSubscriptions });
+    invalidateSubscriptionQueries();
   } catch {
     addErrorNotification(t('planned.subscriptions.deleteError'));
   } finally {
