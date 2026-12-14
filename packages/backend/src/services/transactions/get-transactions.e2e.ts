@@ -1136,6 +1136,9 @@ describe('Retrieve transactions with filters', () => {
 
     const malformedStamp = await helpers.getTransactions({ categorizedAt: 'yesterday' });
     expect(malformedStamp.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const nonUuidExcludedCategory = await helpers.getTransactions({ excludedCategoryIds: ['not-a-uuid'] });
+    expect(nonUuidExcludedCategory.statusCode).toBe(ERROR_CODES.ValidationError);
   });
 });
 
@@ -1450,114 +1453,61 @@ describe('GET /transactions — response shape', () => {
     expect((await helpers.getTransactions({ limit: 1001 })).statusCode).toBe(ERROR_CODES.ValidationError);
   });
 
-  describe('excludedCategoryIds', () => {
-    it('excludes matching categories while keeping other categories and uncategorized transfers', async () => {
-      const accountA = await helpers.createAccount({ raw: true });
-      const accountB = await helpers.createAccount({ raw: true });
-      const hiddenCategory = await helpers.addCustomCategory({ name: 'Investments', color: '#112233', raw: true });
-      const keptCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#334455', raw: true });
+  it('excludedCategoryIds hides rows by main category, expanding parents to subcategories', async () => {
+    const [accountA, accountB] = await Promise.all([
+      helpers.createAccount({ raw: true }),
+      helpers.createAccount({ raw: true }),
+    ]);
+    const parent = await helpers.addCustomCategory({ name: 'Investments', color: '#112233', raw: true });
+    const [child, kept, splitCategory] = await Promise.all([
+      helpers.addCustomCategory({ name: 'Dividends', color: '#223344', parentId: parent.id, raw: true }),
+      helpers.addCustomCategory({ name: 'Groceries', color: '#334455', raw: true }),
+      helpers.addCustomCategory({ name: 'Household', color: '#445566', raw: true }),
+    ]);
 
-      const [hiddenTx] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: accountA.id,
-          amount: 50,
-          categoryId: hiddenCategory.id,
-        }),
-        raw: true,
-      });
-      const [keptTx] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: accountA.id,
-          amount: 25,
-          categoryId: keptCategory.id,
-        }),
-        raw: true,
-      });
-      const [transferTx] = await helpers.createTransaction({
-        payload: {
-          ...helpers.buildTransactionPayload({ accountId: accountA.id, amount: 100 }),
-          categoryId: undefined,
-          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
-          destinationAmount: 100,
-          destinationAccountId: accountB.id,
-        },
-        raw: true,
-      });
+    const createExpense = async ({
+      categoryId,
+      splits,
+    }: Pick<Parameters<typeof helpers.buildTransactionPayload>[0], 'categoryId' | 'splits'>) =>
+      (
+        await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({ accountId: accountA.id, amount: 50, categoryId, splits }),
+          raw: true,
+        })
+      )[0];
 
-      const rows = await helpers.getTransactions({
-        accountIds: [accountA.id],
-        excludedCategoryIds: [hiddenCategory.id],
-        raw: true,
-      });
-
-      expect(sortedIds(rows)).toEqual(sortedIds([keptTx, transferTx]));
-      expect(rows.some((tx) => tx.id === hiddenTx.id)).toBe(false);
+    const txParent = await createExpense({ categoryId: parent.id });
+    const txChild = await createExpense({ categoryId: child.id });
+    const txKept = await createExpense({ categoryId: kept.id });
+    const splitTx = await createExpense({
+      categoryId: kept.id,
+      splits: [{ categoryId: splitCategory.id, amount: 20 }],
+    });
+    const [transferTx] = await helpers.createTransaction({
+      payload: {
+        ...helpers.buildTransactionPayload({ accountId: accountA.id, amount: 100 }),
+        categoryId: undefined,
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        destinationAmount: 100,
+        destinationAccountId: accountB.id,
+      },
+      raw: true,
     });
 
-    it('expands an excluded parent category to its subcategories', async () => {
-      const account = await helpers.createAccount({ raw: true });
-      const parentCategory = await helpers.addCustomCategory({ name: 'Investments', color: '#112233', raw: true });
-      const childCategory = await helpers.addCustomCategory({
-        name: 'Dividends',
-        color: '#223344',
-        parentId: parentCategory.id,
-        raw: true,
-      });
-      const keptCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#334455', raw: true });
+    const visibleIds = async ({ excludedCategoryIds }: { excludedCategoryIds: string[] }) =>
+      sortedIds(await helpers.getTransactions({ accountIds: [accountA.id], excludedCategoryIds, raw: true }));
 
-      await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 10, categoryId: childCategory.id }),
-        raw: true,
-      });
-      const [keptTx] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 20, categoryId: keptCategory.id }),
-        raw: true,
-      });
+    const unfiltered = await helpers.getTransactions({ accountIds: [accountA.id], raw: true });
+    expect(unfiltered.find((tx) => tx.id === transferTx.id)?.categoryId).toBeNull();
 
-      const rows = await helpers.getTransactions({
-        accountIds: [account.id],
-        excludedCategoryIds: [parentCategory.id],
-        raw: true,
-      });
-
-      expect(rows.map((tx) => tx.id)).toEqual([keptTx.id]);
-    });
-
-    it('matches split transactions by their main category only', async () => {
-      const account = await helpers.createAccount({ raw: true });
-      const mainCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#11aa11', raw: true });
-      const splitCategory = await helpers.addCustomCategory({ name: 'Household', color: '#1111aa', raw: true });
-
-      const [splitTx] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({
-          accountId: account.id,
-          amount: 100,
-          categoryId: mainCategory.id,
-          splits: [{ categoryId: splitCategory.id, amount: 30 }],
-        }),
-        raw: true,
-      });
-
-      // Excluding a split's category keeps the transaction.
-      const whenSplitExcluded = await helpers.getTransactions({
-        accountIds: [account.id],
-        excludedCategoryIds: [splitCategory.id],
-        raw: true,
-      });
-      expect(whenSplitExcluded.map((tx) => tx.id)).toEqual([splitTx.id]);
-
-      // Excluding the main category hides the whole transaction even with non-excluded splits.
-      const whenMainExcluded = await helpers.getTransactions({
-        accountIds: [account.id],
-        excludedCategoryIds: [mainCategory.id],
-        raw: true,
-      });
-      expect(whenMainExcluded).toEqual([]);
-    });
-
-    it('rejects non-UUID values in excludedCategoryIds', async () => {
-      const res = await helpers.getTransactions({ excludedCategoryIds: ['not-a-uuid'] });
-      expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
-    });
+    expect(await visibleIds({ excludedCategoryIds: [parent.id] })).toEqual(sortedIds([txKept, splitTx, transferTx]));
+    expect(await visibleIds({ excludedCategoryIds: [child.id] })).toEqual(
+      sortedIds([txParent, txKept, splitTx, transferTx]),
+    );
+    expect(await visibleIds({ excludedCategoryIds: [splitCategory.id] })).toEqual(
+      sortedIds([txParent, txChild, txKept, splitTx, transferTx]),
+    );
+    expect(await visibleIds({ excludedCategoryIds: [kept.id] })).toEqual(sortedIds([txParent, txChild, transferTx]));
+    expect(await visibleIds({ excludedCategoryIds: [child.id, kept.id] })).toEqual(sortedIds([txParent, transferTx]));
   });
 });

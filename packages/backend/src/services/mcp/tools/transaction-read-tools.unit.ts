@@ -414,6 +414,9 @@ describe('get_transactions_summary', () => {
         transferNatures: [TRANSACTION_TRANSFER_NATURE.common_transfer],
       }).success,
     ).toBe(true);
+  });
+
+  it('counts excludedCategoryIds as a narrowing filter', () => {
     expect(hasNarrowingFilter({ filters: parseTransactionFilters({ filters: { excludedCategoryIds: [ID_1] } }) })).toBe(
       true,
     );

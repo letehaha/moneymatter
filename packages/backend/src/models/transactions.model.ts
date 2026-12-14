@@ -1321,7 +1321,10 @@ export const findWithFilters = async ({
   /** Filter: refAmount <= this value - for cross-currency matching */
   refAmountLte?: Money;
   categoryIds?: string[];
-  /** Exclude rows whose main `categoryId` is in this list; uncategorized rows (`null`) and splits stay untouched. */
+  /**
+   * Exclude rows whose main `categoryId` is one of these ids, matched literally; uncategorized rows and splits are kept.
+   * Callers must pass descendants themselves (`getTransactions` expands them).
+   */
   excludedCategoryIds?: string[];
   payeeIds?: string[];
   noteSearch?: string[]; // array of keywords

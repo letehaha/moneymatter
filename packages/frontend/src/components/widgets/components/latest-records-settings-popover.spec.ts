@@ -26,43 +26,8 @@ const mountPopover = async ({ config }: { config?: Record<string, unknown> } = {
     fallbackWarn: false,
     messages: {
       en: {
-        common: { actions: { settings: 'Settings', back: 'Back' } },
-        dialogs: {
-          categoryExclusions: {
-            menuItem: 'Exclude categories',
-            countExcluded: '1 category excluded | {count} categories excluded',
-          },
-        },
-        widgets: {
-          latestRecords: {
-            settings: {
-              excludeTitle: 'Exclude transactions',
-              excludeCategoriesDescription: "Hidden from this widget's list",
-              nothingExcluded: 'Nothing excluded',
-              tagsStyleTitle: 'Tags',
-              tagsStyleNames: 'Names',
-              tagsStyleBars: 'Bars',
-              showAccountTitle: 'Account',
-              showAccountDescription: 'Show the account logo on each transaction',
-              balanceAdjustmentsTitle: 'Balance adjustments',
-              plannedTitle: 'Planned transactions',
-              scheduledTitle: 'Scheduled payments',
-              excludeTransfersDescription: 'Hide transfers',
-              excludeOutOfWalletDescription: 'Hide out-of-wallet',
-              excludeBalanceAdjustmentsDescription: 'Hide balance adjustments',
-              excludePlannedDescription: 'Hide planned',
-              excludeScheduledDescription: 'Hide scheduled',
-            },
-          },
-        },
-        transactions: {
-          filters: {
-            transferNature: {
-              commonTransfer: 'Transfers',
-              outOfWallet: 'Out of wallet',
-            },
-          },
-        },
+        dialogs: { categoryExclusions: { menuItem: 'Exclude categories' } },
+        widgets: { latestRecords: { settings: { excludeCategoriesDescription: "Hidden from this widget's list" } } },
       },
     },
   });
@@ -115,14 +80,13 @@ const mountPopover = async ({ config }: { config?: Record<string, unknown> } = {
 };
 
 describe('LatestRecordsSettingsPopover category exclusions', () => {
-  it('shows the excluded count summary and opens ExcludeCategoriesDialog on click', async () => {
+  it('opens ExcludeCategoriesDialog and saves the picked categories', async () => {
     const { wrapper, saveWidgetConfig, ExcludeCategoriesDialogStub } = await mountPopover({
       config: { excludedCategoryIds: ['cat-1', 'cat-2'] },
     });
 
     const btn = wrapper.get('[data-testid="lr-exclude-categories-btn"]');
     expect(btn.text()).toContain('Exclude categories');
-    expect(btn.text()).toContain('2 categories excluded');
 
     await btn.trigger('click');
 
@@ -139,12 +103,5 @@ describe('LatestRecordsSettingsPopover category exclusions', () => {
       id: 'latest-records',
       config: { excludedCategoryIds: ['cat-3'] },
     });
-  });
-
-  it('shows Nothing excluded when no categories are excluded', async () => {
-    const { wrapper } = await mountPopover();
-
-    const btn = wrapper.get('[data-testid="lr-exclude-categories-btn"]');
-    expect(btn.text()).toContain('Nothing excluded');
   });
 });

@@ -1,5 +1,5 @@
 <template>
-  <WidgetSettingsPopover v-model:open="isOpen" test-id="lr-settings-btn">
+  <WidgetSettingsPopover v-model:open="isOpen">
     <SlidingPanels v-model="view" :panels="['main', 'exclusions']">
       <template #main>
         <div class="flex flex-col">
@@ -26,23 +26,12 @@
 
             <button
               type="button"
-              class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+              class="hover:bg-hover flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors"
               data-testid="lr-exclude-categories-btn"
               @click="openCategoryExclusions"
             >
-              <span class="flex flex-col">
-                <span class="text-sm font-medium">
-                  {{ $t('dialogs.categoryExclusions.menuItem') }}
-                </span>
-                <span class="text-muted-foreground text-xs">
-                  {{
-                    excludedCategoryIds.length > 0
-                      ? $t('dialogs.categoryExclusions.countExcluded', excludedCategoryIds.length)
-                      : $t('widgets.latestRecords.settings.nothingExcluded')
-                  }}
-                </span>
-              </span>
-              <CircleOffIcon class="text-muted-foreground size-4 shrink-0" />
+              <CircleOffIcon class="text-muted-foreground size-4" />
+              {{ $t('dialogs.categoryExclusions.menuItem') }}
             </button>
 
             <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
@@ -195,7 +184,7 @@ import {
 } from '@/components/widgets/use-include-planned-config';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { ArrowLeftIcon, ChevronRightIcon, CircleOffIcon } from '@lucide/vue';
-import { computed, inject, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -207,10 +196,9 @@ import {
 const PANEL_TRANSITION_DURATION = 320;
 
 const { t } = useI18n({ useScope: 'global' });
-const { widgetConfigRef, excludedCategoryIds, persistExcludedCategories } = useCategoryExclusionsConfig();
+const { widgetConfigRef, saveWidgetConfig, excludedCategoryIds, persistExcludedCategories } =
+  useCategoryExclusionsConfig();
 const { isUpdating } = useUserSettings();
-const saveWidgetConfig =
-  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const isOpen = ref(false);
 const isCategoryExclusionsOpen = ref(false);

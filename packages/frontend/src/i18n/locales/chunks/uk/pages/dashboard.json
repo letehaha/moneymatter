@@ -498,6 +498,7 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Виключити транзакції",
+        "excludeCategoriesDescription": "Приховано зі списку цього віджету",
         "excludeTransfersDescription": "Приховати перекази між власними рахунками",
         "excludeOutOfWalletDescription": "Приховати коригування балансу та інші перекази поза гаманцем",
         "balanceAdjustmentsTitle": "Коригування балансу",

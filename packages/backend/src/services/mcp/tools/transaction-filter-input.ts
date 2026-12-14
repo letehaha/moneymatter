@@ -44,7 +44,9 @@ export const transactionFilterInput = {
   excludedCategoryIds: z
     .array(recordId())
     .optional()
-    .describe('Leave out rows in these category IDs (a parent hides its subcategories)'),
+    .describe(
+      'Leave out rows whose main category is one of these IDs (a parent hides its subcategories; split parts are not checked)',
+    ),
   tagIds: z
     .array(idOrBlank)
     .optional()
