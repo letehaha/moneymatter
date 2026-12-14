@@ -59,10 +59,24 @@
       "frequency": {
         "weekly": "Týždenne",
         "biweekly": "Dvojtýždenne",
+        "semiMonthly": "Dvakrát mesačne",
         "monthly": "Mesačne",
         "quarterly": "Štvrťročne",
         "semiAnnual": "Polročne",
-        "annual": "Ročne"
+        "annual": "Ročne",
+        "custom": "Vlastné",
+        "every": {
+          "day": "Každý deň | Každé {count} dni | Každých {count} dní",
+          "week": "Každý týždeň | Každé {count} týždne | Každých {count} týždňov",
+          "month": "Každý mesiac | Každé {count} mesiace | Každých {count} mesiacov",
+          "year": "Každý rok | Každé {count} roky | Každých {count} rokov"
+        },
+        "units": {
+          "day": "deň | dni | dní",
+          "week": "týždeň | týždne | týždňov",
+          "month": "mesiac | mesiace | mesiacov",
+          "year": "rok | roky | rokov"
+        }
       },
       "matchSource": {
         "manual": "Ručne",
@@ -86,6 +100,26 @@
         "amountPlaceholder": "0,00",
         "currencyLabel": "Mena",
         "frequencyLabel": "Frekvencia",
+        "intervalCountLabel": "Opakovať každých",
+        "intervalCountPlaceholder": "napr. 30",
+        "intervalUnitLabel": "Jednotka",
+        "intervalUnitPlaceholder": "Vyberte jednotku",
+        "validationIntervalCount": "Zadajte celé číslo od 1 do {max}",
+        "semiMonthly": {
+          "firstDayLabel": "Prvý deň platby",
+          "secondDayLabel": "Druhý deň platby",
+          "dayPlaceholder": "Vyberte deň",
+          "lastDay": "Posledný deň",
+          "validationTooClose": "Vyberte dni vzdialené od seba aspoň {days} dní, a to aj vo februári"
+        },
+        "weekendShift": {
+          "toggleLabel": "Presunúť platby z víkendu na pracovný deň",
+          "directionLabel": "Presunúť na",
+          "directionPlaceholder": "Vyberte pracovný deň",
+          "before": "Predchádzajúci piatok",
+          "after": "Nasledujúci pondelok",
+          "hint": "Ak termín splatnosti pripadne na sobotu alebo nedeľu, presunie sa na pracovný deň, ktorý vyberiete."
+        },
         "startDateLabel": "Dátum začiatku",
         "endDateLabel": "Dátum konca",
         "accountLabel": "Účet",
@@ -104,7 +138,7 @@
         "notesPlaceholder": "Voliteľné poznámky k tomuto predplatnému",
         "update": "Aktualizovať",
         "create": "Vytvoriť",
-        "rulesCount": "Nastavené pravidlá priraďovania: {count}",
+        "rulesCount": "{count} nastavené párovacie pravidlo | {count} nastavené párovacie pravidlá | {count} nastavených párovacích pravidiel",
         "validationAmountCurrency": "Sumu aj menu treba zadať spolu.",
         "validationSubscriptionRequiresAmount": "Predplatné vyžaduje sumu a menu.",
         "typeInstallmentDesc": "Financovaný nákup splácaný v pevne určenom počte splátok",
@@ -262,6 +296,7 @@
         "dueOn": "Splatné {date}",
         "paidAt": "Zaplatené {date}",
         "viewTransaction": "Zobraziť transakciu",
+        "paymentInTrash": "Platba v koši",
         "actions": {
           "markPaid": "Označiť ako zaplatené",
           "skip": "Preskočiť"

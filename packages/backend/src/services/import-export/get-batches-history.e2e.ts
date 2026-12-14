@@ -1,4 +1,4 @@
-import { ImportSource } from '@bt/shared/types';
+import { ImportSource, TRANSACTION_TYPES, type RecordId } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 import { asUser, signUpSecondUser, withoutSession } from '@tests/helpers/share';
@@ -78,7 +78,7 @@ describe('GET /import/batches-history', () => {
     expect(otherHistory).toEqual({ items: [], totalCount: 0 });
   });
 
-  it('keeps a batch listed after its rows were deleted by hand while it still has an absorb to undo', async () => {
+  it('keeps a batch listed after its rows were deleted for good while it still has an absorb to undo', async () => {
     const account = await helpers.createAccount({ raw: true });
     const summary = await helpers.runCsvImport({ accountId: account.id, currencyCode: account.currencyCode });
 
@@ -86,6 +86,7 @@ describe('GET /import/batches-history', () => {
       payload: { transactionIds: summary.newTransactionIds },
     });
     expect(manualDelete.statusCode).toBe(200);
+    await helpers.deleteTrash({ transactionIds: summary.newTransactionIds as RecordId[], raw: true });
 
     expect(await helpers.getBatchesHistory({ raw: true })).toEqual({
       items: [
@@ -120,6 +121,13 @@ describe('GET /import/batches-history', () => {
     });
     expect(manualDelete.statusCode).toBe(200);
 
+    // Trashed rows are still undoable, so the batch stays listed and counts them.
+    expect((await helpers.getBatchesHistory({ raw: true })).items).toEqual([
+      expect.objectContaining({ batchId: summary.batchId, transactionCount: summary.newTransactionIds.length }),
+    ]);
+
+    await helpers.deleteTrash({ transactionIds: summary.newTransactionIds as RecordId[], raw: true });
+
     expect(await helpers.getBatchesHistory({ raw: true })).toEqual({ items: [], totalCount: 0 });
   });
 
@@ -147,7 +155,11 @@ describe('GET /import/batches-history', () => {
       (item) => item.batchId === creating.batchId,
     );
     expect(emptied).toEqual(
-      expect.objectContaining({ transactionCount: 0, accountIds: [created.id], createdAccountCount: 1 }),
+      expect.objectContaining({
+        transactionCount: creating.newTransactionIds.length,
+        accountIds: [created.id],
+        createdAccountCount: 1,
+      }),
     );
 
     await helpers.deleteImportBatch({ batchId: creating.batchId, raw: true });
@@ -155,5 +167,53 @@ describe('GET /import/batches-history', () => {
     const historyAfterUndo = await helpers.getBatchesHistory({ raw: true });
     expect(historyAfterUndo.items.map((item) => item.batchId)).toEqual([linking.batchId]);
     expect((await helpers.getAccounts()).map((account) => account.id)).toEqual([existing.id]);
+  });
+
+  it('counts the transfer legs linked to a transaction outside the batch', async () => {
+    const account = await helpers.createAccount({ raw: true });
+    const otherAccount = await helpers.createAccount({ raw: true });
+
+    const linked = await helpers.runCsvImport({ accountId: account.id, currencyCode: account.currencyCode });
+    const [manualTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: otherAccount.id,
+        transactionType: TRANSACTION_TYPES.income,
+      }),
+      raw: true,
+    });
+    await helpers.linkTransactions({
+      payload: { ids: [[manualTx!.id as RecordId, linked.newTransactionIds[0] as RecordId]] },
+      raw: true,
+    });
+
+    const plainAccount = await helpers.createAccount({ raw: true });
+    const plain = await helpers.runCsvImport({
+      accountId: plainAccount.id,
+      currencyCode: plainAccount.currencyCode,
+    });
+
+    // Both legs of this transfer belong to the batch, so undo touches nothing outside it.
+    const intraAccount = await helpers.createAccount({ raw: true });
+    const intraIncomeAccount = await helpers.createAccount({ raw: true });
+    const intraBatch = await helpers.runCsvImport({
+      accountId: intraAccount.id,
+      currencyCode: intraAccount.currencyCode,
+      incomeAccountId: intraIncomeAccount.id,
+    });
+    const intraRows = await helpers.getTransactions({ batchId: intraBatch.batchId, raw: true });
+    const income = intraRows.find((tx) => tx.transactionType === TRANSACTION_TYPES.income)!;
+    const expense = intraRows.find((tx) => tx.transactionType === TRANSACTION_TYPES.expense)!;
+    await helpers.linkTransactions({
+      payload: { ids: [[income.id as RecordId, expense.id as RecordId]] },
+      raw: true,
+    });
+
+    const history = await helpers.getBatchesHistory({ raw: true });
+
+    expect(Object.fromEntries(history.items.map((item) => [item.batchId, item.linkedTransferCount]))).toEqual({
+      [linked.batchId]: 1,
+      [plain.batchId]: 0,
+      [intraBatch.batchId]: 0,
+    });
   });
 });

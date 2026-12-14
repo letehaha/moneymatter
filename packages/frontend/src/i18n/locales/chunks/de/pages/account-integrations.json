@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Synchronisiere Transaktionen von neuseeländischen Banken kostenlos über eine persönliche Akahu-App"
+        },
+        "plaid": {
+          "name": "Kleid",
+          "description": "Verbinde unterstützte Banken über Plaid Link"
         }
       },
       "monobank": {
@@ -51,8 +55,8 @@
         "loadingAccounts": "Konten werden geladen...",
         "selectAccountsHint": "Wähle die Konten aus, die du mit MoneyMatter synchronisieren möchtest",
         "syncingButton": "Synchronisieren...",
-        "syncButton": "{count} Konto/Konten synchronisieren",
-        "syncSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "syncButton": "{count} Konto synchronisieren | {count} Konten synchronisieren",
+        "syncSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "errors": {
           "connectFailed": "Verbindung zum Anbieter fehlgeschlagen",
           "syncFailed": "Synchronisierung der Konten fehlgeschlagen"
@@ -96,7 +100,7 @@
           "loadAccountsFailed": "Konten konnten nicht geladen werden",
           "syncFailed": "Synchronisierung der Konten fehlgeschlagen"
         },
-        "syncSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert."
+        "syncSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert."
       },
       "instructionsDialog": {
         "title": "So erhältst du Enable Banking-Zugangsdaten",
@@ -180,7 +184,7 @@
         "errors": {
           "noAuthUrl": "Keine Autorisierungs-URL vom Server erhalten",
           "failedToLoadBanks": "Banken konnten nicht geladen werden",
-          "failedToConnectProvider": "Verbindung zum Anbieter fehlgeschlagen"
+          "failedToConnectProvider": "Verbindung mit Anbieter fehlgeschlagen"
         },
         "help": {
           "trigger": "Woher bekomme ich die Enable Banking-Zugangsdaten?"
@@ -200,10 +204,10 @@
         "connectingButton": "Verbinden...",
         "connectButton": "Verbinden",
         "loadingAccounts": "Konten werden geladen...",
-        "accountsPreviewHint": "{count} Konto/Konten gefunden. Alle Konten werden importiert.",
+        "accountsPreviewHint": "{count} Konto gefunden. Es wird importiert. | {count} Konten gefunden. Alle Konten werden importiert.",
         "importingButton": "Importieren...",
-        "importButton": "{count} Konto/Konten importieren",
-        "importSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "importButton": "{count} Konto importieren | {count} Konten importieren",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "skipButton": "Überspringen",
         "skipTooltip": "Überspringe den Import, um später nur bestimmte Konten zu verbinden oder bestehende Konten über deren Einstellungen neu zu verknüpfen.",
         "errors": {
@@ -268,10 +272,10 @@
         "connectingButton": "Verbinden...",
         "loadingWallets": "Währungskonten werden geladen...",
         "selectWalletsHint": "Wähle aus, welche Währungskonten synchronisiert werden sollen ({count} verfügbar)",
-        "selectAll": "Alles auswählen",
-        "importButton": "{count} Währungskonto/Währungskonten importieren",
-        "importingButton": "Importieren...",
-        "importSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "selectAll": "Alle auswählen",
+        "importButton": "{count} Wallet importieren | {count} Wallets importieren",
+        "importingButton": "Importiere...",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "errors": {
           "connectFailed": "Verbindung zu Walutomat fehlgeschlagen. Überprüfe deine Zugangsdaten.",
           "importFailed": "Import der Währungskonten fehlgeschlagen."
@@ -315,24 +319,32 @@
         "connectingButton": "Verbinden...",
         "connectButton": "Verbinden",
         "loadingAccounts": "Konten werden geladen...",
-        "accountsPreviewHint": "{count} Konto/Konten gefunden. Alle Konten werden importiert.",
-        "importingButton": "Importieren...",
-        "importButton": "{count} Konto/Konten importieren",
-        "importSuccess": "{count} Konto/Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
+        "accountsPreviewHint": "{count} Konto gefunden. Es wird importiert. | {count} Konten gefunden. Alle Konten werden importiert.",
+        "importingButton": "Importiere...",
+        "importButton": "{count} Konto importieren | {count} Konten importieren",
+        "importSuccess": "{count} Konto verbunden. Transaktionen werden im Hintergrund synchronisiert. | {count} Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "skipButton": "Überspringen",
-        "skipTooltip": "Überspringe den Import, um später nur bestimmte Konten zu verbinden oder bestehende Konten über deren Einstellungen neu zu verknüpfen.",
+        "skipTooltip": "Import überspringen, um nur bestimmte Konten später zu verbinden oder bestehende Konten in deren Einstellungen neu zu verknüpfen.",
         "errors": {
           "connectFailed": "Verbindung zu Akahu fehlgeschlagen",
           "importFailed": "Import der Konten fehlgeschlagen"
         }
+      },
+      "plaid": {
+        "connectDescription": "Melde dich über Plaid bei deiner Bank an. Wähle anschließend aus, welche Konten MoneyMatter synchronisieren soll.",
+        "continueButton": "Mit Plaid fortfahren",
+        "flowFailed": "Die Plaid-Verbindung konnte nicht abgeschlossen werden. Versuche es erneut.",
+        "restoredDescription": "Diese Verbindung erfordert erneut eine Plaid-Autorisierung. Trenne sie, ohne deine lokalen Konten zu löschen, und erstelle dann eine neue Plaid-Verbindung, ohne doppelte Konten zu importieren. Verknüpfe in den Einstellungen für die Datenverbindung jedes bestehenden Kontos das entsprechende neue Bankkonto. Wenn du ein neues Plaid-Item am selben Tag wie bereits importierte Transaktionen neu verknüpfst, vergibt Plaid möglicherweise neue Transaktions-IDs. Prüfe Buchungen vom selben Tag auf Duplikate.",
+        "resuming": "Plaid Link wird fortgesetzt",
+        "resumeUnavailable": "In diesem Tab gibt es keine Plaid-Sitzung, die fortgesetzt werden kann. Kehre zu Konten zurück und starte erneut."
       },
       "notifications": {
         "disconnectSuccess": "Integration erfolgreich getrennt",
         "disconnectFailed": "Trennen der Integration fehlgeschlagen",
         "connectAccountsSuccess": "Konten verbunden. Transaktionen werden im Hintergrund synchronisiert.",
         "connectAccountsFailed": "Verbinden der Konten fehlgeschlagen",
-        "updateNameSuccess": "Verbindungsname erfolgreich aktualisiert",
-        "updateNameFailed": "Aktualisierung des Verbindungsnamens fehlgeschlagen",
+        "updateNameSuccess": "Verbindung erfolgreich aktualisiert",
+        "updateNameFailed": "Verbindung konnte nicht aktualisiert werden",
         "connectionEstablished": "Bankverbindung erfolgreich!"
       },
       "details": {
@@ -372,7 +384,8 @@
           "syncFailed": "Synchronisierung konnte nicht gestartet werden"
         },
         "actions": {
-          "renameButton": "Verbindung umbenennen",
+          "openExternalUrl": "Externen Link öffnen",
+          "renameButton": "Verbindung bearbeiten",
           "disconnectButton": "Integration trennen",
           "manage": "Verwalten"
         },
@@ -401,7 +414,6 @@
           "accountsCount": "keine Konten | {count} Konto | {count} Konten",
           "lastSync": "Letzte Synchronisierung",
           "consent": "Zustimmung",
-          "every": "Alle {hours} Std.",
           "autoSyncOff": "Aus",
           "connectedOf": "{connected} von {total}",
           "connectedSub": "verbunden",
@@ -428,9 +440,11 @@
           "disconnect": "Trennen"
         },
         "editName": {
-          "title": "Verbindungsname bearbeiten",
-          "description": "Gib deiner Verbindung einen benutzerdefinierten Namen, um sie leicht zu identifizieren.",
+          "title": "Verbindung bearbeiten",
+          "description": "Aktualisiere den Anzeigenamen oder den Portal-Link des Instituts für diese Verbindung.",
           "label": "Verbindungsname",
+          "externalUrlLabel": "Externe URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Speichern...",
           "save": "Speichern"
         },
@@ -483,7 +497,8 @@
         "lunchflow": "Verbinde einfach deine Banken bei LunchFlow, erstelle dann deinen LunchFlow API-Schlüssel und füge ihn hier ein",
         "simplefin": "SimpleFIN Bridge ist ein kostenpflichtiger Dienst. Erstelle ein Brückenkonto, verknüpfe deine Bank und füge ein Setup-Token ein — keine Entwicklereinrichtung erforderlich.",
         "walutomat": "Erfordert die Generierung eines RSA-Schlüsselpaars und das Hochladen des öffentlichen Schlüssels im Walutomat-Dashboard",
-        "akahu": "Kostenlos für deine eigenen Konten: Erstelle eine persönliche Akahu-App auf my.akahu.nz, verbinde dort deine neuseeländischen Banken und füge dann die beiden Token ein"
+        "akahu": "Kostenlos für deine eigenen Konten: Erstelle eine persönliche Akahu-App auf my.akahu.nz, verbinde dort deine neuseeländischen Banken und füge dann die beiden Token ein",
+        "plaid": "Kein API-Schlüssel oder Setup-Token erforderlich."
       }
     },
     "connectionName": {
@@ -496,7 +511,7 @@
       },
       "error": {
         "title": "Autorisierung fehlgeschlagen",
-        "backToIntegrations": "Zurück zu Integrationen"
+        "backToIntegrations": "Zurück zu den Integrationen"
       },
       "success": {
         "title": "Verbindung erfolgreich!",

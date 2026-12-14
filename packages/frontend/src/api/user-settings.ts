@@ -3,6 +3,8 @@ import type { SupportedLocale } from '@bt/shared/i18n/locales';
 import type {
   CategoryMappingPreset,
   CategoryOrder,
+  ColorThemeSettings,
+  DashboardDensity,
   FireSettings,
   FireSettingsSnapshot,
   PAYMENT_TYPES,
@@ -11,16 +13,30 @@ import type {
   SavedPivotView,
   SavedTransactionView,
   CurrencyDisplayPreference,
+  NotificationPreferences,
   UnrealizedLossAlertsSettings,
-  PushGroup,
 } from '@bt/shared/types';
 
 export interface DashboardWidgetConfig {
+  /** The widget type, a `WIDGET_REGISTRY` key. */
   widgetId: string;
-  colSpan: number;
+  /** This widget on the dashboard; a type can appear more than once. */
+  id: string;
+  colSpan?: number;
   rowSpan?: number;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
   config?: Record<string, unknown>;
 }
+
+export type PlacedDashboardWidget = DashboardWidgetConfig & { x: number; y: number; w: number; h: number };
+
+/** Widgets saved before widget ids existed, or by shipped iOS builds, have no `id`. */
+export type StoredDashboardWidget = Omit<DashboardWidgetConfig, 'id'> & { id?: string };
+
+export type { DashboardDensity };
 
 /** Optional links under the sidebar's Accounts nav group. Each is visible when unset. */
 export interface SidebarNavConfig {
@@ -84,10 +100,21 @@ export interface UiSettings {
   investmentTransactionsTable?: InvestmentTransactionsTableSettings;
 }
 
+export interface IosAddExpenseSettings {
+  /** Lists bank-connected accounts in the Add Expense shortcut. Off when unset. */
+  showBankAccounts?: boolean;
+  /** Categories hidden, with their subcategories, from the Add Expense shortcut. */
+  excludedCategoryIds?: string[];
+}
+
 export interface UserSettingsSchema {
   locale?: SupportedLocale;
   dashboard?: {
-    widgets: DashboardWidgetConfig[];
+    widgets: StoredDashboardWidget[];
+    /** Gap between widgets. Standard when unset. */
+    density?: DashboardDensity;
+    /** Widgets stay where they are dropped instead of stacking upward. Off when unset. */
+    freePlacement?: boolean;
   };
   /** Data-import preferences shared by the CSV and Budget Bakers Wallet wizards. */
   import?: {
@@ -121,16 +148,21 @@ export interface UserSettingsSchema {
   /** Day of month (1-28) a pay period starts on. Calendar month when unset. */
   payday?: number;
   unrealizedLossAlerts?: UnrealizedLossAlertsSettings;
+  notifications?: NotificationPreferences;
   ui?: UiSettings;
   savedPivotViews?: SavedPivotView[];
   savedTransactionViews?: SavedTransactionView[];
   /** Header "Support" (donation) button visibility. Defaults to visible when unset. */
   showSupportButton?: boolean;
+  /** Transaction rows show the payee's logo instead of the category icon. On when unset. */
+  showPayeeLogos?: boolean;
   /**
    * Hide zero-balance accounts (and account groups emptied by that hiding) from the sidebar
    * Accounts panel. Defaults to visible/off when unset.
    */
   hideZeroBalances?: boolean;
+  /** The sidebar Bank Accounts total counts accounts shared with the user. On when unset. */
+  includeSharedAccountsInSidebarTotal?: boolean;
   /** Hides the "turn on smart tracking" tip on every tracker. */
   hideSmartTrackingTip?: boolean;
   accounts?: {
@@ -138,6 +170,8 @@ export interface UserSettingsSchema {
     defaultAccountId?: string | null;
     showArchivedInDropdowns?: boolean;
   };
+  /** iOS-only preferences. */
+  ios?: { addExpense?: IosAddExpenseSettings };
   /**
    * Categories whose spending counts as savings in the cash-flow analytics instead of as an
    * expense. Subcategories inherit from their parent. Empty or unset leaves cash flow unchanged.
@@ -157,15 +191,12 @@ export interface UserSettingsSchema {
   /** Custom category order: parent id (or `CATEGORY_ORDER_ROOT_KEY`) → child ids in display order. */
   categoryOrder?: CategoryOrder;
   currencyDisplay?: CurrencyDisplayPreference;
+  colorTheme?: ColorThemeSettings;
+  /** The user's IANA zone: decides which day transactions, reminders and analytics fall on. */
+  timezone?: string;
   fire?: FireSettings;
   /** Server-written monthly FIRE settings snapshots, read by the pace comparison. */
   fireHistory?: FireSettingsSnapshot[];
-  notifications?: {
-    push?: {
-      /** Web Push groups the user switched. A group that was never set takes `PUSH_GROUP_DEFAULTS`. */
-      groups?: Partial<Record<PushGroup, boolean>>;
-    };
-  };
 }
 
 export const getUserSettings = async (): Promise<UserSettingsSchema> => {

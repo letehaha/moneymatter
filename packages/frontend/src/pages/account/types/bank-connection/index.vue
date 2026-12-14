@@ -2,6 +2,7 @@
 import { type BankConnection, listConnections } from '@/api/bank-data-providers';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import BankProviderLogo from '@/components/common/bank-providers/bank-provider-logo.vue';
+import DocsLink from '@/components/common/docs-link.vue';
 import { Callout } from '@/components/lib/ui/callout';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
@@ -88,7 +89,17 @@ const tabItems = computed<PillTabItem[]>(() => {
 
           <AccountArchiveSection :account="account" />
 
+          <Separator />
+
           <AccountDeletionSection :account="account" />
+
+          <Separator />
+
+          <p class="text-sm">
+            <DocsLink path="/accounts/manage-accounts/#archive-exclude-or-delete">
+              {{ $t('pages.account.archive.compareOptionsLink') }}
+            </DocsLink>
+          </p>
         </template>
       </div>
     </Tabs.TabsContent>

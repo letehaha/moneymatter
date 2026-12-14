@@ -1,6 +1,17 @@
 import { ResourceType, isTestEmail } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
-import { appName, appUrl, buildEmailShell, escapeHtml, fromEmail, resend } from '@services/email';
+import {
+  appName,
+  appUrl,
+  button,
+  buildEmailShell,
+  firstWord,
+  fromEmail,
+  heading,
+  paragraph,
+  resend,
+  smallPrint,
+} from '@services/email';
 
 // Household revocation has its own email template — this map is only hit for
 // per-resource revokes. Keep the household entry for type exhaustiveness; if it
@@ -16,13 +27,7 @@ const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
 const RESOURCE_OWNER_MANAGE_PATHS: Record<ResourceType, string> = {
   account: '/accounts',
   tracker: '/planned/trackers',
-  household: '/settings/household',
-};
-
-const RESOURCE_OWNER_MANAGE_CTA: Record<ResourceType, string> = {
-  account: 'Manage your accounts',
-  tracker: 'Manage your trackers',
-  household: 'Manage your household',
+  household: '/settings/sharing',
 };
 
 interface SendShareRevokedEmailParams {
@@ -53,7 +58,7 @@ export const sendShareRevokedEmail = async ({
     return null;
   }
 
-  const sharedWithMeUrl = `${appUrl}/shared-with-me`;
+  const sharedWithMeUrl = `${appUrl}/settings/sharing`;
   const html = buildShareRevokedHtml({
     ownerDisplayName,
     resourceTypeLabel: RESOURCE_TYPE_LABELS[resourceType],
@@ -65,7 +70,7 @@ export const sendShareRevokedEmail = async ({
     const result = await resend.emails.send({
       from: `${appName} <${fromEmail}>`,
       to: toEmail,
-      subject: `Your access to "${resourceName}" was revoked`,
+      subject: `Your access to "${resourceName}" ended`,
       html,
     });
     logger.info(`[ShareRevokedEmail] Sent to ${toEmail}, resendId: ${result.data?.id}`);
@@ -115,7 +120,6 @@ export const sendShareLeftEmail = async ({
     resourceTypeLabel: RESOURCE_TYPE_LABELS[resourceType],
     resourceName,
     manageUrl,
-    manageCtaLabel: RESOURCE_OWNER_MANAGE_CTA[resourceType],
   });
 
   try {
@@ -139,7 +143,9 @@ export const sendShareLeftEmail = async ({
   }
 };
 
-const buildShareRevokedHtml = ({
+const article = ({ label }: { label: string }) => (/^[aeiou]/i.test(label) ? 'an' : 'a');
+
+export const buildShareRevokedHtml = ({
   ownerDisplayName,
   resourceTypeLabel,
   resourceName,
@@ -149,57 +155,36 @@ const buildShareRevokedHtml = ({
   resourceTypeLabel: string;
   resourceName: string;
   sharedWithMeUrl: string;
-}) => {
-  const safeOwner = escapeHtml(ownerDisplayName);
-  const safeResourceType = escapeHtml(resourceTypeLabel);
-  const safeResourceName = escapeHtml(resourceName);
-  const safeUrl = escapeHtml(sharedWithMeUrl);
-  const article = safeResourceType.match(/^[aeiou]/i) ? 'an' : 'a';
-
-  return buildEmailShell({
-    innerHtml: `
-          <tr><td style="padding: 28px 40px 0 40px;"><h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #1a1a1a; line-height: 1.3;">Access revoked</h1></td></tr>
-          <tr><td style="padding: 16px 40px 0 40px; font-size: 15px; color: #1a1a1a; line-height: 1.5;">
-            <p style="margin: 0 0 12px 0;">${safeOwner} revoked your access to ${article} ${safeResourceType} <strong>${safeResourceName}</strong>.</p>
-            <p style="margin: 0; font-size: 13px; color: #6b7280;">It will no longer appear in your shared list. If you think this was a mistake, contact ${safeOwner} directly.</p>
-          </td></tr>
-          <tr><td style="padding: 24px 40px 0 40px;">
-            <a href="${safeUrl}" style="display: inline-block; background-color: #8b5cf6; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">View shared with me</a>
-          </td></tr>
-          <tr><td style="padding: 32px 40px 36px 40px;">&nbsp;</td></tr>`,
+}) =>
+  buildEmailShell({
+    innerHtml:
+      heading({ text: `Your access to ${resourceName} ended` }) +
+      paragraph({
+        text: `${ownerDisplayName} removed your access to the ${resourceTypeLabel} ${resourceName}. It no longer shows in your shared list.`,
+      }) +
+      button({ label: 'View shared with me', href: sharedWithMeUrl }) +
+      smallPrint({ text: `Think this is a mistake? Ask ${firstWord({ text: ownerDisplayName })} directly.` }),
+    reason: `You get this email because someone shared ${article({ label: resourceTypeLabel })} ${resourceTypeLabel} with you on ${appName}.`,
   });
-};
 
-const buildShareLeftHtml = ({
+export const buildShareLeftHtml = ({
   recipientDisplayName,
   resourceTypeLabel,
   resourceName,
   manageUrl,
-  manageCtaLabel,
 }: {
   recipientDisplayName: string;
   resourceTypeLabel: string;
   resourceName: string;
   manageUrl: string;
-  manageCtaLabel: string;
-}) => {
-  const safeRecipient = escapeHtml(recipientDisplayName);
-  const safeResourceType = escapeHtml(resourceTypeLabel);
-  const safeResourceName = escapeHtml(resourceName);
-  const safeUrl = escapeHtml(manageUrl);
-  const safeCta = escapeHtml(manageCtaLabel);
-  const article = safeResourceType.match(/^[aeiou]/i) ? 'an' : 'a';
-
-  return buildEmailShell({
-    innerHtml: `
-          <tr><td style="padding: 28px 40px 0 40px;"><h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #1a1a1a; line-height: 1.3;">A recipient left your share</h1></td></tr>
-          <tr><td style="padding: 16px 40px 0 40px; font-size: 15px; color: #1a1a1a; line-height: 1.5;">
-            <p style="margin: 0 0 12px 0;"><strong>${safeRecipient}</strong> left ${article} ${safeResourceType} you shared with them: <strong>${safeResourceName}</strong>.</p>
-            <p style="margin: 0; font-size: 13px; color: #6b7280;">No action needed — they no longer see the resource. You can invite them again or share with someone else.</p>
-          </td></tr>
-          <tr><td style="padding: 24px 40px 0 40px;">
-            <a href="${safeUrl}" style="display: inline-block; background-color: #8b5cf6; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">${safeCta}</a>
-          </td></tr>
-          <tr><td style="padding: 32px 40px 36px 40px;">&nbsp;</td></tr>`,
+}) =>
+  buildEmailShell({
+    innerHtml:
+      heading({ text: `${firstWord({ text: recipientDisplayName })} left ${resourceName}` }) +
+      paragraph({
+        text: `${recipientDisplayName} no longer sees the ${resourceTypeLabel} ${resourceName} you shared with them.`,
+      }) +
+      button({ label: 'Manage sharing', href: manageUrl }) +
+      smallPrint({ text: 'Nothing to do. You can invite them again any time.' }),
+    reason: `You get this email because you share ${article({ label: resourceTypeLabel })} ${resourceTypeLabel} on ${appName}.`,
   });
-};

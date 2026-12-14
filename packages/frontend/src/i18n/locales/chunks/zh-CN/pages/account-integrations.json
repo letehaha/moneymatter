@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sync transactions from New Zealand banks for free via an Akahu personal app"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -51,8 +55,8 @@
         "loadingAccounts": "Loading accounts...",
         "selectAccountsHint": "Select the accounts you want to sync with MoneyMatter",
         "syncingButton": "Syncing...",
-        "syncButton": "Sync {count} account(s)",
-        "syncSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "syncButton": "Sync {count} account | Sync {count} accounts",
+        "syncSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "errors": {
           "connectFailed": "Failed to connect provider",
           "syncFailed": "Failed to sync accounts"
@@ -86,7 +90,7 @@
         },
         "buttons": {
           "back": "Back",
-          "loading": "加载中……",
+          "loading": "Loading...",
           "next": "Next",
           "syncing": "Syncing...",
           "sync": "Sync {count} account | Sync {count} accounts"
@@ -96,7 +100,7 @@
           "loadAccountsFailed": "Failed to load accounts",
           "syncFailed": "Failed to sync accounts"
         },
-        "syncSuccess": "Connected {count} account(s). Transactions are syncing in the background."
+        "syncSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background."
       },
       "instructionsDialog": {
         "title": "How to obtain Enable Banking credentials",
@@ -200,10 +204,10 @@
         "connectingButton": "Connecting...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Skip",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
@@ -215,7 +219,7 @@
         "selectAll": "Select all",
         "availableLabel": "Available",
         "clearAll": "Clear all",
-        "noCurrencyBadge": "无货币",
+        "noCurrencyBadge": "No currency",
         "currencyPicker": {
           "placeholder": "Choose currency",
           "missingCount": "{count} selected account still needs a currency — it can't be changed after import. | {count} selected accounts still need a currency — it can't be changed after import."
@@ -257,7 +261,7 @@
         "help": {
           "trigger": "How do I set up Walutomat API access?"
         },
-        "apiKeyLabel": "API 密钥",
+        "apiKeyLabel": "API key",
         "apiKeyPlaceholder": "Enter your Walutomat API key",
         "apiKeyHint": "Found in your Walutomat dashboard under Settings → API",
         "privateKeyLabel": "Private key (PEM)",
@@ -269,9 +273,9 @@
         "loadingWallets": "Loading wallets...",
         "selectWalletsHint": "Select which currency wallets to sync ({count} available)",
         "selectAll": "Select all",
-        "importButton": "Import {count} wallet(s)",
+        "importButton": "Import {count} wallet | Import {count} wallets",
         "importingButton": "Importing...",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "errors": {
           "connectFailed": "Failed to connect to Walutomat. Check your credentials.",
           "importFailed": "Failed to import wallets."
@@ -315,10 +319,10 @@
         "connectingButton": "Connecting...",
         "connectButton": "Connect",
         "loadingAccounts": "Loading accounts...",
-        "accountsPreviewHint": "Found {count} account(s). All accounts will be imported.",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
         "importingButton": "Importing...",
-        "importButton": "Import {count} account(s)",
-        "importSuccess": "Connected {count} account(s). Transactions are syncing in the background.",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
         "skipButton": "Skip",
         "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
@@ -326,13 +330,21 @@
           "importFailed": "Failed to import accounts"
         }
       },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
+      },
       "notifications": {
         "disconnectSuccess": "Integration disconnected successfully",
         "disconnectFailed": "Failed to disconnect integration",
         "connectAccountsSuccess": "Accounts connected. Transactions are syncing in the background.",
         "connectAccountsFailed": "Failed to connect accounts",
-        "updateNameSuccess": "Connection name updated successfully",
-        "updateNameFailed": "Failed to update connection name",
+        "updateNameSuccess": "Connection updated successfully",
+        "updateNameFailed": "Failed to update connection",
         "connectionEstablished": "Bank connection established successfully!"
       },
       "details": {
@@ -364,7 +376,7 @@
           "columnExternalId": "External ID",
           "columnBalance": "Balance",
           "currencyFallbackChip": "Currency: {currency}",
-          "syncNow": "立即同步",
+          "syncNow": "Sync now",
           "connectRemainingWithCount": "Connect remaining accounts ({count})",
           "needsAttention": "{count} needs attention | {count} need attention",
           "totalLabel": "{amount} total",
@@ -372,7 +384,8 @@
           "syncFailed": "Failed to start sync"
         },
         "actions": {
-          "renameButton": "Rename connection",
+          "openExternalUrl": "Open external link",
+          "renameButton": "Edit connection",
           "disconnectButton": "Disconnect integration",
           "manage": "Manage"
         },
@@ -401,7 +414,6 @@
           "accountsCount": "no accounts | {count} account | {count} accounts",
           "lastSync": "Last sync",
           "consent": "Consent",
-          "every": "Every {hours}h",
           "autoSyncOff": "Off",
           "connectedOf": "{connected} of {total}",
           "connectedSub": "connected",
@@ -428,9 +440,11 @@
           "disconnect": "Disconnect"
         },
         "editName": {
-          "title": "Edit connection name",
-          "description": "Give your connection a custom name to easily identify it.",
+          "title": "Edit connection",
+          "description": "Update the display name or institution portal link for this connection.",
           "label": "Connection name",
+          "externalUrlLabel": "External URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Saving...",
           "save": "Save"
         },
@@ -448,7 +462,7 @@
       },
       "updateCredentials": {
         "title": "Update credentials",
-        "apiKeyLabel": "API 密钥",
+        "apiKeyLabel": "API key",
         "apiKeyPlaceholder": "Enter your API key",
         "updatingButton": "Updating...",
         "updateButton": "Update",
@@ -483,7 +497,8 @@
         "lunchflow": "Just connect your banks on the LunchFlow side, then create and paste your LunchFlow API key",
         "simplefin": "SimpleFIN Bridge is a paid service. You create a bridge account, link your bank, and paste a setup token — no developer setup required.",
         "walutomat": "Requires generating an RSA key pair and uploading the public key to Walutomat dashboard",
-        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens"
+        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

@@ -8,7 +8,12 @@ import {
   readLatestRecordsTagsVariant,
 } from './latest-records-config';
 
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'latest-records', colSpan: 1, config });
+const widgetConfig = (config?: Record<string, unknown>) => ({
+  widgetId: 'latest-records',
+  id: 'latest-records',
+  colSpan: 1,
+  config,
+});
 
 describe('readLatestRecordsExclusions', () => {
   it('hides out-of-wallet and keeps transfers when nothing is stored', () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
 import { useLoans } from '@/composable/data-queries/loans';
-import { partitionLoans } from '@/pages/loans/utils/partition-loans';
+import { partitionLoans } from '@/common/utils/partition-loans';
 import { computed } from 'vue';
 
 import LoansItem from './loans-item.vue';

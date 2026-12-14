@@ -4,25 +4,27 @@ import {
   NO_PAYMENT_TYPE_OPTION,
   NULLABLE_PAYMENT_TYPE_OPTIONS,
 } from '@/common/const';
+import { formatExternalUrlLabel, safeExternalUrl } from '@/common/utils/external-url';
 import * as Collapsible from '@/components/lib/ui/collapsible';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
 import { useAccountAccess } from '@/composable/use-account-access';
 import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { toLocalCurrencyNumber } from '@/js/helpers';
-import { useCurrenciesStore } from '@/stores';
-import { ACCOUNT_TYPES, AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
-import { ChevronDownIcon, ChevronUpIcon } from '@lucide/vue';
+import { isValueTrackedAccount, useCurrenciesStore } from '@/stores';
+import { ACCOUNT_TYPES, AccountModel, isCashCategory, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const CreditLimitEditPopover = defineAsyncComponent(() => import('./credit-limit-edit-popover.vue'));
 const InitialBalanceEditPopover = defineAsyncComponent(() => import('./initial-balance-edit-popover.vue'));
-const AccountCategoryEditPopover = defineAsyncComponent(() => import('./account-category-edit-popover.vue'));
+const AccountCategoryEditDialog = defineAsyncComponent(() => import('./account-category-edit-dialog.vue'));
 const AccountDefaultPaymentTypeEditPopover = defineAsyncComponent(
   () => import('./account-default-payment-type-edit-popover.vue'),
 );
+const AccountExternalUrlEditPopover = defineAsyncComponent(() => import('./account-external-url-edit-popover.vue'));
 
 const { t } = useI18n();
 
@@ -36,9 +38,12 @@ const isOpen = ref(false);
 
 const currencyCode = useAccountCurrencyCode({ account: toRef(() => props.account) });
 const { isOwner } = useAccountAccess(toRef(() => props.account));
-// Loan and vehicle categories are locked to their dedicated flows on the backend.
+// The backend never moves an account in or out of these categories.
 const isCategoryEditable = computed(
-  () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
+  () =>
+    isOwner.value &&
+    !isDedicatedFlowAccountCategory(props.account.accountCategory) &&
+    !isValueTrackedAccount({ account: props.account }),
 );
 const defaultPaymentTypeLabelKey = computed(
   () =>
@@ -47,31 +52,55 @@ const defaultPaymentTypeLabelKey = computed(
       NO_PAYMENT_TYPE_OPTION
     ).label,
 );
+// Credit limits and payment types are cash concepts; other categories get their value from their own flow.
+const isCash = computed(() => isCashCategory({ category: props.account.accountCategory }));
 const isInitialBalanceEditable = computed(
   () => isCategoryEditable.value && props.account.type === ACCOUNT_TYPES.system,
+);
+const externalUrlHref = computed(() => safeExternalUrl({ value: props.account.externalUrl }));
+const externalUrlLabel = computed(() =>
+  externalUrlHref.value ? formatExternalUrlLabel({ value: externalUrlHref.value }) : null,
 );
 </script>
 
 <template>
   <Tabs.TabsContent :value="tabName">
     <div class="grid gap-4 py-6 text-sm">
-      <div class="flex items-center justify-between gap-2">
-        <span>{{ t('pages.account.details.creditLimit') }}</span>
+      <template v-if="isCash">
+        <div class="flex items-center justify-between gap-2">
+          <span>{{ t('pages.account.details.creditLimit') }}</span>
 
-        <div class="flex items-center gap-1.5">
-          <span>{{ toLocalCurrencyNumber(account.creditLimit, { currency: currencyCode }) }} {{ currencyCode }}</span>
+          <div class="flex items-center gap-1.5">
+            <span
+              >{{
+                toLocalCurrencyNumber(account.creditLimit, {
+                  currency: currencyCode,
+                  meta: account.currencyMeta,
+                  fullPrecision: true,
+                })
+              }}
+              {{ currencyCode }}</span
+            >
 
-          <CreditLimitEditPopover v-if="isOwner" :account="account" :currency-code="currencyCode" />
+            <CreditLimitEditPopover v-if="isOwner" :account="account" :currency-code="currencyCode" />
+          </div>
         </div>
-      </div>
-      <Separator />
+        <Separator />
+      </template>
 
       <div class="flex items-center justify-between gap-2">
         <span>{{ t('pages.account.details.initialBalance') }}</span>
 
         <div class="flex items-center gap-1.5">
           <span
-            >{{ toLocalCurrencyNumber(account.initialBalance, { currency: currencyCode }) }} {{ currencyCode }}</span
+            >{{
+              toLocalCurrencyNumber(account.initialBalance, {
+                currency: currencyCode,
+                meta: account.currencyMeta,
+                fullPrecision: true,
+              })
+            }}
+            {{ currencyCode }}</span
           >
 
           <InitialBalanceEditPopover v-if="isInitialBalanceEditable" :account="account" :currency-code="currencyCode" />
@@ -86,17 +115,40 @@ const isInitialBalanceEditable = computed(
             {{ t(ACCOUNT_CATEGORIES_TRANSLATION_KEYS[account.accountCategory]) }}
           </span>
 
-          <AccountCategoryEditPopover v-if="isCategoryEditable" :account="account" />
+          <AccountCategoryEditDialog v-if="isCategoryEditable" :account="account" />
         </div>
       </div>
       <Separator />
+      <template v-if="isCash">
+        <div class="flex items-center justify-between gap-2">
+          <span>{{ t('pages.account.details.defaultPaymentType') }}</span>
+
+          <div class="flex items-center gap-1.5">
+            <span>{{ t(defaultPaymentTypeLabelKey) }}</span>
+
+            <AccountDefaultPaymentTypeEditPopover v-if="isOwner" :account="account" />
+          </div>
+        </div>
+        <Separator />
+      </template>
+
       <div class="flex items-center justify-between gap-2">
-        <span>{{ t('pages.account.details.defaultPaymentType') }}</span>
+        <span>{{ $t('pages.account.details.externalUrl') }}</span>
 
-        <div class="flex items-center gap-1.5">
-          <span>{{ t(defaultPaymentTypeLabelKey) }}</span>
+        <div class="flex min-w-0 items-center gap-1.5">
+          <a
+            v-if="externalUrlHref"
+            :href="externalUrlHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-primary-text inline-flex max-w-52 items-center gap-1 hover:underline"
+          >
+            <span class="truncate">{{ externalUrlLabel }}</span>
+            <ExternalLinkIcon class="size-3.5 shrink-0" />
+          </a>
+          <span v-else class="text-muted-foreground">{{ $t('pages.account.details.externalUrlNotSet') }}</span>
 
-          <AccountDefaultPaymentTypeEditPopover v-if="isOwner" :account="account" />
+          <AccountExternalUrlEditPopover v-if="isOwner" :account="account" />
         </div>
       </div>
       <Separator />

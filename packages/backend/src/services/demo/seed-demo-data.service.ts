@@ -1,11 +1,14 @@
 import type { RecordId } from '@bt/shared/types';
 import {
+  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   TRACKER_STATUSES,
   DEPRECIATION_PRESET,
   LOAN_TYPE,
   SUPPORTED_LOAN_TYPES,
   VEHICLE_CLASS,
+  type Cents,
+  asCents,
 } from '@bt/shared/types';
 import { VENTURE_CASH_FLOW_MODE, VENTURE_EVENT_TYPE, VENTURE_SPV_SUBTYPE } from '@bt/shared/types/venture';
 import { getTranslatedCategories } from '@common/const/default-categories';
@@ -203,8 +206,8 @@ export async function createAccounts({ userId }: { userId: number }): Promise<Ac
       name: accountConfig.name,
       currencyCode: accountConfig.currency,
       accountCategory: accountConfig.type,
-      initialBalance: Money.fromCents(accountConfig.initialBalance),
-      creditLimit: Money.fromCents(accountConfig.creditLimit || 0),
+      initialBalance: Money.fromCents(asCents(accountConfig.initialBalance)),
+      creditLimit: Money.fromCents(asCents(accountConfig.creditLimit || 0)),
       type: ACCOUNT_TYPES.system,
       logoDomain,
       logoInitials,
@@ -219,9 +222,9 @@ export async function createAccounts({ userId }: { userId: number }): Promise<Ac
 }
 
 /** Rounds a cents amount to the nearest $10 so a derived limit reads as a number a person chose. */
-function roundToNearestTenDollars({ cents }: { cents: number }): number {
+function roundToNearestTenDollars({ cents }: { cents: number }): Cents {
   const step = 1000;
-  return Math.max(step, Math.round(cents / step) * step);
+  return asCents(Math.max(step, Math.round(cents / step) * step));
 }
 
 /**
@@ -409,6 +412,29 @@ export async function setupVehicles({ userId, referenceDate }: { userId: number;
   }
 
   logger.info(`Created ${DEMO_VEHICLES.length} demo vehicles for user ${userId}`);
+}
+
+/** One valuables account with an opening valuation and a later appraisal, so the value history has a step. */
+export async function setupAssets({ userId, referenceDate }: { userId: number; referenceDate: Date }): Promise<void> {
+  const asset = await accountsService.createAccount({
+    userId,
+    name: 'Watch Collection',
+    currencyCode: DEMO_CONFIG.baseCurrency,
+    accountCategory: ACCOUNT_CATEGORIES.asset,
+    initialBalance: Money.fromDecimal(7800),
+    valueAsOf: format(subYears(referenceDate, 2), 'yyyy-MM-dd'),
+    creditLimit: Money.zero(),
+    type: ACCOUNT_TYPES.system,
+  });
+  if (!asset) return;
+
+  await adjustAccountBalance({
+    userId,
+    accountId: asset.id,
+    targetBalance: Money.fromDecimal(9400),
+    note: 'Insurance appraisal',
+    time: subMonths(referenceDate, 4),
+  });
 }
 
 /**

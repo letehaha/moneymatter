@@ -13,6 +13,9 @@
         "requestNote": "Tidak ingin menggunakan Crowdin? Minta bahasa di {boardLink} kami.",
         "requestNoteLink": "papan fitur",
         "action": "Berkontribusi di Crowdin"
+      },
+      "region": {
+        "title": "Region"
       }
     }
   }

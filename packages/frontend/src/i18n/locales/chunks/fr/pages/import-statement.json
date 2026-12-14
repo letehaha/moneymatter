@@ -105,8 +105,6 @@
         "currency": "Devise :",
         "currencyNotDetected": "Impossible de détecter la devise du relevé. Veuillez sélectionner la devise manuellement :",
         "currencyMismatch": "La devise du relevé ({statementCurrency}) est différente de celle du compte ({accountCurrency}). Les opérations seront importées avec la devise du compte.",
-        "yourCurrenciesGroup": "Vos devises",
-        "allCurrenciesGroup": "Toutes les devises",
         "createNew": "Créer un compte",
         "back": "Retour",
         "importTransactions": "Importer les opérations",

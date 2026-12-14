@@ -3,8 +3,8 @@
     :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
     :class="
       cn(
-        'hover:bg-muted/40 focus-visible:ring-ring/40 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 @[40rem]/paid-off-list:py-3.5',
-        'transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        'hover:bg-hover focus-visible:ring-ring/25 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 @[40rem]/paid-off-list:py-3.5',
+        'transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
       )
     "
   >
@@ -90,6 +90,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
+import { getClosedDate } from '../utils/paid-off-stats';
+
 const props = defineProps<{ loan: LoanApi }>();
 
 const { formatAmountByCurrencyCode } = useFormatCurrency();
@@ -99,28 +101,24 @@ const { t } = useI18n();
 const DATE_FORMAT = 'MMM yyyy';
 
 const repaidDisplay = computed(() =>
-  formatAmountByCurrencyCode(props.loan.loanDetails.originalPrincipal, props.loan.currencyCode),
+  formatAmountByCurrencyCode({
+    amount: props.loan.loanDetails.originalPrincipal,
+    currencyCode: props.loan.currencyCode,
+  }),
 );
 
 const interestPaidDisplay = computed(() => {
   const estimatedInterestPaid = props.loan.projection.estimatedInterestPaid;
   if (estimatedInterestPaid === null) return '—';
-  return formatAmountByCurrencyCode(estimatedInterestPaid, props.loan.currencyCode);
+  return formatAmountByCurrencyCode({ amount: estimatedInterestPaid, currencyCode: props.loan.currencyCode });
 });
 
 const openedDisplay = computed(() => formatDate(parseISO(props.loan.loanDetails.startDate), DATE_FORMAT));
 
-// A loan is marked paid off by a `paid_off` event; on reopen-then-repay a second one is appended,
-// so the last event carries the definitive closed date.
-const closedDate = computed(() => {
-  const paidOffEvents = props.loan.loanDetails.events.filter((event) => event.type === 'paid_off');
-  return paidOffEvents.at(-1)?.at ?? null;
-});
-
 const closedDisplay = computed(() => {
-  const date = closedDate.value;
+  const date = getClosedDate({ events: props.loan.loanDetails.events });
   if (!date) return '—';
-  return formatDate(parseISO(date), DATE_FORMAT);
+  return formatDate(date, DATE_FORMAT);
 });
 
 const subLine = computed(() => {

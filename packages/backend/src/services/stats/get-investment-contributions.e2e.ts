@@ -1,4 +1,4 @@
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
@@ -120,6 +120,42 @@ describe('GET /stats/investment-contributions', () => {
     expect(portfolios).toEqual([{ portfolioId: kept.id, name: kept.name }]);
   });
 
+  it('counts the interest of a loan payment against savings, but not its principal', async () => {
+    const account = await helpers.createAccount({ raw: true });
+    const loan = await helpers.createLoan({
+      payload: helpers.buildCreateLoanPayload({
+        initialBalance: 1000,
+        originalPrincipal: 1000,
+        currencyCode: global.BASE_CURRENCY_CODE,
+      }),
+      raw: true,
+    });
+
+    await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 1000,
+        transactionType: TRANSACTION_TYPES.income,
+        time: `${JAN.start}T10:00:00.000Z`,
+      }),
+      raw: true,
+    });
+    await helpers.createTransaction({
+      payload: {
+        ...helpers.buildTransactionPayload({ accountId: account.id, amount: 300, time: `${JAN.start}T11:00:00.000Z` }),
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+        destinationAccountId: loan.id as RecordId,
+        destinationAmount: 200,
+        countPrincipalAsSpending: false,
+      },
+      raw: true,
+    });
+
+    const { buckets } = await helpers.getInvestmentContributions({ ...RANGE, raw: true });
+
+    expect(buckets[0]!.savingsNet).toBe(900);
+  });
+
   it('reports user-wide savings as income minus expenses per bucket, independent of contributions', async () => {
     const account = await helpers.createAccount({ raw: true });
 
@@ -159,6 +195,34 @@ describe('GET /stats/investment-contributions', () => {
     expect(buckets[0]!.total).toBe(0);
     expect(buckets[0]!.byPortfolio).toEqual([]);
     expect(portfolios).toEqual([]);
+  });
+
+  it('nets each side of a cross-month refund out of savings in its own month', async () => {
+    const account = await helpers.createAccount({ raw: true });
+
+    const [expenseTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 2000,
+        transactionType: TRANSACTION_TYPES.expense,
+        time: '2026-01-10T10:00:00.000Z',
+      }),
+      raw: true,
+    });
+    const [refundTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 500,
+        transactionType: TRANSACTION_TYPES.income,
+        time: '2026-02-05T10:00:00.000Z',
+      }),
+      raw: true,
+    });
+    await helpers.createSingleRefund({ originalTxId: expenseTx.id, refundTxId: refundTx.id });
+
+    const { buckets } = await helpers.getInvestmentContributions({ ...RANGE, raw: true });
+
+    expect(buckets.map((bucket) => bucket.savingsNet)).toEqual([-1500, 0]);
   });
 
   it('returns zeroed buckets and an empty legend for a user with no portfolios', async () => {

@@ -15,7 +15,7 @@
           "stepTitle": "Ziehe deine Register.csv hierher",
           "description": "YNAB → Budget → Budget exportieren → entpacken → verwende die Datei Register.csv.",
           "maxSize": "Bis zu 10 MB.",
-          "parsing": "Verarbeite…",
+          "parsing": "Analysiere...",
           "continueToPreview": "Weiter",
           "errors": {
             "invalidFormat": "Bitte lade eine .csv-Datei hoch."
@@ -31,7 +31,7 @@
           "transfers": "Umbuchungen",
           "dateRange": "Zeitraum: {from} → {to}",
           "accountsHelper": "Bestätige für jedes YNAB-Konto die Währung.",
-          "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen – und alle Umbuchungen zu oder von ihnen – werden nicht importiert.",
+          "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen – sowie alle Umbuchungen auf oder von diesem Konto – werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen – sowie alle Umbuchungen auf oder von diesen Konten – werden nicht importiert.",
           "warningsTitle": "Warnungen",
           "rowPrefix": "Zeile {rowIndex}:",
           "startOver": "Von vorn beginnen",
@@ -50,7 +50,7 @@
           "starting": "Starte den Import…",
           "progressCount": "{processed} / {total}",
           "statusQueued": "In Warteschlange",
-          "statusRunning": "Importieren…",
+          "statusRunning": "Importiere...",
           "statusCompleted": "Fertig",
           "statusFailed": "Fehlgeschlagen",
           "failed": "Der Import konnte nicht abgeschlossen werden."

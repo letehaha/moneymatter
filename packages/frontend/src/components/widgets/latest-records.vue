@@ -25,7 +25,7 @@ import { computed, inject, ref } from 'vue';
 
 import EmptyState from './components/empty-state.vue';
 import LatestRecordsSettingsPopover from './components/latest-records-settings-popover.vue';
-import LoadingState from './components/loading-state.vue';
+import LatestRecordsSkeleton from './skeletons/latest-records-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {
   buildLatestRecordsTransferNatures,
@@ -140,7 +140,9 @@ function formatDueDate({ dueDate }: { dueDate: string }): string {
 
 const isFetching = computed(() => isTxFetching.value || (includeScheduled.value && isScheduledFetching.value));
 const isInitialLoading = computed(() => isTxFetching.value && (transactions.value?.length ?? 0) === 0);
-const isDataEmpty = computed(() => !isTxFetching.value && pastTransactions.value.length === 0);
+const isDataEmpty = computed(
+  () => !isFetching.value && pastTransactions.value.length === 0 && scheduledRows.value.length === 0,
+);
 </script>
 
 <template>
@@ -174,7 +176,7 @@ const isDataEmpty = computed(() => !isTxFetching.value && pastTransactions.value
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <LatestRecordsSkeleton />
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>
@@ -209,7 +211,7 @@ const isDataEmpty = computed(() => !isTxFetching.value && pastTransactions.value
           <div class="flex shrink-0 items-center gap-1.5">
             <span class="text-sm font-medium">
               <template v-if="sub.expectedCurrencyCode && sub.expectedAmount != null">
-                {{ formatAmountByCurrencyCode(sub.expectedAmount, sub.expectedCurrencyCode) }}
+                {{ formatAmountByCurrencyCode({ amount: sub.expectedAmount, currencyCode: sub.expectedCurrencyCode }) }}
               </template>
               <template v-else-if="sub.expectedAmount != null">
                 {{ formatBaseCurrency(sub.expectedAmount) }}

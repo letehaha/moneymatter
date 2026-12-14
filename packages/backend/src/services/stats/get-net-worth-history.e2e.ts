@@ -123,6 +123,7 @@ describe('[Stats] Net worth history', () => {
           accountId: creditCard.id,
           amount: 500,
           transactionType: TRANSACTION_TYPES.expense,
+          time: monthTwoAgoStart.toISOString(),
         }),
         raw: true,
       });
@@ -215,6 +216,38 @@ describe('[Stats] Net worth history', () => {
       expect(unknownGranularity.statusCode).toBe(422);
       expect(tooManyBuckets.statusCode).toBe(422);
     }, 60_000);
+
+    // Shipped iOS builds sum only the asset kinds they know, so without the param an asset stays in cash.
+    it('folds asset accounts into cash unless splitRealAssets is requested', async () => {
+      await helpers.createAccount({ payload: helpers.buildAccountPayload({ initialBalance: 1000 }), raw: true });
+      await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 500,
+          valueAsOf: formatDay(subMonths(new Date(), 3)),
+        }),
+        raw: true,
+      });
+      const range = {
+        from: formatDay(startOfMonth(new Date())),
+        to: formatDay(new Date()),
+        granularity: 'monthly',
+      } as const;
+
+      const legacy = await helpers.getNetWorthHistory({ ...range, raw: true });
+      const split = await helpers.getNetWorthHistory({ ...range, splitRealAssets: true, raw: true });
+
+      expect(legacy.points.at(-1)).toMatchObject({
+        assets: { cash: 1500, realAssets: 0 },
+        assetsTotal: 1500,
+        netWorth: 1500,
+      });
+      expect(split.points.at(-1)).toMatchObject({
+        assets: { cash: 1000, realAssets: 500 },
+        assetsTotal: 1500,
+        netWorth: 1500,
+      });
+    });
 
     it('excludes excludeFromStats credit-card accounts from liabilities', async () => {
       const from = formatDay(startOfMonth(new Date()));
@@ -466,6 +499,24 @@ describe('[Stats] Net worth history', () => {
       expect(monthOneAgo!.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(-200_000);
       // Only the anchor-day (last) bucket folds the payoff in.
       expect(current!.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(0);
+    });
+
+    it('leaves a loan out of buckets that end before its start date', async () => {
+      const from = formatDay(startOfMonth(subMonths(new Date(), 2)));
+      const to = formatDay(new Date());
+
+      await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY.code,
+          initialBalance: 200_000,
+          startDate: formatDay(endOfMonth(subMonths(new Date(), 1))),
+        }),
+        raw: true,
+      });
+
+      const result = await helpers.getNetWorthHistory({ from, to, granularity: 'monthly', raw: true });
+
+      expect(result.points.map((point) => point.liabilities[ACCOUNT_CATEGORIES.loan])).toEqual([0, -200_000, -200_000]);
     });
 
     it('includes a vehicle at its purchase-anchored value in assets', async () => {

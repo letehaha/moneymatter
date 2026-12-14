@@ -1,7 +1,7 @@
 import { RecordId } from '@bt/shared/types';
 import { BudgetPlanTrends } from '@bt/shared/types';
-import { centsToApiDecimal } from '@common/types/money';
-import { toUtcDateString } from '@common/utils/date';
+import { minorUnitsToApiDecimal } from '@common/types/money';
+import { toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
 
@@ -15,16 +15,20 @@ export const getTrends = async ({
   planId,
   until,
   count,
+  timezone,
 }: {
   userId: number;
   planId: RecordId;
   until?: RecordId;
   count: number;
+  timezone: string;
 }): Promise<BudgetPlanTrends> => {
   const plan = await findPlan({ planId, userId });
 
-  const today = toUtcDateString(new Date());
-  const views = foldPlan(await loadFoldInput({ plan, today }));
+  const today = toZonedDateString({ date: new Date(), timezone });
+  const foldInput = await loadFoldInput({ plan, today, timezone });
+  const { decimals } = foldInput;
+  const views = foldPlan(foldInput);
 
   const last = until
     ? views.findIndex((view) => view.period.id === until)
@@ -38,15 +42,15 @@ export const getTrends = async ({
       periodId: period.id,
       startDate: period.startDate,
       endDate: period.endDate,
-      assigned: centsToApiDecimal(header.totalAssigned),
-      activity: centsToApiDecimal(header.totalActivity),
-      carriedIn: centsToApiDecimal(header.totalCarriedIn),
-      available: centsToApiDecimal(header.totalAvailable),
+      assigned: minorUnitsToApiDecimal({ value: lines.reduce((sum, line) => sum + line.assigned, 0), decimals }),
+      activity: minorUnitsToApiDecimal({ value: header.totalActivity, decimals }),
+      carriedIn: minorUnitsToApiDecimal({ value: header.totalCarriedIn, decimals }),
+      available: minorUnitsToApiDecimal({ value: header.totalAvailable, decimals }),
       lines: lines.map((line) => ({
         lineId: line.lineId,
-        assigned: centsToApiDecimal(line.assigned),
-        activity: centsToApiDecimal(line.activity),
-        available: centsToApiDecimal(line.available),
+        assigned: minorUnitsToApiDecimal({ value: line.assigned, decimals }),
+        activity: minorUnitsToApiDecimal({ value: line.activity, decimals }),
+        available: minorUnitsToApiDecimal({ value: line.available, decimals }),
       })),
     })),
   };

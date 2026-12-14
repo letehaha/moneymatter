@@ -37,10 +37,10 @@ export default class LoanDetails extends Model {
   })
   loanType!: LOAN_TYPE;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare originalPrincipal: Money;
 
-  @MoneyField({ storage: 'cents' })
+  @MoneyField()
   declare refOriginalPrincipal: Money;
 
   // Postgres returns DECIMAL columns as strings; parse at the model boundary
@@ -76,16 +76,16 @@ export default class LoanDetails extends Model {
   })
   balanceAnchorDate!: string;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare minPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare refMinPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare plannedPayment: Money | null;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare refPlannedPayment: Money | null;
 
   @Column({
@@ -106,6 +106,17 @@ export default class LoanDetails extends Model {
   })
   accountNumber!: string | null;
 
+  @ForeignKey(() => Accounts)
+  @Column({
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  securedByAccountId!: RecordId | null;
+
+  /** Seeds `Transactions.countPrincipalAsSpending` on new payments to this loan. */
+  @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
+  declare countPrincipalAsSpending: boolean;
+
   @Column({
     type: DataType.JSONB,
     allowNull: false,
@@ -116,8 +127,11 @@ export default class LoanDetails extends Model {
   declare createdAt: Date;
   declare updatedAt: Date;
 
-  @BelongsTo(() => Accounts, { foreignKey: 'accountId' })
+  @BelongsTo(() => Accounts, { as: 'account', foreignKey: 'accountId' })
   account!: Accounts;
+
+  @BelongsTo(() => Accounts, { as: 'securedByAccount', foreignKey: 'securedByAccountId', onDelete: 'SET NULL' })
+  securedByAccount!: Accounts | null;
 
   @BelongsTo(() => Users)
   user!: Users;

@@ -91,7 +91,7 @@
         }
       },
       "organize": {
-        "button": "Organización",
+        "button": "Organizar",
         "hint": "Arrastra un grupo a otro para anidarlo",
         "save": "Guardar cambios",
         "topLevel": "Nivel superior",

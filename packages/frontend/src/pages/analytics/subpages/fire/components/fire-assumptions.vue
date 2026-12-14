@@ -62,7 +62,7 @@
 
             <i18n-t keypath="analytics.fire.assumptions.savingsNote" tag="p" class="text-muted-foreground text-xs">
               <template #link>
-                <RouterLink :to="{ name: ROUTES_NAMES.settingsGeneral }" class="text-primary-text hover:underline">
+                <RouterLink :to="{ name: ROUTES_NAMES.settingsTransactions }" class="text-primary-text hover:underline">
                   {{ $t('analytics.fire.assumptions.savingsNoteLink') }}
                 </RouterLink>
               </template>
@@ -302,7 +302,7 @@ import { useI18n } from 'vue-i18n';
 import { type AssumptionSection, useAssumptionSections } from '../composables/use-assumption-sections';
 
 export type FireFocusField = 'spending' | 'contribution' | 'counts' | 'return' | 'barista' | 'birthYear' | 'coastAge';
-export type FireToggleSource = 'includeVentures' | 'includeVehicles' | 'includeLoans';
+export type FireToggleSource = 'includeVentures' | 'includeVehicles' | 'includeRealAssets' | 'includeLoans';
 
 type NumberKey =
   | 'annualSpendingOverride'
@@ -456,8 +456,14 @@ const countRows = computed<{ key: string; label: string; amount: number; setting
     {
       key: 'vehicles',
       label: t('analytics.fire.assumptions.countsVehicles'),
-      amount: buckets.vehicles,
+      amount: buckets.vehicles + buckets.vehicleLoans,
       setting: 'includeVehicles',
+    },
+    {
+      key: 'realAssets',
+      label: t('analytics.fire.assumptions.countsRealAssets'),
+      amount: buckets.realAssets + buckets.realAssetLoans,
+      setting: 'includeRealAssets',
     },
     {
       key: 'loans',

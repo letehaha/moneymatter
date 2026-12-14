@@ -1,5 +1,6 @@
 import { FEATURES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { transactionFilterFields } from '@controllers/transactions.controller/transaction-filters';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getTransactionPortfolioLink } from '@services/investments/portfolios/transfers';
@@ -69,7 +70,7 @@ import { searchTransactionsTool } from './search-transactions';
 
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE = makeExtra({ scopes: ['finance:read', 'finance:delete'], features: [FEATURES.attachments] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const searchService = jest.mocked(getTransactions);
@@ -151,6 +152,34 @@ describe('search_transactions', () => {
         endDate: '2027-01-01T00:00:00.000Z',
       }),
     );
+  });
+
+  it('passes linkedAssetId to the transactions query and rejects one that is not an id', async () => {
+    searchService.mockResolvedValue([] as never);
+
+    await call({ tool, args: { linkedAssetId: ACCOUNT_ID } });
+
+    expect(searchService).toHaveBeenCalledWith(expect.objectContaining({ userId: 42, linkedAssetId: ACCOUNT_ID }));
+    expect(schema.safeParse({ linkedAssetId: 'flat' }).success).toBe(false);
+  });
+
+  it('compares amountMin/amountMax against the base-currency amount when amountCurrency is base', async () => {
+    searchService.mockResolvedValue([] as never);
+
+    await call({ tool, args: { amountMin: 5, amountMax: 20 } });
+    await call({ tool, args: { amountMin: 5, amountMax: 20, amountCurrency: 'base' } });
+
+    const original = searchService.mock.calls[0]![0];
+    expect(original.amountGte!.toNumber()).toBe(5);
+    expect(original.amountLte!.toNumber()).toBe(20);
+    expect(original.refAmountGte).toBeUndefined();
+
+    const base = searchService.mock.calls[1]![0];
+    expect(base.refAmountGte!.toNumber()).toBe(5);
+    expect(base.refAmountLte!.toNumber()).toBe(20);
+    expect(base.amountGte).toBeUndefined();
+    expect(base.amountLte).toBeUndefined();
+    expect(schema.safeParse({ amountCurrency: 'usd' }).success).toBe(false);
   });
 
   it('leaves isPlanned and payeeIds out of the query when they are not given', async () => {
@@ -502,10 +531,10 @@ describe('confirm_planned_transaction', () => {
     expect(updateService).not.toHaveBeenCalled();
   });
 
-  it('says in its description that bank plans are confirmed by sync and that a linked subscription period settles', () => {
+  it('says in its description that bank plans are confirmed by sync and that a linked recurring payment period settles', () => {
     expect(tool.config.description).toMatch(/bank/i);
     expect(tool.config.description).toMatch(/sync/i);
-    expect(tool.config.description).toMatch(/subscription/i);
+    expect(tool.config.description).toMatch(/recurring payment/i);
   });
 });
 
@@ -514,18 +543,18 @@ describe('bulk_delete_transactions', () => {
 
   beforeEach(() => {
     resolveTargets.mockResolvedValue([ID_1, ID_2]);
-    bulkDeleteService.mockResolvedValue({ deletedCount: 2, deletedIds: [ID_1, ID_2] });
+    bulkDeleteService.mockResolvedValue({ deletedCount: 2, deletedIds: [ID_1, ID_2], skippedIds: [] });
   });
 
   it('deletes explicit ids', async () => {
     resolveTargets.mockResolvedValue([ID_1]);
-    bulkDeleteService.mockResolvedValue({ deletedCount: 1, deletedIds: [ID_1] });
+    bulkDeleteService.mockResolvedValue({ deletedCount: 1, deletedIds: [ID_1], skippedIds: [] });
 
     const data = await call({ tool, args: { transactionIds: [ID_1] }, extra: DELETE });
 
     expect(resolveTargets).toHaveBeenCalledWith({ userId: 42, transactionIds: [ID_1], selection: undefined });
     expect(bulkDeleteService).toHaveBeenCalledWith({ userId: 42, transactionIds: [ID_1] });
-    expect(data).toEqual({ deletedCount: 1, deletedIds: [ID_1] });
+    expect(data).toEqual({ deletedCount: 1, deletedIds: [ID_1], skippedIds: [] });
   });
 
   it('deletes what the filters match, less the excluded ids, with the filters mapped for the service', async () => {
@@ -572,12 +601,14 @@ describe('bulk_delete_transactions', () => {
     { label: 'an empty note search', filters: { noteSearch: '' } },
     { label: 'a note search of only separators', filters: { noteSearch: ',' } },
     { label: 'a note search of only whitespace', filters: { noteSearch: '  ,  ' } },
+    { label: 'a blank search', filters: { search: '   ' } },
     { label: 'a lone keepRefundsForTxId', filters: { keepRefundsForTxId: ID_1 } },
     {
       label: 'keepRefundsForTxId with excludeRefundTxs off',
       filters: { keepRefundsForTxId: ID_1, excludeRefundTxs: false },
     },
     { label: 'an empty transferNatures list', filters: { transferNatures: [] } },
+    { label: 'an amount currency without amount bounds', filters: { amountCurrency: 'base' } },
     {
       label: 'a legacy exclude flag overridden by the all operation',
       filters: { excludeTransfer: true, transferFilter: 'all' },
@@ -600,6 +631,7 @@ describe('bulk_delete_transactions', () => {
     { label: 'a date bound', filters: { from: '2026-10-01T00:00:00.000Z' } },
     { label: 'an account', filters: { accountIds: [ACCOUNT_ID] } },
     { label: 'a note search', filters: { noteSearch: 'coffee' } },
+    { label: 'a search', filters: { search: 'coffee' } },
     { label: 'a transaction type', filters: { transactionType: TRANSACTION_TYPES.expense } },
     { label: 'a switched-on flag', filters: { excludeTransfer: true } },
     { label: 'the only-refunds operation', filters: { refundFilter: 'only' } },
@@ -610,6 +642,7 @@ describe('bulk_delete_transactions', () => {
     },
     { label: 'a legacy exclude flag with no operation set', filters: { excludeRefunds: true } },
     { label: 'an exact transfer natures list', filters: { transferNatures: ['not_transfer'] } },
+    { label: 'a base-currency amount bound', filters: { amountGte: 5, amountCurrency: 'base' } },
   ])('still deletes by $label alone', async ({ filters }) => {
     await call({ tool, args: { filters }, extra: DELETE });
 

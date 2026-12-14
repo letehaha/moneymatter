@@ -1,15 +1,15 @@
 {
   "common": {
-    "loading": "Đang tải...",
+    "loading": "Loading...",
     "new": "New",
     "actions": {
-      "loading": "Đang tải...",
+      "loading": "Loading...",
       "signUp": "Sign up",
-      "save": "Lưu",
-      "cancel": "Hủy",
+      "save": "Save",
+      "cancel": "Cancel",
       "back": "Back",
       "accept": "Accept",
-      "delete": "Xóa",
+      "delete": "Delete",
       "edit": "Edit",
       "addSubcategory": "Add subcategory",
       "settings": "Settings",
@@ -28,13 +28,15 @@
       "retry": "Try again",
       "copyInviteLink": "Copy invite link",
       "moveTo": "Move to…",
-      "learnMore": "Learn more"
+      "learnMore": "Learn more",
+      "undo": "Undo",
+      "more": "More"
     },
     "ui": {
       "close": "Close",
       "actions": "Actions",
       "chooseAction": "Choose an action",
-      "other": "Khác",
+      "other": "Other",
       "refund": "Refund",
       "split": "Split",
       "deletedBadge": "Deleted"
@@ -56,6 +58,10 @@
     "errors": {
       "copyToClipboardFailed": "Failed to copy to clipboard",
       "settingsSaveFailed": "Couldn't save your settings. Please try again."
+    },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Subscriptions summary can't convert {currencies} to your base currency. Connect the currency in Settings → Currencies.",
@@ -93,8 +99,28 @@
       "loan": "Loan",
       "mortgage": "Mortgage",
       "overdraft": "Overdraft",
-      "crypto": "Tiền mã hóa",
-      "vehicle": "Vehicle"
+      "crypto": "Crypto",
+      "vehicle": "Vehicle",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Credit card",
@@ -113,7 +139,7 @@
       "luxury": "Luxury",
       "ev": "Electric vehicle",
       "motorcycle": "Motorcycle",
-      "other": "Khác"
+      "other": "Other"
     },
     "depreciationPresets": {
       "classDefault": "Class default",
@@ -150,7 +176,9 @@
     },
     "transactions": {
       "delete": {
-        "success": "Successfully removed",
+        "success": "Moved to Trash",
+        "undoSuccess": "Restored",
+        "undoError": "Couldn't undo. You can still restore it from the Trash.",
         "error": "Failed to delete transaction!"
       },
       "submit": {
@@ -160,6 +188,7 @@
         "error": "Failed to unlink transactions!"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "This transaction was attached to the tracker by {handle}",
         "addedByRule": "Added by the tracker's rules",
         "matchedByAi": "Matched by AI",
@@ -257,18 +286,18 @@
       "updatedToast": "Logo updated",
       "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Letters (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Color",
       "colorSwatchAriaLabel": "Use color {color}",
       "customColorAriaLabel": "Pick a custom color",
       "lettersSelectedLabel": "Letters “{letters}”",
       "lettersHint": "1–2 letters or an emoji",
-      "chooseImage": "Choose image",
-      "replaceImage": "Replace image",
       "imageHint": "Cropped to a square and resized to 200×200 on your device.",
       "imageTooLarge": "The image is still over 50 KB after resizing. Try a simpler picture.",
-      "imageUnreadable": "That file couldn't be read as an image."
+      "imageUnreadable": "That file couldn't be read as an image.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Tìm biểu tượng…",
@@ -348,6 +377,7 @@
     "empty": "No notifications yet",
     "containerAriaLabel": "Notifications",
     "closeToast": "Close notification",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "View on GitHub",
     "newVersion": "New version {version}",
     "newRelease": "New release",
@@ -360,7 +390,7 @@
     },
     "tagReminder": {
       "thresholdMessage": "spent {amount} (threshold: {threshold})",
-      "existenceMessage": "{count} giao dịch | {count} giao dịch"
+      "existenceMessage": "{count} transaction | {count} transactions"
     },
     "share": {
       "sendFailedHint": "Open the sharing panel to resend."
@@ -368,6 +398,9 @@
     "goalReached": {
       "title": "Goal reached: {name}",
       "message": "You've saved {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"
@@ -472,6 +505,12 @@
       "plus": "Included in the Plus plan",
       "hint": "Your current plan doesn't include this feature. Upgrade to unlock it."
     },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
+    },
     "banner": {
       "trial": "{count} day left in your trial · {link} | {count} days left in your trial · {link}",
       "readOnly": "Your trial has ended. You can view and export your data; subscribe to keep editing. {link}",
@@ -548,37 +587,87 @@
   "transactionGroups": {
     "groupDialog": {
       "editTitle": "Edit group",
-      "nameLabel": "Tên",
+      "nameLabel": "Name",
       "noteLabel": "Note (optional)",
       "notePlaceholder": "Optional note...",
-      "loadingText": "Đang tải...",
-      "savingAction": "Lưu",
-      "cancelButton": "Hủy",
+      "loadingText": "Loading...",
+      "savingAction": "Save",
+      "cancelButton": "Cancel",
       "editAction": "Edit",
-      "deleteAction": "Xóa nhóm",
-      "transactionsLabel": "Giao dịch",
-      "deleteGroupTitle": "Xóa nhóm",
+      "deleteAction": "Delete group",
+      "transactionsLabel": "Transactions",
+      "deleteGroupTitle": "Delete group",
       "deleteGroupDescription": "Are you sure you want to delete \"{groupName}\"? The transactions will not be deleted.",
       "removeTransactionTitle": "Remove transaction from group",
       "removeTransactionDescription": "This will leave fewer than 2 transactions in the group, so the group will be deleted. Continue?",
       "removeTransactionDescriptionNormal": "Are you sure you want to remove this transaction from the group?",
       "removeButtonText": "Remove",
       "removeAndDeleteButtonText": "Remove & delete group",
-      "removeFromGroup": "Bỏ khỏi nhóm",
+      "removeFromGroup": "Remove from group",
       "saveError": "Couldn't save the group",
       "removeError": "Couldn't remove the transaction from the group",
-      "manageTransactions": "Quản lý",
+      "manageTransactions": "Manage",
       "showMoreNote": "Show more",
-      "showLessNote": "Thu gọn",
+      "showLessNote": "Show less",
       "summary": {
-        "transactions": "Giao dịch",
-        "net": "Thu chi ròng",
+        "transactions": "Transactions",
+        "net": "Net",
         "moneyIn": "Money in",
         "moneyOut": "Money out"
       }
     },
     "transactionGroupRecord": {
       "transactionCountLabel": "transactions"
+    }
+  },
+  "mcpToolsets": {
+    "core": {
+      "label": "Core",
+      "description": "Accounts, transactions, categories, tags, payees and reports"
+    },
+    "subscriptions": {
+      "label": "Recurring payments",
+      "description": "Recurring payments, their periods and planned transactions"
+    },
+    "budgetPlans": {
+      "label": "Budget plans",
+      "description": "Plans, lines, line goals and savings goals"
+    },
+    "trackers": {
+      "label": "Trackers",
+      "description": "Spending trackers and their suggestions"
+    },
+    "automations": {
+      "label": "Automations",
+      "description": "Rules, payee aliases, ignored payee names and tag reminders"
+    },
+    "review": {
+      "label": "Review and cleanup",
+      "description": "Transfer and refund matches, duplicates and stuck pending transactions"
+    },
+    "groupsTemplates": {
+      "label": "Groups and templates",
+      "description": "Transaction groups and transaction templates"
+    },
+    "investments": {
+      "label": "Investments",
+      "description": "Portfolios, holdings, securities and investment transactions"
+    },
+    "ventures": {
+      "label": "Ventures",
+      "description": "Venture platforms, deals and events"
+    },
+    "loansVehicles": {
+      "label": "Loans and vehicles",
+      "description": "Loans with their payments, and vehicles"
+    },
+    "currencies": {
+      "label": "Currencies",
+      "description": "Your currencies and exchange rates"
+    },
+    "imports": {
+      "label": "Imports and sharing",
+      "description": "Import batches (list, undo) and bank connections (status, unlink an account); sharing is read only."
     }
   }
 }

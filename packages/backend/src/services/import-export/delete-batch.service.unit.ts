@@ -32,7 +32,13 @@ const updateTransactionsMock = jest.fn<(params: unknown) => Promise<unknown>>();
 const batchFindOneMock = jest.fn<(params: unknown) => Promise<MockBatch | null>>();
 const effectsFindAllMock = jest.fn<(params: unknown) => Promise<MockEffect[]>>();
 const absorbMock = jest.fn<(params: AbsorbParams) => Promise<unknown>>();
-const lockAccountRowMock = jest.fn<(params: { accountId: string }) => Promise<{ id: string; type: string } | null>>();
+const lockAccountRowMock =
+  jest.fn<
+    (params: {
+      accountId: string;
+    }) => Promise<{ id: string; type: string; seamBalance?: Money; externalData?: unknown } | null>
+  >();
+const revalueMock = jest.fn<(params: { accountId: string }) => Promise<unknown>>();
 const deleteAccountByIdMock = jest.fn<(params: { id: string; userId: number }) => Promise<unknown>>();
 const bulkDeleteMock =
   jest.fn<
@@ -47,7 +53,8 @@ jest.mock('@models/transactions.model', () => ({
 jest.mock('@models/transactions-query', () => ({
   __esModule: true,
   countTransactions: async () => 0,
-  findTransactions: () => transactionsFindAllMock(),
+  findTransactions: async (params: { paranoid?: boolean }) =>
+    params.paranoid === false ? [] : transactionsFindAllMock(),
   updateTransactions: (params: unknown) => updateTransactionsMock(params),
 }));
 
@@ -81,6 +88,11 @@ jest.mock('@services/transactions/bulk-delete', () => ({
   bulkDelete: (params: { userId: number; transactionIds: string[] }) => bulkDeleteMock(params),
 }));
 
+jest.mock('@services/balances/revalue-balance-history.service', () => ({
+  __esModule: true,
+  revalueBalanceHistory: (params: { accountId: string }) => revalueMock(params),
+}));
+
 // The real wrapper needs a DB connection this unit test has none of. Running the body
 // straight through is what a committed run looks like to the caller.
 jest.mock('@services/common/with-transaction', () => ({
@@ -101,9 +113,20 @@ const BATCH_ID = 'batch-1';
 const HOUR_MS = 60 * 60 * 1000;
 
 function mockRows(count: number) {
-  findWithFiltersMock.mockResolvedValue(
-    Array.from({ length: count }, (_, i) => ({ id: `tx-${i}`, accountId: 'acc-1' })),
-  );
+  const rows = Array.from({ length: count }, (_, i) => ({
+    id: `tx-${i}`,
+    accountId: 'acc-1',
+    accountType: ACCOUNT_TYPES.system,
+    time: new Date(Date.now() - 10 * 24 * HOUR_MS),
+  }));
+  findWithFiltersMock.mockResolvedValue(rows);
+  return rows;
+}
+
+/** The row-by-row path re-reads the batch for its closing pass, which finds it emptied. */
+function mockRowsDeletedOneByOne(rows: MockRow[]) {
+  findWithFiltersMock.mockReset();
+  findWithFiltersMock.mockResolvedValueOnce(rows).mockResolvedValue([]);
 }
 
 function mockBatch({ importedAt, finishedAt }: { importedAt: Date; finishedAt: Date | null }): MockBatch {
@@ -121,7 +144,7 @@ describe('deleteImportBatch', () => {
   });
 
   it('throws ImportBatchTooLargeError above the sync cap without deleting anything', async () => {
-    mockRows(1001);
+    mockRows(101);
 
     await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(
       ImportBatchTooLargeError,
@@ -131,20 +154,20 @@ describe('deleteImportBatch', () => {
   });
 
   it('deletes an at-cap batch in a single bulkDelete call', async () => {
-    mockRows(1000);
+    mockRows(100);
 
     const result = await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID });
 
     expect(bulkDeleteMock).toHaveBeenCalledTimes(1);
-    expect(bulkDeleteMock.mock.calls[0]![0].transactionIds).toHaveLength(1000);
-    expect(result.deletedCount).toBe(1000);
-    expect(result.deletedIds).toHaveLength(1000);
+    expect(bulkDeleteMock.mock.calls[0]![0].transactionIds).toHaveLength(100);
+    expect(result.deletedCount).toBe(100);
+    expect(result.deletedIds).toHaveLength(100);
   });
 
   it('locks the affected accounts before deleting and reverses nothing when the batch has no batch row', async () => {
     mockRows(2);
     effectsFindAllMock.mockResolvedValue([
-      { accountId: 'acc-2', absorbedAmount: Money.fromCents(1500), createdByImport: false },
+      { accountId: 'acc-2', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
     ]);
 
     const result = await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID });
@@ -155,13 +178,61 @@ describe('deleteImportBatch', () => {
     expect(result).toEqual({ deletedCount: 2, deletedIds: ['tx-0', 'tx-1'] });
   });
 
-  it('deletes above the cap when maxRows is lifted (the background worker path)', async () => {
-    mockRows(1001);
+  it('deletes above the cap one row per bulkDelete call when maxRows is lifted (the background worker path)', async () => {
+    mockRowsDeletedOneByOne(mockRows(1001));
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
 
     const result = await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID, maxRows: Infinity });
 
-    expect(bulkDeleteMock.mock.calls[0]![0].transactionIds).toHaveLength(1001);
+    expect(bulkDeleteMock).toHaveBeenCalledTimes(1001);
+    expect(bulkDeleteMock.mock.calls.every(([params]) => params.transactionIds.length === 1)).toBe(true);
+    expect(batch.destroy).toHaveBeenCalledTimes(1);
+    expect(bulkDeleteMock.mock.invocationCallOrder.at(-1)!).toBeLessThan(batch.destroy.mock.invocationCallOrder[0]!);
     expect(result.deletedCount).toBe(1001);
+  });
+
+  it('deletes an intra-batch transfer pair with a single call on the background worker path', async () => {
+    mockRowsDeletedOneByOne([
+      {
+        id: 'tx-0',
+        accountId: 'acc-1',
+        transferId: 'transfer-1',
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      },
+      {
+        id: 'tx-1',
+        accountId: 'acc-2',
+        transferId: 'transfer-1',
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+      },
+    ]);
+    transactionsFindAllMock.mockResolvedValue([
+      { id: 'tx-0', transferId: 'transfer-1' },
+      { id: 'tx-1', transferId: 'transfer-1' },
+    ]);
+
+    const result = await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID, maxRows: Infinity });
+
+    expect(bulkDeleteMock.mock.calls.map(([params]) => params.transactionIds)).toEqual([['tx-0']]);
+    expect(result).toEqual({ deletedCount: 2, deletedIds: ['tx-0', 'tx-1'] });
+  });
+
+  it('leaves the batch row and its absorbs in place when a row fails mid-run on the background worker path', async () => {
+    mockRowsDeletedOneByOne(mockRows(5));
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+    effectsFindAllMock.mockResolvedValue([
+      { accountId: 'acc-1', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
+    ]);
+    bulkDeleteMock.mockResolvedValueOnce({ deletedCount: 1, deletedIds: ['tx-0'] });
+    bulkDeleteMock.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID, maxRows: Infinity })).rejects.toThrow(
+      'db down',
+    );
+
+    expect(bulkDeleteMock).toHaveBeenCalledTimes(2);
+    expect(absorbMock).not.toHaveBeenCalled();
+    expect(batch.destroy).not.toHaveBeenCalled();
   });
 
   it('reports every batch row as deleted even when bulkDelete skips a cascade-deleted intra-batch twin', async () => {
@@ -216,7 +287,7 @@ describe('deleteImportBatch', () => {
     mockRows(2);
     mockBatch({ importedAt: new Date(), finishedAt: null });
     effectsFindAllMock.mockResolvedValue([
-      { accountId: 'acc-1', absorbedAmount: Money.fromCents(1500), createdByImport: false },
+      { accountId: 'acc-1', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
     ]);
 
     await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(LockedError);
@@ -239,7 +310,7 @@ describe('deleteImportBatch', () => {
     mockRows(2);
     const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
     effectsFindAllMock.mockResolvedValue([
-      { accountId: 'acc-2', absorbedAmount: Money.fromCents(1500), createdByImport: false },
+      { accountId: 'acc-2', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
       { accountId: 'acc-3', absorbedAmount: Money.zero(), createdByImport: true },
     ]);
 
@@ -279,7 +350,7 @@ describe('deleteImportBatch', () => {
     mockRows(2);
     const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
     effectsFindAllMock.mockResolvedValue([
-      { accountId: 'acc-2', absorbedAmount: Money.fromCents(1500), createdByImport: false },
+      { accountId: 'acc-2', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
     ]);
     lockAccountRowMock.mockImplementation(async ({ accountId }) => ({
       id: accountId,
@@ -291,5 +362,58 @@ describe('deleteImportBatch', () => {
     expect(bulkDeleteMock).not.toHaveBeenCalled();
     expect(absorbMock).not.toHaveBeenCalled();
     expect(batch.destroy).not.toHaveBeenCalled();
+  });
+
+  describe('on an account with a bank seam', () => {
+    const mockSeamAccount = () =>
+      lockAccountRowMock.mockImplementation(async ({ accountId }) => ({
+        id: accountId,
+        type: ACCOUNT_TYPES.lunchflow,
+        seamBalance: Money.fromDecimal(1200),
+        externalData: { bankConnection: { linkedAt: new Date().toISOString(), linkingStrategy: 'forward-only' } },
+      }));
+
+    it('rebuilds its history once, after the delete, instead of reversing the absorb', async () => {
+      mockRows(2);
+      mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+      effectsFindAllMock.mockResolvedValue([
+        { accountId: 'acc-1', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
+      ]);
+      mockSeamAccount();
+
+      await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID });
+
+      expect(revalueMock.mock.calls).toEqual([[{ accountId: 'acc-1' }]]);
+      expect(bulkDeleteMock.mock.invocationCallOrder[0]!).toBeLessThan(revalueMock.mock.invocationCallOrder[0]!);
+      expect(absorbMock).not.toHaveBeenCalled();
+    });
+
+    it('refuses a batch holding a row dated from the seam on before the size cap queues it', async () => {
+      findWithFiltersMock.mockResolvedValue(
+        Array.from({ length: 101 }, (_, i) => ({
+          id: `tx-${i}`,
+          accountId: 'acc-1',
+          accountType: ACCOUNT_TYPES.system,
+          time: new Date(),
+        })),
+      );
+      mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+      mockSeamAccount();
+
+      await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(ValidationError);
+
+      expect(bulkDeleteMock).not.toHaveBeenCalled();
+    });
+
+    it('fails the undo when the rebuild fails', async () => {
+      mockRows(2);
+      const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+      mockSeamAccount();
+      revalueMock.mockRejectedValueOnce(new Error('rebuild failed'));
+
+      await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toThrow('rebuild failed');
+
+      expect(batch.destroy).not.toHaveBeenCalled();
+    });
   });
 });

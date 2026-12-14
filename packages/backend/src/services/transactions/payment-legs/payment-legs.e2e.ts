@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   PAYMENT_TYPES,
   type PaymentLegInput,
   type RecordId,
@@ -181,37 +182,44 @@ describe('Multi-account payments', () => {
     expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
   });
 
-  it('deletes the linked rows with the main row', async () => {
+  it('rejects deleting the main row until its legs are removed', async () => {
     const [card, voucher] = await createManualAccounts({ count: 2 });
     const main = await createPayment({ mainAccountId: card!.id, legs: [{ accountId: voucher!.id, amount: 30 }] });
 
-    await helpers.deleteTransaction({ id: main.id });
+    expect((await helpers.deleteTransaction({ id: main.id })).statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(await balanceOf({ id: card!.id })).toBe(930);
+    expect(await balanceOf({ id: voucher!.id })).toBe(970);
+    expect(await legsOf({ accountId: voucher!.id })).toHaveLength(1);
 
-    expect(await balanceOf({ id: card!.id })).toBe(1000);
-    expect(await balanceOf({ id: voucher!.id })).toBe(1000);
-    expect(await helpers.getTransactions({ accountIds: [voucher!.id], raw: true })).toHaveLength(0);
-  });
+    await helpers.updateTransaction({ id: main.id, payload: { paymentLegs: null }, raw: true });
+    expect((await helpers.deleteTransaction({ id: main.id })).statusCode).toBe(200);
 
-  it('bulk-deletes a main row selected together with its linked row', async () => {
-    const [card, voucher] = await createManualAccounts({ count: 2 });
-    const main = await createPayment({ mainAccountId: card!.id, legs: [{ accountId: voucher!.id, amount: 30 }] });
-    const [leg] = await legsOf({ accountId: voucher!.id });
-
-    const result = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [leg!.id, main.id] }, raw: true });
-    expect(result.deletedIds.toSorted()).toEqual([leg!.id, main.id].toSorted());
     expect(await balanceOf({ id: card!.id })).toBe(1000);
     expect(await balanceOf({ id: voucher!.id })).toBe(1000);
     expect(await helpers.getTransactions({ accountIds: [card!.id, voucher!.id], raw: true })).toHaveLength(0);
   });
 
-  it('rejects deleting a created row on its own, directly or in bulk', async () => {
+  it('skips a main row and its created row selected together in a bulk delete', async () => {
+    const [card, voucher] = await createManualAccounts({ count: 2 });
+    const main = await createPayment({ mainAccountId: card!.id, legs: [{ accountId: voucher!.id, amount: 30 }] });
+    const [leg] = await legsOf({ accountId: voucher!.id });
+
+    const result = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [leg!.id, main.id] }, raw: true });
+    expect(result.deletedIds).toEqual([]);
+    expect(result.skippedIds.toSorted()).toEqual([leg!.id, main.id].toSorted());
+    expect(await balanceOf({ id: card!.id })).toBe(930);
+    expect(await balanceOf({ id: voucher!.id })).toBe(970);
+    expect(await helpers.getTrash({ raw: true })).toEqual([]);
+  });
+
+  it('rejects deleting a created row on its own, and skips it in bulk', async () => {
     const [card, voucher] = await createManualAccounts({ count: 2 });
     await createPayment({ mainAccountId: card!.id, legs: [{ accountId: voucher!.id, amount: 30 }] });
     const [leg] = await legsOf({ accountId: voucher!.id });
 
     expect((await helpers.deleteTransaction({ id: leg!.id })).statusCode).toBe(ERROR_CODES.ValidationError);
-    const bulk = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [leg!.id] } });
-    expect(bulk.statusCode).toBe(ERROR_CODES.ValidationError);
+    const bulk = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [leg!.id] }, raw: true });
+    expect(bulk).toEqual({ deletedCount: 0, deletedIds: [], skippedIds: [leg!.id] });
 
     expect(await legsOf({ accountId: voucher!.id })).toHaveLength(1);
     expect(await balanceOf({ id: voucher!.id })).toBe(970);
@@ -230,9 +238,23 @@ describe('Multi-account payments', () => {
     });
     expect((await legsOf({ accountId: voucher!.id }))[0]!.categoryId).toBe(groceries.id);
 
-    await helpers.bulkUpdateTransactions({ payload: { transactionIds: [leg!.id], categoryId: dining.id }, raw: true });
-    expect((await helpers.getTransactionById({ id: main.id, raw: true }))!.categoryId).toBe(dining.id);
-    expect((await legsOf({ accountId: voucher!.id }))[0]!.categoryId).toBe(dining.id);
+    await helpers.bulkUpdateTransactions({
+      payload: { transactionIds: [leg!.id], categoryId: dining.id, excludeFromStats: true },
+      raw: true,
+    });
+    const mainAfter = (await helpers.getTransactionById({ id: main.id, raw: true }))!;
+    const [legAfter] = await legsOf({ accountId: voucher!.id });
+    expect(mainAfter.categoryId).toBe(dining.id);
+    expect(legAfter!.categoryId).toBe(dining.id);
+    expect(mainAfter.excludeFromStats).toBe(true);
+    expect(legAfter!.excludeFromStats).toBe(true);
+
+    await helpers.bulkUpdateTransactions({
+      payload: { transactionIds: [leg!.id], excludeFromStats: false },
+      raw: true,
+    });
+    expect((await helpers.getTransactionById({ id: main.id, raw: true }))!.excludeFromStats).toBe(false);
+    expect((await legsOf({ accountId: voucher!.id }))[0]!.excludeFromStats).toBe(false);
     expect(await balanceOf({ id: voucher!.id })).toBe(970);
   });
 
@@ -337,7 +359,16 @@ const createRow = async ({
 const rowOf = async ({ accountId, id }: { accountId: RecordId; id: RecordId }) =>
   (await helpers.getTransactions({ accountIds: [accountId], raw: true }))!.find((tx) => tx.id === id)!;
 
-const setupLinkedPayment = async () => {
+const createAsset = () =>
+  helpers.createAccount({
+    payload: helpers.buildAccountPayload({ accountCategory: ACCOUNT_CATEGORIES.asset, initialBalance: 500 }),
+    raw: true,
+  });
+
+const setupLinkedPayment = async ({
+  linkedAssetId,
+  excludeFromAssetTotals,
+}: { linkedAssetId?: RecordId; excludeFromAssetTotals?: boolean } = {}) => {
   const [card, cash, voucher] = await createManualAccounts({ count: 3 });
   const ownCategory = await helpers.addCustomCategory({ name: 'Cafe', color: '#00ff00', raw: true });
   const sharedCategory = await helpers.addCustomCategory({ name: 'Groceries', color: '#ff0000', raw: true });
@@ -351,8 +382,17 @@ const setupLinkedPayment = async () => {
     categoryId: ownCategory.id,
     payeeId: ownPayee.id,
     tagIds: [ownTag.id],
+    linkedAssetId,
     time: new Date('2026-01-05T10:00:00.000Z').toISOString(),
   });
+  if (excludeFromAssetTotals) {
+    const [flagged] = await helpers.updateTransaction({
+      id: standalone.id,
+      payload: { excludeFromAssetTotals },
+      raw: true,
+    });
+    expect(flagged.excludeFromAssetTotals).toBe(true);
+  }
   const [main] = await helpers.createTransaction({
     payload: helpers.buildTransactionPayload({
       accountId: card!.id,
@@ -489,8 +529,13 @@ describe('Multi-account payments v2', () => {
   });
 
   it('unlinks a transaction left out of the legs, restoring its own details', async () => {
-    const { cash, voucher, standalone, main, ownCategory, ownPayee, ownTag } = await setupLinkedPayment();
+    const asset = await createAsset();
+    const { cash, voucher, standalone, main, ownCategory, ownPayee, ownTag } = await setupLinkedPayment({
+      linkedAssetId: asset.id,
+    });
     const [createdLeg] = await legsOf({ accountId: voucher.id });
+    expect(standalone.linkedAssetId).toBe(asset.id);
+    expect((await rowOf({ accountId: cash.id, id: standalone.id })).linkedAssetId).toBeNull();
 
     await helpers.updateTransaction({
       id: main.id,
@@ -504,10 +549,31 @@ describe('Multi-account payments v2', () => {
       categoryId: ownCategory.id,
       payeeId: ownPayee.id,
       note: 'Coffee',
+      linkedAssetId: asset.id,
     });
     expect(restored.tags!.map((tag) => tag.id)).toEqual([ownTag.id]);
     expect(restored.paymentParts).toBeUndefined();
     expect(await balanceOf({ id: cash.id })).toBe(970);
+  });
+
+  it('restores the not-counted flag of the asset link when a leg is unlinked', async () => {
+    const asset = await createAsset();
+    const { cash, standalone, main } = await setupLinkedPayment({
+      linkedAssetId: asset.id,
+      excludeFromAssetTotals: true,
+    });
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      linkedAssetId: null,
+      excludeFromAssetTotals: false,
+    });
+
+    await helpers.updateTransaction({ id: main.id, payload: { paymentLegs: null }, raw: true });
+
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      paymentParentId: null,
+      linkedAssetId: asset.id,
+      excludeFromAssetTotals: true,
+    });
   });
 
   it('unlinks to no payee when the original payee was deleted meanwhile', async () => {
@@ -521,16 +587,31 @@ describe('Multi-account payments v2', () => {
     expect(restored.tags!.map((tag) => tag.id)).toEqual([ownTag.id]);
   });
 
-  it('deletes the created legs with the main row and unlinks the linked ones', async () => {
-    const { card, cash, voucher, standalone, main, ownCategory } = await setupLinkedPayment();
+  it('unlinks to no asset when the linked asset was deleted meanwhile', async () => {
+    const asset = await createAsset();
+    const { cash, standalone, main, ownCategory } = await setupLinkedPayment({ linkedAssetId: asset.id });
+    await helpers.deleteAccount({ id: asset.id, raw: true });
 
-    await helpers.deleteTransaction({ id: main.id });
+    const response = await helpers.updateTransaction({ id: main.id, payload: { paymentLegs: null } });
 
-    expect(await legsOf({ accountId: voucher.id })).toHaveLength(0);
-    expect(await balanceOf({ id: voucher.id })).toBe(1000);
-    expect(await balanceOf({ id: card.id })).toBe(1000);
-    const survivor = await rowOf({ accountId: cash.id, id: standalone.id });
-    expect(survivor).toMatchObject({ paymentParentId: null, categoryId: ownCategory.id, note: 'Coffee' });
+    expect(response.statusCode).toBe(200);
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({
+      paymentParentId: null,
+      linkedAssetId: null,
+      categoryId: ownCategory.id,
+      note: 'Coffee',
+    });
+  });
+
+  it('rejects deleting a main row holding created and linked legs, leaving the payment whole', async () => {
+    const { card, cash, voucher, standalone, main } = await setupLinkedPayment();
+
+    expect((await helpers.deleteTransaction({ id: main.id })).statusCode).toBe(ERROR_CODES.ValidationError);
+
+    expect(await legsOf({ accountId: voucher.id })).toHaveLength(1);
+    expect(await balanceOf({ id: voucher.id })).toBe(980);
+    expect(await balanceOf({ id: card.id })).toBe(930);
+    expect(await rowOf({ accountId: cash.id, id: standalone.id })).toMatchObject({ paymentParentId: main.id });
     expect(await balanceOf({ id: cash.id })).toBe(970);
   });
 
@@ -720,25 +801,29 @@ describe('Multi-account payments: guards and cleanup', () => {
     expect(moved!.paymentParts!.find((part) => part.transactionId === leg!.id)!.paymentAmount).toBe(25);
   });
 
-  it('bulk-deletes a main row selected together with its linked row', async () => {
+  it('skips a main row and its linked row selected together in a bulk delete', async () => {
     const { card, cash, voucher, standalone, main } = await setupLinkedPayment();
 
     const result = await helpers.bulkDeleteTransactions({
       payload: { transactionIds: [standalone.id, main.id] },
       raw: true,
     });
-    expect(result.deletedIds.toSorted()).toEqual([standalone.id, main.id].toSorted());
-    expect(await balanceOf({ id: card.id })).toBe(1000);
-    expect(await balanceOf({ id: cash.id })).toBe(1000);
-    expect(await balanceOf({ id: voucher.id })).toBe(1000);
+    expect(result.deletedIds).toEqual([]);
+    expect(result.skippedIds.toSorted()).toEqual([standalone.id, main.id].toSorted());
+    expect(await balanceOf({ id: card.id })).toBe(930);
+    expect(await balanceOf({ id: cash.id })).toBe(970);
+    expect(await balanceOf({ id: voucher.id })).toBe(980);
   });
 
-  it('deletes a linked row on its own, shrinking the payment', async () => {
+  it('rejects deleting a linked row or a created row on its own', async () => {
     const { cash, voucher, standalone } = await setupLinkedPayment();
+    const totalBefore = (await helpers.getTransactions({ raw: true }))!.find((tx) => tx.paymentTotal)!.paymentTotal;
 
-    expect((await helpers.deleteTransaction({ id: standalone.id })).statusCode).toBe(200);
-    expect(await balanceOf({ id: cash.id })).toBe(1000);
-    expect((await helpers.getTransactions({ raw: true }))![0]!.paymentTotal).toBe(90);
+    expect((await helpers.deleteTransaction({ id: standalone.id })).statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(await balanceOf({ id: cash.id })).toBe(970);
+    expect((await helpers.getTransactions({ raw: true }))!.find((tx) => tx.paymentTotal)!.paymentTotal).toBe(
+      totalBefore,
+    );
 
     const [createdLeg] = await legsOf({ accountId: voucher.id });
     expect((await helpers.deleteTransaction({ id: createdLeg!.id })).statusCode).toBe(ERROR_CODES.ValidationError);
@@ -907,5 +992,57 @@ describe('Multi-account payments: guards and cleanup', () => {
       paymentType: PAYMENT_TYPES.voucher,
     });
     expect((await legsOf({ accountId: plain!.id }))[0]!.paymentType).toBe(PAYMENT_TYPES.creditCard);
+  });
+});
+
+const paymentAmountOf = async ({ legAccountId }: { legAccountId: string }) => {
+  const [main] = (await helpers.getTransactions({ raw: true }))!.filter((tx) => tx.paymentParts);
+  return main!.paymentParts!.find((part) => part.accountId === legAccountId)!.paymentAmount;
+};
+
+describe('Multi-account payments: amounts at the currency decimals', () => {
+  it.each([
+    { currencyCode: 'USD', mainAmount: 20, paymentAmount: 10.129, expected: 10.13 },
+    { currencyCode: 'JPY', mainAmount: 3000, paymentAmount: 1500.5, expected: 1501 },
+  ])(
+    "rounds a leg's payment amount $paymentAmount half-up to $expected on a $currencyCode main row",
+    async ({ currencyCode, mainAmount, paymentAmount, expected }) => {
+      const main = await helpers.createAccountIn({ currencyCode, initialBalance: 1000 });
+      const [aedLeg] = await createManualAccounts({ count: 1 });
+
+      await createPayment({
+        mainAccountId: main.id,
+        amount: mainAmount,
+        legs: [{ accountId: aedLeg!.id, amount: 37, paymentAmount }],
+      });
+
+      expect(await paymentAmountOf({ legAccountId: aedLeg!.id })).toBe(expected);
+    },
+  );
+
+  it('rejects a payment amount that rounds to zero, and a leg amount that rounds to zero', async () => {
+    const usdMain = await helpers.createAccountIn({ currencyCode: 'USD', initialBalance: 1000 });
+    const [aedLeg] = await createManualAccounts({ count: 1 });
+    const jpyLeg = await helpers.createAccountIn({ currencyCode: 'JPY', initialBalance: 1000 });
+
+    const zeroShare = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: usdMain.id,
+        amount: 20,
+        paymentLegs: [{ accountId: aedLeg!.id, amount: 37, paymentAmount: 0.004 }],
+      }),
+    });
+    expect(zeroShare.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const zeroLeg = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: usdMain.id,
+        amount: 20,
+        paymentLegs: [{ accountId: jpyLeg.id, amount: 0.4, paymentAmount: 1 }],
+      }),
+    });
+    expect(zeroLeg.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    expect(await helpers.getTransactions({ raw: true })).toHaveLength(0);
   });
 });

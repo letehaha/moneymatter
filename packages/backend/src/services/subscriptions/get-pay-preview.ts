@@ -1,5 +1,6 @@
+import { nextScheduledDate } from '@bt/shared/subscriptions/recurrence';
 import { type RecordId, SUBSCRIPTION_LINK_STATUS } from '@bt/shared/types';
-import { Money, centsToApiDecimalOrNull } from '@common/types/money';
+import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import * as Accounts from '@models/accounts.model';
@@ -12,9 +13,9 @@ import { withTransaction } from '@services/common/with-transaction';
 import { addDays } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { calculateNextDueDate } from './calculate-next-due-date';
 import { convertSubscriptionAmountToAccountCurrency } from './convert-subscription-amount';
 import { findSubscriptionOrThrow } from './helpers';
+import { periodNominalDate, scheduleRuleOf } from './schedule-rule';
 
 export interface LinkedPaymentCandidate {
   id: RecordId;
@@ -99,11 +100,11 @@ async function findLinkedPaymentsForPeriod({
   const nextStart = dayStart({
     dueDate:
       next?.dueDate ??
-      calculateNextDueDate({
-        currentDueDate: period.dueDate,
-        frequency: subscription.frequency,
-        anchorDay: subscription.anchorDay ?? dueStart.getUTCDate(),
-      }),
+      nextScheduledDate({
+        rule: scheduleRuleOf({ subscription }),
+        nominal: periodNominalDate({ period }),
+        after: period.dueDate,
+      }).dueDate,
   });
   const previousStart = previous
     ? dayStart({ dueDate: previous.dueDate })
@@ -158,8 +159,7 @@ export const getSubscriptionPayPreview = withTransaction(
 
     const linkedPayments = periodId ? await findLinkedPaymentsForPeriod({ userId, subscription, periodId }) : [];
 
-    // expectedAmount on the model is raw cents (BIGINT).
-    const expectedAmount = centsToApiDecimalOrNull(subscription.expectedAmount);
+    const expectedAmount = moneyToApiDecimalOrNull(subscription.expectedAmount);
 
     if (subscription.accountId == null) {
       return {
@@ -202,7 +202,7 @@ export const getSubscriptionPayPreview = withTransaction(
       accountCurrencyCode,
       subscriptionCurrencyCode: subscription.expectedCurrencyCode,
       expectedAmount,
-      convertedAmount: centsToApiDecimalOrNull(converted),
+      convertedAmount: moneyToApiDecimalOrNull(converted),
       linkedPayments,
     };
   },

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CATEGORIES,
   AI_FEATURE,
   AI_PROVIDER,
   API_ERROR_CODES,
@@ -15,7 +16,9 @@ import {
   SUBSCRIPTION_FREQUENCIES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  type TransactionModel,
   VEHICLE_CLASS,
+  asDecimal,
 } from '@bt/shared/types';
 import type { BudgetPlanPeriodView } from '@bt/shared/types';
 import { INVESTMENT_TRANSACTION_CATEGORY } from '@bt/shared/types/investments';
@@ -23,12 +26,12 @@ import { VENTURE_CASH_FLOW_MODE, VENTURE_EVENT_TYPE } from '@bt/shared/types/ven
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { RateLimitService } from '@services/common/rate-limit.service';
 import { PNG_1X1_BYTES, PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 import { VALID_ANTHROPIC_API_KEY } from '@tests/mocks/anthropic/mock-api';
 import { VALID_MONOBANK_TOKEN } from '@tests/mocks/monobank/mock-api';
-import { format } from 'date-fns';
+import Big from 'big.js';
+import { format, subDays } from 'date-fns';
 import { randomUUID } from 'node:crypto';
 
 type Row = Record<string, unknown>;
@@ -41,24 +44,6 @@ const IMPORT_BATCH_TABLES = ['import-batches', 'import-batch-account-effects'];
 // `user-settings` are re-created rather than bulk-inserted (fresh ids/timestamps,
 // Zod-normalized settings).
 const ROUNDTRIP_EXCLUDED = new Set(['user', 'user-settings']);
-
-// --- Canonicalization: order-independent, key-sorted deep equality -----------
-
-function deepSort(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(deepSort);
-  if (value && typeof value === 'object') {
-    const out: Row = {};
-    for (const key of Object.keys(value as Row).sort()) out[key] = deepSort((value as Row)[key]);
-    return out;
-  }
-  return value;
-}
-
-/** A stable, sorted list of canonical JSON strings for a row array. */
-function canonicalRows(rows: unknown): string[] {
-  const arr = Array.isArray(rows) ? rows : [];
-  return arr.map((row) => JSON.stringify(deepSort(row))).sort();
-}
 
 // --- Archive read/write helpers (for building tampered uploads) --------------
 
@@ -97,6 +82,12 @@ const summarizeHistory = async () =>
   }));
 
 // --- Seeders -----------------------------------------------------------------
+
+const uploadReceipt = async ({ transactionId }: { transactionId: string }) => {
+  const upload = await helpers.uploadAttachment({ transactionId, file: PNG_1X1_BYTES, filename: 'receipt.png' });
+  expect(upload.statusCode).toBe(201);
+  return upload.response!;
+};
 
 /** A broad, cross-tier dataset exercising money, transfers, splits, refunds,
  *  self-ref categories, composite-PK tables, investments and venture. */
@@ -158,7 +149,7 @@ async function seedRichData() {
       amount: 3000,
       transactionType: TRANSACTION_TYPES.expense,
       categoryId: childCategory.id,
-      splits: [{ categoryId: parentCategory.id, amount: 1200 }],
+      splits: [{ categoryId: parentCategory.id, amount: 1200, tagIds: [tag.id] }],
     }),
     raw: true,
   });
@@ -241,8 +232,7 @@ async function seedRichData() {
   });
 
   // Loan + vehicle (each spins up its own backing account).
-  await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
-  await helpers.createVehicle({
+  const vehicle = await helpers.createVehicle({
     name: 'Daily Driver',
     currencyCode: global.BASE_CURRENCY.code,
     make: 'Toyota',
@@ -253,6 +243,11 @@ async function seedRichData() {
     purchaseDate: '2022-01-01',
     raw: true,
   });
+  await helpers.createLoan({
+    payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId }),
+    raw: true,
+  });
+  await helpers.updateTransaction({ id: expense!.id, payload: { linkedAssetId: vehicle.accountId }, raw: true });
 
   // Investments: portfolio + security + holding + a buy.
   const portfolio = await helpers.createPortfolio({ payload: { name: 'Brokerage' }, raw: true });
@@ -359,7 +354,11 @@ async function seedBudgetPlans() {
     },
     raw: true,
   });
-  await helpers.updateBudgetPlan({ planId: plan.id, payload: { zeroSum: true }, raw: true });
+  await helpers.updateBudgetPlan({
+    planId: plan.id,
+    payload: { zeroSum: true, ignoredCategoryIds: [oldCategory.id] },
+    raw: true,
+  });
   const periods = await helpers.listBudgetPlanPeriods({ planId: plan.id, raw: true });
   const bills = await helpers.createBudgetLineGroup({ planId: plan.id, name: 'Bills', raw: true });
 
@@ -400,6 +399,19 @@ async function seedBudgetPlans() {
     payload: { frequency: 'every_period', behavior: 'budget_another', amount: 120 },
     raw: true,
   });
+  await helpers.setBudgetLineNote({
+    planId: plan.id,
+    periodId: periods[1]!.id,
+    lineId: foodLine.id,
+    payload: { note: 'Birthday dinner' },
+    raw: true,
+  });
+  await helpers.setBudgetPeriodNote({
+    planId: plan.id,
+    periodId: periods[1]!.id,
+    payload: { note: 'Holiday month' },
+    raw: true,
+  });
 
   const funLine = await helpers.createBudgetPlanLine({
     planId: plan.id,
@@ -420,6 +432,7 @@ const BUDGET_PLAN_FILES = [
   'budget-line-categories',
   'budget-line-goals',
   'budget-assignments',
+  'budget-line-notes',
 ];
 
 const foreignReferenceWarnings = (status: Awaited<ReturnType<typeof helpers.waitForRestore>>) =>
@@ -439,11 +452,7 @@ async function readBudgetPlan({ planId }: { planId: string }) {
 describe('Data backup restore (POST /user/backup/restore)', () => {
   // Export and restore have their own per-user rate buckets (5 per 15 min each),
   // enforced in the test env. Reset both for the primary user before each case.
-  beforeEach(async () => {
-    const userId = await getCurrentUserId();
-    await RateLimitService.resetRateLimit(`backup:user:${userId}`);
-    await RateLimitService.resetRateLimit(`backup-restore:user:${userId}`);
-  });
+  beforeEach(() => helpers.resetBackupRateLimits());
 
   describe('Round-trip', () => {
     it('restoring an export into the same user reproduces every table byte-for-byte, with no foreign-reference warnings', async () => {
@@ -459,6 +468,14 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((firstArchive.readData({ name: 'transaction-templates' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'transaction-template-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'category-tags' }) as unknown[]).length).toBeGreaterThan(0);
+      expect((firstArchive.readData({ name: 'transaction-split-tags' }) as unknown[]).length).toBeGreaterThan(0);
+      expect(
+        (firstArchive.readData({ name: 'loan-details' }) as Row[]).some((row) => row.securedByAccountId != null),
+      ).toBe(true);
+      const linkedAssetIdOf = async () =>
+        (await helpers.getTransactionById({ id: expense.id, raw: true }))!.linkedAssetId;
+      const linkedAssetId = await linkedAssetIdOf();
+      expect(linkedAssetId).toEqual(expect.any(String));
       expect((firstArchive.readData({ name: 'tracker-lines' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'tracker-line-categories' }) as unknown[]).length).toBeGreaterThan(0);
 
@@ -487,18 +504,18 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       for (const name of dataNames) {
         if (ROUNDTRIP_EXCLUDED.has(name)) continue;
-        const before = canonicalRows(firstArchive.readData({ name }));
-        const after = canonicalRows(secondArchive.readData({ name }));
+        const before = helpers.canonicalBackupRows({ rows: firstArchive.readData({ name }) });
+        const after = helpers.canonicalBackupRows({ rows: secondArchive.readData({ name }) });
         expect({ name, rows: after }).toEqual({ name, rows: before });
       }
 
       // reference/securities.json must also round-trip (prices aren't part of a backup).
-      const secBefore = canonicalRows(
-        readArchiveJson({ files: firstArchive.files, path: 'reference/securities.json' }),
-      );
-      const secAfter = canonicalRows(
-        readArchiveJson({ files: secondArchive.files, path: 'reference/securities.json' }),
-      );
+      const secBefore = helpers.canonicalBackupRows({
+        rows: readArchiveJson({ files: firstArchive.files, path: 'reference/securities.json' }),
+      });
+      const secAfter = helpers.canonicalBackupRows({
+        rows: readArchiveJson({ files: secondArchive.files, path: 'reference/securities.json' }),
+      });
       expect(secAfter).toEqual(secBefore);
       expect(secBefore.length).toBeGreaterThan(0);
 
@@ -513,10 +530,15 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const settingsAfter = (secondArchive.readData({ name: 'user-settings' }) as Row[])[0]!;
       expect((settingsAfter.settings as { locale?: string }).locale).toBe('uk');
 
+      expect(await linkedAssetIdOf()).toBe(linkedAssetId);
+
       const restoredTag = (await helpers.getTags({ raw: true })).find((row) => row.name === 'reimbursable');
       const restoredCategory = (await helpers.getCategoriesList()).find((row) => row.name === 'Living');
       expect(restoredCategory!.defaultTagIds).toEqual([restoredTag!.id]);
       expect(restoredCategory!.applyDefaultTagsOnAiCategorization).toBe(true);
+
+      const restoredExpense = await helpers.getTransactionById({ id: expense.id, raw: true });
+      expect(restoredExpense!.splits![0]!.tags!.map((row) => row.id)).toEqual([restoredTag!.id]);
 
       const restoredLinks = await helpers.getRefundsForTransaction({ transactionId: refundTx.id, raw: true });
       expect(restoredLinks.map(({ originalTxId, amount }) => ({ originalTxId, amount }))).toEqual(
@@ -720,6 +742,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           // a source id. Verbatim reuse (the pre-fix behaviour) would share ids here.
           for (const id of targetAccountIds) expect(sourceAccountIds.has(id)).toBe(false);
 
+          const [targetLoan] = await helpers.getLoans({ raw: true });
+          expect(targetAccountIds.has(targetLoan!.loanDetails.securedByAccountId!)).toBe(true);
+
           const targetTagIds = new Set<string>((await helpers.getTags({ raw: true })).map((row) => row.id));
 
           // The template's account and tag links resolve to the target's own reminted
@@ -744,6 +769,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           const targetTx = await helpers.getTransactions({ raw: true, limit: 500 });
           expect(targetTx.length).toBe(sourceTx.length);
           for (const t of targetTx) expect(targetAccountIds.has(t.accountId)).toBe(true);
+
+          const linkedAssetIds = targetTx.map((tx) => tx.linkedAssetId).filter((id) => id !== null);
+          expect(linkedAssetIds).toEqual([targetLoan!.loanDetails.securedByAccountId]);
 
           // The seeded transfer pair is visible under the target, queried by the SOURCE's
           // transferId: `transferId` is a shared token copied verbatim (no PK constraint,
@@ -815,6 +843,14 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const ownCategory = await helpers.addCustomCategory({ name: 'Snapshot category', color: '#00ff00', raw: true });
       const ownPayee = await helpers.createPayee({ payload: { name: 'Snapshot payee' }, raw: true });
       const ownTag = await helpers.createTag({ payload: { name: 'snapshot-tag', color: '#000000' }, raw: true });
+      const ownAsset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          name: 'Snapshot asset',
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 500,
+        }),
+        raw: true,
+      });
       const [standalone] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
           accountId: voucher.id,
@@ -822,6 +858,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           categoryId: ownCategory.id,
           payeeId: ownPayee.id,
           tagIds: [ownTag.id],
+          linkedAssetId: ownAsset.id,
         }),
         raw: true,
       });
@@ -861,18 +898,100 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
             raw: true,
           });
 
-          const [categories, payees, tags] = await Promise.all([
+          const [categories, payees, tags, accounts] = await Promise.all([
             helpers.getCategoriesList(),
             helpers.listPayees({ raw: true }),
             helpers.getTags({ raw: true }),
+            helpers.getAccounts(),
           ]);
           const unlinked = (await helpers.getTransactions({ raw: true }))!.find((tx) => tx.id === linkedId)!;
           expect(unlinked).toMatchObject({
             paymentParentId: null,
             categoryId: categories.find((category) => category.name === 'Snapshot category')!.id,
             payeeId: payees.find((payee) => payee.name === 'Snapshot payee')!.id,
+            linkedAssetId: accounts.find((account) => account.name === 'Snapshot asset')!.id,
           });
           expect(unlinked.tags!.map((tag) => tag.id)).toEqual([tags.find((tag) => tag.name === 'snapshot-tag')!.id]);
+        },
+      });
+    });
+
+    it('restores an asset with its valuations, rounded purchase costs and an excluded linked row on the reminted asset', async () => {
+      const openedOn = format(subDays(new Date(), 90), 'yyyy-MM-dd');
+      const revaluedOn = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+      const valuationsOf = async ({ accountId }: { accountId: string }) =>
+        ((await helpers.getTransactions({ accountIds: [accountId], raw: true })) as unknown as TransactionModel[])
+          .filter((row) => row.valueSetTo !== null)
+          .map(({ valueDate, valueSetTo }) => ({ valueDate, valueSetTo }))
+          .toSorted((a, b) => a.valueDate!.localeCompare(b.valueDate!));
+      const expectedValuations = [
+        { valueDate: '2021-05-14', valueSetTo: 250_000.13 },
+        { valueDate: openedOn, valueSetTo: 300_000 },
+        { valueDate: revaluedOn, valueSetTo: 320_000 },
+      ];
+
+      const cash = await helpers.createAccount({ raw: true });
+      const asset = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({
+          name: 'Restored flat',
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 300_000,
+          valueAsOf: openedOn,
+          purchasePrice: 250_000.125,
+          otherPurchaseCosts: 12_000.555,
+          purchaseDate: '2021-05-14',
+        }),
+        raw: true,
+      });
+      await helpers.balanceAdjustment({
+        id: asset.id,
+        payload: { targetBalance: asDecimal(320_000), time: revaluedOn },
+        raw: true,
+      });
+      const [linked] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: cash.id, amount: 1500, linkedAssetId: asset.id }),
+        raw: true,
+      });
+      const [flagged] = await helpers.updateTransaction({
+        id: linked!.id,
+        payload: { excludeFromAssetTotals: true },
+        raw: true,
+      });
+      expect(flagged.excludeFromAssetTotals).toBe(true);
+      expect(await valuationsOf({ accountId: asset.id })).toEqual(expectedValuations);
+
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      // Create rounds the purchase fields, so only an edited archive exercises the restore's rounding.
+      const accounts = readArchiveJson({ files, path: 'data/accounts.json' }) as Row[];
+      Object.assign(accounts.find((row) => row.id === asset.id)!, {
+        purchasePrice: '250000.125',
+        otherPurchaseCosts: '12000.555',
+      });
+      writeArchiveJson({ files, path: 'data/accounts.json', value: accounts });
+      const base64 = await helpers.repackBackup({ files });
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+          const restored = (await helpers.getAccounts()).find((account) => account.name === 'Restored flat')!;
+          expect(restored.id).not.toBe(asset.id);
+          expect(await helpers.getAccount({ id: restored.id, raw: true })).toMatchObject({
+            accountCategory: ACCOUNT_CATEGORIES.asset,
+            currentBalance: 320_000,
+            purchasePrice: 250_000.13,
+            otherPurchaseCosts: 12_000.56,
+            purchaseDate: '2021-05-14',
+          });
+          expect(await valuationsOf({ accountId: restored.id })).toEqual(expectedValuations);
+
+          const restoredLinked = (await helpers.getTransactions({ raw: true })).find((tx) => tx.linkedAssetId);
+          expect(restoredLinked).toMatchObject({ linkedAssetId: restored.id, excludeFromAssetTotals: true });
         },
       });
     });
@@ -895,6 +1014,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         raw: true,
         patch: {
           fire: { spendingExcludedCategoryIds: [category.id], returnIndicatorId: `portfolio:${portfolio.id}` },
+          ios: { addExpense: { showBankAccounts: true, excludedCategoryIds: [category.id, generateRandomRecordId()] } },
           categoryOrder: {
             [CATEGORY_ORDER_ROOT_KEY]: [category.id],
             [category.id]: [category.id, generateRandomRecordId()],
@@ -943,8 +1063,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           expect(targetPayee!.id).not.toBe(payee.id);
           expect(targetTracker!.id).not.toBe(tracker.id);
 
-          const { fire, fireHistory, incomeCategoryIds, categoryOrder, savedTransactionViews } =
+          const { fire, fireHistory, incomeCategoryIds, categoryOrder, savedTransactionViews, ios } =
             await helpers.getUserSettings({ raw: true });
+          expect(ios?.addExpense).toStrictEqual({ showBankAccounts: true, excludedCategoryIds: [targetCategory!.id] });
           expect(categoryOrder).toStrictEqual({
             [CATEGORY_ORDER_ROOT_KEY]: [targetCategory!.id],
             [targetCategory!.id]: [targetCategory!.id],
@@ -1129,9 +1250,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const secondArchive = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
       for (const name of BUDGET_PLAN_FILES) {
-        expect({ name, rows: canonicalRows(secondArchive.readData({ name })) }).toEqual({
+        expect({ name, rows: helpers.canonicalBackupRows({ rows: secondArchive.readData({ name }) }) }).toEqual({
           name,
-          rows: canonicalRows(firstArchive.readData({ name })),
+          rows: helpers.canonicalBackupRows({ rows: firstArchive.readData({ name }) }),
         });
       }
 
@@ -1176,9 +1297,12 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           const details = await helpers.getBudgetPlan({ planId: main.id, raw: true });
           expect(details.accountIds).toHaveLength(2);
           for (const id of details.accountIds) expect(targetAccountIds.has(id)).toBe(true);
+          expect(details.plan.ignoredCategoryIds).toEqual([categoryIdByName.get('Plan old')]);
+          expect(details.plan.ignoredCategoryIds).not.toEqual([seeded.oldCategory.id]);
 
           const periods = await helpers.listBudgetPlanPeriods({ planId: main.id, raw: true });
           const view = await helpers.getBudgetPlanPeriodView({ planId: main.id, periodId: periods[1]!.id, raw: true });
+          expect(view.period.note).toBe('Holiday month');
           expect(view.groups.map((g) => g.name)).toEqual(['Bills']);
           const lineByName = new Map(view.lines.map((line) => [line.name, line]));
           expect(lineByName.get('Rent')).toMatchObject({
@@ -1193,6 +1317,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
             assignedSource: 'override',
           });
           expect(lineByName.get('Food')!.goal).toMatchObject({ amount: 120 });
+          expect(lineByName.get('Food')!.note).toBe('Birthday dinner');
 
           const funLine = details.lines.find((line) => line.name === 'Fun')!;
           expect(funLine.id).not.toBe(seeded.funLineId);
@@ -1283,11 +1408,87 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const secondArchive = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
       for (const name of ['goals', 'goal-accounts']) {
-        expect({ name, rows: canonicalRows(secondArchive.readData({ name })) }).toEqual({
+        expect({ name, rows: helpers.canonicalBackupRows({ rows: secondArchive.readData({ name }) }) }).toEqual({
           name,
-          rows: canonicalRows(firstArchive.readData({ name })),
+          rows: helpers.canonicalBackupRows({ rows: firstArchive.readData({ name }) }),
         });
       }
+    }, 30000);
+
+    it('round-trips the watchlist with its sections, items, alerts and watch-only securities', async () => {
+      const portfolio = await helpers.createPortfolio({ payload: { name: 'Watching' }, raw: true });
+      const [security] = await helpers.seedSecurities([{ symbol: 'WTCH', name: 'Watched Corp' }]);
+      const section = await helpers.createWatchlistSection({ portfolioId: portfolio.id, name: 'Ideas', raw: true });
+      const item = await helpers.createWatchlistItem({
+        portfolioId: portfolio.id,
+        payload: { securityId: security!.id, sectionId: section.id, note: 'Dip', targetPrice: '12.5' },
+        raw: true,
+      });
+      await helpers.createWatchlistAlert({
+        portfolioId: portfolio.id,
+        itemId: item.id,
+        payload: { type: 'close_below', price: '10', notifyEmail: true },
+        raw: true,
+      });
+      const before = await helpers.getWatchlist({ portfolioId: portfolio.id, raw: true });
+
+      const first = await exportArchive();
+      const firstArchive = helpers.parseBackupArchive({ buffer: first.buffer });
+      const references = JSON.parse(firstArchive.files.get('reference/securities.json')!.toString('utf8')) as {
+        id: string;
+      }[];
+      expect(references.map((row) => row.id)).toContain(security!.id);
+
+      const restore = await helpers.restoreBackup({ fileContent: first.base64 });
+      expect(restore.statusCode).toBe(200);
+      const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+      expect(status.status).toBe('completed');
+      expect(foreignReferenceWarnings(status)).toEqual([]);
+
+      expect(await helpers.getWatchlist({ portfolioId: portfolio.id, raw: true })).toEqual(before);
+
+      const secondArchive = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
+      for (const name of ['watchlist-sections', 'watchlist-items', 'watchlist-alerts']) {
+        expect({ name, rows: helpers.canonicalBackupRows({ rows: secondArchive.readData({ name }) }) }).toEqual({
+          name,
+          rows: helpers.canonicalBackupRows({ rows: firstArchive.readData({ name }) }),
+        });
+      }
+    }, 30000);
+
+    it('restores a fired watchlist alert without its pending email', async () => {
+      const portfolio = await helpers.createPortfolio({ payload: { name: 'Fired' }, raw: true });
+      const security = await helpers.createTestSecurity({ symbol: 'FIRED' });
+      const item = await helpers.createWatchlistItem({
+        portfolioId: portfolio.id,
+        payload: { securityId: security.id },
+        raw: true,
+      });
+      await helpers.sleep(200);
+      await helpers.setDailyPrices({ securityId: security.id, prices: [{ days: 2, price: '100' }] });
+      await helpers.createWatchlistAlert({
+        portfolioId: portfolio.id,
+        itemId: item.id,
+        payload: { type: 'close_above', price: '90', notifyEmail: true },
+        raw: true,
+      });
+      expect((await helpers.triggerSecuritiesSync()).statusCode).toBe(200);
+
+      const first = await exportArchive();
+      type AlertRow = { id: string; pendingEmailPayload: unknown };
+      const [archived] = helpers
+        .parseBackupArchive({ buffer: first.buffer })
+        .readData({ name: 'watchlist-alerts' }) as AlertRow[];
+      expect(archived!.pendingEmailPayload).not.toBeNull();
+
+      const restore = await helpers.restoreBackup({ fileContent: first.base64 });
+      expect(restore.statusCode).toBe(200);
+      expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+      const [restored] = helpers
+        .parseBackupArchive({ buffer: (await exportArchive()).buffer })
+        .readData({ name: 'watchlist-alerts' }) as AlertRow[];
+      expect(restored).toMatchObject({ id: archived!.id, pendingEmailPayload: null });
     }, 30000);
 
     it('re-links goal shares to the reminted accounts and gives the goal its own logo copy', async () => {
@@ -1419,10 +1620,30 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
         },
         raw: true,
       });
+      const loan = await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
+      const vehicle = await helpers.createVehicle({
+        name: 'Daily Driver',
+        currencyCode: global.BASE_CURRENCY.code,
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        vehicleClass: VEHICLE_CLASS.sedan,
+        purchasePrice: 20_000,
+        purchaseDate: '2022-01-01',
+        raw: true,
+      });
+      const [linkedTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: accountA.id, linkedAssetId: vehicle.accountId }),
+        raw: true,
+      });
       const { victim, ids } = await seedVictimRow();
 
       const { buffer } = await exportArchive();
       const { files } = helpers.parseBackupArchive({ buffer });
+
+      const loanDetails = readArchiveJson({ files, path: 'data/loan-details.json' }) as Row[];
+      loanDetails.find((row) => row.accountId === loan.id)!.securedByAccountId = ids.accountId;
+      writeArchiveJson({ files, path: 'data/loan-details.json', value: loanDetails });
 
       // Aim one Balances row's required accountId at the victim's account. The DB FK
       // would accept it (the account exists), so only the ownership guard stops it.
@@ -1433,6 +1654,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const transactions = readArchiveJson({ files, path: 'data/transactions.json' }) as Row[];
       (transactions.find((t) => t.id === tx.id) ?? transactions[0]!).categoryId = ids.categoryId;
+      const linkedRow = transactions.find((t) => t.id === linkedTx!.id)!;
+      expect(linkedRow.linkedAssetId).toBe(vehicle.accountId);
+      linkedRow.linkedAssetId = ids.accountId;
       writeArchiveJson({ files, path: 'data/transactions.json', value: transactions });
 
       const templates = readArchiveJson({ files, path: 'data/transaction-templates.json' }) as Row[];
@@ -1464,6 +1688,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       );
       expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'categories' })).toBe(true);
       expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'user' })).toBe(true);
+      expect(hasWarning({ status: statusRow, code: 'foreign_reference_nulled', table: 'loan-details' })).toBe(true);
       expect(status.summary?.warnings).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'foreign_reference_dropped', table: 'balances', column: 'accountId' }),
@@ -1474,6 +1699,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       // The restore still succeeded and re-owned the restorer's own accounts.
       expect((await helpers.getAccounts()).some((a) => a.id === accountA.id)).toBe(true);
+
+      expect((await helpers.getLoanById({ id: loan.id, raw: true })).loanDetails.securedByAccountId).toBeNull();
+      expect((await helpers.getTransactionById({ id: linkedTx!.id, raw: true }))!.linkedAssetId).toBeNull();
 
       // The transaction was kept, but its foreign category link was cleared.
       const restoredTx = (await helpers.getTransactionById({ id: tx.id, raw: true })) as { categoryId: unknown } | null;
@@ -1969,7 +2197,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
   });
 
   describe('Atomicity', () => {
-    it('rolls back a restore whose data violates a foreign key, leaving the original data intact', async () => {
+    it('rolls back a restore whose data the database rejects, leaving the original data intact', async () => {
       const { accountA, tx } = await seedBasicData();
       const accountsBefore = await helpers.getAccounts();
       const accountIdsBefore = accountsBefore.map((a) => a.id).sort();
@@ -1979,15 +2207,12 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const { buffer } = await exportArchive();
       const { files } = helpers.parseBackupArchive({ buffer });
 
-      // Point a transaction at a currency the instance doesn't have — a real FK
-      // violation (Currencies) the worker hits mid-insert. It must be a FK the
-      // owned-reference guard does NOT cover: a foreign *owned* FK (e.g. accountId)
-      // would be dropped-and-repaired and the restore would complete, so use a
-      // global-catalog FK to exercise rollback on a genuine failure. Checksums are
-      // refreshed so preflight passes.
+      // A value no restore check looks at, so the insert itself fails mid-restore. A foreign
+      // owned id or an unknown currency would be dropped with a warning and the restore would
+      // complete. Checksums are refreshed so preflight passes.
       const transactions = readArchiveJson({ files, path: 'data/transactions.json' }) as Row[];
       const target = transactions.find((t) => t.id === tx.id) ?? transactions[0]!;
-      target.currencyCode = 'ZZZ';
+      target.time = 'not-a-date';
       writeArchiveJson({ files, path: 'data/transactions.json', value: transactions });
       const base64 = await helpers.repackBackup({ files });
 
@@ -2006,6 +2231,30 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
   });
 
   describe('Legacy v1 archives', () => {
+    /** The money columns of the ledger these tests build, by backup file. Written out so the test does not share the converter's list. */
+    const LEDGER_MONEY_COLUMNS: Record<string, string[]> = {
+      accounts: [
+        'initialBalance',
+        'refInitialBalance',
+        'currentBalance',
+        'refCurrentBalance',
+        'creditLimit',
+        'refCreditLimit',
+      ],
+      balances: ['amount'],
+      transactions: [
+        'amount',
+        'refAmount',
+        'commissionRate',
+        'refCommissionRate',
+        'cashbackAmount',
+        'originalAmount',
+        'paymentAmount',
+      ],
+      trackers: ['limitAmount'],
+      'tracker-lines': ['limitAmount'],
+    };
+
     const LEGACY_TRACKER_FILES: [string, string][] = [
       ['trackers', 'budgets'],
       ['tracker-transactions', 'budget-transactions'],
@@ -2013,8 +2262,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
     ];
 
     /**
-     * Rewrite a current archive into the v1 shape: budget-named tracker files, `budgetId` keys, old stored values,
-     * and `type: 'category'` trackers with no rule columns, tracker tags or rule links.
+     * Rewrite a current archive into the v1 shape: money as integer cents, budget-named tracker files,
+     * `budgetId` keys, old stored values, and `type: 'category'` trackers with no rule columns, tracker
+     * tags or rule links. Only money columns are rewritten: the ledger here keeps none inside JSON fields.
      */
     function toLegacyArchive({
       files,
@@ -2027,6 +2277,18 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       categoryTrackerIds: string[];
       userId: number;
     }) {
+      for (const [fileName, attrNames] of Object.entries(LEDGER_MONEY_COLUMNS)) {
+        const path = `data/${fileName}.json`;
+        const rows = readArchiveJson({ files, path }) as Row[] | null;
+        if (!rows) continue;
+        for (const row of rows) {
+          for (const attrName of attrNames) {
+            if (row[attrName] != null) row[attrName] = new Big(row[attrName] as string).times(100).toNumber();
+          }
+        }
+        writeArchiveJson({ files, path, value: rows });
+      }
+
       const trackerRows = readArchiveJson({ files, path: 'data/trackers.json' }) as Row[];
       const legacyTrackerRows = trackerRows.map((row) => {
         const legacy: Row = {
@@ -2182,13 +2444,13 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const [settingsRow] = restored.readData({ name: 'user-settings' }) as Row[];
       const settings = settingsRow!.settings as {
-        notifications: { types: Row };
+        notifications: Row;
         savedTransactionViews: { filters: Row }[];
         ui: { transactionsTable: { extraFilters: string[] } };
         onboarding: { completedTasks: string[] };
       };
-      expect(settings.notifications.types.tracker_alert).toBe(false);
-      expect(settings.notifications.types).not.toHaveProperty('budget_alert');
+      // The retired `{ enabled, types }` preferences restore as empty rather than resetting the settings.
+      expect(settings.notifications).toEqual({});
       expect(settings.savedTransactionViews[0]!.filters).toEqual({
         trackerIds: [restoredTrackerId],
         excludedTrackerIds: [restoredTrackerId],
@@ -2214,6 +2476,173 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       });
       const linked = await helpers.getTransactions({ trackerIds: [restoredCategoryTrackerId as string], raw: true });
       expect(linked.map((row) => row.amount)).toEqual([ruleTx!.amount]);
+    });
+  });
+
+  describe('Custom currency rate sources', () => {
+    const USDT = 'USDT';
+
+    it('restores an archive written before rate sources: the custom currency keeps its creation rate as initial, dated the day it was saved', async () => {
+      await helpers.createCustomCurrency({
+        payload: { code: USDT, name: 'Tether', decimals: 6, rate: { value: 3.5 } },
+        raw: true,
+      });
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const holdings = readArchiveJson({ files, path: 'data/users-currencies.json' }) as Row[];
+      const rates = readArchiveJson({ files, path: 'data/user-exchange-rates.json' }) as Row[];
+      const savedDays = rates.filter((row) => row.baseCode === USDT).map((row) => String(row.date).slice(0, 10));
+      expect(savedDays.length).toBeGreaterThan(0);
+
+      writeArchiveJson({
+        files,
+        path: 'data/users-currencies.json',
+        value: holdings.map(({ rateSource: _source, rateSourceConfig: _config, ...row }) => row),
+      });
+      writeArchiveJson({
+        files,
+        path: 'data/user-exchange-rates.json',
+        value: rates.map(({ effectiveDate: _day, source: _source, ...row }) => row),
+      });
+
+      const restore = await helpers.restoreBackup({ fileContent: await helpers.repackBackup({ files }) });
+      expect(restore.statusCode).toBe(200);
+      expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+      const held = await helpers.getUserCurrencies();
+      expect(held.find((row) => row.currencyCode === USDT)).toMatchObject({
+        rateSource: 'manual',
+        rateSourceConfig: null,
+      });
+      for (const row of held.filter((candidate) => candidate.currencyCode !== USDT)) {
+        expect(row.rateSource).toBe('manual');
+      }
+
+      const history = await helpers.getCurrencyRateHistory({ code: USDT, raw: true });
+      expect(history.items.map((item) => item.effectiveDate).toSorted()).toEqual(savedDays.toSorted());
+      expect(history.items.map((item) => item.source)).toEqual(['initial']);
+    });
+
+    it('keeps the creation rate as initial and drops a stored rate quoted in the custom currency', async () => {
+      await helpers.createCustomCurrency({
+        payload: { code: USDT, name: 'Tether', decimals: 6, rate: { value: 4 } },
+        raw: true,
+      });
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const rates = readArchiveJson({ files, path: 'data/user-exchange-rates.json' }) as Row[];
+      const forward = rates.find((row) => row.baseCode === USDT)!;
+      expect(forward.source).toBe('initial');
+      expect(rates.some((row) => row.quoteCode === USDT)).toBe(false);
+
+      writeArchiveJson({
+        files,
+        path: 'data/user-exchange-rates.json',
+        value: [...rates, { ...forward, baseCode: forward.quoteCode, quoteCode: USDT, rate: '999' }],
+      });
+
+      const restore = await helpers.restoreBackup({ fileContent: await helpers.repackBackup({ files }) });
+      expect(restore.statusCode).toBe(200);
+      expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+      const history = await helpers.getCurrencyRateHistory({ code: USDT, raw: true });
+      expect(history.items).toEqual([expect.objectContaining({ quoteCode: forward.quoteCode, source: 'initial' })]);
+      const inverse = await helpers.getExchangeRatePair({
+        from: String(forward.quoteCode),
+        to: USDT,
+        date: String(forward.effectiveDate),
+        raw: true,
+      });
+      expect(inverse.rate).toBeCloseTo(0.25, 10);
+
+      const reexported = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
+      const restoredRates = readArchiveJson({
+        files: reexported.files,
+        path: 'data/user-exchange-rates.json',
+      }) as Row[];
+      expect(restoredRates.some((row) => row.quoteCode === USDT)).toBe(false);
+    });
+
+    it('restores an HTTP source without its request headers and warns that they need entering again', async () => {
+      await helpers.createCustomCurrency({
+        payload: { code: USDT, name: 'Tether', decimals: 6, rate: { value: 3.5 } },
+        raw: true,
+      });
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const holdings = readArchiveJson({ files, path: 'data/users-currencies.json' }) as Row[];
+      const config = {
+        urlTemplate: 'https://rates.example.com/{code}?day={date}',
+        jsonPath: 'data.price',
+        quoteCurrency: 'USD',
+      };
+      writeArchiveJson({
+        files,
+        path: 'data/users-currencies.json',
+        value: holdings.map((row) =>
+          row.currencyCode === USDT
+            ? { ...row, rateSource: 'http', rateSourceConfig: { ...config, headerNames: ['X-Api-Key'] } }
+            : row,
+        ),
+      });
+
+      const restore = await helpers.restoreBackup({ fileContent: await helpers.repackBackup({ files }) });
+      expect(restore.statusCode).toBe(200);
+      const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+      expect(status.status).toBe('completed');
+      expect(status.summary?.warnings).toContainEqual({
+        code: 'rate_source_headers_dropped',
+        table: 'users-currencies',
+        count: 1,
+      });
+
+      const held = await helpers.getUserCurrencies();
+      expect(held.find((row) => row.currencyCode === USDT)).toMatchObject({
+        rateSource: 'http',
+        rateSourceConfig: { ...config, headerNames: [] },
+      });
+    });
+
+    it('puts every ISO holding on manual, whatever rate source the archive gives it', async () => {
+      await seedBasicData();
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const holdings = readArchiveJson({ files, path: 'data/users-currencies.json' }) as Row[];
+      writeArchiveJson({
+        files,
+        path: 'data/users-currencies.json',
+        value: holdings.map((row) => ({ ...row, rateSource: 'provider', rateSourceConfig: { pegCurrency: 'USD' } })),
+      });
+
+      const restore = await helpers.restoreBackup({ fileContent: await helpers.repackBackup({ files }) });
+      expect(restore.statusCode).toBe(200);
+      expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
+
+      const held = await helpers.getUserCurrencies();
+      expect(held.length).toBeGreaterThan(0);
+      for (const row of held) expect(row).toMatchObject({ rateSource: 'manual', rateSourceConfig: null });
+    });
+
+    it('rejects a custom currency whose rate source cannot be read (422)', async () => {
+      await helpers.createCustomCurrency({
+        payload: { code: USDT, name: 'Tether', decimals: 6, rate: { value: 3.5 } },
+        raw: true,
+      });
+      const { buffer } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const holdings = readArchiveJson({ files, path: 'data/users-currencies.json' }) as Row[];
+      writeArchiveJson({
+        files,
+        path: 'data/users-currencies.json',
+        value: holdings.map((row) =>
+          row.currencyCode === USDT ? { ...row, rateSource: 'peg', rateSourceConfig: { pegCurrency: 'USD' } } : row,
+        ),
+      });
+
+      const restore = await helpers.restoreBackup({ fileContent: await helpers.repackBackup({ files }) });
+
+      expect(restore.statusCode).toBe(422);
+      expect(restore.message).toContain(USDT);
     });
   });
 
@@ -2398,6 +2827,123 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect(restore.statusCode).toBe(200);
       const status = await helpers.waitForRestore({ jobId: restore.jobId! });
       expect(status.status).toBe('completed');
+    });
+  });
+
+  describe('Transaction attachments', () => {
+    it('relinks an attachment whose file is still stored, without the file being in the archive', async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+
+      const { buffer, base64 } = await exportArchive();
+      const archive = helpers.parseBackupArchive({ buffer });
+      expect(archive.readData({ name: 'transaction-attachments' })).toEqual([
+        expect.objectContaining({ id: attachment.id, transactionId: tx.id, filename: 'receipt.png' }),
+      ]);
+      expect([...archive.files.keys()].every((path) => path.endsWith('.json'))).toBe(true);
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: base64 });
+      expect(status.summary?.warnings ?? []).not.toContainEqual(
+        expect.objectContaining({ code: 'attachment_file_missing' }),
+      );
+
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: attachment.id, filename: 'receipt.png', size: PNG_1X1_BYTES.length }),
+      ]);
+      const download = await helpers.downloadAttachment({ id: attachment.id });
+      expect(download.statusCode).toBe(200);
+      expect(download.body.equals(PNG_1X1_BYTES)).toBe(true);
+    });
+
+    it('drops an attachment whose file was deleted after the backup, keeping its transaction', async () => {
+      const { tx } = await seedBasicData();
+      const kept = await uploadReceipt({ transactionId: tx.id });
+      const deleted = await uploadReceipt({ transactionId: tx.id });
+
+      const { base64 } = await exportArchive();
+      expect((await helpers.deleteAttachment({ id: deleted.id })).statusCode).toBe(200);
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: base64 });
+      expect(status.summary?.warnings).toContainEqual(
+        expect.objectContaining({ code: 'attachment_file_missing', table: 'transaction-attachments', count: 1 }),
+      );
+
+      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).not.toBeNull();
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: kept.id }),
+      ]);
+    });
+
+    it("never links another user's stored file into the restoring user's account", async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+      const { base64 } = await exportArchive();
+
+      // Frees the ids; the source's file stays in storage until the orphan sweep.
+      expect((await helpers.wipeUserData()).statusCode).toBe(200);
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+          expect(status.status).toBe('completed');
+          expect(status.summary?.warnings).toContainEqual(
+            expect.objectContaining({ code: 'attachment_file_missing', count: 1 }),
+          );
+
+          expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([]);
+          expect((await helpers.downloadAttachment({ id: attachment.id })).statusCode).toBe(404);
+        },
+      });
+    });
+
+    it("leaves a still-live source user's attachment untouched when another user restores its backup", async () => {
+      const { tx } = await seedBasicData();
+      const attachment = await uploadReceipt({ transactionId: tx.id });
+      const { base64 } = await exportArchive();
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          const restore = await helpers.withSelfHost(() => helpers.restoreBackup({ fileContent: base64 }));
+          expect(restore.statusCode).toBe(200);
+          const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+          expect(status.status).toBe('completed');
+          expect((await helpers.downloadAttachment({ id: attachment.id })).statusCode).toBe(404);
+        },
+      });
+
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: attachment.id }),
+      ]);
+      expect((await helpers.downloadAttachment({ id: attachment.id })).body.equals(PNG_1X1_BYTES)).toBe(true);
+    });
+
+    it('takes the size from the stored file and drops a row with a disallowed mime type', async () => {
+      const { tx } = await seedBasicData();
+      const sized = await uploadReceipt({ transactionId: tx.id });
+      const html = await uploadReceipt({ transactionId: tx.id });
+
+      const { files } = helpers.parseBackupArchive({ buffer: (await exportArchive()).buffer });
+      const path = 'data/transaction-attachments.json';
+      const rows = readArchiveJson({ files, path }) as Row[];
+      for (const row of rows) {
+        if (row.id === sized.id) row.size = 0;
+        if (row.id === html.id) row.mimeType = 'text/html';
+      }
+      writeArchiveJson({ files, path, value: rows });
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: await helpers.repackBackup({ files }) });
+      expect(status.summary?.warnings).toContainEqual(
+        expect.objectContaining({ code: 'invalid_row_dropped', table: 'transaction-attachments', count: 1 }),
+      );
+      expect(await helpers.listAttachments({ transactionId: tx.id, raw: true })).toEqual([
+        expect.objectContaining({ id: sized.id, size: PNG_1X1_BYTES.length }),
+      ]);
     });
   });
 

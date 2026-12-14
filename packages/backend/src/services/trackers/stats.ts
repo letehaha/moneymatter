@@ -1,4 +1,5 @@
 import { type RecordId, TRACKER_LIMIT_KINDS, TRANSACTION_TYPES } from '@bt/shared/types';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import Categories from '@models/categories.model';
@@ -6,15 +7,18 @@ import TrackerLines from '@models/tracker-lines.model';
 import Trackers from '@models/trackers.model';
 import { findTransactions } from '@models/transactions-query';
 import type * as Transactions from '@models/transactions.model';
-import { moneyMovementWhere } from '@services/stats/stats-transactions';
+import { applyLoanPrincipalSpending } from '@services/loans/principal-spending';
+import { excludeFromStatsWhere, moneyMovementWhere } from '@services/stats/stats-transactions';
 import { includeLines } from '@services/trackers/get-trackers';
 import { Op } from 'sequelize';
 
 import { withTransaction } from '../common/with-transaction';
 import { authorizeTrackerRead } from './authorize-tracker-access';
-import { fetchTrackerRefundPairs } from './utils/refund-pairs';
+import { type TrackerRefundPair, fetchTrackerRefundPairs } from './utils/refund-pairs';
 import { buildSharedTrackerMergeMap } from './utils/shared-category-merge-map';
+import { loadTrackerLegs } from './utils/tracker-legs';
 
+/** Sums in integer minor units at the tracker owner's base currency decimals. */
 export interface StatsResponse {
   summary: {
     actualIncome: number;
@@ -25,24 +29,25 @@ export interface StatsResponse {
     firstTransactionDate: string | null; // ISO date string of earliest transaction
     lastTransactionDate: string | null; // ISO date string of latest transaction
   };
-  /** Cents, in line `position` order. */
+  /** Minor units, in line `position` order. */
   lines: { lineId: RecordId; spent: number }[];
-  /** Cents of expenses no line matched. */
+  /** Minor units of expenses no line matched. */
   otherSpent: number;
 }
 
-type TrackerLimit = { cents: number; kind: TRACKER_LIMIT_KINDS } | null;
+type TrackerLimit = { minor: number; kind: TRACKER_LIMIT_KINDS } | null;
 
 const setUtilizationRate = ({ result, limit }: { result: StatsResponse; limit: TrackerLimit }) => {
-  if (!limit) return;
+  // A limit stored at a base with more decimals can round to 0 minor units at the current base.
+  if (!limit || limit.minor <= 0) return;
   const { balance } = result.summary;
   const reached = limit.kind === TRACKER_LIMIT_KINDS.spending ? Math.max(0, -balance) : Math.max(0, balance);
-  result.summary.utilizationRate = (reached / limit.cents) * 100;
+  result.summary.utilizationRate = (reached / limit.minor) * 100;
 };
 
 interface ExpenseEntry {
-  categoryId: string;
-  cents: number;
+  categoryId: string | null;
+  minor: number;
 }
 
 export const getResponseInitialState = (): StatsResponse => ({
@@ -79,10 +84,10 @@ const splitExpensesByLines = ({
   });
 
   let otherSpent = 0;
-  for (const { categoryId, cents } of expenses) {
-    const index = lineIndexByCategory.get(categoryId);
-    if (index === undefined) otherSpent += cents;
-    else totals[index]!.spent += cents;
+  for (const { categoryId, minor } of expenses) {
+    const index = categoryId === null ? undefined : lineIndexByCategory.get(categoryId);
+    if (index === undefined) otherSpent += minor;
+    else totals[index]!.spent += minor;
   }
 
   return { lines: totals, otherSpent };
@@ -101,9 +106,9 @@ const buildCategoryCanonicalizer = async ({
 
   const categories = (await Categories.findAll({
     where: { userId: { [Op.in]: [...userIds] } },
-    attributes: ['id', 'key', 'userId'],
+    attributes: ['id', 'key', 'parentId', 'userId'],
     raw: true,
-  })) as unknown as { id: RecordId; key: string | null; userId: number }[];
+  })) as unknown as { id: RecordId; key: string | null; parentId: RecordId | null; userId: number }[];
   const mergeMap = buildSharedTrackerMergeMap({ categories, ownerUserId });
   return (categoryId) => mergeMap.get(categoryId) ?? categoryId;
 };
@@ -122,10 +127,12 @@ const getLinkedTransactionsStats = async ({
   trackerId,
   callerUserId,
   lines,
+  decimals,
 }: {
   trackerId: string;
   callerUserId: number;
   lines: TrackerLines[];
+  decimals: number;
 }): Promise<StatsResponse> => {
   const trackerDetails = await findOrThrowNotFound({
     query: Trackers.findByPk(trackerId),
@@ -135,28 +142,48 @@ const getLinkedTransactionsStats = async ({
   const transactions: Pick<
     Transactions.default,
     'id' | 'time' | 'amount' | 'refAmount' | 'transactionType' | 'refundLinked' | 'categoryId' | 'userId'
-  >[] = await findTransactions({
-    where: moneyMovementWhere,
-    access: { trackerScoped: [trackerId as RecordId] },
-    completeness: 'all',
-    planned: { visibleTo: callerUserId },
-    balanceAdjustments: 'include',
-    attributes: ['id', 'time', 'amount', 'refAmount', 'transactionType', 'refundLinked', 'categoryId', 'userId'],
+  >[] = await applyLoanPrincipalSpending({
+    rows: await findTransactions({
+      where: { [Op.and]: [moneyMovementWhere, excludeFromStatsWhere] },
+      access: { trackerScoped: [trackerId as RecordId] },
+      completeness: 'all',
+      planned: { visibleTo: callerUserId },
+      balanceAdjustments: 'include',
+      attributes: ['id', 'time', 'amount', 'refAmount', 'transactionType', 'refundLinked', 'categoryId', 'userId'],
+    }),
+    decimals,
   });
 
   const limit: TrackerLimit = trackerDetails.limitAmount
-    ? { cents: trackerDetails.limitAmount.toCents(), kind: trackerDetails.limitKind }
+    ? { minor: trackerDetails.limitAmount.toMinorUnits({ decimals }), kind: trackerDetails.limitKind }
     : null;
-  const result = aggregateTransactionStats({ transactions, limit });
-  await applyRefundAdjustments({ countedTransactions: transactions, result, limit });
+  const { legsByTxId, resolveRefundTarget } = await loadTrackerLegs({
+    tracker: trackerDetails,
+    transactions,
+    decimals,
+  });
+  const result = aggregateTransactionStats({
+    transactions: transactions.map((tx) => ({
+      time: tx.time,
+      transactionType: tx.transactionType,
+      minor: legsByTxId.get(tx.id)!.reduce((sum, leg) => sum + leg.minor, 0),
+    })),
+    limit,
+  });
+  await applyRefundAdjustments({
+    countedTransactions: transactions,
+    result,
+    limit,
+    decimals,
+    isOriginalSideCounted: ({ pair }) => resolveRefundTarget({ pair }).counted,
+  });
 
   const canonicalize = await buildCategoryCanonicalizer({ ownerUserId: trackerDetails.userId, transactions });
 
-  // ponytail: matches on the primary categoryId, so a split transaction lands whole in one line.
-  // Read the transaction's splits here if trackers need per-split line totals.
   const expenses = transactions
     .filter((tx) => tx.transactionType === TRANSACTION_TYPES.expense)
-    .map((tx) => ({ categoryId: canonicalize(tx.categoryId), cents: tx.refAmount.toCents() }));
+    .flatMap((tx) => legsByTxId.get(tx.id)!)
+    .map((leg) => ({ categoryId: leg.categoryId && canonicalize(leg.categoryId), minor: leg.minor }));
   return { ...result, ...splitExpensesByLines({ lines, expenses }) };
 };
 
@@ -183,18 +210,22 @@ const applyRefundAdjustments = async ({
   countedTransactions,
   result,
   limit,
+  decimals,
+  isOriginalSideCounted,
 }: {
   countedTransactions: { id: string; refundLinked: boolean }[];
   result: StatsResponse;
   limit: TrackerLimit;
+  decimals: number;
+  isOriginalSideCounted: ({ pair }: { pair: TrackerRefundPair }) => boolean;
 }): Promise<void> => {
-  const pairs = await fetchTrackerRefundPairs({ countedTransactions });
+  const pairs = await fetchTrackerRefundPairs({ countedTransactions, decimals });
   if (pairs.length === 0) return;
 
   for (const pair of pairs) {
-    const adjustment = pair.shareRefAmount.toCents();
+    const adjustment = pair.shareRefAmount.toMinorUnits({ decimals });
 
-    if (pair.originalInScope) {
+    if (pair.originalInScope && isOriginalSideCounted({ pair })) {
       if (pair.originalTx.transactionType === TRANSACTION_TYPES.expense) {
         result.summary.actualExpense -= adjustment;
       } else {
@@ -222,19 +253,19 @@ const aggregateTransactionStats = ({
   transactions,
   limit,
 }: {
-  transactions: Pick<Transactions.default, 'time' | 'refAmount' | 'transactionType'>[];
+  /** `minor` is the transaction's counted share in minor units of the base currency. */
+  transactions: (Pick<Transactions.default, 'time' | 'transactionType'> & { minor: number })[];
   limit: TrackerLimit;
 }): StatsResponse => {
   const result = transactions.reduce((acc, curr) => {
     const isExpense = curr.transactionType === TRANSACTION_TYPES.expense;
-    const refAmount = curr.refAmount.toCents();
 
     if (isExpense) {
-      acc.summary.actualExpense += refAmount;
-      acc.summary.balance -= refAmount;
+      acc.summary.actualExpense += curr.minor;
+      acc.summary.balance -= curr.minor;
     } else {
-      acc.summary.actualIncome += refAmount;
-      acc.summary.balance += refAmount;
+      acc.summary.actualIncome += curr.minor;
+      acc.summary.balance += curr.minor;
     }
 
     updateDateRange(acc, curr.time);
@@ -247,16 +278,38 @@ const aggregateTransactionStats = ({
   return result;
 };
 
+/** The stats with the `decimals` their minor units are at, which the serializer needs to turn them into decimals. */
+export interface TrackerStatsWithDecimals<TStats> {
+  stats: TStats;
+  decimals: number;
+}
+
 export const getTrackerStats = withTransaction(
-  async ({ userId, trackerId }: { userId: number; trackerId: string }): Promise<StatsResponse> => {
+  async ({
+    userId,
+    trackerId,
+  }: {
+    userId: number;
+    trackerId: string;
+  }): Promise<TrackerStatsWithDecimals<StatsResponse>> => {
     // Share-aware auth: recipient sees the same numbers the owner would (per PRD visibility decision).
-    await authorizeTrackerRead({ userId, trackerId });
+    const { ownerUserId } = await authorizeTrackerRead({ userId, trackerId });
 
     const trackerDetails = await findOrThrowNotFound({
       query: Trackers.findByPk(trackerId, { attributes: ['id'], include: [includeLines] }),
       message: t({ key: 'budgets.budgetNotFound' }),
     });
 
-    return getLinkedTransactionsStats({ trackerId, callerUserId: userId, lines: trackerDetails.lines ?? [] });
+    // The tracker's amounts are in its owner's base currency, whoever reads them.
+    const decimals = await getReportBaseCurrencyDecimals({ userId: ownerUserId });
+
+    const stats = await getLinkedTransactionsStats({
+      trackerId,
+      callerUserId: userId,
+      lines: trackerDetails.lines ?? [],
+      decimals,
+    });
+
+    return { stats, decimals };
   },
 );

@@ -8,10 +8,10 @@
         </AlertDialog.AlertDialogDescription>
       </AlertDialog.AlertDialogHeader>
       <AlertDialog.AlertDialogFooter>
+        <AlertDialog.AlertDialogCancel>{{ $t('dialogs.syncConfirmation.cancel') }}</AlertDialog.AlertDialogCancel>
         <AlertDialog.AlertDialogAction variant="default" @click="$emit('confirm')">
           {{ $t('dialogs.syncConfirmation.syncAnyway') }}
         </AlertDialog.AlertDialogAction>
-        <AlertDialog.AlertDialogCancel>{{ $t('dialogs.syncConfirmation.cancel') }}</AlertDialog.AlertDialogCancel>
       </AlertDialog.AlertDialogFooter>
     </AlertDialog.AlertDialogContent>
   </AlertDialog.AlertDialog>

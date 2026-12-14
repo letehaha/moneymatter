@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Descrição (opcional)",
         "descriptionPlaceholder": "Uma breve descrição desta carteira...",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Criar carteira",
         "submitButtonLoading": "Criando..."
       },
@@ -112,6 +114,8 @@
         "externalUrlPlaceholder": "Link para a página do pedido, da reserva ou do recibo",
         "externalReferenceLabel": "Referência externa",
         "externalReferencePlaceholder": "Número do pedido, da nota fiscal ou da reserva",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Local",
           "useCurrent": "Usar minha localização",
@@ -154,6 +158,9 @@
         "targetAmountLabel": "Valor de destino",
         "targetAmountPlaceholder": "Valor de destino",
         "plannedLabel": "Agendada",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Transações agendadas não estão disponíveis aqui, então a opção foi desativada.",
         "plannedTooltip": "Registre uma transação futura. Seu saldo não muda até ela ser efetivada.",
         "plannedConnectedAccountTooltip": "Só transações agendadas podem ficar em uma conta com conexão bancária. Desativar esta opção limpa a conta e a data.",
@@ -170,6 +177,7 @@
         "deleteAriaLabel": "Excluir transação",
         "deleteConfirmTitle": "Excluir esta transação?",
         "deleteConfirmDescription": "Não é possível desfazer esta ação. As divisões e os vínculos de reembolso dela também serão removidos.",
+        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
         "createAriaLabel": "Criar transação",
         "editAriaLabel": "Editar transação",
         "loadingButton": "Carregando...",
@@ -194,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Registra a transferência no histórico de aportes sem adicionar dinheiro à carteira. Use para transações antigas quando a carteira foi criada já com o saldo atual.",
         "selectPortfolioPlaceholder": "Escolha uma carteira",
         "noPortfoliosExist": "Nenhuma carteira encontrada",
-        "destinationTypeLoan": "Empréstimo",
-        "toLoanLabel": "Empréstimo de destino",
-        "selectLoanPlaceholder": "Escolha um empréstimo",
-        "noLoansExist": "Nenhum empréstimo encontrado",
         "validation": {
           "required": "Este campo é obrigatório",
           "minValue": "O valor deve ser 0 ou maior",
@@ -254,11 +258,6 @@
           "editHint": "Remover uma conta exclui apenas a parte dela. Com uma conta restante, esta passa a ser uma transação comum.",
           "syncedHint": "Só é possível adicionar aqui contas que você gerencia manualmente.",
           "splitUnavailableHint": "A divisão por categoria não está disponível ao pagar com várias contas.",
-          "deleteTitle": "Excluir esta transação?",
-          "deleteDescription": "Ela está dividida entre {count} contas. Todas as partes serão excluídas e os saldos, atualizados.",
-          "deleteSinglePartHint": "Para remover apenas uma parte, use o × ao lado dela no formulário de edição.",
-          "deleteBoth": "Excluir ambas",
-          "deleteAll": "Excluir todas as partes",
           "linkExisting": "Vincular existente",
           "linkedChangesTitle": "Alterações ao salvar",
           "linkedChangesTakes": "Assume a categoria, o favorecido, a observação e as tags desta transação.",
@@ -272,9 +271,6 @@
           "rateValue": "1 {from} = {rate} {to}",
           "convertedHint": "Preenchido com a taxa de mercado. Altere o valor em {currency} para corresponder ao que você realmente pagou.",
           "noMarketRate": "Não há taxa de mercado para {currency} — digite o valor manualmente.",
-          "deleteLinkedDescription": "As partes que você adicionou aqui serão excluídas. As partes vinculadas apenas serão desvinculadas e continuam como transações próprias.",
-          "partDeleted": "Excluída",
-          "partKept": "Mantida",
           "linkPicker": {
             "title": "Vincular transações existentes",
             "windowHint": "Até {days} dias de diferença de {date}",
@@ -322,6 +318,7 @@
         "mainCategoryLabel": "Categoria principal",
         "selectCategoryPlaceholder": "Escolha uma categoria",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "Adicionar categoria",
         "removeRowLabel": "Remover categoria",
         "totalAmountLabel": "Valor total",
@@ -333,8 +330,7 @@
         "saveSplitsButton": "Salvar divisões",
         "errors": {
           "amountMustBePositive": "O valor deve ser positivo",
-          "duplicateCategory": "Categoria repetida",
-          "cannotUseMainCategory": "Não é possível usar a categoria principal nas divisões"
+          "duplicateCategory": "Categoria repetida"
         }
       },
       "markAsRefund": {
@@ -350,7 +346,7 @@
         "mainCategoryLabel": "(principal)",
         "linkRemovedOnTypeChange": "O vínculo de reembolso foi removido porque o tipo da transação mudou.",
         "summaryEmpty": "Nada escolhido ainda",
-        "sharePlaceholder": "Valor",
+        "sharePlaceholder": "Amount",
         "shareInputLabel": "Refund share for {name}",
         "shareErrorNonPositive": "Enter an amount above zero",
         "shareErrorExceedsPurchase": "More than what is left of this purchase ({amount})",
@@ -445,6 +441,12 @@
         "editHint": "Edite ou desvincule na linha do tempo de eventos da participação relacionada.",
         "openVenture": "Abrir participação"
       },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
+      },
       "vehicleLinked": {
         "title": "Ajuste de veículo",
         "description": "Esta transação é o registro de um ajuste manual de valor do veículo “{name}”.",
@@ -504,6 +506,24 @@
           "update": "Não foi possível atualizar o modelo. Tente de novo.",
           "delete": "Não foi possível excluir o modelo. Tente de novo."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -859,6 +879,22 @@
       "targetAmountLabel": "Valor abatido do empréstimo",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "A conta de origem está em {source} e o empréstimo, em {loan}. Preenchemos o valor convertido com a cotação atual — ajuste se o seu banco usou outra cotação.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Salvar",
       "recordButton": "Registrar",
       "overdrawWarning": "Este valor é maior que o saldo da conta “{account}” e vai deixá-la negativa.",

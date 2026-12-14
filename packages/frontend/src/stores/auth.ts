@@ -6,6 +6,7 @@ import { removeThisDevice } from '@/common/utils/web-push-device';
 import { dismissPersistentNotifications } from '@/components/notification-center';
 import { isMobileSheetOpen } from '@/composable/global-state/mobile-sheet';
 import { OAuthProviderNotConfiguredError, UnexpectedError, isApiErrorWithCode } from '@/js/errors';
+import { resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { authClient, getSession, signIn, signOut, signUp } from '@/lib/auth-client';
 import {
   consumeDemoOriginProperties,
@@ -50,7 +51,6 @@ function identifyUserForTracking(user: UserInfoResponse) {
   identifyUser({
     userId: user.id,
     email: user.email ?? undefined,
-    username: user.username,
     properties: {
       is_demo: isDemo,
       user_role: user.role,
@@ -61,11 +61,7 @@ function identifyUserForTracking(user: UserInfoResponse) {
   });
 
   // Sentry error tracking
-  setSentryUser({
-    userId: user.id,
-    email: user.email ?? undefined,
-    username: user.username,
-  });
+  setSentryUser({ userId: user.id });
 }
 
 const HAS_EVER_LOGGED_IN_KEY = 'has-ever-logged-in';
@@ -335,6 +331,7 @@ export const useAuthStore = defineStore('auth', () => {
     // persisted store so no financial data survives logout on a shared device.
     await resetQueryCaches(queryClient);
     resetAllDefinedStores();
+    resetCurrencyDecimals();
 
     // The IdP ends its session and sends the user back to the sign-in page.
     if (providerLogoutUrl) {

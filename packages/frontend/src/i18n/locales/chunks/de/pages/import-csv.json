@@ -67,7 +67,7 @@
           "starting": "Starte Import…",
           "progressCount": "{processed} / {total}",
           "statusQueued": "In Warteschlange",
-          "statusRunning": "Importieren…",
+          "statusRunning": "Wird importiert...",
           "statusCompleted": "Abgeschlossen",
           "statusFailed": "Fehlgeschlagen",
           "failed": "Import fehlgeschlagen.",
@@ -95,9 +95,9 @@
           "invalidWillBeSkipped": "ungültige Zeilen werden übersprungen.",
           "duplicatesWillBeSkipped": "Duplikate werden übersprungen.",
           "backToMapping": "Zurück zur Zuordnung",
-          "importing": "Importieren...",
+          "importing": "Wird importiert...",
           "importButton": "{count} Transaktionen importieren",
-          "unpriceableTitle": "{count} Zeile(n) können nicht bewertet werden – kein Wechselkurs gefunden",
+          "unpriceableTitle": "{count} Zeile kann nicht bewertet werden – kein Wechselkurs gefunden | {count} Zeilen können nicht bewertet werden – kein Wechselkurs gefunden",
           "unpriceableDescription": "Diese Zeilen verwenden eine Währung, für die kein Wechselkurs gespeichert ist und die nicht in deine Basiswährung umgerechnet werden kann. Du musst sie überspringen oder den Import abbrechen.",
           "unpriceableWillBeSkipped": "nicht bewertbare werden übersprungen",
           "currency": "Währung",
@@ -116,7 +116,7 @@
           "imported": "Importiert",
           "skippedDuplicates": "Übersprungen (Duplikate)",
           "accountsCreated": "Konten erstellt",
-          "accountsSkipped": "Konten übersprungen",
+          "accountsSkipped": "Übersprungene Konten",
           "categoriesCreated": "Kategorien erstellt",
           "tagsCreated": "Tags erstellt",
           "payeesCreated": "Zahlungsempfänger erstellt",
@@ -134,15 +134,17 @@
           "noErrors": "Keine Fehler",
           "balanceWarningTitle": "Kontosalden könnten fehlerhaft sein",
           "balanceWarningBody": "Die Transaktionen wurden importiert, aber einige Kontosalden konnten danach nicht aktualisiert werden. Überprüfe diese Konten und passe ihre Salden bei Bedarf manuell an.v"
-        }
+        },
+        "bankSeamRecalculateHint": "Mit der Bank verknüpfte Konten behalten den von der Bank gemeldeten Kontostand bei, daher hat diese Einstellung keine Auswirkung auf sie.",
+        "bankSeamRecalculateAllHint": "Der Anfangssaldo wird für mit der Bank verknüpfte Konten automatisch neu berechnet."
       },
       "columnMapping": {
         "stepTitle": "Spalten zuordnen",
         "description": "Ordne deine CSV-Spalten den erforderlichen Feldern zu",
         "file": "Datei",
-        "totalRows": "Zeilen insgesamt",
+        "totalRows": "Zeilen gesamt",
         "delimiter": "Trennzeichen",
-        "detecting": "Erkenne Duplikate…"
+        "detecting": "Duplikate werden gesucht..."
       },
       "common": {
         "selectOption": "Option auswählen...",
@@ -226,7 +228,7 @@
         "selectAction": "Aktion auswählen",
         "actions": {
           "createNew": "Neu erstellen",
-          "linkExisting": "Verknüpfen",
+          "linkExisting": "Mit bestehendem verknüpfen",
           "skip": "Überspringen"
         },
         "quickActions": {
@@ -257,7 +259,7 @@
           "currentBalanceLabel": "Aktueller Saldo",
           "currentBalancePlaceholder": "0.00",
           "currentBalanceHint": "Der Saldo, den dieses Konto aktuell aufweist – der Import setzt das Konto auf genau diesen Wert. Leer lassen, um die Summe der importierten Transaktionen zu verwenden.",
-          "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen werden nicht importiert."
+          "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen werden nicht importiert."
         },
         "categories": {
           "sectionTitle": "Kategoriezuordnung",
@@ -307,7 +309,8 @@
           "account": "Konto",
           "currency": "Währung",
           "transactionType": "Transaktionstyp",
-          "payee": "Zahlungsempfänger"
+          "payee": "Zahlungsempfänger",
+          "tags": "Tags"
         },
         "dateFormat": {
           "label": "Datumsformat",

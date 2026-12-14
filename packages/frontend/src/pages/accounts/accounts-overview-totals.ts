@@ -1,3 +1,5 @@
+import type { ACCOUNT_TYPES } from '@bt/shared/types';
+
 import { accountBaseValue } from './accounts-sort';
 
 /** The only fields the overview roll-up reads off an account. */
@@ -7,6 +9,8 @@ interface OverviewAccount {
   creditLimit: number;
   refCreditLimit: number;
   currencyCode: string;
+  accountCategory: string;
+  type: ACCOUNT_TYPES;
 }
 
 export interface AccountsOverview {
@@ -18,7 +22,9 @@ export interface AccountsOverview {
   liabilities: number;
   /** Sum of every vehicle account's base-currency balance. */
   vehicles: number;
-  /** True when any money or vehicle account sits in a non-base currency, so the totals roll up converted figures. */
+  /** Sum of every real-asset account's base-currency balance. */
+  realAssets: number;
+  /** True when any money, vehicle or asset account sits in a non-base currency, so the totals roll up converted figures. */
   isApprox: boolean;
 }
 
@@ -33,23 +39,24 @@ const isConverted = ({
 
 /**
  * Summary numbers for the Accounts page overview card: money-account net worth split
- * into assets and liabilities, plus a separate vehicle total. Every figure is in the
+ * into assets and liabilities, plus separate vehicle and real-asset totals. Every figure is in the
  * user's base currency, and `isApprox` flags when any account was converted from another.
  */
 export const computeAccountsOverview = ({
   moneyAccounts,
   vehicleAccounts,
+  realAssetAccounts,
   baseCurrencyCode,
   includeCreditLimit,
 }: {
   moneyAccounts: OverviewAccount[];
   vehicleAccounts: OverviewAccount[];
+  realAssetAccounts: OverviewAccount[];
   baseCurrencyCode: string | undefined;
   includeCreditLimit: boolean;
 }): AccountsOverview => {
   let assets = 0;
   let liabilities = 0;
-  let vehicles = 0;
   let isApprox = false;
 
   for (const account of moneyAccounts) {
@@ -59,10 +66,14 @@ export const computeAccountsOverview = ({
     if (isConverted({ account, baseCurrencyCode })) isApprox = true;
   }
 
-  for (const account of vehicleAccounts) {
-    vehicles += accountBaseValue({ account, includeCreditLimit });
-    if (isConverted({ account, baseCurrencyCode })) isApprox = true;
-  }
+  const sumAll = ({ accounts }: { accounts: OverviewAccount[] }) =>
+    accounts.reduce((sum, account) => {
+      if (isConverted({ account, baseCurrencyCode })) isApprox = true;
+      return sum + accountBaseValue({ account, includeCreditLimit });
+    }, 0);
 
-  return { total: assets + liabilities, assets, liabilities, vehicles, isApprox };
+  const vehicles = sumAll({ accounts: vehicleAccounts });
+  const realAssets = sumAll({ accounts: realAssetAccounts });
+
+  return { total: assets + liabilities, assets, liabilities, vehicles, realAssets, isApprox };
 };

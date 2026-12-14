@@ -1,19 +1,19 @@
 {
   "common": {
-    "loading": "加载中……",
+    "loading": "Loading...",
     "new": "New",
     "actions": {
-      "loading": "加载中……",
+      "loading": "Loading...",
       "signUp": "Sign up",
       "save": "Save",
-      "cancel": "取消",
+      "cancel": "Cancel",
       "back": "Back",
-      "accept": "接受",
-      "delete": "删除",
-      "edit": "编辑",
+      "accept": "Accept",
+      "delete": "Delete",
+      "edit": "Edit",
       "addSubcategory": "Add subcategory",
-      "settings": "设置",
-      "confirm": "确认",
+      "settings": "Settings",
+      "confirm": "Confirm",
       "viewTransactions": "View transactions",
       "viewAnalytics": "View analytics",
       "saving": "Saving...",
@@ -24,11 +24,13 @@
       "scan": "Scan",
       "link": "Link",
       "clear": "Clear",
-      "apply": "应用",
+      "apply": "Apply",
       "retry": "Try again",
       "copyInviteLink": "Copy invite link",
       "moveTo": "Move to…",
-      "learnMore": "Learn more"
+      "learnMore": "Learn more",
+      "undo": "Undo",
+      "more": "More"
     },
     "ui": {
       "close": "Close",
@@ -57,6 +59,10 @@
       "copyToClipboardFailed": "Failed to copy to clipboard",
       "settingsSaveFailed": "Couldn't save your settings. Please try again."
     },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+    },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Subscriptions summary can't convert {currencies} to your base currency. Connect the currency in Settings → Currencies.",
       "backgroundJobFailed": "A background job failed while you were away: {error}",
@@ -66,7 +72,7 @@
       "emailNotSent": "Email sending not configured — share the invite link manually"
     },
     "labels": {
-      "email": "电邮",
+      "email": "Email",
       "password": "Password",
       "system": "system",
       "unknown": "Unknown",
@@ -77,7 +83,7 @@
       "password": "Your password"
     },
     "dialogs": {
-      "createAccount": "创建账户",
+      "createAccount": "Create account",
       "createVehicle": "Add vehicle",
       "editVehicle": "Edit vehicle"
     },
@@ -89,12 +95,32 @@
       "saving": "Saving account",
       "bonus": "Bonus",
       "insurance": "Insurance",
-      "investment": "投资",
-      "loan": "贷款",
+      "investment": "Investment",
+      "loan": "Loan",
       "mortgage": "Mortgage",
       "overdraft": "Overdraft",
       "crypto": "Crypto",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Credit card",
@@ -150,7 +176,9 @@
     },
     "transactions": {
       "delete": {
-        "success": "Successfully removed",
+        "success": "Moved to Trash",
+        "undoSuccess": "Restored",
+        "undoError": "Couldn't undo. You can still restore it from the Trash.",
         "error": "Failed to delete transaction!"
       },
       "submit": {
@@ -160,6 +188,7 @@
         "error": "Failed to unlink transactions!"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "This transaction was attached to the tracker by {handle}",
         "addedByRule": "Added by the tracker's rules",
         "matchedByAi": "Matched by AI",
@@ -167,7 +196,7 @@
         "locationTooltip": "Open location on the map",
         "attachmentsTooltip": "Has attachments",
         "hiddenAccount": "Hidden account",
-        "selectRow": "选择交易",
+        "selectRow": "Select transaction",
         "unselectableReasons": {
           "sharedAccount": "Can't be selected: this transaction is on an account shared with you, and only its owner can edit it."
         },
@@ -185,7 +214,7 @@
       "dialogTitle": "Date range",
       "dueDate": "Due date",
       "quickSelect": "Quick select",
-      "apply": "应用",
+      "apply": "Apply",
       "periodTypes": {
         "day": "Day",
         "month": "Month",
@@ -229,15 +258,15 @@
       },
       "duration": {
         "seconds": "{count} second | {count} seconds",
-        "minutes": "{count} 分钟 | {count} 分钟",
-        "hours": "{count} 小时 | {count} 小时"
+        "minutes": "{count} minute | {count} minutes",
+        "hours": "{count} hour | {count} hours"
       }
     },
     "logo": {
       "tabs": {
         "brand": "Brand",
         "letters": "Letters",
-        "icon": "图标",
+        "icon": "Icon",
         "custom": "Image"
       },
       "searchPlaceholder": "Brand name or domain",
@@ -257,18 +286,18 @@
       "updatedToast": "Logo updated",
       "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Letters (1–2)",
       "lettersPlaceholder": "AB",
-      "colorLabel": "颜色",
+      "colorLabel": "Color",
       "colorSwatchAriaLabel": "Use color {color}",
       "customColorAriaLabel": "Pick a custom color",
       "lettersSelectedLabel": "Letters “{letters}”",
       "lettersHint": "1–2 letters or an emoji",
-      "chooseImage": "Choose image",
-      "replaceImage": "Replace image",
       "imageHint": "Cropped to a square and resized to 200×200 on your device.",
       "imageTooLarge": "The image is still over 50 KB after resizing. Try a simpler picture.",
-      "imageUnreadable": "That file couldn't be read as an image."
+      "imageUnreadable": "That file couldn't be read as an image.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Search icons...",
@@ -348,6 +377,7 @@
     "empty": "No notifications yet",
     "containerAriaLabel": "Notifications",
     "closeToast": "Close notification",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "View on GitHub",
     "newVersion": "New version {version}",
     "newRelease": "New release",
@@ -368,6 +398,9 @@
     "goalReached": {
       "title": "Goal reached: {name}",
       "message": "You've saved {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"
@@ -472,6 +505,12 @@
       "plus": "Included in the Plus plan",
       "hint": "Your current plan doesn't include this feature. Upgrade to unlock it."
     },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
+    },
     "banner": {
       "trial": "{count} day left in your trial · {link} | {count} days left in your trial · {link}",
       "readOnly": "Your trial has ended. You can view and export your data; subscribe to keep editing. {link}",
@@ -551,10 +590,10 @@
       "nameLabel": "Name",
       "noteLabel": "Note (optional)",
       "notePlaceholder": "Optional note...",
-      "loadingText": "加载中……",
+      "loadingText": "Loading...",
       "savingAction": "Save",
-      "cancelButton": "取消",
-      "editAction": "编辑",
+      "cancelButton": "Cancel",
+      "editAction": "Edit",
       "deleteAction": "Delete group",
       "transactionsLabel": "Transactions",
       "deleteGroupTitle": "Delete group",
@@ -579,6 +618,56 @@
     },
     "transactionGroupRecord": {
       "transactionCountLabel": "transactions"
+    }
+  },
+  "mcpToolsets": {
+    "core": {
+      "label": "Core",
+      "description": "Accounts, transactions, categories, tags, payees and reports"
+    },
+    "subscriptions": {
+      "label": "Recurring payments",
+      "description": "Recurring payments, their periods and planned transactions"
+    },
+    "budgetPlans": {
+      "label": "Budget plans",
+      "description": "Plans, lines, line goals and savings goals"
+    },
+    "trackers": {
+      "label": "Trackers",
+      "description": "Spending trackers and their suggestions"
+    },
+    "automations": {
+      "label": "Automations",
+      "description": "Rules, payee aliases, ignored payee names and tag reminders"
+    },
+    "review": {
+      "label": "Review and cleanup",
+      "description": "Transfer and refund matches, duplicates and stuck pending transactions"
+    },
+    "groupsTemplates": {
+      "label": "Groups and templates",
+      "description": "Transaction groups and transaction templates"
+    },
+    "investments": {
+      "label": "Investments",
+      "description": "Portfolios, holdings, securities and investment transactions"
+    },
+    "ventures": {
+      "label": "Ventures",
+      "description": "Venture platforms, deals and events"
+    },
+    "loansVehicles": {
+      "label": "Loans and vehicles",
+      "description": "Loans with their payments, and vehicles"
+    },
+    "currencies": {
+      "label": "Currencies",
+      "description": "Your currencies and exchange rates"
+    },
+    "imports": {
+      "label": "Imports and sharing",
+      "description": "Import batches (list, undo) and bank connections (status, unlink an account); sharing is read only."
     }
   }
 }

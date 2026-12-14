@@ -7,25 +7,31 @@ import {
   BANK_PROVIDER_TYPE,
   BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
+  isValueTrackedCategory,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
+import { roundMoneyValues, roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { CustomError, ERROR_CODES, NotFoundError, UnexpectedError, ValidationError } from '@js/errors';
+import { removeUndefinedKeys } from '@js/helpers';
 import { logger } from '@js/utils/logger';
 import * as Accounts from '@models/accounts.model';
 import Balances from '@models/balances.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import BudgetPlanAccounts from '@models/budget-plan-accounts.model';
-import { countTransactions } from '@models/transactions-query';
+import { countTransactions, updateTransactions } from '@models/transactions-query';
+import { trashedWhere } from '@models/transactions-query/deletion-where';
 import { getBaseCurrency } from '@models/users-currencies.model';
 import Users from '@models/users.model';
 import { isRevaluedAccount, scheduleBalanceRevalue } from '@services/balances/revalue-balance-history.service';
-import { applyManualLogoPatch } from '@services/brand-logos';
+import { applyLogoWrite } from '@services/brand-logos';
 import { attachEligibleAccounts } from '@services/budget-plans/auto-attach-account';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { releaseIneligibleGoalShares } from '@services/goals/release-ineligible-goal-shares';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 import {
   cleanupAccountSharesInTx,
@@ -48,6 +54,8 @@ import { archiveAccount as performArchiveSideEffects } from './accounts/archive-
 import { lockAccountRow } from './accounts/lock-account-row';
 import { removePortfolioTransfersForAccounts } from './accounts/remove-portfolio-transfers-for-accounts';
 import { restampRefInitialBalance } from './accounts/restamp-ref-initial-balance';
+import { assertValuationAllowed, setAccountValueAsOf } from './accounts/set-account-value-as-of';
+import { syncPurchaseValuation } from './accounts/sync-purchase-valuation';
 import { unlinkSubscriptionsFromAccount } from './accounts/unlink-subscriptions-from-account';
 import { unlinkTemplatesFromAccount } from './accounts/unlink-templates-from-account';
 import { withTransaction } from './common/with-transaction';
@@ -85,8 +93,7 @@ async function attachBankProviderTypes(accounts: AccountWithRelinkStatus[]): Pro
 
 /**
  * Check if an Enable Banking account needs to be re-linked.
- * This is true when the account has rawAccountData with identification_hash,
- * but the externalId doesn't match (meaning it was created with uid instead).
+ * True when externalId no longer matches the bank-reported identification_hash.
  */
 function checkNeedsRelink(account: Accounts.default): boolean {
   // Only check accounts linked to a bank connection
@@ -202,24 +209,69 @@ export const getAccountById = withTransaction(
   },
 );
 
+const assertPurchaseFieldsAllowed = ({
+  isValueTracked,
+  payload,
+}: {
+  isValueTracked: boolean;
+  payload: Pick<Accounts.UpdateAccountByIdPayload, 'purchasePrice' | 'otherPurchaseCosts' | 'purchaseDate'>;
+}) => {
+  const { purchasePrice, otherPurchaseCosts, purchaseDate } = payload;
+  if (isValueTracked || [purchasePrice, otherPurchaseCosts, purchaseDate].every((value) => value == null)) return;
+
+  throw new ValidationError({ message: t({ key: 'accounts.purchaseFieldsAssetOnly' }) });
+};
+
 export const createAccount = withTransaction(
   async (
-    payload: Omit<Accounts.CreateAccountPayload, 'refCreditLimit' | 'refInitialBalance'>,
+    payload: Omit<Accounts.CreateAccountPayload, 'refCreditLimit' | 'refInitialBalance'> & {
+      /** yyyy-MM-dd of a value-tracked account's opening valuation; defaults to today. */
+      valueAsOf?: string;
+      logoImage?: string | null;
+    },
   ): Promise<Accounts.default | null> => {
     try {
-      const { logoDomain, logoInitials, logoColor, logoIcon, ...rest } = payload;
-      const { userId, accountCategory, creditLimit, currencyCode, initialBalance } = rest;
+      const { logoDomain, logoInitials, logoColor, logoIcon, logoImage, valueAsOf, ...rest } = payload;
+      const { userId, accountCategory, currencyCode } = rest;
+      // Its opening value is a valuation, so a backdated valuation added later never overwrites it.
+      const isValueTracked = isValueTrackedCategory({ category: accountCategory });
 
       if (accountCategory && isDedicatedFlowAccountCategory(accountCategory)) {
         throw new ValidationError({
           message: t({ key: 'accounts.dedicatedFlowCategoryNotAllowed' }),
         });
       }
+      assertPurchaseFieldsAllowed({ isValueTracked, payload: rest });
 
+      await assertCurrencyCodesVisible({ userId, codes: [currencyCode] });
       await ensureUserCurrencyConnected({ userId, currencyCode });
+
+      // Rounded before the ref stamps are derived from them: a same-currency stamp is the native
+      // value itself.
+      const {
+        creditLimit,
+        initialBalance: enteredBalance,
+        purchasePrice,
+        otherPurchaseCosts,
+      } = await roundMoneyValues({
+        values: {
+          creditLimit: rest.creditLimit,
+          initialBalance: rest.initialBalance,
+          purchasePrice: rest.purchasePrice,
+          otherPurchaseCosts: rest.otherPurchaseCosts,
+        },
+        userId,
+        currencyCode,
+        mode: 'half-up',
+      });
+      const initialBalance = isValueTracked ? Money.zero() : enteredBalance;
+      const valueDate = valueAsOf ? new Date(valueAsOf) : new Date();
+      // Before the logo upload below, which a later rejection would leave orphaned.
+      if (isValueTracked) assertValuationAllowed({ value: enteredBalance, date: valueDate });
 
       const refCreditLimit = await calculateRefAmount({
         userId: userId,
+        definitionOwnerUserId: userId,
         amount: creditLimit,
         baseCode: currencyCode,
         date: new Date(),
@@ -231,17 +283,32 @@ export const createAccount = withTransaction(
       // ledger-boundary date's rate.
       const refInitialBalance = await calculateRefAmount({
         userId,
+        definitionOwnerUserId: userId,
         amount: initialBalance,
         baseCode: currencyCode,
         date: new Date(),
       });
 
-      return await Accounts.createAccount({
+      const account = await Accounts.createAccount({
         ...rest,
+        creditLimit,
+        initialBalance,
+        purchasePrice,
+        otherPurchaseCosts,
         refCreditLimit,
         refInitialBalance,
-        ...applyManualLogoPatch({ patch: { logoDomain, logoInitials, logoColor, logoIcon } }),
+        ...(await applyLogoWrite({ write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage } })),
       });
+      if (!account || !isValueTracked) return account;
+
+      await setAccountValueAsOf({
+        userId,
+        accountId: account.id,
+        value: enteredBalance,
+        date: valueDate,
+      });
+      await syncPurchaseValuation({ userId, accountId: account.id });
+      return await Accounts.getAccountById({ id: account.id, userId });
     } catch (e) {
       // A 4xx is the caller's mistake, not a failure of account creation, so it
       // must not be logged at error severity.
@@ -269,7 +336,16 @@ const updateInitialBalance = withTransaction(
       });
     }
 
-    const delta = initialBalance.subtract(account.initialBalance);
+    const roundedInitialBalance = await roundToCurrency({
+      money: initialBalance,
+      userId,
+      currencyCode: account.currencyCode,
+      mode: 'half-up',
+    });
+    if (roundedInitialBalance.isNegative() && isValueTrackedCategory({ category: account.accountCategory })) {
+      throw new ValidationError({ message: t({ key: 'accounts.valueTrackedNegativeValue' }) });
+    }
+    const delta = roundedInitialBalance.subtract(account.initialBalance);
     if (delta.isZero()) return;
 
     await absorbBalanceAdjustment({ userId, accountId, amountDelta: delta });
@@ -285,6 +361,7 @@ export const updateAccount = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
     initialBalance: nextInitialBalance,
     ...payload
   }: Accounts.UpdateAccountByIdPayload &
@@ -295,6 +372,7 @@ export const updateAccount = withTransaction(
        * controller's field allowlist keeps clients from setting it.
        */
       loanBalanceCorrection?: boolean;
+      logoImage?: string | null;
     }) => {
     if (nextInitialBalance !== undefined && payload.currentBalance !== undefined) {
       throw new ValidationError({ message: t({ key: 'accounts.initialAndCurrentBalanceTogether' }) });
@@ -307,6 +385,7 @@ export const updateAccount = withTransaction(
       query: Accounts.getAccountById({ id, userId: payload.userId }),
       message: t({ key: 'accounts.accountNotFound' }),
     });
+    const isValueTracked = isValueTrackedCategory({ category: accountData.accountCategory });
 
     // loan and vehicle require a sidecar row that only the /loans and /vehicles endpoints create.
     if (
@@ -319,11 +398,27 @@ export const updateAccount = withTransaction(
       });
     }
 
+    if (
+      payload.accountCategory !== undefined &&
+      isValueTrackedCategory({ category: payload.accountCategory }) !== isValueTracked
+    ) {
+      throw new ValidationError({ message: t({ key: 'accounts.assetCategoryImmutable' }) });
+    }
+
     // Vehicle value changes only via balance adjustment, which re-anchors depreciation
     if (accountData.accountCategory === ACCOUNT_CATEGORIES.vehicle && payload.currentBalance !== undefined) {
       throw new ValidationError({
         message: t({ key: 'balanceAdjustment.vehicleUseOverride' }),
       });
+    }
+
+    assertPurchaseFieldsAllowed({
+      isValueTracked,
+      payload,
+    });
+
+    if (isValueTracked && payload.currentBalance !== undefined) {
+      throw new ValidationError({ message: t({ key: 'accounts.valueTrackedUseSetValue' }) });
     }
 
     // A loan's balance must go through `updateLoan` (PATCH /loans/:id), which negates
@@ -349,6 +444,8 @@ export const updateAccount = withTransaction(
       payload.status === ACCOUNT_STATUSES.archived && accountData.status !== ACCOUNT_STATUSES.archived;
     if (isArchiving) {
       await performArchiveSideEffects({ account: accountData, userId: accountData.userId });
+      // Unlink rewrites the opening balance; the update below writes it back from this row.
+      await accountData.reload();
     }
 
     const wasAttachable = BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES.includes(accountData.accountCategory);
@@ -367,11 +464,26 @@ export const updateAccount = withTransaction(
       });
     }
 
+    // Rounded to the account currency's decimals before the change checks and the ref stamps.
+    const roundedBalances = await roundMoneyValues({
+      values: {
+        currentBalance: payload.currentBalance,
+        creditLimit: payload.creditLimit,
+        purchasePrice: payload.purchasePrice,
+        otherPurchaseCosts: payload.otherPurchaseCosts,
+      },
+      userId: accountData.userId,
+      currencyCode: accountData.currencyCode,
+      mode: 'half-up',
+    });
+    payload = { ...payload, ...removeUndefinedKeys(roundedBalances) };
+
     const currentBalanceIsChanging =
       payload.currentBalance !== undefined && !payload.currentBalance.equals(accountData.currentBalance);
     const creditLimitIsChanging =
       payload.creditLimit !== undefined && !payload.creditLimit.equals(accountData.creditLimit);
-    let initialBalance: Money = accountData.initialBalance;
+    // Written only when it moves, so an unrelated edit never re-rounds a stored opening balance.
+    let initialBalance: Money | undefined;
     let refCurrentBalance: Money = accountData.refCurrentBalance;
     let refCreditLimit: Money = accountData.refCreditLimit;
 
@@ -387,7 +499,7 @@ export const updateAccount = withTransaction(
       // `currentBalance = initialBalance + Σ(tx)` keeps holding. Its ref side is
       // restamped below at the boundary-date rate, not delta-shifted.
       if (accountData.type === ACCOUNT_TYPES.system) {
-        initialBalance = initialBalance.add(diff);
+        initialBalance = accountData.initialBalance.add(diff);
       }
     }
 
@@ -398,6 +510,7 @@ export const updateAccount = withTransaction(
       const measureSpot = ({ amount }: { amount: Money }) =>
         calculateRefAmount({
           userId: accountData.userId,
+          definitionOwnerUserId: accountData.userId,
           amount,
           baseCode: accountData.currencyCode,
           date: new Date(),
@@ -409,8 +522,16 @@ export const updateAccount = withTransaction(
       refCreditLimit = nextCreditLimit.isZero() ? Money.zero() : await measureSpot({ amount: nextCreditLimit });
     }
 
-    const logoPatch = applyManualLogoPatch({
-      patch: { logoDomain, logoInitials, logoColor, logoIcon },
+    // Shipped iOS builds remove a logo by nulling these three slots without sending `logoImage`.
+    const clearsEverySlot = logoDomain === null && logoInitials === null && logoIcon === null;
+    const logoPatch = await applyLogoWrite({
+      write: {
+        logoDomain,
+        logoInitials,
+        logoColor,
+        logoIcon,
+        logoImage: logoImage === undefined && clearsEverySlot ? null : logoImage,
+      },
       stored: accountData,
     });
 
@@ -421,8 +542,9 @@ export const updateAccount = withTransaction(
       id,
       externalId,
       ...payload,
+      currencyCode: accountData.currencyCode,
       ...logoPatch,
-      initialBalance,
+      ...(initialBalance !== undefined && { initialBalance }),
       refCurrentBalance,
       refCreditLimit,
     });
@@ -479,6 +601,10 @@ export const updateAccount = withTransaction(
       await scheduleBalanceRevalue({ accountId: finalAccount.id });
     }
 
+    if (isValueTracked && (payload.purchasePrice !== undefined || payload.purchaseDate !== undefined)) {
+      await syncPurchaseValuation({ userId: accountData.userId, accountId: accountData.id });
+    }
+
     return finalAccount;
   },
 );
@@ -491,7 +617,7 @@ interface DeleteAccountByIdInTxResult {
   accountSnapshot: { id: string; name: string };
 }
 
-const deleteAccountByIdInTx = withTransaction(
+export const deleteAccountByIdInTx = withTransaction(
   async ({
     id,
     userId,
@@ -509,16 +635,24 @@ const deleteAccountByIdInTx = withTransaction(
     // Cascade-deleting would wipe the source legs of loan payments made from this
     // account; the model hooks would treat that as reversals and silently restore
     // the loan's owed balance. Block until those payments are cleared.
-    const loanPaymentCount = await countTransactions({
-      planned: 'exclude',
-      access: { creator: userId },
-      transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
-      balanceAdjustments: 'include',
-      where: { accountId: id },
-    });
-    if (loanPaymentCount > 0) {
+    const countLoanPayments = ({ trashed }: { trashed: boolean }) =>
+      countTransactions({
+        planned: 'exclude',
+        access: { creator: userId },
+        transfers: { natures: [TRANSACTION_TRANSFER_NATURE.transfer_to_loan] },
+        balanceAdjustments: 'include',
+        where: trashed ? { accountId: id, ...trashedWhere } : { accountId: id },
+        paranoid: !trashed,
+      });
+    if ((await countLoanPayments({ trashed: false })) > 0) {
       throw new ValidationError({
         message: t({ key: 'accounts.deleteBlockedByLoanPayments' }),
+      });
+    }
+    // Restoring a trashed loan leg whose cash leg was cascaded away would orphan it.
+    if ((await countLoanPayments({ trashed: true })) > 0) {
+      throw new ValidationError({
+        message: t({ key: 'accounts.deleteBlockedByTrashedLoanPayments' }),
       });
     }
 
@@ -548,6 +682,17 @@ const deleteAccountByIdInTx = withTransaction(
 
     await unlinkPaymentLegsOfAccounts({ userId, accountIds: [id] });
 
+    // The FK nulls `linkedAssetId` on its own and would leave the flag set on rows without a link.
+    await updateTransactions({
+      values: { excludeFromAssetTotals: false },
+      where: { linkedAssetId: id, excludeFromAssetTotals: true },
+      planned: 'include',
+      access: 'unscoped-internal',
+      balanceAdjustments: 'include',
+      paranoid: false,
+    });
+
+    if (account.logoImageId) await deleteLogoImage({ id: account.logoImageId });
     const affectedRows = await Accounts.deleteAccountById({ id, userId });
     if (affectedRows === 0) {
       // Defensive: the findOne above succeeded, so a 0-affectedRows here is a concurrency

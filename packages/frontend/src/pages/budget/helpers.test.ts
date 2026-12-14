@@ -1,7 +1,9 @@
 import {
   ACCOUNT_CATEGORIES,
   type AccountModel,
+  type BudgetPlanLineGroup,
   type BudgetPlanModel,
+  type BudgetPlanPeriodViewLine,
   type BudgetPlanScheduled,
   type BudgetPlanScheduledItem,
   type BudgetPlanTrendPeriod,
@@ -10,14 +12,27 @@ import { uk } from 'date-fns/locale';
 import { describe, expect, it } from 'vitest';
 
 import {
+  aggregatePace,
+  availableAfterAssign,
   availablePillClass,
   buildAssignmentPayload,
   buildCreatePlanPayload,
   buildLayoutPayload,
   buildGoalPayload,
   buildPoolAssignPayload,
-  buildPoolTakeBackPayload,
   cadenceLabel,
+  fillInOrder,
+  goalFundingItems,
+  leftoverTakeBackItems,
+  overspendingItems,
+  poolCost,
+  repeatLastMonthItems,
+  defaultMove,
+  moveAssignmentsPayload,
+  moveRoom,
+  movableLines,
+  toAssignmentsPayload,
+  undoAssignmentsPayload,
   defaultAssignmentScope,
   earliestValidPlanStart,
   formatPeriodLabel,
@@ -39,9 +54,16 @@ import {
   isValidCustomInterval,
   isValidPlanStart,
   layoutStateFrom,
+  lineAverages,
   lineBarsOf,
+  linePaceOf,
+  PACE_TOLERANCE,
+  paceCaptionNumbers,
+  paceStateOf,
+  panelPaceOf,
   lineIdsWithHistory,
   pickTakeBackLine,
+  scheduledCoverage,
   scheduledForLines,
   spentSummaryOf,
   setGoalFrequency,
@@ -55,6 +77,7 @@ import {
   sumLineTotals,
   sumOverspent,
   takeBackCandidates,
+  takeBackLimit,
   validateGoalEditor,
 } from './helpers';
 
@@ -358,7 +381,7 @@ describe('periodSpend', () => {
 
 describe('availablePillClass', () => {
   it('lets an underfunded goal outrank the sign of the amount', () => {
-    expect(availablePillClass({ amount: 50, underfunded: true })).toContain('text-warning-text');
+    expect(availablePillClass({ amount: 50, underfunded: true })).toContain('text-primary-text');
     expect(availablePillClass({ amount: 50, underfunded: true })).not.toContain('text-success-text');
   });
 
@@ -366,6 +389,24 @@ describe('availablePillClass', () => {
     expect(availablePillClass({ amount: 50 })).toContain('text-success-text');
     expect(availablePillClass({ amount: -50 })).toContain('text-app-expense-color');
     expect(availablePillClass({ amount: 0 })).toContain('text-muted-foreground');
+  });
+
+  it('turns a positive amount amber when spending runs ahead of pace', () => {
+    expect(availablePillClass({ amount: 50, ahead: true })).toContain('text-warning-text');
+    expect(availablePillClass({ amount: 50, ahead: true })).not.toContain('text-success-text');
+  });
+
+  it('ignores ahead for zero, negative and underfunded amounts', () => {
+    expect(availablePillClass({ amount: -50, ahead: true })).toContain('text-app-expense-color');
+    expect(availablePillClass({ amount: -50, ahead: true })).not.toContain('text-warning-text');
+    expect(availablePillClass({ amount: 0, ahead: true })).toContain('text-muted-foreground');
+    expect(availablePillClass({ amount: 0, ahead: true })).not.toContain('text-warning-text');
+    expect(availablePillClass({ amount: 50, underfunded: true, ahead: true })).toContain('text-primary-text');
+    expect(availablePillClass({ amount: 50, underfunded: true, ahead: true })).not.toContain('text-warning-text');
+  });
+
+  it('keeps a positive amount green when not ahead', () => {
+    expect(availablePillClass({ amount: 50, ahead: false })).not.toContain('text-warning-text');
   });
 });
 
@@ -383,8 +424,26 @@ describe('sumOverspent', () => {
 });
 
 describe('buildAssignmentPayload', () => {
-  const baseline = { assigned: 100, assignedSource: 'baseline' as const, carryPolicy: 'floor' as const };
+  const baseline = {
+    assigned: 100,
+    assignedSource: 'baseline' as const,
+    carryPolicy: 'floor' as const,
+    autoCover: false,
+  };
   const override = { ...baseline, assignedSource: 'override' as const };
+
+  it('sends auto-cover alone when only it changed, in either direction, and nothing when it did not', () => {
+    const unchanged = { line: baseline, amount: 100, scope: 'from_here' as const, carryPolicy: 'floor' as const };
+    const switchedOn = { ...unchanged, line: { ...baseline, autoCover: true } };
+
+    expect(buildAssignmentPayload({ ...unchanged, autoCover: true })).toEqual({ scope: 'from_here', autoCover: true });
+    expect(buildAssignmentPayload({ ...unchanged, autoCover: false })).toBeNull();
+    expect(buildAssignmentPayload({ ...switchedOn, autoCover: false })).toEqual({
+      scope: 'from_here',
+      autoCover: false,
+    });
+    expect(buildAssignmentPayload(switchedOn)).toBeNull();
+  });
 
   it('returns null when nothing changed', () => {
     expect(
@@ -447,6 +506,12 @@ describe('lineBarsOf', () => {
       assignedSpentPercent: 0,
       isOverspent: false,
     });
+  });
+
+  it('counts an auto-cover amount in the assigned part of the bar', () => {
+    const covered = { carriedIn: 100, assigned: 300, autoAssigned: 200, activity: -600, available: 0 };
+
+    expect(lineBarsOf({ line: covered })).toMatchObject({ carried: 100, assigned: 500, isOverspent: false });
   });
 
   it('splits an overspent bar into its funded share and the excess', () => {
@@ -529,6 +594,12 @@ describe('spentSummaryOf', () => {
     assigned,
     activity,
     available: carriedIn + assigned + activity,
+  });
+
+  it('counts an auto-cover amount as funded', () => {
+    const covered = { carriedIn: 0, assigned: 300, autoAssigned: 200, activity: -500, available: 0 };
+
+    expect(spentSummaryOf({ line: covered })).toEqual({ kind: 'used', used: 500, funded: 500, percent: '100' });
   });
 
   it('reports the used share of the funded amount', () => {
@@ -620,48 +691,42 @@ describe('lineIdsWithHistory', () => {
 });
 
 describe('buildPoolAssignPayload', () => {
-  const baseline = { assigned: 100.1, assignedSource: 'baseline' as const, carryPolicy: 'floor' as const };
+  const baseline = {
+    assigned: 100.1,
+    autoAssigned: 0,
+    assignedSource: 'baseline' as const,
+    carryPolicy: 'floor' as const,
+    autoCover: false,
+  };
+
+  it('takes an auto-cover amount over as typed money, so available rises by the whole amount', () => {
+    const covered = { ...baseline, assigned: 100, autoAssigned: 50, autoCover: true };
+
+    expect(buildPoolAssignPayload({ line: covered, amount: 20, decimals: 2 })).toEqual({
+      scope: 'this_period',
+      amount: 170,
+    });
+  });
 
   it.each(['baseline', 'override'] as const)('adds the amount to a %s line for this period only', (assignedSource) => {
-    expect(buildPoolAssignPayload({ line: { ...baseline, assignedSource }, amount: 0.2 })).toEqual({
+    expect(buildPoolAssignPayload({ line: { ...baseline, assignedSource }, amount: 0.2, decimals: 2 })).toEqual({
       scope: 'this_period',
       amount: 100.3,
     });
   });
 
   it.each([null, 0, -10])('returns null for amount %s', (amount) => {
-    expect(buildPoolAssignPayload({ line: baseline, amount })).toBeNull();
-  });
-});
-
-describe('buildPoolTakeBackPayload', () => {
-  const baseline = {
-    assigned: 100.3,
-    poolAssigned: 100.3,
-    assignedSource: 'baseline' as const,
-    carryPolicy: 'floor' as const,
-  };
-
-  it.each(['baseline', 'override'] as const)(
-    'takes the amount off a %s line for this period only',
-    (assignedSource) => {
-      expect(buildPoolTakeBackPayload({ line: { ...baseline, assignedSource }, amount: 0.2 })).toEqual({
-        scope: 'this_period',
-        amount: 100.1,
-      });
-    },
-  );
-
-  it('takes the whole assigned down to 0', () => {
-    expect(buildPoolTakeBackPayload({ line: baseline, amount: 100.3 })).toEqual({ scope: 'this_period', amount: 0 });
+    expect(buildPoolAssignPayload({ line: baseline, amount, decimals: 2 })).toBeNull();
   });
 
-  it.each([null, 0, -10, 100.31])('returns null for amount %s', (amount) => {
-    expect(buildPoolTakeBackPayload({ line: baseline, amount })).toBeNull();
-  });
-
-  it('returns null when the pool counts none of the assigned', () => {
-    expect(buildPoolTakeBackPayload({ line: { ...baseline, poolAssigned: 0 }, amount: 10 })).toBeNull();
+  it.each<[number, number, number, number]>([
+    [3, 10.125, 0.25, 10.375],
+    [0, 1500, 250, 1750],
+  ])('adds at %d base currency decimals: %d + %d = %d', (decimals, assigned, amount, expected) => {
+    expect(buildPoolAssignPayload({ line: { ...baseline, assigned }, amount, decimals })).toEqual({
+      scope: 'this_period',
+      amount: expected,
+    });
   });
 });
 
@@ -691,18 +756,36 @@ describe('pickTakeBackLine', () => {
 
 describe('takeBackCandidates', () => {
   it('keeps the lines whose assigned the pool counts', () => {
+    const line = { available: 0, autoCover: false };
     const lines = [
-      { lineId: 'unassigned', assigned: 0, poolAssigned: 0, assignedSource: 'none' as const },
-      { lineId: 'baseline-set-here', assigned: 100, poolAssigned: 100, assignedSource: 'baseline' as const },
-      { lineId: 'override', assigned: 50, poolAssigned: 50, assignedSource: 'override' as const },
-      { lineId: 'recurring-future', assigned: 100, poolAssigned: 0, assignedSource: 'baseline' as const },
-      { lineId: 'zero-override', assigned: 0, poolAssigned: 0, assignedSource: 'override' as const },
+      { ...line, lineId: 'unassigned', poolAssigned: 0 },
+      { ...line, lineId: 'baseline-set-here', poolAssigned: 100 },
+      { ...line, lineId: 'override', poolAssigned: 50, available: -10 },
+      { ...line, lineId: 'recurring-future', poolAssigned: 0 },
+      { ...line, lineId: 'auto-covered', poolAssigned: 100, autoCover: true },
+      { ...line, lineId: 'auto-cover-with-money-left', poolAssigned: 100, available: 40, autoCover: true },
     ];
-    expect(takeBackCandidates({ lines }).map((line) => line.lineId)).toEqual(['baseline-set-here', 'override']);
+    expect(takeBackCandidates({ lines }).map((entry) => entry.lineId)).toEqual([
+      'baseline-set-here',
+      'override',
+      'auto-cover-with-money-left',
+    ]);
   });
 
   it('returns nothing when the pool counts no assigned money', () => {
-    expect(takeBackCandidates({ lines: [{ poolAssigned: 0 }] })).toEqual([]);
+    expect(takeBackCandidates({ lines: [{ poolAssigned: 0, available: 50, autoCover: false }] })).toEqual([]);
+  });
+});
+
+describe('takeBackLimit', () => {
+  it('is everything the pool counts on a line without auto-cover', () => {
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 40, autoCover: false } })).toBe(100);
+  });
+
+  it('stops at what an auto-covered line has left', () => {
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 40, autoCover: true } })).toBe(40);
+    expect(takeBackLimit({ line: { poolAssigned: 30, available: 40, autoCover: true } })).toBe(30);
+    expect(takeBackLimit({ line: { poolAssigned: 100, available: 0, autoCover: true } })).toBe(0);
   });
 });
 
@@ -729,6 +812,12 @@ describe('spendingPace', () => {
     });
     expect(pace).toMatchObject({ spent: 300, total: 1000, spentPercent: 30, daysLeft: 7 });
     expect(pace.elapsedPercent).toBeCloseTo((23 / 30) * 100);
+  });
+
+  it('counts an auto-cover amount as funded', () => {
+    const pace = spendingPace({ ...period, activity: -500, carriedIn: 0, assigned: 300, autoAssigned: 200 });
+
+    expect(pace).toMatchObject({ total: 500, spentPercent: 100 });
   });
 
   it('ignores income when counting spent', () => {
@@ -916,6 +1005,183 @@ describe('trendBars', () => {
   });
 });
 
+describe('lineAverages', () => {
+  const period = ({ lines }: { lines: BudgetPlanTrendPeriod['lines'] }): BudgetPlanTrendPeriod => ({
+    periodId: 'p',
+    startDate: '2026-09-01',
+    endDate: '2026-10-01',
+    assigned: 0,
+    activity: 0,
+    carriedIn: 0,
+    available: 0,
+    lines,
+  });
+  const food = ({ assigned, activity }: { assigned: number; activity: number }) =>
+    period({ lines: [{ lineId: 'food', assigned, activity, available: assigned + activity }] });
+
+  it('takes last from the period before the viewed one and averages the earlier periods without it', () => {
+    const result = lineAverages({
+      periods: [
+        food({ assigned: 100, activity: -90 }),
+        food({ assigned: 200, activity: -120 }),
+        food({ assigned: 300, activity: -1000 }),
+      ],
+      lineId: 'food',
+      decimals: 2,
+    });
+    expect(result).toEqual({
+      periodCount: 2,
+      lastAssigned: 200,
+      lastSpent: 120,
+      avgAssigned: 150,
+      avgSpent: 105,
+    });
+  });
+
+  it('counts income as no spend and rounds the averages to the currency decimals', () => {
+    const result = lineAverages({
+      periods: [
+        food({ assigned: 10, activity: 5 }),
+        food({ assigned: 10, activity: -10 }),
+        food({ assigned: 10.01, activity: -10.01 }),
+        food({ assigned: 0, activity: 0 }),
+      ],
+      lineId: 'food',
+      decimals: 2,
+    });
+    expect(result).toMatchObject({ periodCount: 3, avgAssigned: 10, avgSpent: 6.67 });
+  });
+
+  it('skips periods the line was not in yet', () => {
+    const result = lineAverages({
+      periods: [period({ lines: [] }), food({ assigned: 50, activity: -20 }), food({ assigned: 0, activity: 0 })],
+      lineId: 'food',
+      decimals: 2,
+    });
+    expect(result).toMatchObject({ periodCount: 1, avgAssigned: 50, avgSpent: 20 });
+  });
+
+  it('uses at most the last 12 earlier periods', () => {
+    const periods = [1000, ...Array.from({ length: 12 }, () => 100), 0].map((assigned) =>
+      food({ assigned, activity: 0 }),
+    );
+    expect(lineAverages({ periods, lineId: 'food', decimals: 2 })).toMatchObject({
+      periodCount: 12,
+      avgAssigned: 100,
+    });
+  });
+
+  it('is null without an earlier period that has the line', () => {
+    expect(lineAverages({ periods: [food({ assigned: 10, activity: 0 })], lineId: 'food', decimals: 2 })).toBeNull();
+    expect(
+      lineAverages({
+        periods: [period({ lines: [] }), food({ assigned: 10, activity: 0 })],
+        lineId: 'food',
+        decimals: 2,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('scheduledCoverage', () => {
+  const bill = ({ id, date, amount }: { id: string; date: string; amount: number }) => ({ id, date, amount });
+
+  it('covers every bill when available is enough', () => {
+    const items = [
+      bill({ id: 'a', date: '2026-09-10', amount: -40 }),
+      bill({ id: 'b', date: '2026-09-12', amount: -60 }),
+    ];
+    const result = scheduledCoverage({ items, available: 100, decimals: 2 });
+    expect(result.short).toBe(0);
+    expect(result.bills.map(({ status, short }) => ({ status, short }))).toEqual([
+      { status: 'covered', short: 0 },
+      { status: 'covered', short: 0 },
+    ]);
+  });
+
+  it('pays bills in date order, leaving one partly covered and the rest not covered', () => {
+    const items = [
+      bill({ id: 'late', date: '2026-09-20', amount: -30 }),
+      bill({ id: 'early', date: '2026-09-05', amount: -0.3 }),
+      bill({ id: 'mid', date: '2026-09-10', amount: -0.2 }),
+    ];
+    const result = scheduledCoverage({ items, available: 0.4, decimals: 2 });
+    expect(result.bills.map(({ item, status, short }) => ({ id: item.id, status, short }))).toEqual([
+      { id: 'early', status: 'covered', short: 0 },
+      { id: 'mid', status: 'short', short: 0.1 },
+      { id: 'late', status: 'short', short: 30 },
+    ]);
+    expect(result.short).toBe(30.1);
+  });
+
+  it('leaves every outflow fully short and adds the deficit to the total when available is negative', () => {
+    const items = [
+      bill({ id: 'a', date: '2026-09-10', amount: -40 }),
+      bill({ id: 'b', date: '2026-09-12', amount: -60 }),
+    ];
+    const result = scheduledCoverage({ items, available: -25, decimals: 2 });
+    expect(result.bills.map(({ status, short }) => ({ status, short }))).toEqual([
+      { status: 'short', short: 40 },
+      { status: 'short', short: 60 },
+    ]);
+    expect(result.short).toBe(125);
+  });
+
+  it('has nothing short without items', () => {
+    expect(scheduledCoverage({ items: [], available: 50, decimals: 2 })).toEqual({ bills: [], short: 0 });
+    expect(scheduledCoverage({ items: [], available: -20, decimals: 2 })).toEqual({ bills: [], short: 0 });
+  });
+
+  it('ignores inflows, so expected money covers nothing', () => {
+    const items = [
+      bill({ id: 'salary', date: '2026-09-01', amount: 500 }),
+      bill({ id: 'rent', date: '2026-09-02', amount: -100 }),
+    ];
+    const result = scheduledCoverage({ items, available: 60, decimals: 2 });
+    expect(result.bills.map(({ item }) => item.id)).toEqual(['rent']);
+    expect(result.short).toBe(40);
+  });
+
+  it('keeps the input order for bills on the same date', () => {
+    const items = [
+      bill({ id: 'first', date: '2026-09-10', amount: -50 }),
+      bill({ id: 'second', date: '2026-09-10', amount: -50 }),
+      bill({ id: 'earlier', date: '2026-09-01', amount: -10 }),
+    ];
+    const result = scheduledCoverage({ items, available: 60, decimals: 2 });
+    expect(result.bills.map(({ item, short }) => ({ id: item.id, short }))).toEqual([
+      { id: 'earlier', short: 0 },
+      { id: 'first', short: 0 },
+      { id: 'second', short: 50 },
+    ]);
+  });
+});
+
+describe('availableAfterAssign', () => {
+  const period = { startDate: '2026-09-01' };
+  const now = new Date(2026, 8, 15);
+  const covered = { assigned: 300, autoAssigned: 200, available: 0 };
+  const after = (input: { assigned: number; autoCover: boolean; now?: Date }) =>
+    availableAfterAssign({ line: covered, period, decimals: 2, now, ...input });
+
+  it('shrinks the cover before it raises available', () => {
+    expect(after({ assigned: 400, autoCover: true })).toBe(0);
+    expect(after({ assigned: 550, autoCover: true })).toBe(50);
+  });
+
+  it('shows the overspend again once auto-cover is switched off', () => {
+    expect(after({ assigned: 300, autoCover: false })).toBe(-200);
+  });
+
+  it('covers nothing in a period that has not started', () => {
+    const line = { assigned: 100, autoAssigned: 0, available: -80 };
+    const input = { line, assigned: 100, autoCover: true, period, decimals: 2 };
+
+    expect(availableAfterAssign({ ...input, now: new Date(2026, 7, 31) })).toBe(-80);
+    expect(availableAfterAssign({ ...input, now: new Date(2026, 8, 1) })).toBe(0);
+  });
+});
+
 describe('isPastPeriod', () => {
   const period = { endDate: '2026-10-01' };
 
@@ -1029,12 +1295,12 @@ describe('trendPaddingStarts', () => {
 describe('goalStatusDisplay', () => {
   const goal = { frequency: 'every_period' as const, status: 'funded' as const, progress: 50, target: 100 };
 
-  it('tints an underfunded goal orange and fills the bar to progress over target', () => {
+  it('tints an underfunded goal purple and fills the bar to progress over target', () => {
     expect(goalStatusDisplay({ goal: { ...goal, status: 'underfunded' } })).toEqual({
       kind: 'underfunded',
       percent: 50,
-      textClass: 'text-warning-text',
-      barClass: 'bg-warning',
+      textClass: 'text-primary-text',
+      barClass: 'bg-primary',
     });
   });
 
@@ -1182,7 +1448,7 @@ describe('goalCaption', () => {
 
 describe('goalPeekStats', () => {
   const goal = { progress: 40, target: 100, periodTarget: 100, ask: 60 };
-  const line = { assigned: 40 };
+  const line = { assigned: 40, autoAssigned: 0 };
   const labels = (stats: { labelKey: string }[]) => stats.map((stat) => stat.labelKey.split('.').pop());
 
   it('shows saved, target, left to save and need for a balance goal', () => {
@@ -1194,6 +1460,13 @@ describe('goalPeekStats', () => {
   it('shows balance and refill target for refill up to', () => {
     const stats = goalPeekStats({ goal: { ...goal, behavior: 'refill_up_to' }, line, unit: 'month' });
     expect(labels(stats)).toEqual(['balance', 'refillTo', 'needLabel']);
+  });
+
+  it('counts an auto-cover amount as budgeted', () => {
+    const covered = { assigned: 40, autoAssigned: 25 };
+    const stats = goalPeekStats({ goal: { ...goal, behavior: 'budget_another' }, line: covered, unit: 'period' });
+
+    expect(stats[0]).toEqual({ labelKey: 'budgetPlans.goals.unit.period.budgeted', amount: 65 });
   });
 
   it('shows budgeted and this period target for budget another', () => {
@@ -1542,12 +1815,31 @@ describe('sumLineTotals', () => {
           { carriedIn: 10, assigned: 100, activity: -40, available: 60 },
           { carriedIn: 0, assigned: 50, activity: -80, available: -30 },
         ],
+        decimals: 2,
       }),
-    ).toEqual({ carriedIn: 10, assigned: 150, activity: -120, available: 30 });
+    ).toEqual({ carriedIn: 10, assigned: 150, autoAssigned: 0, activity: -120, available: 30 });
+  });
+
+  it('sums the auto-cover amounts apart from the typed ones', () => {
+    const totals = sumLineTotals({
+      lines: [
+        { carriedIn: 0, assigned: 100, autoAssigned: 30, activity: -130, available: 0 },
+        { carriedIn: 0, assigned: 50, autoAssigned: 0, activity: -20, available: 30 },
+      ],
+      decimals: 2,
+    });
+
+    expect(totals).toMatchObject({ assigned: 150, autoAssigned: 30 });
   });
 
   it('returns zeros for no lines', () => {
-    expect(sumLineTotals({ lines: [] })).toEqual({ carriedIn: 0, assigned: 0, activity: 0, available: 0 });
+    expect(sumLineTotals({ lines: [], decimals: 2 })).toEqual({
+      carriedIn: 0,
+      assigned: 0,
+      autoAssigned: 0,
+      activity: 0,
+      available: 0,
+    });
   });
 
   it('rounds float residue to a positive zero', () => {
@@ -1558,8 +1850,24 @@ describe('sumLineTotals', () => {
         { ...line, available: 20.2 },
         { ...line, available: -30.3 },
       ],
+      decimals: 2,
     });
     expect(Object.is(available, 0)).toBe(true);
+  });
+
+  it.each<[number, 'available' | 'assigned', number, number, number]>([
+    [3, 'available', 1.234, 2.345, 3.579],
+    [0, 'assigned', 1500, 2501, 4001],
+  ])('at %d base currency decimals sums %s: %d + %d = %d', (decimals, field, first, second, expected) => {
+    const line = { carriedIn: 0, assigned: 0, activity: 0, available: 0 };
+    const totals = sumLineTotals({
+      lines: [
+        { ...line, [field]: first },
+        { ...line, [field]: second },
+      ],
+      decimals,
+    });
+    expect(totals[field]).toBe(expected);
   });
 });
 
@@ -1624,6 +1932,517 @@ describe('layoutStateFrom / buildLayoutPayload', () => {
         { id: 'bills', lineIds: [] },
       ],
       ungroupedLineIds: ['rent'],
+    });
+  });
+});
+
+describe('paceStateOf', () => {
+  it('is over whenever the line is overspent, pace or not', () => {
+    expect(paceStateOf({ spentPercent: 120, expectedPercent: 90, available: -1 })).toBe('over');
+    expect(paceStateOf({ spentPercent: 120, expectedPercent: null, available: -1 })).toBe('over');
+  });
+
+  it('has no state without a pace', () => {
+    expect(paceStateOf({ spentPercent: 90, expectedPercent: null, available: 0 })).toBeNull();
+  });
+
+  it('is ahead only past the tolerance', () => {
+    expect(paceStateOf({ spentPercent: 40 + PACE_TOLERANCE, expectedPercent: 40, available: 0 })).toBe('ok');
+    expect(paceStateOf({ spentPercent: 40 + PACE_TOLERANCE + 0.1, expectedPercent: 40, available: 0 })).toBe('ahead');
+    expect(paceStateOf({ spentPercent: 10, expectedPercent: 40, available: 0 })).toBe('ok');
+  });
+});
+
+describe('aggregatePace', () => {
+  it('weights each expected share by the line funding and skips lines without pace', () => {
+    const result = aggregatePace({
+      lines: [
+        { carriedIn: 0, assigned: 100, pace: { basis: 'even', expectedPercent: 50 } },
+        { carriedIn: 100, assigned: 200, pace: { basis: 'even', expectedPercent: 10 } },
+        { carriedIn: 0, assigned: 0, pace: null },
+        { carriedIn: 0, assigned: 500 },
+      ],
+    });
+    expect(result?.expectedPercent).toBeCloseTo(((50 + 30) / 400) * 100);
+    expect(result?.basisLabel).toBe('elapsed');
+  });
+
+  it('labels the basis as usual when any line uses history or schedule', () => {
+    expect(
+      aggregatePace({
+        lines: [
+          { carriedIn: 0, assigned: 100, pace: { basis: 'even', expectedPercent: 50 } },
+          { carriedIn: 0, assigned: 100, pace: { basis: 'schedule', expectedPercent: 70 } },
+        ],
+      }),
+    ).toEqual({ expectedPercent: 60, basisLabel: 'usual' });
+  });
+
+  it('counts a negative carry-in as no funding', () => {
+    expect(
+      aggregatePace({ lines: [{ carriedIn: -50, assigned: 100, pace: { basis: 'history', expectedPercent: 30 } }] }),
+    ).toEqual({ expectedPercent: 30, basisLabel: 'usual' });
+  });
+
+  it('is null when no line has a pace', () => {
+    expect(aggregatePace({ lines: [{ carriedIn: 0, assigned: 100, pace: null }] })).toBeNull();
+    expect(aggregatePace({ lines: [] })).toBeNull();
+  });
+});
+
+describe('linePaceOf', () => {
+  const line = ({
+    activity,
+    pace,
+  }: {
+    activity: number;
+    pace: { basis: 'history'; expectedPercent: number } | null;
+  }) => ({
+    carriedIn: 0,
+    assigned: 200,
+    activity,
+    available: 200 + activity,
+    pace,
+  });
+
+  it('compares spent over funded with the expected share', () => {
+    expect(linePaceOf({ line: line({ activity: -120, pace: { basis: 'history', expectedPercent: 40 } }) }).state).toBe(
+      'ahead',
+    );
+    expect(linePaceOf({ line: line({ activity: -100, pace: { basis: 'history', expectedPercent: 40 } }) }).state).toBe(
+      'ok',
+    );
+  });
+
+  it('keeps the overspent state without a pace', () => {
+    expect(linePaceOf({ line: line({ activity: -250, pace: null }) }).state).toBe('over');
+    expect(linePaceOf({ line: line({ activity: -150, pace: null }) }).state).toBeNull();
+  });
+
+  it('reports over instead of ahead when an overspent line has a pace', () => {
+    expect(linePaceOf({ line: line({ activity: -250, pace: { basis: 'history', expectedPercent: 40 } }) }).state).toBe(
+      'over',
+    );
+  });
+});
+
+describe('panelPaceOf', () => {
+  const period = { startDate: '2026-09-01', endDate: '2026-10-01' };
+  const now = new Date(2026, 8, 15);
+
+  it('is over when something was spent with nothing funded', () => {
+    const figures = { carriedIn: 0, assigned: 0, activity: -20, available: -20 };
+    expect(panelPaceOf({ figures, period, pace: null, now }).state).toBe('over');
+  });
+
+  it('is over when a carried-in deficit leaves the line overspent', () => {
+    const figures = { carriedIn: -50, assigned: 100, activity: -80, available: -30 };
+    const pace = { expectedPercent: 70, basisLabel: 'usual' as const };
+    expect(panelPaceOf({ figures, period, pace, now }).state).toBe('over');
+  });
+
+  it('is ahead when a funded line spends past the expected share', () => {
+    const figures = { carriedIn: 0, assigned: 200, activity: -120, available: 80 };
+    const pace = { expectedPercent: 40, basisLabel: 'usual' as const };
+    expect(panelPaceOf({ figures, period, pace, now })).toMatchObject({ spent: 120, total: 200, state: 'ahead' });
+  });
+});
+
+describe('paceCaptionNumbers', () => {
+  it('measures how far spent runs past the expected amount and spreads what is left over the days left', () => {
+    expect(paceCaptionNumbers({ spent: 300, funded: 500, available: 200, expectedPercent: 40, daysLeft: 10 })).toEqual({
+      aheadBy: 100,
+      perDay: 20,
+    });
+  });
+
+  it('gives a negative aheadBy when spent is below the expected amount', () => {
+    expect(
+      paceCaptionNumbers({ spent: 100, funded: 500, available: 400, expectedPercent: 40, daysLeft: 10 }).aheadBy,
+    ).toBe(-100);
+  });
+
+  it('has no per-day figure on the last day or with nothing left', () => {
+    expect(
+      paceCaptionNumbers({ spent: 300, funded: 500, available: 200, expectedPercent: 40, daysLeft: 0 }).perDay,
+    ).toBeNull();
+    expect(
+      paceCaptionNumbers({ spent: 500, funded: 500, available: 0, expectedPercent: 40, daysLeft: 5 }).perDay,
+    ).toBeNull();
+  });
+});
+
+describe('pool suggestions', () => {
+  type GoalFields = { ask: number; status?: string; nextNeededDate?: string | null; dueDate?: string | null };
+  const line = ({
+    lineId,
+    groupId = null,
+    assigned = 0,
+    poolAssigned = assigned,
+    available = 0,
+    assignedSource = 'baseline',
+    goal = null,
+  }: {
+    lineId: string;
+    groupId?: string | null;
+    assigned?: number;
+    poolAssigned?: number;
+    available?: number;
+    assignedSource?: 'override' | 'baseline' | 'none';
+    goal?: GoalFields | null;
+  }) =>
+    ({
+      lineId,
+      name: lineId,
+      groupId,
+      assigned,
+      autoAssigned: 0,
+      poolAssigned,
+      available,
+      assignedSource,
+      goal: goal && { status: 'underfunded', nextNeededDate: null, dueDate: null, ...goal },
+    }) as unknown as BudgetPlanPeriodViewLine;
+  const view = ({ lines, groups = [] }: { lines: BudgetPlanPeriodViewLine[]; groups?: string[] }) => ({
+    lines,
+    groups: groups.map((id) => ({ id }) as BudgetPlanLineGroup),
+  });
+
+  describe('goalFundingItems', () => {
+    it('lists underfunded asks, soonest needed first, undated last, ties in grid order', () => {
+      const lines = [
+        line({ lineId: 'grouped-undated', groupId: 'g', goal: { ask: 5 } }),
+        line({ lineId: 'late', goal: { ask: 10, dueDate: '2026-12-20' } }),
+        line({ lineId: 'soon', goal: { ask: 20, nextNeededDate: '2026-11-25', dueDate: '2026-12-31' } }),
+        line({ lineId: 'undated', goal: { ask: 30 } }),
+        line({ lineId: 'tie', goal: { ask: 40, dueDate: '2026-12-20' } }),
+      ];
+      expect(goalFundingItems({ view: view({ lines, groups: ['g'] }) })).toEqual([
+        { lineId: 'soon', amount: 20 },
+        { lineId: 'late', amount: 10 },
+        { lineId: 'tie', amount: 40 },
+        { lineId: 'undated', amount: 30 },
+        { lineId: 'grouped-undated', amount: 5 },
+      ]);
+    });
+
+    it('skips funded, snoozed and zero-ask goals and lines without one', () => {
+      const lines = [
+        line({ lineId: 'funded', goal: { ask: 10, status: 'funded' } }),
+        line({ lineId: 'snoozed', goal: { ask: 10, status: 'snoozed' } }),
+        line({ lineId: 'zero', goal: { ask: 0 } }),
+        line({ lineId: 'none' }),
+      ];
+      expect(goalFundingItems({ view: view({ lines }) })).toEqual([]);
+    });
+  });
+
+  describe('fillInOrder', () => {
+    const items = [
+      { lineId: 'a', amount: 30.1 },
+      { lineId: 'b', amount: 50.2 },
+      { lineId: 'c', amount: 10 },
+    ];
+
+    it('fills in order, the last one partially, and drops the rest', () => {
+      expect(fillInOrder({ items, available: 50.3, decimals: 2 })).toEqual([
+        { lineId: 'a', amount: 30.1 },
+        { lineId: 'b', amount: 20.2 },
+      ]);
+    });
+
+    it('keeps every item when there is enough', () => {
+      expect(fillInOrder({ items, available: 100, decimals: 2 })).toEqual(items);
+    });
+
+    it('stops exactly at the available amount without float residue', () => {
+      expect(fillInOrder({ items, available: 80.3, decimals: 2 })).toEqual(items.slice(0, 2));
+    });
+
+    it('partially fills the first item when available is smaller than it', () => {
+      expect(fillInOrder({ items, available: 12.5, decimals: 2 })).toEqual([{ lineId: 'a', amount: 12.5 }]);
+    });
+
+    it.each([0, -5])('returns nothing for available %d', (available) => {
+      expect(fillInOrder({ items, available, decimals: 2 })).toEqual([]);
+    });
+  });
+
+  describe('overspendingItems', () => {
+    it('covers each overspent line back to zero', () => {
+      const lines = [line({ lineId: 'ok', available: 5 }), line({ lineId: 'over', available: -33.9 })];
+      expect(overspendingItems({ view: view({ lines }) })).toEqual([{ lineId: 'over', amount: 33.9 }]);
+    });
+
+    it('returns nothing when no line is overspent', () => {
+      expect(overspendingItems({ view: view({ lines: [line({ lineId: 'zero' })] }) })).toEqual([]);
+    });
+  });
+
+  describe('repeatLastMonthItems', () => {
+    it('nets an auto-cover amount out, so the line ends at last period amount', () => {
+      const covered = { ...line({ lineId: 'covered', assigned: 300 }), autoAssigned: 100 };
+      const previous = [{ lineId: 'covered', assigned: 500 }];
+
+      const items = repeatLastMonthItems({ view: view({ lines: [covered] }), previous, decimals: 2 });
+
+      expect(items).toEqual([{ lineId: 'covered', amount: 100 }]);
+      expect(
+        toAssignmentsPayload({ view: view({ lines: [covered] }), items, direction: 'assign', decimals: 2 }),
+      ).toEqual({ assignments: [{ lineId: 'covered', amount: 500 }] });
+    });
+
+    it('tops up lines that got more last period, skipping the rest', () => {
+      const lines = [
+        line({ lineId: 'less', assigned: 100.1 }),
+        line({ lineId: 'same', assigned: 50 }),
+        line({ lineId: 'more', assigned: 80 }),
+        line({ lineId: 'new', assigned: 0 }),
+      ];
+      const previous = [
+        { lineId: 'less', assigned: 100.3 },
+        { lineId: 'same', assigned: 50 },
+        { lineId: 'more', assigned: 60 },
+        { lineId: 'archived', assigned: 999 },
+      ];
+      expect(repeatLastMonthItems({ view: view({ lines }), previous, decimals: 2 })).toEqual([
+        { lineId: 'less', amount: 0.2 },
+      ]);
+    });
+
+    it('returns nothing without a previous period', () => {
+      expect(
+        repeatLastMonthItems({ view: view({ lines: [line({ lineId: 'a' })] }), previous: [], decimals: 2 }),
+      ).toEqual([]);
+    });
+  });
+
+  describe('leftoverTakeBackItems', () => {
+    const lines = [
+      line({ lineId: 'small', assigned: 50, available: 20 }),
+      line({ lineId: 'most', assigned: 100, available: 80.3 }),
+      line({ lineId: 'carried', assigned: 30, available: 500 }),
+      line({ lineId: 'overspent', assigned: 300, available: -40 }),
+      line({ lineId: 'unpooled', assigned: 100, poolAssigned: 0, available: 100 }),
+    ];
+
+    it('takes from the most left first until the shortfall is covered', () => {
+      expect(leftoverTakeBackItems({ view: view({ lines }), shortfall: 100.4, decimals: 2 })).toEqual([
+        { lineId: 'most', amount: 80.3 },
+        { lineId: 'carried', amount: 20.1 },
+      ]);
+    });
+
+    it('takes what there is when the shortfall is bigger than every leftover', () => {
+      expect(leftoverTakeBackItems({ view: view({ lines }), shortfall: 1000, decimals: 2 })).toEqual([
+        { lineId: 'most', amount: 80.3 },
+        { lineId: 'carried', amount: 30 },
+        { lineId: 'small', amount: 20 },
+      ]);
+    });
+
+    it('keeps the grid order on a tie', () => {
+      const tied = [
+        line({ lineId: 'first', assigned: 10, available: 10 }),
+        line({ lineId: 'second', assigned: 10, available: 10 }),
+      ];
+      expect(leftoverTakeBackItems({ view: view({ lines: tied }), shortfall: 5, decimals: 2 })).toEqual([
+        { lineId: 'first', amount: 5 },
+      ]);
+    });
+
+    it('returns nothing without a shortfall or leftovers', () => {
+      expect(leftoverTakeBackItems({ view: view({ lines }), shortfall: 0, decimals: 2 })).toEqual([]);
+      expect(leftoverTakeBackItems({ view: view({ lines: [lines[3]!] }), shortfall: 10, decimals: 2 })).toEqual([]);
+    });
+  });
+
+  describe('toAssignmentsPayload', () => {
+    const lines = [line({ lineId: 'a', assigned: 100.1 }), line({ lineId: 'b', assigned: 0.3 })];
+
+    it('takes over an auto-cover amount when assigning', () => {
+      const covered = { ...line({ lineId: 'c', assigned: 100 }), autoAssigned: 50 };
+
+      expect(
+        toAssignmentsPayload({
+          view: view({ lines: [covered] }),
+          items: [{ lineId: 'c', amount: 20 }],
+          direction: 'assign',
+          decimals: 2,
+        }),
+      ).toEqual({ assignments: [{ lineId: 'c', amount: 170 }] });
+    });
+
+    it('turns assign deltas into absolute amounts', () => {
+      expect(
+        toAssignmentsPayload({
+          view: view({ lines }),
+          items: [
+            { lineId: 'a', amount: 0.2 },
+            { lineId: 'b', amount: 0 },
+            { lineId: 'gone', amount: 5 },
+          ],
+          direction: 'assign',
+          decimals: 2,
+        }),
+      ).toEqual({ assignments: [{ lineId: 'a', amount: 100.3 }] });
+    });
+
+    it('takes take-back deltas off', () => {
+      expect(
+        toAssignmentsPayload({
+          view: view({ lines }),
+          items: [
+            { lineId: 'a', amount: 0.2 },
+            { lineId: 'b', amount: 0.1 },
+          ],
+          direction: 'takeBack',
+          decimals: 2,
+        }),
+      ).toEqual({
+        assignments: [
+          { lineId: 'a', amount: 99.9 },
+          { lineId: 'b', amount: 0.2 },
+        ],
+      });
+    });
+  });
+
+  describe('toAssignmentsPayload at other decimals', () => {
+    it.each([
+      { decimals: 0, assigned: 100, amount: 7, assign: 107, takeBack: 93 },
+      { decimals: 3, assigned: 100.001, amount: 0.002, assign: 100.003, takeBack: 99.999 },
+    ])('assigns and takes back at $decimals decimals', ({ decimals, assigned, amount, assign, takeBack }) => {
+      const lines = [line({ lineId: 'a', assigned })];
+      const items = [{ lineId: 'a', amount }];
+      expect(toAssignmentsPayload({ view: view({ lines }), items, direction: 'assign', decimals })).toEqual({
+        assignments: [{ lineId: 'a', amount: assign }],
+      });
+      expect(toAssignmentsPayload({ view: view({ lines }), items, direction: 'takeBack', decimals })).toEqual({
+        assignments: [{ lineId: 'a', amount: takeBack }],
+      });
+    });
+  });
+
+  describe('poolCost', () => {
+    it('adds the baseline Ready to Assign does not count yet', () => {
+      const future = line({ lineId: 'a', assigned: 80, poolAssigned: 0 });
+      expect(poolCost({ line: future, amount: 20.1, decimals: 2 })).toBe(100.1);
+    });
+
+    it('is the amount when the pool counts all of assigned', () => {
+      expect(poolCost({ line: line({ lineId: 'a', assigned: 80 }), amount: 20.1, decimals: 2 })).toBe(20.1);
+    });
+  });
+
+  describe('undoAssignmentsPayload', () => {
+    it('restores an override of exactly 0 as 0, not null', () => {
+      const lines = [line({ lineId: 'zero', assigned: 0, assignedSource: 'override' })];
+      expect(undoAssignmentsPayload({ view: view({ lines }), lineIds: ['zero'] })).toEqual({
+        assignments: [{ lineId: 'zero', amount: 0 }],
+      });
+    });
+
+    it('restores overrides and clears the ones the save added', () => {
+      const lines = [
+        line({ lineId: 'override', assigned: 40, assignedSource: 'override' }),
+        line({ lineId: 'baseline', assigned: 100 }),
+        line({ lineId: 'none', assignedSource: 'none' }),
+      ];
+      expect(
+        undoAssignmentsPayload({ view: view({ lines }), lineIds: ['override', 'baseline', 'none', 'gone'] }),
+      ).toEqual({
+        assignments: [
+          { lineId: 'override', amount: 40 },
+          { lineId: 'baseline', amount: null },
+          { lineId: 'none', amount: null },
+        ],
+      });
+    });
+  });
+});
+
+describe('move money', () => {
+  const ml = ({
+    lineId,
+    assigned = 0,
+    autoAssigned = 0,
+    available = 0,
+  }: {
+    lineId: string;
+    assigned?: number;
+    autoAssigned?: number;
+    available?: number;
+  }) => ({ lineId, assigned, autoAssigned, available });
+
+  it('moveRoom gives what is left, capped by what was assigned, never below 0', () => {
+    expect(moveRoom({ line: { assigned: 270, available: 148.61 } })).toBe(148.61);
+    expect(moveRoom({ line: { assigned: 20, available: 50 } })).toBe(20);
+    expect(moveRoom({ line: { assigned: 300, available: -33.9 } })).toBe(0);
+    expect(moveRoom({ line: { assigned: 0, available: 30 } })).toBe(0);
+    expect(moveRoom({ line: { assigned: 50, available: 0 } })).toBe(0);
+  });
+
+  it('movableLines drops archived lines and keeps the order', () => {
+    const lines = [ml({ lineId: 'a' }), ml({ lineId: 'b' }), ml({ lineId: 'c' })];
+    expect(movableLines({ lines, archivedIds: new Set(['b']) }).map((line) => line.lineId)).toEqual(['a', 'c']);
+  });
+
+  describe('defaultMove', () => {
+    const over = ml({ lineId: 'over', assigned: 300, available: -33.9 });
+
+    it('puts a line that is not overspent in From', () => {
+      const line = ml({ lineId: 'a', assigned: 100, available: 40 });
+      expect(defaultMove({ lines: [line, over], line })).toEqual({ fromId: 'a', toId: null, amount: null });
+    });
+
+    it('covers an overspent line from the line with the most to give, first on a tie', () => {
+      const lines = [
+        over,
+        ml({ lineId: 'small', assigned: 50, available: 10 }),
+        ml({ lineId: 'big', assigned: 270, available: 148.61 }),
+        ml({ lineId: 'tie', assigned: 400, available: 148.61 }),
+      ];
+      expect(defaultMove({ lines, line: over })).toEqual({ fromId: 'big', toId: 'over', amount: 33.9 });
+    });
+
+    it('caps the amount at what the best source can give', () => {
+      const lines = [over, ml({ lineId: 'util', assigned: 120, available: 22.76 })];
+      expect(defaultMove({ lines, line: over })).toEqual({ fromId: 'util', toId: 'over', amount: 22.76 });
+    });
+
+    it('leaves From empty when no other line has anything to give', () => {
+      const lines = [over, ml({ lineId: 'rent', assigned: 1400, available: 0 })];
+      expect(defaultMove({ lines, line: over })).toEqual({ fromId: null, toId: 'over', amount: 33.9 });
+      expect(defaultMove({ lines: [over], line: over })).toEqual({ fromId: null, toId: 'over', amount: 33.9 });
+    });
+  });
+
+  describe('moveAssignmentsPayload', () => {
+    const view = {
+      lines: [ml({ lineId: 'from', assigned: 270, available: 148.61 }), ml({ lineId: 'to', assigned: 300 })],
+    };
+
+    it('writes both legs as this-period amounts', () => {
+      expect(moveAssignmentsPayload({ view, fromId: 'from', toId: 'to', amount: 33.9, decimals: 2 })).toEqual({
+        assignments: [
+          { lineId: 'from', amount: 236.1 },
+          { lineId: 'to', amount: 333.9 },
+        ],
+      });
+    });
+
+    it('takes over the auto-cover amount of the line the money moves to', () => {
+      const covered = { lines: [view.lines[0]!, ml({ lineId: 'to', assigned: 300, autoAssigned: 40 })] };
+
+      expect(
+        moveAssignmentsPayload({ view: covered, fromId: 'from', toId: 'to', amount: 10, decimals: 2 })?.assignments[1],
+      ).toEqual({ lineId: 'to', amount: 350 });
+    });
+
+    it('writes nothing when a line is missing, both are the same, or the amount is not positive', () => {
+      expect(moveAssignmentsPayload({ view, fromId: 'from', toId: 'gone', amount: 10, decimals: 2 })).toBeNull();
+      expect(moveAssignmentsPayload({ view, fromId: 'from', toId: 'from', amount: 10, decimals: 2 })).toBeNull();
+      expect(moveAssignmentsPayload({ view, fromId: 'from', toId: 'to', amount: 0, decimals: 2 })).toBeNull();
     });
   });
 });

@@ -1,21 +1,23 @@
+import { Money } from '@common/types/money';
 import Accounts from '@models/accounts.model';
 import { FindTransactionsOptions, findTransactions } from '@models/transactions-query';
+import { excludeFromStatsWhere } from '@services/stats/stats-transactions';
 import { Op, col, fn, literal } from 'sequelize';
 
 export interface PayeeStatsRow {
   payeeId: string;
   transactionCount: number;
-  netFlowRefCents: number;
+  netFlowRef: Money;
   firstSeenAt: Date | null;
   lastSeenAt: Date | null;
   topCategoryId: string | null;
 }
 
-/** COUNT lands as a number (the INT8 parser in `models/index`), SUM over BIGINT as a numeric string. */
+/** COUNT lands as a number (the INT8 parser in `models/index`), SUM over DECIMAL as an exact numeric string. */
 interface TotalsRow {
   payeeId: string;
   transactionCount: number;
-  netFlowRefCents: string | null;
+  netFlowRef: string | null;
   firstSeenAt: Date | null;
   lastSeenAt: Date | null;
 }
@@ -40,8 +42,9 @@ type CountableScope = Pick<
 /**
  * What a Payee's stats count: real money the user moved with that Payee. Transfer legs keep
  * their `payeeId` (a transfer can be reverted), plans record an intention rather than a
- * payment, balance adjustments are the account's own correction rather than a payment, and
- * accounts flagged `excludeFromStats` are out of every report.
+ * payment, balance adjustments are the account's own correction rather than a payment,
+ * accounts flagged `excludeFromStats` are out of every report, and so are the transactions
+ * the user excluded from the reports themselves.
  */
 const countableScope = ({ userId }: { userId: number }): CountableScope => ({
   access: { creator: userId },
@@ -83,11 +86,11 @@ async function getPayeeStats({
   const [totals, categoryCounts] = (await Promise.all([
     findTransactions({
       ...scope,
-      where: payeeFilter,
+      where: { [Op.and]: [payeeFilter, excludeFromStatsWhere] },
       attributes: [
         'payeeId',
         [rowCount, 'transactionCount'],
-        [signedRefAmountSum, 'netFlowRefCents'],
+        [signedRefAmountSum, 'netFlowRef'],
         [fn('MIN', col('Transactions.time')), 'firstSeenAt'],
         [fn('MAX', col('Transactions.time')), 'lastSeenAt'],
       ],
@@ -95,7 +98,7 @@ async function getPayeeStats({
     }),
     findTransactions({
       ...scope,
-      where: { ...payeeFilter, categoryId: { [Op.ne]: null } },
+      where: { [Op.and]: [{ ...payeeFilter, categoryId: { [Op.ne]: null } }, excludeFromStatsWhere] },
       attributes: ['payeeId', 'categoryId', [rowCount, 'transactionCount']],
       group: ['Transactions.payeeId', 'Transactions.categoryId'],
     }),
@@ -114,7 +117,7 @@ async function getPayeeStats({
   return totals.map((row) => ({
     payeeId: row.payeeId,
     transactionCount: row.transactionCount,
-    netFlowRefCents: Number(row.netFlowRefCents ?? 0),
+    netFlowRef: Money.fromDecimal(row.netFlowRef ?? 0),
     firstSeenAt: row.firstSeenAt,
     lastSeenAt: row.lastSeenAt,
     topCategoryId: topCategoryByPayee.get(row.payeeId)?.categoryId ?? null,

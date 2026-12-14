@@ -1,6 +1,11 @@
-import { readonly, ref } from 'vue';
+import type { ColorThemeSettings } from '@bt/shared/types';
+import { computed, readonly, ref } from 'vue';
+
+import { buildColorThemeCss, parseColorThemeSettings } from './theme-palette';
 
 const THEME_LS_KEY = 'preferred-theme';
+const COLOR_THEME_LS_KEY = 'color-theme';
+const COLOR_THEME_STYLE_ID = 'color-theme-vars';
 
 export enum Themes {
   dark = 'dark',
@@ -16,8 +21,12 @@ export enum ThemePreference {
 const _currentTheme = ref<Themes>(Themes.dark);
 const _themePreference = ref<ThemePreference>(ThemePreference.system);
 
+const appliedColorThemeCss = ref('');
+
 export const currentTheme = readonly(_currentTheme);
 export const themePreference = readonly(_themePreference);
+/** Changes on a mode flip and on a color theme change: what charts re-read their colors on. */
+export const themeSignature = computed(() => `${_currentTheme.value}|${appliedColorThemeCss.value}`);
 
 const darkMediaQuery: MediaQueryList | null =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -59,6 +68,39 @@ const writeStoredPreference = (pref: ThemePreference): void => {
   }
 };
 
+const applyColorThemeCss = ({ css }: { css: string }) => {
+  if (css === appliedColorThemeCss.value) return;
+  let style = document.getElementById(COLOR_THEME_STYLE_ID);
+  if (!style) {
+    style = document.createElement('style');
+    style.id = COLOR_THEME_STYLE_ID;
+    document.head.appendChild(style);
+  }
+  style.textContent = css;
+  appliedColorThemeCss.value = css;
+};
+
+/** Applies the account's color theme and caches it so the next load paints it before settings arrive. */
+export const applyColorTheme = ({ settings: raw }: { settings: ColorThemeSettings | undefined }) => {
+  const settings = parseColorThemeSettings({ value: raw });
+  applyColorThemeCss({ css: buildColorThemeCss({ settings }) });
+  try {
+    if (settings) localStorage.setItem(COLOR_THEME_LS_KEY, JSON.stringify(settings));
+    else localStorage.removeItem(COLOR_THEME_LS_KEY);
+  } catch (error) {
+    console.warn('[color-theme] Failed to persist color theme:', error);
+  }
+};
+
+const readCachedColorTheme = (): ColorThemeSettings | undefined => {
+  try {
+    const raw = localStorage.getItem(COLOR_THEME_LS_KEY);
+    return raw ? parseColorThemeSettings({ value: JSON.parse(raw) }) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const setThemePreference = (pref: ThemePreference) => {
   _themePreference.value = pref;
   writeStoredPreference(pref);
@@ -81,6 +123,7 @@ export const identifyCurrentTheme = () => {
   const pref = isValidPreference(stored) ? stored : ThemePreference.system;
   _themePreference.value = pref;
   applyTheme(resolveTheme(pref));
+  applyColorThemeCss({ css: buildColorThemeCss({ settings: readCachedColorTheme() }) });
 
   if (darkMediaQuery && !systemListenerAttached) {
     darkMediaQuery.addEventListener('change', onSystemPreferenceChange);

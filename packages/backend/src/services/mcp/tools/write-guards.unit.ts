@@ -1,4 +1,5 @@
 import { USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { captureTools, makeExtra } from '@tests/helpers/mcp-tools';
 
@@ -66,7 +67,9 @@ describe.each(WRITE_TOOLS)('$name write guards', ({ register, name, args, servic
   it('is refused while the base-currency lock is set, with the service not called', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(args, makeExtra({ scopes }))).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(args, makeExtra({ scopes }))).rejects.toThrow(
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
+    );
     expect(service).not.toHaveBeenCalled();
   });
 
@@ -93,7 +96,7 @@ describe('preview_transaction_automation lock', () => {
     lockCheck.mockResolvedValueOnce(true);
 
     await expect(tool.handler(args, makeExtra({ scopes: ['finance:read'], readOnly: true }))).rejects.toThrow(
-      /currencies.baseCurrencyChangeInProgress/,
+      t({ key: 'currencies.baseCurrencyChangeInProgress' }),
     );
     expect(previewAutomation).not.toHaveBeenCalled();
   });

@@ -37,8 +37,8 @@
       "addMatchingRules": "Zuordnungsregeln hinzufügen",
       "updateMatchingRules": "Zuordnungsregeln aktualisieren",
       "linked": {
-        "totalPaid": "Insgesamt gezahlt",
-        "average": "Durchschnittlich",
+        "totalPaid": "Insgesamt bezahlt",
+        "average": "Durchschnitt",
         "lastPayment": "Letzte Zahlung",
         "driftUp": "↑ {percent}% seit der ersten Zahlung ({date})",
         "driftDown": "↓ {percent}% seit der ersten Zahlung ({date})",
@@ -59,10 +59,24 @@
       "frequency": {
         "weekly": "Wöchentlich",
         "biweekly": "Zweiwöchentlich",
+        "semiMonthly": "Twice a month",
         "monthly": "Monatlich",
         "quarterly": "Vierteljährlich",
         "semiAnnual": "Halbjährlich",
-        "annual": "Jährlich"
+        "annual": "Jährlich",
+        "custom": "Benutzerdefiniert",
+        "every": {
+          "day": "Jeden Tag | Alle {count} Tage",
+          "week": "Jede Woche | Alle {count} Wochen",
+          "month": "Jeden Monat | Alle {count} Monate",
+          "year": "Jedes Jahr | Alle {count} Jahre"
+        },
+        "units": {
+          "day": "Tag | Tage",
+          "week": "Woche | Wochen",
+          "month": "Monat | Monate",
+          "year": "Jahr | Jahre"
+        }
       },
       "matchSource": {
         "manual": "Manuell",
@@ -86,6 +100,26 @@
         "amountPlaceholder": "0.00",
         "currencyLabel": "Währung",
         "frequencyLabel": "Häufigkeit",
+        "intervalCountLabel": "Wiederholen alle",
+        "intervalCountPlaceholder": "z.B. 30",
+        "intervalUnitLabel": "Einheit",
+        "intervalUnitPlaceholder": "Einheit auswählen",
+        "validationIntervalCount": "Gib eine ganze Zahl von 1 bis {max} ein",
+        "semiMonthly": {
+          "firstDayLabel": "First payment day",
+          "secondDayLabel": "Second payment day",
+          "dayPlaceholder": "Select a day",
+          "lastDay": "Last day",
+          "validationTooClose": "Pick days at least {days} days apart, even in February"
+        },
+        "weekendShift": {
+          "toggleLabel": "Move weekend payments to a weekday",
+          "directionLabel": "Move to",
+          "directionPlaceholder": "Select a weekday",
+          "before": "Friday before",
+          "after": "Monday after",
+          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+        },
         "startDateLabel": "Startdatum",
         "endDateLabel": "Enddatum",
         "accountLabel": "Konto",
@@ -104,7 +138,7 @@
         "notesPlaceholder": "Optionale Notizen zu diesem Abonnement",
         "update": "Aktualisieren",
         "create": "Erstellen",
-        "rulesCount": "{count} Zuordnungsregeln konfiguriert",
+        "rulesCount": "{count} Zuordnungsregel konfiguriert | {count} Zuordnungsregeln konfiguriert",
         "validationAmountCurrency": "Sowohl Betrag als auch Währung müssen zusammen angegeben werden.",
         "validationSubscriptionRequiresAmount": "Abonnements erfordern einen Betrag und eine Währung.",
         "typeInstallmentDesc": "Finanzierter Kauf, der über eine feste Anzahl von Zahlungen beglichen wird",
@@ -262,6 +296,7 @@
         "dueOn": "Fällig am {date}",
         "paidAt": "Bezahlt am {date}",
         "viewTransaction": "Transaktion anzeigen",
+        "paymentInTrash": "Zahlung im Papierkorb",
         "actions": {
           "markPaid": "Als bezahlt markieren",
           "skip": "Überspringen"

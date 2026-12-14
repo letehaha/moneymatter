@@ -12,6 +12,7 @@ import {
 import Button from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
 import { CheckIcon, CirclePauseIcon, MoreHorizontalIcon, RepeatIcon, Trash2Icon } from '@lucide/vue';
 import { computed } from 'vue';
@@ -42,7 +43,7 @@ const { formatAmountByCurrencyCode } = useFormatCurrency();
 const formattedAmount = computed<string | null>(() => {
   const { expectedAmount, expectedCurrencyCode } = props.subscription;
   if (!expectedAmount || !expectedCurrencyCode) return null;
-  return formatAmountByCurrencyCode(expectedAmount, expectedCurrencyCode);
+  return formatAmountByCurrencyCode({ amount: expectedAmount, currencyCode: expectedCurrencyCode });
 });
 
 // A finished installment (completedAt set) reads as "Completed", distinct from a
@@ -79,7 +80,7 @@ const due = computed<{ label: string; chipClass: string } | null>(() => {
   <div
     :class="
       cn(
-        'hover:bg-accent/50 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors',
+        'hover:bg-hover grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors',
         '@[700px]:grid-cols-[minmax(0,1fr)_7rem_6.5rem_auto_2rem_auto] @[700px]:gap-x-4 @[700px]:gap-y-0',
         !subscription.isActive && 'opacity-60',
       )
@@ -117,7 +118,14 @@ const due = computed<{ label: string; chipClass: string } | null>(() => {
             <span class="truncate">{{ subscription.category.name }}</span>
             <span aria-hidden="true">&middot;</span>
           </template>
-          <span class="whitespace-nowrap">{{ formatFrequency({ frequency: subscription.frequency, t }) }}</span>
+          <span class="whitespace-nowrap">{{
+            formatFrequency({
+              frequency: subscription.frequency,
+              intervalUnit: subscription.intervalUnit,
+              intervalCount: subscription.intervalCount,
+              t,
+            })
+          }}</span>
           <template v-if="installmentProgress">
             <span aria-hidden="true">&middot;</span>
             <span class="whitespace-nowrap">
@@ -139,7 +147,7 @@ const due = computed<{ label: string; chipClass: string } | null>(() => {
         )
       "
     >
-      {{ getTransactionTypePrefix(subscription.transactionType) }}{{ formattedAmount }}
+      {{ maskAmountText({ text: `${getTransactionTypePrefix(subscription.transactionType)}${formattedAmount}` }) }}
     </span>
 
     <!-- Due status: renders for every item with a usable next due date -->

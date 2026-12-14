@@ -1,5 +1,6 @@
 import {
   AccountOptionValue,
+  AMOUNT_FILTER_CURRENCY,
   BLANK_FILTER_VALUE,
   CATEGORIZATION_SOURCE,
   CategoryOptionValue,
@@ -657,6 +658,132 @@ describe('Retrieve transactions with filters', () => {
     }
   }, 60_000);
 
+  it('filters by amount in the base currency when asked', async () => {
+    const baseAccount = await helpers.createAccount({ raw: true });
+    await helpers.addUserCurrencies({ currencyCodes: ['UAH'], raw: true });
+    await helpers.editUserCurrencyExchangeRate({
+      pairs: [
+        { baseCode: 'UAH', quoteCode: global.BASE_CURRENCY!.code, rate: 0.025 },
+        { baseCode: global.BASE_CURRENCY!.code, quoteCode: 'UAH', rate: 40 },
+      ],
+    });
+    const foreignAccount = await helpers.createAccount({
+      payload: { ...helpers.buildAccountPayload(), currencyCode: 'UAH' },
+      raw: true,
+    });
+
+    const [baseTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: baseAccount.id, amount: 100 }),
+      raw: true,
+    });
+    const [foreignTx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: foreignAccount.id, amount: 2000 }),
+      raw: true,
+    });
+
+    // 2000 UAH is worth ~50 in the base currency at the 0.025 rate, so the two rows
+    // sort to opposite sides of the same 100 bound depending on the currency compared.
+    expect(baseTx!.refAmount).toBe(100);
+    expect(foreignTx!.refAmount).toBeCloseTo(50);
+
+    const originalGte = await helpers.getTransactions({ amountGte: Money.fromDecimal(100), raw: true });
+    expect(sortedIds(originalGte)).toEqual(sortedIds([baseTx!, foreignTx!]));
+
+    const baseGte = await helpers.getTransactions({
+      amountGte: Money.fromDecimal(100),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(sortedIds(baseGte)).toEqual([baseTx!.id]);
+
+    const originalLte = await helpers.getTransactions({ amountLte: Money.fromDecimal(100), raw: true });
+    expect(sortedIds(originalLte)).toEqual([baseTx!.id]);
+
+    const baseLte = await helpers.getTransactions({
+      amountLte: Money.fromDecimal(100),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(sortedIds(baseLte)).toEqual(sortedIds([baseTx!, foreignTx!]));
+
+    const baseBetween = await helpers.getTransactions({
+      amountGte: Money.fromDecimal(40),
+      amountLte: Money.fromDecimal(60),
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(sortedIds(baseBetween)).toEqual([foreignTx!.id]);
+
+    const summary = await helpers.getTransactionsSummary({
+      amountGte: 100,
+      amountCurrency: AMOUNT_FILTER_CURRENCY.base,
+      raw: true,
+    });
+    expect(summary.count).toBe(1);
+
+    const deleted = await helpers.bulkDeleteTransactions({
+      payload: { selection: { filters: { amountGte: 100, amountCurrency: AMOUNT_FILTER_CURRENCY.base } } },
+      raw: true,
+    });
+    expect(deleted.deletedIds).toEqual([baseTx!.id]);
+    expect(sortedIds(await helpers.getTransactions({ raw: true }))).toEqual([foreignTx!.id]);
+  }, 60_000);
+
+  describe('free-text search', () => {
+    it('matches note, payee name and tag names, AND-ing words', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const payee = await helpers.createPayee({ payload: helpers.buildPayeePayload({ name: 'Starbucks' }), raw: true });
+      const tag = await helpers.createTag({ payload: { name: 'Holiday', color: '#ff0000' }, raw: true });
+
+      const [byNote] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: account.id, note: 'Morning coffee beans' }),
+        raw: true,
+      });
+      const [byPayee] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: account.id, payeeId: payee.id, note: 'latte' }),
+        raw: true,
+      });
+      const [byTag] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: account.id, note: 'flight' }),
+        raw: true,
+      });
+      await helpers.addTransactionsToTag({ tagId: tag.id, transactionIds: [byTag!.id], raw: true });
+
+      const idsFor = async (search: string) =>
+        ((await helpers.getTransactions({ search, raw: true })) ?? []).map((tx) => tx.id).sort();
+
+      expect(await idsFor('COFFEE')).toEqual([byNote!.id]);
+      expect(await idsFor('starbucks')).toEqual([byPayee!.id]);
+      expect(await idsFor('holiday')).toEqual([byTag!.id]);
+      expect(await idsFor('starbucks latte')).toEqual([byPayee!.id]);
+      expect(await idsFor('starbucks coffee')).toEqual([]);
+      expect(await idsFor('nothing-matches-this')).toEqual([]);
+      expect(await idsFor('100%')).toEqual([]);
+
+      const blank = await helpers.getTransactions({ search: '   ', raw: true });
+      expect(blank?.length).toBe(3);
+    });
+
+    it('treats LIKE wildcards and backslashes in the search as literal text', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const idsByNote: Record<string, string> = {};
+      for (const note of ['50% off', '50 off', 'a_b', 'axb', 'C:\\tmp', 'C:tmp']) {
+        const [tx] = await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({ accountId: account.id, note }),
+          raw: true,
+        });
+        idsByNote[note] = tx!.id;
+      }
+
+      const idsFor = async (search: string) =>
+        ((await helpers.getTransactions({ search, raw: true })) ?? []).map((tx) => tx.id);
+
+      expect(await idsFor('%')).toEqual([idsByNote['50% off']]);
+      expect(await idsFor('_')).toEqual([idsByNote['a_b']]);
+      expect(await idsFor('\\')).toEqual([idsByNote['C:\\tmp']]);
+    });
+  });
+
   describe('filter by note', () => {
     it('works correctly', async () => {
       const accountA = await helpers.createAccount({ raw: true });
@@ -999,6 +1126,13 @@ describe('Retrieve transactions with filters', () => {
       payload: { transferNatures: 'not-a-real-nature' },
     });
     expect(unknownNature.statusCode).toBe(ERROR_CODES.ValidationError);
+
+    const unknownAmountCurrency = await helpers.makeRequest({
+      method: 'get',
+      url: '/transactions',
+      payload: { amountCurrency: 'usd' },
+    });
+    expect(unknownAmountCurrency.statusCode).toBe(ERROR_CODES.ValidationError);
 
     const malformedStamp = await helpers.getTransactions({ categorizedAt: 'yesterday' });
     expect(malformedStamp.statusCode).toBe(ERROR_CODES.ValidationError);

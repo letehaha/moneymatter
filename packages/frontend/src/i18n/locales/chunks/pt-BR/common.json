@@ -28,7 +28,9 @@
       "retry": "Tentar de novo",
       "copyInviteLink": "Copiar link de convite",
       "moveTo": "Mover para…",
-      "learnMore": "Saiba mais"
+      "learnMore": "Saiba mais",
+      "undo": "Undo",
+      "more": "More"
     },
     "ui": {
       "close": "Fechar",
@@ -56,6 +58,10 @@
     "errors": {
       "copyToClipboardFailed": "Não foi possível copiar para a área de transferência",
       "settingsSaveFailed": "Não foi possível salvar suas configurações. Tente de novo."
+    },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "O resumo de pagamentos recorrentes não consegue converter {currencies} para sua moeda base. Adicione a moeda em “Configurações → Moedas”.",
@@ -94,7 +100,27 @@
       "mortgage": "Financiamento imobiliário",
       "overdraft": "Cheque especial",
       "crypto": "Cripto",
-      "vehicle": "Veículo"
+      "vehicle": "Veículo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Cartão de crédito",
@@ -151,6 +177,8 @@
     "transactions": {
       "delete": {
         "success": "Transação excluída",
+        "undoSuccess": "Restored",
+        "undoError": "Couldn't undo. You can still restore it from the Trash.",
         "error": "Não foi possível excluir a transação"
       },
       "submit": {
@@ -160,6 +188,7 @@
         "error": "Não foi possível desvincular as transações"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "Esta transação foi adicionada ao acompanhamento por {handle}",
         "addedByRule": "Adicionada pelas regras do acompanhamento",
         "matchedByAi": "Encontrada pela IA",
@@ -255,20 +284,20 @@
       "remove": "Remover logo",
       "pickerDescription": "Pick a brand logo or use letters instead.",
       "updatedToast": "Logo updated",
-      "resetToast": "Logo removido",
+      "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Letras (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Cor",
       "colorSwatchAriaLabel": "Usar a cor {color}",
       "customColorAriaLabel": "Escolher uma cor personalizada",
       "lettersSelectedLabel": "Letras “{letters}”",
       "lettersHint": "1–2 letras ou um emoji",
-      "chooseImage": "Escolher imagem",
-      "replaceImage": "Substituir imagem",
       "imageHint": "Recortada em formato quadrado e redimensionada para 200×200 no seu dispositivo.",
       "imageTooLarge": "A imagem continua com mais de 50 KB depois de redimensionada. Tente uma imagem mais simples.",
-      "imageUnreadable": "Não foi possível ler esse arquivo como imagem."
+      "imageUnreadable": "Não foi possível ler esse arquivo como imagem.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Buscar ícones...",
@@ -348,6 +377,7 @@
     "empty": "Nenhuma notificação por enquanto",
     "containerAriaLabel": "Notificações",
     "closeToast": "Fechar notificação",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Ver no GitHub",
     "newVersion": "Nova versão {version}",
     "newRelease": "Nova versão",
@@ -368,6 +398,9 @@
     "goalReached": {
       "title": "Meta alcançada: {name}",
       "message": "Você juntou {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"
@@ -471,6 +504,12 @@
       "essential": "Incluído no plano Essential",
       "plus": "Incluído no plano Plus",
       "hint": "Seu plano atual não inclui este recurso. Faça upgrade para desbloquear."
+    },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
     },
     "banner": {
       "trial": "Falta {count} dia no seu período de teste · {link} | Faltam {count} dias no seu período de teste · {link}",
@@ -579,6 +618,56 @@
     },
     "transactionGroupRecord": {
       "transactionCountLabel": "transações"
+    }
+  },
+  "mcpToolsets": {
+    "core": {
+      "label": "Core",
+      "description": "Accounts, transactions, categories, tags, payees and reports"
+    },
+    "subscriptions": {
+      "label": "Recurring payments",
+      "description": "Recurring payments, their periods and planned transactions"
+    },
+    "budgetPlans": {
+      "label": "Budget plans",
+      "description": "Plans, lines, line goals and savings goals"
+    },
+    "trackers": {
+      "label": "Trackers",
+      "description": "Spending trackers and their suggestions"
+    },
+    "automations": {
+      "label": "Automations",
+      "description": "Rules, payee aliases, ignored payee names and tag reminders"
+    },
+    "review": {
+      "label": "Review and cleanup",
+      "description": "Transfer and refund matches, duplicates and stuck pending transactions"
+    },
+    "groupsTemplates": {
+      "label": "Groups and templates",
+      "description": "Transaction groups and transaction templates"
+    },
+    "investments": {
+      "label": "Investments",
+      "description": "Portfolios, holdings, securities and investment transactions"
+    },
+    "ventures": {
+      "label": "Ventures",
+      "description": "Venture platforms, deals and events"
+    },
+    "loansVehicles": {
+      "label": "Loans and vehicles",
+      "description": "Loans with their payments, and vehicles"
+    },
+    "currencies": {
+      "label": "Currencies",
+      "description": "Your currencies and exchange rates"
+    },
+    "imports": {
+      "label": "Imports and sharing",
+      "description": "Import batches (list, undo) and bank connections (status, unlink an account); sharing is read only."
     }
   }
 }

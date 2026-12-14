@@ -10,11 +10,12 @@ import {
   FoldedPeriodView,
   foldPlan,
 } from './fold-plan';
+import { foldPool } from './fold-pool';
 
 const PERIODS: FoldPeriod[] = [
-  { id: 'jul', startDate: '2026-07-01', endDate: '2026-08-01' },
-  { id: 'aug', startDate: '2026-08-01', endDate: '2026-09-01' },
-  { id: 'sep', startDate: '2026-09-01', endDate: '2026-10-01' },
+  { id: 'jul', startDate: '2026-07-01', endDate: '2026-08-01', carryReset: false, note: null },
+  { id: 'aug', startDate: '2026-08-01', endDate: '2026-09-01', carryReset: false, note: null },
+  { id: 'sep', startDate: '2026-09-01', endDate: '2026-10-01', carryReset: false, note: null },
 ];
 
 const FOOD: FoldCategory = { id: 'food', parentId: null };
@@ -44,6 +45,7 @@ const row = (overrides: Partial<FoldAssignment>): FoldAssignment => ({
   baselineAmount: null,
   overrideAmount: null,
   carryPolicy: null,
+  autoCover: null,
   ...overrides,
 });
 
@@ -64,7 +66,7 @@ const spent = ({
 /** Amounts are integer cents inside the fold; the scale is irrelevant to it. */
 const fold = (input: Partial<Parameters<typeof foldPlan>[0]> = {}): FoldedPeriodView[] =>
   foldPlan({
-    plan: { carryPolicy: 'none' },
+    plan: { carryPolicy: 'none', ignoredCategoryIds: [] },
     periods: PERIODS,
     lines: [line()],
     lineCategories: [covers()],
@@ -77,6 +79,19 @@ const fold = (input: Partial<Parameters<typeof foldPlan>[0]> = {}): FoldedPeriod
 
 const amounts = (views: FoldedPeriodView[]) => views.map((view) => view.lines.map((entry) => entry.assigned));
 const available = (views: FoldedPeriodView[]) => views.map((view) => view.lines.map((entry) => entry.available));
+const carried = (views: FoldedPeriodView[]) => views.map((view) => view.lines[0]!.carriedIn);
+const auto = (views: FoldedPeriodView[]) => views.map((view) => view.lines[0]!.autoAssigned);
+const RESET_AUGUST = PERIODS.map((period) => ({ ...period, carryReset: period.id === 'aug' }));
+const fromLinesInAugust = ({ julySpend, periods }: { julySpend: number; periods: FoldPeriod[] }) =>
+  foldPool({
+    periods: fold({
+      plan: { carryPolicy: 'signed', ignoredCategoryIds: [] },
+      periods,
+      assignments: [row({ baselineAmount: 100 })],
+      activityRows: [spent({ periodId: 'jul', amount: julySpend })],
+    }),
+    openingCash: 1000,
+  })[1]!.flow.fromLines;
 
 describe('foldPlan amounts', () => {
   it('recurs a baseline into later periods with no rows', () => {
@@ -168,7 +183,7 @@ describe('foldPlan rollover', () => {
     const activityRows = [spent({ periodId: 'jul', amount: 140 })];
 
     const none = fold({ assignments, activityRows });
-    const signed = fold({ plan: { carryPolicy: 'signed' }, assignments, activityRows });
+    const signed = fold({ plan: { carryPolicy: 'signed', ignoredCategoryIds: [] }, assignments, activityRows });
 
     expect(none.map((view) => view.lines[0]!.carriedIn)).toEqual([0, 0, 0]);
     expect(signed.map((view) => view.lines[0]!.carriedIn)).toEqual([0, -40, 60]);
@@ -394,5 +409,134 @@ describe('foldPlan unbudgeted and header', () => {
 
   it('flags the period today falls into', () => {
     expect(fold().map((view) => view.period.isCurrent)).toEqual([false, false, true]);
+  });
+});
+
+describe('foldPlan carry reset', () => {
+  it('starts every line of a reset period with nothing carried in, then carries on from there', () => {
+    const views = fold({
+      plan: { carryPolicy: 'floor', ignoredCategoryIds: [] },
+      periods: RESET_AUGUST,
+      assignments: [row({ baselineAmount: 100 })],
+    });
+
+    expect(carried(views)).toEqual([0, 0, 100]);
+    expect(available(views)).toEqual([[100], [100], [200]]);
+    expect(views.map((view) => view.period.carryReset)).toEqual([false, true, false]);
+  });
+
+  it('wipes a signed deficit too', () => {
+    const views = fold({
+      plan: { carryPolicy: 'signed', ignoredCategoryIds: [] },
+      periods: RESET_AUGUST,
+      assignments: [row({ baselineAmount: 100 })],
+      activityRows: [spent({ periodId: 'jul', amount: 250 })],
+    });
+
+    expect(available(views)).toEqual([[-150], [100], [200]]);
+    expect(views[1]!.header.totalCarriedIn).toBe(0);
+  });
+
+  it('hands the wiped surplus or deficit to the pool as fromLines', () => {
+    expect(fromLinesInAugust({ julySpend: 40, periods: PERIODS })).toBe(0);
+    expect(fromLinesInAugust({ julySpend: 40, periods: RESET_AUGUST })).toBe(60);
+    expect(fromLinesInAugust({ julySpend: 250, periods: RESET_AUGUST })).toBe(-150);
+  });
+});
+
+describe('foldPlan auto-cover', () => {
+  it('adds exactly the shortfall and leaves the typed amount alone', () => {
+    const views = fold({
+      assignments: [row({ baselineAmount: 300, autoCover: true })],
+      activityRows: [spent({ periodId: 'jul', amount: 500 }), spent({ periodId: 'aug', amount: 50 })],
+    });
+
+    expect(amounts(views)).toEqual([[300], [300], [300]]);
+    expect(auto(views)).toEqual([200, 0, 0]);
+    expect(available(views)).toEqual([[0], [250], [300]]);
+    expect(views.map((view) => view.header.totalAssigned)).toEqual([500, 300, 300]);
+  });
+
+  it('spends what the line carried in before covering', () => {
+    const views = fold({
+      plan: { carryPolicy: 'floor', ignoredCategoryIds: [] },
+      assignments: [row({ baselineAmount: 300, autoCover: true })],
+      activityRows: [spent({ periodId: 'jul', amount: 50 }), spent({ periodId: 'aug', amount: 700 })],
+    });
+
+    expect(carried(views)).toEqual([0, 250, 0]);
+    expect(auto(views)).toEqual([0, 150, 0]);
+  });
+
+  it('applies from the period it is switched on or off, and keeps earlier periods as they were', () => {
+    const activityRows = PERIODS.map((period) => spent({ periodId: period.id, amount: 100 }));
+
+    const switchedOn = fold({ assignments: [row({ periodId: 'aug', autoCover: true })], activityRows });
+    expect(auto(switchedOn)).toEqual([0, 100, 100]);
+    expect(switchedOn.map((view) => view.lines[0]!.autoCover)).toEqual([false, true, true]);
+
+    const switchedOff = fold({
+      assignments: [row({ autoCover: true }), row({ periodId: 'sep', autoCover: false })],
+      activityRows,
+    });
+    expect(auto(switchedOff)).toEqual([100, 100, 0]);
+    expect(available(switchedOff)).toEqual([[0], [0], [-100]]);
+  });
+
+  it('covers a period from its first day', () => {
+    const views = fold({
+      assignments: [row({ periodId: 'sep', autoCover: true })],
+      activityRows: [spent({ periodId: 'sep', amount: 100 })],
+      today: '2026-09-01',
+    });
+
+    expect(auto(views)).toEqual([0, 0, 100]);
+  });
+
+  it('covers a deficit carried in on a signed line', () => {
+    const views = fold({
+      plan: { carryPolicy: 'signed', ignoredCategoryIds: [] },
+      assignments: [row({ periodId: 'aug', autoCover: true })],
+      activityRows: [spent({ periodId: 'jul', amount: 80 })],
+    });
+
+    expect(carried(views)).toEqual([0, -80, 0]);
+    expect(auto(views)).toEqual([0, 80, 0]);
+  });
+
+  it('shrinks with a refund', () => {
+    const views = fold({
+      assignments: [row({ autoCover: true })],
+      activityRows: [spent({ periodId: 'jul', amount: 500 }), spent({ periodId: 'jul', amount: -120 })],
+    });
+
+    expect(auto(views)[0]).toBe(380);
+  });
+
+  it('leaves a period that has not started uncovered, in both folds', () => {
+    const input = {
+      assignments: [row({ baselineAmount: 100, autoCover: true })],
+      activityRows: [spent({ periodId: 'sep', amount: 180 })],
+      today: '2026-08-15',
+    };
+
+    expect(auto(fold(input))).toEqual([0, 0, 0]);
+    expect(auto(fold({ ...input, explicitFutureOnly: true }))).toEqual([0, 0, 0]);
+  });
+
+  it('takes the cover from the pool in the overspent period and nothing in the next', () => {
+    const entries = foldPool({
+      periods: fold({
+        plan: { carryPolicy: 'floor', ignoredCategoryIds: [] },
+        assignments: [row({ baselineAmount: 100, autoCover: true })],
+        activityRows: [spent({ periodId: 'jul', amount: 150 })],
+        explicitFutureOnly: true,
+      }),
+      openingCash: 1000,
+    });
+
+    expect(entries.map((entry) => entry.flow.assigned)).toEqual([150, 100, 100]);
+    expect(entries.map((entry) => entry.flow.fromLines)).toEqual([0, 0, 0]);
+    expect(entries.map((entry) => entry.readyToAssign)).toEqual([650, 650, 650]);
   });
 });

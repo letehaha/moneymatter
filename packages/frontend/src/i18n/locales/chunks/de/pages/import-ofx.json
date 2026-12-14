@@ -34,7 +34,7 @@
             "currentBalancePlaceholder": "Leer lassen, um die Summe der importierten Transaktionen zu verwenden",
             "ledgerBalanceHint": "Auszugssaldo: {balance} am {date}",
             "transactionCount": "{count} Transaktion | {count} Transaktionen",
-            "skippedNote": "{count} Konto/Konten werden übersprungen. Ihre Transaktionen werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen werden nicht importiert.",
+            "skippedNote": "{count} Konto wird übersprungen. Seine Transaktionen werden nicht importiert. | {count} Konten werden übersprungen. Ihre Transaktionen werden nicht importiert.",
             "statementType": {
               "bank": "Bankkonto",
               "credit-card": "Kreditkarte"

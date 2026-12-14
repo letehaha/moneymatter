@@ -3,6 +3,7 @@ import {
   type BulkUpdateTransactionsBody,
   type CreateTransactionBody,
   type LinkTransactionsBody,
+  AMOUNT_FILTER_CURRENCY,
   PAYMENT_TYPES,
   type PaymentLegInput,
   type RecordId,
@@ -101,12 +102,14 @@ interface SplitInput {
   categoryId: string;
   amount: number;
   note?: string | null;
+  tagIds?: string[];
 }
 
 interface UpdateTransactionBasePayload {
   id: RecordId;
   payload?: Omit<
     Partial<ReturnType<typeof buildTransactionPayload>>,
+    | 'refundsTargets'
     | 'splits'
     | 'originalAmount'
     | 'originalCurrencyCode'
@@ -114,6 +117,8 @@ interface UpdateTransactionBasePayload {
     | 'externalReference'
     | 'location'
     | 'paymentLegs'
+    | 'linkedAssetId'
+    | 'loanInterest'
   > & {
     externalUrl?: string | null;
     externalReference?: string | null;
@@ -129,6 +134,9 @@ interface UpdateTransactionBasePayload {
     originalAmount?: number | null;
     originalCurrencyCode?: string | null;
     paymentLegs?: PaymentLegInput[] | null;
+    linkedAssetId?: string | null;
+    excludeFromAssetTotals?: boolean;
+    loanInterest?: number | null;
   };
 }
 
@@ -166,6 +174,7 @@ export function getTransactions<R extends boolean | undefined = undefined>({
 > & {
   raw?: R;
   noteSearch?: string; // comma-separated string
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
   // API query vocabulary (the service uses `from`/`startDate`/`endDate` internally;
   // the HTTP endpoint exposes `offset` + `from`/`to`).
   offset?: number;
@@ -301,6 +310,7 @@ export function bulkUpdateTransactions<R extends boolean | undefined = undefined
 interface BulkDeleteResult {
   deletedCount: number;
   deletedIds: string[];
+  skippedIds: string[];
 }
 
 export function bulkDeleteTransactions<R extends boolean | undefined = undefined>({

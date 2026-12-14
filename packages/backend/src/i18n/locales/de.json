@@ -8,16 +8,25 @@
     "groupNotFound": "Gruppe oder Konto nicht gefunden",
     "accountNotFound": "Konto nicht gefunden!",
     "accountUpdateFailed": "Account-Aktualisierung ist nicht erfolgreich",
-    "accountNoExternalId": "Konto hat keine externe ID",
     "accountNoExternalIdMonobank": "Konto hat keine externe ID von Monobank",
     "accountNoExternalIdEnableBanking": "Konto hat keine externe ID von Enable Banking aktivieren",
     "accountNotFoundForTransaction": "Konto für diese Transaktion nicht gefunden",
     "deleteBlockedByLoanPayments": "Dieses Konto hat Kreditrückzahlungen. Löschen oder neu zuweisen, bevor das Konto gelöscht wird.",
+    "valueTrackedUseSetValue": "Der Wert dieses Kontos ändert sich nur über \"Wert festlegen\".",
+    "purchaseFieldsAssetOnly": "Kaufdetails können nur für Vermögenskonten festgelegt werden.",
+    "assetCategoryImmutable": "Ein Konto kann nicht in ein Vermögenskonto oder von einem Vermögenskonto geändert werden.",
+    "deleteBlockedByTrashedLoanPayments": "Dieses Konto enthält Kreditrückzahlungen im Papierkorb. Lösche diese unwiderruflich aus dem Papierkorb, bevor du das Konto löschst.",
     "loanBalanceUseUpdateLoan": "Passe den Restbetrag des Kredits direkt auf dessen Detailseite an, nicht in den Kontoeinstellungen.",
     "loanCategoryImmutable": "Die Kategorie eines Kreditkontos kann nicht geändert werden.",
     "dedicatedFlowCategoryNotAllowed": "Kredit- und Fahrzeugkonten müssen über ihre eigenen Endpunkte erstellt werden und nicht über den Endpunkt der allgemeinen Konten.",
     "initialBalanceOnlySystem": "Der Startsaldo kann nur für manuelle Konten geändert werden",
-    "initialAndCurrentBalanceTogether": "Startsaldo und aktueller Saldo können nicht in derselben Anfrage geändert werden"
+    "initialAndCurrentBalanceTogether": "Startsaldo und aktueller Saldo können nicht in derselben Anfrage geändert werden",
+    "onlySystemAccountsCanBeLinked": "Nur manuell erstellte Konten können mit einer Bankverbindung verknüpft werden.",
+    "valueTrackedBankLinkNotAllowed": "Vermögenskonten können nicht mit einer Bank verknüpft werden.",
+    "valuationDateTooEarly": "Ein Wert kann nicht für ein Datum vor dem 2000-01-01 festgelegt werden.",
+    "valuationDateInFuture": "Ein Wert kann nicht für ein zukünftiges Datum festgelegt werden.",
+    "valueTrackedNegativeValue": "Der Wert eines Vermögenswerts kann nicht negativ sein.",
+    "bankLinkImportStillRunning": "Ein Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ein Bankkonto verknüpfst, die Verknüpfung aufhebst, es archivierst oder trennst. Falls der Import abgebrochen wurde, wird diese Sperre 3 Stunden nach Importstart automatisch aufgehoben."
   },
   "balanceAdjustment": {
     "defaultNote": "Kontostandsanpassung",
@@ -32,13 +41,15 @@
     "parentGroupCycle": "Eine Gruppe kann nicht in sich selbst oder in eine ihrer eigenen Untergruppen platziert werden.",
     "parentGroupDoesNotExist": "Übergeordnete Gruppe existiert nicht.",
     "accountNotFound": "Konto mit dieser ID wurde nicht gefunden.",
-    "accountGroupNotFound": "Kontengruppe mit dieser ID wurde nicht gefunden."
+    "accountGroupNotFound": "Kontengruppe mit dieser ID wurde nicht gefunden.",
+    "valueTrackedAccountNotAllowed": "Vermögenskonten können nicht zu Kontogruppen hinzugefügt werden."
   },
   "categories": {
     "notFound": "Kategorie mit der angegebenen ID existiert nicht.",
     "systemCannotBeMoved": "Systemkategorien können nicht verschoben werden.",
     "parentNotFound": "Kategorie mit dieser parentId existiert nicht.",
     "systemParentForbidden": "Systemkategorien können nicht als übergeordnete Kategorie verwendet werden.",
+    "defaultCannotBeDeleted": "Diese Kategorie enthält nicht kategorisierte Transaktionen und kann nicht gelöscht werden.",
     "ownParent": "Eine Kategorie kann nicht ihre eigene übergeordnete Kategorie sein.",
     "underOwnSubcategory": "Eine Kategorie kann nicht unter ihre eigene Unterkategorie verschoben werden.",
     "nestingTooDeep": "Kategorien können nicht tiefer als {{max}} Ebenen verschachtelt werden."
@@ -47,6 +58,8 @@
     "notFound": "Transaktion nicht gefunden",
     "missingRequiredFields": "Eines der Pflichtfelder fehlt: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount ist erforderlich, wenn der Betrag einer währungsübergreifenden Umbuchung geändert wird.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
+    "amountBelowSmallestUnit": "Der Betrag liegt unter der kleinsten Einheit von {{code}}.",
     "refundAndTransferNotAllowed": "Es ist nicht erlaubt, eine Transaktion zu erstellen, die gleichzeitig eine Rückerstattung und eine Umbuchung ist",
     "notOwnTransaction": "Du kannst nur Transaktionen bearbeiten oder löschen, die du auf diesem geteilten Konto erstellt hast.",
     "sharedAccountChangeNotSupported": "Das Verschieben einer Transaktion auf ein anderes Konto ist nur dem Kontoinhaber gestattet.",
@@ -55,8 +68,14 @@
     "cannotCreateWithParams": "Transaktion kann mit den angegebenen Parametern nicht erstellt werden",
     "idCannotBeChanged": "ID kann nicht geändert werden",
     "editReadonlyFields": "Versuch, schreibgeschützte Felder des externen Kontos zu bearbeiten",
+    "preSeamTimeOnOrAfterLinkDay": "Eine manuelle Transaktion auf einem mit der Bank verknüpften Konto muss auf ein Datum vor {{date}} datiert bleiben, dem Tag, an dem das Konto verknüpft wurde.",
+    "manualRowOnOrAfterLinkDay": "Diese Transaktion ist auf oder nach {{date}} datiert, dem Tag, an dem das Konto mit der Bank verknüpft wurde. Ab diesem Tag zählen die Daten der Bank, daher kann sie nicht bearbeitet oder gelöscht werden.",
+    "manualRowOnOrAfterLinkDayCreate": "Ab {{date}} stammen alle Einträge von deiner Bank, daher muss eine manuelle Transaktion auf ein Datum vor {{date}} datiert sein.",
+    "bulkDeleteBankRowsSelected": "Mit deiner Bank synchronisierte Transaktionen sowie Transaktionen, die auf oder nach dem Tag der Kontoverknüpfung datiert sind, können nicht gelöscht werden.",
+    "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung liegt auf einem mit der Bank verknüpften Konto, daher ist diese Änderung dort nicht erlaubt.",
+    "moveAcrossBankLinkedAccount": "Eine Transaktion kann nicht auf ein mit der Bank verknüpftes Konto verschoben oder von diesem wegbewegt werden. Lösche sie und füge sie auf dem anderen Konto erneut hinzu.",
     "changeTypeNotAllowed": "Es ist nicht erlaubt, den „transactionType“ eines Nicht-System-Kontos zu ändern",
-    "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig „refundedByTxIds“ und „refundsTxId“ verwenden. Bitte wähle eines von beiden.",
+    "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig \"refundedByTxIds\" und \"refundsTargets\" verwenden. Bitte entscheide dich für eines von beiden.",
     "oppositeTransactionNotFound": "Gegenbuchung zum Aktualisieren wurde nicht gefunden",
     "transactionIdNotExist": "Transaktion mit der angegebenen ID existiert nicht!",
     "notAuthorizedToEdit": "Du bist nicht berechtigt, diese Transaktion zu bearbeiten.",
@@ -71,16 +90,26 @@
     "linkCannotFind": "Basis- oder Gegenbuchung konnte nicht gefunden werden",
     "linkPlannedNotAllowed": "Eine geplante Transaktion kann nicht als Umbuchung verknüpft werden.",
     "linkSplitTransactionNotAllowed": "Eine Transaktion mit Aufteilungen kann nicht als Umbuchung verknüpft werden.",
+    "linkValuationNotAllowed": "Eine Bewertung kann nicht als Umbuchung verknüpft werden.",
+    "valuationReadonlyFields": "Betrag, Typ, Konto, Datum und geplanter Status einer Bewertung können nicht geändert werden. Lege den Wert stattdessen für sein Datum erneut fest.",
     "invalidTagIds": "Eine oder mehrere Tag-IDs sind ungültig oder gehören nicht zu diesem Nutzer",
     "cannotEditPortfolioLinkedTransaction": "Transaktion, die mit einem Portfolio verknüpft ist, kann nicht bearbeitet werden. Hebe zuerst die Verknüpfung auf.",
     "refFieldsRequiredForTransferToPortfolio": "Referenzwährung und Referenzbetrag müssen für Portfolio-Umbuchungen festgelegt sein.",
     "vehicleAccountReadonly": "Dieses Konto führt ein Fahrzeug. Dessen Wert kann nur auf der Fahrzeug-Seite geändert werden.",
+    "assetAccountReadonly": "Ein Vermögenswert akzeptiert keine Einnahmen, Ausgaben oder Umbuchungen. Sein Wert ändert sich nur über \"Wert festlegen\".",
+    "linkedAssetInvalid": "Eine Transaktion kann nur mit einem deiner eigenen Vermögens- oder Fahrzeugkonten verknüpft werden.",
+    "assetTotalsFlagNeedsLink": "Nur eine mit einem Vermögenswert verknüpfte Transaktion kann von den Ein- und Auszahlungen des Vermögenswerts ausgenommen werden.",
+    "linkedAssetTransferNotAllowed": "Nur eine Einnahme oder Ausgabe kann mit einem Vermögenswert oder Fahrzeug verknüpft werden.",
     "transferNatureChangeNotAllowed": "Art der Umbuchung kann bei einer bestehenden Umbuchung nicht geändert werden. Hebe zuerst die Verknüpfung auf und markiere die Transaktion dann erneut.",
     "transferToLoanRequiresLoanDestination": "Für eine Kreditrückzahlung muss das Ziel ein Kreditkonto sein.",
     "transferToLoanRelinkRequired": "Das Ziel dieser Umbuchung ist ein Kreditkonto. Hebe zuerst die Verknüpfung der Umbuchung auf und markiere die Ausgabe dann als Kreditrückzahlung.",
     "loanPaymentOverpay": "Die Zahlung übersteigt den verbleibenden Restbetrag des Kredits.",
     "loanAccountReadonly": "Kreditkonten können nur durch das Erfassen einer Zahlung geändert werden. Nutze die Kredit-Seite, um eine Zahlung zu erfassen.",
     "loanPaymentMustBeExpense": "Eine Kreditrückzahlung muss eine Ausgabe sein – Einnahmen können nicht auf einen Kredit umgebucht werden.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Eine geplante Transaktion muss eine einfache Einnahme oder Ausgabe sein — Umbuchungen, Rückerstattungen und importierte Datensätze werden nicht unterstützt.",
     "plannedAmountMustBePositive": "Eine geplante Transaktion muss einen Betrag größer als null haben.",
     "plannedAccountNotSupported": "Geplante Transaktionen sind für Kredit- und Fahrzeugkonten nicht verfügbar.",
@@ -101,14 +130,14 @@
     "paymentLinkedAmountFixed": "Der Betrag einer verknüpften Transaktion kann nicht geändert werden.",
     "paymentLinkedTypeMismatch": "Verknüpfte Transaktionen müssen denselben Typ haben wie die Zahlung. Hebe die Verknüpfung zuerst auf.",
     "refunds": {
-      "wholeLinkWithPartials": "A whole-refund link cannot be combined with partial links",
-      "externalLinkWithOthers": "A refund for a purchase outside the app cannot be combined with other refund links",
-      "externalLinkWithAmount": "A refund of a transaction outside the app cannot have a partial amount; it always covers the whole refund.",
-      "totalExceedsRefund": "Total refund link amounts cannot be greater than the refund transaction amount",
-      "totalExceedsSplit": "Total refund amount cannot be greater than the split amount",
-      "totalExceedsOriginal": "Total refund amount cannot be greater than the original transaction amount",
-      "refundOfRefund": "Cannot refund a \"refund\" transaction",
-      "duplicateLink": "This refund is already linked to that transaction"
+      "wholeLinkWithPartials": "Ein Link für eine vollständige Rückerstattung kann nicht mit Teil-Links kombiniert werden",
+      "externalLinkWithOthers": "Eine Rückerstattung für einen Kauf außerhalb der App kann nicht mit anderen Rückerstattungs-Links kombiniert werden",
+      "externalLinkWithAmount": "Eine Rückerstattung für eine Transaktion außerhalb der App kann keinen Teilbetrag haben; sie deckt immer die gesamte Rückerstattung ab.",
+      "totalExceedsRefund": "Die Summe der Rückerstattungs-Link-Beträge kann den Betrag der Rückerstattungstransaktion nicht überschreiten",
+      "totalExceedsSplit": "Der Gesamtrückerstattungsbetrag kann den Aufteilungsbetrag nicht überschreiten",
+      "totalExceedsOriginal": "Der Gesamtrückerstattungsbetrag kann den ursprünglichen Transaktionsbetrag nicht überschreiten",
+      "refundOfRefund": "Eine \"Rückerstattung\"-Transaktion kann nicht erstattet werden",
+      "duplicateLink": "Diese Rückerstattung ist bereits mit dieser Transaktion verknüpft"
     },
     "splits": {
       "splitsOnTransfer": "Umbuchungstransaktionen können keine Aufteilungen hinzugefügt werden",
@@ -136,6 +165,8 @@
       "budgetConflict": "Die ausgewählten Transaktionen gehören zu verschiedenen Trackern. Gleiche ihre Tracker vor dem Zusammenführen an.",
       "groupConflict": "Die ausgewählten Transaktionen gehören zu unterschiedlichen Transaktionsgruppen. Passe ihre Gruppen vor dem Zusammenführen an.",
       "subscriptionConflict": "Die ausgewählten Transaktionen sind mit unterschiedlichen Abonnements verknüpft. Passe ihre Abonnements vor dem Zusammenführen an.",
+      "assetConflict": "Die ausgewählten Transaktionen sind mit unterschiedlichen Vermögenswerten oder Fahrzeugen verknüpft. Gleiche ihre Verknüpfungen vor dem Zusammenführen ab.",
+      "assetSurvivorNotAllowed": "Die Transaktion, die du behältst, ist eine Umbuchung außerhalb des Wallets oder Teil einer Zahlung über mehrere Konten und kann daher nicht mit einem Vermögenswert oder Fahrzeug verknüpft werden. Behalte eine andere Transaktion oder entferne zuerst die Verknüpfung.",
       "accountDisconnected": "Wiederherstellung nicht möglich: Das Konto ist nicht mehr mit der Bank verbunden.",
       "bankCheckUnsupported": "Die Überprüfung mit der Bank ist nur für Enable Banking-Konten verfügbar.",
       "notPending": "Nur ausstehende Transaktionen können als gebucht behalten werden.",
@@ -144,6 +175,17 @@
         "message_one": "1 Transaktion ist seit über einer Woche ausstehend. Überprüfe sie bei deiner Bank, damit dein Kontostand korrekt bleibt.",
         "message_other": "{{count}} Transaktionen sind seit über einer Woche ausstehend. Überprüfe sie bei deiner Bank, damit dein Kontostand korrekt bleibt."
       }
+    },
+    "trash": {
+      "paymentNotTrashable": "Entferne es zuerst von der Zahlung, um es zu löschen.",
+      "portfolioNotTrashable": "Trenne zuerst die Verknüpfung zum Portfolio, um es zu löschen.",
+      "ventureNotTrashable": "Trenne zuerst die Verknüpfung zur Beteiligung, um es zu löschen.",
+      "accountTypeChanged": "Diese Transaktion kann nicht wiederhergestellt werden, da sich ihr Kontotyp geändert hat.",
+      "loanPaymentLegMissing": "Diese Kreditrückzahlung kann nicht wiederhergestellt werden, da ihre andere Seite gelöscht wurde."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} geplanter Eintrag bestätigt",
+      "title_other": "{{count}} geplante Einträge bestätigt"
     }
   },
   "budgets": {
@@ -185,6 +227,7 @@
     "lineCategoriesOverlap": "Eine andere Zeile dieses Plans deckt eine dieser Kategorien in diesem Zeitraum bereits ab.",
     "periodNotFound": "Budgetzeitraum nicht gefunden.",
     "periodOutsideLifetime": "Dieser Zeitraum liegt außerhalb der Laufzeit der Budgetzeile.",
+    "autoCoverPastPeriod": "Auto-Cover kann in einem Zeitraum, der bereits beendet ist, nicht geändert werden. Ändere es im aktuellen Zeitraum oder in einem späteren Zeitraum.",
     "groupNotFound": "Zeilengruppe nicht gefunden.",
     "groupNotEmpty": "Verschiebe oder archiviere die Zeilen in dieser Gruppe, bevor du sie löschst.",
     "layoutInvalid": "Das Layout muss jede Gruppe des Plans einmal und jede Zeile des Plans höchstens einmal aufführen.",
@@ -208,6 +251,7 @@
     "reminderAlreadyExists": "Eine identische Erinnerung existiert bereits für dieses Tag",
     "amountThresholdRequired": "Ein Schwellenwert ist für Schwellenwert-Erinnerungen erforderlich",
     "maxRemindersReached": "Maximale Anzahl an Erinnerungen (50) erreicht",
+    "amountThresholdRoundsToZero": "Der Schwellenwert rundet in deiner Basiswährung auf null (Nachkommastellen: {{decimals}}). Gib einen größeren Betrag ein.",
     "notifications": {
       "thresholdExceeded": {
         "title": "Tag-Ausgabenwarnung",
@@ -215,7 +259,7 @@
       },
       "existenceCheck": {
         "title": "Tag-Aktivitätsübersicht",
-        "message": "Du hast {{count}} Transaktion(en) mit dem Tag \"{{tagName}}\" versehen"
+        "message": "Du hast Transaktionen, die mit \"{{tagName}}\" getaggt sind"
       }
     }
   },
@@ -231,6 +275,26 @@
     "must": {
       "name": "Pflicht",
       "description": "Unvermeidbare Grundausgaben"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -244,11 +308,13 @@
     "securitySearchResultNotRecognized": "Das Suchergebnis für das Wertpapier wurde nicht erkannt oder ist abgelaufen. Suche erneut nach dem Wertpapier.",
     "currencyForSecurityNotFound": "Währung für das Wertpapier nicht gefunden.",
     "currencyNotFound": "Währung nicht gefunden",
+    "customCurrencyNotSupported": "Portfolios unterstützen nur ISO-4217-Währungen. \"{{code}}\" ist eine benutzerdefinierte Währung",
     "transactionNotFound": "Investment-Transaktion nicht gefunden",
     "userBaseCurrencyNotFound": "Basiswährung des Nutzers nicht gefunden",
     "insufficientSharesToSell": "Nicht genügend Anteile zum Verkaufen. Nach dieser Aktualisierung hättest du {{adjustedQuantity}} Anteile, versuchst aber {{sellQuantity}} Anteile zu verkaufen.",
     "sourceAndDestinationMustDiffer": "Quell- und Ziel-Portfolio müssen unterschiedlich sein",
     "transferAmountMustBePositive": "Umbuchungsbetrag muss größer als null sein",
+    "transferCurrencyMustMatchAccount": "Die Währung der Umbuchung muss mit der Währung des Zielkontos ({{currency}}) übereinstimmen.",
     "sourcePortfolioNotFound": "Quell-Portfolio nicht gefunden",
     "destinationPortfolioNotFound": "Ziel-Portfolio nicht gefunden",
     "sourceAccountNotFound": "Quellkonto nicht gefunden",
@@ -256,6 +322,7 @@
     "cannotDeleteHoldingWithActivePosition": "Eine Position mit aktivem Bestand kann nicht gelöscht werden. Bitte verkaufe oder übertrage zuerst alle Anteile.",
     "transactionAlreadyTransfer": "Transaktion ist bereits als Umbuchung markiert und kann nicht mit einem Portfolio verknüpft werden.",
     "transactionAlreadyLinkedToPortfolio": "Transaktion ist bereits mit einer Portfolio-Umbuchung verknüpft.",
+    "linkedTransactionMustBelongToDestinationAccount": "Die verknüpfte Transaktion muss zum Zielkonto gehören.",
     "transactionAlreadyLinkedToVenture": "Transaktion ist bereits mit einer Portfolio-Umbuchung verknüpft",
     "portfolioTransferNotFound": "Portfolio-Umbuchung nicht gefunden",
     "exchangeCurrenciesMustDiffer": "Währungen beim Umtausch müssen unterschiedlich sein",
@@ -267,7 +334,30 @@
     },
     "unrealizedLossAlert": {
       "title_one": "{{count}} Position hat deinen Verlust-Warnschwellenwert überschritten",
-      "title_other": "{{count}} Positionen haben deinen Verlust-Warnschwellenwert überschritten"
+      "title_other": "{{count}} Positionen haben deinen Verlust-Warnschwellenwert überschritten",
+      "emailCta": "Investments öffnen",
+      "emailFooter": "Du erhältst diese E-Mail, weil du in den Einstellungen E-Mails für Benachrichtigungen zu nicht realisierten Verlusten aktiviert hast."
+    },
+    "watchlist": {
+      "itemNotFound": "Watchlist-Eintrag nicht gefunden",
+      "sectionNotFound": "Watchlist-Bereich nicht gefunden",
+      "alertNotFound": "Watchlist-Benachrichtigung nicht gefunden",
+      "securityAlreadyWatched": "Dieses Wertpapier befindet sich bereits auf der Watchlist",
+      "layoutInvalid": "Das Layout muss jeden Bereich genau einmal und jedes Element höchstens einmal aufführen",
+      "alertThresholdInvalid": "Eine Preisbenachrichtigung benötigt einen Preis und eine Benachrichtigung für tägliche Kursbewegungen benötigt einen Prozentwert",
+      "alertChannelRequired": "Wähle mindestens einen Benachrichtigungsweg aus",
+      "tooManyItems": "Eine Watchlist kann höchstens {{max}} Wertpapiere enthalten",
+      "tooManySections": "Eine Watchlist kann höchstens {{max}} Bereiche haben",
+      "tooManyAlerts": "Ein Wertpapier auf der Watchlist kann höchstens {{max}} Benachrichtigungen haben"
+    },
+    "watchlistAlert": {
+      "closeAbove": "{{symbol}} schloss über {{price}} {{currency}}",
+      "closeBelow": "{{symbol}} schloss unter {{price}} {{currency}}",
+      "dailyMove": "{{symbol}} bewegte sich an einem Tag um {{change}}%",
+      "message": "Schlusskurs am {{date}}: {{close}} {{currency}}",
+      "emailCta": "Watchlist öffnen",
+      "emailFooter": "Du erhältst diese E-Mail, weil du E-Mails für diese Watchlist-Benachrichtigungen aktiviert hast.",
+      "digestSubject": "{{count}} Watchlist-Benachrichtigungen ausgelöst"
     }
   },
   "landingFaq": {
@@ -277,24 +367,28 @@
     "loanNotFound": "Kredit nicht gefunden.",
     "createAccountFailed": "Erstellen des Kreditkontos fehlgeschlagen",
     "deleteBlockedByPayments": "Für diesen Kredit sind Zahlungen erfasst. Lösche die Zahlungen, bevor du den Kredit löschst.",
+    "securedByInvalidAccount": "Ein Kredit kann nur durch eines deiner eigenen Vermögens- oder Fahrzeugkonten besichert werden.",
     "linkPaymentsInvalidSelection": "Einige ausgewählte Transaktionen können nicht mit diesem Kredit verknüpft werden.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Diese Zahlungen übersteigen den Restbetrag. Eine Bestätigung tilgt den Kredit vollständig; der Überschuss wird nicht gutgeschrieben.",
     "unlinkPaymentNotFound": "Kreditrückzahlung nicht gefunden.",
     "unlinkPaymentInvalidSelection": "Diese Transaktion ist keine Tilgung für diesen Kredit.",
-    "correctionAsOfBeforeStartDate": "currentBalanceAsOf darf nicht vor dem Startdatum des Kredits liegen",
-    "correctionOverpay": "Der korrigierte Saldo würde zu einer Überzahlung des Kredits um {{overpayAmount}} führen: Zahlungen in Höhe von insgesamt {{paymentsTotal}} datieren auf oder nach {{asOfDate}}"
+    "correctionAsOfBeforeStartDate": "Das Datum für \"Saldo zum\" darf nicht vor dem Startdatum des Kredits liegen.",
+    "correctionOverpay": "Dieser Saldo ist zu niedrig: Du hast ab dem {{asOfDate}} bereits Zahlungen in Höhe von {{paymentsTotal}} erfasst, wodurch der Kredit um {{overpayAmount}} überzahlt wäre. Gib einen höheren Saldo oder ein späteres Datum ein."
   },
   "errors": {
     "connectionNotFound": "Verbindung nicht gefunden",
     "connectionNotFoundOrNotYours": "Verbindung nicht gefunden oder gehört dir nicht",
     "providerNoReauthorization": "Anbieter {{providerType}} unterstützt keine Re-Autorisierung",
-    "providerNotFoundInRegistry": "Anbieter {{providerType}} nicht in der Registrierung gefunden",
     "connectionIdNotFound": "Bankdatenanbieter-Verbindung {{connectionId}} nicht gefunden",
     "accountIdNotFound": "Konto {{accountId}} nicht gefunden",
     "providerTypeMismatch": "Verbindung {{connectionId}} gilt für Anbieter {{actualType}}, nicht {{expectedType}}",
     "providerAlreadyRegistered": "Anbieter {{providerType}} ist bereits registriert. Anlegen von Duplikaten nicht möglich.",
     "providerNotRegistered": "Anbieter {{providerType}} ist nicht registriert. Verfügbare Anbieter: {{available}}",
-    "unexpected": "Unerwarteter Fehler."
+    "unexpected": "Unerwarteter Fehler.",
+    "clientUpdateRequired": "Diese Version der App wird nicht mehr unterstützt. Bitte aktualisiere sie im App Store."
   },
   "validation": {
     "dateInvalid": "\"date\" ist ein ungültiges Datum."
@@ -315,19 +409,20 @@
     "failedToFetchCountries": "Abrufen der Länder fehlgeschlagen. Bitte überprüfe deine Zugangsdaten.",
     "accountNotLinkedToConnection": "Konto nicht gefunden oder nicht mit dieser Verbindung verknüpft",
     "accountAlreadyConnectedToAnotherConnection": "Konto \"{{account}}\" ist bereits über \"{{connection}}\" verbunden. Trenne es zuerst dort.",
+    "accountBalanceUnavailable": "Der aktuelle Kontostand von {{account}} konnte nicht von der Bank abgerufen werden. Bitte versuche es in ein paar Minuten erneut.",
     "cannotLoadBeforeLinkDate": "Transaktionen vor dem Verknüpfungsdatum ({{linkedAt}}) können nicht geladen werden. Dieses Konto wurde mit der Strategie „nur vorwärts“ verknüpft, um Duplikate zu vermeiden.",
     "dateRangeExceedsLimit": "Datumsbereich darf 1 Jahr nicht überschreiten.",
     "fromAfterTo": "\"Von\"-Datum muss vor dem \"Bis\"-Datum liegen",
     "fromMustBeValidDate": "\"Von\" muss eine gültige Datumszeichenkette sein",
     "toMustBeValidDate": "\"Bis\" muss eine gültige Datumszeichenkette sein",
     "reconciliationOnlyForEnableBanking": "Abstimmung ist nur für Enable Banking-Verbindungen verfügbar",
-    "transactionLoadingQueued": "Laden der Transaktionen eingereiht. Geschätzte Dauer: {{minutes}} Minute(n)",
+    "transactionLoadingQueued": "Laden der Transaktionen in der Warteschlange. Geschätzte Dauer: {{minutes}} Min.",
     "noValidAccountIds": "Keine der ausgewählten Konto-IDs ist gültig",
     "accountCurrencyNotSupported": "Kontowährung \"{{currency}}\" wird von diesem System nicht unterstützt.",
     "periodLoadNotSupported": "Das Laden von Transaktionen für einen benutzerdefinierten Zeitraum wird von diesem Anbieter nicht unterstützt.",
     "transactionsLoadedCount": "{{count}} Transaktionen geladen.",
     "transactionsAllDuplicates": "{{count}} Transaktionen für diesen Zeitraum gefunden – alle wurden bereits importiert.",
-    "transactionsNoneInPeriod": "Der Anbieter hat für diesen Zeitraum keine Transaktionen zurückgemeldet.",
+    "transactionsNoneInPeriod": "Der Datenanbieter hat für diesen Zeitraum keine Transaktionen zurückgegeben.",
     "apiError": "{{provider}} API-Fehler: {{message}}",
     "simplefinUnreachable": "SimpleFIN ist vorübergehend nicht erreichbar. Bitte versuche es später erneut.",
     "currencySelectionRequired": "Für Konto \"{{account}}\" wurde von der Bank keine Währung übermittelt – wähle eine Währung aus, bevor du es verbindest.",
@@ -336,9 +431,7 @@
       "invalidCredentialsFormat": "Ungültiges Format der Zugangsdaten für Monobank",
       "invalidApiToken": "Ungültiger Monobank API-Schlüssel",
       "rateLimitExceeded": "Monobank API-Ratenbegrenzung überschritten. Bitte versuche es in einer Minute erneut.",
-      "accountNotFound": "Konto {{accountExternalId}} bei Monobank nicht gefunden",
       "accountReconnectRequired": "Dieses Konto ist bei Monobank nicht mehr verfügbar. Bitte verbinde deine Monobank-Verbindung erneut, um die Synchronisierung fortzusetzen.",
-      "webhookNotImplemented": "handleWebhook ist für Monobank noch nicht implementiert",
       "unknownCurrencyCode": "Unbekannter Währungscode: {{numericCode}}",
       "geoBlocked": "Monobank blockiert Anfragen von der IP dieses Servers. Deaktiviere VPN oder verwende eine ukrainische IP-Adresse.",
       "geoBlockedProduction": "Monobank-Synchronisierung ist vorübergehend nicht verfügbar. Wir wurden benachrichtigt und arbeiten daran. Bitte wende dich an den Support, falls dies dringend ist."
@@ -374,8 +467,7 @@
       "invalidTokens": "Ungültige Akahu-Token. Überprüfe den User Access Token und den App ID Token auf deiner Akahu-App-Seite.",
       "accountNoExternalId": "Konto hat keine externe ID für die Akahu-Synchronisierung.",
       "accountNotFound": "Akahu-Konto nicht gefunden.",
-      "rateLimited": "Akahu limitiert derzeit die Anfragen. Bitte versuche es in Kürze noch einmal.",
-      "missingCurrency": "Akahu hat für dieses Konto keine Währung zurückgegeben."
+      "rateLimited": "Akahu limitiert derzeit die Anfragen. Bitte versuche es in Kürze noch einmal."
     },
     "simplefin": {
       "invalidCredentialsFormat": "Ungültiges Format der SimpleFIN-Zugangsdaten.",
@@ -390,8 +482,7 @@
     "walutomat": {
       "invalidCredentialsFormat": "Ungültiges Format der Walutomat-Zugangsdaten. API-Schlüssel und privater Schlüssel sind erforderlich.",
       "invalidApiKey": "Ungültiger Walutomat API-Schlüssel oder privater Schlüssel.",
-      "accountNoExternalId": "Walutomat-Konto hat keine externe ID.",
-      "walletNotFound": "Walutomat-Wallet für Währung nicht gefunden: {{currency}}"
+      "accountNoExternalId": "Walutomat-Konto hat keine externe ID."
     }
   },
   "csvImport": {
@@ -425,7 +516,8 @@
     "transactionTypeValuesNotCovered": "Die Transaktionstyp-Spalte enthält Werte, die nicht durch Einnahmen-/Ausgabenlisten abgedeckt sind: {{uncovered}}. Gefundene Werte: {{found}}",
     "selectedAccountNotFound": "Das ausgewählte Konto wurde nicht gefunden oder gehört nicht dir.",
     "selectedCategoryNotFound": "Die ausgewählte Kategorie wurde nicht gefunden oder gehört nicht dir.",
-    "linkedAccountCurrencyMismatch": "Währungen müssen übereinstimmen, um ein bestehendes Konto zu verknüpfen: {{mismatches}}. Verknüpfe ein Konto mit derselben Währung oder erstelle ein neues."
+    "linkedAccountCurrencyMismatch": "Währungen müssen übereinstimmen, um ein bestehendes Konto zu verknüpfen: {{mismatches}}. Verknüpfe ein Konto mit derselben Währung oder erstelle ein neues.",
+    "bankLinkChangedSinceReview": "Die Bankverbindung eines Kontos in diesem Import hat sich nach der Überprüfung geändert. Kehre zum Überprüfungsschritt zurück und führe ihn erneut aus."
   },
   "ofxImport": {
     "noFileUploaded": "Es wurde keine Datei hochgeladen. Sende die OFX- oder QFX-Datei als Raw-Request-Body.",
@@ -471,6 +563,7 @@
     "batchDeleteLinkedLoanTransfer": "Dieser Import ist mit einer Kreditrückzahlung verknüpft und kann nicht einzeln rückgängig gemacht werden. Aktiviere „verknüpfte Umbuchungen ebenfalls löschen“, um ihn zu entfernen.",
     "batchDeleteInProgress": "Ein Import-Batch wird bereits gelöscht. Warte, bis der Vorgang abgeschlossen ist, bevor du einen weiteren startest.",
     "batchDeleteImportStillRunning": "Dieser Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ihn rückgängig machst.",
+    "batchDeleteInterruptedByServerUpdate": "Ein Server-Update hat den Löschvorgang unterbrochen. Ein Teil des Imports wurde möglicherweise bereits entfernt – lösche ihn erneut, um den Vorgang abzuschließen.",
     "importIntoBankLinkedAccount": "Das Konto \"{{accountName}}\" ist mit einer Bank verbunden, daher können keine Transaktionen darin importiert werden. Wähle ein anderes Konto oder erstelle ein neues.",
     "statementImportInProgress": "Ein Kontoauszugs-Import läuft bereits. Warte, bis dieser abgeschlossen ist, bevor du einen neuen startest.",
     "importInterruptedByServerUpdate": "Ein Server-Update hat diesen Import unterbrochen. Bereits gespeicherte Transaktionen wurden behalten. Lösche diesen Import im \"Importverlauf\", bevor du die Datei erneut importierst, da sie sonst dupliziert werden.",
@@ -487,7 +580,7 @@
     "aiRateLimited": "Ratenlimit des KI-Anbieters erreicht. Bitte versuche es in einigen Minuten erneut.",
     "aiExtractionFailed": "KI-Extrahierung fehlgeschlagen. Bitte versuche es erneut.",
     "ynab": {
-      "importAlreadyInProgress": "A YNAB import is already running. Wait for it to finish before starting another one.",
+      "importAlreadyInProgress": "Ein YNAB-Import läuft bereits. Warte, bis dieser abgeschlossen ist, bevor du einen weiteren startest.",
       "parse": {
         "fileEmpty": "YNAB Register.csv ist leer.",
         "unparseable": "YNAB Register.csv konnte nicht als CSV-Datei verarbeitet werden.",
@@ -576,6 +669,7 @@
   "currencies": {
     "notSupportedForBaseCurrency": "Änderung der Basiswährung zu {{currency}} wird nicht unterstützt. Nur folgende Währungen werden unterstützt: {{supportedCurrencies}}.",
     "listIsEmpty": "Währungsliste ist leer",
+    "amountTooLarge": "{{code}}-Beträge können höchstens {{max, number}} betragen",
     "noBaseCurrency": "Nutzer hat keine Basiswährung festgelegt",
     "alreadyBaseCurrency": "Die ausgewählte Währung ist bereits als Basiswährung eingestellt",
     "baseCurrencyLockedByShares": "Basiswährung kann nicht geändert werden, solange du aktive geteilte Ressourcen hast. Widerrufe oder verlasse diese zuerst.",
@@ -588,7 +682,35 @@
     "cannotFindForRefAmount": "Währung zur Berechnung des Referenzbetrags wurde nicht gefunden!",
     "cannotCalculateRefAmount": "Referenzbetrag kann nicht berechnet werden",
     "currencyNotConnected": "Angeforderte Währung ist nicht hinzugefügt",
-    "exchangeRateNotAvailable": "Wechselkurs für {{baseCode}}/{{quoteCode}} am {{date}} nicht verfügbar"
+    "exchangeRateNotAvailable": "Wechselkurs für {{baseCode}}/{{quoteCode}} am {{date}} nicht verfügbar",
+    "unknownCurrencyCode": "Unbekannter Währungscode: {{code}}",
+    "invalidCode": "Ungültiger Währungscode \"{{code}}\". Verwende 2 bis 16 Buchstaben oder Ziffern, z.B. \"USD\".",
+    "invalidCodeIso": "Ungültiger Währungscode \"{{code}}\". Verwende einen ISO-4217-Code, z.B. \"USD\".",
+    "invalidCodeWithCustom": "Ungültiger Währungscode \"{{code}}\". Verwende einen ISO-4217-Code, z.B. \"USD\", oder eine deiner benutzerdefinierten Währungen: {{customCodes}}.",
+    "amountExceedsDecimals": "{{code}} erlaubt höchstens {{decimals}} Nachkommastellen",
+    "customCurrencyNotFound": "Benutzerdefinierte Währung \"{{code}}\" wurde nicht gefunden",
+    "customCurrencyIsoCode": "\"{{code}}\" ist ein ISO-4217-Währungscode und kann nicht als benutzerdefinierte Währung definiert werden",
+    "customCurrencyAlreadyDefined": "Du hast bereits eine Währung mit dem Code \"{{code}}\"",
+    "customCurrencyDecimalsInUse": "Du kannst die Nachkommastellen von {{code}} nicht ändern, solange deine Daten sie verwenden.",
+    "customCurrencyUseCustomEndpoint": "\"{{code}}\" ist eine benutzerdefinierte Währung. Entferne sie stattdessen aus deinen benutzerdefinierten Währungen",
+    "customCurrencyCannotBeBase": "\"{{code}}\" ist eine benutzerdefinierte Währung und kann nicht die Basiswährung sein",
+    "customCurrencyRateBetweenCustom": "Benutzerdefinierte Währungen werden nur in ISO-Währungen notiert: \"{{baseCode}}\" und \"{{quoteCode}}\" sind beide benutzerdefinierte Währungen",
+    "customCurrencyLastRate": "\"{{code}}\" ist eine benutzerdefinierte Währung und benötigt immer einen Kurs. Lege stattdessen einen neuen Kurs fest, anstatt den letzten zu entfernen",
+    "customCurrencyQuoteNotIso": "Der Kurs einer benutzerdefinierten Währung muss in einer ISO-Währung angegeben werden, und \"{{code}}\" ist eine benutzerdefinierte Währung",
+    "customCurrencyRateNeedsQuote": "Lege zuerst eine Basiswährung fest oder gib den Kurs der benutzerdefinierten Währung in einer ISO-Währung an, die du besitzt",
+    "customCurrencyOneQuote": "Ein Kurs von {{code}} für einen Tag kann nur in einer einzigen Währung notiert werden.",
+    "customCurrencyRateNotManual": "{{code}} bezieht seine Kurse aus seiner Kursquelle. Wechsle zu manuellen Kursen, um einen Kurs festzulegen oder zu entfernen.",
+    "customCurrencyRemovalNeedsDate": "Gib den Tag des {{code}}-Kurses an, der entfernt werden soll: Kurse einer benutzerdefinierten Währung werden jeweils für einen Tag entfernt.",
+    "customCurrencyRateViaPairs": "\"{{code}}\" ist eine benutzerdefinierte Währung. Ändere ihren Kurs stattdessen über ihren Wechselkurs",
+    "customCurrencyDefinitionConflict": "Dein eigener \"{{code}}\" hat andere Nachkommastellen als der \"{{code}}\" des Kontoinhabers, sodass du auf diesem geteilten Konto keine \"{{code}}\"-Transaktionen hinzufügen oder bearbeiten kannst",
+    "rateSourceCurrencyNotHeld": "\"{{code}}\" befindet sich nicht in deinen Währungen",
+    "rateSourceIsoNotAllowed": "Kursquellen sind nur für benutzerdefinierte Währungen vorgesehen. Verwende für {{code}} Live-Kurse oder deinen eigenen Kurs.",
+    "rateHistoryIsoNotAllowed": "\"{{code}}\" ist eine ISO-Währung und hat daher einen undatierten Kurs und keine Kurshistorie",
+    "rateSourceHttpsRequired": "Kurse aus einer HTTP-Quelle müssen über HTTPS abgerufen werden",
+    "rateSourceHeadersUnreadable": "Gespeicherte Request-Header von \"{{code}}\" können nicht gelesen werden (das Server-Secret wurde geändert). Gib die Header erneut ein",
+    "rateSourceFirstFetchFailed": "Es konnte kein Kurs für \"{{code}}\" aus dieser Quelle abgerufen werden, daher wurde sie nicht gespeichert. Überprüfe ihre Einstellungen und versuche es erneut.",
+    "rateSourceLeavesNoRate": "\"{{code}}\" ist eine benutzerdefinierte Währung und benötigt immer einen Kurs. Diese Quelle würde sie ohne Kurs lassen, daher wurde sie nicht gespeichert.",
+    "rateSourceChangedMeanwhile": "Die Kursquelle von \"{{code}}\" wurde geändert, während diese gespeichert wurde. Lade neu und versuche es erneut."
   },
   "userSettings": {
     "userSettingsNotFound": "Benutzereinstellungen nicht gefunden"
@@ -646,6 +768,7 @@
       "communication": "Kommunikation & IT",
       "financial-expenses": "Finanzausgaben",
       "investments": "Investitionen",
+      "business": "Business",
       "income": "Einnahmen",
       "other": "Sonstiges"
     },
@@ -663,7 +786,6 @@
         "home-garden": "Haus & Garten",
         "pets-animals": "Haustiere",
         "electronics-accessories": "Elektronik & Zubehör",
-        "gifts-joy": "Geschenke & Freude",
         "stationery-tools": "Schreibwaren & Werkzeug",
         "free-time": "Freizeit",
         "drugstore-chemist": "Drogerie"
@@ -700,7 +822,8 @@
         "books-audio-subscriptions": "Bücher, Audio & Abos",
         "tv-streaming": "TV & Streaming",
         "holiday-trips-hotels": "Urlaub, Reisen & Hotels",
-        "charity-gifts": "Spenden & Geschenke",
+        "gifts": "Geschenke",
+        "charity": "Spenden",
         "alcohol-tobacco": "Alkohol & Tabak",
         "lottery-gambling": "Lotto & Glücksspiel"
       },
@@ -723,8 +846,13 @@
         "realty": "Immobilien",
         "vehicles-chattels": "Fahrzeuge & Sachwerte",
         "financial-investments": "Finanzinvestitionen",
-        "savings": "Sparen",
+        "savings": "Ersparnisse",
         "collections": "Sammlungen"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Gehalt & Rechnungen",
@@ -756,6 +884,16 @@
         "requiresAccountField": "Automatische Erfassung erfordert ein Konto, auf das die Transaktion gebucht wird.",
         "requiresAmountField": "Automatische Erfassung erfordert \"expectedAmount\" und \"expectedCurrencyCode\".",
         "excludesMatchingField": "Automatische Erfassung und Abgleichsregeln schließen sich gegenseitig aus."
+      },
+      "customInterval": {
+        "required": "Ein benutzerdefinierter Zyklus benötigt eine Intervalleinheit und eine Anzahl.",
+        "presetConflict": "Eine Intervalleinheit und eine Anzahl können nur beim benutzerdefinierten Zyklus festgelegt werden.",
+        "countOutOfRange": "Die Anzahl des Intervalls muss für diese Einheit zwischen {{min}} und {{max}} liegen."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },
@@ -767,8 +905,8 @@
     "accountMustBeSystem": "In einer Transaktionsvorlage können nur manuell verwaltete Konten verwendet werden.",
     "accountArchived": "Archivierte Konten können nicht in einer Vorlage verwendet werden.",
     "categoryNotFound": "Kategorie nicht gefunden oder gehört nicht zum Nutzer.",
-    "payeeNotFound": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Nutzer.",
-    "tagsNotFound": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Nutzer."
+    "payeeNotFound": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Benutzer.",
+    "tagsNotFound": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Benutzer."
   },
   "payees": {
     "aliasNameRequired": "Alias-Name ist erforderlich",
@@ -832,10 +970,12 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Dein Konto hat bereits ein Passwort.",
-      "passwordTooShort": "Passwort ist zu kurz.",
-      "passwordTooLong": "Passwort ist zu lang.",
-      "reauthenticationRequired": "Zu deiner Sicherheit melde dich erneut an, um diese Änderung vorzunehmen.",
-      "signupsDisabled": "Registrierungen wurden vom Administrator deaktiviert."
+      "passwordTooShort": "Das Passwort ist zu kurz.",
+      "passwordTooLong": "Das Passwort ist zu lang.",
+      "reauthenticationRequired": "Melde dich aus Sicherheitsgründen erneut an, um diese Änderung vorzunehmen.",
+      "signupsDisabled": "Registrierungen wurden vom Administrator deaktiviert.",
+      "appleNonceInvalid": "Die Apple-Anmeldung konnte nicht überprüft werden. Bitte versuche es erneut.",
+      "appleNonceServerMismatch": "Die Apple-Anmeldung wurde abgelehnt: Die Adresse, mit der du dich verbunden hast, stimmt nicht mit der auf diesem Server konfigurierten Adresse (BETTER_AUTH_URL) überein."
     }
   },
   "backup": {
@@ -860,10 +1000,16 @@
         "malformedManifestEntry": "Backup-Archiv hat einen fehlerhaften Manifest-Eintrag für {{path}}.",
         "missingFile": "Im Backup-Archiv fehlt {{path}}, das im Manifest aufgeführt ist.",
         "checksumMismatch": "Integritätsprüfung der Backup-Datei {{path}} fehlgeschlagen (Prüfsummenabweichung).",
+        "amountNotCents": "Die Backup-Datei {{path}} ist beschädigt: Sie enthält einen ungültigen Betrag ({{value}}).",
         "differentAccount": "Dieses Backup wurde von einem anderen Konto exportiert und kann hier nicht wiederhergestellt werden.",
+        "customCurrencyInvalid": "Die benutzerdefinierte Währung \"{{code}}\" des Backups hat eine ungültige Definition oder Kursquelle und kann daher nicht wiederhergestellt werden",
+        "customCurrencyWithoutRate": "Die benutzerdefinierte Währung \"{{code}}\" des Backups benötigt einen positiven Wechselkurs gegenüber einer ISO-Währung oder eine Kopplung an eine solche und kann daher nicht wiederhergestellt werden",
         "alreadyInProgress": "Eine Backup-Wiederherstellung läuft bereits. Warte, bis sie abgeschlossen ist, bevor du eine weitere startest.",
         "failed": "Die Backup-Wiederherstellung ist fehlgeschlagen. Deine bestehenden Daten wurden nicht verändert."
       }
+    },
+    "stored": {
+      "notFound": "Dieses Backup existiert nicht mehr."
     }
   },
   "dataExport": {
@@ -883,5 +1029,26 @@
   },
   "backgroundJobs": {
     "notFound": "Diese Aufgabe läuft nicht mehr – der Server wurde möglicherweise neu gestartet. Bitte versuche es erneut."
+  },
+  "gifts": {
+    "invalidCode": "Dieser Geschenkgutschein ist nicht gültig. Prüfe ihn auf Tippfehler.",
+    "alreadyRedeemed": "Dieser Geschenkgutschein wurde bereits eingelöst.",
+    "expired": "Dieser Geschenkgutschein ist abgelaufen.",
+    "coveredByLifetime": "Dein Lifetime-Tarif enthält bereits alles, was in diesem Geschenk enthalten ist. Du kannst den Code an jemand anderen weitergeben.",
+    "cancelAppStoreFirst": "Dein Abo verlängert sich über den App Store. Deaktiviere die automatische Verlängerung in deinen Apple-ID-Einstellungen und löse dann das Geschenk ein. Es startet, wenn dein bezahlter Zeitraum endet.",
+    "checkoutBlocked": "Du hast bis zum {{date}} ein Geschenk-Abo. Du kannst ein Abo abschließen, sobald es endet."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "Nur anzeigen",
+      "write": "Kann bearbeiten",
+      "manage": "Kann verwalten"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Dein Zugriff auf {{household}} lautet jetzt \"{{permission}}\""
+    }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

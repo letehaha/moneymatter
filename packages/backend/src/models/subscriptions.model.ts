@@ -1,12 +1,15 @@
 import {
   SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
   SubscriptionMatchingRules,
   RemindBeforePreset,
   LogoResolutionState,
   RecordId,
 } from '@bt/shared/types';
+import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
@@ -60,20 +63,35 @@ export default class Subscriptions extends Model {
   })
   transactionType!: TRANSACTION_TYPES;
 
-  @MoneyField({ storage: 'cents', allowNull: true })
+  @MoneyField({ allowNull: true })
   declare expectedAmount: Money | null;
 
   @Column({
-    type: DataType.STRING(3),
+    type: DataType.STRING(CURRENCY_CODE_MAX_LENGTH),
     allowNull: true,
   })
   expectedCurrencyCode!: string | null;
 
+  // VARCHAR + TS-side enum (project convention: no DB enums), guarded by a CHECK.
   @Column({
-    type: DataType.ENUM(...Object.values(SUBSCRIPTION_FREQUENCIES)),
+    type: DataType.STRING(50),
     allowNull: false,
   })
   frequency!: SUBSCRIPTION_FREQUENCIES;
+
+  // The step of a `custom` frequency (every intervalCount intervalUnits); both null for
+  // the presets. A CHECK keeps them in step with `frequency`.
+  @Column({
+    type: DataType.STRING(10),
+    allowNull: true,
+  })
+  intervalUnit!: SUBSCRIPTION_INTERVAL_UNITS | null;
+
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: true,
+  })
+  intervalCount!: number | null;
 
   @Column({
     type: DataType.DATEONLY,
@@ -139,6 +157,19 @@ export default class Subscriptions extends Model {
     allowNull: true,
   })
   anchorDay!: number | null;
+
+  // The other payment day of a `semi_monthly` schedule; a CHECK keeps it set only there.
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: true,
+  })
+  secondAnchorDay!: number | null;
+
+  @Column({
+    type: DataType.STRING(10),
+    allowNull: true,
+  })
+  weekendShift!: SUBSCRIPTION_WEEKEND_SHIFTS | null;
 
   @Column({
     type: DataType.INTEGER,

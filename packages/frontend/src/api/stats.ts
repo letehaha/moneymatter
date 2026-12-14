@@ -14,6 +14,7 @@ import type {
   InvestmentContributionsGranularity,
   GetInvestmentContributionsResponse,
   GetVentureContributionsResponse,
+  GetLoanPrincipalOutOfSpendingResponse,
   PivotGranularity,
   PivotRowDimension,
   PivotMeasure,
@@ -172,10 +173,11 @@ export const getMonthlySpendingsByCategoriesByType = async ({
 
 export interface CombinedBalanceHistoryEntity {
   date: string;
-  accountsBalance: number;
+  cashBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
   vehiclesBalance: number;
+  realAssetsBalance: number;
   loansBalance: number;
   totalBalance: number;
 }
@@ -298,6 +300,7 @@ export const getNetWorthHistory = async ({
     from: formatDate(from),
     to: formatDate(to),
     granularity,
+    splitRealAssets: 'true',
   };
 
   return api.get('/stats/net-worth-history', params);
@@ -337,6 +340,15 @@ export const getVentureContributions = async ({
 }): Promise<GetVentureContributionsResponse> =>
   api.get('/stats/venture-contributions', { from: formatDate(from), to: formatDate(to) });
 
+export const getLoanPrincipalOutOfSpending = async ({
+  from,
+  to,
+}: {
+  from: Date;
+  to: Date;
+}): Promise<GetLoanPrincipalOutOfSpendingResponse> =>
+  api.get('/stats/loan-principal-out-of-spending', { from: formatDate(from), to: formatDate(to) });
+
 interface GetPivotReportParams {
   from: Date;
   to: Date;
@@ -346,6 +358,7 @@ interface GetPivotReportParams {
   accountIds?: string[];
   categoryIds?: string[];
   payeeIds?: string[];
+  includeTransfers?: boolean;
 }
 
 export const getPivotReport = async ({
@@ -357,6 +370,7 @@ export const getPivotReport = async ({
   accountIds,
   categoryIds,
   payeeIds,
+  includeTransfers,
 }: GetPivotReportParams): Promise<GetPivotReportResponse> => {
   const params: Record<string, string> = {
     from: formatDate(from),
@@ -369,6 +383,7 @@ export const getPivotReport = async ({
   if (accountIds && accountIds.length > 0) params.accountIds = accountIds.join(',');
   if (categoryIds && categoryIds.length > 0) params.categoryIds = categoryIds.join(',');
   if (payeeIds && payeeIds.length > 0) params.payeeIds = payeeIds.join(',');
+  if (includeTransfers) params.includeTransfers = 'true';
 
   return api.get('/stats/pivot', params);
 };

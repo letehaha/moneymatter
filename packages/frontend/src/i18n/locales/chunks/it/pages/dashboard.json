@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Aggiungi widget",
+      "description": "Scegliere i widget da aggiungere alla dashboard.",
+      "allAdded": "Tutti i widget sono già nella dashboard."
+    },
     "editMode": {
       "customize": "Personalizza",
       "addWidgets": "Aggiungi widget",
-      "emptyState": "Fare clic su Personalizza per aggiungere widget",
-      "removeWidget": "Rimuovi widget"
+      "emptyState": "Aprire Personalizza per aggiungere widget",
+      "removeWidget": "Rimuovi widget",
+      "layout": {
+        "density": "Densità",
+        "densityTight": "Stretta",
+        "densityCompact": "Compatta",
+        "densityStandard": "Standard",
+        "whenMoving": "Quando si sposta un widget",
+        "placementStack": "Impila verso l'alto",
+        "placementStackHint": "I widget salgono per riempire gli spazi vuoti",
+        "placementFree": "Libera",
+        "placementFreeHint": "I widget restano dove vengono rilasciati",
+        "recommended": "Consigliato",
+        "resetSizes": "Ripristina dimensioni",
+        "resetSizesHint": "Riportare ogni widget alla dimensione predefinita"
+      }
     },
     "widgets": {
       "common": {
@@ -17,10 +36,11 @@
         "balanceTypes": {
           "total": "Totale",
           "accounts": "Conti",
-          "portfolios": "Portafoglio",
+          "portfolios": "Portafogli",
           "ventures": "Venture capital",
           "vehicles": "Veicoli",
-          "loans": "Prestiti & Finanziamenti"
+          "loans": "Prestiti & Finanziamenti",
+          "realAssets": "Asset reali"
         },
         "tooltip": {
           "accounts": "Conti:",
@@ -28,13 +48,15 @@
           "total": "Totale:",
           "ventures": "Venture capital:",
           "vehicles": "Veicoli:",
-          "loans": "Prestiti:"
+          "loans": "Prestiti:",
+          "realAssets": "Asset reali:"
         },
         "today": "Oggi",
         "vsPreviousPeriod": "rispetto al periodo precedente",
         "spikePanel": {
           "accounts": "Conti",
-          "portfolios": "Portafoglio",
+          "portfolios": "Portafogli",
+          "realAssets": "Asset reali",
           "priceDrivenChange": "Variazione dovuta ai prezzi: dettagli delle transazioni in arrivo",
           "noSignificantTransactions": "Nessuna transazione significativa per questa data.",
           "seeAllTransactions": "Vedi tutte le transazioni"
@@ -81,16 +103,23 @@
       },
       "expensesStructure": {
         "title": "Struttura delle uscite",
+        "incomeTitle": "Struttura delle entrate",
         "today": "Oggi",
         "vsPreviousPeriod": "rispetto al periodo precedente",
-        "viewButton": "Visualizza"
+        "viewButton": "Visualizza",
+        "back": "Indietro",
+        "openInAnalytics": "Apri in Dati analitici",
+        "metric": {
+          "expenses": "Spese",
+          "income": "Entrate"
+        },
+        "seeTransactions": "Vedi transazioni"
       },
       "latestTransactions": {
         "title": "Ultime transazioni",
         "showAll": "Visualizza tutto"
       },
       "subscriptions": {
-        "title": "Abbonamenti e bollette",
         "titleSubscriptions": "Abbonamenti",
         "titleBills": "Bollette",
         "titleAll": "Pagamenti ricorrenti",
@@ -188,6 +217,10 @@
           "critical": "Meno di 1 mese: riserva molto ridotta",
           "low": "1–3 mesi: sotto il consigliato",
           "good": "3+ mesi: intervallo consigliato"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Conti nascosti",
+          "hiddenAccountsPlaceholder": "Nessun conto nascosto"
         }
       },
       "assetsLiabilities": {
@@ -203,6 +236,7 @@
           "ventures": "Venture capital",
           "vehicles": "Veicoli",
           "loans": "Prestiti & Finanziamenti",
+          "realAssets": "Asset reali",
           "creditAndOverdrafts": "Credito e scoperti"
         }
       },
@@ -249,11 +283,14 @@
             "inputLabel": "Segnalare un giorno quando raggiunge",
             "hint": "Quota della spesa totale del mese scorso, 1–100%. Gli indicatori compaiono nella modalità «rispetto al mese scorso»."
           },
+          "compare": {
+            "label": "Confronta con"
+          },
           "saved": "Impostazione aggiornata"
         }
       },
       "plannedOverview": {
-        "title": "Transazioni pianificate",
+        "title": "Pianificati",
         "projectedBy": "Previsto al {date}",
         "upcoming": "In scadenza · {count}",
         "loadFailed": "Impossibile caricare le transazioni pianificate"
@@ -314,6 +351,29 @@
         "empty": "Ancora nessun tracker",
         "ended": "Terminato",
         "create": "Crea un tracker"
+      },
+      "tagAnalysis": {
+        "title": "Analisi etichette",
+        "noTagsTitle": "Nessuna etichetta selezionata",
+        "noTagsDescription": "Scegliere le etichette da confrontare nelle impostazioni del widget.",
+        "ofIncome": "delle entrate",
+        "remaining": "Non assegnato",
+        "targetTooltip": "Obiettivo: {value}%",
+        "settings": {
+          "titleLabel": "Titolo",
+          "tagsLabel": "Etichette",
+          "tagsPlaceholder": "Selezionare le etichette",
+          "targetsLabel": "Obiettivi, %",
+          "targetsNoneSet": "Nessuno impostato",
+          "targetsSetCount": "{set} di {total} impostati",
+          "targetsEmpty": "Aggiungere prima le etichette per impostarne gli obiettivi",
+          "targetPlaceholder": "Nessuno",
+          "percentBaseLabel": "Percentuale di",
+          "percentBaseTags": "Etichette selezionate",
+          "percentBaseIncome": "Entrate",
+          "includeTransfersLabel": "Includere i trasferimenti",
+          "includeTransfersDescription": "Conteggiare come spesa i trasferimenti verso i propri conti e portafogli"
+        }
       },
       "emptyState": "Nessun dato nell'intervallo di tempo selezionato.",
       "registry": {
@@ -399,6 +459,10 @@
             "showReached": "Mostra obiettivi raggiunti"
           },
           "reachedSection": "Raggiunti"
+        },
+        "tagAnalysis": {
+          "name": "Analisi etichette",
+          "description": "Vedere come si distribuisce la spesa tra le etichette scelte, ad esempio necessità, desideri e risparmi"
         }
       }
     },
@@ -418,6 +482,8 @@
       "payAction": "Segna come pagato",
       "listTitle": "In scadenza",
       "dueCount": "{count} in scadenza",
+      "daysLate": "{count} gg di ritardo",
+      "overdueCount": "{count} scaduti",
       "nothingDue": "Nessuna scadenza nei prossimi 3 giorni",
       "overdueHint": "Scaduto dal {date}",
       "dueSoonHint": "In scadenza nei prossimi 3 giorni",

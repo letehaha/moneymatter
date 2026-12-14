@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sync transactions from New Zealand banks for free via an Akahu personal app"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -311,20 +315,28 @@
           "step2": "Create a personal app (or open an existing one) — connect your bank accounts in Akahu first.",
           "step3": "Copy the User Access Token and the App ID Token and paste both into the fields above."
         },
-        "backButton": "Kembali",
-        "connectingButton": "Menghubungkan...",
-        "connectButton": "Hubungkan",
-        "loadingAccounts": "Memuat akun...",
-        "accountsPreviewHint": "Ditemukan {count} akun. Semua akun akan diimpor.",
-        "importingButton": "Mengimpor...",
-        "importButton": "Impor {count} akun",
-        "importSuccess": "Berhasil menyinkronkan {count} akun",
-        "skipButton": "Lewati",
-        "skipTooltip": "Lewati impor untuk menghubungkan akun tertentu nanti, atau untuk menautkan ulang akun yang ada dari pengaturannya.",
+        "backButton": "Back",
+        "connectingButton": "Connecting...",
+        "connectButton": "Connect",
+        "loadingAccounts": "Loading accounts...",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
+        "importingButton": "Importing...",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
+        "skipButton": "Skip",
+        "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
           "connectFailed": "Failed to connect to Akahu",
-          "importFailed": "Gagal mengimpor akun"
+          "importFailed": "Failed to import accounts"
         }
+      },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
       },
       "notifications": {
         "disconnectSuccess": "Integrasi berhasil diputuskan",
@@ -372,6 +384,7 @@
           "syncFailed": "Gagal memulai sinkronisasi"
         },
         "actions": {
+          "openExternalUrl": "Open external link",
           "renameButton": "Ganti nama koneksi",
           "disconnectButton": "Putuskan Integrasi",
           "manage": "Kelola"
@@ -401,7 +414,6 @@
           "accountsCount": "tidak ada akun | {count} akun | {count} akun",
           "lastSync": "Sinkronisasi terakhir",
           "consent": "Persetujuan",
-          "every": "Setiap {hours} jam",
           "autoSyncOff": "Nonaktif",
           "connectedOf": "{connected} dari {total}",
           "connectedSub": "terhubung",
@@ -431,6 +443,8 @@
           "title": "Edit Nama Koneksi",
           "description": "Beri nama khusus untuk koneksi Anda agar mudah diidentifikasi.",
           "label": "Nama Koneksi",
+          "externalUrlLabel": "External URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Menyimpan...",
           "save": "Simpan"
         },
@@ -483,7 +497,8 @@
         "lunchflow": "Hubungkan bank Anda di sisi LunchFlow, lalu buat dan tempel kunci API LunchFlow Anda",
         "simplefin": "SimpleFIN Bridge adalah layanan berbayar. Buat akun bridge, hubungkan bank, dan tempel token pengaturan — tidak diperlukan pengaturan pengembang.",
         "walutomat": "Memerlukan pembuatan pasangan kunci RSA dan upload kunci publik ke dashboard Walutomat",
-        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens"
+        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

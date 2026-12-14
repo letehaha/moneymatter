@@ -9,11 +9,14 @@ export interface NetWorthIncludeSettings {
   includeLoans: boolean;
 }
 
+export type BalanceTypeValue = 'total' | 'accounts' | 'portfolios' | 'ventures' | 'vehicles' | 'realAssets' | 'loans';
+
 export interface NetWorthComponentBalances {
-  accountsBalance: number;
+  cashBalance: number;
   portfoliosBalance: number;
   venturesBalance: number;
   vehiclesBalance: number;
+  realAssetsBalance: number;
   loansBalance: number;
   totalBalance: number;
 }
@@ -30,7 +33,7 @@ export function composeNetWorth({
     return point.totalBalance;
   }
 
-  let total = point.accountsBalance + point.portfoliosBalance;
+  let total = point.cashBalance + point.portfoliosBalance + point.realAssetsBalance;
   if (settings.includeVentures) total += point.venturesBalance;
   if (settings.includeVehicles) total += point.vehiclesBalance;
   // Loan balances are negative: including them subtracts debt, excluding them ignores it.

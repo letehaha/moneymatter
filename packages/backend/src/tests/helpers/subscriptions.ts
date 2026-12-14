@@ -3,10 +3,14 @@ import {
   RemindBeforePreset,
   SUBSCRIPTION_CANDIDATE_STATUS,
   SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_INTERVAL_UNITS,
+  SUBSCRIPTION_PERIOD_STATUSES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   SUBSCRIPTION_TYPES,
   TRANSACTION_TYPES,
   SubscriptionModel,
 } from '@bt/shared/types';
+import { expect } from '@jest/globals';
 import type { createSubscription as apiCreateSubscription } from '@services/subscriptions/create-subscription';
 import type { detectCandidates as apiDetectCandidates } from '@services/subscriptions/detect-candidates';
 import type { dismissCandidate as apiDismissCandidate } from '@services/subscriptions/dismiss-candidate';
@@ -36,6 +40,11 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   expectedAmount?: number | null;
   expectedCurrencyCode?: string | null;
   frequency: SUBSCRIPTION_FREQUENCIES;
+  intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
+  intervalCount?: number | null;
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -58,6 +67,11 @@ interface UpdateSubscriptionPayload extends EntityLogoPayload {
   expectedAmount?: number | null;
   expectedCurrencyCode?: string | null;
   frequency?: SUBSCRIPTION_FREQUENCIES;
+  intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
+  intervalCount?: number | null;
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate?: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -461,4 +475,19 @@ export async function revertSubscriptionPeriod<R extends boolean | undefined = u
     url: `/subscriptions/${id}/periods/${periodId}/revert`,
     raw,
   });
+}
+
+const OPEN_PERIOD_STATUSES: string[] = [SUBSCRIPTION_PERIOD_STATUSES.upcoming, SUBSCRIPTION_PERIOD_STATUSES.overdue];
+
+/** The subscription's single open (upcoming or overdue) period; fails the test unless exactly one exists. */
+export async function getOpenSubscriptionPeriod({ id }: { id: string }) {
+  const detail = await getSubscriptionById({ id, raw: true });
+  const open = detail.periods.filter((period) => OPEN_PERIOD_STATUSES.includes(period.status));
+  expect(open).toHaveLength(1);
+  return open[0]!;
+}
+
+export async function payOpenSubscriptionPeriod({ id }: { id: string }) {
+  const period = await getOpenSubscriptionPeriod({ id });
+  await markSubscriptionPeriodPaid({ id, periodId: period.id, raw: true });
 }

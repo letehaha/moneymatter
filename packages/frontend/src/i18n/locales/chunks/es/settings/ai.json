@@ -75,7 +75,7 @@
         "trigger": "¿Cuál es el modelo?",
         "tierHeading": "El modelo {tier} es suficiente",
         "tiers": {
-          "light": "Claro",
+          "light": "Ligero",
           "balanced": "Equilibrado",
           "smart": "Inteligente"
         },

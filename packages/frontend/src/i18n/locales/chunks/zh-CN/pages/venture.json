@@ -1,6 +1,6 @@
 {
   "venture": {
-    "title": "风险投资",
+    "title": "Venture",
     "subtitle": "Track private venture investments — SPVs, syndicates, fund deals.",
     "managePlatforms": "Manage platforms",
     "platforms": {
@@ -9,8 +9,8 @@
       "createButton": "Add platform",
       "emptyTitle": "No platforms yet",
       "emptyDescription": "Add the syndicates or GPs you invest through (e.g., Acme Ventures, AngelList). Configure default fees once — applied to all deals on that platform.",
-      "editTooltip": "编辑",
-      "deleteTooltip": "删除",
+      "editTooltip": "Edit",
+      "deleteTooltip": "Delete",
       "entryFee": "Entry fee",
       "mgmtFee": "Mgmt fee",
       "carry": "Carry",
@@ -20,8 +20,8 @@
       "editDialogTitle": "Edit platform",
       "editDialogDescription": "Updates apply to future deals. Existing deals keep their original fee snapshots.",
       "deleteTitle": "Delete platform?",
-      "deleteDescription": "{name} will be removed. Deals on this platform stay but lose their platform link. This can be undone via the trash.",
-      "deleteConfirm": "删除",
+      "deleteDescription": "{name} will be removed. Deals on this platform stay but lose their platform link. This can't be undone.",
+      "deleteConfirm": "Delete",
       "notifications": {
         "created": "Platform created",
         "updated": "Platform updated",
@@ -41,7 +41,7 @@
         "carryLabel": "Default carry %",
         "hurdleLabel": "Default hurdle %",
         "percentInvalid": "Must be between 0 and 100",
-        "cancel": "取消",
+        "cancel": "Cancel",
         "save": "Save",
         "create": "Create",
         "saving": "Saving…"
@@ -75,6 +75,7 @@
       "types": {
         "initial_investment": "Initial investment",
         "capital_call": "Capital call",
+        "capital_refund": "Capital refund",
         "distribution": "Distribution",
         "nav_update": "NAV update",
         "exit": "Exit",
@@ -82,7 +83,7 @@
         "fee_payment": "Fee payment"
       },
       "cashFlowModes": {
-        "linked": "Link to existing transaction(s)",
+        "linked": "Link to existing transactions",
         "out_of_wallet": "Out of wallet (no tx)",
         "none": "No cash flow"
       },
@@ -106,15 +107,15 @@
         "pickTransaction": "Pick a transaction",
         "pickAnotherTransaction": "Add another transaction",
         "removeLinkedTransaction": "Remove linked transaction",
-        "linkedSummary": "Linked {total} across {count} transaction(s)",
-        "cancel": "取消",
+        "linkedSummary": "Linked {total} across {count} transaction | Linked {total} across {count} transactions",
+        "cancel": "Cancel",
         "create": "Create",
         "saving": "Saving…"
       },
       "deleteTitle": "Delete event?",
       "deleteDescription": "This event will be permanently removed. Linked transactions stay in your records by default.",
       "deleteConfirm": "Delete event",
-      "deleteLinkedTransactionsLabel": "Also delete the linked transaction(s)"
+      "deleteLinkedTransactionsLabel": "Also delete the linked transactions"
     },
     "deals": {
       "createButton": "Add deal",
@@ -126,11 +127,11 @@
       "editDialogTitle": "Edit deal",
       "editDialogDescription": "Updates apply going forward; historical event values are not retroactively recalculated.",
       "backToDeals": "Back to deals",
-      "edit": "编辑",
-      "delete": "删除",
+      "edit": "Edit",
+      "delete": "Delete",
       "deleteTitle": "Delete deal?",
-      "deleteDescription": "{name} will be removed along with all its events. This can be undone via the trash.",
-      "deleteConfirm": "删除",
+      "deleteDescription": "This permanently deletes {name} and all its events. Transactions linked to its events are unlinked and go back to ordinary expenses or income.",
+      "deleteConfirm": "Delete",
       "principal": "Principal",
       "entryFee": "Entry fee",
       "carry": "Carry",
@@ -176,18 +177,18 @@
         "entryFeePctLabel": "Entry fee %",
         "entryFeePctHint": "Percentage of principal taken as the upfront entry fee (typical: 0–10% for AngelList syndicates).",
         "mgmtFeePctLabel": "Mgmt fee %",
-        "mgmtFeePctHint": "Annual management fee charged by the syndicate or fund (typical: 0–2%). Stored for the record; not auto-applied to events in v1.",
+        "mgmtFeePctHint": "Annual management fee charged by the syndicate or fund (typical: 0–2%). Stored for the record; not applied to events automatically.",
         "carryPctLabel": "Carry %",
         "carryPctHint": "The GP's share of profits above the hurdle (typical: 20%). Applied automatically to distribution and exit events; you can override per event.",
         "hurdlePctLabel": "Hurdle %",
-        "hurdlePctHint": "Minimum simple-interest return LPs must earn before the GP starts taking carry. 0% means the GP earns carry on every dollar of profit. v1 uses a simple-hurdle approximation; full IRR-based waterfalls land in v2.",
+        "hurdlePctHint": "Minimum simple-interest return LPs must earn before the GP starts taking carry. 0% means the GP earns carry on every dollar of profit. Carry uses a simple hurdle, not an IRR-based waterfall.",
         "targetCompanyHint": "Free-text label for the underlying company or thesis (e.g. \"OpenAI Series E\" or \"YC W26 batch\"). Used for display only; no validation.",
         "subtypeHint": "Single-company: SPV invests in one startup. Multi-company: SPV holds positions in several startups (e.g. an AngelList syndicate of a whole YC batch).",
-        "expectedExitDateHint": "Estimated date when the SPV is expected to return capital. Stored for time-to-exit metrics and v2 reminders; does not affect carry math.",
+        "expectedExitDateHint": "Estimated date when the SPV is expected to return capital. Stored for your reference; does not affect carry math.",
         "percentInvalid": "Must be between 0 and 100",
         "notesLabel": "Notes",
         "notesPlaceholder": "Optional notes about this deal",
-        "cancel": "取消",
+        "cancel": "Cancel",
         "save": "Save",
         "create": "Create",
         "saving": "Saving…"

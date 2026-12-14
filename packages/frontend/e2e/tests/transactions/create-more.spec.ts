@@ -10,7 +10,7 @@ import {
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
-import { waitForSuccessToast } from '../../helpers/ui';
+import { fieldCombobox, waitForSuccessToast } from '../../helpers/ui';
 
 const CURRENCY = 'USD';
 const creds = buildTestCredentials({ prefix: 'cmore' });
@@ -52,9 +52,9 @@ const getDialogLocators = ({ page }: { page: Page }) => {
     dialog,
     createButton: dialog.getByRole('button', { name: 'Create transaction' }),
     createMoreSwitch: dialog.getByRole('switch', { name: 'Create more' }),
-    amountInput: dialog.locator('input[type="number"]').first(),
-    accountSelect: dialog.getByRole('combobox').first(),
-    toAccountSelect: dialog.getByRole('combobox').nth(1),
+    amountInput: dialog.locator('input[data-type="number"]').first(),
+    accountSelect: fieldCombobox({ scope: dialog, label: /^(Account|From account)$/ }),
+    toAccountSelect: fieldCombobox({ scope: dialog, label: 'To account' }),
     categoryTrigger: dialog.getByRole('button', { name: 'Select category' }),
     noteInput: dialog.locator('textarea'),
     dateInput: dialog.locator('input[type="datetime-local"]'),

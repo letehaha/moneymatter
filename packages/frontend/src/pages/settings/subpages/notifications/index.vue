@@ -1,33 +1,44 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <Card v-if="state === 'server-disabled'" class="max-w-4xl" data-testid="push-server-disabled">
-      <CardHeader>
-        <h2 class="mb-2 text-2xl font-semibold">{{ $t('settings.notifications.serverDisabled.title') }}</h2>
-        <p class="text-sm opacity-80">{{ $t('settings.notifications.serverDisabled.description') }}</p>
-      </CardHeader>
-    </Card>
+  <SettingsPage :title="$t('settings.notifications.title')" :description="$t('settings.notifications.description')">
+    <SettingsSection>
+      <NotificationChannelRows category="watchlistAlerts" />
+      <div>
+        <UnrealizedLossAlertRows />
+        <NotificationChannelRows category="unrealizedLoss" />
+      </div>
+      <NotificationChannelRows category="subscriptionReminders" />
+      <NotificationChannelRows category="invitations" />
+      <NotificationChannelRows category="appUpdates" />
+    </SettingsSection>
 
-    <template v-else>
+    <template v-if="isWebPushEnabled">
       <ThisDeviceCard />
-      <PushGroupsCard />
       <PushDevicesCard />
     </template>
-  </div>
+  </SettingsPage>
 </template>
 
 <script setup lang="ts">
-import { Card, CardHeader } from '@/components/lib/ui/card';
 import { useWebPush } from '@/composable/use-web-push';
-import { onMounted } from 'vue';
+import SettingsPage from '@/pages/settings/components/settings-page.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
+import { computed, watch } from 'vue';
 
 import PushDevicesCard from './components/push-devices-card.vue';
-import PushGroupsCard from './components/push-groups-card.vue';
 import ThisDeviceCard from './components/this-device-card.vue';
+import NotificationChannelRows from './notification-channel-rows.vue';
+import UnrealizedLossAlertRows from './unrealized-loss-alert-rows.vue';
 
-const { state, prepare } = useWebPush();
+const { config, prepare } = useWebPush();
 
-onMounted(() => {
-  // Registers the worker so the toggle's click can call `subscribe()` first; failures leave the toggle off.
-  void prepare().catch(() => undefined);
-});
+const isWebPushEnabled = computed(() => config.value?.enabled === true);
+
+watch(
+  isWebPushEnabled,
+  (enabled) => {
+    // Registers the worker so the toggle's click can call `subscribe()` first; failures leave the toggle off.
+    if (enabled) void prepare().catch(() => undefined);
+  },
+  { immediate: true },
+);
 </script>

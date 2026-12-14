@@ -1,15 +1,6 @@
 <template>
   <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-    <span class="text-sm font-medium">
-      {{ $t('dashboard.widgets.common.includePlanned') }}
-      <ResponsiveTooltip
-        :delay-duration="100"
-        :content="$t('dashboard.widgets.common.includePlannedTooltip')"
-        content-class-name="max-w-60"
-      >
-        <InfoIcon class="text-muted-foreground inline size-3.5 -translate-y-px cursor-help" @click.prevent.stop />
-      </ResponsiveTooltip>
-    </span>
+    <IncludePlannedLabel :tooltip="$t('dashboard.widgets.common.includePlannedTooltip')" />
     <Switch
       class="shrink-0"
       :model-value="includePlanned"
@@ -20,10 +11,10 @@
 </template>
 
 <script lang="ts" setup>
-import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Switch } from '@/components/lib/ui/switch';
 import { useIncludePlannedConfig } from '@/components/widgets/use-include-planned-config';
-import { InfoIcon } from '@lucide/vue';
+
+import IncludePlannedLabel from './include-planned-label.vue';
 
 const props = withDefaults(
   defineProps<{

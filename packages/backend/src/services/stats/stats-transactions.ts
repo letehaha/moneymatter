@@ -1,9 +1,10 @@
 import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
 import { AccessPolicy, PlannedPolicy, findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
-import { endOfDay } from 'date-fns';
-import { FindAttributeOptions, Includeable, Op, Order, WhereOptions } from 'sequelize';
+import { LOAN_PRINCIPAL_FILTER_ATTRIBUTES, applyLoanPrincipalSpending } from '@services/loans/principal-spending';
+import { FindAttributeOptions, Includeable, Op, Order, WhereOptions, literal } from 'sequelize';
 
 import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
 
@@ -17,7 +18,9 @@ import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
  * user's own accounts), accounts flagged `excludeFromStats` are out (INNER JOIN), and
  * balance-adjustment rows are out. The one transfer that stays is the cash leg of a loan
  * payment: money leaving the user's pocket to service debt is spend to them, even though the
- * paired income leg on the loan account is only a liability reduction and never counts.
+ * paired income leg on the loan account is only a liability reduction and never counts. With
+ * `loanPrincipal: 'per-payment'` a payment can leave its principal out (`countPrincipalAsSpending`).
+ * `transfers: 'include'` lifts the transfer exclusion for reports where the user explicitly opts in.
  */
 type StatsRefundsPolicy =
   | 'net' // caller nets refunds itself: rows come back with their refund pairs resolved
@@ -32,24 +35,41 @@ interface StatsWindow {
    * only when it closes a range — see `windowWhere`.
    */
   to?: string | Date;
+  /** IANA zone whose calendar days the day-string bounds name. Defaults to UTC. */
+  timezone?: string;
 }
 
-interface StatsTransactionsOptions {
-  access: AccessPolicy;
-  planned: PlannedPolicy;
-  refunds: StatsRefundsPolicy;
-  window: StatsWindow;
-  where?: WhereOptions;
-  attributes?: FindAttributeOptions;
-  include?: Includeable[];
-  order?: Order;
-}
+type StatsRefundsOptions =
+  | { refunds: Exclude<StatsRefundsPolicy, 'net'> }
+  /** `decimals` of the base currency: the scale the resolved pairs' minor units are at. */
+  | { refunds: 'net'; decimals: number; includeRefundTags?: boolean };
+
+/**
+ * `per-payment`: a loan payment whose `countPrincipalAsSpending` is false comes back with only its
+ * non-principal refAmount, and is dropped when nothing is left. `gross`: every row as stored.
+ */
+type StatsLoanPrincipalOptions =
+  | { loanPrincipal: 'gross' }
+  /** `decimals` of the base currency: the scale the non-principal part is rounded at. */
+  | { loanPrincipal: 'per-payment'; decimals: number };
+
+type StatsTransactionsOptions = StatsRefundsOptions &
+  StatsLoanPrincipalOptions & {
+    access: AccessPolicy;
+    planned: PlannedPolicy;
+    transfers?: 'exclude' | 'include';
+    window: StatsWindow;
+    where?: WhereOptions;
+    attributes?: FindAttributeOptions;
+    include?: Includeable[];
+    order?: Order;
+  };
 
 export interface StatsTransactionsResult {
   rows: Transactions[];
   /**
    * Refund pairs touching `rows`, oriented into expense/income sides. Empty unless
-   * `refunds: 'net'`. Reports keyed on payee/tag (pivot) or on original/refund orientation
+   * `refunds: 'net'`. Reports keyed on payee (pivot) or on original/refund orientation
    * (trackers) resolve their own pairs — those shapes carry data a category pair cannot express.
    */
   refundPairs: CategoryRefundPair[];
@@ -63,6 +83,38 @@ export const moneyMovementWhere: WhereOptions = {
 };
 
 /**
+ * Drops a row when any live member of its refund group is flagged. Each check correlates on an
+ * indexed column; a single IN/UNION form plans as an anti join over every flagged row DB-wide.
+ */
+export const excludeFromStatsSql = ({ alias = '"Transactions"' }: { alias?: string } = {}): string => `(
+  ${alias}."excludeFromStats" = false
+  AND NOT EXISTS (
+    SELECT 1 FROM "RefundTransactions" r
+    JOIN "Transactions" g ON g."id" = r."originalTxId"
+    WHERE r."refundTxId" = ${alias}."id" AND g."excludeFromStats" AND g."deletedAt" IS NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "RefundTransactions" r
+    JOIN "Transactions" g ON g."id" = r."refundTxId"
+    WHERE r."originalTxId" = ${alias}."id" AND g."excludeFromStats" AND g."deletedAt" IS NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "RefundTransactions" own
+    JOIN "RefundTransactions" sib ON sib."originalTxId" = own."originalTxId"
+    JOIN "Transactions" g ON g."id" = sib."refundTxId"
+    WHERE own."refundTxId" = ${alias}."id" AND g."excludeFromStats" AND g."deletedAt" IS NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "RefundTransactions" own
+    JOIN "RefundTransactions" sib ON sib."refundTxId" = own."refundTxId"
+    JOIN "Transactions" g ON g."id" = sib."originalTxId"
+    WHERE own."originalTxId" = ${alias}."id" AND g."excludeFromStats" AND g."deletedAt" IS NULL
+  )
+)`;
+
+export const excludeFromStatsWhere: WhereOptions = literal(excludeFromStatsSql());
+
+/**
  * A `to` day string is stretched to end-of-day only when `from` bounds the other side; an
  * open-start window stops at that day's midnight. Odd, but it is the boundary every stats report
  * was written and tested against, so widening it here would silently move report totals.
@@ -70,32 +122,40 @@ export const moneyMovementWhere: WhereOptions = {
 const windowWhere = ({ window }: { window: StatsWindow }): WhereOptions | null => {
   if (!window.from && !window.to) return null;
 
+  const { from, to, timezone = 'UTC' } = window;
   const bounds: { [Op.gte]?: Date; [Op.lte]?: Date } = {};
 
-  if (window.from) bounds[Op.gte] = new Date(window.from);
+  if (from) bounds[Op.gte] = typeof from === 'string' ? zonedDayStart({ day: from, timezone }) : new Date(from);
 
-  if (window.to) {
-    const closesRange = typeof window.to === 'string' && Boolean(window.from);
-    bounds[Op.lte] = closesRange ? endOfDay(new Date(window.to)) : new Date(window.to);
+  if (to) {
+    const closesRange = typeof to === 'string' && Boolean(from);
+    if (closesRange) bounds[Op.lte] = zonedDayEnd({ day: to, timezone });
+    else bounds[Op.lte] = typeof to === 'string' ? zonedDayStart({ day: to, timezone }) : new Date(to);
   }
 
   return { time: bounds };
+};
+
+const withLoanPrincipalAttributes = ({
+  attributes,
+  loanPrincipal,
+}: {
+  attributes?: FindAttributeOptions;
+  loanPrincipal: StatsLoanPrincipalOptions['loanPrincipal'];
+}): FindAttributeOptions | undefined => {
+  if (loanPrincipal !== 'per-payment' || !Array.isArray(attributes)) return attributes;
+
+  const existing = new Set<string>(attributes.filter((attr): attr is string => typeof attr === 'string'));
+  const missing = LOAN_PRINCIPAL_FILTER_ATTRIBUTES.filter((attr) => !existing.has(attr));
+  return missing.length ? [...attributes, ...missing] : attributes;
 };
 
 /**
  * `refunds: 'net'` needs the projection to carry `id`, `amount`, `refAmount`, `categoryId`,
  * `transactionType`, `time` and `refundLinked` — the pair resolver reads them off the rows.
  */
-export const statsTransactions = async ({
-  access,
-  planned,
-  refunds,
-  window,
-  where,
-  attributes,
-  include = [],
-  order,
-}: StatsTransactionsOptions): Promise<StatsTransactionsResult> => {
+export const statsTransactions = async (options: StatsTransactionsOptions): Promise<StatsTransactionsResult> => {
+  const { access, planned, refunds, transfers = 'exclude', window, where, attributes, include = [], order } = options;
   // Op.and rather than a merged object: a caller's own `time` clause or Op.or must never
   // overwrite (or be overwritten by) the window and refund fragments.
   const timeWhere = windowWhere({ window });
@@ -103,8 +163,10 @@ export const statsTransactions = async ({
     ...(timeWhere ? [timeWhere] : []),
     ...(refunds === 'exclude-refund-rows' ? [{ refundLinked: false }] : []),
     ...(where ? [where] : []),
-    moneyMovementWhere,
+    ...(transfers === 'exclude' ? [moneyMovementWhere] : []),
+    excludeFromStatsWhere,
   ];
+  const resolvedAttributes = withLoanPrincipalAttributes({ attributes, loanPrincipal: options.loanPrincipal });
 
   const rows = await findTransactions({
     access,
@@ -113,12 +175,24 @@ export const statsTransactions = async ({
     completeness: 'all',
     where: { [Op.and]: fragments },
     include: [{ model: Accounts, where: { excludeFromStats: false }, attributes: [] }, ...include],
-    ...(attributes ? { attributes } : {}),
+    ...(resolvedAttributes ? { attributes: resolvedAttributes } : {}),
     ...(order ? { order } : {}),
   });
 
+  const counted =
+    options.loanPrincipal === 'per-payment'
+      ? await applyLoanPrincipalSpending({ rows, decimals: options.decimals })
+      : rows;
+
   return {
-    rows,
-    refundPairs: refunds === 'net' && rows.length > 0 ? await resolveRefundPairs({ transactions: rows }) : [],
+    rows: counted,
+    refundPairs:
+      options.refunds === 'net' && counted.length > 0
+        ? await resolveRefundPairs({
+            transactions: counted,
+            decimals: options.decimals,
+            includeTags: options.includeRefundTags ?? true,
+          })
+        : [],
   };
 };

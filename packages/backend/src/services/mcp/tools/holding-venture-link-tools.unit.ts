@@ -7,6 +7,7 @@ import {
 } from '@controllers/investments/holdings/schemas';
 import { securityPricesQuerySchema } from '@controllers/investments/prices/schemas';
 import { appendLinksBodySchema, replaceLinksBodySchema } from '@controllers/venture/events/schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -53,7 +54,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
 const READ_ONLY_USER_WITH_SCOPES = makeExtra({ readOnly: true });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const search = jest.mocked(searchSecurities);
@@ -660,7 +661,9 @@ describe('link_transactions_to_venture_event', () => {
   });
 
   it('passes the service errors on', async () => {
-    link.mockRejectedValue(new ValidationError({ message: 'Sum of linked transactions does not match' }));
+    link.mockRejectedValue(
+      new ValidationError({ message: 'Transaction currency EUR does not match event currency USD' }),
+    );
 
     await expect(call({ tool, args: { eventId: EVENT_ID, transactionIds: [TX_ID] }, extra: WRITE })).rejects.toThrow(
       /does not match/,

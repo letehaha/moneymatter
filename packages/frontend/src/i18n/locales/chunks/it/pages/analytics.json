@@ -21,7 +21,7 @@
     },
     "cashFlow": {
       "subtitle": "Entrate rispetto alle spese nel tempo, e dove è finito il denaro.",
-      "income": "Entrata",
+      "income": "Entrate",
       "expenses": "Spese",
       "netSavings": "Risparmio netto",
       "netFlow": "Flusso netto",
@@ -61,9 +61,10 @@
         "topN": "Primi {count}",
         "totalIncome": "Entrate totali",
         "incomePlusDeficit": "Entrate + disavanzo",
-        "savings": "Risparmio",
+        "savings": "Risparmi",
         "taxes": "Tasse & Imposte",
         "deficit": "Disavanzo",
+        "debtPaydown": "Riduzione del debito",
         "other": "Altro",
         "noData": "Nessuna transazione in questo periodo",
         "noDataHint": "Scegliere un altro periodo o fare clic su una barra del grafico qui sopra",
@@ -84,38 +85,74 @@
       }
     },
     "trends": {
-      "subtitle": "Confrontare spese, entrate e risparmi con il periodo precedente.",
+      "subtitle": "Confrontare spese ed entrate con il periodo precedente.",
       "metrics": {
         "expenses": "Spese",
-        "income": "Entrata",
-        "savings": "Risparmio"
+        "income": "Entrate",
+        "savings": "Risparmi"
       },
       "chart": {
         "selectedPeriod": "Periodo selezionato",
         "comparisonPeriod": "Periodo precedente",
         "cumulativeNote": "Totale cumulativo fino a questo punto"
       },
+      "scope": {
+        "label": "Ambito categorie",
+        "all": "Tutte le categorie",
+        "up": "Livello superiore",
+        "transactions": "Transazioni",
+        "count": "{count} categoria | {count} categorie",
+        "more": "+{count}",
+        "allExcept": "Tutte tranne {list}",
+        "clear": "Pulisci"
+      },
       "categoryBreakdown": {
         "title": "Ripartizione per categoria",
         "noData": "Nessun dato per questo periodo",
         "viewAll": "Visualizza tutte le categorie",
-        "moreCount": "altre {count}"
+        "moreCount": "altre {count}",
+        "noSubcategory": "{name} · nessuna sottocategoria",
+        "byLevel": "Per livello",
+        "detail": "Dettaglio",
+        "others": "Altri"
+      },
+      "hero": {
+        "vsPrevious": "{percent}% rispetto al periodo precedente",
+        "same": "Uguale al periodo precedente"
+      },
+      "overTime": {
+        "title": "Nel tempo",
+        "cumulative": "Cumulativo",
+        "perPeriod": "Per periodo",
+        "granularity": {
+          "monthly": "Mensile",
+          "quarterly": "Trimestrale",
+          "yearly": "Annuale"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transazioni",
+        "largest": "Più elevate",
+        "recent": "Recenti"
       },
       "monthlyComparison": {
-        "title": "Confronto mensile",
         "allCategories": "Tutte le categorie",
-        "average": "Medio",
+        "average": "Media",
         "total": "Totale",
-        "vsLastMonth": "rispetto al mese precedente",
-        "viewTransactions": "Visualizza transazioni"
-      },
-      "cumulativeProgress": {
-        "title": "Andamento cumulativo"
+        "vsPrevious": {
+          "monthly": "rispetto al mese scorso",
+          "quarterly": "rispetto al trimestre scorso",
+          "yearly": "rispetto all'anno scorso"
+        },
+        "show": {
+          "monthly": "Mostra questo mese",
+          "quarterly": "Mostra trimestre",
+          "yearly": "Mostra anno"
+        }
       },
       "filters": {
         "button": "Filtri",
         "title": "Filtri",
-        "categories": "Categorie",
         "include": "Includi",
         "exclude": "Escludi",
         "accounts": "Conti",
@@ -183,7 +220,6 @@
       "planLink": "Pianifica il FIRE",
       "addToDashboard": "Aggiungi alla dashboard",
       "addedToDashboard": "Avanzamento FIRE aggiunto alla dashboard",
-      "addToDashboardFailed": "Impossibile aggiungere il widget. Riprovare.",
       "saveFailed": "Impossibile salvare le ipotesi FIRE. Riprovare per mantenere le modifiche.",
       "loading": "Caricamento del piano FIRE",
       "loadFailed": "Impossibile caricare i dati del piano FIRE.",
@@ -211,7 +247,7 @@
         "autoSpendingHint": "Media dell'ultimo mese completo × 12, solo conti di proprietà, esclusi trasferimenti e categorie di risparmio. Mese tipico: {typical}. Include le rate di prestiti e mutui. | Media degli ultimi {n} mesi completi × 12, solo conti di proprietà, esclusi trasferimenti e categorie di risparmio. Mese tipico: {typical}. Include le rate di prestiti e mutui.",
         "backToAuto": "Torna ad automatico ({amount})",
         "excludedLabel": "Non conteggiato come spesa",
-        "excludedPlaceholder": "Escludi categorie",
+        "excludedPlaceholder": "Escludere categorie",
         "savingsNote": "Anche le categorie di risparmio sono escluse. {link}",
         "savingsNoteLink": "Modifica",
         "contributionLabel": "Versamento mensile",
@@ -223,8 +259,9 @@
         "countsPortfolios": "Portafogli di investimento",
         "countsVentures": "Venture capital",
         "countsVehicles": "Veicoli",
-        "countsLoans": "Prestiti & Finanziamenti",
-        "countsHint": "Contanti e portafogli contano sempre. Le rate dei prestiti contano già come spesa, quindi i prestiti sono esclusi per impostazione predefinita.",
+        "countsLoans": "Altri prestiti",
+        "countsRealAssets": "Asset reali",
+        "countsHint": "Contanti e portafogli contano sempre. Le rate dei prestiti contano già come spesa, quindi i prestiti sono esclusi per impostazione predefinita. Un prestito collegato a un asset o a un veicolo conta insieme a esso.",
         "archivedNote": "{count} conto archiviato escluso dalle statistiche contiene ancora {amount}. {link} | {count} conti archiviati esclusi dalle statistiche contengono ancora {amount}. {link}",
         "archivedNoteLink": "Revisiona",
         "presetLabel": "{label} · ≈{real} reale ({nominal} nominale, {inflation} inflazione USA)",
@@ -438,7 +475,7 @@
     },
     "measure": {
       "expense": "Spese",
-      "income": "Entrata"
+      "income": "Entrate"
     },
     "display": {
       "title": "Opzioni di visualizzazione"
@@ -513,7 +550,7 @@
     "granularity": {
       "monthly": "Mensile",
       "quarterly": "Trimestrale",
-      "yearly": "Annualmente"
+      "yearly": "Annuale"
     },
     "chart": {
       "title": "Risparmiato vs cresciuto",
@@ -522,7 +559,7 @@
       "grown": "Cresciuto",
       "totalGained": "Guadagno totale",
       "thisPeriod": "Questo periodo",
-      "periodSavings": "Risparmio",
+      "periodSavings": "Risparmi",
       "periodGrowth": "Crescita",
       "allocationContext": "Il {share}% del patrimonio netto è in investimenti (era il {reference}% il {date})",
       "allocationContextNoReference": "Il {share}% del patrimonio netto è in investimenti"
@@ -574,14 +611,14 @@
   },
   "investmentContributions": {
     "subtitle": "Quanta liquidità è stata spostata nei portafogli nel tempo e dove è andata.",
-    "average": "Medio",
+    "average": "Media",
     "portfolioFilter": {
       "scopeHint": "Filtra quali portafogli contano per i versamenti."
     },
     "granularity": {
       "monthly": "Mensile",
       "quarterly": "Trimestrale",
-      "yearly": "Annualmente"
+      "yearly": "Annuale"
     },
     "cards": {
       "totalContributed": "Totale versato",
@@ -606,7 +643,7 @@
       "weekly": "Settimanale",
       "monthly": "Mensile",
       "quarterly": "Trimestrale",
-      "yearly": "Annualmente"
+      "yearly": "Annuale"
     },
     "kindFilter": {
       "all": "Tutte le passività",
@@ -618,7 +655,8 @@
       "cash": "Liquidità e conti",
       "investments": "Investimenti",
       "vehicles": "Veicoli",
-      "ventures": "Venture capital"
+      "ventures": "Venture capital",
+      "realAssets": "Asset reali"
     },
     "assetFilter": {
       "all": "Tutti gli asset",

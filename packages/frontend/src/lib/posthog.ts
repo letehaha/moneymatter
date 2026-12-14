@@ -1,6 +1,7 @@
 import { config } from '@/common/config';
 import type { DemoBlockedFeature, DemoEndReason } from '@/common/const/demo';
 import type { FeedbackType } from '@/components/dialogs/feedback-submission';
+import { rememberSignupAttribution } from '@bt/shared/signup-attribution/browser';
 import type { AI_PROVIDER, BillingCycle, BillingTier, Feature, Plan } from '@bt/shared/types';
 import posthog from 'posthog-js';
 import type { Router } from 'vue-router';
@@ -35,6 +36,9 @@ type AnalyticsEvent =
   // Onboarding funnel
   | { event: 'onboarding_visited' }
   | { event: 'onboarding_completed'; properties: { base_currency: string } }
+  | { event: 'feature_tour_opened' }
+  | { event: 'feature_tour_closed'; properties: { slide_index: number; slide_count: number; finished: boolean } }
+  | { event: 'feature_tour_sidebar_toggled'; properties: { slide: string; visible: boolean } }
   // Account creation funnel
   | { event: 'account_creation_opened' }
   | { event: 'account_created'; properties: { currency: string } }
@@ -111,6 +115,8 @@ export function initPostHog(): void {
     return;
   }
 
+  rememberSignupAttribution();
+
   posthog.init(posthogKey, {
     // Use reverse proxy to bypass ad blockers (nginx proxies /helper to PostHog)
     api_host: config.posthogHost || '/helper',
@@ -183,23 +189,17 @@ export function trackAnalyticsEvent(eventData: AnalyticsEvent): boolean {
 export function identifyUser({
   userId,
   email,
-  username,
   properties,
 }: {
   userId: string | number;
   email?: string;
-  username?: string;
   properties?: Record<string, unknown>;
 }): void {
   if (!isPostHogEnabled()) {
     return;
   }
 
-  posthog.identify(String(userId), {
-    email,
-    username,
-    ...properties,
-  });
+  posthog.identify(String(userId), { email, ...properties });
 }
 
 /**

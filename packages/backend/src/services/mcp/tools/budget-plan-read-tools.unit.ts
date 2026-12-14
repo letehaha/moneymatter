@@ -9,10 +9,12 @@ import { getTrends } from '@services/budget-plans/get-trends';
 import { listPeriods } from '@services/budget-plans/list-periods';
 import { getSuggestionContext } from '@services/budget-plans/suggested-lines';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { captureTools, makeExtra, parseToolResult } from '@tests/helpers/mcp-tools';
 
 // Block the real services, whose import chains build queues at module scope and would open
 // Redis connections in a unit test.
+jest.mock('@services/user-settings/get-user-timezone', () => ({ getUserTimezone: jest.fn() }));
 jest.mock('@services/budget-plans/get-plan', () => ({ getPlan: jest.fn(), listPlans: jest.fn() }));
 jest.mock('@services/budget-plans/list-periods', () => ({ listPeriods: jest.fn() }));
 jest.mock('@services/budget-plans/get-period-view', () => ({ getPeriodView: jest.fn() }));
@@ -74,6 +76,7 @@ const makePlanRow = (patch: Record<string, unknown> = {}) => ({
   autoAttachAccounts: true,
   poolFrom: null,
   zeroSum: false,
+  ignoredCategoryIds: [LINE_ID],
   expectedIncome: Money.fromDecimal(3_500.25),
   createdAt: new Date('2026-01-01T08:00:00.000Z'),
   updatedAt: new Date('2026-02-01T08:00:00.000Z'),
@@ -96,6 +99,7 @@ const presentedPlan = (patch: Record<string, unknown> = {}) => ({
   autoAttachAccounts: true,
   poolFrom: null,
   zeroSum: false,
+  ignoredCategoryIds: [LINE_ID],
   expectedIncome: 3_500.25,
   deletedAt: null,
   ...patch,
@@ -112,6 +116,7 @@ const makePeriods = (count: number) =>
 beforeEach(() => {
   jest.resetAllMocks();
   lockCheck.mockResolvedValue(false);
+  jest.mocked(getUserTimezone).mockResolvedValue('UTC');
 });
 
 describe('list_budget_plans', () => {
@@ -271,9 +276,18 @@ describe('list_budget_plan_periods', () => {
 
     const data = (await call({ tool, args: { planId: PLAN_ID } })) as { periods: unknown[]; total: number };
 
-    expect(listPeriodsService).toHaveBeenCalledWith({ userId: 42, planId: PLAN_ID });
+    expect(listPeriodsService).toHaveBeenCalledWith({ timezone: 'UTC', userId: 42, planId: PLAN_ID });
     expect(data.total).toBe(30);
     expect(data.periods).toEqual(periods.slice(6).toReversed());
+  });
+
+  it("passes the caller's stored timezone to the service", async () => {
+    jest.mocked(getUserTimezone).mockResolvedValue('Pacific/Auckland');
+    listPeriodsService.mockResolvedValue(makePeriods(1) as never);
+
+    await call({ tool, args: { planId: PLAN_ID } });
+
+    expect(listPeriodsService).toHaveBeenCalledWith({ timezone: 'Pacific/Auckland', userId: 42, planId: PLAN_ID });
   });
 
   it('pages back through older periods with offset and limit', async () => {
@@ -301,7 +315,7 @@ describe('list_budget_plan_periods', () => {
     await expect(call({ tool, args: { planId: PLAN_ID }, extra: OTHER_READER })).rejects.toThrow(
       'Budget plan not found',
     );
-    expect(listPeriodsService).toHaveBeenCalledWith({ userId: 7, planId: PLAN_ID });
+    expect(listPeriodsService).toHaveBeenCalledWith({ timezone: 'UTC', userId: 7, planId: PLAN_ID });
   });
 });
 
@@ -333,7 +347,12 @@ describe('get_budget_plan_period', () => {
 
     const data = await call({ tool, args: { planId: PLAN_ID, periodId: PERIOD_ID } });
 
-    expect(getPeriodViewService).toHaveBeenCalledWith({ userId: 42, planId: PLAN_ID, periodId: PERIOD_ID });
+    expect(getPeriodViewService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 42,
+      planId: PLAN_ID,
+      periodId: PERIOD_ID,
+    });
     expect(data).toEqual(view);
   });
 
@@ -343,7 +362,12 @@ describe('get_budget_plan_period', () => {
     await expect(call({ tool, args: { planId: PLAN_ID, periodId: PERIOD_ID }, extra: OTHER_READER })).rejects.toThrow(
       'Budget plan not found',
     );
-    expect(getPeriodViewService).toHaveBeenCalledWith({ userId: 7, planId: PLAN_ID, periodId: PERIOD_ID });
+    expect(getPeriodViewService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 7,
+      planId: PLAN_ID,
+      periodId: PERIOD_ID,
+    });
   });
 });
 
@@ -383,7 +407,12 @@ describe('get_budget_plan_scheduled', () => {
 
     const data = await call({ tool, args: { planId: PLAN_ID, periodId: PERIOD_ID } });
 
-    expect(getScheduledService).toHaveBeenCalledWith({ userId: 42, planId: PLAN_ID, periodId: PERIOD_ID });
+    expect(getScheduledService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 42,
+      planId: PLAN_ID,
+      periodId: PERIOD_ID,
+    });
     expect(data).toEqual(scheduled);
   });
 
@@ -408,7 +437,12 @@ describe('get_budget_plan_scheduled', () => {
     await expect(call({ tool, args: { planId: PLAN_ID, periodId: PERIOD_ID }, extra: OTHER_READER })).rejects.toThrow(
       'Budget plan not found',
     );
-    expect(getScheduledService).toHaveBeenCalledWith({ userId: 7, planId: PLAN_ID, periodId: PERIOD_ID });
+    expect(getScheduledService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 7,
+      planId: PLAN_ID,
+      periodId: PERIOD_ID,
+    });
   });
 });
 
@@ -434,7 +468,13 @@ describe('get_budget_plan_trends', () => {
 
     await call({ tool, args: { planId: PLAN_ID } });
 
-    expect(getTrendsService).toHaveBeenCalledWith({ userId: 42, planId: PLAN_ID, until: undefined, count: 6 });
+    expect(getTrendsService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 42,
+      planId: PLAN_ID,
+      until: undefined,
+      count: 6,
+    });
   });
 
   it('passes until and count through and returns the trends the REST route returns', async () => {
@@ -456,7 +496,13 @@ describe('get_budget_plan_trends', () => {
 
     const data = await call({ tool, args: { planId: PLAN_ID, until: PERIOD_ID, count: 12 } });
 
-    expect(getTrendsService).toHaveBeenCalledWith({ userId: 42, planId: PLAN_ID, until: PERIOD_ID, count: 12 });
+    expect(getTrendsService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 42,
+      planId: PLAN_ID,
+      until: PERIOD_ID,
+      count: 12,
+    });
     expect(data).toEqual(trends);
   });
 
@@ -466,7 +512,13 @@ describe('get_budget_plan_trends', () => {
     await expect(call({ tool, args: { planId: PLAN_ID }, extra: OTHER_READER })).rejects.toThrow(
       'Budget plan not found',
     );
-    expect(getTrendsService).toHaveBeenCalledWith({ userId: 7, planId: PLAN_ID, until: undefined, count: 6 });
+    expect(getTrendsService).toHaveBeenCalledWith({
+      timezone: 'UTC',
+      userId: 7,
+      planId: PLAN_ID,
+      until: undefined,
+      count: 6,
+    });
   });
 });
 

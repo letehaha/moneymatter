@@ -4,7 +4,7 @@ import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import { Button, buttonVariants } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import WidgetSettingsPopover from '@/components/widgets/components/widget-settings-popover.vue';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
@@ -15,17 +15,20 @@ import BudgetLineBars from '@/pages/budget/components/budget-line-bars.vue';
 import BudgetLineSpentText from '@/pages/budget/components/budget-line-spent-text.vue';
 import { useGridDisplayOptions } from '@/pages/budget/composables/use-grid-display-options';
 import {
+  aggregatePace,
   availablePillClass,
   formatPeriodShortLabel,
   goalStatusDisplay,
   groupLines,
+  linePaceOf,
+  paceStateOf,
   periodProgress,
   periodSpend,
 } from '@/pages/budget/helpers';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useRootStore } from '@/stores';
 import type { BudgetPlanPeriodViewLine } from '@bt/shared/types';
-import { ArrowLeftIcon, ArrowUpRightIcon, CheckIcon, ChevronRightIcon, SettingsIcon, WalletIcon } from '@lucide/vue';
+import { ArrowLeftIcon, ArrowUpRightIcon, CheckIcon, ChevronRightIcon, WalletIcon } from '@lucide/vue';
 import { useQuery } from '@tanstack/vue-query';
 import { createReusableTemplate, useElementVisibility, useScroll } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
@@ -39,6 +42,8 @@ import {
 } from './category-spending-tracker/sort-category-rows';
 import ErrorState from './components/error-state.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
+import BudgetSkeleton from './skeletons/budget-skeleton.vue';
+import { useDashboardWidgetSize } from './dashboard-widget-context';
 
 const { t } = useI18n();
 const { isAppInitialized } = storeToRefs(useRootStore());
@@ -46,14 +51,13 @@ const { formatBaseCurrency, formatShortBaseCurrency } = useFormatCurrency();
 const { locale } = useDateLocale();
 const { rowBars } = useGridDisplayOptions();
 const { addErrorNotification } = useNotificationCenter();
+const { isShort } = useDashboardWidgetSize();
 
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
-const [DefineRing, Ring] = createReusableTemplate<{ strokeWidth: number }>();
+const [DefineRing, Ring] = createReusableTemplate<{ strokeWidth: number; showTick?: boolean }>();
 const [DefineLine, Line] = createReusableTemplate<{ line: BudgetPlanPeriodViewLine }>();
 
 const plansQuery = useQuery({
@@ -96,13 +100,37 @@ const retry = () => {
 const RING_RADIUS = 15;
 const HEADLINE_RING_STROKE = 3;
 const HEADER_RING_STROKE = 6;
-const SKELETON_ROWS = 3;
 
 const spend = computed(() => (view.value ? periodSpend({ header: view.value.header }) : { funded: 0, percent: 0 }));
 const spentPercent = computed(() => spend.value.percent);
 const funded = computed(() => spend.value.funded);
 const available = computed(() => view.value?.header.totalAvailable ?? 0);
 const isOver = computed(() => available.value < 0);
+const planPace = computed(() => aggregatePace({ lines: view.value?.lines ?? [] }));
+const isAhead = computed(
+  () =>
+    paceStateOf({
+      spentPercent: spentPercent.value,
+      expectedPercent: planPace.value?.expectedPercent ?? null,
+      available: available.value,
+    }) === 'ahead',
+);
+
+const RING_CENTER = 18;
+const TICK_OVERHANG = 1;
+const TICK_STROKE = 0.6;
+const ringTick = computed(() => {
+  if (!planPace.value) return null;
+  const angle = (planPace.value.expectedPercent / 100) * 2 * Math.PI;
+  const point = ({ radius }: { radius: number }) => ({
+    x: RING_CENTER + radius * Math.cos(angle),
+    y: RING_CENTER + radius * Math.sin(angle),
+  });
+  const reach = HEADLINE_RING_STROKE / 2 + TICK_OVERHANG;
+  const from = point({ radius: RING_RADIUS - reach });
+  const to = point({ radius: RING_RADIUS + reach });
+  return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+});
 
 const headerHeadline = computed(() =>
   t(isOver.value ? 'dashboard.widgets.budget.headerOver' : 'dashboard.widgets.budget.headerLeft', {
@@ -148,7 +176,7 @@ const setSortBy = async ({ value }: { value: BudgetSort }) => {
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
 
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { sortBy: value } });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { sortBy: value } });
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error(error);
@@ -179,22 +207,39 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
 </script>
 
 <template>
-  <DefineRing v-slot="{ strokeWidth }">
+  <DefineRing v-slot="{ strokeWidth, showTick }">
     <svg viewBox="0 0 36 36" class="size-full -rotate-90" aria-hidden="true">
-      <circle cx="18" cy="18" :r="RING_RADIUS" fill="none" class="stroke-foreground/10" :stroke-width="strokeWidth" />
+      <circle
+        :cx="RING_CENTER"
+        :cy="RING_CENTER"
+        :r="RING_RADIUS"
+        fill="none"
+        class="stroke-foreground/10"
+        :stroke-width="strokeWidth"
+      />
       <circle
         v-if="spentPercent > 0"
-        cx="18"
-        cy="18"
+        :cx="RING_CENTER"
+        :cy="RING_CENTER"
         :r="RING_RADIUS"
         fill="none"
         path-length="100"
         stroke-linecap="round"
         :class="
-          cn('transition-[stroke-dasharray] duration-500', isOver ? 'stroke-app-expense-color' : 'stroke-success-text')
+          cn(
+            'transition-[stroke-dasharray] duration-500',
+            isOver ? 'stroke-app-expense-color' : isAhead ? 'stroke-warning-text' : 'stroke-success-text',
+          )
         "
         :stroke-width="strokeWidth"
         :stroke-dasharray="`${spentPercent} 100`"
+      />
+      <line
+        v-if="showTick && ringTick"
+        v-bind="ringTick"
+        class="stroke-foreground"
+        :stroke-width="TICK_STROKE"
+        stroke-linecap="round"
       />
     </svg>
   </DefineRing>
@@ -210,6 +255,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
               availablePillClass({
                 amount: line.available,
                 underfunded: goalDisplays.get(line.lineId)?.kind === 'underfunded',
+                ahead: linePaceOf({ line }).state === 'ahead',
               }),
             )
           "
@@ -239,69 +285,61 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         {{ headerHeadline }}
       </span>
 
-      <Popover v-if="widgetConfigRef && view" v-model:open="isSettingsOpen">
-        <PopoverTrigger as-child>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            :aria-label="$t('common.actions.settings')"
-            data-testid="budget-widget-settings-btn"
-          >
-            <SettingsIcon class="text-muted-foreground size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-72 overflow-hidden p-0" align="end">
-          <SlidingPanels v-model="settingsView" :panels="['main', 'sort']">
-            <template #main>
-              <header class="border-b px-3 py-2 text-sm font-medium">{{ $t('common.actions.settings') }}</header>
-              <div class="flex flex-col p-2">
-                <button
-                  type="button"
-                  data-testid="budget-widget-settings-sort"
-                  class="hover:bg-accent flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                  @click="settingsView = 'sort'"
-                >
-                  <span class="flex flex-col">
-                    <span class="text-sm font-medium">{{ $t('dashboard.widgets.categoryTracker.sort.title') }}</span>
-                    <span class="text-muted-foreground text-xs">{{ $t(SORT_LABELS[sortBy]) }}</span>
-                  </span>
-                  <ChevronRightIcon class="text-muted-foreground size-4" />
-                </button>
-              </div>
-            </template>
+      <WidgetSettingsPopover
+        v-if="widgetConfigRef && view"
+        v-model:open="isSettingsOpen"
+        test-id="budget-widget-settings-btn"
+      >
+        <SlidingPanels v-model="settingsView" :panels="['main', 'sort']">
+          <template #main>
+            <header class="border-b px-3 py-2 text-sm font-medium">{{ $t('common.actions.settings') }}</header>
+            <div class="flex flex-col p-2">
+              <button
+                type="button"
+                data-testid="budget-widget-settings-sort"
+                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+                @click="settingsView = 'sort'"
+              >
+                <span class="flex flex-col">
+                  <span class="text-sm font-medium">{{ $t('dashboard.widgets.categoryTracker.sort.title') }}</span>
+                  <span class="text-muted-foreground text-xs">{{ $t(SORT_LABELS[sortBy]) }}</span>
+                </span>
+                <ChevronRightIcon class="text-muted-foreground size-4" />
+              </button>
+            </div>
+          </template>
 
-            <template #sort>
-              <header class="flex items-center gap-2 border-b px-2 py-2">
-                <DesktopOnlyTooltip :content="$t('common.actions.back')">
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    type="button"
-                    :aria-label="$t('common.actions.back')"
-                    @click="settingsView = 'main'"
-                  >
-                    <ArrowLeftIcon class="size-4" />
-                  </Button>
-                </DesktopOnlyTooltip>
-                <span class="text-sm font-medium">{{ $t('dashboard.widgets.categoryTracker.sort.title') }}</span>
-              </header>
-              <div class="flex flex-col p-2">
-                <button
-                  v-for="option in SORT_OPTIONS"
-                  :key="option"
+          <template #sort>
+            <header class="flex items-center gap-2 border-b px-2 py-2">
+              <DesktopOnlyTooltip :content="$t('common.actions.back')">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
                   type="button"
-                  :data-testid="`budget-widget-sort-${option}`"
-                  class="hover:bg-accent flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                  @click="setSortBy({ value: option })"
+                  :aria-label="$t('common.actions.back')"
+                  @click="settingsView = 'main'"
                 >
-                  <span class="text-sm">{{ $t(SORT_LABELS[option]) }}</span>
-                  <CheckIcon v-if="sortBy === option" class="text-primary-text size-4" />
-                </button>
-              </div>
-            </template>
-          </SlidingPanels>
-        </PopoverContent>
-      </Popover>
+                  <ArrowLeftIcon class="size-4" />
+                </Button>
+              </DesktopOnlyTooltip>
+              <span class="text-sm font-medium">{{ $t('dashboard.widgets.categoryTracker.sort.title') }}</span>
+            </header>
+            <div class="flex flex-col p-2">
+              <button
+                v-for="option in SORT_OPTIONS"
+                :key="option"
+                type="button"
+                :data-testid="`budget-widget-sort-${option}`"
+                class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+                @click="setSortBy({ value: option })"
+              >
+                <span class="text-sm">{{ $t(SORT_LABELS[option]) }}</span>
+                <CheckIcon v-if="sortBy === option" class="text-primary-text size-4" />
+              </button>
+            </div>
+          </template>
+        </SlidingPanels>
+      </WidgetSettingsPopover>
 
       <DesktopOnlyTooltip :content="$t('common.actions.viewAll')">
         <span class="inline-flex">
@@ -318,7 +356,10 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
 
     <ErrorState v-if="isError" :message="$t('errors.api.unexpectedError')" @retry="retry" />
 
-    <div v-else-if="hasNoPlan" class="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
+    <div
+      v-else-if="hasNoPlan"
+      :class="cn('flex flex-col items-center justify-center gap-3 text-center', !isShort && 'min-h-[220px]')"
+    >
       <WalletIcon class="text-muted-foreground size-10" />
       <p class="text-muted-foreground text-sm">{{ $t('dashboard.widgets.budget.empty') }}</p>
       <router-link :class="buttonVariants({ variant: 'outline', size: 'sm' })" :to="{ name: ROUTES_NAMES.budget }">
@@ -326,24 +367,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
       </router-link>
     </div>
 
-    <div v-else-if="!view" class="animate-pulse" aria-hidden="true">
-      <div class="flex items-center gap-5 pb-3">
-        <div class="border-muted size-28 shrink-0 rounded-full border-[9px]" />
-        <div class="grid gap-2">
-          <div class="bg-muted h-8 w-28 rounded" />
-          <div class="bg-muted h-4 w-24 rounded" />
-          <div class="bg-muted h-3 w-20 rounded" />
-        </div>
-      </div>
-      <div v-for="row in SKELETON_ROWS" :key="row" class="grid gap-2 py-2">
-        <div class="flex items-center justify-between gap-3">
-          <div class="bg-muted h-4 w-24 rounded" />
-          <div class="bg-muted h-5 w-14 rounded-full" />
-        </div>
-        <div class="bg-muted h-1.5 rounded-full" />
-        <div class="bg-muted h-3 w-32 rounded" />
-      </div>
-    </div>
+    <BudgetSkeleton v-else-if="!view" />
 
     <ScrollArea
       v-else
@@ -362,7 +386,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
           role="img"
           :aria-label="$t('dashboard.widgets.budget.ringLabel', { percent: Math.round(spentPercent) })"
         >
-          <Ring :stroke-width="HEADLINE_RING_STROKE" />
+          <Ring :stroke-width="HEADLINE_RING_STROKE" :show-tick="true" />
           <div class="absolute inset-0 flex flex-col items-center justify-center">
             <span class="text-2xl leading-tight font-bold tabular-nums">{{ Math.round(spentPercent) }}%</span>
             <span class="text-muted-foreground text-xs">{{ $t('dashboard.widgets.budget.spent') }}</span>
@@ -371,7 +395,11 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         <div class="min-w-0">
           <p
             :class="
-              cn('text-3xl leading-tight font-bold tracking-tight tabular-nums', isOver && 'text-app-expense-color')
+              cn(
+                'text-3xl leading-tight font-bold tracking-tight tabular-nums',
+                isOver && 'text-app-expense-color',
+                isAhead && 'text-warning-text',
+              )
             "
           >
             {{ formatBaseCurrency(Math.abs(available)) }}
@@ -394,7 +422,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
         </div>
       </div>
 
-      <div class="divide-border/60 divide-y">
+      <div v-if="!isShort" class="divide-border/60 divide-y">
         <Line v-for="line in lines" :key="line.lineId" :line="line" />
       </div>
     </ScrollArea>

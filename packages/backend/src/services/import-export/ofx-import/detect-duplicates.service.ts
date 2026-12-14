@@ -1,19 +1,37 @@
 import type { DuplicateMatch, ParsedTransactionRow } from '@bt/shared/types';
-import { asCents, TRANSACTION_TYPES } from '@bt/shared/types';
+import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
+import { findTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
+import { decimalsOfAccount, getAccountDecimals } from '@services/import-export/core/duplicates/get-account-decimals';
 import { importDayKey } from '@services/import-export/core/duplicates/import-day-key';
+import { duplicateAmountKey } from '@services/transactions/duplicates-detection/amount-key';
+import { Op } from 'sequelize';
 
 import { readOfxUpload } from './upload-cache';
+
+// Trashed and reconciliation-removed rows still hold their (accountId, originalId) unique slot.
+export const findTransactionsByOriginalIds = ({ userId, originalIds }: { userId: number; originalIds: string[] }) =>
+  findTransactions({
+    where: { originalId: { [Op.in]: originalIds } },
+    paranoid: false,
+    planned: 'include',
+    access: { creator: userId },
+    balanceAdjustments: 'include',
+    completeness: 'all',
+  });
 
 export async function detectOfxDuplicates({
   userId,
   uploadId,
   accountMapping,
+  timezone = 'UTC',
 }: {
   userId: number;
   uploadId: string;
   accountMapping: import('@bt/shared/types').OfxAccountMapping;
+  timezone?: string;
 }): Promise<{ duplicates: DuplicateMatch[] }> {
   const parsed = await readOfxUpload({ userId, uploadId });
   const accountNameToId = new Map<string, string | null>();
@@ -34,14 +52,14 @@ export async function detectOfxDuplicates({
       rowIndex: tx.rowIndex,
       originalId: tx.sourceTransactionKey,
       date: tx.date,
-      amount: asCents(Money.fromDecimal(tx.amount).abs().toCents()),
+      amount: Money.fromDecimal(tx.amount).abs().toNumber(),
       description: tx.note,
       accountName: tx.sourceAccountKey,
       currencyCode: currencyByAccountKey.get(tx.sourceAccountKey)!,
       transactionType: tx.type === TRANSACTION_TYPES.expense ? 'expense' : 'income',
     }));
 
-  const duplicates = await findOfxDuplicates({ userId, validRows, accountNameToId });
+  const duplicates = await findOfxDuplicates({ userId, validRows, accountNameToId, timezone });
   return { duplicates };
 }
 
@@ -49,10 +67,12 @@ async function findOfxDuplicates({
   userId,
   validRows,
   accountNameToId,
+  timezone,
 }: {
   userId: number;
   validRows: ParsedTransactionRow[];
   accountNameToId: Map<string, string | null>;
+  timezone: string;
 }): Promise<DuplicateMatch[]> {
   const duplicates: DuplicateMatch[] = [];
   const rowsByOriginalId = new Map<string, ParsedTransactionRow>();
@@ -69,30 +89,27 @@ async function findOfxDuplicates({
 
   if (rowsByOriginalId.size > 0) {
     const originalIds = [...new Set([...rowsByOriginalId.values()].map((row) => row.originalId!))];
-    const matches = await Transactions.getTransactionsByArrayOfField({
-      fieldValues: originalIds,
-      fieldName: 'originalId',
-      userId,
-    });
+    const matches = await findTransactionsByOriginalIds({ userId, originalIds });
 
     for (const transaction of matches) {
       if (!transaction.originalId) continue;
       const row = rowsByOriginalId.get(`${transaction.accountId}:${transaction.originalId}`);
-      if (row) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'originalId' }));
+      if (row) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'originalId', timezone }));
     }
   }
 
   if (fallbackRows.length === 0) return duplicates;
 
   const dates = fallbackRows.map(({ date }) => date);
-  const minDay = importDayKey({ iso: dates.reduce((left, right) => (left < right ? left : right)) });
-  const maxDay = importDayKey({ iso: dates.reduce((left, right) => (left > right ? left : right)) });
+  const minDay = importDayKey({ iso: dates.reduce((left, right) => (left < right ? left : right)), timezone });
+  const maxDay = importDayKey({ iso: dates.reduce((left, right) => (left > right ? left : right)), timezone });
   const accountIds = [...new Set(fallbackRows.map((row) => accountNameToId.get(row.accountName)!))];
+  const decimalsByAccountId = await getAccountDecimals({ accountIds });
   const existing = await Transactions.findWithFilters({
     access: { creator: userId },
     accountIds,
-    startDate: `${minDay}T00:00:00.000Z`,
-    endDate: `${maxDay}T23:59:59.999Z`,
+    startDate: zonedDayStart({ day: minDay, timezone }).toISOString(),
+    endDate: zonedDayEnd({ day: maxDay, timezone }).toISOString(),
     completeness: { cap: { limit: 10000, onTruncated: 'log' } },
     planned: 'exclude',
     balanceAdjustments: 'include',
@@ -105,54 +122,66 @@ async function findOfxDuplicates({
     const key = fallbackKey({
       accountId: transaction.accountId,
       date: new Date(transaction.time).toISOString(),
-      amount: Math.abs(transaction.amount.toCents()),
+      amount: transaction.amount,
+      decimals: decimalsOfAccount({ decimalsByAccountId, accountId: transaction.accountId }),
       transactionType: transaction.transactionType,
+      timezone,
     });
     if (!firstByFallbackKey.has(key)) firstByFallbackKey.set(key, transaction);
   }
 
   for (const row of fallbackRows) {
     const accountId = accountNameToId.get(row.accountName)!;
+    const decimals = decimalsByAccountId.get(accountId);
+    if (decimals === undefined) continue;
+
     const transactionType = row.transactionType === 'income' ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense;
     const transaction = firstByFallbackKey.get(
-      fallbackKey({ accountId, date: row.date, amount: row.amount, transactionType }),
+      fallbackKey({ accountId, date: row.date, amount: row.amount, decimals, transactionType, timezone }),
     );
-    if (transaction) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'exact' }));
+    if (transaction) duplicates.push(toDuplicateMatch({ row, transaction, matchType: 'exact', timezone }));
   }
 
   return duplicates;
 }
 
+/** The amount is keyed at the account currency's `decimals`, rounded half-up, so both sides compare one value. */
 function fallbackKey({
   accountId,
   date,
   amount,
+  decimals,
   transactionType,
+  timezone,
 }: {
   accountId: string;
   date: string;
-  amount: number;
+  amount: Money | number;
+  decimals: number;
   transactionType: TRANSACTION_TYPES;
+  timezone: string;
 }): string {
-  return `${accountId}:${importDayKey({ iso: date })}:${amount}:${transactionType}`;
+  return `${accountId}:${importDayKey({ iso: date, timezone })}:${duplicateAmountKey({ amount, decimals })}:${transactionType}`;
 }
 
 function toDuplicateMatch({
   row,
   transaction,
   matchType,
+  timezone,
 }: {
   row: ParsedTransactionRow;
   transaction: Transactions.default;
   matchType: DuplicateMatch['matchType'];
+  timezone: string;
 }): DuplicateMatch {
   return {
     rowIndex: row.rowIndex,
     importedTransaction: row,
     existingTransaction: {
       id: transaction.id,
-      date: importDayKey({ iso: new Date(transaction.time).toISOString() }),
-      amount: transaction.amount.toCents(),
+      date: importDayKey({ iso: new Date(transaction.time).toISOString(), timezone }),
+      amount: transaction.amount.toNumber(),
       note: transaction.note || '',
       accountId: transaction.accountId,
     },

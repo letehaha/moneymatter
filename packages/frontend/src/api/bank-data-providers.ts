@@ -28,6 +28,7 @@ export interface BankConnection {
   id: string;
   providerType: BANK_PROVIDER_TYPE;
   providerName: string;
+  externalUrl: string | null;
   isActive: boolean;
   lastSyncAt: string | null;
   accountsCount: number;
@@ -40,6 +41,7 @@ interface BankConnectionDetails {
   id: string;
   providerType: BANK_PROVIDER_TYPE;
   providerName: string;
+  externalUrl: string | null;
   isActive: boolean;
   lastSyncAt: string | null;
   createdAt: string;
@@ -124,11 +126,13 @@ export const connectProvider = async (
   providerType: BANK_PROVIDER_TYPE,
   credentials: Record<string, unknown>,
   providerName?: string,
+  { silent }: { silent?: boolean } = {},
 ): Promise<{ connectionId: string; authUrl?: string; message: string }> => {
-  const response = await api.post(`/bank-data-providers/${providerType}/connect`, {
-    credentials,
-    providerName,
-  });
+  const response = await api.post(
+    `/bank-data-providers/${providerType}/connect`,
+    { credentials, providerName },
+    { silent },
+  );
   return response;
 };
 
@@ -152,7 +156,7 @@ export const reauthorizeConnection = async (connectionId: string): Promise<{ aut
 
 export const updateConnectionDetails = async (
   connectionId: string,
-  details: { providerName?: string; credentials?: Record<string, unknown> },
+  details: { providerName?: string; credentials?: Record<string, unknown>; externalUrl?: string | null },
 ): Promise<{ message: string; connection: BankConnectionDetails }> => {
   const response = await api.patch(`/bank-data-providers/connections/${connectionId}`, details);
   return response;

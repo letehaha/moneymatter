@@ -1,6 +1,5 @@
-import { NOTIFICATION_TYPES, RESOURCE_TYPES, SHARE_PERMISSIONS, TAG_REMINDER_TYPES } from '@bt/shared/types';
+import { NOTIFICATION_TYPES, type ShareInvitationNotificationPayload } from '@bt/shared/types';
 import { until } from '@common/helpers';
-import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import PushSubscriptions from '@models/push-subscriptions.model';
 import { FRONTEND_BASE_URL } from '@root/config';
@@ -9,9 +8,6 @@ import { clearCapturedPushRequests, getCapturedPushRequests } from '@tests/mocks
 import { generateVAPIDKeys } from 'web-push';
 
 const LONG_TEST_TIMEOUT = 45_000;
-
-const money = ({ locale, amount, currency }: { locale: string; amount: number; currency: string }) =>
-  new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 
 /** Registers a device for the active user, as the Enable tap does. */
 async function subscribeDevice({ path = 'ok', deviceLabel }: { path?: string; deviceLabel?: string } = {}) {
@@ -25,7 +21,7 @@ async function subscribeDevice({ path = 'ok', deviceLabel }: { path?: string; de
  * A second user with one working device. Its sentinel push is the barrier for cases whose own
  * device must not receive the sentinel, which the active user's devices all would.
  */
-async function setUpBystander() {
+async function setUpBystander({ invite }: { invite: helpers.PushInviter }) {
   const user = await helpers.provisionSecondUserWithBaseCurrency();
   const device = await helpers.asUser({ cookies: user.cookies, fn: () => subscribeDevice() });
 
@@ -34,34 +30,17 @@ async function setUpBystander() {
     awaitSentinel: () =>
       helpers.asUser({
         cookies: user.cookies,
-        fn: () => helpers.awaitSentinelPush({ subscription: device.subscription }),
+        fn: () => helpers.awaitSentinelPush({ subscription: device.subscription, invite }),
       }),
   };
 }
 
-const createReminder = ({
-  title = 'Payment reminder: Apple Music',
-  message = '"Apple Music" is due on 2026-10-20',
-} = {}) =>
-  helpers.createNotification({
-    payload: {
-      type: NOTIFICATION_TYPES.subscriptionReminder,
-      title,
-      message,
-      payload: { subscriptionId: 'sub-1', dueDate: '2026-10-20' },
-    },
-    raw: true,
-  });
-
-const createShareRevoked = () =>
-  helpers.createNotification({
-    payload: {
-      type: NOTIFICATION_TYPES.shareRevoked,
-      title: 'Your access was revoked',
-      payload: { resourceName: 'Shared wallet', counterpartUser: { id: 1, username: 'owner', avatar: null } },
-    },
-    raw: true,
-  });
+/** An invitation pushed to the active user; fails the case when their preferences dropped it. */
+async function inviteActiveUser({ invite }: { invite: helpers.PushInviter }) {
+  const { notification } = await invite();
+  expect(notification).not.toBeNull();
+  return notification!;
+}
 
 const listDevices = () => helpers.listPushDevices({ raw: true });
 
@@ -92,11 +71,15 @@ describe('Web Push delivery', () => {
   });
 
   describe('happy path', () => {
-    it('sends one encrypted Declarative Web Push message for a notification created over HTTP', async () => {
-      const { subscription, endpoint } = await subscribeDevice();
+    it('sends a share invitation as one encrypted Declarative Web Push message per device of the invitee, in their locale, and none to another user', async () => {
+      const invite = helpers.createPushInviter();
+      const first = await subscribeDevice();
+      const second = await subscribeDevice();
+      const bystander = await setUpBystander({ invite });
 
-      const notification = await createReminder();
-      const [request] = await helpers.waitForPushRequests({ count: 1, endpoint });
+      const notification = await inviteActiveUser({ invite });
+      const [request] = await helpers.waitForPushRequests({ count: 1, endpoint: first.endpoint });
+      await helpers.waitForPushRequests({ count: 1, endpoint: second.endpoint });
 
       expect(request!.headers.ttl).toBe('86400');
       expect(request!.headers.urgency).toBe('normal');
@@ -104,12 +87,14 @@ describe('Web Push delivery', () => {
       expect(request!.headers['content-encoding']).toBe('aes128gcm');
       expect(request!.headers.authorization).toMatch(new RegExp(`^vapid t=\\S+, k=${process.env.VAPID_PUBLIC_KEY}$`));
 
-      expect(helpers.decryptCapturedRequest({ request: request!, subscription })).toEqual({
+      const { owner, resourceName } = notification.payload as ShareInvitationNotificationPayload;
+      expect(notification.title).toBe(`${owner.username} shared "${resourceName}" with you`);
+      expect(helpers.decryptCapturedRequest({ request: request!, subscription: first.subscription })).toEqual({
         web_push: 8030,
         mutable: true,
         notification: {
-          title: 'Payment reminder: Apple Music',
-          body: '"Apple Music" is due on 2026-10-20',
+          title: notification.title,
+          body: `@${owner.username} · ${resourceName}`,
           navigate: `${FRONTEND_BASE_URL}/notifications/${notification.id}`,
           lang: 'en',
           tag: notification.id,
@@ -118,158 +103,75 @@ describe('Web Push delivery', () => {
             v: 1,
             kind: 'notification',
             notificationId: notification.id,
-            type: NOTIFICATION_TYPES.subscriptionReminder,
+            type: NOTIFICATION_TYPES.shareInvitationReceived,
             path: `/notifications/${notification.id}`,
             unreadCount: 1,
           },
         },
       });
 
-      await until(async () => (await listDevices())[0]!.lastSuccessAt !== null, { timeout: 5000, interval: 25 });
-      expect((await listDevices())[0]!.failureCount).toBe(0);
-    });
-  });
-
-  describe('producers driven over HTTP', () => {
-    it('pushes a share invitation to the invitee with the counterpart and resource, and not to the owner', async () => {
-      const account = await helpers.createAccount({ raw: true });
-      const owner = await subscribeDevice();
-
-      const invitee = await helpers.provisionSecondUserWithBaseCurrency();
-      const inviteeDevice = await helpers.asUser({ cookies: invitee.cookies, fn: () => subscribeDevice() });
-
-      const invitation = await helpers.createShareInvitation({
-        inviteeEmail: invitee.email,
-        resourceType: RESOURCE_TYPES.account,
-        resourceId: account.id,
-        permission: SHARE_PERMISSIONS.read,
+      await helpers.patchUserSettings({ patch: { locale: 'uk' }, raw: true });
+      const localized = await inviteActiveUser({ invite });
+      const delivered = await helpers.waitForPushRequests({ count: 2, endpoint: first.endpoint });
+      const { notification: message } = helpers.decryptCapturedRequest({
+        request: delivered[1]!,
+        subscription: first.subscription,
       });
-      expect(invitation.statusCode).toBe(201);
+      expect(message.data.notificationId).toBe(localized.id);
+      expect(message.lang).toBe('uk');
 
-      const [request] = await helpers.waitForPushRequests({ count: 1, endpoint: inviteeDevice.endpoint });
-      const message = helpers.decryptCapturedRequest({ request: request!, subscription: inviteeDevice.subscription });
-      expect(message.notification.data.type).toBe(NOTIFICATION_TYPES.shareInvitationReceived);
-      expect(message.notification.title).toBe(`test1 shared "${account.name}" with you`);
-      expect(message.notification.body).toBe(`@test1 · ${account.name}`);
+      const { sentinelId, requests } = await bystander.awaitSentinel();
+      expect(requests.filter((captured) => captured.endpoint === first.endpoint)).toHaveLength(2);
+      expect(requests.filter((captured) => captured.endpoint === second.endpoint)).toHaveLength(2);
+      const bystanderRequests = requests.filter((captured) => captured.endpoint === bystander.endpoint);
+      expect(
+        bystanderRequests.map((captured) =>
+          helpers.notificationIdOf({ request: captured, subscription: bystander.subscription }),
+        ),
+      ).toEqual([sentinelId]);
 
-      const { sentinelId, requests } = await helpers.awaitSentinelPush({ subscription: owner.subscription });
-      const ownerRequests = requests.filter((captured) => captured.endpoint === owner.endpoint);
-      expect(ownerRequests).toHaveLength(1);
-      expect(helpers.notificationIdOf({ request: ownerRequests[0]!, subscription: owner.subscription })).toBe(
-        sentinelId,
-      );
-    });
-
-    it.each([
-      { locale: 'en', spent: 'spent', threshold: 'threshold' },
-      { locale: 'uk', spent: 'витрачено', threshold: 'поріг' },
-    ])('renders the tag reminder amounts for the $locale locale', async ({ locale, spent, threshold }) => {
-      await helpers.patchUserSettings({ patch: { locale }, raw: true });
-      const { subscription, endpoint } = await subscribeDevice();
-
-      await helpers.createNotification({
-        payload: {
-          type: NOTIFICATION_TYPES.tagReminder,
-          title: 'Tag reminder',
-          message: 'stored message that the bell does not show',
-          payload: {
-            tagId: 'tag-1',
-            tagName: 'Groceries',
-            reminderType: TAG_REMINDER_TYPES.amountThreshold,
-            thresholdAmount: 100,
-            actualAmount: 150.5,
-            currencyCode: 'USD',
-          },
-        },
-        raw: true,
+      await until(async () => (await listDevices()).every((device) => device.lastSuccessAt !== null), {
+        timeout: 5000,
+        interval: 25,
       });
-
-      const [request] = await helpers.waitForPushRequests({ count: 1, endpoint });
-      const { notification } = helpers.decryptCapturedRequest({ request: request!, subscription });
-
-      expect(notification.lang).toBe(locale);
-      expect(notification.body).toBe(
-        `Groceries · ${spent} ${money({ locale, amount: 150.5, currency: 'USD' })} (${threshold}: ${money({ locale, amount: 100, currency: 'USD' })})`,
-      );
-    });
-  });
-
-  describe('devices', () => {
-    it('sends one request per device of the user and none to another user', async () => {
-      const first = await subscribeDevice();
-      const second = await subscribeDevice();
-
-      const other = await helpers.provisionSecondUserWithBaseCurrency();
-      const otherDevice = await helpers.asUser({ cookies: other.cookies, fn: () => subscribeDevice() });
-
-      const notification = await createReminder();
-      await helpers.waitForPushRequests({ count: 1, endpoint: first.endpoint });
-      await helpers.waitForPushRequests({ count: 1, endpoint: second.endpoint });
-
-      const { sentinelId, requests } = await helpers.asUser({
-        cookies: other.cookies,
-        fn: () => helpers.awaitSentinelPush({ subscription: otherDevice.subscription }),
-      });
-
-      expect(requests.filter((request) => request.endpoint === first.endpoint)).toHaveLength(1);
-      expect(requests.filter((request) => request.endpoint === second.endpoint)).toHaveLength(1);
-      expect(helpers.notificationIdOf({ request: requests[0]!, subscription: first.subscription })).toBe(
-        notification.id,
-      );
-
-      const otherRequests = requests.filter((request) => request.endpoint === otherDevice.endpoint);
-      expect(otherRequests).toHaveLength(1);
-      expect(helpers.notificationIdOf({ request: otherRequests[0]!, subscription: otherDevice.subscription })).toBe(
-        sentinelId,
-      );
+      expect((await listDevices()).map((device) => device.failureCount)).toEqual([0, 0]);
     });
   });
 
   describe('preferences', () => {
-    it('sends nothing for a group the user turned off and still pushes another group', async () => {
-      const { subscription, endpoint } = await subscribeDevice();
-      await helpers.patchUserSettings({
-        patch: { notifications: { push: { groups: { reminders: false } } } },
+    it('keeps an invitation with the browser channel off in the bell without a push, drops it with invitations off, and never pushes a user-created or release notification', async () => {
+      const invite = helpers.createPushInviter();
+      const { endpoint } = await subscribeDevice();
+      const bystander = await setUpBystander({ invite });
+
+      await helpers.patchUserSettings({ patch: { notifications: { invitations: { browser: false } } }, raw: true });
+      const browserOff = await inviteActiveUser({ invite });
+
+      await helpers.patchUserSettings({ patch: { notifications: { invitations: { enabled: false } } }, raw: true });
+      expect((await invite()).notification).toBeNull();
+
+      const userCreated = await helpers.createNotification({
+        payload: { type: NOTIFICATION_TYPES.system, title: 'Created by the user' },
         raw: true,
       });
 
-      await createReminder();
-      const sharing = await createShareRevoked();
-      const { sentinelId, requests } = await helpers.awaitSentinelPush({ subscription });
-
-      const sentIds = requests
-        .filter((request) => request.endpoint === endpoint)
-        .map((request) => helpers.notificationIdOf({ request, subscription }));
-      expect(sentIds).toEqual([sharing.id, sentinelId]);
-    });
-
-    it('does not push a release by default and pushes it in the user locale once the releases group is on', async () => {
-      const { subscription, endpoint } = await subscribeDevice();
-
-      const first = await helpers.sendGitHubWebhook({
+      const release = await helpers.sendGitHubWebhook({
         payload: helpers.createReleasePayload({ tagName: 'v3.0.0', name: 'Autumn release' }),
       });
-      expect(first.body.notifiedUsers).toBe(1);
+      expect(release.status).toBe(200);
 
-      const { sentinelId, requests } = await helpers.awaitSentinelPush({ subscription });
-      expect(requests.map((request) => helpers.notificationIdOf({ request, subscription }))).toEqual([sentinelId]);
+      await bystander.awaitSentinel();
+      expect(getCapturedPushRequests({ endpoint })).toEqual([]);
 
-      await helpers.patchUserSettings({
-        patch: { locale: 'uk', notifications: { push: { groups: { releases: true } } } },
-        raw: true,
-      });
-      const second = await helpers.sendGitHubWebhook({
-        payload: helpers.createReleasePayload({ tagName: 'v3.1.0', name: 'Winter release' }),
-      });
-      expect(second.body.notifiedUsers).toBe(1);
-
-      const delivered = await helpers.waitForPushRequests({ count: 2, endpoint });
-      const { notification } = helpers.decryptCapturedRequest({ request: delivered[1]!, subscription });
-      expect(notification.title).toBe(t({ key: 'webPush.newVersion', variables: { version: 'v3.1.0' }, locale: 'uk' }));
-      expect(notification.title).toContain('v3.1.0');
-      expect(notification.body).toBe('Winter release');
-      expect(notification.lang).toBe('uk');
-      expect(notification.data.type).toBe(NOTIFICATION_TYPES.changelog);
+      const bell = await helpers.getNotifications({ raw: true });
+      expect(bell.map((item) => item.type).toSorted()).toEqual(
+        [
+          NOTIFICATION_TYPES.changelog,
+          NOTIFICATION_TYPES.shareInvitationReceived,
+          NOTIFICATION_TYPES.system,
+        ].toSorted(),
+      );
+      expect(bell.map((item) => item.id)).toEqual(expect.arrayContaining([browserOff.id, userCreated.id]));
     });
   });
 
@@ -277,10 +179,11 @@ describe('Web Push delivery', () => {
     it(
       'sends nothing on the retry once the user read the notification',
       async () => {
+        const invite = helpers.createPushInviter();
         const held = await subscribeDevice({ path: 'hold' });
-        const bystander = await setUpBystander();
+        const bystander = await setUpBystander({ invite });
 
-        const notification = await createReminder();
+        const notification = await inviteActiveUser({ invite });
         await helpers.waitForPushRequests({ count: 1, endpoint: held.endpoint });
 
         // The mock is still holding the first request, so the read lands between the attempt and its retry.
@@ -300,11 +203,12 @@ describe('Web Push delivery', () => {
     it(
       'sends nothing on the retry once the device belongs to another account',
       async () => {
+        const invite = helpers.createPushInviter();
         const held = await subscribeDevice({ path: 'hold' });
         const newOwner = await helpers.provisionSecondUserWithBaseCurrency();
-        const bystander = await setUpBystander();
+        const bystander = await setUpBystander({ invite });
 
-        await createReminder();
+        await inviteActiveUser({ invite });
         await helpers.waitForPushRequests({ count: 1, endpoint: held.endpoint });
 
         // Enable on the same endpoint moves the row to the new account under the same id.
@@ -327,95 +231,75 @@ describe('Web Push delivery', () => {
   });
 
   describe('push service answers', () => {
-    it.each(['gone', 'missing'])('removes a device whose endpoint answers /%s/', async (path) => {
-      const { endpoint } = await subscribeDevice({ path });
+    it('removes the devices whose endpoints answer /gone/ and /missing/', async () => {
+      const invite = helpers.createPushInviter();
+      const gone = await subscribeDevice({ path: 'gone' });
+      const missing = await subscribeDevice({ path: 'missing' });
 
-      await createReminder();
-      await helpers.waitForPushRequests({ count: 1, endpoint });
+      await inviteActiveUser({ invite });
+      await helpers.waitForPushRequests({ count: 1, endpoint: gone.endpoint });
+      await helpers.waitForPushRequests({ count: 1, endpoint: missing.endpoint });
 
       await until(async () => (await listDevices()).length === 0, { timeout: 5000, interval: 25 });
     });
 
-    it('retries a transient failure per device until it succeeds', async () => {
-      const { endpoint } = await subscribeDevice({ path: 'flaky' });
+    it('retries a transient failure and a 429 per device until each succeeds', async () => {
+      const invite = helpers.createPushInviter();
+      const flaky = await subscribeDevice({ path: 'flaky' });
+      const rate = await subscribeDevice({ path: 'rate' });
 
-      await createReminder();
-      await helpers.waitForPushRequests({ count: 3, endpoint });
+      await inviteActiveUser({ invite });
+      await helpers.waitForPushRequests({ count: 3, endpoint: flaky.endpoint });
+      await helpers.waitForPushRequests({ count: 2, endpoint: rate.endpoint });
 
-      await until(async () => (await listDevices())[0]?.lastSuccessAt !== null, { timeout: 5000, interval: 25 });
-      expect(getCapturedPushRequests({ endpoint })).toHaveLength(3);
-      expect(await listDevices()).toHaveLength(1);
-    });
-
-    it('retries a 429 once', async () => {
-      const { endpoint } = await subscribeDevice({ path: 'rate' });
-
-      await createReminder();
-      await helpers.waitForPushRequests({ count: 2, endpoint });
-
-      await until(async () => (await listDevices())[0]?.lastSuccessAt !== null, { timeout: 5000, interval: 25 });
-    });
-
-    it('does not retry a 400 and counts it against the device', async () => {
-      const bad = await subscribeDevice({ path: 'bad' });
-      const bystander = await setUpBystander();
-
-      await createReminder();
-      await helpers.waitForPushRequests({ count: 1, endpoint: bad.endpoint });
-      const { requests } = await bystander.awaitSentinel();
-
-      expect(requests.filter((request) => request.endpoint === bad.endpoint)).toHaveLength(1);
-      await until(async () => (await listDevices()).some((device) => device.failureCount === 1), {
+      await until(async () => (await listDevices()).every((device) => device.lastSuccessAt !== null), {
         timeout: 5000,
         interval: 25,
       });
+      expect(getCapturedPushRequests({ endpoint: flaky.endpoint })).toHaveLength(3);
+      expect(getCapturedPushRequests({ endpoint: rate.endpoint })).toHaveLength(2);
+      expect(await listDevices()).toHaveLength(2);
     });
 
-    it('never counts or prunes for an instance-side refusal', async () => {
+    it('counts a 400 without a retry, and records an instance refusal and an exhausted 5xx without counting them', async () => {
+      const invite = helpers.createPushInviter();
+      const bad = await subscribeDevice({ path: 'bad' });
       const refused = await subscribeDevice({ path: 'forbidden' });
-      const bystander = await setUpBystander();
-
-      for (let index = 1; index <= 3; index += 1) {
-        await createReminder({ title: `Reminder ${index}` });
-        await helpers.waitForPushRequests({ count: index, endpoint: refused.endpoint });
-      }
-      const { requests } = await bystander.awaitSentinel();
-
-      expect(requests.filter((request) => request.endpoint === refused.endpoint)).toHaveLength(3);
-      const stored = await storedSubscription({ endpoint: refused.endpoint });
-      expect(stored).not.toBeNull();
-      expect(stored!.failureCount).toBe(0);
-      expect(stored!.lastFailureStatus).toBe(403);
-      expect(stored!.lastFailureAt).not.toBeNull();
-      expect(await listDevices()).toHaveLength(1);
-    });
-
-    it('records an exhausted 5xx retry without counting it or removing the device', async () => {
       const down = await subscribeDevice({ path: 'down' });
-      const bystander = await setUpBystander();
+      const bystander = await setUpBystander({ invite });
 
-      await createReminder();
+      await inviteActiveUser({ invite });
       await helpers.waitForPushRequests({ count: 5, endpoint: down.endpoint });
       const { requests } = await bystander.awaitSentinel();
 
+      expect(requests.filter((request) => request.endpoint === bad.endpoint)).toHaveLength(1);
+      expect(requests.filter((request) => request.endpoint === refused.endpoint)).toHaveLength(1);
       expect(requests.filter((request) => request.endpoint === down.endpoint)).toHaveLength(5);
-      await until(async () => (await storedSubscription({ endpoint: down.endpoint }))?.lastFailureAt != null, {
-        timeout: 5000,
-        interval: 25,
-      });
-      const stored = await storedSubscription({ endpoint: down.endpoint });
-      expect(stored!.failureCount).toBe(0);
-      expect(stored!.lastFailureStatus).toBe(500);
-      expect(await listDevices()).toHaveLength(1);
+
+      await until(
+        async () =>
+          (await storedSubscription({ endpoint: bad.endpoint }))?.failureCount === 1 &&
+          (await storedSubscription({ endpoint: refused.endpoint }))?.lastFailureAt != null &&
+          (await storedSubscription({ endpoint: down.endpoint }))?.lastFailureAt != null,
+        { timeout: 5000, interval: 25 },
+      );
+      const storedRefused = await storedSubscription({ endpoint: refused.endpoint });
+      expect(storedRefused!.failureCount).toBe(0);
+      expect(storedRefused!.lastFailureStatus).toBe(403);
+      const storedDown = await storedSubscription({ endpoint: down.endpoint });
+      expect(storedDown!.failureCount).toBe(0);
+      expect(storedDown!.lastFailureStatus).toBe(500);
+      expect(await listDevices()).toHaveLength(3);
     });
 
     it(
       'removes a device after ten consecutive rejections',
       async () => {
+        const invite = helpers.createPushInviter();
         const { endpoint } = await subscribeDevice({ path: 'bad' });
 
         for (let rejection = 1; rejection <= 9; rejection += 1) {
-          await createReminder({ title: `Reminder ${rejection}` });
+          await inviteActiveUser({ invite });
           await until(async () => (await listDevices())[0]?.failureCount === rejection, {
             timeout: 5000,
             interval: 25,
@@ -423,7 +307,7 @@ describe('Web Push delivery', () => {
         }
         expect(getCapturedPushRequests({ endpoint })).toHaveLength(9);
 
-        await createReminder({ title: 'Reminder 10' });
+        await inviteActiveUser({ invite });
         await until(async () => (await listDevices()).length === 0, { timeout: 5000, interval: 25 });
         expect(getCapturedPushRequests({ endpoint })).toHaveLength(10);
       },
@@ -431,12 +315,13 @@ describe('Web Push delivery', () => {
     );
 
     it('resets the rejection count on a successful send', async () => {
+      const invite = helpers.createPushInviter();
       const { endpoint } = await subscribeDevice({ path: 'bad-once' });
 
-      await createReminder({ title: 'Rejected' });
+      await inviteActiveUser({ invite });
       await until(async () => (await listDevices())[0]?.failureCount === 1, { timeout: 5000, interval: 25 });
 
-      await createReminder({ title: 'Accepted' });
+      await inviteActiveUser({ invite });
       await helpers.waitForPushRequests({ count: 2, endpoint });
       await until(async () => (await listDevices())[0]?.failureCount === 0, { timeout: 5000, interval: 25 });
       expect((await listDevices())[0]!.lastSuccessAt).not.toBeNull();
@@ -445,6 +330,7 @@ describe('Web Push delivery', () => {
 
   describe('instance configuration', () => {
     it('removes a device subscribed under another VAPID key without sending to it', async () => {
+      const invite = helpers.createPushInviter();
       const stale = await subscribeDevice();
 
       const saved = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
@@ -454,7 +340,7 @@ describe('Web Push delivery', () => {
       try {
         const current = await subscribeDevice();
 
-        await createReminder();
+        await inviteActiveUser({ invite });
         await helpers.waitForPushRequests({ count: 1, endpoint: current.endpoint });
         await until(async () => (await listDevices()).length === 1, { timeout: 5000, interval: 25 });
 
@@ -466,16 +352,12 @@ describe('Web Push delivery', () => {
     });
 
     it('creates notifications while the feature is off and queues nothing for them', async () => {
+      const invite = helpers.createPushInviter();
       const { subscription } = await subscribeDevice();
 
-      await withVapidCleared(async () => {
-        const response = await helpers.createNotification({
-          payload: { type: NOTIFICATION_TYPES.system, title: 'Created while off' },
-        });
-        expect(response.statusCode).toBe(200);
-      });
+      await withVapidCleared(() => inviteActiveUser({ invite }));
 
-      const { sentinelId, requests } = await helpers.awaitSentinelPush({ subscription });
+      const { sentinelId, requests } = await helpers.awaitSentinelPush({ subscription, invite });
       expect(requests.map((request) => helpers.notificationIdOf({ request, subscription }))).toEqual([sentinelId]);
     });
   });

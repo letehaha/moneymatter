@@ -105,8 +105,6 @@
         "currency": "Валюта:",
         "currencyNotDetected": "Не удалось определить валюту выписки. Выберите валюту вручную:",
         "currencyMismatch": "Валюта выписки ({statementCurrency}) отличается от валюты счёта ({accountCurrency}). Транзакции будут импортированы в валюте счёта.",
-        "yourCurrenciesGroup": "Ваши валюты",
-        "allCurrenciesGroup": "Все валюты",
         "createNew": "Создать новый",
         "back": "Назад",
         "importTransactions": "Импортировать транзакции",
@@ -151,13 +149,13 @@
         "continueButton": "Перейти к импорту",
         "transactionCount": "({count} транзакций)",
         "duplicateCheckFailed": "Не удалось проверить выписку на совпадения с существующими транзакциями, поэтому число дубликатов недоступно. Просмотрите список перед импортом.",
-        "noDescription": "No description"
+        "noDescription": "Нет описания"
       },
       "droppedRowsWarning": "{count} строку из ответа AI не удалось прочитать, она пропущена. Итоговое число импортированных транзакций может быть меньше, чем в файле. | {count} строки из ответа AI не удалось прочитать, они пропущены. Итоговое число импортированных транзакций может быть меньше, чем в файле. | {count} строк из ответа AI не удалось прочитать, они пропущены. Итоговое число импортированных транзакций может быть меньше, чем в файле.",
       "errors": {
-        "estimateFailed": "Failed to analyze the file",
-        "extractFailed": "Failed to extract transactions",
-        "importFailed": "Failed to start the import"
+        "estimateFailed": "Ошибка анализа файла",
+        "extractFailed": "Ошибка извлечения транзакций",
+        "importFailed": "Ошибка запуска импорта"
       },
       "importResults": {
         "readyTitle": "Готово к импорту",
@@ -172,7 +170,7 @@
         "importingDescription": "Подождите, пока транзакции импортируются...",
         "failedTitle": "Ошибка импорта",
         "failedDescription": "Ничего не импортировано. Сведения ниже получены от сервера.",
-        "jobFailedDescription": "The import stopped before it finished. Some transactions may already have been created. Check your transactions before importing this statement again.",
+        "jobFailedDescription": "Импорт остановлен до его завершения. Возможно, некоторые транзакции уже были созданы. Проверьте ваши транзакции перед повторным импортом.",
         "tryAgainButton": "Попробовать снова",
         "completeTitle": "Импорт завершён!",
         "completeWithIssuesTitle": "Импорт завершён с проблемами",
@@ -187,11 +185,11 @@
         "viewTransactionsButton": "Просмотреть транзакции",
         "startNewImportButton": "Начать новый импорт",
         "rowErrors": {
-          "invalidDate": "Unrecognized date \"{date}\"",
-          "futureDate": "Date {date} is in the future",
-          "amountNotPositive": "Amount must be greater than zero (got {amount})",
-          "amountTooLarge": "Amount {amount} exceeds the maximum of {max}",
-          "rowFailed": "This transaction could not be imported"
+          "invalidDate": "Нераспознанная дата \"{date}\"",
+          "futureDate": "Дата {date} находится в будущем",
+          "amountNotPositive": "Сумма должна быть больше нуля (значение {amount})",
+          "amountTooLarge": "Сумма {amount} превышает максимальный размер {max}",
+          "rowFailed": "Невозможно импортировать эту транзакцию"
         }
       }
     }

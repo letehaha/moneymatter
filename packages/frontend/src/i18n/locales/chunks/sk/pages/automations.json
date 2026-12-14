@@ -1,7 +1,7 @@
 {
   "automations": {
     "title": "Automatizácie",
-    "subtitle": "Spúšťajú sa pri nových transakciách z bankovej synchronizácie aj importu súborov. Platí prvé pravidlo, ktoré sa zhoduje — poradie zmeníte presunutím.",
+    "subtitle": "Spúšťajú sa pri nových transakciách z bankovej synchronizácie, importu súborov a aplikácií API alebo MCP, ktoré o ne požiadajú. Platí prvé zodpovedajúce pravidlo — poradie zmeníte presunutím pravidla.",
     "newAutomation": "Nová automatizácia",
     "new": "Nová",
     "dragHint": "Presunutím zmeníte poradie",
@@ -19,8 +19,8 @@
       "disabled": "Len vypnuté",
       "empty": "Tomuto filtru nezodpovedá žiadna automatizácia."
     },
-    "pausedMissingRef": "Pozastavené — {refType} „{label}\" bolo zmazané",
-    "pausedMissingRefUnnamed": "Pozastavené: {refType}, na ktorý sa toto pravidlo odkazovalo, bol zmazaný",
+    "pausedMissingRef": "Pozastavené — odstránené: {refType} „{label}“",
+    "pausedMissingRefUnnamed": "Pozastavené: položka ({refType}), na ktorú sa toto pravidlo odkazovalo, bola odstránená",
     "matchStats": "{count} zhoda · naposledy {date} | {count} zhody · naposledy {date} | {count} zhôd · naposledy {date}",
     "matchStatsNever": "Zatiaľ sa nezhodlo",
     "loadError": "Automatizácie sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.",
@@ -39,6 +39,7 @@
       "noteReplace": "nastaviť poznámku",
       "noteAppend": "pripojiť na koniec",
       "notePrepend": "pripojiť na začiatok",
+      "excludeFromStats": "vylúčené zo štatistík",
       "note": {
         "containsAny": "poznámka obsahuje",
         "notContainsAny": "poznámka neobsahuje",
@@ -66,7 +67,7 @@
     },
     "emptyState": {
       "title": "Zatiaľ žiadne automatizácie",
-      "description": "Automatizácie zaraďujú transakcie do kategórií, priraďujú im značky a poznámky hneď, ako prídu z bankovej synchronizácie alebo importu súboru.",
+      "description": "Automatizácie zaraďujú transakcie do kategórií, priraďujú im značky a poznámky hneď po ich príchode z bankovej synchronizácie, importu súboru alebo aplikácie API či MCP, ktorá o to požiada.",
       "cta": "Vytvorte prvú automatizáciu"
     },
     "delete": {
@@ -112,6 +113,7 @@
       "set_payee": "Nastaviť protistranu",
       "add_tags": "Pridať značky",
       "set_note": "Nastaviť poznámku",
+      "exclude_from_stats": "Vylúčiť zo štatistík",
       "noteMode": {
         "replace": "Nahradiť",
         "append": "Pripojiť na koniec",
@@ -142,8 +144,7 @@
       "currencyPlaceholder": "Vyberte menu",
       "currency": {
         "transaction": "Mena transakcie",
-        "base": "Základná mena ({code})",
-        "specific": "v {code}"
+        "base": "Základná mena ({code})"
       },
       "accountsPlaceholder": "Vyberte účty",
       "accountGroupPlaceholder": "Vyberte skupinu účtov",

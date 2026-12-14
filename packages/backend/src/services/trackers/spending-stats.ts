@@ -1,5 +1,7 @@
 import type { TrackerSpendingGranularity, EntityLogoFields, RecordId } from '@bt/shared/types';
 import { TRACKER_LIMIT_KINDS, TRANSACTION_TYPES } from '@bt/shared/types';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
+import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import Categories from '@models/categories.model';
@@ -7,7 +9,8 @@ import Payees from '@models/payees.model';
 import Trackers from '@models/trackers.model';
 import { findTransactions } from '@models/transactions-query';
 import { EMPTY_LOGO_FIELDS, serializeLogoFields } from '@root/serializers/logo-fields.serializer';
-import { moneyMovementWhere } from '@services/stats/stats-transactions';
+import { applyLoanPrincipalSpending } from '@services/loans/principal-spending';
+import { excludeFromStatsWhere, moneyMovementWhere } from '@services/stats/stats-transactions';
 import {
   addDays,
   addMonths,
@@ -27,8 +30,10 @@ import {
 import { Op } from 'sequelize';
 
 import { authorizeTrackerRead } from './authorize-tracker-access';
+import type { TrackerStatsWithDecimals } from './stats';
 import { type TrackerRefundPair, fetchTrackerRefundPairs } from './utils/refund-pairs';
 import { OTHER_CATEGORY_ID, buildSharedTrackerMergeMap } from './utils/shared-category-merge-map';
+import { loadTrackerLegs } from './utils/tracker-legs';
 
 interface CategoryInfo {
   id: RecordId;
@@ -41,7 +46,7 @@ interface SpendingByCategoryItem {
   categoryId: RecordId;
   name: string;
   color: string;
-  amount: number; // cents, positive (the side the tracker measures: income for the income kinds, else expenses)
+  amount: number; // minor units, positive (the side the tracker measures: income for the income kinds, else expenses)
   children?: SpendingByCategoryItem[];
 }
 
@@ -53,20 +58,20 @@ interface CategoryAmountEntry {
 interface SpendingPeriod {
   periodStart: string; // yyyy-MM-dd
   periodEnd: string;
-  expense: number; // cents, positive
-  income: number; // cents, positive
+  expense: number; // minor units, positive
+  income: number; // minor units, positive
 }
 
 interface SpendingByCurrencyItem {
   currencyCode: string;
-  amount: number; // cents in currencyCode, positive
-  refAmount: number; // cents, positive
+  amount: Money; // in currencyCode, positive
+  refAmount: number; // minor units, positive
 }
 
 interface SpendingPayeeItem extends EntityLogoFields {
   payeeId: RecordId | null;
   name: string | null;
-  amount: number; // cents, positive
+  amount: number; // minor units, positive
   transactionsCount: number;
 }
 
@@ -78,7 +83,7 @@ export interface SpendingStatsResponse {
   };
   spendingsByCurrency: SpendingByCurrencyItem[];
   topPayees: SpendingPayeeItem[];
-  biggestDay: { date: string; expense: number } | null; // cents
+  biggestDay: { date: string; expense: number } | null; // minor units
 }
 
 type Granularity = TrackerSpendingGranularity;
@@ -260,9 +265,9 @@ const buildSpendingsByCategory = ({
 interface NormalizedTxData {
   transactionId: string;
   time: Date;
-  amount: number; // cents
-  /** Cents in `currencyCode`. Absent on refund adjustments. */
-  nativeAmount?: number;
+  amount: number; // minor units
+  /** The amount in `currencyCode`. Absent on refund adjustments. */
+  nativeAmount?: Money;
   currencyCode?: string;
   payeeId?: RecordId | null;
   isExpense: boolean;
@@ -297,8 +302,12 @@ const buildSpendingsByCurrency = ({ txDataList }: { txDataList: NormalizedTxData
   const byCurrency = new Map<string, SpendingByCurrencyItem>();
   for (const txData of txDataList) {
     if (!txData.isMeasured || txData.negative || !txData.currencyCode) continue;
-    const entry = byCurrency.get(txData.currencyCode) ?? { currencyCode: txData.currencyCode, amount: 0, refAmount: 0 };
-    entry.amount += txData.nativeAmount ?? 0;
+    const entry = byCurrency.get(txData.currencyCode) ?? {
+      currencyCode: txData.currencyCode,
+      amount: Money.zero(),
+      refAmount: 0,
+    };
+    entry.amount = entry.amount.add(txData.nativeAmount ?? Money.zero());
     entry.refAmount += txData.amount;
     byCurrency.set(txData.currencyCode, entry);
   }
@@ -433,18 +442,23 @@ const buildRefundAdjustments = ({
   pairs,
   measuresIncome,
   resolveCategoryBucket,
+  resolveChildCategory,
+  resolveRefundTarget,
+  decimals,
 }: {
   pairs: TrackerRefundPair[];
   measuresIncome: boolean;
-  resolveCategoryBucket: (categoryId: RecordId) => RecordId | null;
+  resolveCategoryBucket: ({ categoryId }: { categoryId: RecordId | null }) => RecordId | null;
+  resolveChildCategory: ({ categoryId }: { categoryId: RecordId | null }) => RecordId | null;
+  resolveRefundTarget: ({ pair }: { pair: TrackerRefundPair }) => { categoryId: RecordId | null; counted: boolean };
+  decimals: number;
 }): NormalizedTxData[] => {
   const adjustments: NormalizedTxData[] = [];
 
   for (const pair of pairs) {
-    const adjustmentAmount = pair.shareRefAmount.toCents();
+    const adjustmentAmount = pair.shareRefAmount.toMinorUnits({ decimals });
 
-    // A split transaction is counted whole under its primary category, so a split-targeted refund nets there too.
-    const pushSide = ({ tx }: { tx: TrackerRefundPair['originalTx'] }) => {
+    const pushSide = ({ tx, categoryId }: { tx: TrackerRefundPair['originalTx']; categoryId: RecordId | null }) => {
       const isExpense = tx.transactionType === TRANSACTION_TYPES.expense;
       const isMeasured = isExpense !== measuresIncome;
       adjustments.push({
@@ -453,14 +467,17 @@ const buildRefundAdjustments = ({
         amount: adjustmentAmount,
         isExpense,
         isMeasured,
-        categoryId: isMeasured ? resolveCategoryBucket(tx.categoryId) : null,
-        originalCategoryId: isMeasured ? tx.categoryId : null,
+        categoryId: isMeasured ? resolveCategoryBucket({ categoryId }) : null,
+        originalCategoryId: isMeasured ? resolveChildCategory({ categoryId }) : null,
         negative: true,
       });
     };
 
-    if (pair.originalInScope) pushSide({ tx: pair.originalTx });
-    if (pair.refundInScope) pushSide({ tx: pair.refundTx });
+    if (pair.originalInScope) {
+      const target = resolveRefundTarget({ pair });
+      if (target.counted) pushSide({ tx: pair.originalTx, categoryId: target.categoryId });
+    }
+    if (pair.refundInScope) pushSide({ tx: pair.refundTx, categoryId: pair.refundTx.categoryId });
   }
 
   return adjustments;
@@ -480,34 +497,39 @@ const getLinkedTransactionsSpendingStats = async ({
   userId: ownerUserId,
   trackerId,
   callerUserId,
+  decimals,
 }: {
   userId: number;
   trackerId: string;
   callerUserId: number;
+  decimals: number;
 }): Promise<SpendingStatsResponse> => {
   const trackerDetails = await findOrThrowNotFound({
     query: Trackers.findOne({ where: { id: trackerId, userId: ownerUserId } }),
     message: t({ key: 'budgets.budgetNotFound' }),
   });
 
-  const transactions = await findTransactions({
-    where: moneyMovementWhere,
-    access: { trackerScoped: [trackerId as RecordId] },
-    completeness: 'all',
-    planned: { visibleTo: callerUserId },
-    balanceAdjustments: 'include',
-    attributes: [
-      'id',
-      'time',
-      'amount',
-      'refAmount',
-      'currencyCode',
-      'payeeId',
-      'transactionType',
-      'categoryId',
-      'refundLinked',
-      'userId',
-    ],
+  const transactions = await applyLoanPrincipalSpending({
+    rows: await findTransactions({
+      where: { [Op.and]: [moneyMovementWhere, excludeFromStatsWhere] },
+      access: { trackerScoped: [trackerId as RecordId] },
+      completeness: 'all',
+      planned: { visibleTo: callerUserId },
+      balanceAdjustments: 'include',
+      attributes: [
+        'id',
+        'time',
+        'amount',
+        'refAmount',
+        'currencyCode',
+        'payeeId',
+        'transactionType',
+        'categoryId',
+        'refundLinked',
+        'userId',
+      ],
+    }),
+    decimals,
   });
 
   if (transactions.length === 0) return getEmptyResponse();
@@ -552,34 +574,42 @@ const getLinkedTransactionsSpendingStats = async ({
     return canonical === OTHER_CATEGORY_ID ? null : canonical;
   };
 
+  const rootCategoryOf = ({ categoryId }: { categoryId: RecordId | null }): RecordId | null =>
+    categoryId ? canonicalize(getRootCategoryId({ categoryId, categoryMap })) : null;
+
+  const { legsByTxId, resolveRefundTarget } = await loadTrackerLegs({
+    tracker: trackerDetails,
+    transactions,
+    decimals,
+  });
   const measuresIncome = trackerDetails.limitKind !== TRACKER_LIMIT_KINDS.spending;
-  const txDataList: NormalizedTxData[] = transactions.map((tx) => {
+  const txDataList: NormalizedTxData[] = transactions.flatMap((tx) => {
     const isExpense = tx.transactionType === TRANSACTION_TYPES.expense;
-    const rootCatId = tx.categoryId
-      ? canonicalize(getRootCategoryId({ categoryId: tx.categoryId, categoryMap }))
-      : null;
-    return {
+    return legsByTxId.get(tx.id)!.map((leg) => ({
       transactionId: tx.id,
       time: tx.time,
-      amount: tx.refAmount.toCents(),
-      nativeAmount: tx.amount.toCents(),
+      amount: leg.minor,
+      nativeAmount: leg.amount,
       currencyCode: tx.currencyCode,
       payeeId: tx.payeeId,
       isExpense,
       isMeasured: isExpense !== measuresIncome,
-      categoryId: rootCatId,
+      categoryId: rootCategoryOf({ categoryId: leg.categoryId }),
       // Apply the merge map to the child id too — otherwise we'd render duplicate
       // "Groceries" rows under "Food" (one each for owner's and recipient's
       // categoryId, both meaning the same thing).
-      originalCategoryId: canonicalChildId(tx.categoryId),
-    };
+      originalCategoryId: canonicalChildId(leg.categoryId),
+    }));
   });
 
-  const refundPairs = await fetchTrackerRefundPairs({ countedTransactions: transactions });
+  const refundPairs = await fetchTrackerRefundPairs({ countedTransactions: transactions, decimals });
   const refundAdjustments = buildRefundAdjustments({
     pairs: refundPairs,
     measuresIncome,
-    resolveCategoryBucket: (categoryId) => canonicalize(getRootCategoryId({ categoryId, categoryMap })),
+    resolveCategoryBucket: rootCategoryOf,
+    resolveChildCategory: ({ categoryId }) => canonicalChildId(categoryId),
+    resolveRefundTarget,
+    decimals,
   });
 
   return aggregateTransactionData({
@@ -596,11 +626,21 @@ export const getTrackerSpendingStats = async ({
 }: {
   userId: number;
   trackerId: string;
-}): Promise<SpendingStatsResponse> => {
+}): Promise<TrackerStatsWithDecimals<SpendingStatsResponse>> => {
   // Share-aware auth: recipient sees the same numbers the owner would (per PRD
   // visibility decision). Downstream queries scope against the owner's userId so
   // a recipient's unrelated transactions don't filter the result.
   const { ownerUserId } = await authorizeTrackerRead({ userId, trackerId });
 
-  return getLinkedTransactionsSpendingStats({ userId: ownerUserId, trackerId, callerUserId: userId });
+  // The tracker's amounts are in its owner's base currency, whoever reads them.
+  const decimals = await getReportBaseCurrencyDecimals({ userId: ownerUserId });
+
+  const stats = await getLinkedTransactionsSpendingStats({
+    userId: ownerUserId,
+    trackerId,
+    callerUserId: userId,
+    decimals,
+  });
+
+  return { stats, decimals };
 };

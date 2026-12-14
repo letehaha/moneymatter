@@ -83,7 +83,7 @@
               </div>
               <div class="text-right">
                 <div class="text-sm font-medium">
-                  {{ formatBalance(account.balance, account.currency) }}
+                  {{ formatUIAmount(account.balance, { currency: account.currency }) }}
                 </div>
                 <div class="text-muted-foreground text-xs">{{ account.currency }}</div>
               </div>
@@ -128,6 +128,7 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Checkbox, type CheckedState } from '@/components/lib/ui/checkbox';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useSyncStatus } from '@/composable/use-sync-status';
+import { formatUIAmount } from '@/js/helpers';
 import { useAccountsStore, useOnboardingStore, useUserStore } from '@/stores';
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
@@ -249,12 +250,5 @@ const getErrorMessage = (error: unknown): string | undefined => {
   if (apiMessage) return apiMessage;
   if (error instanceof Error && error.message) return error.message;
   return undefined;
-};
-
-const formatBalance = (balance: number, currency: string) => {
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency,
-  }).format(balance);
 };
 </script>

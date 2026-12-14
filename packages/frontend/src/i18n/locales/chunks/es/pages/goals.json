@@ -6,14 +6,14 @@
     "list": {
       "searchPlaceholder": "Buscar objetivos",
       "filters": {
-        "all": "Todas",
+        "all": "Todos",
         "behind": "Con retraso",
-        "archived": "Archivadas"
+        "archived": "Archivados"
       },
       "sections": {
-        "active": "Activa",
+        "active": "Activo",
         "ended": "Finalizado",
-        "archived": "Archivadas",
+        "archived": "Archivados",
         "show": "mostrar",
         "hide": "ocultar"
       },
@@ -30,7 +30,7 @@
       },
       "row": {
         "saved": "Ahorrado",
-        "ofTarget": "de {amount} de capital",
+        "ofTarget": "de {amount}",
         "accountShare": "{name} {share}%",
         "accountFixed": "{name} {amount}",
         "reachedOn": "alcanzado {date}",
@@ -53,14 +53,14 @@
       "around": "Alrededor del {date}",
       "insufficientHistory": "No hay suficiente historial",
       "noAccounts": "Sin cuentas",
-      "paused": "En pausa",
-      "archived": "Archivadas",
+      "paused": "Pausado",
+      "archived": "Archivados",
       "noRate": "Sin tasa de cambio"
     },
     "actions": {
       "edit": "Editar",
-      "pause": "Pausar suscripción",
-      "resume": "Reanudar suscripción",
+      "pause": "Pausa",
+      "resume": "Reanudar",
       "archive": "Archivar",
       "unarchive": "Desarchivar",
       "delete": "Eliminar"
@@ -106,7 +106,7 @@
         "target": "Objetivo",
         "saved": "Ahorrado",
         "left": "Quedan",
-        "needs": "Necesidades",
+        "needs": "Necesitas",
         "pace": "Ritmo",
         "reached": "Alcanzado",
         "aboveTarget": "{amount} por encima del objetivo",
@@ -135,13 +135,13 @@
         "columns": {
           "account": "Cuenta",
           "share": "Compartir",
-          "balance": "Saldo",
+          "balance": "Balance",
           "counted": "Contado"
         },
-        "archived": "Archivadas",
+        "archived": "Archivados",
         "percentOfSaved": "{percent}% de ahorro",
         "total": "Añadir {count} cuenta | Añadir {count} cuentas",
-        "ofBalance": "de {amount} de capital",
+        "ofBalance": "de {amount}",
         "unavailableAccount": "Cuenta no disponible",
         "balanceUnavailable": "Balance no disponible"
       },
@@ -164,7 +164,7 @@
           "leftDueInDays": "Queda {amount}, vence en {count} día | Queda {amount}, vence en {count} días",
           "leftOverdue": "Falta {amount} , atrasado"
         },
-        "timeline": "Cronología",
+        "timeline": "Historial",
         "noHistory": "Sin historial todavía",
         "insufficient": {
           "title": "Aún no hay suficiente historial para un ritmo",
@@ -196,7 +196,7 @@
       "targetAmountLabel": "Importe objetivo",
       "targetAmountPlaceholder": "Introduzca un importe",
       "currencyLabel": "Moneda",
-      "currencyPlaceholder": "Seleccionar una moneda",
+      "currencyPlaceholder": "Seleccione una moneda",
       "targetDateLabel": "Fecha prevista",
       "targetDateHint": "Opcional. Establece una fecha para ver si estás en el ritmo. Sin ella, calcularemos cuándo lo alcanzarás.",
       "accountsLabel": "Cuentas",
@@ -244,7 +244,7 @@
       },
       "searchPlaceholder": "Buscar cuentas",
       "holder": "{share}% en {name}",
-      "archived": "Archivadas",
+      "archived": "Archivados",
       "fixedOnly": "Totalmente utilizado: {holders} · monto fijo solo",
       "free": "{free}% libre",
       "wholeAccount": "Cuenta completa · cuenta {amount}",

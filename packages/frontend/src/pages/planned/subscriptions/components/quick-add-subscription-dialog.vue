@@ -2,9 +2,9 @@
 import { createSubscription } from '@/api/subscriptions';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
+import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import TransactionTypeToggle from '@/components/fields/transaction-type-toggle.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
@@ -13,15 +13,18 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-currencies';
 import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
+import { useFormatCurrency } from '@/composable/formatters';
 import { ApiErrorResponseError } from '@/js/errors';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { helpers, required } from '@/js/helpers/validators';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
 import { useCurrenciesStore } from '@/stores';
 import {
-  type CurrencyModel,
   SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_INTERVAL_LIMITS,
+  SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
   type SubscriptionModel,
   TRANSACTION_TYPES,
@@ -34,7 +37,9 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { type QuickAddFormState, buildQuickAddPayload } from '../quick-add-payload';
-import { formatFrequency } from '../utils';
+import { DEFAULT_SEMI_MONTHLY_DAYS, formatFrequency, isIntervalCountValid, semiMonthlyGapRule } from '../utils';
+import CustomIntervalFields from './custom-interval-fields.vue';
+import SemiMonthlyDaysFields from './semi-monthly-days-fields.vue';
 
 const FORM_ID = 'quick-add-subscription-form';
 
@@ -55,7 +60,6 @@ const { addSuccessNotification } = useNotificationCenter();
 const invalidateSubscriptionQueries = useInvalidateSubscriptionQueries();
 const { baseCurrency } = storeToRefs(useCurrenciesStore());
 const { currencies } = usePrioritizedCurrencies();
-const { formatCurrencyLabel } = useCurrencyName();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 
 const getInitialState = (): QuickAddFormState => ({
@@ -65,6 +69,10 @@ const getInitialState = (): QuickAddFormState => ({
   expectedAmount: null,
   expectedCurrencyCode: baseCurrency.value?.currencyCode ?? '',
   frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+  intervalUnit: SUBSCRIPTION_INTERVAL_UNITS.day,
+  intervalCount: null,
+  semiMonthlyFirstDay: DEFAULT_SEMI_MONTHLY_DAYS.firstDay,
+  semiMonthlySecondDay: DEFAULT_SEMI_MONTHLY_DAYS.secondDay,
   nextPaymentDate: null,
   maxOccurrences: null,
   logo: null,
@@ -95,14 +103,13 @@ const typeOptions = computed(() => [
 
 const FREQUENCY_OPTIONS = Object.values(SUBSCRIPTION_FREQUENCIES);
 
-const selectedCurrency = computed(
-  () => currencies.value.find((c) => c.code === form.value.expectedCurrencyCode) ?? null,
-);
+const amountDecimals = computed(() => getCurrencyDecimals({ code: form.value.expectedCurrencyCode }));
+const currencyDecimal = useCurrencyDecimalRule({ decimals: amountDecimals });
 
 const installmentTotalLabel = computed(() => {
   const { expectedAmount, maxOccurrences, expectedCurrencyCode } = form.value;
   if (!isInstallment.value || !expectedAmount || !maxOccurrences || !expectedCurrencyCode) return null;
-  return formatAmountByCurrencyCode(expectedAmount * maxOccurrences, expectedCurrencyCode);
+  return formatAmountByCurrencyCode({ amount: expectedAmount * maxOccurrences, currencyCode: expectedCurrencyCode });
 });
 
 const validationRules = computed(() => ({
@@ -115,6 +122,7 @@ const validationRules = computed(() => ({
         return value !== null && value > 0;
       },
     ),
+    currencyDecimal: helpers.withMessage(() => currencyDecimal.message.value, currencyDecimal.rule.value),
   },
   expectedCurrencyCode: {
     requiredWithAmount: helpers.withMessage(
@@ -125,6 +133,19 @@ const validationRules = computed(() => ({
       },
     ),
   },
+  intervalCount: {
+    validForCustom: helpers.withMessage(
+      () =>
+        t('planned.subscriptions.form.validationIntervalCount', {
+          max: SUBSCRIPTION_INTERVAL_LIMITS.max[form.value.intervalUnit],
+        }),
+      (value: number | null, siblings: QuickAddFormState) => {
+        if (siblings.frequency !== SUBSCRIPTION_FREQUENCIES.custom) return true;
+        return isIntervalCountValid({ unit: siblings.intervalUnit, count: value });
+      },
+    ),
+  },
+  semiMonthlySecondDay: { farEnoughApart: semiMonthlyGapRule({ t }) },
   nextPaymentDate: {
     requiredForInstallment: helpers.withMessage(
       t('planned.subscriptions.form.validationInstallmentRequiresSchedule'),
@@ -225,10 +246,8 @@ const handleSubmit = () => {
             :aria-pressed="form.type === option.value"
             :class="
               cn(
-                'border-input focus-visible:ring-ring flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-                form.type === option.value
-                  ? 'border-primary bg-primary/5'
-                  : 'hover:bg-accent hover:text-accent-foreground',
+                'border-input focus-visible:ring-ring/25 flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
+                form.type === option.value ? 'border-primary bg-primary/5' : 'hover:bg-hover',
               )
             "
             @click="form.type = option.value"
@@ -243,6 +262,7 @@ const handleSubmit = () => {
         <InputField
           v-model.number="form.expectedAmount"
           type="number"
+          :decimals="amountDecimals"
           :label="$t('planned.subscriptions.form.amountLabel')"
           :placeholder="$t('planned.subscriptions.form.amountPlaceholder')"
           :error-message="getFieldErrorMessage('form.expectedAmount')"
@@ -253,16 +273,12 @@ const handleSubmit = () => {
             <span class="text-destructive-text" aria-hidden="true">*</span>
           </template>
         </InputField>
-        <SelectField
-          :model-value="selectedCurrency"
-          :values="currencies"
-          value-key="code"
+        <CurrencySelectField
+          v-model="form.expectedCurrencyCode"
+          :currencies="currencies"
           :label="$t('planned.subscriptions.form.currencyLabel')"
           :placeholder="$t('planned.subscriptions.quickAdd.currencyPlaceholder')"
           :error-message="getFieldErrorMessage('form.expectedCurrencyCode')"
-          with-search
-          :label-key="(item: CurrencyModel) => formatCurrencyLabel({ code: item.code, fallbackName: item.currency })"
-          @update:model-value="(v: CurrencyModel | null) => (form.expectedCurrencyCode = v?.code ?? '')"
           @blur="touchField('form.expectedCurrencyCode')"
         />
       </div>
@@ -277,10 +293,8 @@ const handleSubmit = () => {
             :aria-pressed="form.frequency === frequency"
             :class="
               cn(
-                'border-input focus-visible:ring-ring rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-                form.frequency === frequency
-                  ? 'border-primary bg-primary/5'
-                  : 'hover:bg-accent hover:text-accent-foreground',
+                'border-input focus-visible:ring-ring/25 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
+                form.frequency === frequency ? 'border-primary bg-primary/5' : 'hover:bg-hover',
               )
             "
             @click="form.frequency = frequency"
@@ -288,6 +302,20 @@ const handleSubmit = () => {
             {{ formatFrequency({ frequency, t }) }}
           </button>
         </div>
+        <CustomIntervalFields
+          v-if="form.frequency === SUBSCRIPTION_FREQUENCIES.custom"
+          v-model:count="form.intervalCount"
+          v-model:unit="form.intervalUnit"
+          :count-error-message="getFieldErrorMessage('form.intervalCount')"
+          @count-blur="touchField('form.intervalCount')"
+        />
+        <SemiMonthlyDaysFields
+          v-if="form.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly"
+          v-model:first-day="form.semiMonthlyFirstDay"
+          v-model:second-day="form.semiMonthlySecondDay"
+          :error-message="getFieldErrorMessage('form.semiMonthlySecondDay')"
+          @days-change="touchField('form.semiMonthlySecondDay')"
+        />
       </div>
 
       <div class="grid gap-2">

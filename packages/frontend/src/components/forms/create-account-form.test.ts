@@ -2,13 +2,15 @@ import * as api from '@/api';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { LogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
+import DateField from '@/components/fields/date-field.vue';
 import * as Select from '@/components/lib/ui/select';
+import { registerCurrencyDecimals, resetCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { createTestingPinia } from '@pinia/testing';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import * as dataMocks from '@tests/mocks';
-import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
@@ -34,7 +36,7 @@ const i18n = createI18n({
   messages: { en: {} },
 });
 
-const createTestRouter = ({ query = {} }: { query?: Record<string, string> } = {}) => {
+const createTestRouter = () => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -42,12 +44,12 @@ const createTestRouter = ({ query = {} }: { query?: Record<string, string> } = {
       { path: '/accounts/create', name: 'accounts-create', component: { template: '<div />' } },
     ],
   });
-  router.push({ path: '/accounts/create', query });
+  router.push({ path: '/accounts/create' });
   return router;
 };
 
-const mountComponent = async ({ routeQuery = {} }: { routeQuery?: Record<string, string> } = {}) => {
-  const router = createTestRouter({ query: routeQuery });
+const mountComponent = async ({ defaultCategory }: { defaultCategory?: ACCOUNT_CATEGORIES } = {}) => {
+  const router = createTestRouter();
   await router.isReady();
 
   const queryClient = new QueryClient({
@@ -55,6 +57,7 @@ const mountComponent = async ({ routeQuery = {} }: { routeQuery?: Record<string,
   });
 
   const wrapper = mount(CreateAccountForm, {
+    props: { category: defaultCategory },
     global: {
       plugins: [
         createTestingPinia({
@@ -116,12 +119,41 @@ const pickLogo = async ({
   await wrapper.vm.$nextTick();
 };
 
+const openPurchaseSection = async ({ wrapper }: { wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'] }) => {
+  const trigger = wrapper
+    .findAll('button')
+    .find((button) => button.text().includes('forms.assetPurchase.sectionTitle'));
+  await trigger!.trigger('click');
+  await flushPromises();
+};
+
+const pickCategory = async ({
+  wrapper,
+  category,
+}: {
+  wrapper: Awaited<ReturnType<typeof mountComponent>>['wrapper'];
+  category: ACCOUNT_CATEGORIES;
+}) => {
+  await wrapper.setProps({ category });
+};
+
 const createAccountMock = vi.mocked(api.createAccount);
 
 describe('CreateAccountForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     createAccountMock.mockResolvedValue({} as Awaited<ReturnType<typeof api.createAccount>>);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    resetCurrencyDecimals();
   });
 
   describe('1. User enters data — API is called with expected payload', () => {
@@ -129,11 +161,11 @@ describe('CreateAccountForm', () => {
       const { wrapper } = await mountComponent();
 
       // Fill name
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Savings');
 
       // Fill initialBalance (first number input)
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '250.50' });
 
       // Fill creditLimit (second number input)
@@ -160,7 +192,7 @@ describe('CreateAccountForm', () => {
     it('sends default 0 values when number fields are untouched', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Default Account');
 
       await submitForm({ wrapper });
@@ -179,7 +211,7 @@ describe('CreateAccountForm', () => {
     it.each(['', '   '])('does not call the API when name is %j', async (name) => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue(name);
 
       await submitForm({ wrapper });
@@ -192,10 +224,10 @@ describe('CreateAccountForm', () => {
     it('sends negative initialBalance without blocking', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test Account');
 
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '-500' });
 
       await submitForm({ wrapper });
@@ -208,10 +240,10 @@ describe('CreateAccountForm', () => {
     it('sends very large numbers without blocking', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Big Balance');
 
-      const numberInputs = wrapper.findAll<HTMLInputElement>('input[type="number"]');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
       await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '99999999.99' });
 
       await submitForm({ wrapper });
@@ -223,11 +255,11 @@ describe('CreateAccountForm', () => {
     });
   });
 
-  describe('3. Route query "category" prefills the account category', () => {
-    it('defaults to "general" when no query param is set', async () => {
+  describe('3. The category prop sets the account category', () => {
+    it('defaults to "general" when no category is passed', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test');
 
       await submitForm({ wrapper });
@@ -236,12 +268,10 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
     });
 
-    it('prefills with "saving" when route query has category=saving', async () => {
-      const { wrapper } = await mountComponent({
-        routeQuery: { category: ACCOUNT_CATEGORIES.saving },
-      });
+    it('prefills with "saving" when the category is saving', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.saving });
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Savings Account');
 
       await submitForm({ wrapper });
@@ -250,12 +280,10 @@ describe('CreateAccountForm', () => {
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.saving);
     });
 
-    it('prefills with "creditCard" when route query has category=creditCard', async () => {
-      const { wrapper } = await mountComponent({
-        routeQuery: { category: ACCOUNT_CATEGORIES.creditCard },
-      });
+    it('prefills with "creditCard" when the category is creditCard', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.creditCard });
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Credit Card');
 
       await submitForm({ wrapper });
@@ -263,13 +291,23 @@ describe('CreateAccountForm', () => {
       const payload = createAccountMock.mock.calls[0]![0];
       expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.creditCard);
     });
+
+    it('falls back to "general" for a category that has its own creation flow', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.vehicle });
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Car');
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0].accountCategory).toBe(ACCOUNT_CATEGORIES.general);
+    });
   });
 
   describe('4. Changing currency in the select updates the payload', () => {
     it('defaults to the base currency code', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Test');
 
       await submitForm({ wrapper });
@@ -292,7 +330,7 @@ describe('CreateAccountForm', () => {
       currencySelect!.vm.$emit('update:modelValue', eurCurrency!.currencyCode);
       await wrapper.vm.$nextTick();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('EUR Account');
 
       await submitForm({ wrapper });
@@ -309,7 +347,7 @@ describe('CreateAccountForm', () => {
       const { wrapper, queryClient } = await mountComponent();
       const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Test');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Test');
 
       await submitForm({ wrapper });
 
@@ -342,7 +380,7 @@ describe('CreateAccountForm', () => {
       );
 
       const { wrapper } = await mountComponent();
-      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Test');
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Test');
 
       // First submit
       await wrapper.find('form').trigger('submit');
@@ -366,7 +404,7 @@ describe('CreateAccountForm', () => {
     it('omits every logo key when the picker is untouched', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('No Logo Account');
 
       await submitForm({ wrapper });
@@ -381,7 +419,7 @@ describe('CreateAccountForm', () => {
     it('sends logoDomain when a brand is picked', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('Monobank');
       await pickLogo({ wrapper, selection: { kind: 'brand', domain: 'monobank.ua' } });
 
@@ -396,7 +434,7 @@ describe('CreateAccountForm', () => {
     it('sends logoInitials and logoColor when a monogram is picked', async () => {
       const { wrapper } = await mountComponent();
 
-      const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
       await nameInput.setValue('My Savings');
       await pickLogo({ wrapper, selection: { kind: 'monogram', initials: 'MS', color: '#7355be' } });
 
@@ -405,6 +443,173 @@ describe('CreateAccountForm', () => {
       const payload = createAccountMock.mock.calls[0]![0];
       expect(payload).toEqual(expect.objectContaining({ logoInitials: 'MS', logoColor: '#7355be' }));
       expect(payload).not.toHaveProperty('logoDomain');
+    });
+  });
+
+  describe('8. External URL field', () => {
+    it('omits externalUrl from the payload when left blank', async () => {
+      const { wrapper } = await mountComponent();
+
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
+      await nameInput.setValue('Plain Checking');
+
+      const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
+      await urlInput.setValue('   ');
+
+      await submitForm({ wrapper });
+
+      const payload = createAccountMock.mock.calls[0]![0];
+      expect(payload).not.toHaveProperty('externalUrl');
+    });
+
+    it('trims and sends externalUrl when a valid URL is entered', async () => {
+      const { wrapper } = await mountComponent();
+
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
+      await nameInput.setValue('Chase Checking');
+
+      const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
+      await urlInput.setValue('  https://www.chase.com  ');
+
+      await submitForm({ wrapper });
+
+      const payload = createAccountMock.mock.calls[0]![0];
+      expect(payload).toEqual(expect.objectContaining({ externalUrl: 'https://www.chase.com' }));
+    });
+
+    it('blocks submit when an invalid externalUrl scheme is entered', async () => {
+      const { wrapper } = await mountComponent();
+
+      const nameInput = wrapper.find<HTMLInputElement>('input:not([data-type="number"])');
+      await nameInput.setValue('Unsafe URL Account');
+
+      const urlInput = wrapper.find<HTMLInputElement>('input[type="url"]');
+      await urlInput.setValue('javascript:alert(1)');
+
+      await wrapper.find('form').trigger('submit');
+      await wrapper.vm.$nextTick();
+
+      expect(createAccountMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('9. Value-tracked categories', () => {
+    it('sends the current value, the as-of day and no cash-only fields', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 29, 23, 59));
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
+      expect(numberInputs).toHaveLength(1);
+      await simulateNumberInput({ wrapper, input: numberInputs[0]!, value: '120000' });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({
+          accountCategory: ACCOUNT_CATEGORIES.asset,
+          initialBalance: 120000,
+          creditLimit: 0,
+          defaultPaymentType: null,
+          valueAsOf: '2026-11-29',
+        }),
+      );
+    });
+
+    it('drops a credit limit typed before switching to a value-tracked category', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '1000' });
+
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({ accountCategory: ACCOUNT_CATEGORIES.asset, creditLimit: 0 }),
+      );
+    });
+
+    it('sends the purchase details typed in the purchase section, nulls for the empty ones', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
+      expect(numberInputs).toHaveLength(3);
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(
+        expect.objectContaining({ purchasePrice: 95000, otherPurchaseCosts: null, purchaseDate: null }),
+      );
+    });
+
+    it('sends the picked purchase date as yyyy-MM-dd', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      wrapper
+        .findAllComponents(DateField)
+        .at(-1)!
+        .vm.$emit('update:modelValue', new Date(2024, 4, 10));
+      await wrapper.vm.$nextTick();
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).toEqual(expect.objectContaining({ purchaseDate: '2024-05-10' }));
+    });
+
+    it('drops purchase details typed before switching back to a cash category', async () => {
+      const { wrapper } = await mountComponent({ defaultCategory: ACCOUNT_CATEGORIES.asset });
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      await openPurchaseSection({ wrapper });
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '95000' });
+      wrapper
+        .findAllComponents(DateField)
+        .at(-1)!
+        .vm.$emit('update:modelValue', new Date(2024, 4, 10));
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.general });
+
+      await submitForm({ wrapper });
+
+      const payload = createAccountMock.mock.calls[0]![0];
+      expect(payload.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
+      expect(payload).not.toHaveProperty('purchasePrice');
+      expect(payload).not.toHaveProperty('purchaseDate');
+    });
+
+    it('does not let a hidden credit limit block the submit', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Flat');
+      const numberInputs = wrapper.findAll<HTMLInputElement>('input[data-type="number"]');
+      await simulateNumberInput({ wrapper, input: numberInputs[1]!, value: '10.5' });
+      await pickCategory({ wrapper, category: ACCOUNT_CATEGORIES.asset });
+      // A currency with fewer decimals than the typed limit makes the limit invalid.
+      registerCurrencyDecimals({ entries: [{ code: dataMocks.USER_BASE_CURRENCY.currencyCode, decimals: 0 }] });
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends no valueAsOf for a cash category', async () => {
+      const { wrapper } = await mountComponent();
+
+      await wrapper.find<HTMLInputElement>('input:not([data-type="number"])').setValue('Checking');
+
+      await submitForm({ wrapper });
+
+      expect(createAccountMock.mock.calls[0]![0]).not.toHaveProperty('valueAsOf');
+      expect(createAccountMock.mock.calls[0]![0]).not.toHaveProperty('purchasePrice');
     });
   });
 });

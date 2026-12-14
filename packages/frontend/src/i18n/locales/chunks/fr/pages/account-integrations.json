@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sync transactions from New Zealand banks for free via an Akahu personal app"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -311,20 +315,28 @@
           "step2": "Create a personal app (or open an existing one) — connect your bank accounts in Akahu first.",
           "step3": "Copy the User Access Token and the App ID Token and paste both into the fields above."
         },
-        "backButton": "Retour",
-        "connectingButton": "Connexion en cours…",
-        "connectButton": "Connecter",
-        "loadingAccounts": "Chargement des comptes…",
-        "accountsPreviewHint": "{count} compte(s) trouvé(s). Tous les comptes seront importés.",
-        "importingButton": "Importation en cours...",
-        "importButton": "Importer {count} compte(s)",
-        "importSuccess": "{count} compte(s) connecté(s). Les opérations se synchronisent en arrière-plan.",
-        "skipButton": "Ignorer",
-        "skipTooltip": "Ignorez l'importation pour ne connecter que certains comptes plus tard, ou pour réassocier des comptes existants depuis leurs paramètres.",
+        "backButton": "Back",
+        "connectingButton": "Connecting...",
+        "connectButton": "Connect",
+        "loadingAccounts": "Loading accounts...",
+        "accountsPreviewHint": "Found {count} account. It will be imported. | Found {count} accounts. All accounts will be imported.",
+        "importingButton": "Importing...",
+        "importButton": "Import {count} account | Import {count} accounts",
+        "importSuccess": "Connected {count} account. Transactions are syncing in the background. | Connected {count} accounts. Transactions are syncing in the background.",
+        "skipButton": "Skip",
+        "skipTooltip": "Skip importing to connect only specific accounts later, or to relink existing accounts from their settings.",
         "errors": {
           "connectFailed": "Failed to connect to Akahu",
-          "importFailed": "Échec de l'importation des comptes"
+          "importFailed": "Failed to import accounts"
         }
+      },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
       },
       "notifications": {
         "disconnectSuccess": "Intégration déconnectée avec succès",
@@ -372,6 +384,7 @@
           "syncFailed": "Échec du lancement de la synchronisation"
         },
         "actions": {
+          "openExternalUrl": "Open external link",
           "renameButton": "Renommer la connexion",
           "disconnectButton": "Déconnecter l'intégration",
           "manage": "Gérer"
@@ -401,7 +414,6 @@
           "accountsCount": "aucun compte | {count} compte | {count} comptes",
           "lastSync": "Dernière synchronisation",
           "consent": "Consentement",
-          "every": "Toutes les {hours} h",
           "autoSyncOff": "Désactivée",
           "connectedOf": "{connected} sur {total}",
           "connectedSub": "connectés",
@@ -431,6 +443,8 @@
           "title": "Modifier le nom de la connexion",
           "description": "Attribuez un nom personnalisé à votre connexion pour l'identifier facilement.",
           "label": "Nom de la connexion",
+          "externalUrlLabel": "External URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Enregistrement...",
           "save": "Enregistrer"
         },
@@ -483,7 +497,8 @@
         "lunchflow": "Connectez simplement vos banques sur LunchFlow, puis créez et collez votre clé d'API LunchFlow",
         "simplefin": "SimpleFIN Bridge est un service payant. Créez un compte passerelle, associez votre banque et collez un jeton de configuration — aucune configuration développeur n'est requise.",
         "walutomat": "Nécessite de générer une paire de clés RSA et de téléverser la clé publique sur le tableau de bord Walutomat",
-        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens"
+        "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

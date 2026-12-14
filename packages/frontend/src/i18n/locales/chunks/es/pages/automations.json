@@ -39,6 +39,7 @@
       "noteReplace": "establecer nota",
       "noteAppend": "añadir al final",
       "notePrepend": "añadir al inicio",
+      "excludeFromStats": "excluded from stats",
       "note": {
         "containsAny": "la nota contiene",
         "notContainsAny": "la nota no contiene",
@@ -112,6 +113,7 @@
       "set_payee": "Establecer beneficiario",
       "add_tags": "Añadir etiquetas",
       "set_note": "Establecer nota",
+      "exclude_from_stats": "Exclude from stats",
       "noteMode": {
         "replace": "Reemplazar",
         "append": "Añadir al final",
@@ -142,8 +144,7 @@
       "currencyPlaceholder": "Seleccione una moneda",
       "currency": {
         "transaction": "Moneda de la transacción",
-        "base": "Moneda base ({code})",
-        "specific": "en {code}"
+        "base": "Moneda base ({code})"
       },
       "accountsPlaceholder": "Seleccione cuentas",
       "accountGroupPlaceholder": "Seleccione un grupo de cuentas",
@@ -230,7 +231,7 @@
         "noneDescription": "Ninguna transacción pasada en tus cuentas sincronizadas o importadas coinciden con estas condiciones."
       },
       "selectAll": "Seleccionar todo",
-      "selectedCount": "{count} seleccionadas",
+      "selectedCount": "{count} seleccionado",
       "irreversible": "Esto no se puede deshacer. Revise la lista con cuidado.",
       "applyAction": "Importar {count} transacciones",
       "confirm": {

@@ -97,7 +97,7 @@
           "backToMapping": "Späť na priradenie polí",
           "importing": "Importovanie...",
           "importButton": "Importovať {count} transakcií",
-          "unpriceableTitle": "Riadky bez ceny: {count} — nenašiel sa výmenný kurz",
+          "unpriceableTitle": "{count} riadok nemožno oceniť — nenašiel sa kurz | {count} riadky nemožno oceniť — nenašiel sa kurz | {count} riadkov nemožno oceniť — nenašiel sa kurz",
           "unpriceableDescription": "Tieto riadky používajú menu, pre ktorú nie je uložený výmenný kurz, a nemožno ich prepočítať na vašu základnú menu. Musíte ich preskočiť, alebo import zrušiť.",
           "unpriceableWillBeSkipped": "riadkov bez ceny sa preskočí",
           "currency": "Mena",
@@ -121,7 +121,7 @@
           "tagsCreated": "Vytvorené značky",
           "payeesCreated": "Vytvorené protistrany",
           "importErrors": "Chyby importu",
-          "rowNumber": "Riadok č.",
+          "rowNumber": "Riadok #",
           "error": "Chyba",
           "batchIdLabel": "ID dávky",
           "batchIdDescription": "Pomocou tohto ID nájdete všetky transakcie z tohto importu.",
@@ -134,11 +134,13 @@
           "noErrors": "Bez chýb",
           "balanceWarningTitle": "Zostatky účtov nemusia byť zosúladené",
           "balanceWarningBody": "Transakcie boli importované, no zostatky niektorých účtov sa následne nepodarilo aktualizovať. Skontrolujte tieto účty a v prípade potreby upravte ich zostatky ručne."
-        }
+        },
+        "bankSeamRecalculateHint": "Účty prepojené s bankou si ponechávajú zostatok, ktorý nahlási ich banka, preto sa ich toto nastavenie netýka.",
+        "bankSeamRecalculateAllHint": "Počiatočný zostatok sa pri účtoch prepojených s bankou prepočítava automaticky."
       },
       "columnMapping": {
         "stepTitle": "Priradiť stĺpce",
-        "description": "Priraďte svoje stĺpce CSV k požadovaným poliam",
+        "description": "Priraďte svoje stĺpce z CSV k požadovaným poliam",
         "file": "Súbor",
         "totalRows": "Celkový počet riadkov",
         "delimiter": "Oddeľovač",
@@ -257,7 +259,7 @@
           "currentBalanceLabel": "Aktuálny zostatok",
           "currentBalancePlaceholder": "0,00",
           "currentBalanceHint": "Zostatok, ktorý má tento účet práve teraz — import nastaví účet presne na túto hodnotu. Nechajte prázdne, ak chcete použiť súčet importovaných transakcií.",
-          "skippedNote": "Preskočené účty: {count}. Ich transakcie sa neimportujú."
+          "skippedNote": "{count} účet sa preskočí. Jeho transakcie sa neimportujú. | {count} účty sa preskočia. Ich transakcie sa neimportujú. | {count} účtov sa preskočí. Ich transakcie sa neimportujú."
         },
         "categories": {
           "sectionTitle": "Priradenie kategórií",
@@ -307,7 +309,8 @@
           "account": "Účet",
           "currency": "Mena",
           "transactionType": "Typ transakcie",
-          "payee": "Protistrana"
+          "payee": "Protistrana",
+          "tags": "Značky"
         },
         "dateFormat": {
           "label": "Formát dátumu",

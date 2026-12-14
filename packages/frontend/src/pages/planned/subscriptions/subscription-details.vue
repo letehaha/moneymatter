@@ -11,6 +11,7 @@ import {
 } from '@/api/subscriptions';
 import { loadTransactionById } from '@/api/transactions';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import CurrencyIcon from '@/components/common/currency-icon.vue';
 import ResourceNotFound from '@/components/common/resource-not-found.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
@@ -26,7 +27,7 @@ import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subs
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { useFormatCurrency } from '@/composable/formatters';
 import { ApiErrorResponseError, isNotFoundError } from '@/js/errors';
-import { getCurrencyIcon } from '@/js/helpers/currencyImage';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
 import { useTagsStore } from '@/stores';
@@ -114,8 +115,6 @@ watch(
   },
   { immediate: true },
 );
-
-const currencyFlagFailed = ref(false);
 
 const isActionsOpen = ref(false);
 const isBasicsEditorOpen = ref(false);
@@ -212,7 +211,9 @@ const KIND_LABEL_KEYS: Record<SUBSCRIPTION_TYPES, string> = {
 const formattedAmount = computed(() => {
   const sub = subscription.value;
   if (!sub?.expectedAmount || !sub.expectedCurrencyCode) return null;
-  return `${getTransactionTypePrefix(sub.transactionType)}${formatAmountByCurrencyCode(sub.expectedAmount, sub.expectedCurrencyCode)}`;
+  return maskAmountText({
+    text: `${getTransactionTypePrefix(sub.transactionType)}${formatAmountByCurrencyCode({ amount: sub.expectedAmount, currencyCode: sub.expectedCurrencyCode })}`,
+  });
 });
 
 const remindersSummary = computed(() => {
@@ -289,7 +290,7 @@ const installmentProgress = computed(() => {
   const percent = isCompleted.value ? 100 : total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
   const remainingTotal =
     sub.expectedAmount != null && sub.expectedCurrencyCode != null
-      ? formatAmountByCurrencyCode(remaining * sub.expectedAmount, sub.expectedCurrencyCode)
+      ? formatAmountByCurrencyCode({ amount: remaining * sub.expectedAmount, currencyCode: sub.expectedCurrencyCode })
       : null;
 
   return { total, paid, remaining, percent, remainingTotal };
@@ -536,7 +537,7 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
               : $t('planned.subscriptions.resumeSubscription')
           }}
         </Button>
-        <Button variant="destructive" size="sm" @click="isDeleteDialogOpen = true">
+        <Button variant="outline-destructive" size="sm" @click="isDeleteDialogOpen = true">
           <Trash2Icon class="size-4" />
           {{ $t('planned.subscriptions.deleteSubscription') }}
         </Button>
@@ -613,14 +614,7 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
               <dt class="text-muted-foreground">{{ $t('planned.subscriptions.form.currencyLabel') }}</dt>
               <dd class="flex items-center gap-1.5 text-right font-medium">
                 <template v-if="subscription.expectedCurrencyCode">
-                  <img
-                    v-if="!currencyFlagFailed"
-                    :src="getCurrencyIcon(subscription.expectedCurrencyCode)"
-                    :alt="subscription.expectedCurrencyCode"
-                    class="size-3.5 shrink-0 rounded-[2px]"
-                    loading="lazy"
-                    @error="currencyFlagFailed = true"
-                  />
+                  <CurrencyIcon :code="subscription.expectedCurrencyCode" size="size-3.5" />
                   {{ subscription.expectedCurrencyCode }}
                 </template>
                 <template v-else>–</template>
@@ -643,7 +637,16 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
           <dl class="grid gap-1.5 text-sm">
             <div class="flex items-baseline justify-between gap-3">
               <dt class="text-muted-foreground">{{ $t('planned.subscriptions.frequencyLabel') }}</dt>
-              <dd class="text-right font-medium">{{ formatFrequency({ frequency: subscription.frequency, t }) }}</dd>
+              <dd class="text-right font-medium">
+                {{
+                  formatFrequency({
+                    frequency: subscription.frequency,
+                    intervalUnit: subscription.intervalUnit,
+                    intervalCount: subscription.intervalCount,
+                    t,
+                  })
+                }}
+              </dd>
             </div>
             <div class="flex items-baseline justify-between gap-3">
               <dt class="text-muted-foreground">{{ $t('planned.subscriptions.nextExpected') }}</dt>
@@ -688,7 +691,13 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
           <p class="text-sm font-medium">{{ $t(AUTOMATION_MODE_LABEL_KEYS[automationMode]) }}</p>
           <p class="text-muted-foreground mt-0.5 text-sm">
             <template v-if="automationMode === AUTOMATION_MODES.match">
-              {{ $t('planned.subscriptions.form.rulesCount', { count: subscription.matchingRules.rules.length }) }}
+              {{
+                $t(
+                  'planned.subscriptions.form.rulesCount',
+                  { count: subscription.matchingRules.rules.length },
+                  subscription.matchingRules.rules.length,
+                )
+              }}
             </template>
             <template v-else-if="automationMode === AUTOMATION_MODES.record">
               {{
@@ -913,8 +922,15 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
                   <p v-if="period.paidAt" class="text-muted-foreground text-xs">
                     {{ $t('planned.subscriptions.periods.paidAt', { date: format(new Date(period.paidAt), 'PP') }) }}
                   </p>
+                  <p
+                    v-if="period.transactionId && period.transactionInTrash"
+                    class="text-muted-foreground flex items-center gap-1 text-xs"
+                  >
+                    <Trash2Icon class="size-3" />
+                    {{ $t('planned.subscriptions.periods.paymentInTrash') }}
+                  </p>
                   <Button
-                    v-if="period.transactionId"
+                    v-else-if="period.transactionId"
                     type="button"
                     variant="link"
                     size="sm"

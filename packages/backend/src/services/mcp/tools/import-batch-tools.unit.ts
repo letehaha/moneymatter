@@ -1,4 +1,5 @@
 import { type ImportBatchDeleteActiveStatus, ImportSource } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { LockedError, ValidationError } from '@js/errors';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -21,7 +22,7 @@ import { listImportBatchesTool } from './list-import-batches';
 const READER = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const historyService = jest.mocked(listBatchesHistory);

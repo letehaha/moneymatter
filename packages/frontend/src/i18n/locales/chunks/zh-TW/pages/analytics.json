@@ -64,6 +64,7 @@
         "savings": "Savings",
         "taxes": "Taxes",
         "deficit": "Deficit",
+        "debtPaydown": "Debt paydown",
         "other": "Other",
         "noData": "No transactions in this period",
         "noDataHint": "Pick another period or click a bar in the chart above",
@@ -84,7 +85,7 @@
       }
     },
     "trends": {
-      "subtitle": "Compare spending, income and savings with the previous period.",
+      "subtitle": "Compare spending and income with the previous period.",
       "metrics": {
         "expenses": "Expenses",
         "income": "Income",
@@ -95,27 +96,63 @@
         "comparisonPeriod": "Previous period",
         "cumulativeNote": "Cumulative total up to this point"
       },
+      "scope": {
+        "label": "Category scope",
+        "all": "All categories",
+        "up": "Up one level",
+        "transactions": "Transactions",
+        "count": "{count} category | {count} categories",
+        "more": "+{count}",
+        "allExcept": "All except {list}",
+        "clear": "Clear"
+      },
       "categoryBreakdown": {
         "title": "Category breakdown",
         "noData": "No data for this period",
         "viewAll": "View all categories",
-        "moreCount": "{count} more"
+        "moreCount": "{count} more",
+        "noSubcategory": "{name} · no subcategory",
+        "byLevel": "By level",
+        "detail": "Detail",
+        "others": "Others"
+      },
+      "hero": {
+        "vsPrevious": "{percent}% vs previous period",
+        "same": "Same as previous period"
+      },
+      "overTime": {
+        "title": "Over time",
+        "cumulative": "Cumulative",
+        "perPeriod": "Per period",
+        "granularity": {
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transactions",
+        "largest": "Largest",
+        "recent": "Recent"
       },
       "monthlyComparison": {
-        "title": "Monthly comparison",
         "allCategories": "All categories",
         "average": "Average",
         "total": "Total",
-        "vsLastMonth": "vs previous month",
-        "viewTransactions": "View transactions"
-      },
-      "cumulativeProgress": {
-        "title": "Cumulative progress"
+        "vsPrevious": {
+          "monthly": "vs last month",
+          "quarterly": "vs last quarter",
+          "yearly": "vs last year"
+        },
+        "show": {
+          "monthly": "Show this month",
+          "quarterly": "Show quarter",
+          "yearly": "Show year"
+        }
       },
       "filters": {
         "button": "Filters",
         "title": "Filters",
-        "categories": "Categories",
         "include": "Include",
         "exclude": "Exclude",
         "accounts": "Accounts",
@@ -183,7 +220,6 @@
       "planLink": "Plan for FIRE",
       "addToDashboard": "Add to dashboard",
       "addedToDashboard": "FIRE progress added to your dashboard",
-      "addToDashboardFailed": "Couldn't add the widget. Try again.",
       "saveFailed": "Couldn't save your FIRE assumptions. Try again to keep your changes.",
       "loading": "Loading FIRE plan",
       "loadFailed": "Couldn't load the data for your FIRE plan.",
@@ -223,8 +259,9 @@
         "countsPortfolios": "Investment portfolios",
         "countsVentures": "Ventures",
         "countsVehicles": "Vehicles",
-        "countsLoans": "Loans",
-        "countsHint": "Cash and portfolios always count. Loan payments already count as spending, so loans are off by default.",
+        "countsLoans": "Other loans",
+        "countsRealAssets": "Real assets",
+        "countsHint": "Cash and portfolios always count. Loan payments already count as spending, so loans are off by default. A loan linked to an asset or vehicle counts together with it.",
         "archivedNote": "{count} archived account excluded from stats still holds {amount}. {link} | {count} archived accounts excluded from stats still hold {amount}. {link}",
         "archivedNoteLink": "Review",
         "presetLabel": "{label} · ≈{real} real ({nominal} nominal, {inflation} US inflation)",
@@ -618,7 +655,8 @@
       "cash": "Cash & accounts",
       "investments": "Investments",
       "vehicles": "Vehicles",
-      "ventures": "Ventures"
+      "ventures": "Ventures",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "All assets",

@@ -2,10 +2,8 @@ import { api } from '@/api/_api';
 import type { LoanApiResponse, LoanBalanceHistoryPoint } from '@bt/shared/types';
 import { LOAN_TYPE } from '@bt/shared/types';
 
-// The loan/balance-history wire shapes live in @bt/shared/types, shared with the
-// backend serializer so the two can't drift. `LoanApi` keeps the frontend-local
-// name every consumer already imports.
-export type { LoanApiResponse as LoanApi, LoanBalanceHistoryPoint };
+// The loan wire shape lives in @bt/shared/types, shared with the backend serializer so the two can't drift.
+export type { LoanApiResponse as LoanApi };
 
 export const getLoans = async (): Promise<LoanApiResponse[]> => {
   return api.get('/loans');
@@ -25,7 +23,7 @@ export const getLoanBalanceHistory = async ({ id }: { id: string }): Promise<Loa
   return api.get(`/loans/${id}/balance-history`);
 };
 
-/** Decimals in/out – backend converts to cents via @MoneyField columns; never send cents. */
+/** Amounts in and out are decimals; never send cents. */
 export interface CreateLoanPayload {
   name: string;
   currencyCode: string;
@@ -41,6 +39,8 @@ export interface CreateLoanPayload {
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
+  securedByAccountId?: string | null;
+  countPrincipalAsSpending?: boolean;
 }
 
 export const createLoan = async (payload: CreateLoanPayload): Promise<LoanApiResponse> => {
@@ -65,6 +65,13 @@ export interface UpdateLoanPayload {
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
+  securedByAccountId?: string | null;
+  countPrincipalAsSpending?: boolean;
+  /**
+   * Writes the loan's `countPrincipalAsSpending` onto the loan owner's same-currency payments.
+   * Household members' payments keep their own setting.
+   */
+  applyToExistingPayments?: boolean;
 }
 
 export const updateLoan = async ({ id, ...payload }: UpdateLoanPayload & { id: string }): Promise<LoanApiResponse> => {
@@ -88,13 +95,19 @@ interface LinkLoanPaymentsResponse {
 export const linkLoanPayments = async ({
   id,
   transactionIds,
+  principals,
+  interests,
   confirmOverpay,
 }: {
   id: string;
   transactionIds: string[];
+  /** Decimal loan-leg amount by transaction id; same-currency rows only. Omitted rows link at the full amount. */
+  principals?: Record<string, number>;
+  /** Decimal interest by transaction id; same-currency rows only. */
+  interests?: Record<string, number>;
   confirmOverpay?: boolean;
 }): Promise<LinkLoanPaymentsResponse> => {
-  return api.post(`/loans/${id}/link-payments`, { transactionIds, confirmOverpay });
+  return api.post(`/loans/${id}/link-payments`, { transactionIds, principals, interests, confirmOverpay });
 };
 
 interface UnlinkLoanPaymentResponse {

@@ -7,12 +7,17 @@ import {
   unlinkAccountFromBankConnection as apiUnlinkAccountFromBankConnection,
 } from '@/api';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { hasAccountWriteAccess } from '@/composable/use-account-access';
+import { registerFallbackCurrencyMeta } from '@/js/helpers/currency-decimals';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
+  type AccountModel,
   AccountWithRelinkStatus,
+  isValueTrackedCategory,
+  getLoanCollateralKind,
   isDedicatedFlowAccountCategory,
 } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -21,7 +26,18 @@ import { computed, ref, watch } from 'vue';
 
 import { useUserStore } from './user';
 
-const BALANCE_AFFECTING_FIELDS = ['initialBalance', 'currentBalance', 'creditLimit', 'excludeFromStats'];
+const BALANCE_AFFECTING_FIELDS = [
+  'initialBalance',
+  'currentBalance',
+  'creditLimit',
+  'excludeFromStats',
+  'purchasePrice',
+  'purchaseDate',
+];
+
+/** Its balance is only ever set by hand, so no transaction, transfer, plan or import can use it. */
+export const isValueTrackedAccount = ({ account }: { account: Pick<AccountModel, 'accountCategory'> }) =>
+  isValueTrackedCategory({ category: account.accountCategory });
 
 export const useAccountsStore = defineStore('accounts', () => {
   const queryClient = useQueryClient();
@@ -46,6 +62,10 @@ export const useAccountsStore = defineStore('accounts', () => {
   // pruned rather than lingering as a ghost consumers can still resolve.
   watch(accounts, (value) => {
     accountsRecord.value = Object.fromEntries((value ?? []).map((acc) => [acc.id, acc]));
+    // A shared account in a custom currency the viewer never defined still has to render as one.
+    registerFallbackCurrencyMeta({
+      entries: (value ?? []).map((acc) => ({ code: acc.currencyCode, meta: acc.currencyMeta })),
+    });
   });
 
   const accountsCurrencyCodes = computed(() => [...new Set(accounts.value?.map((item) => item.currencyCode) ?? [])]);
@@ -64,21 +84,29 @@ export const useAccountsStore = defineStore('accounts', () => {
     ...systemAccounts.value.filter((item) => item.status === ACCOUNT_STATUSES.archived),
   ]);
 
-  // Vehicle accounts are assets whose balance is owned by the depreciation model
-  // and the override flow — the backend rejects any income/expense/transfer
-  // targeting them (only `transfer_out_wallet` overrides are allowed). Exclude
-  // them from transaction/transfer account pickers so users never select an
-  // account that would 422 on submit. Their value is edited from the vehicle page.
+  // The backend rejects any income/expense/transfer targeting a vehicle (its value comes from the
+  // depreciation model and overrides) or a value-tracked account, so neither appears in pickers.
   const txTargetableAccountsActiveFirst = computed(() =>
-    systemAccountsActiveFirst.value.filter((item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle),
+    systemAccountsActiveFirst.value.filter(
+      (item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle && !isValueTrackedAccount({ account: item }),
+    ),
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
-  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for transfer destinations.
+  // Hide them from source pickers; they stay in txTargetableAccountsActiveFirst for the loan payment picker.
   // Read-only shares are dropped too: picking one disables the whole transaction form.
   const txTargetableSourceAccountsActiveFirst = computed(() =>
     txTargetableAccountsActiveFirst.value.filter(
       (item) => item.accountCategory !== ACCOUNT_CATEGORIES.loan && hasAccountWriteAccess({ account: item }),
+    ),
+  );
+
+  // What a loan or a transaction can be linked to. Only the owner can link.
+  const ownAssetAndVehicleAccounts = computed(() =>
+    (accounts.value ?? []).filter(
+      (item) =>
+        getLoanCollateralKind({ category: item.accountCategory }) !== null &&
+        (!item.share || item.share.isOwner === true),
     ),
   );
 
@@ -87,7 +115,10 @@ export const useAccountsStore = defineStore('accounts', () => {
   // shared with the user.
   const plannedTargetableAccountsActiveFirst = computed(() => {
     const targetable = (accounts.value ?? []).filter(
-      (item) => !isDedicatedFlowAccountCategory(item.accountCategory) && (!item.share || item.share.isOwner === true),
+      (item) =>
+        !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isValueTrackedAccount({ account: item }) &&
+        (!item.share || item.share.isOwner === true),
     );
 
     return [
@@ -96,12 +127,16 @@ export const useAccountsStore = defineStore('accounts', () => {
     ];
   });
 
-  // Vehicle and loan balances are derived (depreciation model / loan anchor), so
-  // data imports must never link imported rows to them or shift their balance.
-  // A bank-linked balance is owned by the provider sync. Import wizards offer only
-  // the remaining accounts as link targets; the backend rejects the rest as well.
+  // Vehicle and loan balances are derived (depreciation model / loan anchor), so imports never touch them.
+  // A bank-linked account is a target only once it has a seam: the backend imports its pre-seam rows
+  // and skips the rest, which the provider sync owns.
   const importLinkableAccounts = computed(() =>
-    systemAccounts.value.filter((item) => !isDedicatedFlowAccountCategory(item.accountCategory)),
+    (accounts.value ?? []).filter(
+      (item) =>
+        !isDedicatedFlowAccountCategory(item.accountCategory) &&
+        !isValueTrackedAccount({ account: item }) &&
+        (!isBankAccount({ account: item }) || !!item.bankSeamAt),
+    ),
   );
 
   /**
@@ -180,6 +215,7 @@ export const useAccountsStore = defineStore('accounts', () => {
     systemAccountsActiveFirst,
     txTargetableAccountsActiveFirst,
     txTargetableSourceAccountsActiveFirst,
+    ownAssetAndVehicleAccounts,
     plannedTargetableAccountsActiveFirst,
     importLinkableAccounts,
     accountsCurrencyCodes,

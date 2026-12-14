@@ -8,6 +8,7 @@
     "allTransactions": "Todas las transacciones",
     "transactions": "Transacciones",
     "transactionGroups": "Grupos",
+    "trash": "Papelera",
     "analytics": "Análisis",
     "optimizations": "Optimizaciones",
     "automations": "Automatizaciones",
@@ -31,6 +32,8 @@
   "sidebar": {
     "collapse": "Contraer barra lateral",
     "expand": "Expandir barra lateral",
+    "hideAmounts": "Hide amounts",
+    "resize": "Redimensionar barra lateral",
     "settings": {
       "title": "Ajustes",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Ocultar saldos cero",
         "description": "Oculte cuentas y grupos con saldo cero"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -53,6 +60,7 @@
       "noPortfolios": "Todavía no hay carteras",
       "ventures": "Ventures",
       "cars": "Coches",
+      "assets": "Assets",
       "loans": "Préstamos",
       "collapseNavigation": "Contraer navegación",
       "viaHousehold": "Compartido a través del hogar de {handle}",

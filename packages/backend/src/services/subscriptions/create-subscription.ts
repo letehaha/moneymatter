@@ -1,22 +1,29 @@
+import { normalizeRecurrence, occurrenceOnOrAfter } from '@bt/shared/subscriptions/recurrence';
 import {
   type EntityLogoPayload,
   RemindBeforePreset,
   SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
+  SUBSCRIPTION_WEEKEND_SHIFTS,
   TRANSACTION_TYPES,
   SubscriptionMatchingRules,
 } from '@bt/shared/types';
-import { Money, centsToApiDecimalOrNull } from '@common/types/money';
+import { roundToCurrency } from '@common/lib/currency-precision';
+import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import { enqueueLogoResolutionAfterCommit, resolveManualLogoFields } from '@services/brand-logos';
 import { withTransaction } from '@services/common/with-transaction';
+import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 
 import {
   assertAmountCurrencyConsistent,
   assertAutoRecordAccountIsManual,
   assertAutoRecordConsistent,
+  assertRecurrenceConsistent,
+  assertSemiMonthlyDaysConsistent,
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
@@ -24,6 +31,7 @@ import {
 } from './helpers';
 import { assertInstallmentScheduleComplete } from './installments';
 import { resolveOpenPeriodStatus } from './resolve-period-status';
+import { periodDateFields, scheduleRuleOf } from './schedule-rule';
 
 interface CreateSubscriptionParams extends EntityLogoPayload {
   userId: number;
@@ -33,6 +41,12 @@ interface CreateSubscriptionParams extends EntityLogoPayload {
   expectedAmount?: number | null;
   expectedCurrencyCode?: string | null;
   frequency: SUBSCRIPTION_FREQUENCIES;
+  intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
+  intervalCount?: number | null;
+  /** One of the two days of a `semi_monthly` schedule; other frequencies take it from `dueDate`. */
+  anchorDay?: number | null;
+  secondAnchorDay?: number | null;
+  weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
@@ -61,12 +75,23 @@ export const createSubscription = withTransaction(
     endDate = null,
     notes = null,
     dueDate = null,
+    frequency,
+    intervalUnit = null,
+    intervalCount = null,
+    anchorDay: semiMonthlyAnchorDay = null,
+    secondAnchorDay = null,
+    weekendShift = null,
     logoDomain,
     logoInitials,
     logoColor,
     logoIcon,
     ...rest
   }: CreateSubscriptionParams) => {
+    await assertCurrencyCodesVisible({
+      userId,
+      codes: [expectedCurrencyCode, ...matchingRules.rules.map((rule) => rule.currencyCode)],
+    });
+
     if (accountId) {
       await validateAccountOwnership({ accountId, userId });
     }
@@ -81,6 +106,13 @@ export const createSubscription = withTransaction(
 
     const uniqueTagIds = [...new Set(tagIds)];
     await validateTagsOwnership({ tagIds: uniqueTagIds, userId });
+
+    // Internal callers skip the request schema, so the recurrence rules are enforced here
+    // too. A step equal to a preset is stored as that preset.
+    assertRecurrenceConsistent({ frequency, intervalUnit, intervalCount });
+    const recurrence = normalizeRecurrence({ frequency, intervalUnit, intervalCount });
+    assertSemiMonthlyDaysConsistent({ frequency, anchorDay: semiMonthlyAnchorDay, secondAnchorDay });
+    const isSemiMonthly = recurrence.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly;
 
     // Enforce the installment invariant here too (not just in the controller) so MCP
     // callers, which reach the service directly, fail cleanly rather than on the DB CHECK.
@@ -117,10 +149,26 @@ export const createSubscription = withTransaction(
 
     // Derive the calendar day from dueDate so recurring logic can anchor
     // future periods to the same day-of-month without reparsing the date.
-    const anchorDay = dueDate ? new Date(dueDate + 'T00:00:00Z').getUTCDate() : null;
+    // Semi-monthly takes both days from the user, since a clamped dueDate
+    // (Nov 30 for "the last day") can't say which day it stands for.
+    let anchorDay: number | null = null;
+    if (isSemiMonthly) {
+      anchorDay = semiMonthlyAnchorDay;
+    } else if (dueDate) {
+      anchorDay = new Date(dueDate + 'T00:00:00Z').getUTCDate();
+    }
 
-    // The API exchanges decimals; the cents-backed column takes a Money directly.
-    const expectedAmountMoney = expectedAmount != null ? Money.fromDecimal(expectedAmount) : null;
+    // The API exchanges decimals; the DECIMAL column takes a Money directly.
+    // It is stored at the decimals of the currency it is billed in.
+    const expectedAmountMoney =
+      expectedAmount != null
+        ? await roundToCurrency({
+            money: Money.fromDecimal(expectedAmount),
+            userId,
+            currencyCode: expectedCurrencyCode!,
+            mode: 'half-up',
+          })
+        : null;
 
     const subscription = await Subscriptions.create({
       userId,
@@ -134,6 +182,9 @@ export const createSubscription = withTransaction(
       notes,
       dueDate,
       anchorDay,
+      secondAnchorDay,
+      weekendShift,
+      ...recurrence,
       ...rest,
       // A supplied logo value is a manual override (`logoSource: 'manual'` makes
       // the resolver treat it as authoritative); null keys on create change
@@ -149,10 +200,11 @@ export const createSubscription = withTransaction(
     // immediately has a trackable payment target. A past dueDate is born overdue
     // (mirrors the cron) instead of showing "in -1 days" until the next cron tick.
     if (dueDate) {
+      const first = occurrenceOnOrAfter({ rule: scheduleRuleOf({ subscription }), date: dueDate });
       await SubscriptionPeriods.create({
         subscriptionId: subscription.id,
-        dueDate,
-        status: resolveOpenPeriodStatus({ dueDate }),
+        ...periodDateFields(first),
+        status: resolveOpenPeriodStatus({ dueDate: first.dueDate }),
       });
     }
 
@@ -161,12 +213,11 @@ export const createSubscription = withTransaction(
     // sees a committed row.
     enqueueLogoResolutionAfterCommit({ entity: 'subscription', id: subscription.id });
 
-    // Surface expectedAmount as a decimal so the response matches GET (the
-    // column holds raw cents).
+    // Surface expectedAmount as a decimal number so the response matches GET.
     const plain = subscription.toJSON() as Subscriptions;
     return {
       ...plain,
-      expectedAmount: centsToApiDecimalOrNull(plain.expectedAmount),
+      expectedAmount: moneyToApiDecimalOrNull(plain.expectedAmount),
       tagIds: uniqueTagIds,
     };
   },

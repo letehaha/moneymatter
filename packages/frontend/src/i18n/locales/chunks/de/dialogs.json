@@ -11,14 +11,14 @@
     },
     "reassignCategory": {
       "title": "Transaktionen neu zuweisen",
-      "description": "Diese Kategorie enthält {count} Transaktion(en). Wähle vor dem Löschen eine neue Kategorie für Transaktionen von \"{categoryName}\".",
+      "description": "Diese Kategorie enthält {count} Transaktion. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\". | Diese Kategorie enthält {count} Transaktionen. Wähle vor dem Löschen eine neue Kategorie für die Transaktionen von \"{categoryName}\".",
       "newCategoryLabel": "Neue Kategorie",
       "newCategoryPlaceholder": "Kategorie auswählen",
       "cancelButton": "Abbrechen",
       "reassignButton": "Neu zuweisen & löschen",
       "reassignButtonLoading": "Wird neu zugewiesen...",
       "notifications": {
-        "success": "{count} Transaktion(en) {newCategoryName} zugewiesen",
+        "success": "{count} Transaktion {newCategoryName} neu zugeordnet | {count} Transaktionen {newCategoryName} neu zugeordnet",
         "error": "Transaktionen konnten nicht neu zugewiesen werden"
       }
     },
@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Beschreibung (optional)",
         "descriptionPlaceholder": "Eine kurze Beschreibung dieses Portfolios...",
+        "externalUrlLabel": "Externe URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Portfolio erstellen",
         "submitButtonLoading": "Wird erstellt..."
       },
@@ -112,6 +114,8 @@
         "externalUrlPlaceholder": "Link zur Bestellung, Buchung oder Belegseite",
         "externalReferenceLabel": "Externe Referenz",
         "externalReferencePlaceholder": "Bestellnummer, Rechnungsnummer, Buchungsreferenz",
+        "linkedAssetLabel": "Vermögenswert oder Fahrzeug",
+        "linkedAssetPlaceholder": "Wähle aus, worum es bei dieser Transaktion geht",
         "location": {
           "label": "Standort",
           "useCurrent": "Meinen Standort verwenden",
@@ -154,6 +158,9 @@
         "targetAmountLabel": "Zielbetrag",
         "targetAmountPlaceholder": "Zielbetrag",
         "plannedLabel": "Geplant",
+        "excludeFromStatsChipLabel": "Aus Statistiken ausschließen",
+        "excludeFromStatsLabel": "Aus Statistiken ausschließen",
+        "excludeFromStatsTooltip": "Hält diese Transaktion aus den Analyseberichten, Dashboard-Widgets, Budgetplänen und Trackern heraus. Sie zählt weiterhin zu deinem Kontostand und bleibt in der Transaktionsliste.",
         "plannedUnavailableNotification": "Geplante Transaktionen sind hier nicht verfügbar, daher wurde die Option deaktiviert.",
         "plannedTooltip": "Erfasse eine anstehende Transaktion. Dein Kontostand bleibt unverändert, bis sie ausgeführt wird.",
         "plannedConnectedAccountTooltip": "Nur geplante Transaktionen können sich auf einem mit der Bank verbundenen Konto befinden. Das Deaktivieren löscht das Konto und das Datum.",
@@ -168,8 +175,9 @@
         "closeButton": "Schließen",
         "deleteButton": "Löschen",
         "deleteAriaLabel": "Transaktion löschen",
-        "deleteConfirmTitle": "Diese Transaktion löschen?",
-        "deleteConfirmDescription": "Dies kann nicht rückgängig gemacht werden. Alle damit verknüpften Aufteilungen und Rückerstattungslinks werden ebenfalls entfernt.",
+        "deleteConfirmTitle": "In den Papierkorb verschieben?",
+        "deleteConfirmDescription": "Sie bleibt 30 Tage lang im Papierkorb und kann bis dahin wiederhergestellt werden.",
+        "deleteBlockedByPayment": "Entferne es zuerst von der Zahlung, um es zu löschen",
         "createAriaLabel": "Transaktion erstellen",
         "editAriaLabel": "Transaktion bearbeiten",
         "loadingButton": "Laden...",
@@ -194,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Erfasst die Umbuchung für die Einzahlungshistorie, ohne dem Portfolio Bargeld hinzuzufügen. Verwende dies für ältere Transaktionen, wenn das Portfolio bereits mit seinem aktuellen Kontostand eingerichtet wurde.",
         "selectPortfolioPlaceholder": "Portfolio auswählen",
         "noPortfoliosExist": "Keine Portfolios vorhanden",
-        "destinationTypeLoan": "Kredit",
-        "toLoanLabel": "An Kredit",
-        "selectLoanPlaceholder": "Kredit auswählen",
-        "noLoansExist": "Keine Kredite vorhanden",
         "validation": {
           "required": "Dieses Feld ist erforderlich",
           "minValue": "Der Betrag muss 0 oder größer sein",
@@ -254,11 +258,6 @@
           "editHint": "Das Entfernen eines Kontos löscht nur dessen Teil. Wenn ein Konto übrig bleibt, wird dies zu einer regulären Transaktion.",
           "syncedHint": "Hier können nur Konten hinzugefügt werden, die du manuell verwaltet hast.",
           "splitUnavailableHint": "Eine Aufteilung nach Kategorie ist beim Bezahlen von mehreren Konten nicht verfügbar.",
-          "deleteTitle": "Diese Transaktion löschen?",
-          "deleteDescription": "Es ist auf {count} Konten aufgeteilt. Alle Teile werden gelöscht und ihre Salden aktualisiert.",
-          "deleteSinglePartHint": "Um nur einen Teil zu entfernen, verwende × daneben im Bearbeitungsformular.",
-          "deleteBoth": "Beide löschen",
-          "deleteAll": "Alle Teile löschen",
           "linkExisting": "Bestehende verknüpfen",
           "linkedChangesTitle": "Änderungen beim Speichern",
           "linkedChangesTakes": "Übernimmt die Kategorie, den Zahlungsempfänger, die Notiz und die Tags dieser Transaktion.",
@@ -272,9 +271,6 @@
           "rateValue": "1 {from} = {rate} {to}",
           "convertedHint": "Mit dem Marktkurs vorausgefüllt. Ändere den {currency}-Betrag so, dass er dem entspricht, was du tatsächlich gezahlt hast.",
           "noMarketRate": "Kein Marktkurs für {currency} – gib den Betrag manuell ein.",
-          "deleteLinkedDescription": "Hier hinzugefügte Teile werden gelöscht. Bei verknüpften Teilen wird nur die Verknüpfung aufgehoben – sie bleiben als eigene Transaktionen bestehen.",
-          "partDeleted": "Gelöscht",
-          "partKept": "Behalten",
           "linkPicker": {
             "title": "Bestehende Transaktionen verknüpfen",
             "windowHint": "Innerhalb von {days} Tagen ab dem {date}",
@@ -305,9 +301,9 @@
         "resetButton": "Zurücksetzen",
         "applyButton": "Anwenden",
         "noMoreTransactions": "Keine weiteren Transaktionen zum Laden",
-        "noIncomeTransactions": "Es gibt keine Einnahme-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noExpenseTransactions": "Es gibt keine Ausgabe-Transaktionen im System, die nicht bereits als Rückerstattung markiert sind. Erstelle welche, um fortzufahren",
-        "noTransactions": "Es gibt keine Transaktionen zur Auswahl. Erstelle welche, um fortzufahren",
+        "noIncomeTransactions": "Es gibt keine Einnahmetransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noExpenseTransactions": "Es gibt keine Ausgabentransaktionen im System, die nicht bereits als Rückerstattungen markiert sind. Erstelle welche, um fortzufahren",
+        "noTransactions": "Es gibt keine Transaktionen zum Auswählen. Erstelle welche, um fortzufahren",
         "resetFiltersButton": "Filter zurücksetzen",
         "recommendedLabel": "Empfohlen",
         "allTransactionsLabel": "Alle Transaktionen",
@@ -322,6 +318,7 @@
         "mainCategoryLabel": "Hauptkategorie",
         "selectCategoryPlaceholder": "Kategorie auswählen",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Notiz (optional)",
         "addCategoryButton": "Kategorie hinzufügen",
         "removeRowLabel": "Kategorie löschen",
         "totalAmountLabel": "Gesamtbetrag",
@@ -333,13 +330,12 @@
         "saveSplitsButton": "Aufteilungen speichern",
         "errors": {
           "amountMustBePositive": "Betrag muss positiv sein",
-          "duplicateCategory": "Doppelte Kategorie",
-          "cannotUseMainCategory": "Hauptkategorie kann nicht in Aufteilungen verwendet werden"
+          "duplicateCategory": "Doppelte Kategorie"
         }
       },
       "markAsRefund": {
         "linkRefund": "Rückerstattung verknüpfen",
-        "refundedByCreationHint": "\"Rückerstattet von\" wird verfügbar, nachdem die Transaktion erstellt wurde.",
+        "refundedByCreationHint": "Speichere diesen Datensatz zuerst, um Rückerstattungen zu verknüpfen, die danach datiert sind",
         "saveButton": "Speichern",
         "confirmButton": "Bestätigen",
         "linkedRefunds": "Verknüpfte Rückerstattungen",
@@ -351,43 +347,43 @@
         "linkRemovedOnTypeChange": "Rückerstattungsverknüpfung entfernt, da sich der Transaktionstyp geändert hat.",
         "summaryEmpty": "Noch nichts ausgewählt",
         "sharePlaceholder": "Betrag",
-        "shareInputLabel": "Refund share for {name}",
-        "shareErrorNonPositive": "Enter an amount above zero",
-        "shareErrorExceedsPurchase": "More than what is left of this purchase ({amount})",
-        "loadFailed": "Refund links couldn't be loaded, so refund editing is disabled.",
-        "externalLink": "Refund of a transaction outside the app",
-        "adjustAmountsLink": "Adjust amounts",
-        "adjustTitle": "Adjust how the refund is split",
-        "adjustDescription": "This {amount} refund is linked to {count} purchase. By default it counts as refunding the purchase in full, up to what the refund covers. Lower the number if the shop gave back only part of it. Reports then subtract exactly that amount from the purchase's category. | This {amount} refund is linked to {count} purchases. By default each purchase counts as refunded in full, up to what the refund covers. Lower a number if the shop gave back only part of that purchase. Reports then subtract exactly that amount from the purchase's category.",
-        "adjustYouPaid": "you paid {amount}",
-        "adjustRefundedLabel": "Refunded",
-        "adjustWholeButton": "Whole",
-        "adjustResetButton": "Reset to whole purchases",
-        "adjustHintWhole": "Whole purchase.",
-        "adjustHintRest": "Covers what is left of this purchase after other refunds.",
-        "adjustHintPartial": "Partial. {amount} of this purchase stays as spent.",
-        "adjustHintCross": "{share} ≈ {amount}, since the purchase is in another currency.",
-        "adjustWarningCross": "More than the purchase is worth at current rates (≈ {amount}). Check the amount.",
-        "nothingLeftHint": "Nothing of this refund is left. Untick a purchase or adjust amounts.",
-        "purchaseFullyRefundedHint": "This purchase is already fully refunded by other refunds.",
-        "purchasePaidBackHint": "This purchase is already fully paid back. Untick a refund first.",
-        "externalLinkReplaceNotice": "This refund is marked as paying back a purchase outside the app. Linking a purchase replaces that.",
-        "footerPurchasesTicked": "{count} purchase ticked | {count} purchases ticked",
-        "footerRefundsTicked": "{count} refund ticked | {count} refunds ticked",
-        "sharesInvalid": "Some amounts need fixing. Open “Adjust amounts”.",
-        "refundsOverPurchase": "These refunds add up to more than the purchase. Untick one.",
-        "sharesOverRefund": "The linked shares add up to more than this refund. Open the link to adjust them.",
-        "notCoveredWillUnlink": "Not covered by this refund, it will be unlinked on save",
-        "directionEmpty": "Tick earlier records this one refunds, or later records that refund it"
+        "shareInputLabel": "Rückerstattungsanteil für {name}",
+        "shareErrorNonPositive": "Gib einen Betrag größer als Null ein",
+        "shareErrorExceedsPurchase": "Mehr als von diesem Kauf übrig ist ({amount})",
+        "loadFailed": "Rückerstattungs-Links konnten nicht geladen werden, daher ist die Bearbeitung von Rückerstattungen deaktiviert.",
+        "externalLink": "Rückerstattung einer Transaktion außerhalb der App",
+        "adjustAmountsLink": "Beträge anpassen",
+        "adjustTitle": "Anpassen, wie die Rückerstattung aufgeteilt wird",
+        "adjustDescription": "Diese {amount}-Rückerstattung ist mit {count} Kauf verknüpft. Standardmäßig wird sie so gezählt, dass der Kauf vollständig erstattet wird, bis zu dem Betrag, den die Rückerstattung abdeckt. Verringere den Wert, wenn das Geschäft nur einen Teil davon zurückerstattet hat. Berichte ziehen diesen Betrag dann genau von der Kategorie des Kaufs ab. | Diese {amount}-Rückerstattung ist mit {count} Käufen verknüpft. Standardmäßig wird jeder Kauf so gezählt, dass er vollständig erstattet wird, bis zu dem Betrag, den die Rückerstattung abdeckt. Verringere den Wert, wenn das Geschäft nur einen Teil dieses Kaufs zurückerstattet hat. Berichte ziehen diesen Betrag dann genau von der Kategorie des Kaufs ab.",
+        "adjustYouPaid": "du hast {amount} bezahlt",
+        "adjustRefundedLabel": "Erstattet",
+        "adjustWholeButton": "Vollständig",
+        "adjustResetButton": "Auf vollständige Käufe zurücksetzen",
+        "adjustHintWhole": "Gesamter Kauf.",
+        "adjustHintRest": "Deckt ab, was von diesem Kauf nach anderen Rückerstattungen übrig ist.",
+        "adjustHintPartial": "Teilweise. {amount} dieses Kaufs verbleiben als ausgegeben.",
+        "adjustHintCross": "{share} ≈ {amount}, da der Kauf in einer anderen Währung erfolgte.",
+        "adjustWarningCross": "Mehr als der Kauf zu aktuellen Kursen wert ist (≈ {amount}). Überprüfe den Betrag.",
+        "nothingLeftHint": "Von dieser Rückerstattung ist nichts mehr übrig. Wähle einen Kauf ab oder passe die Beträge an.",
+        "purchaseFullyRefundedHint": "Dieser Kauf wurde bereits durch andere Rückerstattungen vollständig erstattet.",
+        "purchasePaidBackHint": "Dieser Kauf ist bereits vollständig zurückgezahlt. Wähle zuerst eine Rückerstattung ab.",
+        "externalLinkReplaceNotice": "Diese Rückerstattung ist so markiert, dass sie einen Kauf außerhalb der App zurückzahlt. Das Verknüpfen eines Kaufs ersetzt dies.",
+        "footerPurchasesTicked": "{count} Kauf ausgewählt | {count} Käufe ausgewählt",
+        "footerRefundsTicked": "{count} Rückerstattung ausgewählt | {count} Rückerstattungen ausgewählt",
+        "sharesInvalid": "Einige Beträge müssen korrigiert werden. Öffne \"Beträge anpassen\".",
+        "refundsOverPurchase": "Diese Rückerstattungen summieren sich auf mehr als den Kauf. Wähle eine ab.",
+        "sharesOverRefund": "Die verknüpften Anteile summieren sich auf mehr als diese Rückerstattung. Öffne den Link, um sie anzupassen.",
+        "notCoveredWillUnlink": "Nicht von dieser Rückerstattung abgedeckt, die Verknüpfung wird beim Speichern aufgehoben",
+        "directionEmpty": "Wähle frühere Datensätze aus, die diese erstattet, oder spätere Datensätze, die sie erstatten"
       },
       "refundInfo": {
         "trigger": "Wie funktioniert das?",
         "title": "Über Rückerstattungstransaktionen",
-        "description": "Diese Aktion verknüpft die aktuelle Transaktion [Ausgabe/Einnahme] als Rückerstattung mit einer vorherigen bestehenden Transaktion.",
+        "description": "Diese Aktion verknüpft die aktuelle Transaktion [Ausgabe/Einnahme] als Rückerstattung mit einer oder mehreren bestehenden Transaktionen. Wenn sie mehrere abdeckt, weise jeder einen Anteil des Rückerstattungsbetrags zu.",
         "howItWorks": {
           "title": "Wie es funktioniert:",
-          "expenseRefund": "Für eine Ausgabenerstattung: Wähle die ursprüngliche Einnahme-Transaktion aus.",
-          "incomeRefund": "Für eine Einnahmenerstattung: Wähle die ursprüngliche Ausgaben-Transaktion aus.",
+          "expenseRefund": "Für eine Ausgabenrückerstattung: Wähle die ursprünglichen Einnahmetransaktionen aus.",
+          "incomeRefund": "Für eine Einnahmenrückerstattung: Wähle die ursprünglichen Ausgabentransaktionen aus.",
           "noOriginal": "Du kannst jede Transaktion als Rückerstattung markieren, selbst wenn keine \"ursprüngliche\" Transaktion im System vorhanden ist. Nützlich, falls du kein Konto mit der ursprünglichen Transaktion im System hast."
         },
         "benefits": {
@@ -442,8 +438,14 @@
       "ventureLinked": {
         "title": "Mit Beteiligung verknüpfte Transaktion",
         "description": "Diese Transaktion ist mit einem Ereignis einer Beteiligung verknüpft.",
-        "editHint": "Bearbeite oder trenne sie in der Ereignis-Timeline der zugehörigen Beteiligung.",
+        "editHint": "Um die Verknüpfung zu lösen, lösche das zugehörige Ereignis aus der Ereignis-Timeline des Venture-Deals. Die Transaktion wird wieder zu einer normalen Ausgabe oder Einnahme.",
         "openVenture": "Beteiligung öffnen"
+      },
+      "valuationLinked": {
+        "title": "Bewertung",
+        "description": "Diese Zeile legt den Wert von {name} fest. Der Betrag ist die Veränderung zum vorherigen Wert und wird automatisch berechnet.",
+        "editHint": "Ändere oder lösche sie auf der Kontoseite.",
+        "openAccount": "{name} öffnen"
       },
       "vehicleLinked": {
         "title": "Fahrzeugwertanpassung",
@@ -504,6 +506,24 @@
           "update": "Vorlage konnte nicht aktualisiert werden. Bitte versuche es erneut.",
           "delete": "Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -710,9 +730,9 @@
       "emailPlaceholder": "name{'@'}example.com",
       "permissionLabel": "Berechtigung",
       "permissions": {
-        "read": "Nur lesen",
-        "write": "Lesen & Transaktionen hinzufügen",
-        "manage": "Vollzugriff"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "writeScopeLabel": "Bearbeitungsumfang für Transaktionen",
       "writeScope": {
@@ -723,13 +743,13 @@
       "householdLookupFailed": "Haushaltsmitgliedschaft konnte nicht geprüft werden – Fortfahren ohne den Hinweis.",
       "cancel": "Abbrechen",
       "send": "Einladung senden",
-      "success": "Einladungsanfrage übermittelt. Falls ein Nutzer mit dieser Adresse registriert ist, erhält er eine Einladung.",
+      "success": "Einladung gesendet. Die Person erhält eine E-Mail mit einem Link zum Annehmen. Falls noch kein Konto vorhanden ist, kann sie sich mit dieser Adresse registrieren.",
       "error": "Einladung konnte nicht gesendet werden. Bitte versuche es erneut.",
       "emailSendFailedWarning": "Einladung gespeichert, aber die E-Mail konnte nicht gesendet werden. Der Empfänger hat möglicherweise keine Benachrichtigung erhalten — versuche es später erneut."
     },
     "shareBudgetDialog": {
       "title": "Tracker teilen",
-      "description": "Lade jemanden ein, diesen Tracker einzusehen und eigene Transaktionen dazu beizutragen. {name}.",
+      "description": "Lade jemanden zum Tracker \"{name}\" ein. Mit \"Nur ansehen\" kann die Person ihn einsehen; mit \"Eigene Transaktionen anhängen\" kann sie zusätzlich eigene Transaktionen hinzufügen.",
       "emailLabel": "E-Mail",
       "emailPlaceholder": "Empfänger E-Mail",
       "permissionLabel": "Berechtigung",
@@ -767,9 +787,9 @@
       "permissionLabel": "Berechtigungsstufe",
       "expiresLabel": "Läuft ab am",
       "permissions": {
-        "read": "Nur lesen",
-        "write": "Lesen + Schreiben",
-        "manage": "Verwalten"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "unknownOwner": "Ein MoneyMatter-Nutzer",
       "unknownResource": "eine geteilte Ressource",
@@ -788,8 +808,8 @@
         "permissionLabel": "Deren Berechtigung",
         "writeScopeLabel": "Bearbeitungsumfang",
         "permissions": {
-          "read": "Nur lesen",
-          "write": "Schreiben"
+          "read": "Nur anzeigen",
+          "write": "Kann bearbeiten"
         },
         "writeScope": {
           "all": "Jedes Konto",
@@ -859,26 +879,42 @@
       "targetAmountLabel": "Auf Kredit angerechneter Betrag",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Quellkonto ist in {source}, Kredit ist in {loan}. Wir rechnen den Betrag mit dem aktuellen Wechselkurs um – passe ihn an, falls deine Bank einen anderen Kurs angewendet hat.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Speichern",
       "recordButton": "Erfassen",
       "overdrawWarning": "Das ist mehr als der Kontostand von {account} und wird das Konto überziehen.",
       "preAnchorWarning": "Diese Zahlung liegt vor dem Stichtag des Kreditsaldos ({date}), wird daher als Historie gespeichert und verringert nicht den offenen Saldo.",
       "overpayError": "Zahlung übersteigt den verbleibenden Kreditsaldo ({max}).",
       "deleteConfirmTitle": "Diese Zahlung löschen?",
-      "deleteConfirmDescription": "Beide Seiten der Umbuchung werden entfernt und der Kreditsaldo wird wiederhergestellt. Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirmDescription": "Beide Seiten der Umbuchung werden in den Papierkorb verschoben und der Kreditsaldo wird wiederhergestellt. Sie bleiben dort 30 Tage lang und können bis dahin wiederhergestellt werden.",
       "preAnchorHint": "Dieses Datum liegt vor dem Stichtag des Kreditsaldos, daher ändert diese Zahlung nicht den offenen Saldo — sie ist bereits im Anfangssaldo enthalten.",
       "unlinkButton": "Trennen",
       "unlinkConfirmTitle": "Diese Zahlung trennen?",
       "unlinkConfirmDescription": "Die Transaktion bleibt als reguläre Ausgabe erhalten, wird aber von diesem Kredit entfernt. Der Kreditsaldo wird neu berechnet.",
       "unlinkSuccess": "Zahlung getrennt",
       "unlinkError": "Zahlung konnte nicht getrennt werden. Bitte versuche es erneut.",
-      "syncedAccountHint": "Zahlung von einem synchronisierten Konto? Verwende \"Zahlungen verknüpfen\", um stattdessen die importierte Ausgabe anzuhängen.",
+      "syncedAccountHint": "Zahlst du über ein synchronisiertes Konto? Sobald die Banktransaktion importiert wurde, öffne diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie stattdessen aus.",
       "sourceInfo": {
         "trigger": "Weitere Details",
         "title": "Warum nur diese Konten?",
         "manualOnly": "Diese Auswahl zeigt nur deine manuell verwalteten Konten.",
         "whySynced": "Transaktionen von synchronisierten Konten werden direkt von deiner Bank importiert. Das Erfassen einer Kreditrückzahlung an dieser Stelle würde ein Duplikat der von deiner Bank gesendeten Transaktion erzeugen.",
-        "howToLink": "Öffne stattdessen die Banktransaktion, sobald sie erscheint, und wähle \"Zahlungen verknüpfen\", um sie diesem Kredit zuzuweisen. Das bewahrt eine eindeutige Datenbasis und aktualisiert den Kreditsaldo korrekt."
+        "howToLink": "Sobald die Banktransaktion erscheint, öffne stattdessen diesen Kredit, wähle \"Mehr → Frühere Zahlungen verknüpfen\" und wähle sie aus. So bleibt alles an einer Stelle konsistent und der Kreditsaldo wird korrekt aktualisiert."
       }
     }
   }

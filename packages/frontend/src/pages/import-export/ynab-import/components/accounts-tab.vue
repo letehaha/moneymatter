@@ -28,7 +28,7 @@
           <AccountPickRow
             :account="acc"
             :mapping="store.accountPicks[acc.originalName]"
-            :currency-options="currencyOptions"
+            :currencies="currencies"
             @update="(mapping) => (store.accountPicks[acc.originalName] = mapping)"
             @toggle-skip="store.toggleAccountSkip({ accountName: acc.originalName })"
           />
@@ -41,16 +41,15 @@
 <script setup lang="ts">
 import { Callout } from '@/components/lib/ui/callout';
 import { useImportYnabStore } from '@/stores/import-ynab';
-import type { YnabParseAccount } from '@bt/shared/types';
+import type { CurrencyModel, YnabParseAccount } from '@bt/shared/types';
 
 import AccountPickRow from './account-pick-row.vue';
 import EmptyList from './empty-list.vue';
-import type { CurrencyOption } from './preview-step.vue';
 import VirtualList from '@/components/common/virtual-list.vue';
 
 defineProps<{
   accounts: YnabParseAccount[];
-  currencyOptions: CurrencyOption[];
+  currencies: CurrencyModel[];
 }>();
 
 const store = useImportYnabStore();

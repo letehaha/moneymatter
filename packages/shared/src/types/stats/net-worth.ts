@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '../accounts';
+import { ACCOUNT_CATEGORIES, type LoanCollateralKind } from '../accounts';
 import type { RecordId } from '../record-id';
 
 // Net Worth Drivers Analytics
@@ -134,7 +134,7 @@ export type NetWorthLiabilityKind = (typeof NET_WORTH_LIABILITY_KINDS)[number];
 // `cash` folds every deposit account (regular/savings/cash, plus a positive-balance
 // card or overdraft) into one bucket. The client derives filtered views by toggling
 // kinds, so it never refetches.
-export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures'] as const;
+export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures', 'realAssets'] as const;
 export type NetWorthAssetKind = (typeof NET_WORTH_ASSET_KINDS)[number];
 
 // Every amount below is a decimal in the user's base currency.
@@ -145,7 +145,9 @@ export interface NetWorthHistoryPoint {
   // Balance per asset kind, keyed by `NET_WORTH_ASSET_KINDS`. `cash` is signed —
   // it folds every deposit account (an overdrawn one subtracts) plus any card or
   // overdraft holding a positive balance. `investments` is portfolios (holdings
-  // plus uninvested cash); `vehicles` and `ventures` are their valued balances.
+  // plus uninvested cash); `vehicles` and `ventures` are their valued balances;
+  // `realAssets` is the value of `asset` accounts; without the `splitRealAssets`
+  // query param they fold into `cash` and `realAssets` reads 0.
   assets: Record<NetWorthAssetKind, number>;
   // Sum of `assets` values.
   assetsTotal: number;
@@ -156,6 +158,9 @@ export interface NetWorthHistoryPoint {
   liabilities: Record<NetWorthLiabilityKind, number>;
   // Sum of `liabilities` values. Signed, negative = owed.
   liabilitiesTotal: number;
+  // The part of `liabilities.loan` secured by `asset` accounts and by vehicles, signed
+  // like it. Every point uses today's links. Already inside `liabilitiesTotal`.
+  loanSecuredBy: Record<LoanCollateralKind, number>;
   // assetsTotal + liabilitiesTotal.
   netWorth: number;
 }

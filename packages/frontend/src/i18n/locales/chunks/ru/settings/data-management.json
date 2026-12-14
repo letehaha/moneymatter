@@ -35,6 +35,9 @@
         "title": "Microsoft Money",
         "listDescription": "Импорт файла .mny из Microsoft Money"
       },
+      "messageImport": {
+        "title": "iOS message sync"
+      },
       "importHistory": {
         "title": "История импорта",
         "listDescription": "Просмотр предыдущих импортов и созданных ими данных"
@@ -73,7 +76,7 @@
           "deselectAll": "Снять выбор",
           "transactions": "Транзакции и счета",
           "transactionsDescription": "Транзакции, счета, история балансов, категории, теги, транспортные средства",
-          "budgets": "Бюджеты",
+          "budgets": "Трекеры",
           "budgetsDescription": "Пользовательские бюджеты со связанными категориями и итогами расходов",
           "subscriptions": "Регулярные платежи и напоминания",
           "subscriptionsDescription": "Регулярные платежи, подписки и напоминания о счетах",
@@ -94,9 +97,9 @@
           "clear": "Очистить диапазон дат"
         },
         "accounts": {
-          "label": "Счета",
+          "label": "Accounts",
           "helper": "Export only the selected accounts with their transactions and balance history. Leave empty to export all accounts.",
-          "placeholder": "Все счета"
+          "placeholder": "All accounts"
         },
         "listDescription": "Скачайте ZIP для таблиц, налогов или переноса данных"
       }

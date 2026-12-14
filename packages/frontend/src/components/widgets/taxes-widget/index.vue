@@ -6,7 +6,7 @@ import { ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import { Button, buttonVariants } from '@/components/lib/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
+import WidgetSettingsPopover from '@/components/widgets/components/widget-settings-popover.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { AVERAGE_LINE_COLOR } from '@/composable/charts/render-average-line';
@@ -16,15 +16,7 @@ import { useFormatCurrency } from '@/composable/formatters';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useCategoriesStore, useRootStore } from '@/stores';
-import {
-  ArrowLeftIcon,
-  ArrowUpRightIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  InfoIcon,
-  LandmarkIcon,
-  SettingsIcon,
-} from '@lucide/vue';
+import { ArrowLeftIcon, ArrowUpRightIcon, CheckIcon, ChevronRightIcon, InfoIcon, LandmarkIcon } from '@lucide/vue';
 import { useQuery } from '@tanstack/vue-query';
 import { endOfMonth, format, parseISO, startOfMonth, subMonths } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -33,7 +25,7 @@ import { type Ref, computed, inject, ref, watch } from 'vue';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import TaxesSkeleton from '../skeletons/taxes-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { OTHER_SEGMENT_ID, buildTaxSummary, withDirectChildren } from './build-tax-summary';
 
@@ -57,9 +49,7 @@ watch(isSettingsOpen, (open) => {
   if (!open) setTimeout(() => (settingsView.value = 'main'), PANEL_SLIDE_MS);
 });
 const saveWidgetConfig =
-  inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-    'dashboard-save-widget-config',
-  );
+  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 const { t } = useI18n();
 const { addErrorNotification } = useNotificationCenter();
 
@@ -67,7 +57,7 @@ const onWindowChange = async ({ months }: { months: string }) => {
   settingsView.value = 'main';
   if (!saveWidgetConfig || !widgetConfigRef?.value) return;
   try {
-    await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: { months } });
+    await saveWidgetConfig({ id: widgetConfigRef.value.id, config: { months } });
   } catch (error) {
     if (error instanceof ApiErrorResponseError) {
       addErrorNotification(error.data.message ?? error.message);
@@ -216,74 +206,67 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
         </span>
       </DesktopOnlyTooltip>
 
-      <Popover v-model:open="isSettingsOpen">
-        <PopoverTrigger as-child>
-          <Button size="icon-sm" variant="ghost" :aria-label="$t('common.actions.settings')">
-            <SettingsIcon class="text-muted-foreground size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-64 overflow-hidden p-0" align="end">
-          <SlidingPanels v-model="settingsView" :panels="['main', 'months']">
-            <template #main>
-              <div class="flex flex-col">
-                <header class="border-b px-3 py-2 text-sm font-medium">
-                  {{ $t('common.actions.settings') }}
-                </header>
+      <WidgetSettingsPopover v-model:open="isSettingsOpen" content-class="w-64">
+        <SlidingPanels v-model="settingsView" :panels="['main', 'months']">
+          <template #main>
+            <div class="flex flex-col">
+              <header class="border-b px-3 py-2 text-sm font-medium">
+                {{ $t('common.actions.settings') }}
+              </header>
 
-                <div class="flex flex-col p-2">
-                  <button
-                    type="button"
-                    class="hover:bg-accent flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                    @click="settingsView = 'months'"
-                  >
-                    <span class="flex flex-col">
-                      <span class="text-sm font-medium">
-                        {{ $t('dashboard.widgets.taxes.config.months.label') }}
-                      </span>
-                      <span class="text-muted-foreground text-xs">
-                        {{ $t(`dashboard.widgets.taxes.lastMonths.m${windowMonths}`) }}
-                      </span>
+              <div class="flex flex-col p-2">
+                <button
+                  type="button"
+                  class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+                  @click="settingsView = 'months'"
+                >
+                  <span class="flex flex-col">
+                    <span class="text-sm font-medium">
+                      {{ $t('dashboard.widgets.taxes.config.months.label') }}
                     </span>
-                    <ChevronRightIcon class="text-muted-foreground size-4" />
-                  </button>
-                </div>
-              </div>
-            </template>
-
-            <template #months>
-              <div class="flex flex-col">
-                <header class="flex items-center gap-2 border-b px-2 py-2">
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    type="button"
-                    :aria-label="$t('common.actions.back')"
-                    @click="settingsView = 'main'"
-                  >
-                    <ArrowLeftIcon class="size-4" />
-                  </Button>
-                  <span class="text-sm font-medium">
-                    {{ $t('dashboard.widgets.taxes.config.months.label') }}
+                    <span class="text-muted-foreground text-xs">
+                      {{ $t(`dashboard.widgets.taxes.lastMonths.m${windowMonths}`) }}
+                    </span>
                   </span>
-                </header>
-
-                <div class="flex flex-col p-2">
-                  <button
-                    v-for="option in WINDOW_OPTIONS"
-                    :key="option"
-                    type="button"
-                    class="hover:bg-accent flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
-                    @click="onWindowChange({ months: option })"
-                  >
-                    <span class="text-sm">{{ $t(`dashboard.widgets.taxes.lastMonths.m${option}`) }}</span>
-                    <CheckIcon v-if="String(windowMonths) === option" class="text-primary-text size-4" />
-                  </button>
-                </div>
+                  <ChevronRightIcon class="text-muted-foreground size-4" />
+                </button>
               </div>
-            </template>
-          </SlidingPanels>
-        </PopoverContent>
-      </Popover>
+            </div>
+          </template>
+
+          <template #months>
+            <div class="flex flex-col">
+              <header class="flex items-center gap-2 border-b px-2 py-2">
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  type="button"
+                  :aria-label="$t('common.actions.back')"
+                  @click="settingsView = 'main'"
+                >
+                  <ArrowLeftIcon class="size-4" />
+                </Button>
+                <span class="text-sm font-medium">
+                  {{ $t('dashboard.widgets.taxes.config.months.label') }}
+                </span>
+              </header>
+
+              <div class="flex flex-col p-2">
+                <button
+                  v-for="option in WINDOW_OPTIONS"
+                  :key="option"
+                  type="button"
+                  class="hover:bg-hover flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors"
+                  @click="onWindowChange({ months: option })"
+                >
+                  <span class="text-sm">{{ $t(`dashboard.widgets.taxes.lastMonths.m${option}`) }}</span>
+                  <CheckIcon v-if="String(windowMonths) === option" class="text-primary-text size-4" />
+                </button>
+              </div>
+            </div>
+          </template>
+        </SlidingPanels>
+      </WidgetSettingsPopover>
     </template>
 
     <template v-if="isError && !summary">
@@ -291,7 +274,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     </template>
 
     <template v-else-if="isSettingsPending || (hasTaxCategories && !summary)">
-      <LoadingState />
+      <TaxesSkeleton />
     </template>
 
     <div
@@ -308,7 +291,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
       </p>
       <router-link
         :class="buttonVariants({ variant: 'outline', size: 'sm', class: 'mt-2' })"
-        :to="{ name: ROUTES_NAMES.settingsGeneral }"
+        :to="{ name: ROUTES_NAMES.settingsTransactions }"
       >
         {{ $t('dashboard.widgets.taxes.noCategories.action') }}
       </router-link>
@@ -323,7 +306,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     <div v-else-if="summary" class="flex h-full flex-col gap-3">
       <div class="flex items-baseline justify-between gap-2">
         <div>
-          <span class="text-primary-text text-2xl font-bold tracking-tight tabular-nums">
+          <span class="text-foreground text-2xl font-bold tracking-tight tabular-nums">
             {{ formatRate({ rate: summary.current.rate }) }}
           </span>
           <span class="text-muted-foreground ml-1.5 text-xs">{{ $t('dashboard.widgets.taxes.ofIncome') }}</span>

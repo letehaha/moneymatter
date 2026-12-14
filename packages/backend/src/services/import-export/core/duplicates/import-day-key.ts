@@ -1,9 +1,12 @@
+import { toZonedWallClock } from '@common/utils/date';
+
 /**
- * Returns the calendar-day portion of an ISO instant string (YYYY-MM-DD).
- * Duplicate matching is day-granular, so all date keys use this helper to
- * ensure consistent truncation across the fetch-window bounds, the existing-
- * transaction index, and the incoming row key.
+ * The calendar day (YYYY-MM-DD) of an ISO instant in `timezone`. Duplicate matching is
+ * day-granular, so the fetch-window bounds, the existing-transaction index and the incoming
+ * row key all use this helper with the same zone.
  */
-export function importDayKey({ iso }: { iso: string }): string {
-  return iso.split('T')[0]!;
+export function importDayKey({ iso, timezone = 'UTC' }: { iso: string; timezone?: string }): string {
+  return toZonedWallClock({ date: new Date(iso), timezone })
+    .toISOString()
+    .slice(0, 10);
 }

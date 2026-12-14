@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Pridať widgety",
+      "description": "Vyberte widgety, ktoré chcete pridať na nástenku.",
+      "allAdded": "Všetky widgety už máte na nástenke."
+    },
     "editMode": {
       "customize": "Prispôsobiť",
       "addWidgets": "Pridať widgety",
-      "emptyState": "Widgety pridáte kliknutím na Prispôsobiť",
-      "removeWidget": "Odstrániť widget"
+      "emptyState": "Ak chcete pridať widgety, otvorte Prispôsobiť",
+      "removeWidget": "Odstrániť widget",
+      "layout": {
+        "density": "Hustota",
+        "densityTight": "Veľmi hustá",
+        "densityCompact": "Kompaktná",
+        "densityStandard": "Štandardná",
+        "whenMoving": "Pri presúvaní widgetu",
+        "placementStack": "Posúvať nahor",
+        "placementStackHint": "Widgety sa posunú nahor a vyplnia medzery",
+        "placementFree": "Voľné rozloženie",
+        "placementFreeHint": "Widgety zostanú tam, kam ich pustíte",
+        "recommended": "Odporúčané",
+        "resetSizes": "Obnoviť veľkosti",
+        "resetSizesHint": "Vrátiť všetky widgety na predvolenú veľkosť"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portfóliá",
           "ventures": "Rizikové kapitály",
           "vehicles": "Vozidlá",
-          "loans": "Pôžičky"
+          "loans": "Pôžičky",
+          "realAssets": "Hmotný majetok"
         },
         "tooltip": {
           "accounts": "Účty:",
@@ -28,13 +48,15 @@
           "total": "Spolu:",
           "ventures": "Rizikové kapitály:",
           "vehicles": "Vozidlá:",
-          "loans": "Pôžičky:"
+          "loans": "Pôžičky:",
+          "realAssets": "Hmotný majetok:"
         },
         "today": "Dnes",
         "vsPreviousPeriod": "vs. predchádzajúce obdobie",
         "spikePanel": {
           "accounts": "Účty",
           "portfolios": "Portfóliá",
+          "realAssets": "Hmotný majetok",
           "priceDrivenChange": "Zmena spôsobená pohybom ceny — podrobnosti o transakcii budú čoskoro k dispozícii",
           "noSignificantTransactions": "Pre tento dátum nie sú žiadne významné transakcie.",
           "seeAllTransactions": "Zobraziť všetky transakcie"
@@ -81,16 +103,23 @@
       },
       "expensesStructure": {
         "title": "Štruktúra výdavkov",
+        "incomeTitle": "Štruktúra príjmov",
         "today": "Dnes",
         "vsPreviousPeriod": "vs. predchádzajúce obdobie",
-        "viewButton": "Zobraziť"
+        "viewButton": "Zobraziť",
+        "back": "Späť",
+        "openInAnalytics": "Otvoriť v Analytike",
+        "metric": {
+          "expenses": "Výdavky",
+          "income": "Príjmy"
+        },
+        "seeTransactions": "Zobraziť transakcie"
       },
       "latestTransactions": {
         "title": "Posledné transakcie",
         "showAll": "Zobraziť všetko"
       },
       "subscriptions": {
-        "title": "Predplatné a účty",
         "titleSubscriptions": "Predplatné",
         "titleBills": "Účty",
         "titleAll": "Opakujúce sa platby",
@@ -146,7 +175,7 @@
       "netWorth": {
         "title": "Čistá hodnota majetku",
         "description": "Ako sa čistá hodnota majetku zmenila za vybrané obdobie. Zohľadňuje každú zmenu zostatku: účty, investície, pôžičky a hodnoty aktív.",
-        "vsPrevious": "vs. predchádzajúce obdobie",
+        "vsPrevious": "oproti predchádzajúcemu obdobiu",
         "start": "Začiatok",
         "end": "Koniec",
         "growth": "Nárast",
@@ -188,6 +217,10 @@
           "critical": "Menej než 1 mesiac: veľmi malá rezerva",
           "low": "1 – 3 mesiace: pod odporúčanou hranicou",
           "good": "3+ mesiace: odporúčaný rozsah"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Skryté účty",
+          "hiddenAccountsPlaceholder": "Žiadne skryté účty"
         }
       },
       "assetsLiabilities": {
@@ -203,6 +236,7 @@
           "ventures": "Rizikové kapitály",
           "vehicles": "Vozidlá",
           "loans": "Pôžičky",
+          "realAssets": "Hmotný majetok",
           "creditAndOverdrafts": "Úvery a prečerpania"
         }
       },
@@ -249,6 +283,9 @@
             "inputLabel": "Označiť deň, keď dosiahne",
             "hint": "Podiel na celkových výdavkoch minulého mesiaca, 1 – 100 %. Značky sa zobrazujú v režime „oproti minulému mesiacu”."
           },
+          "compare": {
+            "label": "Porovnať s"
+          },
           "saved": "Nastavenie aktualizované"
         }
       },
@@ -267,7 +304,7 @@
         "amount": "Dane",
         "shareOfIncome": "Podiel na príjmoch",
         "shareOfTaxes": "Podiel daní",
-        "other": "Ostatné",
+        "other": "Iné",
         "moreCategories": "{count} ďalších",
         "viewDetails": "Zobraziť peňažný tok",
         "loadFailed": "Daňové údaje sa nepodarilo načítať.",
@@ -314,6 +351,29 @@
         "empty": "Zatiaľ žiadne sledovače",
         "ended": "Ukončené",
         "create": "Vytvoriť sledovač"
+      },
+      "tagAnalysis": {
+        "title": "Analýza značiek",
+        "noTagsTitle": "Nie sú vybrané žiadne značky",
+        "noTagsDescription": "Značky na porovnanie vyberte v nastaveniach widgetu.",
+        "ofIncome": "z príjmu",
+        "remaining": "Nepridelené",
+        "targetTooltip": "Cieľ: {value} %",
+        "settings": {
+          "titleLabel": "Názov",
+          "tagsLabel": "Značky",
+          "tagsPlaceholder": "Vyberte značky",
+          "targetsLabel": "Ciele, %",
+          "targetsNoneSet": "Nenastavené",
+          "targetsSetCount": "Nastavené: {set} z {total}",
+          "targetsEmpty": "Najprv pridajte značky, aby ste mohli nastaviť ich ciele",
+          "targetPlaceholder": "Žiadne",
+          "percentBaseLabel": "Percento z",
+          "percentBaseTags": "Vybrané značky",
+          "percentBaseIncome": "Príjem",
+          "includeTransfersLabel": "Zahrnúť prevody",
+          "includeTransfersDescription": "Počítať prevody na vaše vlastné účty a portfóliá ako výdavky"
+        }
       },
       "emptyState": "Za vybraný časový interval nie sú žiadne údaje.",
       "registry": {
@@ -398,7 +458,11 @@
           "settings": {
             "showReached": "Zobraziť dosiahnuté ciele"
           },
-          "reachedSection": "Dosiahnuté"
+          "reachedSection": "Dosiahnutý"
+        },
+        "tagAnalysis": {
+          "name": "Analýza značiek",
+          "description": "Pozrite si, ako sa vaše výdavky rozdeľujú medzi vybrané značky, napríklad potreby, priania a úspory"
         }
       }
     },
@@ -418,6 +482,8 @@
       "payAction": "Označiť ako zaplatené",
       "listTitle": "Nadchádzajúce",
       "dueCount": "Splatné: {count}",
+      "daysLate": "{count} d po splatnosti",
+      "overdueCount": "{count} po splatnosti",
       "nothingDue": "V najbližších 3 dňoch nič nie je splatné",
       "overdueHint": "Po splatnosti od {date}",
       "dueSoonHint": "Splatné v nasledujúcich 3 dňoch",
@@ -473,10 +539,10 @@
       "unitMonths": "{n} mes. | {n} mes. | {n} mes.",
       "atAge": "vo veku {age}",
       "nextMilestone": "Ďalší medzník",
-      "saved": "Ušetrené",
+      "saved": "Usporené",
       "progress": "Priebeh",
       "coastFire": "Coast FIRE",
-      "reached": "Dosiahnuté",
+      "reached": "Dosiahnutý",
       "milestoneIn": "{pct} % za {duration}",
       "typeNumber": "Cieľové číslo {type}",
       "atRate": "pri {rate}%",

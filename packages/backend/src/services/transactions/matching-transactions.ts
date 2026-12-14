@@ -6,18 +6,20 @@ import {
   dedupeTransferLegs,
   sumTransactionTotals,
 } from '@bt/shared/types';
-import { centsToApiDecimal } from '@common/types/money';
+import { getReportBaseCurrencyDecimals } from '@common/lib/currency-precision';
+import { Money, minorUnitsToApiDecimal } from '@common/types/money';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
-import { allocateTransaction, loadSplitsByTxId } from '@services/stats/category-allocation';
 
 import { getTransactions } from './get-transactions';
+import { getMatchedShares } from './matched-legs';
 
 type ListFilters = Omit<
   Parameters<typeof getTransactions>[0],
   'from' | 'limit' | 'order' | 'sortBy' | 'attributes' | 'isRaw'
 >;
 
+/** `amount` and `refAmount` are the exact DECIMAL strings the raw read returns. */
 interface MatchingRow {
   id: string;
   userId: number;
@@ -25,15 +27,16 @@ interface MatchingRow {
   transactionType: TRANSACTION_TYPES;
   transferNature: TRANSACTION_TRANSFER_NATURE;
   transferId: string | null;
-  categoryId: string | null;
-  /** Base-currency cents: the read is raw, so the `Money` getter never runs. */
-  refAmount: number;
+  categoryId: RecordId | null;
+  amount: string;
+  refAmount: string;
 }
 
 /** Every transaction the list shows for these filters, with the list's visibility scope. */
 const findMatchingRows = async (filters: ListFilters): Promise<MatchingRow[]> => {
   // ponytail: loads every matching row and aggregates in JS. Move to a SQL aggregate
   // if summaries get slow on very large ledgers.
+  // The raw read makes `amount` and `refAmount` the DECIMAL columns' exact strings.
   return (await getTransactions({
     ...filters,
     isRaw: true,
@@ -46,44 +49,35 @@ const findMatchingRows = async (filters: ListFilters): Promise<MatchingRow[]> =>
       'transferNature',
       'transferId',
       'categoryId',
+      'amount',
       'refAmount',
     ],
   })) as unknown as MatchingRow[];
 };
 
-/** Under a category filter a split row counts only the share booked to those categories. */
-const scopeToCategories = async ({
-  rows,
-  categoryIds,
-}: {
-  rows: MatchingRow[];
-  categoryIds?: string[];
-}): Promise<MatchingRow[]> => {
-  if (!categoryIds?.length) return rows;
-
-  const splitsByTxId = await loadSplitsByTxId({ transactionIds: rows.map((row) => row.id) });
-  const wanted = new Set(categoryIds);
-
-  return rows.map((row) => {
-    const splits = splitsByTxId.get(row.id);
-    if (!splits) return row;
-    const refAmount = allocateTransaction({ cents: row.refAmount, categoryId: row.categoryId, splits })
-      .filter((leg) => leg.categoryId !== null && wanted.has(leg.categoryId))
-      .reduce((sum, leg) => sum + leg.cents, 0);
-    return { ...row, refAmount };
-  });
-};
-
 export const getTransactionsSummary = async (filters: ListFilters): Promise<TransactionsSummaryResponse> => {
-  const rows = dedupeTransferLegs(await findMatchingRows(filters));
-  const totals = sumTransactionTotals(await scopeToCategories({ rows, categoryIds: filters.categoryIds }));
+  const decimals = await getReportBaseCurrencyDecimals({ userId: filters.userId });
+  const rows = dedupeTransferLegs(await findMatchingRows(filters)).map((row) => ({
+    ...row,
+    amount: Money.fromDecimal(row.amount),
+    refAmount: Money.fromDecimal(row.refAmount),
+  }));
+  // Under a category or tag filter a split row counts only its matching legs.
+  const shares = await getMatchedShares({ rows, filters, decimals });
+  // Summed in the base currency's minor units, so the totals are exact integers.
+  const totals = sumTransactionTotals(
+    rows.map((row) => ({
+      ...row,
+      refAmount: shares.get(row.id)?.refMinor ?? row.refAmount.toMinorUnits({ decimals }),
+    })),
+  );
 
   return {
     count: rows.length,
-    income: centsToApiDecimal(totals.income),
-    expense: centsToApiDecimal(totals.expense),
-    net: centsToApiDecimal(totals.net),
-    transfers: centsToApiDecimal(totals.transfers),
+    income: minorUnitsToApiDecimal({ value: totals.income, decimals }),
+    expense: minorUnitsToApiDecimal({ value: totals.expense, decimals }),
+    net: minorUnitsToApiDecimal({ value: totals.net, decimals }),
+    transfers: minorUnitsToApiDecimal({ value: totals.transfers, decimals }),
   };
 };
 

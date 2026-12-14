@@ -105,8 +105,6 @@
         "currency": "Mena:",
         "currencyNotDetected": "Menu výpisu sa nepodarilo rozpoznať. Vyberte menu ručne, prosím:",
         "currencyMismatch": "Mena výpisu ({statementCurrency}) sa líši od meny účtu ({accountCurrency}). Transakcie sa importujú v mene účtu.",
-        "yourCurrenciesGroup": "Vaše meny",
-        "allCurrenciesGroup": "Všetky meny",
         "createNew": "Vytvoriť nový",
         "back": "Späť",
         "importTransactions": "Importovať transakcie",

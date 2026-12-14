@@ -13,10 +13,27 @@
       "recommended": "Recomendado",
       "previousPlan": "Plan anterior",
       "yourPlan": "Tu plan",
-      "planned": "Planificadas",
+      "planned": "Planificada",
       "voteOnRoadmap": "Votar en el mapa de ruta",
       "roadmapNote": "Sin cargo. Al votarlo y te avisaremos cuando esté listo.",
       "saveUpTo": "Ahorra hasta {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "No se pudo abrir el portal de facturación. Por favor, inténtelo de nuevo.",
       "pastDueNote": "Tu último pago ha fallado. Stripe reintentará con tu tarjeta automáticamente en los próximos días. Actualice su método de pago mediante Administrar facturación para mantener el acceso después del {date}.",
       "priceNote": "Los precios están en USD, excluyendo impuestos. Tú moneda local y cualquier impuesto aplicable se muestran al momento de hacer el pago.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} de por vida",
         "lifetimeMeta": "Todo incluido en Plus. Sin renovación, sin tarjeta ingresada.",
+        "lifetimePurchaseMeta": "No hay renovaciones, no hay tarjeta en el archivo.",
         "earlyAdopterNote": "Gracias por estar aquí desde el inicio. Todo en Plus tal y como existe hoy es tuyo para toda la vida. Las características que añadamos a partir de aquí, y cualquier cosa que nos cueste por usuario para funcionar, sera parte de los planes de pago. ¿Quieres aumentar el plan? 50% de descuento en cualquier plan, para siempre, aplicado automáticamente al momento de la compra.",
         "seats": "Un integrante del hogar | {count} integrantes del hogar",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "¿Has cambiado de opinión? Renueva desde el portal de facturación y tu fecha de renovación seguira siendo la misma.",
         "monthlyHint": "Cambia a anual y ahorra {amount} al año.",
         "noCard": "No hay tarjeta ingresada",
-        "readOnlyHelp": "¿Qué significa solo lectura?"
+        "readOnlyHelp": "¿Qué significa solo lectura?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "No se pudo efectuar el pago",
@@ -67,7 +86,8 @@
         "trial": "Características Plus",
         "processing": "Procesando",
         "earlyAdopter": "Early Adpoter",
-        "endsOn": "Termina {date}"
+        "endsOn": "Termina {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Activando…",
@@ -81,7 +101,17 @@
         "viaPortal": "Modificado en el portal de facturación.",
         "viaAppStore": "Los cambios de plan ocurren en la App Store",
         "billedToday": "Facturado hoy. Cancela en cualquier momento.",
-        "earlyAdopter": "50% de descuento para la vida, aplicado al momento de la compra"
+        "earlyAdopter": "50% de descuento para la vida, aplicado al momento de la compra",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
       },
       "plans": {
         "essential": "Esencial",
@@ -118,6 +148,7 @@
             "bankProviders": "Conexiones bancarias (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
             "ourAiKey": "Características de IA con nuestra clave, limitado",
             "firePlanner": "Planificador FIRE",
+            "customCurrencies": "Custom currencies",
             "seats": "5 integrantes"
           }
         },

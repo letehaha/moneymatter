@@ -1,6 +1,7 @@
 import { TRACKER_STATUSES, TAG_REMINDER_FREQUENCIES, TAG_REMINDER_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { createReminderBodySchema, updateReminderBodySchema } from '@controllers/tag-reminders/shared-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
 import {
@@ -41,7 +42,7 @@ const READ_ONLY = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const trackerById = jest.mocked(getTrackerById);
@@ -105,7 +106,7 @@ const makeReminder = (patch: Record<string, unknown> = {}) => ({
   type: TAG_REMINDER_TYPES.amountThreshold,
   frequency: TAG_REMINDER_FREQUENCIES.monthly,
   dayOfMonth: 15,
-  settings: { amountThreshold: 50000 },
+  settings: { amountThreshold: 500 },
   isEnabled: true,
   lastCheckedAt: null,
   lastTriggeredAt: null,
@@ -141,7 +142,7 @@ describe('get_tracker', () => {
   it('reads the tracker and its stats for the caller, as decimals, and works for a read-only user during the lock', async () => {
     lockCheck.mockResolvedValue(true);
     trackerById.mockResolvedValue(makeTracker() as never);
-    trackerStats.mockResolvedValue(makeStats() as never);
+    trackerStats.mockResolvedValue({ stats: makeStats(), decimals: 2 } as never);
 
     const data = await call({ tool, args: { trackerId: TRACKER_ID }, extra: READ_ONLY });
 
@@ -180,6 +181,19 @@ describe('get_tracker', () => {
     });
   });
 
+  it('reads the stats minor units at a 3-decimal base currency', async () => {
+    trackerById.mockResolvedValue(makeTracker({ limitAmount: Money.fromDecimal('500.125') }) as never);
+    trackerStats.mockResolvedValue({ stats: makeStats(), decimals: 3 } as never);
+
+    const data = (await call({ tool, args: { trackerId: TRACKER_ID } })) as {
+      tracker: { limitAmount: number };
+      stats: { summary: Record<string, unknown> };
+    };
+
+    expect(data.tracker.limitAmount).toBe(500.125);
+    expect(data.stats.summary).toMatchObject({ actualIncome: 1, actualExpense: 12.345, balance: -11.345 });
+  });
+
   it('includes the share context for a tracker shared with the caller', async () => {
     const share = {
       isOwner: false,
@@ -189,7 +203,7 @@ describe('get_tracker', () => {
       accessSource: 'direct',
     };
     trackerById.mockResolvedValue(makeTracker({ _shareContext: share }) as never);
-    trackerStats.mockResolvedValue(makeStats() as never);
+    trackerStats.mockResolvedValue({ stats: makeStats(), decimals: 2 } as never);
 
     const data = (await call({ tool, args: { trackerId: TRACKER_ID } })) as { tracker: { share?: unknown } };
 
@@ -199,7 +213,7 @@ describe('get_tracker', () => {
   it('answers not found, without reading stats, when the lookup finds no tracker for the caller', async () => {
     trackerById.mockResolvedValue(null);
 
-    await expect(call({ tool, args: { trackerId: TRACKER_ID } })).rejects.toThrow(/budgets.budgetNotFound/);
+    await expect(call({ tool, args: { trackerId: TRACKER_ID } })).rejects.toThrow(t({ key: 'budgets.budgetNotFound' }));
     expect(trackerStats).not.toHaveBeenCalled();
   });
 
@@ -380,7 +394,7 @@ describe('create_tag_reminder', () => {
       type: TAG_REMINDER_TYPES.amountThreshold,
       frequency: TAG_REMINDER_FREQUENCIES.monthly,
       dayOfMonth: 15,
-      settings: { amountThreshold: 50000 },
+      settings: { amountThreshold: 500 },
       isEnabled: true,
     });
     expect(data).toMatchObject({
@@ -492,7 +506,7 @@ describe('update_tag_reminder', () => {
   });
 
   it('passes the ids and only the given fields, the threshold wrapped into settings', async () => {
-    updateRem.mockResolvedValue(makeReminder({ settings: { amountThreshold: 75000 } }) as never);
+    updateRem.mockResolvedValue(makeReminder({ settings: { amountThreshold: 750 } }) as never);
 
     const data = await call({ tool, args: { ...base, amountThreshold: 750, isEnabled: false }, extra: WRITE });
 
@@ -502,7 +516,7 @@ describe('update_tag_reminder', () => {
       id: REMINDER_ID,
       userId: 42,
       tagId: TAG_ID,
-      settings: { amountThreshold: 75000 },
+      settings: { amountThreshold: 750 },
       isEnabled: false,
     });
     expect(

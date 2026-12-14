@@ -45,6 +45,14 @@ async function seedTestData({ request }: { request: import('@playwright/test').A
 
 // ─── UI helpers specific to this suite ───────────────────────────────
 
+async function openTransferDialog({ page }: { page: import('@playwright/test').Page }): Promise<void> {
+  await page
+    .getByTestId('portfolio-header')
+    .getByRole('button', { name: /^transfer$/i })
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+}
+
 async function submitTransferAndConfirm({ page }: { page: import('@playwright/test').Page }): Promise<void> {
   const dialog = page.getByRole('dialog');
 
@@ -82,13 +90,12 @@ test.describe('Portfolio Transfers', () => {
     await page.goto(`/portfolios/${portfolioA.id}`);
     await page.waitForSelector('h1');
 
-    await page.getByRole('button', { name: /^transfer$/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await openTransferDialog({ page });
 
     await pickDialogSelect({ page, nth: 2, optionName: portfolioB.name });
     await pickDialogSelect({ page, nth: 3, optionName: CURRENCY });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('100');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('100');
 
     await submitTransferAndConfirm({ page });
   });
@@ -97,15 +104,13 @@ test.describe('Portfolio Transfers', () => {
     await page.goto(`/portfolios/${portfolioA.id}`);
     await page.waitForSelector('h1');
 
-    await page.getByRole('button', { name: /^transfer$/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await openTransferDialog({ page });
 
     await pickDialogSelect({ page, nth: 0, optionName: /account/i });
 
     await pickDialogSelect({ page, nth: 2, optionName: testAccount.name });
-    await pickDialogSelect({ page, nth: 3, optionName: CURRENCY });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('50');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('50');
 
     await submitTransferAndConfirm({ page });
   });
@@ -120,7 +125,7 @@ test.describe('Portfolio Transfers', () => {
 
     await pickDialogSelect({ page, nth: 2, optionName: portfolioA.name });
 
-    await page.getByRole('dialog').locator('input[type="number"]').fill('200');
+    await page.getByRole('dialog').locator('input[data-type="number"]').fill('200');
 
     await submitTransferAndConfirm({ page });
   });
@@ -129,8 +134,7 @@ test.describe('Portfolio Transfers', () => {
     await page.goto(`/portfolios/${portfolioA.id}`);
     await page.waitForSelector('h1');
 
-    await page.getByRole('button', { name: /^transfer$/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await openTransferDialog({ page });
 
     const submitBtn = page
       .getByRole('dialog')

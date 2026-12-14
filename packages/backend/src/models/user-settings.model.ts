@@ -5,8 +5,16 @@ import {
   AI_FEATURE,
   AI_PROVIDER,
   CATEGORY_ORDER_ROOT_KEY,
+  COLOR_THEME_BACKGROUNDS,
+  COLOR_THEME_HEX_PATTERN,
+  COLOR_THEME_IDS,
+  COLOR_THEME_STRENGTHS,
   CURRENCY_DISPLAY_PREFERENCES,
   type CategoryMappingPreset,
+  type ColorThemeSettings,
+  DASHBOARD_DENSITIES,
+  DASHBOARD_GRID_COLS,
+  DASHBOARD_WIDGET_MAX_H,
   type Equals,
   type Expect,
   FIRE_HISTORY_BASELINE_MONTH,
@@ -20,16 +28,18 @@ import {
   MAX_CATEGORY_MAPPING_PRESETS,
   MAX_SAVED_TRANSACTION_VIEWS,
   type MutuallyAssignable,
-  NOTIFICATION_TYPES,
+  type NotificationPreferences,
   PAYMENT_TYPES,
   PIVOT_GRANULARITIES,
   PIVOT_MEASURES,
   PIVOT_ROW_DIMENSIONS,
-  PUSH_GROUPS,
-  type PushGroup,
   RecordId,
   SAVED_PIVOT_VIEW_NAME_MAX_LENGTH,
   SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH,
+  SETUP_GOALS,
+  SETUP_HOLDINGS,
+  SETUP_TAG_SETS,
+  type SetupAnswers,
   SORT_DIRECTIONS,
   type SavedPivotView,
   type SavedTransactionView,
@@ -47,14 +57,28 @@ import {
   modelField,
   nameField,
 } from '@controllers/user-settings/ai-connections/connection-field-schemas';
-import { Table, Column, Model, ForeignKey, DataType, BelongsTo, Index } from 'sequelize-typescript';
+import { userSettingsCache } from '@services/user-settings/user-settings-cache';
+import {
+  Table,
+  Column,
+  Model,
+  ForeignKey,
+  DataType,
+  BelongsTo,
+  Index,
+  AfterSave,
+  AfterDestroy,
+  AfterBulkCreate,
+  AfterBulkUpdate,
+  AfterBulkDestroy,
+} from 'sequelize-typescript';
 import { z } from 'zod';
 
 import Users from './users.model';
 
 /** `connectionId: null` is an explicit pick of the included server model. */
 const ZodAiFeatureConfigSchema = z.object({
-  feature: z.nativeEnum(AI_FEATURE),
+  feature: z.enum(AI_FEATURE),
   connectionId: z.string().nullable(),
 });
 
@@ -63,16 +87,16 @@ const ZodAiFeatureConfigSchema = z.object({
 const ZodAiConnectionSchema = z
   .object({
     id: z.string(),
-    provider: z.nativeEnum(AI_PROVIDER),
+    provider: z.enum(AI_PROVIDER),
     name: nameField,
     baseUrl: baseUrlField.optional(),
     keyEncrypted: z.string().optional(),
     model: modelField,
-    createdAt: z.string().datetime(),
+    createdAt: z.iso.datetime(),
     status: z.enum(['valid', 'invalid']),
-    lastValidatedAt: z.string().datetime(),
+    lastValidatedAt: z.iso.datetime(),
     lastError: z.string().optional(),
-    invalidatedAt: z.string().datetime().optional(),
+    invalidatedAt: z.iso.datetime().optional(),
   })
   .superRefine((connection, ctx) => {
     // Native providers always dial their official API, so a stored base URL would be dead weight.
@@ -94,47 +118,69 @@ const ZodAiSettingsSchema = z.object({
   connections: z.array(ZodAiConnectionSchema).max(MAX_AI_CONNECTIONS).optional(),
 });
 
-// No `.default()`: the PATCH deep merge would write defaults over stored values, and an unset
-// group takes its default from `PUSH_GROUP_DEFAULTS` when it is read.
-const ZodPushGroupsSchema = z.object({
-  [PUSH_GROUPS.reminders]: z.boolean().optional(),
-  [PUSH_GROUPS.bankSync]: z.boolean().optional(),
-  [PUSH_GROUPS.sharing]: z.boolean().optional(),
-  [PUSH_GROUPS.system]: z.boolean().optional(),
-  [PUSH_GROUPS.releases]: z.boolean().optional(),
-});
+const optionalFlag = z.boolean().optional();
 
-const ZodPushPreferencesSchema = z.object({
-  groups: ZodPushGroupsSchema.optional(),
-});
-
-// `enabled` and `types` carry no `.default()` and are optional: nothing reads them and no row
-// stores them by default. Settings are re-validated with this full schema after a PATCH merge, so
-// requiring `types` would reject a push-group save on every row that never held it.
+// No `.default()`: unset reads from `NOTIFICATION_PREFERENCE_DEFAULTS`, and the PATCH merge keeps stored values.
+// Only the top level is lenient, so the retired `{ enabled, types }` shape in old rows and archives is dropped,
+// not rejected; the PATCH schema adds `.strict()` so a misspelled category fails instead of saving nothing.
 const ZodNotificationPreferencesSchema = z.object({
-  enabled: z.boolean().optional(),
-  types: z
-    .object({
-      [NOTIFICATION_TYPES.trackerAlert]: z.boolean().default(true),
-      [NOTIFICATION_TYPES.system]: z.boolean().default(true),
-      [NOTIFICATION_TYPES.changelog]: z.boolean().default(true),
+  watchlistAlerts: z
+    .strictObject({
+      enabled: optionalFlag,
+      inApp: optionalFlag,
+      push: optionalFlag,
+      browser: optionalFlag,
+      email: optionalFlag,
     })
     .optional(),
-  push: ZodPushPreferencesSchema.optional(),
+  unrealizedLoss: z
+    .strictObject({ inApp: optionalFlag, push: optionalFlag, browser: optionalFlag, email: optionalFlag })
+    .optional(),
+  subscriptionReminders: z
+    .strictObject({
+      enabled: optionalFlag,
+      inApp: optionalFlag,
+      push: optionalFlag,
+      browser: optionalFlag,
+      email: optionalFlag,
+    })
+    .optional(),
+  invitations: z
+    .strictObject({ enabled: optionalFlag, inApp: optionalFlag, push: optionalFlag, browser: optionalFlag })
+    .optional(),
+  appUpdates: z.strictObject({ enabled: optionalFlag }).optional(),
+});
+
+const uniqueList = <T extends z.ZodType>(item: T) =>
+  z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Values must be unique' });
+
+export const ZodSetupAnswersSchema = z.object({
+  goals: uniqueList(z.enum(SETUP_GOALS)),
+  holdings: uniqueList(z.enum(SETUP_HOLDINGS)),
+  tagSets: uniqueList(z.enum(SETUP_TAG_SETS)),
+});
+
+// The setup answers, applied once; `completedAt` marks the setup done.
+const ZodOnboardingSetupSchema = z.object({
+  answers: ZodSetupAnswersSchema,
+  completedAt: z.iso.datetime(),
 });
 
 // Onboarding state schema for Quick Start feature
 const ZodOnboardingStateSchema = z.object({
   completedTasks: z.array(z.string()).default([]),
   isDismissed: z.boolean().default(false),
-  dismissedAt: z.string().datetime().nullable().default(null),
+  dismissedAt: z.iso.datetime().nullable().default(null),
+  setup: ZodOnboardingSetupSchema.optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 // Schema for partial updates - no defaults so only provided fields are included
 export const ZodOnboardingStateUpdateSchema = z.object({
   completedTasks: z.array(z.string()).optional(),
   isDismissed: z.boolean().optional(),
-  dismissedAt: z.string().datetime().nullable().optional(),
+  dismissedAt: z.iso.datetime().nullable().optional(),
+  featureTourClosedAt: z.iso.datetime().optional(),
 });
 
 export type OnboardingStateSchema = z.infer<typeof ZodOnboardingStateSchema>;
@@ -153,14 +199,38 @@ const ZodSpikeConfigSchema = z.object({
   spikeMaxCount: z.number().int().min(1).max(20).optional(),
 });
 
+const DASHBOARD_GRID_MAX_ROWS = 1000;
+export const DASHBOARD_GRID_POSITION_KEYS = ['x', 'y', 'w', 'h'] as const;
+
 const ZodDashboardWidgetSchema = z
   .object({
     widgetId: z.string(),
-    colSpan: z.number().int().min(1).max(3).default(1),
-    rowSpan: z.number().int().min(1).max(2).default(1),
+    // Absent from shipped iOS builds; filled in when merged into stored settings, and on the web's read.
+    id: z.string().min(1).max(100).optional(),
+    // Span-only entries have no position; the frontend places them on read.
+    colSpan: z.number().int().min(1).max(3).optional(),
+    rowSpan: z.number().int().min(1).max(2).optional(),
+    x: z
+      .number()
+      .int()
+      .min(0)
+      .max(DASHBOARD_GRID_COLS - 1)
+      .optional(),
+    y: z.number().int().min(0).max(DASHBOARD_GRID_MAX_ROWS).optional(),
+    w: z.number().int().min(1).max(DASHBOARD_GRID_COLS).optional(),
+    h: z.number().int().min(1).max(DASHBOARD_WIDGET_MAX_H).optional(),
     config: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((widget, ctx) => {
+    const positionKeyCount = DASHBOARD_GRID_POSITION_KEYS.filter((key) => widget[key] !== undefined).length;
+    if (positionKeyCount !== 0 && positionKeyCount !== DASHBOARD_GRID_POSITION_KEYS.length) {
+      ctx.addIssue({ code: 'custom', path: ['x'], message: 'x, y, w and h must be all present or all absent' });
+    }
+
+    if (widget.x !== undefined && widget.w !== undefined && widget.x + widget.w > DASHBOARD_GRID_COLS) {
+      ctx.addIssue({ code: 'custom', path: ['w'], message: 'Widget overflows the grid' });
+    }
+
     if (!widget.config) return;
 
     // Only balance-trend uses spike keys, but the schema is widget-agnostic, so
@@ -178,8 +248,15 @@ const ZodDashboardWidgetSchema = z
     }
   });
 
+const ZodDashboardWidgetsSchema = z.array(ZodDashboardWidgetSchema).superRefine((widgets, ctx) => {
+  const ids = widgets.flatMap((widget) => (widget.id ? [widget.id] : []));
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Widget ids must be unique' });
+});
+
 const ZodDashboardSettingsSchema = z.object({
-  widgets: z.array(ZodDashboardWidgetSchema).default([]),
+  widgets: ZodDashboardWidgetsSchema.default([]),
+  density: z.enum(DASHBOARD_DENSITIES).optional(),
+  freePlacement: z.boolean().optional(),
 });
 
 // Per-section visibility for the sidebar's Accounts panel. The "Bank Accounts"
@@ -189,6 +266,24 @@ const ZodSidebarSectionsSchema = z.object({
   ventures: z.boolean().default(true),
   vehicles: z.boolean().default(true),
   loans: z.boolean().default(true),
+  assets: z.boolean().default(true),
+});
+
+const ZodColorThemeHexSchema = z.string().regex(COLOR_THEME_HEX_PATTERN);
+
+const ZodCustomColorThemeSchema = z.object({
+  accent: ZodColorThemeHexSchema,
+  darkAccent: ZodColorThemeHexSchema.nullable(),
+  background: z.enum(COLOR_THEME_BACKGROUNDS),
+  strength: z.enum(COLOR_THEME_STRENGTHS),
+});
+
+// No `.default()`: the PATCH deep merge would write defaults over stored values.
+const ZodColorThemeSchema = z.object({
+  light: z.enum(COLOR_THEME_IDS).optional(),
+  dark: z.enum(COLOR_THEME_IDS).optional(),
+  separateDark: z.boolean().optional(),
+  custom: ZodCustomColorThemeSchema.optional(),
 });
 
 // Optional links under the sidebar's Accounts nav group; each is visible when unset.
@@ -281,6 +376,20 @@ const ZodAccountsSettingsSchema = z.object({
   showArchivedInDropdowns: z.boolean().optional(),
 });
 
+const IOS_ADD_EXPENSE_MAX_EXCLUDED_CATEGORIES = 500;
+
+// iOS-only preferences for the Add Expense shortcut. `showBankAccounts` lists bank-connected
+// accounts, hidden when unset. `excludedCategoryIds` hides those categories and their subtrees,
+// so categories created later are shown.
+const ZodIosSettingsSchema = z.object({
+  addExpense: z
+    .object({
+      showBankAccounts: z.boolean().optional(),
+      excludedCategoryIds: z.array(z.uuid()).max(IOS_ADD_EXPENSE_MAX_EXCLUDED_CATEGORIES).optional(),
+    })
+    .optional(),
+});
+
 // A saved Pivot Report "view", persisted in the settings JSONB with no dedicated table.
 // Reuses `dateRange()` + `withDateOrder()` so a saved view can't hold a range the live
 // report would 400 on.
@@ -310,7 +419,7 @@ const ZodSavedTransactionViewSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(SAVED_TRANSACTION_VIEW_NAME_MAX_LENGTH),
   filters: z.record(z.string(), z.unknown()),
-  sorting: z.object({ sortBy: z.nativeEnum(TRANSACTION_SORT_FIELD), order: z.nativeEnum(SORT_DIRECTIONS) }).optional(),
+  sorting: z.object({ sortBy: z.enum(TRANSACTION_SORT_FIELD), order: z.enum(SORT_DIRECTIONS) }).optional(),
   datePreset: z.enum(TRANSACTION_DATE_PRESETS).optional(),
 });
 
@@ -332,6 +441,7 @@ const ZodFireSettingsSchema = z.object({
   includeVentures: z.boolean().optional(),
   includeVehicles: z.boolean().optional(),
   includeLoans: z.boolean().optional(),
+  includeRealAssets: z.boolean().optional(),
   returnIndicatorId: z.string().max(64).optional(),
   customReturnPct: fireRange({ key: 'customReturnPct' }).nullable().optional(),
   inflationPct: fireRange({ key: 'inflationPct' }).optional(),
@@ -349,6 +459,8 @@ const ZodFireSettingsSnapshotSchema = z.object({
   month: z.string().refine((month) => month === FIRE_HISTORY_BASELINE_MONTH || FIRE_MONTH_REGEX.test(month)),
   fire: ZodFireSettingsSchema,
 });
+
+const ZodTimezoneSchema = z.string().min(1).max(64);
 
 // Day of month a pay period starts on; 1 (calendar month) when unset. Capped at 28 so every month has it.
 const ZodPaydaySchema = z.number().int().min(1).max(28);
@@ -380,6 +492,7 @@ export const ZodSettingsSchema = z.object({
   ui: ZodUiSettingsSchema.optional(),
   import: ZodImportSettingsSchema.optional(),
   accounts: ZodAccountsSettingsSchema.optional(),
+  ios: ZodIosSettingsSchema.optional(),
   savedPivotViews: z.array(ZodSavedPivotViewSchema).optional(),
   savedTransactionViews: z.array(ZodSavedTransactionViewSchema).max(MAX_SAVED_TRANSACTION_VIEWS).optional(),
   // When true, Payee extraction falls back to the transaction description/note when the
@@ -392,9 +505,13 @@ export const ZodSettingsSchema = z.object({
   payeePromotionThreshold: z.number().int().min(1).max(3).optional(),
   // Header "Support" (donation) button. Visible when unset; users opt out in Appearance settings.
   showSupportButton: z.boolean().optional(),
+  // Transaction rows show the payee's logo instead of the category icon when the payee has one. On when unset.
+  showPayeeLogos: z.boolean().optional(),
   // When true, the sidebar Accounts panel hides accounts whose display balance is
   // zero, and hides any account group left with no non-zero account. Off by default.
   hideZeroBalances: z.boolean().optional(),
+  // The sidebar Bank Accounts total counts accounts shared with the user. On when unset.
+  includeSharedAccountsInSidebarTotal: z.boolean().optional(),
   // Hides the "turn on smart tracking" tip on every tracker's Transactions tab.
   hideSmartTrackingTip: z.boolean().optional(),
   // When true, manual (`system`) accounts are offered as candidates to the bank-sync transfer
@@ -420,11 +537,18 @@ export const ZodSettingsSchema = z.object({
   // Stored only: the frontend sorts by it, falling back to alphabetical for unlisted categories.
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid())).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.refine(
+    (theme) => !!theme.custom || (theme.light !== 'custom' && theme.dark !== 'custom'),
+    { message: 'A custom color theme needs its custom colors' },
+  ).optional(),
   fire: ZodFireSettingsSchema.optional(),
   // Server-owned, oldest first: written by the PATCH that changes `fire`.
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  // The user's IANA zone: decides which day transactions, reminders and analytics fall on.
+  // While unset, a request's valid `X-Timezone` header is used and stored (shipped iOS builds send it).
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsSchema = z.infer<typeof ZodSettingsSchema>;
@@ -443,24 +567,8 @@ export const ZodSettingsPatchSchema = z.object({
       customInstructions: z.string().max(AI_CUSTOM_INSTRUCTIONS_MAX_LENGTH).optional(),
     })
     .optional(),
-  notifications: z
-    .object({
-      enabled: z.boolean().optional(),
-      types: z
-        .object({
-          [NOTIFICATION_TYPES.trackerAlert]: z.boolean().optional(),
-          [NOTIFICATION_TYPES.system]: z.boolean().optional(),
-          [NOTIFICATION_TYPES.changelog]: z.boolean().optional(),
-        })
-        .optional(),
-      push: ZodPushPreferencesSchema.optional(),
-    })
-    .optional(),
-  dashboard: z
-    .object({
-      widgets: z.array(ZodDashboardWidgetSchema).optional(),
-    })
-    .optional(),
+  notifications: ZodNotificationPreferencesSchema.strict().optional(),
+  dashboard: ZodDashboardSettingsSchema.extend({ widgets: ZodDashboardWidgetsSchema.optional() }).optional(),
   includeCreditLimitInStats: z.boolean().optional(),
   sidebarSections: z
     .object({
@@ -468,6 +576,7 @@ export const ZodSettingsPatchSchema = z.object({
       ventures: z.boolean().optional(),
       vehicles: z.boolean().optional(),
       loans: z.boolean().optional(),
+      assets: z.boolean().optional(),
     })
     .optional(),
   sidebarNav: ZodSidebarNavSchema.optional(),
@@ -513,13 +622,16 @@ export const ZodSettingsPatchSchema = z.object({
     })
     .optional(),
   accounts: ZodAccountsSettingsSchema.optional(),
+  ios: ZodIosSettingsSchema.optional(),
   // Same element schema as `ZodSettingsSchema`, defaults and all, so the two can't drift.
   savedPivotViews: z.array(ZodSavedPivotViewSchema).optional(),
   savedTransactionViews: z.array(ZodSavedTransactionViewSchema).max(MAX_SAVED_TRANSACTION_VIEWS).optional(),
   payeeExtractionUsesDescription: z.boolean().optional(),
   payeePromotionThreshold: z.number().int().min(1).max(3).optional(),
   showSupportButton: z.boolean().optional(),
+  showPayeeLogos: z.boolean().optional(),
   hideZeroBalances: z.boolean().optional(),
+  includeSharedAccountsInSidebarTotal: z.boolean().optional(),
   hideSmartTrackingTip: z.boolean().optional(),
   matchTransfersWithManualAccounts: z.boolean().optional(),
   importPendingBankTransactions: z.boolean().optional(),
@@ -529,9 +641,11 @@ export const ZodSettingsPatchSchema = z.object({
   incomeCategoryIds: z.array(z.uuid()).optional(),
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid()).optional()).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  colorTheme: ZodColorThemeSchema.extend({ custom: ZodCustomColorThemeSchema.partial().optional() }).optional(),
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),
+  timezone: ZodTimezoneSchema.optional(),
 });
 
 export type SettingsPatchSchema = z.infer<typeof ZodSettingsPatchSchema>;
@@ -557,18 +671,14 @@ type PatchableSettings = Omit<SettingsSchema, 'onboarding' | 'ai' | 'fireHistory
  */
 export type SettingsPatchSchemaIsInSync = Expect<Equals<SettingsPatchSchema, DeepPartial<PatchableSettings>>>;
 
-/**
- * Compile-time drift guard: the stored push groups must be exactly the shared `PushGroup` keys.
- *
- * @public exported only so the assertion isn't flagged as unused.
- */
-export type PushGroupsSchemaIsInSync = Expect<
-  Equals<z.infer<typeof ZodPushGroupsSchema>, Partial<Record<PushGroup, boolean>>>
->;
-
 /** @public exported only so the assertion isn't flagged as unused. */
 export type UnrealizedLossAlertsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodUnrealizedLossAlertsSchema>, UnrealizedLossAlertsSettings>
+>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type NotificationPreferencesSchemaIsInSync = Expect<
+  Equals<z.infer<typeof ZodNotificationPreferencesSchema>, NotificationPreferences>
 >;
 
 /** @public exported only so the assertion isn't flagged as unused. */
@@ -616,6 +726,12 @@ export type CategoryMappingPresetSchemaIsInSync = Expect<
 export type SidebarSectionsSchemaIsInSync = Expect<
   Equals<z.infer<typeof ZodSidebarSectionsSchema>, SidebarSectionsConfig>
 >;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type ColorThemeSchemaIsInSync = Expect<Equals<z.infer<typeof ZodColorThemeSchema>, ColorThemeSettings>>;
+
+/** @public exported only so the assertion isn't flagged as unused. */
+export type SetupAnswersSchemaIsInSync = Expect<Equals<z.infer<typeof ZodSetupAnswersSchema>, SetupAnswers>>;
 
 /**
  * Compile-time drift guard: a stored connection and the `AIConnectionInfo` the API returns
@@ -680,4 +796,21 @@ export default class UserSettings extends Model {
     defaultValue: DataType.NOW,
   })
   declare updatedAt: Date;
+
+  @AfterSave
+  @AfterDestroy
+  static invalidateCacheForRow(instance: UserSettings) {
+    return userSettingsCache.invalidate({ userId: instance.userId });
+  }
+
+  @AfterBulkCreate
+  static invalidateCacheForBulkCreate(instances: UserSettings[]) {
+    return userSettingsCache.invalidateMany({ userIds: instances.map((i) => i.userId) });
+  }
+
+  @AfterBulkUpdate
+  @AfterBulkDestroy
+  static invalidateCacheForBulk(options?: { where?: unknown }) {
+    return userSettingsCache.invalidateForBulkOptions({ options });
+  }
 }

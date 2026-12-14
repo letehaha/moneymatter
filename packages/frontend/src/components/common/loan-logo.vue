@@ -3,7 +3,7 @@ import type { LoanApi } from '@/api/loans';
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { toLogoDisplayProps, toLogoSelection } from '@/components/common/logo-selection';
 import { cn } from '@/lib/utils';
-import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/pages/loans/loan-type-presentation';
+import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/components/common/loan-type-presentation';
 import type { EntityLogoFields } from '@bt/shared/types';
 import { computed } from 'vue';
 

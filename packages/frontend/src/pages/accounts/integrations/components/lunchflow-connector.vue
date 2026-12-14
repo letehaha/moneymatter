@@ -65,7 +65,7 @@
               </div>
               <div class="text-right">
                 <div class="text-sm font-medium">
-                  {{ formatBalance(account.balance, account.currency) }}
+                  {{ formatUIAmount(account.balance, { currency: account.currency }) }}
                 </div>
                 <div class="text-muted-foreground text-xs">{{ account.currency }}</div>
               </div>
@@ -83,7 +83,7 @@
                   <Tooltip.TooltipTrigger as-child>
                     <UiButton variant="ghost" size="sm" :disabled="isLoading" @click="handleSkipImport">
                       {{ t('pages.integrations.lunchflow.skipButton') }}
-                      <InfoIcon class="text-muted-foreground ml-1 size-3.5" />
+                      <InfoIcon class="text-muted-foreground size-3.5" />
                     </UiButton>
                   </Tooltip.TooltipTrigger>
                   <Tooltip.TooltipContent class="max-w-60 p-3">
@@ -151,6 +151,7 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import * as Tooltip from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useSyncStatus } from '@/composable/use-sync-status';
+import { formatUIAmount } from '@/js/helpers';
 import { useAccountsStore, useOnboardingStore, useUserStore } from '@/stores';
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { BuildingIcon, ExternalLinkIcon, InfoIcon } from '@lucide/vue';
@@ -250,12 +251,5 @@ const getErrorMessage = (error: unknown): string | undefined => {
   if (apiMessage) return apiMessage;
   if (error instanceof Error && error.message) return error.message;
   return undefined;
-};
-
-const formatBalance = (balance: number, currency: string) => {
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency,
-  }).format(balance);
 };
 </script>

@@ -4,6 +4,53 @@ import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 
+const seed = async ({
+  currencyCode,
+  amounts,
+}: {
+  currencyCode: string;
+  amounts: { expense: number; income: number };
+}) => {
+  await helpers.addUserCurrencies({ currencyCodes: [currencyCode], raw: true });
+  const account = await helpers.createAccount({
+    payload: helpers.buildAccountPayload({ currencyCode }),
+    raw: true,
+  });
+  const category = await helpers.addCustomCategory({ name: 'Precision', color: '#AABBCC', raw: true });
+  const [expense] = await helpers.createTransaction({
+    payload: helpers.buildTransactionPayload({
+      accountId: account.id,
+      categoryId: category.id,
+      amount: amounts.expense,
+      transactionType: TRANSACTION_TYPES.expense,
+      time: '2025-03-15T10:00:00Z',
+    }),
+    raw: true,
+  });
+  const [income] = await helpers.createTransaction({
+    payload: helpers.buildTransactionPayload({
+      accountId: account.id,
+      categoryId: category.id,
+      amount: amounts.income,
+      transactionType: TRANSACTION_TYPES.income,
+      time: '2025-03-16T10:00:00Z',
+    }),
+    raw: true,
+  });
+  const tracker = await helpers.createTracker({
+    name: 'decimals-spending-stats',
+    startDate: '2025-03-01T00:00:00Z',
+    endDate: '2025-03-31T23:59:59Z',
+    raw: true,
+  });
+  await helpers.addTransactionsToTracker({
+    id: tracker.id,
+    payload: { transactionIds: [expense.id, income.id] },
+  });
+
+  return { trackerId: tracker.id, categoryId: category.id };
+};
+
 describe('Get tracker spending stats', () => {
   it('returns empty stats for empty manual and category trackers', async () => {
     const manualTracker = await helpers.createTracker({
@@ -478,11 +525,10 @@ describe('Get tracker spending stats', () => {
         }),
       });
 
-      // Tracker tracks the parent category (descendants auto-included)
       const tracker = await helpers.createTracker({
         name: 'food-subcategory-tracker',
         rulesEnabled: true,
-        categoryIds: [parentCategory.id],
+        categoryIds: [parentCategory.id, childCategory1.id, childCategory2.id],
         startDate: '2025-04-01T00:00:00Z',
         endDate: '2025-04-30T23:59:59Z',
         raw: true,
@@ -547,10 +593,10 @@ describe('Get tracker spending stats', () => {
 
       const result = await helpers.getTrackerSpendingStats({ id: tracker.id, raw: true });
 
-      // A matching split links the whole transaction, counted under its primary category.
+      // A matching split links the whole transaction, but only the matching split counts.
       expect(result.spendingsByCategory).toHaveLength(1);
       expect(result.spendingsByCategory[0]!.name).toBe('SplitCat1');
-      expect(result.spendingsByCategory[0]!.amount).toBe(1000);
+      expect(result.spendingsByCategory[0]!.amount).toBe(600);
     });
   });
 
@@ -685,7 +731,7 @@ describe('Get tracker spending stats', () => {
       expect(result.spendingsByCategory[0]).toMatchObject({ categoryId: salary.id, amount: 600 });
     }, 60_000);
 
-    it('nets a split-targeted refund against the primary category the split transaction is counted under', async () => {
+    it('nets a split-targeted refund against that split', async () => {
       const account = await helpers.createAccount({ raw: true });
       const primaryCategory = await helpers.addCustomCategory({
         name: 'Primary',
@@ -698,7 +744,7 @@ describe('Get tracker spending stats', () => {
         raw: true,
       });
 
-      // Expense $10 with $3 split in splitCategory; primary remainder ($7) stays in primaryCategory.
+      // Expense $10 with $3 split in splitCategory; the tracker counts only the split.
       const [expenseTx] = await helpers.createTransaction({
         raw: true,
         payload: helpers.buildTransactionPayload({
@@ -714,12 +760,12 @@ describe('Get tracker spending stats', () => {
       const txWithSplits = await helpers.getTransactions({ raw: true });
       const split = txWithSplits.find((t) => t.id === expenseTx.id)!.splits![0]!;
 
-      // Refund-income $3 targeting the $3 split.
+      // Refund-income $1 targeting the $3 split.
       const [refundIncomeTx] = await helpers.createTransaction({
         raw: true,
         payload: helpers.buildTransactionPayload({
           accountId: account.id,
-          amount: 300,
+          amount: 100,
           categoryId: splitCategory.id,
           transactionType: TRANSACTION_TYPES.income,
           time: '2025-07-12T10:00:00Z',
@@ -743,7 +789,7 @@ describe('Get tracker spending stats', () => {
       const result = await helpers.getTrackerSpendingStats({ id: tracker.id, raw: true });
 
       expect(result.spendingsByCategory).toEqual([
-        expect.objectContaining({ categoryId: primaryCategory.id, amount: 700 }),
+        expect.objectContaining({ categoryId: splitCategory.id, amount: 200 }),
       ]);
     });
 
@@ -1074,6 +1120,26 @@ describe('Get tracker spending stats', () => {
         raw: false,
       });
       expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
+    });
+  });
+
+  describe('Base currency decimals', () => {
+    it('reports categories and periods at the 3 decimals of a KWD base currency', async () => {
+      const expense = 1.234;
+      const income = 2.005;
+      const { categoryId, result } = await helpers.asNewUserWithBaseCurrency({
+        currencyCode: 'KWD',
+        fn: async () => {
+          const { trackerId, categoryId } = await seed({ currencyCode: 'KWD', amounts: { expense, income } });
+          return { categoryId, result: await helpers.getTrackerSpendingStats({ id: trackerId, raw: true }) };
+        },
+      });
+
+      expect(result.spendingsByCategory).toMatchObject([{ categoryId, amount: expense }]);
+      const totalExpense = result.spendingOverTime.periods.reduce((sum, period) => sum + period.expense, 0);
+      const totalIncome = result.spendingOverTime.periods.reduce((sum, period) => sum + period.income, 0);
+      expect(Number(totalExpense.toFixed(3))).toBe(expense);
+      expect(Number(totalIncome.toFixed(3))).toBe(income);
     });
   });
 });

@@ -10,13 +10,30 @@
       "manageBilling": "Manage billing",
       "manageInAppStore": "Manage in the App Store",
       "currentPlan": "Current plan",
-      "recommended": "Direkomendasikan",
+      "recommended": "Recommended",
       "previousPlan": "Previous plan",
       "yourPlan": "Your plan",
-      "planned": "Terencana",
+      "planned": "Planned",
       "voteOnRoadmap": "Vote on the roadmap",
       "roadmapNote": "No charge. Upvote it and we'll let you know when it ships.",
       "saveUpTo": "Save up to {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "Could not open the billing portal. Please try again.",
       "pastDueNote": "Your last payment failed. Stripe will retry your card automatically over the next few days. Update your payment method via Manage billing to keep access after {date}.",
       "priceNote": "Prices are in USD, excluding tax. Your local currency and any applicable tax are shown at checkout.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · lifetime",
         "lifetimeMeta": "Everything in Plus. No renewal, no card on file.",
+        "lifetimePurchaseMeta": "No renewal, no card on file.",
         "earlyAdopterNote": "Thank you for being here early. Everything in Plus as it exists today is yours for life. Features we add from here on, and anything that costs us per user to run, belong to the paid plans. Want them? 50% off any plan, forever, applied automatically at checkout.",
         "seats": "1 household seat | {count} household seats",
         "subscription": "{tier} · {cycle}",
@@ -57,17 +75,19 @@
         "cancelNote": "Changed your mind? Renew in the billing portal and your renewal date stays the same.",
         "monthlyHint": "Switch to yearly and save {amount} a year.",
         "noCard": "No card on file",
-        "readOnlyHelp": "What does read-only mean?"
+        "readOnlyHelp": "What does read-only mean?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "Payment failed",
-        "active": "Aktif",
-        "paused": "Dijeda",
-        "readOnly": "Hanya baca",
+        "active": "Active",
+        "paused": "Paused",
+        "readOnly": "Read-only",
         "trial": "Plus features",
         "processing": "Processing",
         "earlyAdopter": "Early adopter",
-        "endsOn": "Ends {date}"
+        "endsOn": "Ends {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Activating…",
@@ -81,7 +101,17 @@
         "viaPortal": "Changed in the billing portal.",
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Billed today. Cancel anytime.",
-        "earlyAdopter": "50% off for life, applied at checkout"
+        "earlyAdopter": "50% off for life, applied at checkout",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
       },
       "plans": {
         "essential": "Essential",
@@ -90,8 +120,8 @@
         "early_adopter": "Early Adopter"
       },
       "cycle": {
-        "month": "Bulanan",
-        "year": "Tahunan"
+        "month": "Monthly",
+        "year": "Yearly"
       },
       "perCycle": {
         "month": "/month",
@@ -118,6 +148,7 @@
             "bankProviders": "Bank connections (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
             "ourAiKey": "AI features on our key, fair-use capped",
             "firePlanner": "FIRE planner",
+            "customCurrencies": "Custom currencies",
             "seats": "5 household seats"
           }
         },

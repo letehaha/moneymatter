@@ -62,9 +62,9 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { getLoanTypeBarClass } from '../loan-type-presentation';
+import { getLoanTypeBarClass } from '@/components/common/loan-type-presentation';
 import { activePrincipalRepaid, projectedInterestRemaining, weightedAvgApr } from '../utils/aggregate-metrics';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import Metric from './aggregate-metric.vue';
 
 const props = defineProps<{ loans: LoanApi[] }>();

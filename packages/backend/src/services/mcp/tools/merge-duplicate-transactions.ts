@@ -8,7 +8,7 @@ export const mergeDuplicateTransactionsTool = defineTool({
   toolset: 'review',
   access: 'write',
   description:
-    'Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and subscription links move to the survivor, which keeps its own data. The removed rows are soft-deleted, so restore_removed_transactions brings them back, but a restored row does not get its links back (they stay on the survivor). Planned rows, transfers, refund-linked rows and system-account rows are refused, as is a merge whose rows link to different budgets, groups or subscriptions than the survivor can take. Returns { removedIds }, the merged rows.',
+    'Merge duplicate transactions of one account into a survivor: the other rows are removed and their tracker, group and recurring payment links move to the survivor, which keeps its own data. The removed rows are soft-deleted, so restore_removed_transactions brings them back, but a restored row does not get its links back (they stay on the survivor). Planned rows, transfers, refund-linked rows and system-account rows are refused, as is a merge whose rows link to different budgets, groups or recurring payments than the survivor can take. Returns { removedIds }, the merged rows.',
   input: {
     transactionIds: reconciliationMergeBodySchema.shape.transactionIds.describe(
       'IDs of the duplicate transactions, the survivor included (2 to 4, no repeats, all on the same account)',

@@ -2,6 +2,7 @@ import { type TransactionFilterParams, loadTransactions, loadTransactionsSummary
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { DEFAULT_FILTERS, FiltersStruct, SELECTABLE_TRANSFER_NATURES } from '@/components/records-filters/const';
 import {
+  AMOUNT_FILTER_CURRENCY,
   FILTER_OPERATION,
   SORT_DIRECTIONS,
   TRANSACTION_SORT_FIELD,
@@ -40,7 +41,11 @@ export const parseStoredFilters = ({ raw }: { raw: string | null }): StoredFilte
     const stored = JSON.parse(raw, (key, value) =>
       DATE_FILTER_KEYS.has(key) && typeof value === 'string' ? new Date(value) : value,
     );
-    return stored?.filters && typeof stored.filters === 'object' ? stored : null;
+    if (!stored?.filters || typeof stored.filters !== 'object') return null;
+    // Legacy `noteIncludes` in saved views and session state maps onto `search`.
+    const { noteIncludes, ...filters } = stored.filters;
+    if (typeof noteIncludes === 'string' && !filters.search) filters.search = noteIncludes.replace(/,/g, ' ').trim();
+    return { ...stored, filters };
   } catch {
     return null;
   }
@@ -64,8 +69,10 @@ export const buildTransferNaturesParam = (filter: FiltersStruct): TRANSACTION_TR
 };
 
 /** Which rows match: the query params shared by the list, its summary and filter-based bulk actions. */
-export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): TransactionFilterParams =>
-  omitBy(
+export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): TransactionFilterParams => {
+  const hasAmountBound = Boolean(filter.amountGte || filter.amountLte);
+
+  return omitBy(
     {
       transactionType: filter.transactionType ?? undefined,
       to: isDate(filter.end) ? filter.end!.toISOString() : undefined,
@@ -73,7 +80,11 @@ export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): Transa
       // A zero bound filters nothing, and the API rejects it in a request body.
       amountGte: filter.amountGte || undefined,
       amountLte: filter.amountLte || undefined,
-      noteSearch: filter.noteIncludes || undefined,
+      amountCurrency:
+        hasAmountBound && filter.amountCurrency === AMOUNT_FILTER_CURRENCY.base
+          ? AMOUNT_FILTER_CURRENCY.base
+          : undefined,
+      search: filter.search.trim() || undefined,
       hasAttachment: buildTriStateParam({ value: filter.attachmentFilter }),
       transferFilter: filterOrUndefined(filter.transferFilter),
       refundFilter: filterOrUndefined(filter.refundFilter),
@@ -90,6 +101,7 @@ export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): Transa
     },
     isNil,
   ) as TransactionFilterParams;
+};
 
 export const useTransactionsWithFilters = ({
   limit = 30,
@@ -205,5 +217,6 @@ export const useTransactionsWithFilters = ({
     transactionsListRef,
     invalidate,
     matching,
+    filterParams,
   };
 };

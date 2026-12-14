@@ -1,47 +1,38 @@
 import {
+  ImportSource,
   MAX_PAYMENT_LEGS,
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   isTwoLegTransfer,
 } from '@bt/shared/types';
-import { currencyCode, recordId } from '@common/lib/zod/custom-types';
-import { Money } from '@common/types/money';
+import { clearableRecordId, currencyCode, externalUrl, recordId } from '@common/lib/zod/custom-types';
 import { z } from 'zod';
 
-// Amount fields carry decimals (e.g. 100.50); callers convert them to cents after validation.
+// Amount fields carry decimals (e.g. 100.50); services round them to the currency's decimals.
 
 // Zero is allowed: a register entry can exist without ever moving money (a
 // Microsoft Money voided cheque), and such rows must stay editable.
-export const nonNegativeAmountSchema = () => z.number().nonnegative('Amount must be 0 or greater').finite();
+export const nonNegativeAmountSchema = () => z.number().nonnegative('Amount must be 0 or greater');
 
 // For amounts that carry no meaning at zero: a transfer leg that moves nothing,
 // a fee that costs nothing, a split that holds no share of its parent.
-export const positiveAmountSchema = () => z.number().positive('Amount must be greater than 0').finite();
-
-// For amounts stored in a cents column that rejects zero: 0.004 passes `positive` but rounds to 0.
-export const atLeastOneCentAmountSchema = () =>
-  positiveAmountSchema().refine((amount) => Money.fromDecimal(amount).toCents() > 0, 'Amount must be at least 0.01');
+export const positiveAmountSchema = () => z.number().positive('Amount must be greater than 0');
 
 // A year below 2000 is always a fat-fingered date ("26" for 2026): no ledger
 // predates 2000, and such dates poison exchange-rate lookups.
 const MIN_TRANSACTION_TIME = new Date('2000-01-01T00:00:00.000Z');
 
 export const transactionTimeSchema = () =>
-  z
-    .string()
-    .datetime({ message: 'Invalid ISO date string' })
-    .refine((time) => new Date(time) >= MIN_TRANSACTION_TIME, {
-      message: 'Transaction time cannot be before 2000-01-01',
-    });
-
-// A Payee link on a write: explicit `null` clears it, `undefined` leaves it untouched.
-export const payeeIdSchema = () => recordId().nullable().optional();
+  z.iso.datetime({ message: 'Invalid ISO date string' }).refine((time) => new Date(time) >= MIN_TRANSACTION_TIME, {
+    message: 'Transaction time cannot be before 2000-01-01',
+  });
 
 const splitSchema = z.object({
   categoryId: recordId(),
   amount: positiveAmountSchema(),
   note: z.string().max(100, 'Split note must not exceed 100 characters').nullish(),
+  tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
 });
 
 const paymentLegSchema = z.union([
@@ -69,15 +60,23 @@ export const locationSchema = z.object({
 });
 
 const transactionDetailFieldsSchema = {
-  externalUrl: z
-    .string()
-    .max(2048, 'The URL must not exceed 2048 characters.')
-    .url('Invalid URL')
-    .regex(/^https?:\/\//i, 'Only http(s) URLs are allowed')
-    .nullish(),
+  externalUrl: externalUrl().nullish(),
   externalReference: z.string().max(255, 'The reference must not exceed 255 characters.').nullish(),
   location: locationSchema.nullish(),
 };
+
+const refundsTargetsSchema = z
+  .array(
+    z.object({
+      txId: recordId(),
+      splitId: recordId().nullish(),
+      amount: positiveAmountSchema().nullish(),
+    }),
+  )
+  .min(1)
+  .refine((targets) => new Set(targets.map((target) => target.txId)).size === targets.length, {
+    message: "Each transaction can appear only once in 'refundsTargets'",
+  });
 
 export const createTransactionBodyShape = {
   amount: nonNegativeAmountSchema(),
@@ -85,23 +84,30 @@ export const createTransactionBodyShape = {
   note: z.string().max(1000, 'The string must not exceed 1000 characters.').nullish(),
   ...transactionDetailFieldsSchema,
   time: transactionTimeSchema().optional(),
-  transactionType: z.nativeEnum(TRANSACTION_TYPES),
-  paymentType: z.nativeEnum(PAYMENT_TYPES).optional(),
+  transactionType: z.enum(TRANSACTION_TYPES),
+  paymentType: z.enum(PAYMENT_TYPES).optional(),
   accountId: recordId(),
-  destinationAmount: positiveAmountSchema().optional(),
+  destinationAmount: nonNegativeAmountSchema().optional(),
   destinationAccountId: recordId().optional(),
   destinationTransactionId: recordId().optional(),
   categoryId: z.union([recordId(), z.undefined()]),
-  transferNature: z.nativeEnum(TRANSACTION_TRANSFER_NATURE),
+  transferNature: z.enum(TRANSACTION_TRANSFER_NATURE),
   refundForTxId: recordId().optional(),
   refundForSplitId: recordId().optional(),
-  refundForAmount: atLeastOneCentAmountSchema().optional(),
+  refundForAmount: positiveAmountSchema().optional(),
+  refundsTargets: refundsTargetsSchema.optional(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').optional(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional(),
-  payeeId: payeeIdSchema(),
+  payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional().default(false),
+  excludeFromStats: z.boolean().optional().default(false),
+  linkedAssetId: clearableRecordId(),
+  countPrincipalAsSpending: z.boolean().optional(),
+  loanInterest: nonNegativeAmountSchema().optional(),
   applyAutomations: z.boolean().optional().default(false),
+  // Any other value is dropped, not refused: a newer client must still be able to create the row.
+  importSource: z.literal(ImportSource.messageImport).optional().catch(undefined),
   originalAmount: nonNegativeAmountSchema().optional(),
   originalCurrencyCode: currencyCode().optional(),
   paymentLegs: paymentLegsSchema.optional(),
@@ -111,10 +117,14 @@ export const createTransactionBodySchema = z
   .object(createTransactionBodyShape)
   .refine(
     (data) =>
-      !(data.transferNature && data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer && data.refundForTxId),
+      !(
+        data.transferNature &&
+        data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer &&
+        (data.refundForTxId || data.refundsTargets)
+      ),
     {
-      message: `Non-${TRANSACTION_TRANSFER_NATURE.not_transfer} cannot be used in "transferNature" when "refundForTxId" is used`,
-      path: ['transferNature', 'refundForTxId'],
+      message: `Non-${TRANSACTION_TRANSFER_NATURE.not_transfer} cannot be used in "transferNature" when "refundForTxId" or "refundsTargets" is used`,
+      path: ['transferNature'],
     },
   )
   .refine((data) => !(data.refundForSplitId && !data.refundForTxId), {
@@ -124,6 +134,10 @@ export const createTransactionBodySchema = z
   .refine((data) => !(data.refundForAmount !== undefined && !data.refundForTxId), {
     message: '"refundForAmount" can only be provided when "refundForTxId" is specified',
     path: ['refundForAmount', 'refundForTxId'],
+  })
+  .refine((data) => !(data.refundForTxId && data.refundsTargets), {
+    message: '"refundForTxId" and "refundsTargets" cannot be used together',
+    path: ['refundForTxId', 'refundsTargets'],
   })
   .refine(
     (data) => {
@@ -148,7 +162,7 @@ export const createTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && data.destinationTransactionId) {
-        return !(data.destinationAccountId || data.destinationAmount);
+        return !(data.destinationAccountId || data.destinationAmount !== undefined);
       }
       return true;
     },
@@ -160,7 +174,7 @@ export const createTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && !data.destinationTransactionId) {
-        return !!(data.destinationAccountId && data.destinationAmount);
+        return !!data.destinationAccountId && data.destinationAmount !== undefined;
       }
       return true;
     },
@@ -220,37 +234,33 @@ export const createTransactionBodySchema = z
 
 export const updateTransactionBodyShape = {
   amount: nonNegativeAmountSchema().optional(),
-  destinationAmount: positiveAmountSchema().optional(),
+  destinationAmount: nonNegativeAmountSchema().optional(),
   note: z.string().max(1000, 'The string must not exceed 1000 characters.').nullish(),
   ...transactionDetailFieldsSchema,
   time: transactionTimeSchema().optional(),
-  transactionType: z.nativeEnum(TRANSACTION_TYPES).optional(),
-  paymentType: z.nativeEnum(PAYMENT_TYPES).optional(),
+  transactionType: z.enum(TRANSACTION_TYPES).optional(),
+  paymentType: z.enum(PAYMENT_TYPES).optional(),
   accountId: recordId().optional(),
   destinationAccountId: recordId().optional(),
   destinationTransactionId: recordId().optional(),
   categoryId: recordId().optional(),
-  transferNature: z.nativeEnum(TRANSACTION_TRANSFER_NATURE).optional(),
+  transferNature: z.enum(TRANSACTION_TRANSFER_NATURE).optional(),
   refundedByTxIds: z
-    .array(z.union([recordId(), z.object({ txId: recordId(), amount: atLeastOneCentAmountSchema().nullish() })]))
+    .array(z.union([recordId(), z.object({ txId: recordId(), amount: positiveAmountSchema().nullish() })]))
     .nullish(),
   refundsTxId: recordId().nullish(),
   refundsSplitId: recordId().nullish(),
-  refundsTargets: z
-    .array(
-      z.object({
-        txId: recordId(),
-        splitId: recordId().nullish(),
-        amount: atLeastOneCentAmountSchema().nullish(),
-      }),
-    )
-    .min(1)
-    .nullish(),
+  refundsTargets: refundsTargetsSchema.nullish(),
   splits: z.array(splitSchema).max(10, 'Maximum 10 splits allowed').nullish(),
   tagIds: z.array(recordId()).max(20, 'Maximum 20 tags allowed').nullish(),
-  payeeId: payeeIdSchema(),
+  payeeId: clearableRecordId(),
   payeeLocked: z.boolean().optional(),
   isPlanned: z.boolean().optional(),
+  excludeFromStats: z.boolean().optional(),
+  linkedAssetId: clearableRecordId(),
+  excludeFromAssetTotals: z.boolean().optional(),
+  countPrincipalAsSpending: z.boolean().optional(),
+  loanInterest: nonNegativeAmountSchema().nullable().optional(),
   originalAmount: nonNegativeAmountSchema().nullable().optional(),
   originalCurrencyCode: currencyCode().nullable().optional(),
   paymentLegs: paymentLegsSchema.nullish(),
@@ -266,15 +276,6 @@ export const updateTransactionBodySchema = z
     (data) =>
       [data.refundedByTxIds, data.refundsTxId, data.refundsTargets].filter((field) => field !== undefined).length <= 1,
     { message: "Only one of 'refundedByTxIds', 'refundsTxId' and 'refundsTargets' can be provided" },
-  )
-  .refine(
-    (data) =>
-      !data.refundsTargets ||
-      new Set(data.refundsTargets.map((target) => target.txId)).size === data.refundsTargets.length,
-    {
-      message: "Each transaction can appear only once in 'refundsTargets'",
-      path: ['refundsTargets'],
-    },
   )
   .refine(
     (data) =>
@@ -297,7 +298,7 @@ export const updateTransactionBodySchema = z
   .refine(
     (data) => {
       if (isTwoLegTransfer(data.transferNature) && data.destinationTransactionId) {
-        return !(data.destinationAccountId || data.destinationAmount);
+        return !(data.destinationAccountId || data.destinationAmount !== undefined);
       }
       return true;
     },
@@ -306,18 +307,7 @@ export const updateTransactionBodySchema = z
       path: ['destinationAccountId', 'destinationAmount', 'destinationTransactionId'],
     },
   )
-  .refine(
-    (data) => {
-      if (isTwoLegTransfer(data.transferNature) && !data.destinationTransactionId) {
-        return !!(data.destinationAccountId && data.destinationAmount);
-      }
-      return true;
-    },
-    {
-      message: `For two-leg transfers (${TRANSACTION_TRANSFER_NATURE.common_transfer} / ${TRANSACTION_TRANSFER_NATURE.transfer_to_loan}) without "destinationTransactionId" - "destinationAccountId" and "destinationAmount" must be provided`,
-      path: ['destinationAccountId', 'destinationAmount', 'destinationTransactionId'],
-    },
-  )
+  // The service checks the destination fields when a tx becomes a transfer: an edit of an existing pair may omit them.
   .refine(
     (data) => {
       // Splits are not allowed on transfer transactions
@@ -327,7 +317,7 @@ export const updateTransactionBodySchema = z
           return false;
         }
         // Implicit transfer via destination fields
-        if (data.destinationAccountId || data.destinationAmount || data.destinationTransactionId) {
+        if (data.destinationAccountId || data.destinationAmount !== undefined || data.destinationTransactionId) {
           return false;
         }
       }
@@ -351,7 +341,7 @@ export const updateTransactionBodySchema = z
     (data) => {
       if (data.originalAmount == null) return true;
       if (data.transferNature && data.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer) return false;
-      return !(data.destinationAccountId || data.destinationAmount || data.destinationTransactionId);
+      return !(data.destinationAccountId || data.destinationAmount !== undefined || data.destinationTransactionId);
     },
     {
       message: 'Original currency metadata cannot be added to transfer transactions',

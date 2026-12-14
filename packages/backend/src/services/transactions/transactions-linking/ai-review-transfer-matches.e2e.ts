@@ -124,13 +124,25 @@ describe('Transfer scan: confidence floor and AI review', () => {
     expect(byExpense.get(unreviewed.expense.id)!.matches[0]!.ai).toBeUndefined();
   });
 
+  it('leaves an exact pair the AI calls unlikely out of exactPairs and counts', async () => {
+    await createFirstConnection();
+    mockTransferAi({ verdicts: { 'Card top-up': 'likely', Sushi: 'unlikely' } });
+    const likely = await createPair({ note: 'Card top-up', amount: 100 });
+    await createPair({ note: 'Sushi', amount: 200 });
+
+    const response = await helpers.bulkScanTransferRecommendations({ from, to, aiReview: true, raw: true });
+
+    expect(response.exactPairs).toEqual([{ expenseId: likely.expense.id, incomeId: likely.income.id }]);
+    expect(response.counts).toEqual({ all: 1, high: 1, exact: 1 });
+  });
+
   it('skips the AI call when nothing matched', async () => {
     await createFirstConnection();
     const calls = mockTransferAi({ verdicts: {} });
 
     const response = await helpers.bulkScanTransferRecommendations({ from, to, aiReview: true, raw: true });
 
-    expect(response).toEqual({ total: 0, items: [] });
+    expect(response).toEqual({ total: 0, items: [], counts: { all: 0, high: 0, exact: 0 }, exactPairs: [] });
     expect(calls.count).toBe(0);
   });
 

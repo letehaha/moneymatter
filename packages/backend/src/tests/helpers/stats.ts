@@ -4,6 +4,7 @@ import {
   type CumulativeMetric,
   type GetCashFlowResponse,
   type GetCumulativeResponse,
+  type GetLoanPrincipalOutOfSpendingResponse,
   type GetInvestmentContributionsResponse,
   type GetNetWorthDriversResponse,
   type GetNetWorthHistoryResponse,
@@ -56,18 +57,25 @@ export async function getBalanceHistory<R extends boolean | undefined = undefine
   return result;
 }
 
-const dateKey = (date: string | Date) => (typeof date === 'string' ? date.slice(0, 10) : format(date, 'yyyy-MM-dd'));
+export const dateKey = ({ date }: { date: string | Date }) =>
+  (typeof date === 'string' ? date : date.toISOString()).slice(0, 10);
 
-/** What the chart reads on `date`: the latest row dated on or before it, in cents. */
-export const balanceCentsOn = ({ rows, date }: { rows: { date: string | Date; amount: unknown }[]; date: Date }) => {
+type BalanceRow = { date: string | Date; amount: unknown };
+
+/** What the chart reads on `date`: the latest row dated on or before it, as a decimal. */
+export const balanceOn = ({ rows, date }: { rows: BalanceRow[]; date: Date }) => {
   const key = format(date, 'yyyy-MM-dd');
   const latest = rows
-    .filter((row) => dateKey(row.date) <= key)
-    .toSorted((a, b) => dateKey(a.date).localeCompare(dateKey(b.date)))
+    .filter((row) => dateKey({ date: row.date }) <= key)
+    .toSorted((a, b) => dateKey({ date: a.date }).localeCompare(dateKey({ date: b.date })))
     .at(-1);
 
-  return latest ? Math.round(Number(latest.amount) * 100) : 0;
+  return latest ? Number(latest.amount) : 0;
 };
+
+/** `balanceOn` in cents. */
+export const balanceCentsOn = ({ rows, date }: { rows: BalanceRow[]; date: Date }) =>
+  Math.round(balanceOn({ rows, date }) * 100);
 
 export const getSpendingsByCategories = async ({
   raw = false,
@@ -123,12 +131,14 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   to,
   categoryIds,
   excludePlanned,
+  headers,
   raw,
 }: {
   from: string;
   to: string;
   categoryIds?: string[];
   excludePlanned?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams({ from, to });
@@ -138,6 +148,7 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   return helpers.makeRequest<MonthlySpendingsByCategoriesByType, R>({
     method: 'get',
     url: `/stats/spendings-by-categories/monthly?${params.toString()}`,
+    headers,
     raw,
   });
 }
@@ -200,6 +211,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   excludedCategoryIds,
   excludePlanned,
   alignToPayday,
+  headers,
   raw,
 }: {
   from: string;
@@ -215,6 +227,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   excludedCategoryIds?: string[];
   excludePlanned?: boolean;
   alignToPayday?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -233,6 +246,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   const result = await helpers.makeRequest<GetCashFlowResponse, R>({
     method: 'get',
     url: `/stats/cash-flow?${params.toString()}`,
+    headers,
     raw,
   });
 
@@ -271,17 +285,20 @@ export async function getNetWorthHistory<R extends boolean | undefined = undefin
   from,
   to,
   granularity,
+  splitRealAssets,
   raw,
 }: {
   from: string;
   to: string;
   granularity: NetWorthHistoryGranularity;
+  splitRealAssets?: boolean;
   raw?: R;
 }) {
   const params = new URLSearchParams();
   params.append('from', from);
   params.append('to', to);
   params.append('granularity', granularity);
+  if (splitRealAssets !== undefined) params.append('splitRealAssets', String(splitRealAssets));
 
   const result = await helpers.makeRequest<GetNetWorthHistoryResponse, R>({
     method: 'get',
@@ -336,6 +353,22 @@ export async function getVentureContributions<R extends boolean | undefined = un
   });
 }
 
+export async function getLoanPrincipalOutOfSpending<R extends boolean | undefined = undefined>({
+  from,
+  to,
+  raw,
+}: {
+  from: string;
+  to?: string;
+  raw?: R;
+}) {
+  return helpers.makeRequest<GetLoanPrincipalOutOfSpendingResponse, R>({
+    method: 'get',
+    url: `/stats/loan-principal-out-of-spending?from=${from}${to ? `&to=${to}` : ''}`,
+    raw,
+  });
+}
+
 export async function getPivotReport<R extends boolean | undefined = undefined>({
   from,
   to,
@@ -345,6 +378,8 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   accountIds,
   categoryIds,
   payeeIds,
+  includeTransfers,
+  headers,
   raw,
 }: {
   from: string;
@@ -355,6 +390,8 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   accountIds?: string[];
   categoryIds?: string[];
   payeeIds?: string[];
+  includeTransfers?: boolean;
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -366,10 +403,12 @@ export async function getPivotReport<R extends boolean | undefined = undefined>(
   if (accountIds && accountIds.length > 0) params.append('accountIds', accountIds.join(','));
   if (categoryIds && categoryIds.length > 0) params.append('categoryIds', categoryIds.join(','));
   if (payeeIds && payeeIds.length > 0) params.append('payeeIds', payeeIds.join(','));
+  if (includeTransfers) params.append('includeTransfers', 'true');
 
   const result = await helpers.makeRequest<GetPivotReportResponse, R>({
     method: 'get',
     url: `/stats/pivot?${params.toString()}`,
+    headers,
     raw,
   });
 
@@ -388,6 +427,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   excludedTagIds,
   categoryIds,
   excludedCategoryIds,
+  headers,
   raw,
 }: {
   from: string;
@@ -401,6 +441,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   excludedTagIds?: string[];
   categoryIds?: string[];
   excludedCategoryIds?: string[];
+  headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -417,6 +458,7 @@ export async function getCumulativeData<R extends boolean | undefined = undefine
   const result = await helpers.makeRequest<GetCumulativeResponse, R>({
     method: 'get',
     url: `/stats/cumulative?${params.toString()}`,
+    headers,
     raw,
   });
 

@@ -1,13 +1,18 @@
 import type { DuplicateMatch, ParsedTransactionRow } from '@bt/shared/types';
 import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import * as Transactions from '@models/transactions.model';
+import { duplicateAmountKey } from '@services/transactions/duplicates-detection/amount-key';
 
+import { decimalsOfAccount, getAccountDecimals } from './get-account-decimals';
 import { importDayKey } from './import-day-key';
 
 interface FindDuplicatesParams {
   userId: number;
   validRows: ParsedTransactionRow[];
   accountNameToId: Map<string, string | null>;
+  /** IANA zone whose calendar days rows and existing transactions are matched on. */
+  timezone?: string;
 }
 
 /**
@@ -15,11 +20,15 @@ interface FindDuplicatesParams {
  * 1. originalId match (if present)
  * 2. Exact match (accountId + date + amount)
  * 3. Fuzzy match (accountId + date + amount + similar description)
+ *
+ * Amounts are keyed as decimals rounded to the account currency's decimals, so a row that
+ * carries more digits than the account stores meets the stored amount it would be written as.
  */
 export async function findDuplicates({
   userId,
   validRows,
   accountNameToId,
+  timezone = 'UTC',
 }: FindDuplicatesParams): Promise<DuplicateMatch[]> {
   const duplicates: DuplicateMatch[] = [];
 
@@ -36,20 +45,22 @@ export async function findDuplicates({
   }
 
   // Duplicate matching is day-granular (the keys below compare calendar days),
-  // so the fetch window must cover whole UTC days. `row.date` is an anchored
+  // so the fetch window must cover whole days in `timezone`. `row.date` is an anchored
   // instant at an arbitrary time-of-day (e.g. local noon); flooring the min to
   // start-of-day and ceiling the max to end-of-day keeps an existing same-day
   // transaction in range no matter what hour either side falls on.
   const dates = validRows.map((r) => r.date);
-  const minDay = importDayKey({ iso: dates.reduce((a, b) => (a < b ? a : b)) });
-  const maxDay = importDayKey({ iso: dates.reduce((a, b) => (a > b ? a : b)) });
+  const minDay = importDayKey({ iso: dates.reduce((a, b) => (a < b ? a : b)), timezone });
+  const maxDay = importDayKey({ iso: dates.reduce((a, b) => (a > b ? a : b)), timezone });
+
+  const decimalsByAccountId = await getAccountDecimals({ accountIds: Array.from(existingAccountIds) });
 
   // Fetch existing transactions in the date range for these accounts
   const existingTransactions = await Transactions.findWithFilters({
     access: { creator: userId },
     accountIds: Array.from(existingAccountIds),
-    startDate: `${minDay}T00:00:00.000Z`,
-    endDate: `${maxDay}T23:59:59.999Z`,
+    startDate: zonedDayStart({ day: minDay, timezone }).toISOString(),
+    endDate: zonedDayEnd({ day: maxDay, timezone }).toISOString(),
     completeness: { cap: { limit: 10000, onTruncated: 'log' } },
     // Planned rows are merge targets for incoming rows, not duplicates of them.
     planned: 'exclude',
@@ -59,8 +70,9 @@ export async function findDuplicates({
   // Build lookup maps for efficient matching
   const exactMatchMap = new Map<string, Transactions.default[]>();
   for (const tx of existingTransactions) {
-    const dateStr = importDayKey({ iso: new Date(tx.time).toISOString() });
-    const key = `${tx.accountId}:${dateStr}:${Math.abs(tx.amount.toCents())}`;
+    const decimals = decimalsOfAccount({ decimalsByAccountId, accountId: tx.accountId });
+    const dateStr = importDayKey({ iso: new Date(tx.time).toISOString(), timezone });
+    const key = `${tx.accountId}:${dateStr}:${duplicateAmountKey({ amount: tx.amount, decimals })}`;
 
     if (!exactMatchMap.has(key)) {
       exactMatchMap.set(key, []);
@@ -76,11 +88,17 @@ export async function findDuplicates({
       continue;
     }
 
+    const decimals = decimalsByAccountId.get(accountId);
+    if (decimals === undefined) {
+      // Unknown account id
+      continue;
+    }
+
     // `row.date` is a full ISO instant, but existing transactions are keyed by
     // calendar day above — normalise the row to the same day granularity so a
     // same-day match still lands in the same bucket.
-    const rowDateStr = importDayKey({ iso: new Date(row.date).toISOString() });
-    const key = `${accountId}:${rowDateStr}:${row.amount}`;
+    const rowDateStr = importDayKey({ iso: new Date(row.date).toISOString(), timezone });
+    const key = `${accountId}:${rowDateStr}:${duplicateAmountKey({ amount: row.amount, decimals })}`;
     const candidates = exactMatchMap.get(key) || [];
 
     if (candidates.length === 0) {
@@ -147,8 +165,8 @@ export async function findDuplicates({
         importedTransaction: row,
         existingTransaction: {
           id: bestMatch.id,
-          date: importDayKey({ iso: new Date(bestMatch.time).toISOString() }),
-          amount: bestMatch.amount.toCents(),
+          date: importDayKey({ iso: new Date(bestMatch.time).toISOString(), timezone }),
+          amount: bestMatch.amount.toNumber(),
           note: bestMatch.note || '',
           accountId: bestMatch.accountId,
         },

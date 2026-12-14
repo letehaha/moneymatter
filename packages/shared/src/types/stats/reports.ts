@@ -188,6 +188,14 @@ export interface VentureContribution {
 
 export type GetVentureContributionsResponse = VentureContribution[];
 
+/**
+ * Principal of the loan payments in the window that leave it out of spending
+ * (`countPrincipalAsSpending` false), as a base-currency decimal: what spending reports drop.
+ */
+export interface GetLoanPrincipalOutOfSpendingResponse {
+  amount: number;
+}
+
 // Cumulative Analytics (Trends Comparison)
 export const CUMULATIVE_METRICS = ['expenses', 'income', 'savings'] as const;
 export type CumulativeMetric = (typeof CUMULATIVE_METRICS)[number];

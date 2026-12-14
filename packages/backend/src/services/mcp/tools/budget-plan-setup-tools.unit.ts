@@ -1,4 +1,5 @@
 import { FEATURES, USER_ROLES } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError } from '@js/errors';
 import { createPlan } from '@services/budget-plans/create-plan';
@@ -272,6 +273,7 @@ describe('update_budget_plan', () => {
       'autoAttachAccounts',
       'carryPolicy',
       'expectedIncome',
+      'ignoredCategoryIds',
       'name',
       'poolEnabled',
       'zeroSum',
@@ -694,7 +696,7 @@ describe.each(SETUP_TOOLS)('$name write guards', ({ register, name, args, servic
   it('is refused while the base-currency lock is set, with the service not called', async () => {
     lockCheck.mockResolvedValueOnce(true);
 
-    await expect(tool.handler(args, ok)).rejects.toThrow(/currencies.baseCurrencyChangeInProgress/);
+    await expect(tool.handler(args, ok)).rejects.toThrow(t({ key: 'currencies.baseCurrencyChangeInProgress' }));
     expect(service).not.toHaveBeenCalled();
   });
 

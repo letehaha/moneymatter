@@ -1,37 +1,41 @@
-import { test, expect } from '@playwright/test';
+import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
 
 import {
-  API_BASE_URL,
   completeOnboarding,
   createAccount,
   createTransaction,
   extractId,
   getTransaction,
   linkTransactions,
+  signInViaApi,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
+import { fakeBankLink } from '../../helpers/bank-seam';
 import { buildTestCredentials, signUpAndVerify } from '../../helpers/test-setup';
 
 const CURRENCY = 'USD';
 const creds = buildTestCredentials({ prefix: 'ext-rev' });
 
-// External (`monobank`) accounts can only be created when the backend runs in
-// `test`/`development` mode. The preview deploy runs as `production`, where the
-// `/api/v1/accounts` endpoint hard-rejects any non-`system` account type. The
-// regression we're guarding against is impossible to reproduce without an
-// external account on either side, so skip the whole suite in that env rather
-// than failing CI for an environmental constraint.
-const isPreviewEnv = API_BASE_URL.includes('preview.');
-
-let externalAccount: { id: string; name: string };
-let systemAccount: { id: string; name: string };
-let dataSeeded = false;
+let api: APIRequestContext;
+let externalAccountId: string;
+let systemAccountId: string;
 
 test.describe.configure({ mode: 'serial' });
 
-test.beforeAll(async () => {
-  if (isPreviewEnv) return;
+test.beforeAll(async ({ playwright }) => {
   await signUpAndVerify({ creds });
+  api = await signInViaApi({ playwright, email: creds.email, password: creds.password });
+  await completeOnboarding({ request: api, currencyCode: CURRENCY });
+  externalAccountId = extractId(
+    await createAccount({ request: api, name: 'External Bank Account', currencyCode: CURRENCY, initialBalance: 5000 }),
+  );
+  systemAccountId = extractId(
+    await createAccount({ request: api, name: 'System Wallet', currencyCode: CURRENCY, initialBalance: 5000 }),
+  );
+});
+
+test.afterAll(async () => {
+  await api?.dispose();
 });
 
 /**
@@ -47,70 +51,59 @@ test.beforeAll(async () => {
  *        instead of just unlinking the original external income.
  */
 test.describe('Manage transaction dialog: external transfer revert', () => {
-  test.skip(
-    isPreviewEnv,
-    'External account creation is only allowed outside production (preview blocks `type: monobank`)',
-  );
-
   test.use({
     ignoreHTTPSErrors: true,
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   });
 
-  test.beforeEach(async ({ page }) => {
+  // The route must be in place before the app first loads, or the cached account flips to bank-linked under an open dialog.
+  const openExternalAccount = async ({ page, bankTxId }: { page: Page; bankTxId: string }) => {
+    await fakeBankLink({ page, seamAccountId: externalAccountId, bankTxId });
     await loginViaUI({ page, email: creds.email, password: creds.password });
+    await page.goto(`/account/${externalAccountId}`);
+  };
 
-    if (!dataSeeded) {
-      await completeOnboarding({ request: page.request, currencyCode: CURRENCY });
+  const openRecord = async ({ page, amount }: { page: Page; amount: number }) => {
+    const txRecord = page
+      .locator('[aria-haspopup="true"]')
+      .filter({ hasText: String(amount) })
+      .first();
+    await expect(txRecord).toBeVisible({ timeout: 10_000 });
+    await txRecord.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    return dialog;
+  };
 
-      const ext = await createAccount({
-        request: page.request,
-        name: 'External Bank Account',
-        currencyCode: CURRENCY,
-        initialBalance: 5000,
-        type: 'monobank',
-      });
-      externalAccount = { id: extractId(ext), name: 'External Bank Account' };
-
-      const sys = await createAccount({
-        request: page.request,
-        name: 'System Wallet',
-        currencyCode: CURRENCY,
-        initialBalance: 5000,
-      });
-      systemAccount = { id: extractId(sys), name: 'System Wallet' };
-
-      dataSeeded = true;
-    }
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   /** Seeds a fresh external income linked as a transfer to a system expense and returns the external income id. */
   async function seedExternalIncomeTransfer({
-    request,
     amount,
   }: {
-    request: import('@playwright/test').APIRequestContext;
     amount: number;
   }): Promise<{ externalIncomeId: string; systemExpenseId: string }> {
     const incomeRes = await createTransaction({
-      request,
-      accountId: externalAccount.id,
+      request: api,
+      accountId: externalAccountId,
       amount,
       transactionType: 'income',
     });
     const externalIncomeId = extractId(incomeRes);
 
     const expenseRes = await createTransaction({
-      request,
-      accountId: systemAccount.id,
+      request: api,
+      accountId: systemAccountId,
       amount,
       transactionType: 'expense',
     });
     const systemExpenseId = extractId(expenseRes);
 
     await linkTransactions({
-      request,
+      request: api,
       ids: [[externalIncomeId, systemExpenseId]],
     });
 
@@ -119,20 +112,10 @@ test.describe('Manage transaction dialog: external transfer revert', () => {
 
   test('locks the type tabs to the original income type for an external income transfer', async ({ page }) => {
     const amount = 142;
-    await seedExternalIncomeTransfer({ request: page.request, amount });
+    const { externalIncomeId } = await seedExternalIncomeTransfer({ amount });
+    await openExternalAccount({ page, bankTxId: externalIncomeId });
 
-    await page.goto(`/account/${externalAccount.id}`);
-
-    // Open the external income tx — filter by amount to stay isolated from prior tests' txs.
-    const txRecord = page
-      .locator('[aria-haspopup="true"]')
-      .filter({ hasText: String(amount) })
-      .first();
-    await expect(txRecord).toBeVisible({ timeout: 10_000 });
-    await txRecord.click();
-
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const dialog = await openRecord({ page, amount });
 
     // The tx is a common_transfer, so Transfer tab should be selected initially.
     const transferTab = dialog.getByRole('button', { name: /select transfer/i });
@@ -156,38 +139,28 @@ test.describe('Manage transaction dialog: external transfer revert', () => {
     const amount = 73;
 
     const expenseRes = await createTransaction({
-      request: page.request,
-      accountId: externalAccount.id,
+      request: api,
+      accountId: externalAccountId,
       amount,
       transactionType: 'expense',
     });
     const externalExpenseId = extractId(expenseRes);
 
     const incomeRes = await createTransaction({
-      request: page.request,
-      accountId: systemAccount.id,
+      request: api,
+      accountId: systemAccountId,
       amount,
       transactionType: 'income',
     });
     const systemIncomeId = extractId(incomeRes);
 
     await linkTransactions({
-      request: page.request,
+      request: api,
       ids: [[externalExpenseId, systemIncomeId]],
     });
+    await openExternalAccount({ page, bankTxId: externalExpenseId });
 
-    await page.goto(`/account/${externalAccount.id}`);
-
-    // Filter to find this specific expense tx (avoid picking up the income from the previous test)
-    const txRecord = page
-      .locator('[aria-haspopup="true"]')
-      .filter({ hasText: String(amount) })
-      .first();
-    await expect(txRecord).toBeVisible({ timeout: 10_000 });
-    await txRecord.click();
-
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const dialog = await openRecord({ page, amount });
 
     const incomeTab = dialog.getByRole('button', { name: /select income/i });
     const expenseTab = dialog.getByRole('button', { name: /select expense/i });
@@ -201,23 +174,10 @@ test.describe('Manage transaction dialog: external transfer revert', () => {
     page,
   }) => {
     const amount = 211;
-    const { externalIncomeId, systemExpenseId } = await seedExternalIncomeTransfer({
-      request: page.request,
-      amount,
-    });
+    const { externalIncomeId, systemExpenseId } = await seedExternalIncomeTransfer({ amount });
+    await openExternalAccount({ page, bankTxId: externalIncomeId });
 
-    await page.goto(`/account/${externalAccount.id}`);
-
-    // Open the external income tx
-    const txRecord = page
-      .locator('[aria-haspopup="true"]')
-      .filter({ hasText: String(amount) })
-      .first();
-    await expect(txRecord).toBeVisible({ timeout: 10_000 });
-    await txRecord.click();
-
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const dialog = await openRecord({ page, amount });
 
     // Wait for form to finish loading (income tab enabled signals tabs are interactive).
     const incomeTab = dialog.getByRole('button', { name: /select income/i });

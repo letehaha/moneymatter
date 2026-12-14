@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { type LogoSelection, type LogoTab, toLogoDisplayProps } from '@/components/common/logo-selection';
-import LogoSearch from '@/components/common/logo-search.vue';
-import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
+import LogoPickerDialog from '@/components/common/logo-picker-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
-import { PencilIcon, RotateCcwIcon } from '@lucide/vue';
+import { PencilIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -70,25 +69,17 @@ function handleReset() {
       <PencilIcon class="size-4" />
     </Button>
 
-    <ResponsiveDialog v-model:open="isOpen">
-      <template #title>{{ $t('common.logo.dialogTitle') }}</template>
-      <template #description>{{ $t('common.logo.domainHint') }}</template>
-
-      <template #default>
-        <div class="flex flex-col gap-4">
-          <div class="border-input min-h-86 flex-1 overflow-hidden rounded-md border">
-            <LogoSearch :selection="modelValue" :name-for-search="nameForSearch" :tabs="tabs" @select="handleSelect" />
-          </div>
-
-          <div class="flex items-center justify-between gap-2 border-t pt-2">
-            <Button variant="ghost" size="sm" :disabled="!modelValue" @click="handleReset">
-              <RotateCcwIcon class="size-4" />
-              {{ resetLabel ?? $t('common.logo.resetToAuto') }}
-            </Button>
-            <Button variant="ghost" @click="isOpen = false">{{ $t('common.actions.cancel') }}</Button>
-          </div>
-        </div>
-      </template>
-    </ResponsiveDialog>
+    <LogoPickerDialog
+      v-model:open="isOpen"
+      :selection="modelValue"
+      :name-for-search="nameForSearch"
+      :title="$t('common.logo.dialogTitle')"
+      :description="$t('common.logo.domainHint')"
+      :reset-label="resetLabel ?? $t('common.logo.resetToAuto')"
+      :can-reset="Boolean(modelValue)"
+      :tabs="tabs"
+      @select="handleSelect"
+      @reset="handleReset"
+    />
   </div>
 </template>

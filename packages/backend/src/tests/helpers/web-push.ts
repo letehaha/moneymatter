@@ -1,6 +1,11 @@
 import {
   NOTIFICATION_TYPES,
+  type NotificationModel,
   type PushConfigResponse,
+  RESOURCE_TYPES,
+  SHARE_PERMISSIONS,
+  SHARING_LIMITS,
+  type ShareInvitationNotificationPayload,
   type PushDeviceDto,
   type SendTestPushResponse,
   type SubscribePushRequest,
@@ -14,8 +19,11 @@ import { type CapturedPushRequest, getCapturedPushRequests } from '@tests/mocks/
 import { decrypt } from 'http_ece';
 import { createECDH, randomBytes } from 'node:crypto';
 
+import { createAccount } from './account';
 import { makeRequest } from './common';
-import { createNotification } from './notifications';
+import { getNotifications } from './notifications';
+import { type SecondUserHandle, asUser, createShareInvitation, provisionSecondUserWithBaseCurrency } from './share';
+import { getUserInfo } from './user';
 
 /** Host the mocked push service answers on; the suite's allowlist admits `*.push.example.test`. */
 export const TEST_PUSH_HOST = 'mock.push.example.test';
@@ -165,31 +173,76 @@ export async function waitForPushRequests({
 }
 
 /**
+ * Sends the active user a share invitation from another user's fresh account, the producer that
+ * pushes over HTTP. A new sender takes over once one reaches the per-owner daily send cap.
+ * `notification` is the active user's bell row for it, `null` when their preferences dropped it.
+ */
+export function createPushInviter() {
+  let sender: SecondUserHandle | null = null;
+  let sent = 0;
+
+  return async function invite(): Promise<{ notification: Omit<NotificationModel, 'userId'> | null }> {
+    if (!sender || sent === SHARING_LIMITS.sendInvitationsPerOwnerPer24hTest) {
+      sender = await provisionSecondUserWithBaseCurrency();
+      sent = 0;
+    }
+    sent += 1;
+
+    const { email } = await getUserInfo({ raw: true });
+    const invitation = await asUser({
+      cookies: sender.cookies,
+      fn: async () => {
+        const account = await createAccount({ raw: true });
+        const response = await createShareInvitation({
+          inviteeEmail: email!,
+          resourceType: RESOURCE_TYPES.account,
+          resourceId: account.id,
+          permission: SHARE_PERMISSIONS.read,
+        });
+        if (response.statusCode !== 201) {
+          throw new Error(`Share invitation failed: ${response.statusCode} ${JSON.stringify(response.body)}`);
+        }
+        return response.body.response;
+      },
+    });
+
+    const received = await getNotifications({ type: NOTIFICATION_TYPES.shareInvitationReceived, raw: true });
+    const notification = received.find(
+      (item) => (item.payload as ShareInvitationNotificationPayload).invitationId === invitation.id,
+    );
+    return { notification: notification ?? null };
+  };
+}
+
+export type PushInviter = ReturnType<typeof createPushInviter>;
+
+/**
  * The barrier behind every "no push" case. Absence after a wait proves nothing while a job can
- * still be pending, so the case ends with a `system` notification created over HTTP as the
- * active user. Once its request reaches the mock, the jobs queued before it have been decided.
+ * still be pending, so the case ends with an invitation pushed to the active user. Once its
+ * request reaches the mock, the jobs queued before it have been decided.
  * Returns the sentinel's notification id and every request captured so far.
  */
 export async function awaitSentinelPush({
   subscription,
+  invite,
 }: {
   subscription: BuiltPushSubscription;
+  invite: PushInviter;
 }): Promise<{ sentinelId: string; requests: CapturedPushRequest[] }> {
-  const sentinel = await createNotification({
-    payload: { type: NOTIFICATION_TYPES.system, title: `Sentinel ${randomBytes(4).toString('hex')}` },
-    raw: true,
-  });
+  const { notification } = await invite();
+  if (!notification) throw new Error('The sentinel invitation created no notification');
 
   const { endpoint } = subscription.body;
   await until(
     () =>
       getCapturedPushRequests({ endpoint }).some(
-        (request) => decryptCapturedRequest({ request, subscription }).notification.data.notificationId === sentinel.id,
+        (request) =>
+          decryptCapturedRequest({ request, subscription }).notification.data.notificationId === notification.id,
       ),
     { timeout: 8000, interval: 25 },
   );
 
-  return { sentinelId: sentinel.id, requests: getCapturedPushRequests() };
+  return { sentinelId: notification.id, requests: getCapturedPushRequests() };
 }
 
 /** The notification id a captured request carries. */

@@ -55,7 +55,7 @@
       <section v-if="archivedLoans.length" class="mt-8">
         <Collapsible v-model:open="isArchivedOpen">
           <CollapsibleTrigger
-            class="focus-visible:ring-ring/40 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-2 focus-visible:outline-none"
+            class="focus-visible:ring-ring/25 flex w-full items-center gap-2 rounded px-1 focus-visible:ring-[3px] focus-visible:outline-none"
           >
             <h2 class="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
               {{ $t('loans.archivedList.sectionTitle') }}
@@ -109,7 +109,7 @@ import ArchivedLoanList from './components/archived-loan-list.vue';
 import CreateLoanDialog from './components/create-loan-dialog.vue';
 import LoanList from './components/loan-list.vue';
 import PaidOffLoanList from './components/paid-off-loan-list.vue';
-import { partitionLoans } from './utils/partition-loans';
+import { partitionLoans } from '@/common/utils/partition-loans';
 
 const loansQuery = useLoans();
 

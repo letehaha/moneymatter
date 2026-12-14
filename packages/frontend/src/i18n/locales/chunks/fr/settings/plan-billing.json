@@ -17,6 +17,23 @@
       "voteOnRoadmap": "Voter sur la feuille de route",
       "roadmapNote": "Gratuit. Votez et nous vous préviendrons dès sa sortie.",
       "saveUpTo": "Jusqu'à {percent} % d'économie",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "Impossible d'ouvrir le portail de facturation. Veuillez réessayer.",
       "pastDueNote": "Votre dernier paiement a échoué. Stripe réessaiera de débiter votre carte automatiquement dans les prochains jours. Mettez à jour votre moyen de paiement via Gérer la facturation pour conserver votre accès après le {date}.",
       "priceNote": "Les prix sont en USD, hors taxes. Votre devise locale et les taxes applicables sont indiquées lors du paiement.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · à vie",
         "lifetimeMeta": "Tous les avantages de Plus. Sans renouvellement, sans carte enregistrée.",
+        "lifetimePurchaseMeta": "No renewal, no card on file.",
         "earlyAdopterNote": "Merci d'avoir été parmi les premiers. Toutes les fonctionnalités actuelles de Plus vous sont acquises à vie. Les fonctionnalités futures et celles impliquant des coûts récurrents par utilisateur seront réservées aux formules payantes. Envie d'en profiter ? Bénéficiez de 50 % de réduction à vie sur toutes les formules, appliquée automatiquement au paiement.",
         "seats": "1 accès foyer | {count} accès foyer",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "Vous avez changé d'avis ? Réabonnez-vous sur le portail de facturation et conservez votre date de renouvellement.",
         "monthlyHint": "Passez à la facturation annuelle et économisez {amount} par an.",
         "noCard": "Aucune carte enregistrée",
-        "readOnlyHelp": "Qu'est-ce que la lecture seule ?"
+        "readOnlyHelp": "Qu'est-ce que la lecture seule ?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "Échec du paiement",
@@ -67,7 +86,8 @@
         "trial": "Fonctionnalités Plus",
         "processing": "Traitement en cours",
         "earlyAdopter": "Early adopter",
-        "endsOn": "Prend fin le {date}"
+        "endsOn": "Prend fin le {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Activation…",
@@ -81,7 +101,17 @@
         "viaPortal": "Modifiable sur le portail de facturation.",
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Facturé aujourd'hui. Résiliable à tout moment.",
-        "earlyAdopter": "-50 % à vie, appliqués lors du paiement"
+        "earlyAdopter": "-50 % à vie, appliqués lors du paiement",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
       },
       "plans": {
         "essential": "Essential",
@@ -118,6 +148,7 @@
             "bankProviders": "Connexions bancaires (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
             "ourAiKey": "Fonctionnalités IA avec notre clé, selon une politique d'utilisation raisonnable",
             "firePlanner": "Simulateur FIRE",
+            "customCurrencies": "Custom currencies",
             "seats": "5 accès pour le foyer"
           }
         },

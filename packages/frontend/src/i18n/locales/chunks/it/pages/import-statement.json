@@ -105,8 +105,6 @@
         "currency": "Valuta:",
         "currencyNotDetected": "Impossibile rilevare la valuta dell'estratto conto. Selezionarla manualmente:",
         "currencyMismatch": "La valuta dell'estratto conto ({statementCurrency}) è diversa da quella del conto ({accountCurrency}). Le transazioni verranno importate nella valuta del conto.",
-        "yourCurrenciesGroup": "Le tue valute",
-        "allCurrenciesGroup": "Tutte le valute",
         "createNew": "Crea nuovo",
         "back": "Indietro",
         "importTransactions": "Importa transazioni",

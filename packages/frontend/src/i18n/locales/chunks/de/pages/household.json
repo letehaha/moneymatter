@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Haushalt",
-      "description": "Lade vertraute Personen ein, um Zugriff auf alle deine Konten zu teilen. Mitglieder sehen deine Konten und können (mit Schreibzugriff) Transaktionen darauf erfassen.",
       "myHousehold": {
         "title": "Mein Haushalt",
         "description": "Personen hier erhalten Zugriff auf jedes deiner Konten. Einzelne Freigaben pro Konto überschreiben stets den Haushaltszugriff."
@@ -11,9 +9,9 @@
       "noMembers": "Noch niemand ist deinem Haushalt beigetreten.",
       "loadMembersError": "Haushaltsmitglieder konnten nicht geladen werden. Versuche die Seite neu zu laden.",
       "permissions": {
-        "read": "Lesen",
-        "write": "Schreiben",
-        "manage": "Verwalten"
+        "read": "Nur anzeigen",
+        "write": "Kann bearbeiten",
+        "manage": "Kann verwalten"
       },
       "writeScope": {
         "all": "Kann jede Transaktion bearbeiten",
@@ -23,7 +21,7 @@
         "emailLabel": "E-Mail",
         "emailPlaceholder": "person{'@'}example.com",
         "permissionLabel": "Berechtigung",
-        "writeScopeLabel": "Bearbeitungsumfang",
+        "writeScopeLabel": "Schreibbereich",
         "submit": "Haushaltseinladung senden",
         "sent": "Einladung gesendet.",
         "error": "Einladung konnte nicht gesendet werden.",
@@ -38,8 +36,8 @@
         "error": "Dieses Mitglied konnte nicht entfernt werden."
       },
       "permissionChange": {
-        "setRead": "Auf Nur-Lesezugriff setzen",
-        "setWrite": "Schreibzugriff erlauben",
+        "setRead": "Auf \"Nur anzeigen\" setzen",
+        "setWrite": "Bearbeiten erlauben",
         "success": "Berechtigung aktualisiert.",
         "error": "Berechtigung konnte nicht aktualisiert werden."
       },
@@ -71,6 +69,12 @@
         "resendError": "Einladung konnte nicht erneut gesendet werden.",
         "resendDeliveryFailed": "Einladung aktualisiert, aber die E-Mail konnte nicht gesendet werden. Versuche es später erneut."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

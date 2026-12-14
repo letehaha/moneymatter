@@ -1,3 +1,4 @@
+import { hasLegFilters } from '@bt/shared/transactions/leg-filters';
 import {
   type CumulativeMetric,
   type CumulativeMonthData,
@@ -5,9 +6,11 @@ import {
   type GetCumulativeResponse,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
+import { toZonedWallClock } from '@common/utils/date';
 import { expandCategoryIdsWithDescendants } from '@services/categories/category-hierarchy';
 import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
-import { type StatsScopeFilters, buildStatsScopeWhere } from '@services/stats/stats-scope-filters';
+import { computeCategoryAllocations, refundLegs } from '@services/stats/category-allocation';
+import { type StatsScopeFilters, buildStatsScopeWhere, legCategoryWhere } from '@services/stats/stats-scope-filters';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import {
   addMonths,
@@ -32,12 +35,17 @@ interface GetCumulativeDataParams extends StatsScopeFilters {
   categoryIds?: string[];
   /** Expanded to descendants before the query, so hiding a parent hides its children. */
   excludedCategoryIds?: string[];
+  /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
+  decimals: number;
+  /** IANA zone whose calendar days bound the range and the months. Defaults to UTC. */
+  timezone?: string;
 }
 
 /** Both category id lists are already expanded to descendants. */
 interface PeriodDataParams extends Omit<GetCumulativeDataParams, 'categoryIds' | 'excludedCategoryIds'> {
   includeCategoryIds?: string[];
   excludeCategoryIds?: string[];
+  timezone: string;
 }
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -60,6 +68,8 @@ export const getCumulativeData = async ({
   excludedTagIds,
   categoryIds,
   excludedCategoryIds,
+  decimals,
+  timezone = 'UTC',
 }: GetCumulativeDataParams): Promise<GetCumulativeResponse> => {
   // Use parseISO for consistent date parsing (treats dates as local time, not UTC)
   const fromDate = parseISO(from);
@@ -100,9 +110,17 @@ export const getCumulativeData = async ({
     excludeCategoryIds,
   };
 
-  const currentPeriodData = await getPeriodData({ userId, from, to, metric, ...scope });
+  const currentPeriodData = await getPeriodData({ userId, from, to, metric, decimals, timezone, ...scope });
 
-  const previousPeriodData = await getPeriodData({ userId, from: prevFrom, to: prevTo, metric, ...scope });
+  const previousPeriodData = await getPeriodData({
+    userId,
+    from: prevFrom,
+    to: prevTo,
+    metric,
+    decimals,
+    timezone,
+    ...scope,
+  });
 
   // Calculate period-over-period percent change
   let percentChange = 0;
@@ -123,6 +141,9 @@ export const getCumulativeData = async ({
   };
 };
 
+// year-monthIndex (0-11)
+const monthKeyFor = ({ time }: { time: Date }) => `${getYear(time)}-${getMonth(time)}`;
+
 async function getPeriodData({
   userId,
   from,
@@ -136,70 +157,89 @@ async function getPeriodData({
   excludedTagIds,
   includeCategoryIds,
   excludeCategoryIds,
+  decimals,
+  timezone,
 }: PeriodDataParams): Promise<CumulativePeriodData> {
   // Use parseISO for consistent date parsing (treats dates as local time, not UTC)
   const fromDate = parseISO(from);
   const toDate = parseISO(to);
-  const now = new Date();
+  const now = toZonedWallClock({ date: new Date(), timezone });
 
   // Limit 'to' date to current month if it's in the future
   const effectiveToDate = toDate > now ? endOfMonth(now) : toDate;
   const effectiveTo = format(effectiveToDate, 'yyyy-MM-dd');
 
-  // Both directions are always loaded, whatever the metric: a refund pairs an expense with an
-  // income, and netting one side needs the other side in scope.
   const { rows: transactions, refundPairs } = await statsTransactions({
     access: { accessibleTo: userId },
     planned: 'exclude',
     refunds: 'net',
-    window: { from, to: effectiveTo },
-    // ponytail: query-level category filter ignores split legs; route through computeCategoryAllocations if totals must match cash-flow exactly
+    includeRefundTags: Boolean(tagIds?.length || excludedTagIds?.length),
+    loanPrincipal: 'per-payment',
+    decimals,
+    window: { from, to: effectiveTo, timezone },
     where: {
       [Op.and]: [
         { transactionType: { [Op.in]: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense] } },
-        ...(includeCategoryIds?.length ? [{ categoryId: { [Op.in]: includeCategoryIds } }] : []),
-        ...(excludeCategoryIds?.length
-          ? [{ [Op.or]: [{ categoryId: null }, { categoryId: { [Op.notIn]: excludeCategoryIds } }] }]
-          : []),
+        ...(includeCategoryIds?.length ? [legCategoryWhere({ categoryIds: includeCategoryIds })] : []),
         ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
       ],
     },
     attributes: ['id', 'time', 'amount', 'refAmount', 'transactionType', 'categoryId', 'refundLinked'],
   });
 
+  const txMonthKey = ({ time }: { time: Date }) => monthKeyFor({ time: toZonedWallClock({ date: time, timezone }) });
+
   // Build a map of year-month to aggregate values
   const monthlyDataMap = new Map<string, { income: number; expenses: number }>();
+  const addToMonth = ({ time, minor, isIncome }: { time: Date; minor: number; isIncome: boolean }) => {
+    const monthKey = txMonthKey({ time });
+    const monthEntry = monthlyDataMap.get(monthKey) ?? { income: 0, expenses: 0 };
+    if (isIncome) monthEntry.income += minor;
+    else monthEntry.expenses += minor;
+    monthlyDataMap.set(monthKey, monthEntry);
+  };
+  const addBase = ({
+    time,
+    minor,
+    transactionType,
+  }: {
+    time: Date;
+    minor: number;
+    transactionType: TRANSACTION_TYPES;
+  }) =>
+    transactionType === TRANSACTION_TYPES.income
+      ? addToMonth({ time, minor, isIncome: true })
+      : addToMonth({ time, minor: Math.abs(minor), isIncome: false });
 
-  // Aggregate transactions into months
-  for (const tx of transactions) {
-    const txTime = new Date(tx.time);
-    const monthKey = `${getYear(txTime)}-${getMonth(txTime)}`; // year-monthIndex (0-11)
+  // Category and tag filters keep only the matching parts of a split transaction.
+  const filters = { categoryIds: includeCategoryIds, tagIds, excludedTagIds };
+  const excludedCategorySet = new Set(excludeCategoryIds ?? []);
+  const keepLeg = ({ categoryId }: { categoryId: string | null }) =>
+    !categoryId || !excludedCategorySet.has(categoryId);
 
-    if (!monthlyDataMap.has(monthKey)) {
-      monthlyDataMap.set(monthKey, { income: 0, expenses: 0 });
+  let countedTxIds: Set<string> | undefined;
+  if (hasLegFilters({ filters }) || excludedCategorySet.size > 0) {
+    const { base } = await computeCategoryAllocations({ transactions, applyRefunds: false, decimals, filters });
+    countedTxIds = new Set(base.map((leg) => leg.transactionId));
+    for (const leg of base) {
+      if (keepLeg(leg)) addBase({ time: leg.time, minor: leg.minor, transactionType: leg.transactionType });
     }
-
-    const monthEntry = monthlyDataMap.get(monthKey)!;
-
-    if (tx.transactionType === TRANSACTION_TYPES.income) {
-      monthEntry.income += tx.refAmount.toCents();
-    } else if (tx.transactionType === TRANSACTION_TYPES.expense) {
-      monthEntry.expenses += Math.abs(tx.refAmount.toCents());
+  } else {
+    for (const tx of transactions) {
+      addBase({
+        time: new Date(tx.time),
+        minor: tx.refAmount.toMinorUnits({ decimals }),
+        transactionType: tx.transactionType,
+      });
     }
   }
 
-  // Refunded money was neither spent nor earned: both halves leave in the month the money came
-  // back, which keeps the savings metric (income - expenses) untouched. A pair with only one half
-  // in scope stays gross — subtracting it alone would remove money the report never counted.
-  for (const pair of refundPairs) {
-    if (!pair.expenseInScope || !pair.incomeInScope) continue;
-
-    const refundTime = new Date(pair.time);
-    const monthEntry = monthlyDataMap.get(`${getYear(refundTime)}-${getMonth(refundTime)}`);
-    if (!monthEntry) continue;
-
-    monthEntry.income -= pair.cents;
-    monthEntry.expenses -= pair.cents;
+  // Refunded money was neither spent nor earned.
+  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.expense, filters, countedTxIds })) {
+    if (keepLeg(leg)) addToMonth({ time: leg.time, minor: leg.minor, isIncome: false });
+  }
+  for (const leg of refundLegs({ pairs: refundPairs, side: TRANSACTION_TYPES.income, filters, countedTxIds })) {
+    if (keepLeg(leg)) addToMonth({ time: leg.time, minor: leg.minor, isIncome: true });
   }
 
   // Build cumulative data based on metric
@@ -218,7 +258,7 @@ async function getPeriodData({
       break;
     }
 
-    const monthKey = `${getYear(currentMonth)}-${getMonth(currentMonth)}`;
+    const monthKey = monthKeyFor({ time: currentMonth });
     const monthData = monthlyDataMap.get(monthKey) || { income: 0, expenses: 0 };
     // getMonth() returns 0-11, which always maps to a valid MONTH_LABELS index
     const monthLabel = MONTH_LABELS[getMonth(currentMonth)]!;

@@ -28,7 +28,9 @@
       "retry": "Riprova",
       "copyInviteLink": "Copia il link d'invito",
       "moveTo": "Sposta in…",
-      "learnMore": "Maggiori informazioni"
+      "learnMore": "Maggiori informazioni",
+      "undo": "Annulla",
+      "more": "Altro"
     },
     "ui": {
       "close": "Chiudi",
@@ -56,6 +58,10 @@
     "errors": {
       "copyToClipboardFailed": "Impossibile copiare negli appunti",
       "settingsSaveFailed": "Impossibile salvare le impostazioni. Riprovare."
+    },
+    "timezoneAutoSet": {
+      "title": "Fuso orario impostato su {timezone}",
+      "description": "È stato rilevato da questo dispositivo. Analisi, sincronizzazione bancaria e nuove transazioni lo usano per assegnare il giorno corretto. È possibile modificarlo in Impostazioni → Generale."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Il riepilogo abbonamenti non può convertire {currencies} nella valuta di base. Collegare la valuta in Impostazioni → Valute.",
@@ -94,7 +100,27 @@
       "mortgage": "Mutuo",
       "overdraft": "Scoperto",
       "crypto": "Crypto",
-      "vehicle": "Veicolo"
+      "vehicle": "Veicolo",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Denaro di tutti i giorni",
+        "description": "Funzionano tutti allo stesso modo. Scegliere il nome più adatto."
+      },
+      "credit": {
+        "title": "Credito",
+        "description": "Quanto dovuto conta come debito nel patrimonio netto."
+      },
+      "other": {
+        "title": "Altri beni",
+        "description": "Come il denaro di tutti i giorni, ma non possono far parte di un Budget."
+      },
+      "owned": {
+        "title": "Beni di proprietà",
+        "description": "Questo funziona in modo diverso. Il valore si imposta per data. Non accetta entrate, uscite o trasferimenti e compare come Asset reali nel patrimonio netto.",
+        "descriptionWithVehicle": "Questi funzionano in modo diverso. Non accettano entrate, uscite o trasferimenti e il loro valore cambia nel tempo: il valore di un asset si imposta per data, mentre un veicolo si deprezza da solo."
+      }
     },
     "paymentTypes": {
       "creditCard": "Carta di credito",
@@ -150,7 +176,9 @@
     },
     "transactions": {
       "delete": {
-        "success": "Rimosso con successo",
+        "success": "Spostata nel Cestino",
+        "undoSuccess": "Ripristinata",
+        "undoError": "Impossibile annullare. È comunque possibile ripristinarla dal Cestino.",
         "error": "Impossibile eliminare la transazione!"
       },
       "submit": {
@@ -160,6 +188,7 @@
         "error": "Impossibile scollegare le transazioni!"
       },
       "record": {
+        "valueSetTo": "Valore impostato a {value}",
         "addedByTooltip": "Questa transazione è stata associata al tracker da {handle}",
         "addedByRule": "Aggiunta dalle regole del tracker",
         "matchedByAi": "Abbinato dall'IA",
@@ -183,7 +212,7 @@
     "outOfWallet": "Fuori dai conti",
     "dateSelector": {
       "dialogTitle": "Intervallo di date",
-      "dueDate": "Data di scadenza",
+      "dueDate": "Periodo di riferimento",
       "quickSelect": "Selezione rapida",
       "apply": "Applica",
       "periodTypes": {
@@ -257,18 +286,18 @@
       "updatedToast": "Logo aggiornato",
       "resetToast": "Logo rimosso",
       "updateError": "Impossibile aggiornare il logo. Riprovare.",
-      "lettersLabel": "Lettere (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Colore",
       "colorSwatchAriaLabel": "Usa il colore {color}",
       "customColorAriaLabel": "Scegli un colore personalizzato",
       "lettersSelectedLabel": "Lettere «{letters}»",
       "lettersHint": "1–2 lettere o un'emoji",
-      "chooseImage": "Scegli immagine",
-      "replaceImage": "Sostituisci immagine",
       "imageHint": "Ritagliata in un quadrato e ridimensionata a 200×200 sul dispositivo.",
       "imageTooLarge": "Dopo il ridimensionamento l'immagine supera ancora i 50 KB. Provare con un'immagine più semplice.",
-      "imageUnreadable": "Impossibile leggere il file come immagine."
+      "imageUnreadable": "Impossibile leggere il file come immagine.",
+      "applyLogo": "Applica logo",
+      "previewEmpty": "Nessuna selezione",
+      "useEmojiAriaLabel": "Usa {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Cercare un'icona...",
@@ -348,6 +377,7 @@
     "empty": "Ancora nessuna notifica",
     "containerAriaLabel": "Notifiche",
     "closeToast": "Chiudi notifica",
+    "dismiss": "Chiudi notifica",
     "viewOnGitHub": "Visualizza su GitHub",
     "newVersion": "Nuova versione {version}",
     "newRelease": "Nuovo rilascio",
@@ -368,6 +398,9 @@
     "goalReached": {
       "title": "Obiettivo raggiunto: {name}",
       "message": "Risparmiati {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} voce pianificata confermata | {count} voci pianificate confermate"
     },
     "unrealizedLossAlert": {
       "title": "{count} posizione ha superato la soglia di perdita | {count} posizioni hanno superato la soglia di perdita"
@@ -453,7 +486,7 @@
       "description": "La funzionalità investimenti non è disponibile in modalità demo. Registrare un profilo completo per accedere al monitoraggio degli investimenti."
     },
     "banner": {
-      "message": "Si sta esplorando una demo con dati di esempio{time}. {signUpLink} per creare il proprio profilo.",
+      "message": "Questa è una demo con dati di esempio{time}. {signUpLink} per creare il tuo profilo.",
       "resets": "si azzera tra {time}",
       "signUp": "Registrati",
       "timeFormat": {
@@ -471,6 +504,12 @@
       "essential": "Incluso nel piano Essential",
       "plus": "Incluso nel piano Plus",
       "hint": "Il piano attuale non include questa funzionalità. Passare a un piano superiore per sbloccarla."
+    },
+    "featureTrialGate": {
+      "title": "Prova gratis per {days} giorni",
+      "startTrial": "Inizia la prova gratuita di {days} giorni",
+      "trialEnded": "La prova gratuita è terminata. Passare a Plus per continuare a usarla.",
+      "daysLeft": "La prova gratuita termina tra {n} giorno | La prova gratuita termina tra {n} giorni"
     },
     "banner": {
       "trial": "{count} giorno rimasto nella prova · {link} | {count} giorni rimasti nella prova · {link}",
@@ -567,7 +606,7 @@
       "removeFromGroup": "Rimuovi dal gruppo",
       "saveError": "Impossibile salvare il gruppo",
       "removeError": "Impossibile rimuovere la transazione dal gruppo",
-      "manageTransactions": "Gestione",
+      "manageTransactions": "Gestisci",
       "showMoreNote": "Mostra altro",
       "showLessNote": "Mostra meno",
       "summary": {
@@ -579,6 +618,56 @@
     },
     "transactionGroupRecord": {
       "transactionCountLabel": "transazioni"
+    }
+  },
+  "mcpToolsets": {
+    "core": {
+      "label": "Base",
+      "description": "Conti, transazioni, categorie, etichette, beneficiari e report"
+    },
+    "subscriptions": {
+      "label": "Pagamenti ricorrenti",
+      "description": "Pagamenti ricorrenti, relativi periodi e transazioni pianificate"
+    },
+    "budgetPlans": {
+      "label": "Piani di budget",
+      "description": "Piani, voci, obiettivi delle voci e obiettivi di risparmio"
+    },
+    "trackers": {
+      "label": "Tracker",
+      "description": "Tracker di spesa e relativi suggerimenti"
+    },
+    "automations": {
+      "label": "Automazioni",
+      "description": "Regole, alias dei beneficiari, nomi di beneficiari ignorati e promemoria delle etichette"
+    },
+    "review": {
+      "label": "Revisione e pulizia",
+      "description": "Abbinamenti di trasferimenti e rimborsi, duplicati e transazioni in sospeso bloccate"
+    },
+    "groupsTemplates": {
+      "label": "Gruppi e modelli",
+      "description": "Gruppi di transazioni e modelli di transazione"
+    },
+    "investments": {
+      "label": "Investimenti",
+      "description": "Portafogli, posizioni, titoli e transazioni di investimento"
+    },
+    "ventures": {
+      "label": "Venture capital",
+      "description": "Piattaforme, operazioni ed eventi di venture capital"
+    },
+    "loansVehicles": {
+      "label": "Prestiti e veicoli",
+      "description": "Prestiti con i relativi pagamenti, e veicoli"
+    },
+    "currencies": {
+      "label": "Valute",
+      "description": "Valute e tassi di cambio"
+    },
+    "imports": {
+      "label": "Importazioni e condivisione",
+      "description": "Lotti di importazione (elenco, annullamento) e connessioni bancarie (stato, scollegamento di un conto); la condivisione è in sola lettura."
     }
   }
 }

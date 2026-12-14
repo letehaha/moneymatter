@@ -1,3 +1,4 @@
+import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { adjustAccountBalance } from '@services/accounts/balance-adjustment';
 import { createCategory } from '@services/categories/create-category';
@@ -117,6 +118,9 @@ describe('create_transaction', () => {
         location: LOCATION,
         payeeLocked: true,
         applyAutomations: true,
+        excludeFromStats: true,
+        linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       },
       WRITE,
     );
@@ -127,6 +131,9 @@ describe('create_transaction', () => {
         location: LOCATION,
         payeeLocked: true,
         applyAutomations: true,
+        excludeFromStats: true,
+        linkedAssetId: ID,
+        countPrincipalAsSpending: false,
       }),
     );
   });
@@ -145,6 +152,9 @@ describe('update_transaction', () => {
         location: LOCATION,
         payeeLocked: false,
         isPlanned: true,
+        excludeFromStats: true,
+        linkedAssetId: ID,
+        excludeFromAssetTotals: true,
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ id: ID, externalUrl: null, externalReference: null, location: null }).success).toBe(true);
@@ -163,7 +173,6 @@ describe('update_transaction', () => {
     for (const args of [
       { id: ID, splits: [split], transferNature: 'transfer_out_wallet' },
       { id: ID, splits: [split], destinationAccountId: ACCOUNT_ID },
-      { id: ID, transferNature: 'transfer_between_user_accounts', destinationAccountId: ACCOUNT_ID },
       { id: ID, originalAmount: 66.42 },
       { id: ID, originalAmount: null, originalCurrencyCode: 'PLN' },
       { id: ID, originalAmount: 1, originalCurrencyCode: 'PLN', destinationAmount: 5 },
@@ -176,7 +185,18 @@ describe('update_transaction', () => {
   it('passes the detail fields to the service, nulls included', async () => {
     update.mockResolvedValue([] as never);
     await tool.handler(
-      { id: ID, externalUrl: null, externalReference: 'R-1', location: LOCATION, payeeLocked: true, isPlanned: false },
+      {
+        id: ID,
+        externalUrl: null,
+        externalReference: 'R-1',
+        location: LOCATION,
+        payeeLocked: true,
+        isPlanned: false,
+        excludeFromStats: true,
+        linkedAssetId: ID,
+        excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
+      },
       WRITE,
     );
     expect(update).toHaveBeenCalledWith(
@@ -187,8 +207,36 @@ describe('update_transaction', () => {
         location: LOCATION,
         payeeLocked: true,
         isPlanned: false,
+        excludeFromStats: true,
+        linkedAssetId: ID,
+        excludeFromAssetTotals: true,
+        countPrincipalAsSpending: false,
       }),
     );
+  });
+
+  it('passes linkedAssetId: null to the service to unlink, and leaves the key out when omitted', async () => {
+    update.mockResolvedValue([] as never);
+
+    await tool.handler({ id: ID, linkedAssetId: null }, WRITE);
+    await tool.handler({ id: ID, note: 'x' }, WRITE);
+
+    expect(update).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: ID, linkedAssetId: null }));
+    expect(update.mock.calls[1]![0]).not.toHaveProperty('linkedAssetId');
+  });
+
+  it('passes loanInterest: null as null and a number as Money, and leaves the key out when omitted', async () => {
+    update.mockResolvedValue([] as never);
+
+    await tool.handler({ id: ID, loanInterest: null }, WRITE);
+    await tool.handler({ id: ID, loanInterest: 12.5 }, WRITE);
+    await tool.handler({ id: ID, note: 'x' }, WRITE);
+
+    expect(update.mock.calls[0]![0]).toHaveProperty('loanInterest', null);
+    const sent = update.mock.calls[1]![0].loanInterest;
+    expect(sent).toBeInstanceOf(Money);
+    expect((sent as Money).toNumber()).toBe(12.5);
+    expect(update.mock.calls[2]![0]).not.toHaveProperty('loanInterest');
   });
 });
 

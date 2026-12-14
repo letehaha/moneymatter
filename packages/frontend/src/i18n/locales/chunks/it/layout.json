@@ -8,6 +8,7 @@
     "allTransactions": "Tutte le transazioni",
     "transactions": "Transazioni",
     "transactionGroups": "Gruppi",
+    "trash": "Cestino",
     "analytics": "Dati analitici",
     "optimizations": "Ottimizzazioni",
     "automations": "Automazioni",
@@ -31,6 +32,8 @@
   "sidebar": {
     "collapse": "Nascondi barra laterale",
     "expand": "Mostra barra laterale",
+    "hideAmounts": "Nascondi importi",
+    "resize": "Ridimensionare la barra laterale",
     "settings": {
       "title": "Impostazioni",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Nascondi saldi a zero",
         "description": "Nascondi conti e gruppi con un saldo a zero"
+      },
+      "includeSharedInTotal": {
+        "label": "Includi i conti condivisi nel totale",
+        "description": "Conteggiare nel totale dei Conti bancari i conti condivisi da altri utenti"
       }
     },
     "accountsView": {
@@ -53,6 +60,7 @@
       "noPortfolios": "Ancora nessun portafoglio",
       "ventures": "Venture capital",
       "cars": "Veicoli",
+      "assets": "Asset",
       "loans": "Prestiti & Finanziamenti",
       "collapseNavigation": "Nascondi barra di navigazione",
       "viaHousehold": "Condiviso tramite la famiglia di {handle}",
@@ -77,7 +85,7 @@
       "synchronizing": "Sincronizzazione in corso...",
       "syncedTime": "Sincronizzato in {time}",
       "connectBank": "Collega banca",
-      "syncingAccounts": "Sincronizzazione del conto {count}",
+      "syncingAccounts": "Sincronizzazione di {count} conto | Sincronizzazione di {count} conti",
       "stuck": "Sincronizzazione bloccata",
       "failed": "Sincronizzazione non riuscita: alcuni conti richiedono attenzione"
     },
@@ -324,7 +332,7 @@
           },
           "share-account": {
             "title": "Condividere un conto",
-            "description": "Aprire un conto qualsiasi e usare il pulsante Condividi per concedere a un singolo utente i permessi di lettura o scrittura."
+            "description": "Aprire un conto qualsiasi e usare l'azione Condividi per concedere a un singolo utente l'accesso in visualizzazione o in modifica."
           }
         },
         "ui": {

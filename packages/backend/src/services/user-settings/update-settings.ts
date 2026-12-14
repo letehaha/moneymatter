@@ -1,3 +1,4 @@
+import { normalizeTimezoneOrThrow } from '@common/lib/timezone';
 import { type SettingsSchema } from '@models/user-settings.model';
 
 import { withTransaction } from '../common/with-transaction';
@@ -14,6 +15,9 @@ export const updateUserSettings = withTransaction(
     // Stripped before `defaults` too: the first write seeds the new row straight from this
     // payload, with no stored settings to merge against.
     const incoming = stripServiceOwnedSlices({ settings });
+    if (incoming.timezone !== undefined) {
+      incoming.timezone = await normalizeTimezoneOrThrow({ zone: incoming.timezone });
+    }
 
     const [existingSettings, created] = await getOrCreateUserSettings({ userId, defaults: incoming });
 

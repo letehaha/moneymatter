@@ -27,31 +27,37 @@ export const resolveOldestEventDate = async ({
   });
   const enabledPortfolioIds = enabledPortfolios.map((p: { id: string }) => p.id);
 
+  const hasPortfolios = enabledPortfolioIds.length > 0;
+
   const [oldestTransaction, oldestDeal, oldestTransfer] = await Promise.all([
-    InvestmentTransaction.findOne({
-      where: { portfolioId: { [Op.in]: enabledPortfolioIds } },
-      order: [['date', 'ASC']],
-      attributes: ['date'],
-      raw: true,
-    }),
+    hasPortfolios
+      ? InvestmentTransaction.findOne({
+          where: { portfolioId: { [Op.in]: enabledPortfolioIds } },
+          order: [['date', 'ASC']],
+          attributes: ['date'],
+          raw: true,
+        })
+      : null,
     VentureDeals.findOne({
       where: { userId },
       order: [['investmentDate', 'ASC']],
       attributes: ['investmentDate'],
       raw: true,
     }),
-    PortfolioTransfers.findOne({
-      where: {
-        userId,
-        [Op.or]: [
-          { fromPortfolioId: { [Op.in]: enabledPortfolioIds } },
-          { toPortfolioId: { [Op.in]: enabledPortfolioIds } },
-        ],
-      },
-      order: [['date', 'ASC']],
-      attributes: ['date'],
-      raw: true,
-    }),
+    hasPortfolios
+      ? PortfolioTransfers.findOne({
+          where: {
+            userId,
+            [Op.or]: [
+              { fromPortfolioId: { [Op.in]: enabledPortfolioIds } },
+              { toPortfolioId: { [Op.in]: enabledPortfolioIds } },
+            ],
+          },
+          order: [['date', 'ASC']],
+          attributes: ['date'],
+          raw: true,
+        })
+      : null,
   ]);
 
   const candidates: string[] = [];

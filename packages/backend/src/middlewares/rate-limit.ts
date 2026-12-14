@@ -4,6 +4,7 @@ import { TooManyRequests } from '@js/errors';
 import { logger } from '@js/utils';
 import Users from '@models/users.model';
 import { RateLimitService } from '@services/common/rate-limit.service';
+import { RATE_SOURCE_SAVE_LIMIT, RATE_SOURCE_TEST_LIMIT, type UserRateLimit } from '@services/common/user-rate-limits';
 import { getMaxSendInvitationsPerOwnerPer24h } from '@services/sharing/limits';
 import type { NextFunction, Request, Response } from 'express';
 
@@ -159,6 +160,13 @@ export const landingFaqGlobalRateLimit = createRateLimit({
   failClosed: true,
 });
 
+/** Public gift checkout, per IP: 10 Stripe sessions per 10 minutes. */
+export const giftCheckoutIpRateLimit = createRateLimit({
+  windowSeconds: 10 * 60,
+  maxAttempts: 10,
+  keyGenerator: (req: Request) => `gift-checkout:ip:${req.ip}`,
+});
+
 /**
  * Stripe and App Store webhook rate limit (per IP, 120 deliveries per minute). Retries and
  * backfills arrive in bursts, so the budget only has to stop a flood of forged bodies
@@ -221,6 +229,12 @@ export const dataExportRateLimit = perUserNonDevRateLimit({ prefix: 'data-export
 export const backupRateLimit = perUserNonDevRateLimit({ prefix: 'backup' });
 
 /**
+ * Restore preview rate limit. Each preview unpacks a stored backup and dumps the compared
+ * tables in memory; the budget covers checking every stored backup before choosing one.
+ */
+export const backupPreviewRateLimit = perUserNonDevRateLimit({ prefix: 'backup-preview', maxAttempts: 20 });
+
+/**
  * Backup restore rate limit. A restore wipes and re-inserts every user-owned table in one
  * transaction, far heavier than an export, and its own key keeps downloads and restores
  * from draining a shared budget.
@@ -248,6 +262,13 @@ export const msMoneyUploadRateLimit = perUserNonDevRateLimit({ prefix: 'ms-money
  */
 export const attachmentUploadRateLimit = perUserNonDevRateLimit({
   prefix: 'attachment-upload',
+  windowSeconds: 60,
+  maxAttempts: 30,
+});
+
+/** Each call is one paid AI request. */
+export const messageExtractionRateLimit = perUserNonDevRateLimit({
+  prefix: 'message-extraction',
   windowSeconds: 60,
   maxAttempts: 30,
 });
@@ -354,3 +375,24 @@ export const webPushTestRateLimit = perUserNonDevRateLimit({
   windowSeconds: 60,
   maxAttempts: 5,
 });
+
+/**
+ * Builds the middleware of a per-user budget that the MCP tools draw from too, so the two paths
+ * share one counter per user.
+ */
+const createUserRateLimit = ({ limit, failClosed }: { limit: UserRateLimit; failClosed?: boolean }) =>
+  createRateLimit({
+    windowSeconds: limit.windowSeconds,
+    maxAttempts: limit.maxAttempts,
+    keyGenerator: (req: Request) => limit.key({ userId: (req.user as Users).id }),
+    failClosed,
+  });
+
+/**
+ * Rate-source preview limit; the budget and its reason are on `RATE_SOURCE_TEST_LIMIT`. Fails
+ * closed, since every preview fetches a URL the user typed.
+ */
+export const rateSourceTestRateLimit = createUserRateLimit({ limit: RATE_SOURCE_TEST_LIMIT, failClosed: true });
+
+/** Rate-source save limit; the budget and its reason are on `RATE_SOURCE_SAVE_LIMIT`. */
+export const rateSourceSaveRateLimit = createUserRateLimit({ limit: RATE_SOURCE_SAVE_LIMIT });

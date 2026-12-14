@@ -9,6 +9,7 @@ import {
   reconciliationIdsBodySchema,
   reconciliationMergeBodySchema,
 } from '@controllers/transactions.controller/reconciliation-schemas';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getPayeeNames } from '@services/payees/get-payee-names';
@@ -43,7 +44,7 @@ import { restoreRemovedTransactionsTool } from './restore-removed-transactions';
 
 const READ = makeExtra({ scopes: ['finance:read'], readOnly: true });
 const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const payeeNames = jest.mocked(getPayeeNames);
@@ -363,7 +364,7 @@ describe('remove_duplicate_transactions description', () => {
 
   it('says removed rows can be restored and that their links are dropped', () => {
     expect(tool.config.description).toMatch(/restore_removed_transactions/);
-    expect(tool.config.description).toMatch(/tracker|group|subscription/i);
+    expect(tool.config.description).toMatch(/tracker|group|recurring payment/i);
   });
 });
 
@@ -462,7 +463,7 @@ describe('merge_duplicate_transactions', () => {
     expect(description).toMatch(/restore_removed_transactions/);
     expect(description).toMatch(/tracker/i);
     expect(description).toMatch(/group/i);
-    expect(description).toMatch(/subscription/i);
+    expect(description).toMatch(/recurring payment/i);
     expect(description).toMatch(/survivor/i);
   });
 });

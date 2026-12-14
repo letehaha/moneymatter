@@ -97,7 +97,7 @@
           "backToMapping": "Torna alla mappatura",
           "importing": "Importazione...",
           "importButton": "Importa {count} transazioni",
-          "unpriceableTitle": "{count} righe non valorizzabili: nessun tasso di cambio trovato",
+          "unpriceableTitle": "{count} riga non valorizzabile: nessun tasso di cambio trovato | {count} righe non valorizzabili: nessun tasso di cambio trovato",
           "unpriceableDescription": "Queste righe usano una valuta senza tasso di cambio memorizzato e non possono essere convertite nella valuta di base. È necessario saltarle o annullare l'importazione.",
           "unpriceableWillBeSkipped": "non valorizzabili verranno saltate",
           "currency": "Valuta",
@@ -134,7 +134,9 @@
           "noErrors": "Nessun errore",
           "balanceWarningTitle": "I saldi dei conti potrebbero non essere allineati",
           "balanceWarningBody": "Le transazioni sono state importate, ma non è stato possibile aggiornare successivamente alcuni saldi. Controllare questi conti e rettificarne i saldi manualmente se necessario."
-        }
+        },
+        "bankSeamRecalculateHint": "I conti collegati a una banca mantengono il saldo comunicato dalla banca, quindi questa impostazione non li modifica.",
+        "bankSeamRecalculateAllHint": "Per i conti collegati a una banca il saldo iniziale viene ricalcolato automaticamente."
       },
       "columnMapping": {
         "stepTitle": "Mappatura colonne",
@@ -257,7 +259,7 @@
           "currentBalanceLabel": "Saldo attuale",
           "currentBalancePlaceholder": "0.00",
           "currentBalanceHint": "Il saldo che questo conto detiene in questo momento — l'importazione imposterà il conto esattamente a questo valore. Lascia vuoto per usare la somma delle transazioni importate.",
-          "skippedNote": "{count} conti verranno saltati. Le relative transazioni non verranno importate."
+          "skippedNote": "{count} conto verrà saltato. Le sue transazioni non verranno importate. | {count} conti verranno saltati. Le relative transazioni non verranno importate."
         },
         "categories": {
           "sectionTitle": "Mappatura delle categorie",
@@ -307,7 +309,8 @@
           "account": "Conto",
           "currency": "Valuta",
           "transactionType": "Tipo di transazione",
-          "payee": "Beneficiario"
+          "payee": "Beneficiario",
+          "tags": "Etichette"
         },
         "dateFormat": {
           "label": "Formato data",

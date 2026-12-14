@@ -190,6 +190,17 @@ describe('createGetExchangeRate', () => {
     expect(missingRateCurrencies).toEqual(['XYZ']);
   });
 
+  it('resolves each currency and day once, reporting a fallback a single time', () => {
+    const findLatestUsdRate = jest.fn((q: string) => (q === 'AED' ? 4 : q === 'EUR' ? 2 : null));
+    const { get, missingRateCurrencies } = makeGetExchangeRate({ userBaseCurrencyCode: 'AED', findLatestUsdRate });
+
+    expect([get('EUR', '2024-01-01'), get('EUR', '2024-01-01')]).toEqual([2, 2]);
+    expect(findLatestUsdRate).toHaveBeenCalledTimes(2);
+
+    expect([get('XYZ', '2024-01-01'), get('XYZ', '2024-01-01'), get('XYZ', '2024-01-02')]).toEqual([1, 1, 1]);
+    expect(missingRateCurrencies).toEqual(['XYZ', 'XYZ']);
+  });
+
   it('falls back to 1 when the user base currency itself has no USD rate', () => {
     const { get, missingRateCurrencies } = makeGetExchangeRate({
       userBaseCurrencyCode: 'AED',

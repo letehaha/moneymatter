@@ -1,6 +1,6 @@
 import { connection, namespace } from '@models/connection';
 
-const isTransactionActive = () => {
+export const isTransactionActive = () => {
   const transaction = namespace.get('transaction');
   // Check both that a transaction exists AND that it hasn't already been
   // committed/rolled back. Stale transactions can remain in the CLS namespace

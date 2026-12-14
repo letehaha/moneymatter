@@ -3,29 +3,24 @@ import {
   type SubscriptionDueStatus,
   getSubscriptionDueStatus,
 } from '@/pages/planned/subscriptions/subscription-due-status';
-import { SUBSCRIPTION_FREQUENCIES, TRANSACTION_TYPES } from '@bt/shared/types';
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  differenceInCalendarDays,
-  isValid,
-  parseISO,
-  startOfDay,
-} from 'date-fns';
+import { scheduledDates } from '@bt/shared/subscriptions/recurrence';
+import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { addDays, differenceInCalendarDays, isValid, parseISO, startOfDay } from 'date-fns';
 
 const STRIP_DAYS = 30;
 
-// Offsets from the anchor rather than chained steps, so a month-end date doesn't drift (Jan 31 → Feb 28 → Mar 28).
-const NTH_OCCURRENCE: Record<SUBSCRIPTION_FREQUENCIES, (date: Date, n: number) => Date> = {
-  [SUBSCRIPTION_FREQUENCIES.weekly]: (date, n) => addWeeks(date, n),
-  [SUBSCRIPTION_FREQUENCIES.biweekly]: (date, n) => addWeeks(date, 2 * n),
-  [SUBSCRIPTION_FREQUENCIES.monthly]: (date, n) => addMonths(date, n),
-  [SUBSCRIPTION_FREQUENCIES.quarterly]: (date, n) => addMonths(date, 3 * n),
-  [SUBSCRIPTION_FREQUENCIES.semiAnnual]: (date, n) => addMonths(date, 6 * n),
-  [SUBSCRIPTION_FREQUENCIES.annual]: (date, n) => addYears(date, n),
-};
+/**
+ * `next` (the open period or the estimate), then the schedule's later due dates. The
+ * schedule runs from the open period's unshifted date, as the backend steps it, so
+ * month-end days and weekend moves match. `YYYY-MM-DD` strings are calendar days.
+ */
+function* occurrencesFrom({ sub, next }: { sub: SubscriptionListItem; next: string }): Generator<string> {
+  yield next;
+  const origin = sub.currentPeriod?.nominalDueDate ?? sub.currentPeriod?.dueDate ?? sub.dueDate ?? next;
+  for (const { dueDate } of scheduledDates({ rule: sub, origin })) {
+    if (dueDate > next) yield dueDate;
+  }
+}
 
 export interface StripDay {
   date: Date;
@@ -61,22 +56,23 @@ export const buildPaymentsStrip = ({
   for (const sub of subscriptions) {
     if (!sub.nextDueDate || sub.expectedAmount == null) continue;
     const amount = toBase({ amount: Math.abs(sub.expectedAmount), currencyCode: sub.expectedCurrencyCode });
-    const first = parseISO(sub.nextDueDate);
-    if (amount === null || !isValid(first)) continue;
+    if (amount === null || !isValid(parseISO(sub.nextDueDate))) continue;
     const end = sub.endDate ? parseISO(sub.endDate) : null;
 
-    for (let n = 0; ; n++) {
-      const date = NTH_OCCURRENCE[sub.frequency](first, n);
+    let n = 0;
+    for (const occurrence of occurrencesFrom({ sub, next: sub.nextDueDate })) {
+      const isFirst = n++ === 0;
+      const date = parseISO(occurrence);
       const offset = differenceInCalendarDays(date, today);
-      if (offset >= STRIP_DAYS || (n > 0 && end && date > end)) break;
-      if (offset < 0 && n > 0) continue;
+      if (offset >= STRIP_DAYS || (!isFirst && end && date > end)) break;
+      if (offset < 0 && !isFirst) continue;
 
       const day = days[Math.max(0, offset)]!;
       if (sub.transactionType === TRANSACTION_TYPES.income) day.inflow += amount;
       else day.outflow += amount;
 
-      // Later occurrences are at least a week out, past the due-soon window.
-      const status = n === 0 ? getSubscriptionDueStatus({ subscription: sub, now }) : null;
+      // Only the first occurrence carries a due status; later ones are drawn as plain amounts.
+      const status = isFirst ? getSubscriptionDueStatus({ subscription: sub, now }) : null;
       if (status === 'overdue' || (status === 'dueSoon' && day.status === null)) day.status = status;
     }
   }

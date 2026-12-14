@@ -314,7 +314,7 @@ describe('computePortfolioCashByDate', () => {
 
   it('seeds the running balance from pre-window deltas', () => {
     // Stored 500; one deposit BEFORE the window (2024-05-01) +500. Total delta = +500.
-    // Seed = 500 - 500 = 0. Pre-window loop accumulates +500 before the window starts.
+    // Seed = 500 - 500 = 0. The +500 lands before the first listed day.
     // Inside window: running stays at 500 (no in-window deltas).
     const deltas = new Map<string, Map<string, number>>();
     deltas.set('USD', new Map([['2024-05-01', 500]]));
@@ -439,7 +439,7 @@ describe('computePortfolioCashByDate', () => {
 
   it('reconstructs a past-only window correctly when deltas exist AFTER maxDate, with no today-cell overwrite', () => {
     // Stored cash is as-of-TODAY, so deltas between maxDate and today must be
-    // fed in: the seed subtracts them and the per-day loop (capped at
+    // fed in: the seed subtracts them and the replay (capped at
     // uniqueDates <= maxDate) never re-adds them. If they were missing from
     // the map, every historical day would read shifted by their sum (+200
     // here) — the anchor-smear bug this test pins.
@@ -470,7 +470,7 @@ describe('computePortfolioCashByDate', () => {
   it('combines pre-window, in-window, and post-window deltas into exact per-day values', () => {
     // Stored 1000 as-of-today. Deltas: +200 before the window, -300 inside it,
     // +1100 after maxDate but before today. Seed = 1000 - (200 - 300 + 1100) = 0.
-    // Pre-window loop: +200. Day 10: 200. Day 11: 200 - 300 = -100. Day 12: -100.
+    // Pre-window +200. Day 10: 200. Day 11: 200 - 300 = -100. Day 12: -100.
     const deltas = new Map<string, Map<string, number>>();
     deltas.set(
       'USD',
@@ -517,5 +517,124 @@ describe('computePortfolioCashByDate', () => {
     expect(result.get('2024-05-10')).toBe(100);
     expect(result.has('2024-05-11')).toBe(false);
     expect(result.get('2024-05-12')).toBe(50);
+  });
+
+  describe('sparse date list', () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping
+    const run = ({
+      deltas,
+      currentBalances,
+      uniqueDates,
+      todayKey,
+      getExchangeRate = identityRate,
+    }: {
+      deltas: Map<string, Map<string, number>>;
+      currentBalances: CurrentBalanceRow[];
+      uniqueDates: string[];
+      todayKey: string;
+      getExchangeRate?: (currencyCode: string, dateStr: string) => number;
+    }) =>
+      computePortfolioCashByDate({
+        cashDeltaByCurrencyDay: deltas,
+        currentBalances,
+        uniqueDates,
+        maxDate: '2024-05-20',
+        getExchangeRate,
+        todayKey,
+      });
+
+    const dense = Array.from({ length: 11 }, (_, i) => `2024-05-${String(10 + i).padStart(2, '0')}`);
+    const sparse = ['2024-05-10', '2024-05-14', '2024-05-17', '2024-05-20'];
+
+    const deltas = new Map<string, Map<string, number>>([
+      [
+        'USD',
+        new Map([
+          ['2024-05-03', 0.7], // before the first listed day, out of date order
+          ['2024-05-01', 0.1],
+          ['2024-05-12', 0.2], // between listed days
+          ['2024-05-13', -0.3],
+          ['2024-05-17', 1.1], // on a listed day
+          ['2024-05-19', 0.4],
+          ['2024-05-25', 5], // after maxDate
+        ]),
+      ],
+      [
+        'EUR',
+        new Map([
+          ['2024-05-11', 10],
+          ['2024-05-15', -4],
+          ['2024-05-16', 2.5],
+        ]),
+      ],
+    ]);
+    const currentBalances = [
+      balanceRow({ portfolioId: 'p1', currencyCode: 'USD', totalCash: 9.3, refTotalCash: 9.3 }),
+      balanceRow({ portfolioId: 'p2', currencyCode: 'EUR', totalCash: 8.5, refTotalCash: 17 }),
+    ];
+    // oxlint-disable-next-line unicorn/consistent-function-scoping
+    const rate = (currency: string, dateStr: string) => (currency === 'EUR' ? 1.5 + Number(dateStr.slice(8)) / 100 : 1);
+
+    it('reads the same value on each listed day as the dense list does', () => {
+      const denseResult = run({
+        deltas,
+        currentBalances,
+        uniqueDates: dense,
+        todayKey: '2099-01-01',
+        getExchangeRate: rate,
+      });
+      const sparseResult = run({
+        deltas,
+        currentBalances,
+        uniqueDates: sparse,
+        todayKey: '2099-01-01',
+        getExchangeRate: rate,
+      });
+
+      expect([...sparseResult.keys()]).toEqual(sparse);
+      for (const dateStr of sparse) expect(sparseResult.get(dateStr)).toBe(denseResult.get(dateStr));
+    });
+
+    it('sums pre-window deltas in insertion order, so the dense float result is kept bit for bit', () => {
+      const result = computePortfolioCashByDate({
+        cashDeltaByCurrencyDay: new Map([
+          [
+            'USD',
+            new Map([
+              ['2024-05-03', 0.1],
+              ['2024-05-02', 0.2],
+              ['2024-05-01', 0.3],
+            ]),
+          ],
+        ]),
+        currentBalances: [],
+        uniqueDates: ['2024-05-10'],
+        maxDate: '2024-05-10',
+        getExchangeRate: identityRate,
+        todayKey: '2099-01-01',
+      });
+
+      let expected = -(0.1 + 0.2 + 0.3);
+      expected += 0.1;
+      expected += 0.2;
+      expected += 0.3;
+      expect(result.get('2024-05-10')).toBe(expected);
+    });
+
+    it('skips the today overwrite when today is inside the range but not listed', () => {
+      const denseResult = run({ deltas, currentBalances, uniqueDates: dense, todayKey: '2099-01-01' });
+      const sparseResult = run({ deltas, currentBalances, uniqueDates: sparse, todayKey: '2024-05-15' });
+
+      expect(sparseResult.has('2024-05-15')).toBe(false);
+      for (const dateStr of sparse) expect(sparseResult.get(dateStr)).toBe(denseResult.get(dateStr));
+    });
+
+    it('overwrites the today cell when today is listed', () => {
+      const denseResult = run({ deltas, currentBalances, uniqueDates: dense, todayKey: '2024-05-17' });
+      const sparseResult = run({ deltas, currentBalances, uniqueDates: sparse, todayKey: '2024-05-17' });
+
+      expect(sparseResult.get('2024-05-17')).toBe(9.3 + 17);
+      for (const dateStr of sparse) expect(sparseResult.get(dateStr)).toBe(denseResult.get(dateStr));
+    });
   });
 });

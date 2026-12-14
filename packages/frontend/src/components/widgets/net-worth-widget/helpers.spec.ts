@@ -21,7 +21,12 @@ const ALL_INCLUDED: NetWorthIncludeSettings = { includeVentures: true, includeVe
 
 const ALL_EXCLUDED: NetWorthIncludeSettings = { includeVentures: false, includeVehicles: false, includeLoans: false };
 
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'net-worth', colSpan: 1, config });
+const widgetConfig = (config?: Record<string, unknown>) => ({
+  widgetId: 'net-worth',
+  id: 'net-worth',
+  colSpan: 1,
+  config,
+});
 
 const point = ({
   date,
@@ -29,6 +34,7 @@ const point = ({
   portfolios = 0,
   ventures = 0,
   vehicles = 0,
+  realAssets = 0,
   loans = 0,
 }: {
   date: string;
@@ -36,15 +42,17 @@ const point = ({
   portfolios?: number;
   ventures?: number;
   vehicles?: number;
+  realAssets?: number;
   loans?: number;
 }): CombinedBalanceHistoryEntity => ({
   date,
-  accountsBalance: accounts,
+  cashBalance: accounts,
   portfoliosBalance: portfolios,
   venturesBalance: ventures,
   vehiclesBalance: vehicles,
+  realAssetsBalance: realAssets,
   loansBalance: loans,
-  totalBalance: accounts + portfolios + ventures + vehicles + loans,
+  totalBalance: accounts + portfolios + ventures + vehicles + realAssets + loans,
 });
 
 const POINT = point({ date: '2026-07-15', accounts: 1000, portfolios: 500, ventures: 200, vehicles: 300, loans: -400 });
@@ -87,6 +95,16 @@ describe('effectiveNetWorth', () => {
 
   it('drops only vehicles when vehicles are excluded', () => {
     expect(effectiveNetWorth({ point: POINT, settings: { ...ALL_INCLUDED, includeVehicles: false } })).toBe(1300);
+  });
+
+  it('always counts real assets, whatever the toggles', () => {
+    const withAsset = point({ date: '2026-07-15', accounts: 5_000, realAssets: 100_000 });
+
+    expect(effectiveNetWorth({ point: withAsset, settings: ALL_INCLUDED })).toBe(105_000);
+    expect(effectiveNetWorth({ point: withAsset, settings: { ...ALL_INCLUDED, includeVehicles: false } })).toBe(
+      105_000,
+    );
+    expect(effectiveNetWorth({ point: withAsset, settings: ALL_EXCLUDED })).toBe(105_000);
   });
 });
 

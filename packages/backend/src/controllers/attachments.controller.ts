@@ -1,16 +1,15 @@
 import { ATTACHMENT_FILENAME_HEADER } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
 import { createController } from '@controllers/helpers/controller-factory';
+import { streamToResponse } from '@controllers/helpers/stream-to-response';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
-import { logger } from '@js/utils/logger';
 import {
   deleteAttachment,
   getAttachmentFile,
   listAttachments,
   uploadAttachment,
 } from '@services/attachments/attachments.service';
-import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 
 const transactionParams = z.object({ params: z.object({ transactionId: recordId() }) });
@@ -55,17 +54,15 @@ export const getAttachmentFileController = createController(attachmentParams, as
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(attachment.filename)}`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'private, max-age=3600');
-  // Commits the headers, so the controller factory sees `res.headersSent` and leaves
-  // the streamed body alone even if the source stream dies mid-transfer.
-  res.flushHeaders();
 
-  await pipeline(stream, res).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ERR_STREAM_PREMATURE_CLOSE') return;
-    logger.error(
-      { message: 'Attachment download stream failed', error },
-      { code: 'ATTACHMENT_DOWNLOAD_STREAM_FAILED', attachmentId: params.id },
-    );
-    res.destroy();
+  await streamToResponse({
+    res,
+    stream,
+    failure: {
+      message: 'Attachment download stream failed',
+      code: 'ATTACHMENT_DOWNLOAD_STREAM_FAILED',
+      context: { attachmentId: params.id },
+    },
   });
 });
 

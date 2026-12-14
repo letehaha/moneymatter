@@ -1,3 +1,9 @@
+import { COMMUNITY_LOCALES, LOCALE_NAMES, SUPPORTED_LOCALES, type SupportedLocale } from '@bt/shared/i18n/locales';
+import { PLANNED_MATCH_WINDOW_DAYS } from '@bt/shared/types';
+
+const languageList = (locales: SupportedLocale[]) =>
+  new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map((l) => LOCALE_NAMES[l].english));
+
 /**
  * Everything the landing FAQ assistant may state as fact. The model is told to answer from
  * this text alone, so a claim missing here is a claim it refuses to make. Keep it in step
@@ -54,6 +60,9 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - LunchFlow and SimpleFIN are separate paid services: you open an account with them and pay them
   directly, on top of Plus. Monobank, Walutomat and Akahu (your own accounts, via a personal app)
   cost nothing extra.
+- Self-hosted only: Plaid (US, Canada). The server owner creates a Plaid account and adds its
+  keys to the server's .env; everyone on that install can then connect banks through it. Plaid's
+  own terms and pricing apply. Plaid is not available on the cloud.
 - Banks in the EU, the UK and any other country not named above connect through LunchFlow. To
   see whether a country or one specific bank is covered, search LunchFlow's coverage list:
   https://www.lunchflow.app/coverage
@@ -63,7 +72,7 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Sync runs automatically while you use the app, at most once every 12 hours, and you can start a
   sync by hand anytime. Balances update with every sync.
 - History on first connect: 12 months with Walutomat, about 6 months with SimpleFIN, 31 days with
-  Monobank (Monobank's own limit), up to about 2 years with Akahu (its 730-day limit), and
+  Monobank (Monobank's own limit), up to about 2 years with Akahu (its 730-day limit) and Plaid, and
   whatever LunchFlow has already collected for LunchFlow.
 - A broken connection is flagged and you reconnect it.
 - You can connect several banks, providers and countries at once, and several accounts per bank.
@@ -82,6 +91,12 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Paste a bank statement or an email and AI turns it into transactions.
 - Export everything to CSV or Excel: transactions, accounts, categories, tags, payees, budgets,
   subscriptions, templates and investments. Full backup export and restore too.
+- Automatic backups (cloud only): a backup is saved every night after a day the account was used,
+  and the latest 7 are kept under Settings > Security > Backup & restore, where each can be
+  downloaded or restored. Before a restore from that list, the current data is saved as a
+  "Before restore" backup. Restoring needs a paid plan; when a plan ends no new backups are made,
+  but the stored ones stay downloadable. Attachments are not in backups. Self-hosted servers do
+  not make automatic backups: the operator schedules pg_dump and the attachments copy.
 
 ## Budgets
 
@@ -148,6 +163,15 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Reusable transaction templates for quick repeat entries, such as cash spending.
 - Recurring subscriptions are detected from your history and suggested for confirmation. Upcoming
   payments send reminders in the app and by email.
+- Planned transactions: mark an income or expense as planned for money you expect to move. A plan
+  does not count in the balance, budgets or reports until confirmed; accounts show the balance
+  with pending plans added. On a manual account you confirm a plan by hand. A bank sync, or a
+  CSV, OFX, Wallet, MS Money or statement import, confirms it by itself: a transaction on the same
+  account with the same type, currency and amount, within ${PLANNED_MATCH_WINDOW_DAYS} days of the
+  plan's date, merges into the plan instead of adding a duplicate. On a bank-connected account
+  only the sync can confirm a plan, and the first sync after connecting does not merge. YNAB
+  imports do not merge. Each plan is one transaction; for repeating payments use subscriptions.
+  Only the account owner can create plans; transfers and loan or vehicle accounts cannot be planned.
 - Not supported: hiding a single transaction from reports (a whole account can be excluded),
   splitting a bill with another person and settling up, mileage, per-diem or invoicing.
 
@@ -193,7 +217,7 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
   https://testflight.apple.com/join/tm5q4V5H. It is not on the App Store yet, with no release date.
   No Android or desktop app. The web app can be added to a phone home screen as a PWA, but has no
   offline mode.
-- Languages: English, Ukrainian, Spanish, Indonesian, Russian. Spanish, Indonesian and Russian
+- Languages: ${languageList(Object.values(SUPPORTED_LOCALES))}. ${languageList([...COMMUNITY_LOCALES])}
   are community translations. Dark mode is supported.
 - Sign in with email and password, Google, GitHub or passkeys. You can see and log out active
   sessions.
@@ -235,8 +259,9 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 ## Self-hosting
 
 - Same app as the cloud, free, every feature unlocked, no plans or trial. Deployed with Docker
-  Compose. Runs on a $5 VPS. 2 GB RAM minimum. Published images are amd64; ARM hosts such as a
-  Raspberry Pi build from source.
+  Compose. Runs on a $5 VPS. 2 GB RAM minimum. Published images are amd64 and arm64, so ARM
+  hosts such as an ARM VPS or a Raspberry Pi on a 64-bit OS run them directly, no build from
+  source needed.
 - Stack: Postgres, Redis and a bundled exchange-rate service. Docker Compose is the only
   supported setup: no Kubernetes, Helm or Unraid templates, no install without Docker.
 - No domain or HTTPS needed for a local or LAN trial. For public access there are recipes for
@@ -244,7 +269,8 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - Exchange rates and stock prices work without any API key. Crypto prices need your own CoinGecko
   key. AI, merchant logos, email and Google or GitHub sign-in are optional and use your own keys.
   Without email set up, invitation links are shared by hand.
-- Bank sync works on self-hosted with your own provider accounts.
+- Bank sync works on self-hosted with your own provider accounts. Self-hosted installs can also
+  add Plaid for banks in the US and Canada, using the server owner's Plaid keys.
 - Up to 10 users per instance. Sign-ups can be capped or closed.
 - Update with "docker compose pull" then "docker compose up -d". Back up with pg_dump plus the
   attachments volume; the same backup moves you to another server. Releases are tagged on GitHub

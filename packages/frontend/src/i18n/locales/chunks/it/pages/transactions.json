@@ -11,7 +11,10 @@
           "thisMonth": "Questo mese",
           "last3Months": "Ultimi 3 mesi",
           "last6Months": "Ultimi 6 mesi",
-          "last12Months": "Ultimi 12 mesi"
+          "last12Months": "Ultimi 12 mesi",
+          "lastMonth": "Mese scorso",
+          "thisYear": "Quest'anno",
+          "lastYear": "Anno scorso"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Tutti i tipi"
       },
       "amountRange": {
-        "from": "Importo da (≥)",
-        "to": "A (≤)",
-        "placeholderFrom": "≥ di",
-        "placeholderTo": "≤ di",
+        "label": "Amount",
         "compactFrom": "Importo minimo",
-        "compactTo": "Importo massimo"
+        "compactTo": "Importo massimo",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Rimborsi"
@@ -45,10 +47,8 @@
         "exclude": "Escludi",
         "only": "Solo"
       },
-      "noteIncludes": {
-        "label": "La nota contiene (separati da virgola):",
-        "placeholder": "Amazon,nike",
-        "compactPlaceholder": "Cercare nelle note"
+      "search": {
+        "placeholder": "Cercare in note, beneficiari ed etichette"
       },
       "tags": {
         "allTags": "Tutte le etichette",
@@ -68,8 +68,7 @@
         "type": "Tipo",
         "tags": "Etichette",
         "budgets": "Tracker",
-        "amount": "Intervallo di importo",
-        "note": "Note"
+        "amount": "Intervallo di importo"
       },
       "transferNature": {
         "label": "Tipi di trasferimento",
@@ -126,6 +125,10 @@
       "tagModeAddHint": "Mantiene le etichette attuali e aggiunge queste.",
       "tagModeReplaceHint": "Rimuove tutte le etichette attuali, poi aggiunge queste.",
       "tagModeRemoveHint": "Rimuove solo queste etichette. Le altre restano.",
+      "excludeFromStatsHint": "Attivo: le transazioni selezionate vengono escluse dai report, dai widget della dashboard, dai Budget e dai Tracker. Disattivo: vengono reincluse. I saldi non cambiano.",
+      "excludeFromStatsDontChange": "Non modificare le statistiche",
+      "confirmExcludeFromStats": "Escludi dalle statistiche",
+      "confirmIncludeInStats": "Includi nelle statistiche",
       "totals": {
         "income": "Entrate",
         "expense": "Uscite",
@@ -191,12 +194,18 @@
         "nameRequired": "Il nome del gruppo è obbligatorio",
         "minTransactions": "Selezionare almeno {min} transazioni",
         "alreadyInGroup": "Alcune transazioni selezionate appartengono già a un gruppo",
+        "tooManyTransactions": "Un gruppo può contenere fino a {max} transazioni, così diventerebbero {count}. I trasferimenti contano entrambi i lati. Deselezionarne alcune o suddividerle in più gruppi.",
+        "alreadyInNamedGroup": "Alcune transazioni selezionate sono già in: {name}. Una transazione può far parte di un solo gruppo – rimuoverla prima da lì.",
         "createFailed": "Impossibile creare il gruppo",
         "addFailed": "Impossibile aggiungere le transazioni al gruppo"
       }
     },
+    "excludeFromStats": {
+      "label": "Esclusa dalle statistiche",
+      "tooltip": "Esclusa dai report, dai widget della dashboard, dai Budget e dai Tracker. Continua a essere conteggiata nel saldo e resta nell'elenco delle transazioni."
+    },
     "planned": {
-      "label": "Transazioni pianificate",
+      "label": "Pianificata",
       "confirmedLabel": "Confermata",
       "plannedTooltip": "Transazione pianificata",
       "expiredTooltip": "Prevista {days} giorni fa, nessuna transazione bancaria corrispondente",
@@ -220,11 +229,15 @@
         "categorizationSource": "Classificata da",
         "group": "Gruppo",
         "refund": "Rimborso",
-        "split": "Dividi"
+        "split": "Suddivisione"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Fuori dai conti",
       "hint": "Fare clic su una cella per modificarla, oppure su ↗ per aprire la transazione completa. Selezionare le righe per la modifica multipla.",
-      "plannedRows": "{count} transazioni pianificate",
+      "plannedRows": "{count} transazione pianificata | {count} transazioni pianificate",
       "emptyTitle": "Nessuna transazione corrisponde a questi filtri",
       "emptyDescription": "Provare a modificare o reimpostare i filtri.",
       "columnConfig": {
@@ -255,17 +268,24 @@
     },
     "bulkDelete": {
       "button": "Elimina",
-      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca, che non possono essere eliminate.",
+      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca, o con data uguale o successiva al giorno del collegamento del conto, che non possono essere eliminate.",
       "confirmButton": "Elimina",
       "confirmTitle": "Eliminare {count} transazioni?",
-      "confirmDescription": "Questa azione non può essere annullata. Per i trasferimenti verranno rimossi entrambi i lati.",
-      "successMessage": "{count} transazioni eliminate",
+      "confirmDescription": "Restano nel Cestino per 30 giorni e fino ad allora sarà possibile ripristinarle. Per i trasferimenti vengono spostati entrambi i lati.",
+      "successMessage": "1 transazione spostata nel Cestino | {count} transazioni spostate nel Cestino",
+      "skippedMessage": "1 è stata esclusa perché è collegata a un pagamento, un portafoglio o un venture capital. | {count} sono state escluse perché sono collegate a un pagamento, un portafoglio o un venture capital.",
+      "noneDeletedMessage": "Nulla spostato nel Cestino: 1 transazione è collegata a un pagamento, un portafoglio o un venture capital. | Nulla spostato nel Cestino: {count} transazioni sono collegate a un pagamento, un portafoglio o un venture capital.",
       "unexpectedError": "Impossibile eliminare le transazioni. Riprovare."
     },
+    "bankSeamDateError": "Questo conto è sincronizzato con la banca dal {date}. Scegliere una data precedente.",
     "inlineEdit": {
       "saveFailed": "Impossibile salvare {field}. Riprovare.",
       "bankTitle": "Impostato dalla banca",
       "bankDescription": "Data, conto e importo vengono sincronizzati dalla connessione bancaria. Tutto il resto di questa transazione è modificabile.",
+      "bankAccountTitle": "Collegato a una banca",
+      "bankAccountDescription": "Questo conto è collegato a una banca, quindi la transazione non può essere spostata su un altro conto. Tutto il resto si può modificare liberamente.",
+      "manualAfterLinkTitle": "Bloccata dal collegamento bancario",
+      "manualAfterLinkDescription": "Questo conto è sincronizzato con la banca dal {date}, quindi questa transazione non può essere eliminata e la sua data e il suo importo non possono più cambiare.",
       "managedTitle": "Gestita altrove",
       "managedDescription": "Questa transazione appartiene a un portafoglio, un investimento, un veicolo o un prestito. Modificarla dalla relativa pagina affinché i saldi restino corretti.",
       "gotIt": "Ho capito",
@@ -296,6 +316,50 @@
       "deleteTitle": "Eliminare la vista “{name}”?",
       "deleteDescription": "Le transazioni non vengono modificate. L'operazione non può essere annullata.",
       "filtersCount": "{count} filtro | {count} filtri"
+    },
+    "trashPage": {
+      "title": "Cestino",
+      "description": "Prima le eliminazioni più recenti. Ogni elemento viene rimosso definitivamente dopo {days} giorni. Selezionarne uno per vedere cosa viene ripristinato insieme.",
+      "expiringBanner": "{count} in eliminazione definitiva entro {days}.",
+      "expiringCount": "1 transazione | {count} transazioni",
+      "expiringDays": "1 giorno | {count} giorni",
+      "loadError": "Impossibile caricare il Cestino",
+      "emptyTitle": "Il Cestino è vuoto",
+      "emptyDescription": "Le transazioni eliminate restano qui per {days} giorni prima di essere rimosse definitivamente.",
+      "daysLeft": "1 giorno rimanente | {count} giorni rimanenti",
+      "deletedOn": "eliminata il {date}",
+      "transferTitle": "Trasferimento da {from} a {to}",
+      "unknownAccount": "Conto sconosciuto",
+      "restore": "Ripristina",
+      "deletePermanently": "Elimina definitivamente",
+      "deleteConfirmTitle": "Eliminare definitivamente?",
+      "deleteConfirmDescription": "Questa transazione verrà rimossa definitivamente. L'operazione non può essere annullata.",
+      "notifications": {
+        "restored": "Transazione ripristinata",
+        "restoreError": "Ripristino della transazione non riuscito",
+        "deleted": "Transazione eliminata definitivamente",
+        "deleteError": "Eliminazione della transazione non riuscita",
+        "restoredWithDroppedRefundLinks": "Ripristinata. 1 collegamento di rimborso non è stato ripristinato perché non è più compatibile. | Ripristinata. {count} collegamenti di rimborso non sono stati ripristinati perché non sono più compatibili."
+      },
+      "comesBack": {
+        "title": "Viene ripristinato insieme a",
+        "basics": "Categoria, nota e beneficiario",
+        "splits": "1 suddivisione | {n} suddivisioni",
+        "tags": "1 etichetta | {n} etichette",
+        "attachments": "1 allegato | {n} allegati",
+        "otherLeg": "Altro lato: {accountName} · {amountText}",
+        "balance": "Il saldo del conto viene ricalcolato",
+        "balances": "Entrambi i saldi vengono ricalcolati",
+        "counterpartInTrash": "Viene ripristinato quando si ripristina anche la transazione collegata.",
+        "links": {
+          "refund": "Collegamento di rimborso con \"{name}\"",
+          "tracker": "Tracker \"{name}\"",
+          "group": "Gruppo \"{name}\"",
+          "subscription": "Abbonamento \"{name}\"",
+          "subscriptionPeriod": "Pagamento dell'abbonamento con scadenza {name}",
+          "unnamed": "Senza titolo"
+        }
+      }
     }
   },
   "records": {
@@ -310,7 +374,7 @@
       "morePlans": "+{count} altre pianificate",
       "morePlansAtLeast": "+{count}+ altre pianificate",
       "deletePlanTitle": "Eliminare la transazione pianificata?",
-      "deletePlanDescription": "Questa azione non può essere annullata.",
+      "deletePlanDescription": "Resta nel Cestino per 30 giorni e fino ad allora sarà possibile ripristinarla.",
       "plansLoadFailed": "Impossibile caricare le transazioni pianificate",
       "confirmAction": "Conferma",
       "confirmTooltip": "Il denaro è stato movimentato: registrarlo e aggiornare il saldo",

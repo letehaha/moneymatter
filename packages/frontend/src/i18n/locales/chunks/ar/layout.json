@@ -8,13 +8,14 @@
     "allTransactions": "كل المعاملات",
     "transactions": "المعاملات",
     "transactionGroups": "المجموعات",
+    "trash": "Trash",
     "analytics": "التحليلات",
     "optimizations": "Optimizations",
     "automations": "الأتمتة",
     "accountDetails": "تفاصيل الحساب",
     "helpAndDocs": "المساعدة و الوثائق",
     "community": "Community",
-    "logout": "تسجيل خروج",
+    "logout": "Logout",
     "appVersion": "إصدار التطبيق ‏{version}",
     "updateAvailable": "Update available",
     "updateToVersion": "Update · {version}",
@@ -31,6 +32,8 @@
   "sidebar": {
     "collapse": "إخفاء الشريط الجانبي",
     "expand": "توسيع الشريط الجانبي",
+    "hideAmounts": "Hide amounts",
+    "resize": "Resize sidebar",
     "settings": {
       "title": "الإعدادات",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "إخفاء الأرصدة الصفرية",
         "description": "إخفاء الحسابات والمجموعات برصيد صفري"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -53,7 +60,8 @@
       "noPortfolios": "لا توجد محافظ حتى الآن",
       "ventures": "المشاريع",
       "cars": "السيارات",
-      "loans": "القروض",
+      "assets": "Assets",
+      "loans": "Loans",
       "collapseNavigation": "إغلاق التنقل",
       "viaHousehold": "Shared via {handle}'s household",
       "sharedBy": "Shared by {handle}",
@@ -138,7 +146,7 @@
     "progress": "{current} من {total} تمت مزامنته",
     "progressPercentage": "{percentage}%",
     "statuses": {
-      "syncing": "المزامنة",
+      "syncing": "Syncing",
       "queued": "قيد الانتظار",
       "synced": "تمت المزامنة",
       "failed": "فشل",
@@ -178,7 +186,7 @@
     "title": "تمكين البنك: يتطلب تفعيل",
     "description": "هذه الحسابات المرتبطة بـتمكين البنك تحتاج إلى تحديث بسبب تغيير في مخطط البيانات. هذا إجراء لمرة واحدة لتحسين موثوقية المزامنة.",
     "step1Full": "لتوفير وقتك، جرب أولا إعادة الاتصال الكامل بالنك. ستجد زر {reconnect} ضمن قسم {connectionValidity} في صفحة كل اتصال:",
-    "reconnectButton": "إعادة الاتصال",
+    "reconnectButton": "Reconnect",
     "connectionValiditySection": "صحة الاتصال",
     "connectionLabel": "الاتصال #{id}",
     "step2Full": "إذا بقيت أي حسابات في الأسفل بعد إعادة الاتصال، فانتقل إلى كل حساب وقم يدويا بـ {unlink} ثم {link} مرة أخرى.",
@@ -324,7 +332,7 @@
           },
           "share-account": {
             "title": "Share an account",
-            "description": "Open any account and use the Share action to grant a single user read or write access."
+            "description": "Open any account and use the Share action to grant a single user view or edit access."
           }
         },
         "ui": {

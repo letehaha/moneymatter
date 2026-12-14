@@ -11,7 +11,10 @@
           "thisMonth": "Diesen Monat",
           "last3Months": "Letzte 3 Monate",
           "last6Months": "Letzte 6 Monate",
-          "last12Months": "Letzte 12 Monate"
+          "last12Months": "Letzte 12 Monate",
+          "lastMonth": "Letzter Monat",
+          "thisYear": "Dieses Jahr",
+          "lastYear": "Letztes Jahr"
         }
       },
       "transactionType": {
@@ -21,12 +24,11 @@
         "allTypes": "Alle Arten"
       },
       "amountRange": {
-        "from": "Betrag von (>=)",
-        "to": "Bis (<=)",
-        "placeholderFrom": ">= als",
-        "placeholderTo": "<= als",
+        "label": "Amount",
         "compactFrom": "Min. Betrag",
-        "compactTo": "Max. Betrag"
+        "compactTo": "Max. Betrag",
+        "baseCurrencyTitle": "Base currency",
+        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
       },
       "refundsFilter": {
         "label": "Rückerstattungen"
@@ -45,10 +47,8 @@
         "exclude": "Ohne",
         "only": "Nur"
       },
-      "noteIncludes": {
-        "label": "Notiz enthält (kommagetrennt)",
-        "placeholder": "Amazon, Nike",
-        "compactPlaceholder": "In Notizen suchen"
+      "search": {
+        "placeholder": "Notizen, Zahlungsempfänger und Tags durchsuchen"
       },
       "tags": {
         "allTags": "Alle Tags",
@@ -68,8 +68,7 @@
         "type": "Typ",
         "tags": "Tags",
         "budgets": "Tracker",
-        "amount": "Betragsbereich",
-        "note": "Notizen"
+        "amount": "Betragsbereich"
       },
       "transferNature": {
         "label": "Alle Umbuchungsarten",
@@ -88,7 +87,7 @@
       "detailsDescription": "Transaktion anzeigen und bearbeiten"
     },
     "bulkEdit": {
-      "selectAll": "Alles auswählen",
+      "selectAll": "Alle auswählen",
       "selectAllShort": "Alle",
       "cancelSelection": "Auswahl aufheben",
       "editButton": "Bearbeiten",
@@ -123,9 +122,13 @@
       "tagModeAddShort": "Hinzufügen",
       "tagModeReplaceShort": "Ersetzen",
       "tagModeRemoveShort": "Entfernen",
-      "tagModeAddHint": "Keeps current tags and adds these.",
-      "tagModeReplaceHint": "Removes all current tags, then adds these.",
-      "tagModeRemoveHint": "Removes only these tags. Other tags stay.",
+      "tagModeAddHint": "Behält die aktuellen Tags bei und fügt diese hinzu.",
+      "tagModeReplaceHint": "Entfernt alle aktuellen Tags und fügt dann diese hinzu.",
+      "tagModeRemoveHint": "Entfernt nur diese Tags. Andere Tags bleiben erhalten.",
+      "excludeFromStatsHint": "\"Ein\" schließt die ausgewählten Transaktionen aus Berichten, Dashboard-Widgets, Budgets und Trackern aus. \"Aus\" bezieht sie wieder ein. Kontostände sind davon nicht betroffen.",
+      "excludeFromStatsDontChange": "Statistiken nicht ändern",
+      "confirmExcludeFromStats": "Aus Statistiken ausschließen",
+      "confirmIncludeInStats": "In Statistiken einbeziehen",
       "totals": {
         "income": "Einnahmen",
         "expense": "Ausgaben",
@@ -191,9 +194,15 @@
         "nameRequired": "Gruppenname ist erforderlich",
         "minTransactions": "Wähle mindestens {min} Transaktionen aus",
         "alreadyInGroup": "Einige ausgewählte Transaktionen gehören bereits zu einer Gruppe",
+        "tooManyTransactions": "Eine Gruppe kann bis zu {max} Transaktionen enthalten, hiermit wären es {count}. Bei Umbuchungen zählen beide Seiten. Hebe die Auswahl einiger Transaktionen auf oder teile sie auf mehrere Gruppen auf.",
+        "alreadyInNamedGroup": "Einige ausgewählte Transaktionen befinden sich bereits in: {name}. Eine Transaktion kann nur in einer Gruppe sein – entferne sie zuerst dort.",
         "createFailed": "Gruppe konnte nicht erstellt werden",
         "addFailed": "Transaktionen konnten nicht zur Gruppe hinzugefügt werden"
       }
+    },
+    "excludeFromStats": {
+      "label": "Von Statistiken ausgeschlossen",
+      "tooltip": "Wird aus Berichten, Dashboard-Widgets, Budgetplänen und Trackern herausgehalten. Zählt weiterhin zu deinem Saldo und bleibt in der Transaktionsliste."
     },
     "planned": {
       "label": "Geplant",
@@ -219,12 +228,16 @@
         "tags": "Tags",
         "categorizationSource": "Kategorisiert durch",
         "group": "Gruppe",
-        "refund": "Rückerstattung",
-        "split": "Aufteilen"
+        "refund": "Erstattung",
+        "split": "Aufteilung"
+      },
+      "splitBreakdown": {
+        "label": "Show split breakdown",
+        "total": "Total"
       },
       "outOfWallet": "Extern",
       "hint": "Klicke auf eine Zelle, um sie zu bearbeiten, oder auf ↗, um die vollständige Transaktion zu öffnen. Wähle Zeilen aus, um sie gesammelt zu bearbeiten.",
-      "plannedRows": "{count} geplante Transaktionen",
+      "plannedRows": "{count} geplante Transaktion | {count} geplante Transaktionen",
       "emptyTitle": "Keine Transaktionen entsprechen diesen Filtern",
       "emptyDescription": "Versuche, die Filter anzupassen oder zurückzusetzen.",
       "columnConfig": {
@@ -255,17 +268,24 @@
     },
     "bulkDelete": {
       "button": "Löschen",
-      "externalTooltip": "Auswahl enthält bank-synchronisierte Transaktionen, die nicht gelöscht werden können.",
+      "externalTooltip": "Die Auswahl enthält mit deiner Bank synchronisierte Transaktionen oder Transaktionen, die auf oder nach dem Tag der Kontoverknüpfung datiert sind, und kann nicht gelöscht werden.",
       "confirmButton": "Löschen",
       "confirmTitle": "{count} Transaktionen löschen?",
-      "confirmDescription": "Diese Aktion kann nicht rückgängig gemacht werden. Bei Umbuchungen werden beide Seiten entfernt.",
-      "successMessage": "{count} Transaktionen gelöscht",
+      "confirmDescription": "Sie bleiben 30 Tage im Papierkorb und du kannst sie bis dahin wiederherstellen. Umbuchungen verschieben beide Seiten.",
+      "successMessage": "1 Transaktion in den Papierkorb verschoben | {count} Transaktionen in den Papierkorb verschoben",
+      "skippedMessage": "1 wurde übersprungen, da es mit einer Zahlung, einem Portfolio oder einem Venture verknüpft ist. | {count} wurden übersprungen, da sie mit einer Zahlung, einem Portfolio oder einem Venture verknüpft sind.",
+      "noneDeletedMessage": "Nichts in den Papierkorb verschoben: 1 Transaktion ist mit einer Zahlung, einem Portfolio oder einem Venture verknüpft. | Nichts in den Papierkorb verschoben: {count} Transaktionen sind mit einer Zahlung, einem Portfolio oder einem Venture verknüpft.",
       "unexpectedError": "Transaktionen konnten nicht gelöscht werden. Bitte versuche es erneut."
     },
+    "bankSeamDateError": "Dieses Konto wird seit {date} mit deiner Bank synchronisiert. Wähle ein früheres Datum.",
     "inlineEdit": {
       "saveFailed": "{field} konnte nicht gespeichert werden. Versuche es erneut.",
       "bankTitle": "Von deiner Bank festgelegt",
       "bankDescription": "Datum, Konto und Betrag werden von deiner Bankverbindung synchronisiert. Alles andere an dieser Transaktion kannst du ändern.",
+      "bankAccountTitle": "Mit einer Bank verbunden",
+      "bankAccountDescription": "Dieses Konto ist mit einer Bank verbunden, daher kann die Transaktion nicht auf ein anderes Konto verschoben werden. Alles andere daran kannst du beliebig ändern.",
+      "manualAfterLinkTitle": "Seit der Bankverknüpfung gesperrt",
+      "manualAfterLinkDescription": "Dieses Konto wird seit {date} mit deiner Bank synchronisiert, daher kann diese Transaktion nicht gelöscht werden und ihr Datum sowie ihr Betrag können nicht mehr geändert werden.",
       "managedTitle": "An anderer Stelle verwaltet",
       "managedDescription": "Diese Transaktion gehört zu einem Portfolio, einer Investition, einem Fahrzeug oder einem Kredit. Ändere sie auf der jeweiligen Seite, damit die Salden korrekt bleiben.",
       "gotIt": "Verstanden",
@@ -296,6 +316,50 @@
       "deleteTitle": "Ansicht \"{name}\" löschen?",
       "deleteDescription": "Deine Transaktionen sind davon nicht betroffen. Dies kann nicht rückgängig gemacht werden.",
       "filtersCount": "{count} Filter | {count} Filter"
+    },
+    "trashPage": {
+      "title": "Papierkorb",
+      "description": "Neueste Löschungen zuerst. Jeder Eintrag wird nach {days} Tagen endgültig entfernt. Wähle einen aus, um zu sehen, was damit wiederhergestellt wird.",
+      "expiringBanner": "{count} wird innerhalb von {days} endgültig gelöscht.",
+      "expiringCount": "1 Transaktion | {count} Transaktionen",
+      "expiringDays": "1 Tag | {count} Tagen",
+      "loadError": "Papierkorb konnte nicht geladen werden",
+      "emptyTitle": "Papierkorb ist leer",
+      "emptyDescription": "Gelöschte Transaktionen bleiben {days} Tage hier, bevor sie endgültig entfernt werden.",
+      "daysLeft": "Noch 1 Tag | Noch {count} Tage",
+      "deletedOn": "gelöscht am {date}",
+      "transferTitle": "Umbuchung von {from} zu {to}",
+      "unknownAccount": "Unbekanntes Konto",
+      "restore": "Wiederherstellen",
+      "deletePermanently": "Endgültig löschen",
+      "deleteConfirmTitle": "Endgültig löschen?",
+      "deleteConfirmDescription": "Diese Transaktion wird endgültig entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "notifications": {
+        "restored": "Transaktion wiederhergestellt",
+        "restoreError": "Transaktion konnte nicht wiederhergestellt werden",
+        "deleted": "Transaktion endgültig gelöscht",
+        "deleteError": "Transaktion konnte nicht gelöscht werden",
+        "restoredWithDroppedRefundLinks": "Wiederhergestellt. 1 Erstattungsverknüpfung konnte nicht wiederhergestellt werden, da sie nicht mehr passt. | Wiederhergestellt. {count} Erstattungsverknüpfungen konnten nicht wiederhergestellt werden, da sie nicht mehr passen."
+      },
+      "comesBack": {
+        "title": "Wird wiederhergestellt mit",
+        "basics": "Kategorie, Notiz und Zahlungsempfänger",
+        "splits": "1 Aufteilung | {n} Aufteilungen",
+        "tags": "1 Tag | {n} Tags",
+        "attachments": "1 Anhang | {n} Anhänge",
+        "otherLeg": "Gegenbuchung: {accountName} · {amountText}",
+        "balance": "Kontosaldo wird neu berechnet",
+        "balances": "Beide Salden werden neu berechnet",
+        "counterpartInTrash": "Wird wiederhergestellt, wenn die verknüpfte Transaktion ebenfalls wiederhergestellt wird.",
+        "links": {
+          "refund": "Erstattungsverknüpfung mit \"{name}\"",
+          "tracker": "Tracker \"{name}\"",
+          "group": "Gruppe \"{name}\"",
+          "subscription": "Abonnement \"{name}\"",
+          "subscriptionPeriod": "Abonnementzahlung fällig am {name}",
+          "unnamed": "Ohne Titel"
+        }
+      }
     }
   },
   "records": {
@@ -310,7 +374,7 @@
       "morePlans": "+{count} weitere geplant",
       "morePlansAtLeast": "+{count}+ weitere geplant",
       "deletePlanTitle": "Geplante Transaktion löschen?",
-      "deletePlanDescription": "Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deletePlanDescription": "Es bleibt 30 Tage im Papierkorb und du kannst es bis dahin wiederherstellen.",
       "plansLoadFailed": "Geplante Transaktionen konnten nicht geladen werden",
       "confirmAction": "Bestätigen",
       "confirmTooltip": "Das Geld wurde bewegt — erfasse es und aktualisiere den Kontostand",

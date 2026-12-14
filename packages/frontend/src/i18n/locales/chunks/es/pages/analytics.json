@@ -61,9 +61,10 @@
         "topN": "Primeros {count}",
         "totalIncome": "Ingreso total",
         "incomePlusDeficit": "Ingreso + déficit",
-        "savings": "Ahorro",
+        "savings": "Ahorros",
         "taxes": "Impuestos",
         "deficit": "Déficit",
+        "debtPaydown": "Debt paydown",
         "other": "Otro",
         "noData": "No se registraron transacciones para este período",
         "noDataHint": "Elige otro período o haz clic en una barra en el gráfico de arriba",
@@ -71,7 +72,7 @@
         "amount": "Importe",
         "shareOfIncome": "Porcentaje del ingreso",
         "shareOfExpenses": "Compartir gastos",
-        "saved": "Ahorrado",
+        "saved": "Ahorro",
         "pctOfIncome": "{pct} de ingreso",
         "pctSavingsRate": "Tasa de ahorro {pct}",
         "keptAsCash": "Mantener como efectivo",
@@ -95,27 +96,63 @@
         "comparisonPeriod": "Período anterior",
         "cumulativeNote": "Total acumulado hasta este punto"
       },
+      "scope": {
+        "label": "Ámbito de categoría",
+        "all": "Todas las categorías",
+        "up": "Subir un nivel",
+        "transactions": "Transacciones",
+        "count": "{count} categoría | {count} categorías",
+        "more": "+{count}",
+        "allExcept": "Todos excepto {list}",
+        "clear": "Limpiar"
+      },
       "categoryBreakdown": {
         "title": "Desglose por categorías",
         "noData": "Sin datos para este período",
         "viewAll": "Ver todas las categorías",
-        "moreCount": "{count} más"
+        "moreCount": "{count} más",
+        "noSubcategory": "{name} · sin subcategoría",
+        "byLevel": "Por nivel",
+        "detail": "Detalle",
+        "others": "Otros"
+      },
+      "hero": {
+        "vsPrevious": "{percent}% vs período anterior",
+        "same": "Igual que el período anterior"
+      },
+      "overTime": {
+        "title": "Con el tiempo",
+        "cumulative": "Acumulativo",
+        "perPeriod": "Por período",
+        "granularity": {
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transacciones",
+        "largest": "Más grande",
+        "recent": "Reciente"
       },
       "monthlyComparison": {
-        "title": "Comparación mensual",
         "allCategories": "Todas las categorías",
         "average": "Media",
         "total": "Total",
-        "vsLastMonth": "vs mes anterior",
-        "viewTransactions": "Ver transacciones"
-      },
-      "cumulativeProgress": {
-        "title": "Progreso acumulado"
+        "vsPrevious": {
+          "monthly": "vs. el mes pasado",
+          "quarterly": "vs último trimestre",
+          "yearly": "vs el año pasado"
+        },
+        "show": {
+          "monthly": "Mostrar este mes",
+          "quarterly": "Mostrar trimestre",
+          "yearly": "Mostrar año"
+        }
       },
       "filters": {
         "button": "Filtros",
         "title": "Filtros",
-        "categories": "Categorías",
         "include": "Incluir",
         "exclude": "Excluir",
         "accounts": "Cuentas",
@@ -183,7 +220,6 @@
       "planLink": "Plan para FIRE",
       "addToDashboard": "Agregar al dashboard",
       "addedToDashboard": "Progreso de FIRE añadido al panel de control",
-      "addToDashboardFailed": "No se pudo agregar el widget. Vuelve a intentarlo.",
       "saveFailed": "No se han podido guardar los supuestos de FIRE. Inténtalo de nuevo para mantener los cambios.",
       "loading": "Cargando plan de FIRE",
       "loadFailed": "No se han podido cargar los datos de su plan FIRE.",
@@ -224,6 +260,7 @@
         "countsVentures": "Ventures",
         "countsVehicles": "Vehículos",
         "countsLoans": "Préstamos",
+        "countsRealAssets": "Real assets",
         "countsHint": "El efectivo y las carteras siempre se contabilizan. Los pagos de préstamos ya se consideran gastos, por lo que los préstamos están excluidos por defecto.",
         "archivedNote": "Cuenta archivada de {count} excluido de estadísticas todavía tiene {amount}. {link} | Cuentas archivadas de {count} excluidas de estadísticas todavía mantienen {amount}. {link}",
         "archivedNoteLink": "Revisar",
@@ -361,10 +398,10 @@
           "offTrack": "La previsión para {month} fue del {date}. Con las cifras actuales, el movimiento FIRE queda fuera de alcance.",
           "metric": "Métrica",
           "today": "Hoy",
-          "change": "Cambiar",
+          "change": "Cambio",
           "fireDate": "Fecha FIRE",
           "saved": "Guardado por ahora",
-          "spending": "Gasto",
+          "spending": "Gastando",
           "saving": "Guardando",
           "expected": "{amount} esperado",
           "sooner": "{duration} antes",
@@ -618,7 +655,8 @@
       "cash": "Efectivo y cuentas",
       "investments": "Inversiones",
       "vehicles": "Vehículos",
-      "ventures": "Proyectos"
+      "ventures": "Proyectos",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Todos los activos",

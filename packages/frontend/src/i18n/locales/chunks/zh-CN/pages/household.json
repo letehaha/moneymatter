@@ -1,8 +1,6 @@
 {
   "pages": {
     "household": {
-      "title": "Household",
-      "description": "Invite trusted people to share access to all the accounts you own. Members see your accounts and (with write access) can record transactions on them.",
       "myHousehold": {
         "title": "My household",
         "description": "People here get access to every account you own. Per-account shares always override household access."
@@ -11,21 +9,21 @@
       "noMembers": "No one has joined your household yet.",
       "loadMembersError": "Couldn't load household members. Try refreshing.",
       "permissions": {
-        "read": "Read",
-        "write": "Write",
-        "manage": "Manage"
+        "read": "View only",
+        "write": "Can edit",
+        "manage": "Can manage"
       },
       "writeScope": {
         "all": "Can edit any transaction",
         "own": "Can edit only their own transactions"
       },
       "invite": {
-        "emailLabel": "电邮",
+        "emailLabel": "Email",
         "emailPlaceholder": "person{'@'}example.com",
-        "permissionLabel": "权限",
-        "writeScopeLabel": "写入范围",
+        "permissionLabel": "Permission",
+        "writeScopeLabel": "Write scope",
         "submit": "Send household invite",
-        "sent": "已发送邀请。",
+        "sent": "Invitation sent.",
         "error": "Couldn't send the invitation.",
         "emailDeliveryFailed": "Invitation created, but the email couldn't be delivered. You can resend it from the invitations panel."
       },
@@ -38,8 +36,8 @@
         "error": "Couldn't remove this member."
       },
       "permissionChange": {
-        "setRead": "Make read-only",
-        "setWrite": "Allow writes",
+        "setRead": "Make view only",
+        "setWrite": "Allow editing",
         "success": "Permission updated.",
         "error": "Couldn't update permission."
       },
@@ -61,7 +59,7 @@
       "pending": {
         "badge": "Pending",
         "resend": "Resend",
-        "cancel": "取消",
+        "cancel": "Cancel",
         "cancelTitle": "Cancel invitation?",
         "cancelDescription": "Cancel the pending invitation sent to {email}? They will no longer be able to accept it.",
         "cancelConfirm": "Cancel invitation",
@@ -71,6 +69,12 @@
         "resendError": "Failed to resend invitation.",
         "resendDeliveryFailed": "Invitation updated, but the email could not be sent. Try again later."
       }
+    }
+  },
+  "settings": {
+    "sharing": {
+      "title": "Sharing",
+      "description": "Who can see your money, and what others share with you."
     }
   }
 }

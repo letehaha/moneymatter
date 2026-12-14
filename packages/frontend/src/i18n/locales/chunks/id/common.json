@@ -28,7 +28,9 @@
       "retry": "Coba lagi",
       "copyInviteLink": "Salin tautan undangan",
       "moveTo": "Pindahkan ke…",
-      "learnMore": "Learn more"
+      "learnMore": "Learn more",
+      "undo": "Undo",
+      "more": "More"
     },
     "ui": {
       "close": "Tutup",
@@ -56,6 +58,10 @@
     "errors": {
       "copyToClipboardFailed": "Gagal menyalin ke papan klip",
       "settingsSaveFailed": "Couldn't save your settings. Please try again."
+    },
+    "timezoneAutoSet": {
+      "title": "Timezone set to {timezone}",
+      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Ringkasan langganan tidak dapat mengonversi {currencies} ke mata uang dasar Anda. Hubungkan mata uang tersebut di Pengaturan → Mata Uang.",
@@ -94,7 +100,27 @@
       "mortgage": "KPR",
       "overdraft": "Cerukan",
       "crypto": "Kripto",
-      "vehicle": "Kendaraan"
+      "vehicle": "Kendaraan",
+      "asset": "Asset"
+    },
+    "accountCategorySections": {
+      "everyday": {
+        "title": "Everyday money",
+        "description": "These all work the same. Pick the name that fits."
+      },
+      "credit": {
+        "title": "Credit",
+        "description": "What you owe counts as debt in your net worth."
+      },
+      "other": {
+        "title": "Other holdings",
+        "description": "Like everyday money, but they can't be part of a budget."
+      },
+      "owned": {
+        "title": "Things you own",
+        "description": "This one works differently. You set its value by date. It takes no income, expenses or transfers, and it shows as Real assets in your net worth.",
+        "descriptionWithVehicle": "These work differently. They take no income, expenses or transfers, and their value changes over time: you set an asset's value by date, and a vehicle loses value on its own."
+      }
     },
     "paymentTypes": {
       "creditCard": "Kartu Kredit",
@@ -104,7 +130,7 @@
       "mobilePayment": "Pembayaran Seluler",
       "voucher": "Voucher",
       "webPayment": "Pembayaran Web",
-      "none": "Tidak ada"
+      "none": "None"
     },
     "vehicleClasses": {
       "sedan": "Sedan",
@@ -144,13 +170,15 @@
         "description": "Scans new transactions and suggests the ones that belong to a smart tracker."
       },
       "transferMatching": {
-        "name": "Pencocokan transfer",
+        "name": "Transfer matching",
         "description": "Checks transfer scan results and keeps the pairs that look like real transfers"
       }
     },
     "transactions": {
       "delete": {
         "success": "Berhasil dihapus",
+        "undoSuccess": "Restored",
+        "undoError": "Couldn't undo. You can still restore it from the Trash.",
         "error": "Gagal menghapus transaksi!"
       },
       "submit": {
@@ -160,14 +188,15 @@
         "error": "Gagal melepas tautan transaksi!"
       },
       "record": {
+        "valueSetTo": "Value set to {value}",
         "addedByTooltip": "Transaksi ini dilampirkan ke anggaran oleh {handle}",
         "addedByRule": "Added by the tracker's rules",
-        "matchedByAi": "Dicocokkan oleh AI",
+        "matchedByAi": "Matched by AI",
         "externalLinkTooltip": "Open external link",
         "locationTooltip": "Open location on the map",
         "attachmentsTooltip": "Has attachments",
         "hiddenAccount": "Akun tersembunyi",
-        "selectRow": "Pilih transaksi",
+        "selectRow": "Select transaction",
         "unselectableReasons": {
           "sharedAccount": "Tidak dapat dipilih: transaksi ini berada di akun yang dibagikan dengan Anda, dan hanya pemiliknya yang dapat mengeditnya."
         },
@@ -237,7 +266,7 @@
       "tabs": {
         "brand": "Merek",
         "letters": "Huruf",
-        "icon": "Ikon",
+        "icon": "Icon",
         "custom": "Image"
       },
       "searchPlaceholder": "Nama merek atau domain",
@@ -255,20 +284,20 @@
       "remove": "Hapus logo",
       "pickerDescription": "Pick a brand logo or use letters instead.",
       "updatedToast": "Logo updated",
-      "resetToast": "Logo dihapus",
+      "resetToast": "Logo removed",
       "updateError": "Couldn't update the logo. Try again.",
-      "lettersLabel": "Huruf (1–2)",
       "lettersPlaceholder": "AB",
       "colorLabel": "Warna",
       "colorSwatchAriaLabel": "Gunakan warna {color}",
       "customColorAriaLabel": "Pilih warna khusus",
       "lettersSelectedLabel": "Huruf “{letters}”",
       "lettersHint": "1–2 letters or an emoji",
-      "chooseImage": "Choose image",
-      "replaceImage": "Replace image",
       "imageHint": "Cropped to a square and resized to 200×200 on your device.",
       "imageTooLarge": "The image is still over 50 KB after resizing. Try a simpler picture.",
-      "imageUnreadable": "That file couldn't be read as an image."
+      "imageUnreadable": "That file couldn't be read as an image.",
+      "applyLogo": "Apply logo",
+      "previewEmpty": "Nothing selected",
+      "useEmojiAriaLabel": "Use {emoji}"
     },
     "iconPicker": {
       "searchPlaceholder": "Cari ikon...",
@@ -279,12 +308,12 @@
       "description": "A large import batch is being removed. Balances are recalculated when it finishes, so the app is locked until then.",
       "deleting": "Deleting transactions",
       "preparing": "Getting ready",
-      "finishing": "Menyelesaikan",
+      "finishing": "Finishing up",
       "takingLong": "This is taking longer than usual — large batches can take several minutes. Keep this page open.",
-      "unreachableTitle": "Tidak dapat menjangkau server",
+      "unreachableTitle": "Can't reach the server",
       "unreachableDescription": "The delete may still be running. Dismiss to keep using the app, and reload later to see the result.",
       "failedTitle": "Delete failed",
-      "dismiss": "Abaikan"
+      "dismiss": "Dismiss"
     },
     "duration": {
       "years": "{n} yr | {n} yrs",
@@ -348,6 +377,7 @@
     "empty": "Belum ada notifikasi",
     "containerAriaLabel": "Notifikasi",
     "closeToast": "Tutup notifikasi",
+    "dismiss": "Dismiss notification",
     "viewOnGitHub": "Lihat di GitHub",
     "newVersion": "Versi baru {version}",
     "newRelease": "Rilis baru",
@@ -368,6 +398,9 @@
     "goalReached": {
       "title": "Goal reached: {name}",
       "message": "You've saved {amount}."
+    },
+    "plannedConfirmed": {
+      "title": "{count} planned entry confirmed | {count} planned entries confirmed"
     },
     "unrealizedLossAlert": {
       "title": "{count} holding crossed your loss alert | {count} holdings crossed your loss alert"
@@ -472,6 +505,12 @@
       "plus": "Included in the Plus plan",
       "hint": "Your current plan doesn't include this feature. Upgrade to unlock it."
     },
+    "featureTrialGate": {
+      "title": "Try it free for {days} days",
+      "startTrial": "Start {days}-day free trial",
+      "trialEnded": "Your free trial has ended. Upgrade to Plus to keep using it.",
+      "daysLeft": "Your free trial ends in {n} day | Your free trial ends in {n} days"
+    },
     "banner": {
       "trial": "{count} day left in your trial · {link} | {count} days left in your trial · {link}",
       "readOnly": "Your trial has ended. You can view and export your data; subscribe to keep editing. {link}",
@@ -518,7 +557,7 @@
     "percentUsed": "{percent}% used",
     "resetsOn": "Resets on {date}",
     "connectOwnModel": "Connect your own model",
-    "gotIt": "Mengerti",
+    "gotIt": "Got it",
     "badge": {
       "used": "{percent}% AI used",
       "reached": "AI limit reached"
@@ -564,12 +603,12 @@
       "removeTransactionDescriptionNormal": "Apakah Anda yakin ingin mengeluarkan transaksi ini dari grup?",
       "removeButtonText": "Keluarkan",
       "removeAndDeleteButtonText": "Keluarkan & Hapus Grup",
-      "removeFromGroup": "Hapus dari grup",
+      "removeFromGroup": "Remove from group",
       "saveError": "Couldn't save the group",
       "removeError": "Couldn't remove the transaction from the group",
-      "manageTransactions": "Kelola",
+      "manageTransactions": "Manage",
       "showMoreNote": "Show more",
-      "showLessNote": "Tampilkan lebih sedikit",
+      "showLessNote": "Show less",
       "summary": {
         "transactions": "Transaksi",
         "net": "Bersih",
@@ -579,6 +618,56 @@
     },
     "transactionGroupRecord": {
       "transactionCountLabel": "transaksi"
+    }
+  },
+  "mcpToolsets": {
+    "core": {
+      "label": "Core",
+      "description": "Accounts, transactions, categories, tags, payees and reports"
+    },
+    "subscriptions": {
+      "label": "Recurring payments",
+      "description": "Recurring payments, their periods and planned transactions"
+    },
+    "budgetPlans": {
+      "label": "Budget plans",
+      "description": "Plans, lines, line goals and savings goals"
+    },
+    "trackers": {
+      "label": "Trackers",
+      "description": "Spending trackers and their suggestions"
+    },
+    "automations": {
+      "label": "Automations",
+      "description": "Rules, payee aliases, ignored payee names and tag reminders"
+    },
+    "review": {
+      "label": "Review and cleanup",
+      "description": "Transfer and refund matches, duplicates and stuck pending transactions"
+    },
+    "groupsTemplates": {
+      "label": "Groups and templates",
+      "description": "Transaction groups and transaction templates"
+    },
+    "investments": {
+      "label": "Investments",
+      "description": "Portfolios, holdings, securities and investment transactions"
+    },
+    "ventures": {
+      "label": "Ventures",
+      "description": "Venture platforms, deals and events"
+    },
+    "loansVehicles": {
+      "label": "Loans and vehicles",
+      "description": "Loans with their payments, and vehicles"
+    },
+    "currencies": {
+      "label": "Currencies",
+      "description": "Your currencies and exchange rates"
+    },
+    "imports": {
+      "label": "Imports and sharing",
+      "description": "Import batches (list, undo) and bank connections (status, unlink an account); sharing is read only."
     }
   }
 }

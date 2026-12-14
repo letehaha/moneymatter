@@ -29,6 +29,7 @@ import {
   resolveManualLogoFields,
 } from '@services/brand-logos';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
+import { excludeFromStatsSql } from '@services/stats/stats-transactions';
 import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 import { pauseAutomationsReferencing, rewriteAutomationRef } from '@services/transaction-automations/references';
 import { Op, QueryTypes } from 'sequelize';
@@ -113,7 +114,7 @@ const SORT_COLUMN_BY_KEY: Record<PayeeSortBy, string> = {
   // expect when they pick "Name" from the sort menu.
   name: 'LOWER(p."name")',
   transactionCount: 's."transactionCount"',
-  netFlow: 's."netFlowRefCents"',
+  netFlow: 's."netFlowRef"',
   lastSeen: 's."lastSeenAt"',
   // Scalar subquery rather than a join so it cannot multiply the rows the
   // LIMIT/OFFSET pagination counts.
@@ -206,13 +207,14 @@ export const listPayees = withTransaction(
                         THEN -t."refAmount"
                         ELSE t."refAmount"
                    END
-                 ) AS "netFlowRefCents",
+                 ) AS "netFlowRef",
                  MAX(t."time") AS "lastSeenAt"
             FROM real_transactions t
             JOIN "Accounts" a ON a.id = t."accountId"
            WHERE t."userId" = :scopedUserId
              AND t."transferNature" = 'not_transfer'
              AND a."excludeFromStats" = false
+             AND ${excludeFromStatsSql({ alias: 't' })}
              ${accountFilter}
              AND (t."externalData" IS NULL OR NOT (t."externalData" @> '{"balanceAdjustment": true}'))
            GROUP BY t."payeeId"

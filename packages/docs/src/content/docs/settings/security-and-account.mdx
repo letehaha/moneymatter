@@ -21,7 +21,7 @@ The **Security** settings page covers everything about your login and your accou
 
 You can also open the user menu in the sidebar, the one showing your email, and choose **Account details**.
 
-The page has five tabs: **Login Methods**, **Active Sessions**, **Password**, **Backup & restore** and **Danger Zone**.
+The page has five tabs: **Login methods**, **Active sessions**, **Password**, **Backup & restore** and **Danger zone**.
 
 ## Login methods
 
@@ -32,7 +32,7 @@ You can sign in to MoneyMatter with any of these, and you can have several at on
 - **GitHub**
 - a passkey saved on your device
 
-The **Login Methods** tab shows each one and whether it's set up.
+The **Login methods** tab shows each one and whether it's set up.
 
 <Screenshot
   src="/screenshots/settings/login-methods.png"
@@ -54,7 +54,7 @@ If you sign in with Google or GitHub using the same email as your existing Money
 
 <Steps>
 
-1. In the **Passkeys** card, click **Add Passkey**.
+1. In the **Passkeys** card, click **Add passkey**.
 2. Follow your browser's or device's prompt to create the passkey.
 
 </Steps>
@@ -69,7 +69,7 @@ If adding fails, check that your device and browser support passkeys.
 
 ## Active sessions
 
-The **Active Sessions** tab lists every device where you're signed in. For each one you see the browser, the type of device, the IP address, and when it was last active. The device you're using now is at the top with a **Current** badge.
+The **Active sessions** tab lists every device where you're signed in. For each one you see the browser, the type of device, the IP address, and when it was last active. The device you're using now is at the top with a **Current** badge.
 
 - **Sign out one device:** click the sign-out icon on its row.
 - **Sign out everywhere else:** click **Sign out of all other sessions**. The device you're using stays signed in.
@@ -89,9 +89,9 @@ If you don't recognize a device, sign it out and [change your password](#change-
 <Steps>
 
 1. Open the **Password** tab.
-2. Enter your **Current Password**.
-3. Enter a **New Password** and type it again in **Confirm Password**.
-4. Click **Change Password**.
+2. Enter your **Current password**.
+3. Enter a **New password** and type it again in **Confirm password**.
+4. Click **Change password**.
 
 </Steps>
 
@@ -112,8 +112,8 @@ If you signed up with Google or GitHub, you don't have a password yet. You can a
 <Steps>
 
 1. Open the **Password** tab.
-2. Enter a **Password** and type it again in **Confirm Password**.
-3. Click **Set Password**.
+2. Enter a **Password** and type it again in **Confirm password**.
+3. Click **Set password**.
 
 </Steps>
 
@@ -148,13 +148,29 @@ Backups are included in the Essential and Plus plans. During the free trial you 
 
 Your browser saves a file named like `backup-yourname-2026-03-15.zip`. Keep it somewhere safe. If nothing downloads, your browser may have blocked it: check your download settings and try again.
 
+### Automatic backups
+
+MoneyMatter also saves a backup for you every night after a day you used the app. The latest 7 are kept and listed under **Automatic backups** on the **Backup & restore** tab. When you haven't used the app for a couple of days, no new backups are made, so a break doesn't push your older backups out of the list.
+
+Open the menu on a backup's row to:
+
+- **Download** it as a zip, the same kind of file as a backup you download yourself.
+- **Restore** it. See [restore an automatic backup](#restore-an-automatic-backup).
+
+Automatic backups follow the same rules as any backup: they need the Essential or Plus plan (the free trial included), and they leave out [the same things](#what-a-backup-leaves-out). They are kept with your account on MoneyMatter's servers, so they protect you from a mistake in your own data, such as a bad import or an accidental delete. For a copy that lives outside MoneyMatter, download a backup and keep the file yourself.
+
+If your plan ends, no new backups are made, but the ones already stored stay in the list and you can still download them until they are 30 days old. They are deleted within about two days of deleting your account.
+
+Self-hosted servers don't make automatic backups. See the [self-hosting guide](/getting-started/self-hosting/) for backing up your own server.
+
 ### What a backup leaves out
 
 Nearly everything is included: accounts, transactions, categories, tags, payees, your settings and all the rest. A few things can't be included:
 
 - **Bank connections.** You'll reconnect each bank after restoring.
 - **Your own AI keys.** You'll enter them again after restoring.
-- **Transaction attachments,** such as receipts and invoices. They're not in the backup and aren't restored.
+- **The files of transaction attachments,** such as receipts and invoices. The backup lists your attachments but doesn't hold the files. A restore brings back every attachment whose file is still stored in your account. One you deleted since the backup was made can't be brought back.
+- **The request headers of an HTTP rate source.** Your [custom currencies](/settings/custom-currencies/#backups) and their rates are included, but the header values (usually an API key) are secrets and aren't in the backup. Enter the headers again after restoring.
 
 ### Restore from a backup
 
@@ -181,18 +197,35 @@ After restoring, reconnect your banks and enter your AI keys again if you use th
 
 - The restore happens all at once. If it fails, you'll see **Restore failed**.
 - While the restore runs, the rest of the app is locked, the same way it is during a [base currency change](/settings/base-currency-and-currencies/#change-your-base-currency).
-- If other people have access to your accounts, the restore removes that access. MoneyMatter asks you to confirm this before it starts.
+- If other people have access to your accounts, trackers or household, the restore removes that access and they're notified. MoneyMatter asks you to confirm this before it starts.
+
+### Restore an automatic backup
+
+<Steps>
+
+1. Open the **Backup & restore** tab.
+2. Under **Automatic backups**, open the menu on the backup you want and click **Restore**.
+3. Read **What restoring changes**. It compares the backup with your current transactions, accounts, payees and tags, and shows how many were added, deleted or changed since the backup was made.
+4. Click **Restore** and wait while **Restoring your data** runs. Keep the window open.
+5. When you see **Restore complete**, click **Done**.
+
+</Steps>
+
+- **The preview covers four kinds of data.** Everything else, such as budgets, categories and settings, also goes back to the backup's state, even when the preview says your transactions, accounts, payees and tags match.
+- **You can go back to your data.** Before restoring, MoneyMatter saves your current data as a backup marked **Before restore**. It appears in the same list, and the latest 3 are kept. Restore it to return to the data you had.
+- **Some things don't come back.** A restore deletes the files attached to your transactions, disconnects your banks, clears your AI keys and removes other people's access. None of these are in any backup, the **Before restore** one included.
+- **Restore isn't part of the free trial,** the same as restoring from a file.
 
 ### Backup or export?
 
 The **Import/Export** settings page also lets you export your data. The two do different jobs:
 
 - A **backup** is a full copy you can restore into MoneyMatter.
-- An **export** is for spreadsheets, taxes, or moving to another app. It still works when your account is [read-only](/settings/plans-and-billing/#read-only-mode), when backups don't.
+- An **export** is for spreadsheets, taxes, or moving to another app. It still works when your account is [read-only](/settings/plans-and-billing/#read-only-mode), when backups don't. See [export your data](/settings/export-data/).
 
 ## Danger zone
 
-The **Danger Zone** tab has two ways to clear out your account. Both are permanent.
+The **Danger zone** tab has two ways to clear out your account. Both are permanent.
 
 <Screenshot
   src="/screenshots/settings/danger-zone.png"
@@ -206,17 +239,32 @@ This deletes everything in your workspace but keeps your login, so you can start
 
 <Steps>
 
-1. On the **Danger Zone** tab, click **Wipe data**.
+1. On the **Danger zone** tab, click **Wipe data**.
 2. Read the **Wipe all your data?** dialog.
 3. Type **WIPE MY DATA** in the box and click **Wipe data**.
 
 </Steps>
 
-If other people have access to your accounts, a **You're sharing data with other users** dialog lists what they'll lose access to. Click **Wipe anyway** to go ahead. Wiping also removes your access to anything others shared with you.
+If other people have access to your accounts, trackers or household, a **You're sharing data with other users** dialog lists what they'll lose access to. Click **Wipe anyway** to go ahead. They're notified that they lost access. Wiping also removes your access to anything others shared with you. See [Household and sharing](/settings/household-and-sharing/).
 
-The wipe deletes your accounts and balances, transactions, categories, tags, payees, bank connections, settings, and your base currency and exchange rates. The app then reloads into the start-up flow, where you choose a base currency again. You start with the same default categories and tags as a new account.
+The wipe deletes everything you own in MoneyMatter:
 
-Your login, profile and plan stay as they were. Wiping doesn't restart your free trial.
+- accounts, balances and transactions, including their splits, attachments and planned transactions
+- categories, tags, payees and tag reminders
+- bank connections and import history
+- [budgets](/budgeting/start-budgeting/), [goals](/goals/overview/) and [trackers](/planned/trackers/)
+- [recurring payments](/planned/recurring-payments/), transaction templates, [automations](/transactions/automations/) and transaction groups
+- investment portfolios with their holdings, cash and watchlists, plus [loans](/accounts/loans/), [vehicles](/accounts/vehicles/) and [ventures](/investments/venture/)
+- your base currency, connected currencies, [custom currencies](/settings/custom-currencies/) and their exchange rates
+- your settings, including saved AI provider keys and your dashboard layout
+- your notifications
+- everything you share with others, everything shared with you, and all invitations
+
+Transactions you added to someone else's shared account stay on their account.
+
+The app then reloads into the start-up flow, where you choose a base currency again. You start with the same default categories and tags as a new account.
+
+Your login, sign-in methods, profile and plan stay as they were, and so do the AI apps you connected over MCP. Wiping doesn't restart your free trial or any feature trial.
 
 ### Delete your account
 
@@ -224,7 +272,7 @@ This deletes your account and all your data for good, including your login.
 
 <Steps>
 
-1. On the **Danger Zone** tab, click **Delete my account**.
+1. On the **Danger zone** tab, click **Delete my account**.
 2. In the **Are you absolutely sure?** dialog, type your email address to confirm.
 3. Click **Delete my account**.
 
@@ -232,7 +280,7 @@ This deletes your account and all your data for good, including your login.
 
 If you have a paid subscription, it's cancelled first, so you're never left paying for an account that no longer exists. If the cancellation fails, your account isn't deleted. Try again, or first cancel your subscription on the **Plan & billing** page (see [Cancel](/settings/plans-and-billing/#cancel)).
 
-Once your account is deleted, you're signed out and taken to the sign-in page. Anyone you shared accounts with loses access.
+Once your account is deleted, you're signed out and taken to the sign-in page. Anyone you shared accounts, trackers or your household with loses access and is notified.
 
 | | Wipe all data | Delete your account |
 |---|---|---|
@@ -244,9 +292,9 @@ Once your account is deleted, you're signed out and taken to the sign-in page. A
 ## Good to know
 
 - **Download a backup before wiping or deleting.** Neither can be undone.
-- **In read-only mode** you can still delete your account, but you can't wipe your data or download or restore a backup. Use **Import/Export** to take a copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
+- **In read-only mode** you can still delete your account and download the automatic backups already stored, but you can't wipe your data, make a new backup or restore one. Use **Import/Export** to take a current copy of your data. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
 - **You can't delete your account while a base currency change or a restore is running.** Wait until it finishes.
-- **Backups are limited to 5 downloads and 5 restores every 15 minutes.**
+- **Backups are limited to 5 downloads and 5 restores every 15 minutes.** Downloading an automatic backup doesn't count towards the download limit.
 
 ## Related
 

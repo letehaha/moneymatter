@@ -1,0 +1,205 @@
+---
+title: Portfolios
+description: Track stocks, ETFs and crypto in a portfolio. Read the value chart, see what net deposits count, and find your way around the Holdings, Analytics, Activity and Watchlist tabs.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '~/components/screenshot.astro';
+
+A portfolio holds the securities you pick yourself, such as stocks, ETFs and crypto, plus the cash you keep with your broker. You record your buys, sells and dividends, and MoneyMatter values the portfolio every day from market prices.
+
+If your bank manages the investments for you and you only see a total, track it as an account instead. See [Savings and investment accounts](/accounts/savings-and-investment-accounts/).
+
+## Create a portfolio
+
+<Steps>
+
+1. In the sidebar's Accounts panel, click **+** and choose **New portfolio**.
+2. Enter a **Portfolio name** and choose a **Portfolio type**: **Investment**, **Retirement**, **Savings** or **Other**.
+3. Optionally add a description and an **External URL (optional)**, such as your broker's website.
+4. Click **Create portfolio**.
+
+</Steps>
+
+Your portfolios are listed under **Portfolios** in the sidebar, and on the **Investments** page, which also has a **Create portfolio** button. Click a portfolio to open it.
+
+## The portfolio page
+
+The header shows the portfolio's name with **Transfer** and **Edit** buttons. The ⋯ menu next to them has **Delete**. On a narrow screen, **Transfer** and **Edit** move into that menu too.
+
+Below the header are the value chart and four tabs:
+
+- **Holdings**: what you own, and the portfolio's cash.
+- **Analytics** (Plus): returns, drawdowns and allocation. See [Portfolio analytics](/investments/portfolio-analytics/).
+- **Activity**: every trade, deposit, withdrawal and transfer, newest first.
+- **Watchlist** (Plus): securities you're watching, with price alerts. See [Watchlist](/investments/watchlist/).
+
+Unless you pay for Plus, **Analytics** and **Watchlist** carry a **Plus** label. If your plan or trial doesn't include them, they also move to the end of the row.
+
+<Screenshot
+  src="/screenshots/investments/portfolio-page.png"
+  alt="A portfolio page with the header, the value chart with its floating stats card, and the Holdings, Analytics, Activity and Watchlist tabs, with the Holdings tab open."
+  hint="Open /portfolios/<id> for a portfolio with about a year of history, 5–8 holdings, a few deposits and some cash. Period 1Y, Value mode, Floating card layout, default lines (Value and Net deposits). Capture the full content area from the header down to the first rows of the holdings table."
+/>
+
+## The value chart
+
+The chart shows the portfolio's total value (holdings plus cash) over time. Above it:
+
+- **Value** and **Return %** switch what the chart plots.
+- **1W**, **1M**, **3M**, **YTD**, **1Y** and **All** pick the period.
+- The **Settings** button at the right has the chart options described below.
+
+Hover the chart to see a day's **Value**, **Net deposits** and **Gain**, which is the value minus net deposits on that day.
+
+The numbers are in the portfolio's display currency, which is your base currency unless you picked another one for the portfolio.
+
+### Value and Return %
+
+In **Value** mode, the solid line is the portfolio's value. The dashed line is **Net deposits**, the money you've put in minus what you've taken out. The gap between the two lines is your gain or loss.
+
+In **Return %** mode, the chart shows how much the portfolio grew from the first day of the period. Deposits and withdrawals are taken out of this number, so moving money in never shows as a jump. This is the time-weighted return. See [Portfolio analytics](/investments/portfolio-analytics/#time-weighted-and-money-weighted-return) for how it differs from the money-weighted return.
+
+<Screenshot
+  src="/screenshots/investments/value-chart-return-mode.png"
+  alt="The value chart in Return % mode, with the return line, a dashed zero line, a hover tooltip showing Return, Value, Net deposits and Gain, and the caption below the chart."
+  hint="On the same portfolio, switch the chart to Return % with period 1Y. Hover a point in the second half of the year so the tooltip shows Return, Value, Net deposits and Gain. Include the caption 'Return excludes deposits and withdrawals…'. Crop to the chart card."
+/>
+
+### The stats card
+
+Next to the chart, a stats card shows:
+
+- **Total value**, and its value in your base currency if the portfolio uses another currency.
+- What you gained or lost over the chosen period, in money and as a percentage. With **All** this is your **Total return**: value minus net deposits, as a percentage of net deposits. For shorter periods it's the market gain: the change in value minus the deposits you made in that period, as a percentage of the starting value plus those deposits. If the portfolio has no positive net deposits, **All** shows the market gain too.
+- **Time-weighted**: the time-weighted return over the period, or how much the investments grew, however much money was in them. It can differ a lot from the first percentage. See [Portfolio analytics](/investments/portfolio-analytics/#time-weighted-and-money-weighted-return).
+- **Net deposits** and **Unrealized** gain.
+
+### Chart settings
+
+Click **Settings** above the chart:
+
+- **Chart layout**: **Floating card** shows the stats card on top of the chart. It fades while you hover the chart. **Side panel** puts the stats in a panel beside the chart, with extra rows for **Cost basis**, **Realized** gain, **Cash** and **Total return**. On a narrow screen, the stats always sit above the chart.
+- **Lines**: turn **Value**, **Net deposits** and **Cost basis** on or off. **Cost basis** is off at first. At least one line stays on.
+- **Deposits axis**: **Shared** draws net deposits on the same scale as the value. **Own scale** gives them their own axis on the right, which helps when deposits are much smaller than the value. This only shows while the **Net deposits** line is on.
+- **Reset chart height**: puts the chart back to its default height.
+
+To make the chart taller or shorter, drag the handle under it. Double-click the handle to reset the height.
+
+Your period, layout, lines and height are remembered in this browser.
+
+<Screenshot
+  src="/screenshots/investments/value-chart-settings.png"
+  alt="The chart settings menu open, showing Chart layout with Floating card and Side panel, Lines with Value, Net deposits and Cost basis, Deposits axis with Shared and Own scale, and Reset chart height."
+  hint="On the same portfolio, open the Settings (sliders icon) button at the top right of the chart card. Keep Floating card selected and Value and Net deposits on. Crop to the chart's top bar and the open menu."
+/>
+
+<Screenshot
+  src="/screenshots/investments/value-chart-side-panel.png"
+  alt="The value chart in the Side panel layout, with Total value, period return and market gain, Net deposits, Cost basis, Unrealized, Realized, Cash, Total return and Time-weighted in a panel to the left of the chart."
+  hint="On the same portfolio, choose Chart layout → Side panel in the chart settings, period 1Y, Value mode. Use a wide window so the panel sits beside the chart. Crop to the panel and the chart card."
+/>
+
+## What net deposits count
+
+**Net deposits** add up the money that crossed the portfolio's boundary:
+
+- **Counted:** deposits and withdrawals, transfers to and from your accounts, and transfers to and from your other portfolios. Money in adds to net deposits, money out subtracts.
+- **Not counted:** cash transactions marked as a balance correction (they show an **Adjustment** badge in **Activity**), and currency exchanges inside the portfolio. Those change the value, not what you put in.
+
+Buying and selling inside the portfolio doesn't change net deposits either. It only moves money between cash and holdings.
+
+<Aside type="tip" title="Mark corrections as adjustments">
+If you add cash just to fix a balance that was off, mark it as a correction so it doesn't count as money you put in. In **Activity**, open the transaction's actions, choose **Edit** and tick **This is a balance correction**. The cash balance still changes, but the money no longer counts as a contribution. A real contribution should stay unticked.
+</Aside>
+
+## Holdings tab
+
+The **Holdings** tab lists what the portfolio owns: **Symbol**, **Shares**, **Price**, **Market value**, **Weight** and **Unrealized gain**. Weight here is each holding's share of the holdings' value, without cash. Click a column header to sort. Positions you've fully sold are folded into **Closed positions** at the bottom.
+
+If a price is old, a clock icon and the price's date show under it. Hover it to read "Last available price. Market value and gains may be outdated."
+
+- **Add symbol** adds a security to the portfolio.
+- **Import** brings in trades from a broker or exchange export. See [Import investment transactions](/investments/import-transactions/).
+- The **+** button on a row (**Add transaction**) opens a transaction form for that holding, so you can record a buy, sell or dividend without leaving the list.
+- The **›** button on a row (**Open holding**), or a click on the symbol, opens the [holding page](/investments/holding-page/).
+
+<Screenshot
+  src="/screenshots/investments/holdings-table.png"
+  alt="The Holdings tab with the filter box, Import and Add symbol buttons, and a table of holdings with Symbol, Shares, Price, Market value, Weight and Unrealized gain, and the add-transaction and open buttons on each row."
+  hint="On the same portfolio, open the Holdings tab. Show at least 5 holdings with a mix of gains and losses. Hover one row so its + (Add transaction) button is clearly visible. Crop to the holdings card."
+/>
+
+### Cash
+
+Under the holdings, the **Cash** card shows the portfolio's cash in each currency, with its value in your base currency for foreign currencies. From it you can:
+
+- **Add cash transaction**: record a **Deposit** or **Withdrawal**, either directly or as a transfer from or to one of your accounts. Tick **This is a balance correction** if it only fixes the balance.
+- **Transfer**: move money from the portfolio **To another portfolio** or **To account**. The same button is in the page header.
+- **Exchange currency**: convert cash from one currency to another inside the portfolio. This doesn't change net deposits.
+
+## Move money between an account and a portfolio
+
+Money you move between one of your accounts and a portfolio is always a single transaction in the account, linked to the portfolio. It's never counted as income or an expense. You can start it from four places:
+
+- **Add transaction** → **Transfer** tab: in **Where the money goes**, choose **Portfolio** and pick the portfolio in **To portfolio**.
+- **An existing expense or income**: open it, switch it to **Transfer** and choose **Portfolio**. Use this for a deposit you already recorded as an expense. See [Turn an expense or income into a transfer](/transfers-and-refunds/how-transfers-work/#turn-an-expense-or-income-into-a-transfer).
+- **An account's page**: the ⇄ button (**Transfer to portfolio**) in the header opens **Transfer from account**.
+- **The portfolio**: **Transfer** in the header or the **Cash** card sends money **To account** or **To another portfolio**. **Add cash transaction** with **Transfer** selected records a deposit from, or a withdrawal to, an account.
+
+In the portfolio's **Transfer** dialog and in **Add cash transaction**, you can also click **Link existing transaction** to use a transaction that's already in the account, instead of creating a new one.
+
+### Link old transfers without changing the cash balance
+
+Say you set up the portfolio with its current cash balance, and later want to link the deposits you made over the years, so they count as contributions. Linking them normally would add their money to the cash a second time.
+
+Tick **Portfolio balance already includes this money** when you link them. The transfer then counts toward net deposits and contributions, but the portfolio's cash doesn't change. The checkbox shows when you link an existing transaction in **Add cash transaction**, and when you turn an existing expense or income into a transfer to a portfolio.
+
+<Screenshot
+  src="/screenshots/investments/portfolio-cash-already-included.png"
+  alt="The Edit Transaction dialog on the Transfer tab, with Portfolio chosen in Where the money goes, a portfolio picked in To portfolio, and the Portfolio balance already includes this money checkbox ticked."
+  hint="Seeded Everyday Checking: add an expense of 1000 USD dated a few months ago, and create a portfolio 'Brokerage'. Open the expense, switch to the Transfer tab, choose Portfolio in Where the money goes, pick Brokerage and tick Portfolio balance already includes this money. Do not save. Crop to the left column of the dialog."
+/>
+
+### Portfolio-linked transactions
+
+In the account, a transaction linked to a portfolio opens as a read-only **Portfolio-linked transaction** view instead of the edit form. It says whether it's a deposit or a withdrawal and which portfolio it belongs to. A **No cash impact** badge marks one linked with **Portfolio balance already includes this money**.
+
+To edit or delete it, first click **Unlink from portfolio**. Unlinking restores the transaction as it was before you linked it, and undoes its effect on the portfolio's cash. A transfer marked **No cash impact** leaves the cash as it is.
+
+## Activity tab
+
+**Activity** lists everything that happened in the portfolio, newest first. Filter it with **All**, **Trades**, **Cash** (deposits, withdrawals, transfers and currency exchanges) and **Income** (dividends).
+
+- Click a trade to open its [holding page](/investments/holding-page/).
+- Cash rows are labelled **Deposit**, **Withdrawal**, **Transfer in**, **Transfer out** or **Currency exchange**. A correction shows an **Adjustment** badge.
+- Use a cash row's actions to **Edit** whether it counts as a correction, or to **Delete** it. If a transfer is linked to a transaction in one of your accounts, you choose whether to keep that transaction or delete it too.
+
+## Delete and restore a portfolio
+
+<Steps>
+
+1. On the portfolio page, open the ⋯ menu and choose **Delete**. On the **Investments** page, the same **Delete** is in each portfolio card's menu.
+2. Click **Move to trash**.
+
+</Steps>
+
+The portfolio moves to the **Trash** section at the bottom of the **Investments** page. It stays there for 30 days with its holdings and transactions, and then it's deleted for good. While it's in Trash, it's left out of your net worth and stats.
+
+In **Trash**, click **Restore** to bring the portfolio back as it was, or **Delete now** to delete it permanently right away. That can't be undone.
+
+### Hidden portfolios
+
+A hidden portfolio is dimmed and listed last. On the **Investments** page it has a **Hidden** label, and in the sidebar a crossed-out eye icon. It's left out of your net worth and stats. The app itself has no switch for this: a portfolio becomes hidden only when an AI assistant connected over [MCP](/ai/connect-claude-chatgpt-mcp/), or the API, turns it off. Ask the assistant to turn it back on to show it again.
+
+## Related
+
+- [Import investment transactions](/investments/import-transactions/)
+- [Venture](/investments/venture/), for private investments such as SPVs and fund deals
+- [Holding page](/investments/holding-page/)
+- [Portfolio analytics](/investments/portfolio-analytics/)
+- [Watchlist](/investments/watchlist/)
+- [How transfers work](/transfers-and-refunds/how-transfers-work/#transfers-to-a-portfolio-loan-or-venture)
+- [FIRE planner](/stats/fire-planner/), which can use a portfolio's return

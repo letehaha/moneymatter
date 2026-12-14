@@ -1,19 +1,31 @@
 {
   "settings": {
     "general": {
-      "title": "Generale",
-      "description": "Gestire il modo in cui i dati finanziari vengono calcolati e visualizzati nell'app.",
+      "sections": {
+        "budget": "Budget e saldi",
+        "categories": "Categorie",
+        "transactions": "Transazioni",
+        "accounts": "Elenchi dei conti",
+        "other": "Altro"
+      },
       "creditLimit": {
         "label": "Includi i limiti di credito nel saldo",
         "description": "Se abilitata, i limiti di credito vengono sottratti dai saldi dei conti nelle statistiche e nel grafico dell'andamento dei saldi. In questo modo viene mostrata la reale situazione finanziaria invece del credito disponibile.",
-        "successNotification": "Impostazioni aggiornate con successo",
-        "errorNotification": "Impossibile aggiornare le impostazioni"
+        "successNotification": "Impostazione aggiornata correttamente",
+        "errorNotification": "Impossibile aggiornare l'impostazione"
       },
       "payday": {
         "label": "Il ciclo dello stipendio inizia il",
         "description": "Giorno del mese in cui inizia il ciclo dello stipendio. Il periodo predefinito della dashboard va da questo giorno al giorno precedente del mese successivo.",
         "placeholder": "Selezionare il giorno",
         "successNotification": "Inizio del ciclo dello stipendio aggiornato"
+      },
+      "timezone": {
+        "label": "Fuso orario",
+        "description": "Determina in quale giorno cadono le transazioni sincronizzate dalla banca e quelle manuali, i promemoria e le analisi.",
+        "placeholder": "Selezionare un fuso orario",
+        "successNotification": "Fuso orario aggiornato",
+        "errorNotification": "Impossibile aggiornare il fuso orario"
       },
       "unrealizedLossAlert": {
         "label": "Avvisi di perdita non realizzata",
@@ -85,9 +97,24 @@
         "successNotification": "Impostazioni dei menu dei conti aggiornate",
         "errorNotification": "Impossibile aggiornare le impostazioni dei menu dei conti"
       },
+      "iosAddExpense": {
+        "label": "Aggiungi spesa su iPhone",
+        "description": "Impostazioni della scorciatoia Aggiungi spesa su iPhone (Siri, Spotlight e tasto Azione).",
+        "showBankAccounts": {
+          "label": "Mostrare i conti con connessione bancaria",
+          "description": "Disattivato per impostazione predefinita: le transazioni dei conti con connessione bancaria arrivano tramite la sincronizzazione."
+        },
+        "hiddenCategories": {
+          "label": "Categorie nascoste",
+          "description": "Le categorie selezionate, con le relative sottocategorie, vengono nascoste dall'elenco delle categorie della scorciatoia.",
+          "placeholder": "Nessuna"
+        },
+        "successNotification": "Impostazioni di Aggiungi spesa su iPhone aggiornate",
+        "errorNotification": "Aggiornamento delle impostazioni di Aggiungi spesa su iPhone non riuscito"
+      },
       "showUpcomingTransactions": {
         "label": "Mostra transazioni in scadenza",
-        "description": "Fissare in cima all'elenco delle transazioni una sezione con i pagamenti pianificati scaduti e quelli in scadenza nei prossimi 3 giorni.",
+        "description": "Fissare in cima all'elenco delle transazioni una sezione con le transazioni pianificate in attesa e con i pagamenti pianificati scaduti o in scadenza nei prossimi 3 giorni.",
         "successNotification": "Impostazione delle transazioni in scadenza aggiornata",
         "errorNotification": "Impossibile aggiornare l'impostazione delle transazioni in scadenza"
       },
@@ -125,6 +152,42 @@
         "placeholder": "Selezionare un tipo di pagamento",
         "successNotification": "Tipo di pagamento predefinito aggiornato",
         "errorNotification": "Impossibile aggiornare il tipo di pagamento predefinito"
+      }
+    },
+    "transactions": {
+      "title": "Transazioni e budget",
+      "description": "Impostazioni predefinite per nuove transazioni, categorie e periodi di budget."
+    },
+    "bankSync": {
+      "title": "Sincronizzazione bancaria",
+      "description": "Come vengono importate e abbinate le transazioni delle banche collegate."
+    },
+    "notifications": {
+      "title": "Notifiche",
+      "description": "Scegliere quali avvisi ricevere e dove.",
+      "successNotification": "Impostazioni delle notifiche salvate",
+      "channels": {
+        "inApp": "In-app",
+        "push": "Push (app iOS)",
+        "email": "Email"
+      },
+      "categories": {
+        "watchlistAlerts": {
+          "label": "Avvisi della watchlist",
+          "description": "Avvisi di prezzo sui titoli nelle watchlist dei portafogli. Ogni avviso può anche disattivare i propri canali."
+        },
+        "subscriptionReminders": {
+          "label": "Promemoria di pagamento",
+          "description": "Promemoria prima della scadenza di un pagamento ricorrente. Per l'email è necessaria anche l'opzione email sul pagamento stesso."
+        },
+        "invitations": {
+          "label": "Inviti",
+          "description": "Quando qualcuno condivide un conto, un tracker o un nucleo familiare."
+        },
+        "appUpdates": {
+          "label": "Aggiornamenti dell'app",
+          "description": "Le novità di ogni versione."
+        }
       }
     }
   }

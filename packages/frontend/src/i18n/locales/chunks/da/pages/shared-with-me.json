@@ -1,0 +1,34 @@
+{
+  "pages": {
+    "sharedWithMe": {
+      "title": "Shared with me",
+      "loadError": "Failed to load shared resources.",
+      "empty": {
+        "title": "Nothing shared with you yet",
+        "description": "When someone shares an account with you, it'll show up here."
+      },
+      "sections": {
+        "account": "Accounts",
+        "household": "Households",
+        "budget": "Trackers shared with you"
+      },
+      "sharedBy": "Shared by {handle}",
+      "unnamedResource": "Untitled",
+      "permissions": {
+        "read": "View only",
+        "write": "Can edit",
+        "manage": "Can manage"
+      },
+      "leave": "Leave",
+      "leaveTitle": "Leave share?",
+      "leaveDescription": "You'll lose access to {resource} owned by {owner}. We'll let the owner know in the app and by email.",
+      "leaveConfirm": "Leave",
+      "leaveSuccess": "You've left the share.",
+      "leaveError": "Could not leave the share.",
+      "pending": {
+        "heading": "Pending invitations",
+        "review": "Review"
+      }
+    }
+  }
+}

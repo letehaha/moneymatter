@@ -8,16 +8,25 @@
     "groupNotFound": "Grup atau akun tidak ditemukan",
     "accountNotFound": "Akun tidak ditemukan!",
     "accountUpdateFailed": "Pembaruan akun tidak berhasil",
-    "accountNoExternalId": "Akun tidak memiliki ID eksternal",
     "accountNoExternalIdMonobank": "Akun tidak memiliki ID eksternal dari Monobank",
     "accountNoExternalIdEnableBanking": "Akun tidak memiliki ID eksternal dari Enable Banking",
     "accountNotFoundForTransaction": "Akun tidak ditemukan untuk transaksi ini",
     "deleteBlockedByLoanPayments": "Akun ini memiliki pembayaran pinjaman. Hapus atau alihkan pembayaran tersebut sebelum menghapus akun.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
+    "deleteBlockedByTrashedLoanPayments": "This account has loan payments in Trash. Delete them permanently from Trash before deleting the account.",
     "loanBalanceUseUpdateLoan": "Ubah saldo pinjaman dari halaman pinjaman, bukan dari pengaturan akun.",
     "loanCategoryImmutable": "Kategori akun pinjaman tidak dapat diubah.",
     "dedicatedFlowCategoryNotAllowed": "Akun pinjaman dan kendaraan harus dibuat melalui endpoint khusus, bukan endpoint akun umum.",
     "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
-    "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request"
+    "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request",
+    "onlySystemAccountsCanBeLinked": "Only manually created accounts can be linked to a bank connection.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "An asset's value can't be negative.",
+    "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
     "defaultNote": "Penyesuaian saldo",
@@ -32,13 +41,15 @@
     "parentGroupCycle": "A group can't be placed inside itself or one of its own subgroups.",
     "parentGroupDoesNotExist": "Grup induk tidak ada.",
     "accountNotFound": "Akun dengan id tersebut tidak ditemukan.",
-    "accountGroupNotFound": "Grup akun dengan id tersebut tidak ditemukan."
+    "accountGroupNotFound": "Grup akun dengan id tersebut tidak ditemukan.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Kategori dengan id yang diberikan tidak ada.",
     "systemCannotBeMoved": "Kategori sistem tidak dapat dipindahkan.",
     "parentNotFound": "Kategori dengan parentId tersebut tidak ada.",
     "systemParentForbidden": "Kategori sistem tidak dapat digunakan sebagai induk.",
+    "defaultCannotBeDeleted": "This category holds uncategorized transactions and cannot be deleted.",
     "ownParent": "Kategori tidak dapat menjadi induk bagi dirinya sendiri.",
     "underOwnSubcategory": "Kategori tidak dapat dipindahkan ke bawah subkategorinya sendiri.",
     "nestingTooDeep": "Kategori tidak dapat disarangkan lebih dari {{max}} tingkat."
@@ -47,6 +58,8 @@
     "notFound": "Transaksi tidak ditemukan",
     "missingRequiredFields": "Salah satu field wajib hilang: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount wajib diisi saat mengubah jumlah transfer lintas mata uang.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
+    "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "Tidak diizinkan membuat transaksi yang sekaligus merupakan refund dan transfer",
     "notOwnTransaction": "Anda hanya dapat mengedit atau menghapus transaksi yang Anda buat di akun bersama ini.",
     "sharedAccountChangeNotSupported": "Memindahkan transaksi ke akun lain hanya diizinkan untuk pemilik akun.",
@@ -55,6 +68,12 @@
     "cannotCreateWithParams": "Tidak dapat membuat transaksi dengan parameter yang diberikan",
     "idCannotBeChanged": "id tidak dapat diubah",
     "editReadonlyFields": "Percobaan mengedit field read-only dari akun eksternal",
+    "preSeamTimeOnOrAfterLinkDay": "A manual transaction on a bank-linked account must stay dated before {{date}}, the day the account was linked.",
+    "manualRowOnOrAfterLinkDay": "This transaction is dated on or after {{date}}, the day the account was linked to the bank. From that day on, the bank's records are what counts, so it can't be edited or deleted.",
+    "manualRowOnOrAfterLinkDayCreate": "Your bank owns everything from {{date}} on, so a manual transaction must be dated before {{date}}.",
+    "bulkDeleteBankRowsSelected": "Transactions synced from your bank, and ones dated on or after the day the account was linked, can't be deleted.",
+    "oppositeLegOnBankAccount": "The other side of this transfer is on a bank-linked account, so this change isn't allowed there.",
+    "moveAcrossBankLinkedAccount": "A transaction can't be moved onto or off a bank-linked account. Delete it and add it again on the other account.",
     "changeTypeNotAllowed": "Tidak diizinkan mengubah \"transactionType\" dari akun non-sistem",
     "bothRefundFieldsNotAllowed": "Anda tidak dapat menggunakan \"refundedByTxIds\" dan \"refundsTxId\" secara bersamaan. Pilih salah satu.",
     "oppositeTransactionNotFound": "Tidak dapat menemukan transaksi lawan untuk melakukan pembaruan",
@@ -71,16 +90,26 @@
     "linkCannotFind": "Tidak dapat menemukan transaksi dasar atau transaksi lawan",
     "linkPlannedNotAllowed": "Transaksi terencana tidak dapat ditautkan sebagai transfer.",
     "linkSplitTransactionNotAllowed": "Transaksi yang memiliki split tidak dapat ditautkan sebagai transfer.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "Satu atau lebih ID tag tidak valid atau bukan milik pengguna ini",
     "cannotEditPortfolioLinkedTransaction": "Tidak dapat mengedit transaksi yang terhubung ke portofolio. Lepaskan tautannya terlebih dahulu.",
     "refFieldsRequiredForTransferToPortfolio": "Mata uang referensi dan jumlah referensi harus diisi untuk transaksi transfer ke portofolio.",
     "vehicleAccountReadonly": "Akun ini melacak kendaraan. Nilainya hanya dapat diubah dari halaman kendaraan.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Tidak dapat mengubah jenis transfer yang sudah ada. Lepaskan tautan transfer terlebih dahulu, lalu tandai transaksi lagi.",
     "transferToLoanRequiresLoanDestination": "Pembayaran pinjaman memerlukan tujuan berupa akun pinjaman.",
     "transferToLoanRelinkRequired": "Tujuan transfer ini adalah akun pinjaman. Lepaskan tautan transfer terlebih dahulu, lalu tandai pengeluaran sebagai pembayaran pinjaman.",
     "loanPaymentOverpay": "Pembayaran melebihi sisa saldo pinjaman.",
     "loanAccountReadonly": "Akun pinjaman hanya dapat diubah dengan mencatat pembayaran. Gunakan halaman pinjaman untuk mencatatnya.",
     "loanPaymentMustBeExpense": "Pembayaran pinjaman harus berupa pengeluaran — transaksi pemasukan tidak dapat ditransfer ke pinjaman.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Transaksi terencana harus berupa pemasukan atau pengeluaran biasa — transfer, refund, dan catatan hasil impor tidak didukung.",
     "plannedAmountMustBePositive": "Transaksi terencana harus memiliki jumlah lebih besar dari nol.",
     "plannedAccountNotSupported": "Transaksi terencana tidak tersedia pada akun pinjaman dan kendaraan.",
@@ -136,6 +165,8 @@
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
       "subscriptionConflict": "The selected transactions are linked to different subscriptions. Align their subscriptions before merging.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Can't restore: the account is no longer connected to the bank.",
       "bankCheckUnsupported": "Checking with the bank is only available for Enable Banking accounts.",
       "notPending": "Only pending transactions can be kept as booked.",
@@ -144,6 +175,17 @@
         "message_one": "1 transaction has been pending for over a week. Check it with your bank so your balance stays accurate.",
         "message_other": "{{count}} transactions have been pending for over a week. Check them with your bank so your balance stays accurate."
       }
+    },
+    "trash": {
+      "paymentNotTrashable": "Remove it from the payment first to delete it.",
+      "portfolioNotTrashable": "Unlink it from the portfolio first to delete it.",
+      "ventureNotTrashable": "Unlink it from the venture first to delete it.",
+      "accountTypeChanged": "This transaction can't be restored because its account type has changed.",
+      "loanPaymentLegMissing": "This loan payment can't be restored because its other side was deleted."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} planned entry confirmed",
+      "title_other": "{{count}} planned entries confirmed"
     }
   },
   "budgets": {
@@ -173,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -185,13 +227,14 @@
     "lineCategoriesOverlap": "Another line of this plan already covers one of these categories in that period.",
     "periodNotFound": "Budget period not found.",
     "periodOutsideLifetime": "This period is outside the budget line's lifetime.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Line group not found.",
     "groupNotEmpty": "Move or archive the lines in this group before deleting it.",
     "layoutInvalid": "The layout must list every group of the plan once, and each of the plan's lines at most once.",
     "openEndedGoalCannotSnooze": "An open-ended goal can't be snoozed.",
     "zeroSumNeedsPool": "Keeping Ready to Assign at 0 needs a plan funded from a pool.",
     "suggestedGroups": {
-      "bills": "Tagihan",
+      "bills": "Bills",
       "everyday": "Everyday",
       "life": "Life"
     }
@@ -208,6 +251,7 @@
     "reminderAlreadyExists": "Pengingat yang identik sudah ada untuk tag ini",
     "amountThresholdRequired": "Ambang batas jumlah diperlukan untuk pengingat ambang batas jumlah",
     "maxRemindersReached": "Jumlah maksimal pengingat (50) telah tercapai",
+    "amountThresholdRoundsToZero": "The threshold rounds to zero in your base currency (decimal places: {{decimals}}). Enter a larger amount.",
     "notifications": {
       "thresholdExceeded": {
         "title": "Peringatan Pengeluaran Tag",
@@ -231,6 +275,26 @@
     "must": {
       "name": "Prioritas",
       "description": "Pengeluaran esensial yang tidak dapat dihindari"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -244,11 +308,13 @@
     "securitySearchResultNotRecognized": "Security search result is not recognized or has expired. Search for the security again.",
     "currencyForSecurityNotFound": "Mata uang untuk security tidak ditemukan.",
     "currencyNotFound": "Mata uang tidak ditemukan",
+    "customCurrencyNotSupported": "Portfolios support ISO 4217 currencies only. \"{{code}}\" is a custom currency",
     "transactionNotFound": "Transaksi investasi tidak ditemukan",
     "userBaseCurrencyNotFound": "Mata uang dasar pengguna tidak ditemukan",
     "insufficientSharesToSell": "Jumlah saham tidak mencukupi untuk dijual. Setelah pembaruan ini, Anda akan memiliki {{adjustedQuantity}} saham tetapi mencoba menjual {{sellQuantity}} saham.",
     "sourceAndDestinationMustDiffer": "Portofolio asal dan tujuan harus berbeda",
     "transferAmountMustBePositive": "Jumlah transfer harus lebih besar dari nol",
+    "transferCurrencyMustMatchAccount": "The transfer currency must match the destination account's currency ({{currency}}).",
     "sourcePortfolioNotFound": "Portofolio asal tidak ditemukan",
     "destinationPortfolioNotFound": "Portofolio tujuan tidak ditemukan",
     "sourceAccountNotFound": "Akun asal tidak ditemukan",
@@ -256,6 +322,7 @@
     "cannotDeleteHoldingWithActivePosition": "Tidak dapat menghapus holding dengan posisi aktif. Silakan jual atau transfer semua saham terlebih dahulu.",
     "transactionAlreadyTransfer": "Transaksi sudah ditandai sebagai transfer dan tidak dapat ditautkan ke portofolio.",
     "transactionAlreadyLinkedToPortfolio": "Transaksi sudah ditautkan ke transfer portofolio.",
+    "linkedTransactionMustBelongToDestinationAccount": "The linked transaction must belong to the destination account.",
     "transactionAlreadyLinkedToVenture": "Transaksi sudah ditautkan ke deal venture",
     "portfolioTransferNotFound": "Transfer portofolio tidak ditemukan",
     "exchangeCurrenciesMustDiffer": "Mata uang pertukaran harus berbeda",
@@ -267,7 +334,30 @@
     },
     "unrealizedLossAlert": {
       "title_one": "{{count}} holding crossed your loss alert",
-      "title_other": "{{count}} holdings crossed your loss alert"
+      "title_other": "{{count}} holdings crossed your loss alert",
+      "emailCta": "Open investments",
+      "emailFooter": "You get this email because you turned on email for unrealized loss alerts in Settings."
+    },
+    "watchlist": {
+      "itemNotFound": "Watchlist item not found",
+      "sectionNotFound": "Watchlist section not found",
+      "alertNotFound": "Watchlist alert not found",
+      "securityAlreadyWatched": "This security is already on the watchlist",
+      "layoutInvalid": "The layout must list every section once and each item at most once",
+      "alertThresholdInvalid": "A price alert needs a price and a daily move alert needs a percentage",
+      "alertChannelRequired": "Choose at least one way to be notified",
+      "tooManyItems": "A watchlist can hold at most {{max}} securities",
+      "tooManySections": "A watchlist can have at most {{max}} sections",
+      "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
+    },
+    "watchlistAlert": {
+      "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
+      "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",
+      "dailyMove": "{{symbol}} moved {{change}}% in a day",
+      "message": "Close on {{date}}: {{close}} {{currency}}",
+      "emailCta": "Open watchlist",
+      "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
+      "digestSubject": "{{count}} watchlist alerts fired"
     }
   },
   "landingFaq": {
@@ -277,7 +367,11 @@
     "loanNotFound": "Pinjaman tidak ditemukan.",
     "createAccountFailed": "Gagal membuat akun pinjaman",
     "deleteBlockedByPayments": "Pinjaman ini memiliki pembayaran yang tercatat. Hapus pembayaran tersebut sebelum menghapus pinjaman.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Beberapa transaksi yang dipilih tidak dapat ditautkan ke pinjaman ini.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Pembayaran ini melebihi sisa saldo. Mengonfirmasi akan melunasi pinjaman; kelebihannya tidak akan dikembalikan.",
     "unlinkPaymentNotFound": "Pembayaran pinjaman tidak ditemukan.",
     "unlinkPaymentInvalidSelection": "Transaksi ini bukan pembayaran untuk pinjaman ini.",
@@ -288,13 +382,13 @@
     "connectionNotFound": "Koneksi tidak ditemukan",
     "connectionNotFoundOrNotYours": "Koneksi tidak ditemukan atau bukan milik Anda",
     "providerNoReauthorization": "Provider {{providerType}} tidak mendukung reotorisasi",
-    "providerNotFoundInRegistry": "Provider {{providerType}} tidak ditemukan di registry",
     "connectionIdNotFound": "Koneksi penyedia data bank {{connectionId}} tidak ditemukan",
     "accountIdNotFound": "Akun {{accountId}} tidak ditemukan",
     "providerTypeMismatch": "Koneksi {{connectionId}} adalah untuk provider {{actualType}}, bukan {{expectedType}}",
     "providerAlreadyRegistered": "Provider {{providerType}} sudah terdaftar. Tidak dapat mendaftarkan provider duplikat.",
     "providerNotRegistered": "Provider {{providerType}} belum terdaftar. Provider yang tersedia: {{available}}",
-    "unexpected": "Kesalahan tak terduga."
+    "unexpected": "Unexpected error.",
+    "clientUpdateRequired": "This version of the app is no longer supported. Please update it from the App Store."
   },
   "validation": {
     "dateInvalid": "\"date\" adalah tanggal tidak valid."
@@ -315,6 +409,7 @@
     "failedToFetchCountries": "Gagal mengambil data negara. Periksa kredensial Anda.",
     "accountNotLinkedToConnection": "Akun tidak ditemukan atau tidak terhubung ke koneksi ini",
     "accountAlreadyConnectedToAnotherConnection": "Account \"{{account}}\" is already connected through \"{{connection}}\". Disconnect it there first.",
+    "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
     "cannotLoadBeforeLinkDate": "Tidak dapat memuat transaksi sebelum tanggal tautan akun ({{linkedAt}}). Akun ini ditautkan menggunakan strategi \"forward-only\" untuk mencegah duplikasi data.",
     "dateRangeExceedsLimit": "Rentang tanggal tidak boleh melebihi 1 tahun.",
     "fromAfterTo": "Tanggal \"from\" harus sebelum tanggal \"to\"",
@@ -336,9 +431,7 @@
       "invalidCredentialsFormat": "Format kredensial tidak valid untuk Monobank",
       "invalidApiToken": "Token API Monobank tidak valid",
       "rateLimitExceeded": "Batas kecepatan API Monobank terlampaui. Silakan coba lagi dalam satu menit.",
-      "accountNotFound": "Akun {{accountExternalId}} tidak ditemukan di Monobank",
       "accountReconnectRequired": "Akun ini tidak lagi tersedia di Monobank. Silakan hubungkan kembali koneksi Monobank Anda untuk melanjutkan sinkronisasi.",
-      "webhookNotImplemented": "handleWebhook belum diimplementasikan untuk Monobank",
       "unknownCurrencyCode": "Kode mata uang tidak dikenal: {{numericCode}}",
       "geoBlocked": "Monobank memblokir permintaan dari IP server ini. Nonaktifkan VPN atau gunakan alamat IP Ukraina.",
       "geoBlockedProduction": "Sinkronisasi Monobank untuk sementara tidak tersedia. Kami telah diberitahu dan sedang menanganinya. Hubungi dukungan jika ini mendesak."
@@ -374,8 +467,7 @@
       "invalidTokens": "Invalid Akahu tokens. Check the User Access Token and App ID Token from your Akahu app page.",
       "accountNoExternalId": "Account has no external ID for Akahu sync.",
       "accountNotFound": "Akahu account not found.",
-      "rateLimited": "Akahu is rate-limiting requests right now. Please try again shortly.",
-      "missingCurrency": "Akahu did not return a currency for this account."
+      "rateLimited": "Akahu is rate-limiting requests right now. Please try again shortly."
     },
     "simplefin": {
       "invalidCredentialsFormat": "Format kredensial SimpleFIN tidak valid.",
@@ -390,8 +482,7 @@
     "walutomat": {
       "invalidCredentialsFormat": "Format kredensial Walutomat tidak valid. Kunci API dan kunci privat diperlukan.",
       "invalidApiKey": "Kunci API atau kunci privat Walutomat tidak valid.",
-      "accountNoExternalId": "Akun Walutomat tidak memiliki ID eksternal.",
-      "walletNotFound": "Dompet Walutomat tidak ditemukan untuk mata uang: {{currency}}"
+      "accountNoExternalId": "Akun Walutomat tidak memiliki ID eksternal."
     }
   },
   "csvImport": {
@@ -425,7 +516,8 @@
     "transactionTypeValuesNotCovered": "Transaction type column has values not covered by income/expense lists: {{uncovered}}. Found values: {{found}}",
     "selectedAccountNotFound": "The selected account was not found or does not belong to you.",
     "selectedCategoryNotFound": "The selected category was not found or does not belong to you.",
-    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one."
+    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one.",
+    "bankLinkChangedSinceReview": "The bank link of an account in this import changed after the review. Go back to the review step and run it again."
   },
   "ofxImport": {
     "noFileUploaded": "No file was uploaded. Send the OFX or QFX file as the raw request body.",
@@ -471,6 +563,7 @@
     "batchDeleteLinkedLoanTransfer": "Impor ini tertaut ke pembayaran pinjaman dan tidak dapat dibatalkan sendiri. Aktifkan \"juga hapus transaksi transfer tertaut\" untuk menghapusnya.",
     "batchDeleteInProgress": "An import batch is already being deleted. Wait for it to finish before starting another.",
     "batchDeleteImportStillRunning": "This import is still running. Wait for it to finish before undoing it.",
+    "batchDeleteInterruptedByServerUpdate": "A server update interrupted the delete. Part of the import may already be removed – delete it again to finish.",
     "importIntoBankLinkedAccount": "Account \"{{accountName}}\" is connected to a bank, so transactions cannot be imported into it. Choose another account or create a new one.",
     "statementImportInProgress": "A statement import is already running. Wait for it to finish before starting another one.",
     "importInterruptedByServerUpdate": "A server update interrupted this import. Transactions already saved were kept. Delete this import in \"Import History\" before importing the file again, or they will be duplicated.",
@@ -576,6 +669,7 @@
   "currencies": {
     "notSupportedForBaseCurrency": "Mengubah mata uang dasar menjadi {{currency}} tidak didukung. Hanya mata uang ini yang didukung: {{supportedCurrencies}}.",
     "listIsEmpty": "Daftar mata uang kosong",
+    "amountTooLarge": "{{code}} amounts can be at most {{max, number}}",
     "noBaseCurrency": "Pengguna belum memiliki mata uang dasar",
     "alreadyBaseCurrency": "Mata uang yang dipilih sudah menjadi mata uang dasar",
     "baseCurrencyLockedByShares": "Tidak dapat mengubah mata uang dasar saat Anda memiliki sumber daya bersama yang aktif. Cabut atau tinggalkan terlebih dahulu.",
@@ -588,7 +682,35 @@
     "cannotFindForRefAmount": "Tidak dapat menemukan mata uang untuk menghitung jumlah referensi!",
     "cannotCalculateRefAmount": "Tidak dapat menghitung jumlah referensi",
     "currencyNotConnected": "Mata uang yang diminta tidak terhubung",
-    "exchangeRateNotAvailable": "Nilai tukar tidak tersedia untuk {{baseCode}}/{{quoteCode}} pada {{date}}"
+    "exchangeRateNotAvailable": "Nilai tukar tidak tersedia untuk {{baseCode}}/{{quoteCode}} pada {{date}}",
+    "unknownCurrencyCode": "Unknown currency code: {{code}}",
+    "invalidCode": "Invalid currency code \"{{code}}\". Use 2 to 16 letters or digits, e.g. \"USD\".",
+    "invalidCodeIso": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\".",
+    "invalidCodeWithCustom": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\", or one of your custom currencies: {{customCodes}}.",
+    "amountExceedsDecimals": "{{code}} allows at most {{decimals}} decimal places",
+    "customCurrencyNotFound": "Custom currency \"{{code}}\" was not found",
+    "customCurrencyIsoCode": "\"{{code}}\" is an ISO 4217 currency code and cannot be defined as a custom currency",
+    "customCurrencyAlreadyDefined": "You already have a currency with the code \"{{code}}\"",
+    "customCurrencyDecimalsInUse": "You can't change the decimals of {{code}} while your data uses it.",
+    "customCurrencyUseCustomEndpoint": "\"{{code}}\" is a custom currency. Remove it from your custom currencies instead",
+    "customCurrencyCannotBeBase": "\"{{code}}\" is a custom currency and cannot be the base currency",
+    "customCurrencyRateBetweenCustom": "Custom currencies are quoted in ISO currencies only: \"{{baseCode}}\" and \"{{quoteCode}}\" are both custom currencies",
+    "customCurrencyLastRate": "\"{{code}}\" is a custom currency and always needs a rate. Set a new rate instead of removing the last one",
+    "customCurrencyQuoteNotIso": "The rate of a custom currency must be given in an ISO currency, and \"{{code}}\" is a custom currency",
+    "customCurrencyRateNeedsQuote": "Set a base currency first, or give the rate of the custom currency in an ISO currency you hold",
+    "customCurrencyOneQuote": "A rate of {{code}} for one day can be quoted in one currency only.",
+    "customCurrencyRateNotManual": "{{code}} takes its rates from its rate source. Switch it to manual rates to set or remove a rate.",
+    "customCurrencyRemovalNeedsDate": "Name the day of the {{code}} rate to remove: a custom currency's rates are removed one day at a time.",
+    "customCurrencyRateViaPairs": "\"{{code}}\" is a custom currency. Change its rate from its exchange rate instead",
+    "customCurrencyDefinitionConflict": "Your own \"{{code}}\" has different decimals than the account owner's \"{{code}}\", so you can't add or edit \"{{code}}\" transactions on this shared account",
+    "rateSourceCurrencyNotHeld": "\"{{code}}\" is not in your currencies",
+    "rateSourceIsoNotAllowed": "Rate sources are for custom currencies only. Use live rates or your own rate for {{code}}.",
+    "rateHistoryIsoNotAllowed": "\"{{code}}\" is an ISO currency, so it has one undated rate and no rate history",
+    "rateSourceHttpsRequired": "Rates from an HTTP source must be fetched over https",
+    "rateSourceHeadersUnreadable": "Cannot read the saved request headers of \"{{code}}\" (the server secret changed). Enter the headers again",
+    "rateSourceFirstFetchFailed": "Couldn't get a rate for \"{{code}}\" from this source, so it wasn't saved. Check its settings and try again.",
+    "rateSourceLeavesNoRate": "\"{{code}}\" is a custom currency and always needs a rate. This source would leave it without one, so it wasn't saved.",
+    "rateSourceChangedMeanwhile": "The rate source of \"{{code}}\" changed while this one was being saved. Reload and try again."
   },
   "userSettings": {
     "userSettingsNotFound": "Pengaturan pengguna tidak ditemukan"
@@ -646,6 +768,7 @@
       "communication": "Komunikasi, PC",
       "financial-expenses": "Biaya keuangan",
       "investments": "Investasi",
+      "business": "Business",
       "income": "Pemasukan",
       "other": "Lainnya"
     },
@@ -663,7 +786,6 @@
         "home-garden": "Rumah, taman",
         "pets-animals": "Hewan peliharaan",
         "electronics-accessories": "Elektronik, aksesori",
-        "gifts-joy": "Hadiah, hiburan",
         "stationery-tools": "Alat tulis, perkakas",
         "free-time": "Waktu luang",
         "drugstore-chemist": "Apotik, toko obat"
@@ -700,7 +822,8 @@
         "books-audio-subscriptions": "Buku, audio, langganan",
         "tv-streaming": "TV, Streaming",
         "holiday-trips-hotels": "Liburan, perjalanan, hotel",
-        "charity-gifts": "Amal, hadiah",
+        "gifts": "Gifts",
+        "charity": "Charity",
         "alcohol-tobacco": "Alkohol, tembakau",
         "lottery-gambling": "Lotere, perjudian"
       },
@@ -725,6 +848,11 @@
         "financial-investments": "Investasi keuangan",
         "savings": "Tabungan",
         "collections": "Koleksi"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Gaji, invoice",
@@ -756,6 +884,16 @@
         "requiresAccountField": "Perekaman otomatis memerlukan akun untuk mencatat transaksi.",
         "requiresAmountField": "Perekaman otomatis memerlukan expectedAmount dan expectedCurrencyCode.",
         "excludesMatchingField": "Perekaman otomatis dan aturan pencocokan bersifat mutually exclusive."
+      },
+      "customInterval": {
+        "required": "A custom frequency needs an interval unit and count.",
+        "presetConflict": "An interval unit and count can only be set with the custom frequency.",
+        "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },
@@ -832,10 +970,12 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Your account already has a password.",
-      "passwordTooShort": "Kata sandi terlalu pendek.",
-      "passwordTooLong": "Kata sandi terlalu panjang.",
+      "passwordTooShort": "Password is too short.",
+      "passwordTooLong": "Password is too long.",
       "reauthenticationRequired": "For your security, sign in again to make this change.",
-      "signupsDisabled": "Signups are disabled by the administrator."
+      "signupsDisabled": "Signups are disabled by the administrator.",
+      "appleNonceInvalid": "Apple sign-in could not be verified. Please try again.",
+      "appleNonceServerMismatch": "Apple sign-in was refused: the address you connected to does not match this server's configured address (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -860,10 +1000,16 @@
         "malformedManifestEntry": "Backup archive has a malformed manifest entry for {{path}}.",
         "missingFile": "Backup archive is missing {{path}} listed in its manifest.",
         "checksumMismatch": "Backup file {{path}} failed its integrity check (checksum mismatch).",
+        "amountNotCents": "Backup file {{path}} is corrupt: it contains an invalid amount ({{value}}).",
         "differentAccount": "This backup was exported by a different account and cannot be restored here.",
+        "customCurrencyInvalid": "The backup's custom currency \"{{code}}\" has an invalid definition or rate source, so it cannot be restored",
+        "customCurrencyWithoutRate": "The backup's custom currency \"{{code}}\" needs a positive exchange rate against an ISO currency, or a peg to one, so it cannot be restored",
         "alreadyInProgress": "A backup restore is already in progress. Wait for it to finish before starting another.",
         "failed": "The backup restore failed. Your existing data was not changed."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {
@@ -883,5 +1029,26 @@
   },
   "backgroundJobs": {
     "notFound": "This task is no longer running – the server may have restarted. Please try again."
+  },
+  "gifts": {
+    "invalidCode": "This gift code isn't valid. Check it for typos.",
+    "alreadyRedeemed": "This gift code has already been redeemed.",
+    "expired": "This gift code has expired.",
+    "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
+    "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
+    "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "View only",
+      "write": "Can edit",
+      "manage": "Can manage"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Your access to {{household}} is now \"{{permission}}\""
+    }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

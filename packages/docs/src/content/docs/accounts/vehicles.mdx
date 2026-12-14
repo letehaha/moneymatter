@@ -14,12 +14,12 @@ A vehicle is a special kind of account for a car, motorbike or other vehicle you
 
 <Steps>
 
-1. In the sidebar, open **Accounts** → **All Accounts**.
-2. Click **Add vehicle**. On a narrow screen, click the ⋮ button (**Account actions**) first, then **Add vehicle**.
+1. In the sidebar, open **Accounts** → **All accounts**.
+2. Click **Create account** and pick **Vehicle**.
 3. Fill in the **Vehicle name**, **Currency**, **Make**, **Model**, **Year** and **Vehicle class** (**Sedan**, **SUV**, **Truck**, **Luxury**, **Electric vehicle**, **Motorcycle** or **Other**). The class sets how fast the value drops. **Trim (optional)** and **Current mileage (optional)** are up to you.
 4. Enter the **Purchase price** and **Purchase date**.
 5. Choose a **Depreciation pattern**: **Class default**, **Slow**, **Average**, **Fast** or **Custom rate**. With **Custom rate**, also enter the **Custom annual depreciation rate (%)**. See [how the value is estimated](#how-the-value-is-estimated).
-6. Check the **Salvage floor (% of purchase price)**, the lowest value the vehicle can drop to. It's 10% by default.
+6. Check the **Salvage floor (% of purchase price)**, the lowest value the vehicle can drop to. It's 10% by default. Under the depreciation fields, **Estimated value over time** charts the value these settings give, and updates as you change them.
 7. Click **Add vehicle**.
 
 </Steps>
@@ -27,14 +27,14 @@ A vehicle is a special kind of account for a car, motorbike or other vehicle you
 <Screenshot
   src="/screenshots/accounts/add-vehicle-form.png"
   alt="The Add vehicle form filled in for a 2022 Toyota Camry, with the vehicle name, currency, make, model, year, purchase price of 28,000 and purchase date fields, plus the vehicle class, depreciation pattern and salvage floor fields below."
-  hint="Open /accounts and click Add vehicle. Fill in: Vehicle name 'My Camry', Currency EUR, Make Toyota, Model Camry, Year 2022, Vehicle class Sedan, Purchase price 28000, Purchase date 2022-05-01, Depreciation pattern Class default, Salvage floor 10. Crop to the dialog, scrolled so all fields fit or showing the top half."
+  hint="Open /accounts, click Create account and pick Vehicle. Fill in: Vehicle name 'My Camry', Currency EUR, Make Toyota, Model Camry, Year 2022, Vehicle class Sedan, Purchase price 28000, Purchase date 2022-05-01, Depreciation pattern Class default, Salvage floor 10. Crop to the dialog, scrolled so all fields fit or showing the top half."
 />
 
 <Aside type="caution" title="Some details can't be changed later">
 The **Purchase price**, **Purchase date** and **Currency** are fixed once the vehicle is added. If one of them is wrong, delete the vehicle and add it again.
 </Aside>
 
-Vehicles have their own form. You can't create one with **Create account**, and you can't turn an existing account into a vehicle.
+You can't turn an existing account into a vehicle.
 
 ## How the value is estimated
 
@@ -44,17 +44,31 @@ MoneyMatter starts from the purchase price and lowers it every year. The biggest
 - Each year's drop is taken from the value left after the previous year.
 - Part of a year counts in proportion, so the value moves smoothly between anniversaries of the purchase date.
 - The value never falls below the salvage floor: a percentage of the purchase price, or of your latest [override](#override-the-value).
-- Mileage is kept for your records. It doesn't change the estimate.
+- The model **Year** and the mileage are kept for your records. They don't change the estimate. The drops count from the **Purchase date**, so a 2018 car you bought in 2024 starts at first-year rates in 2024.
 
 Opening the vehicle's page always shows today's value. In your account list, the sidebar and your totals, the value is updated when it's more than a week old, so it can briefly differ from the vehicle page.
 
-Open a vehicle from the **Vehicles** section of the **Accounts** page, or from **Cars** in the sidebar. The vehicle page shows the **Current value**, the **Total depreciation** so far and a **Value over time** chart.
+Open a vehicle from the **Vehicles** section of the **Accounts** page, or from **Vehicles** in the sidebar. The vehicle page shows:
+
+- the **Current value**, and how much it has dropped since you bought it
+- the **Purchase price** and date
+- the **Total depreciation** so far
+- **Projected in 5 years**: the estimated value five years from today, and how much more it's expected to drop. It follows the same curve and salvage floor, starting from your latest [override](#override-the-value) if you have one.
+- a **Value over time** chart, projected through year 12
+- the **Vehicle** and **Depreciation model** details, including your **Last override**
+- the **Override history**
+
+If the vehicle isn't in your base currency, the amounts also show converted at today's exchange rate. The **Value over time** chart always uses the vehicle's own currency.
 
 <Screenshot
   src="/screenshots/accounts/vehicle-details-page.png"
-  alt="A vehicle page showing the current value, total depreciation, the Override value and Edit buttons, and the Value over time chart."
-  hint="Open /accounts/vehicles/:id for a vehicle bought 2–3 years ago (for example a 2022 Toyota Camry, Sedan). Show the Current value, Purchase price, Total depreciation, the Override value and Edit buttons, and the Value over time chart. Crop to the top of the page, including the chart."
+  alt="A vehicle page showing the current value, the Purchase price, Total depreciation and Projected in 5 years cards, the Override value and Edit buttons, and the Value over time chart."
+  hint="Open /accounts/vehicles/:id for a vehicle bought 2–3 years ago (for example a 2022 Toyota Camry, Sedan). Show the Current value, the Purchase price, Total depreciation and Projected in 5 years cards, the Override value and Edit buttons, and the Value over time chart. Crop to the top of the page, including the chart."
 />
+
+## Change the logo
+
+Click the logo next to the vehicle's name (**Change logo**). You can search for a brand logo, pick letters and a colour, or choose **Remove logo** to go back to the vehicle icon.
 
 ## Edit a vehicle
 
@@ -90,6 +104,8 @@ If you set **When did this happen?** to a past date, the new value counts as wha
 
 Like a [balance adjustment](/accounts/manage-accounts/#adjust-a-balance), an override is recorded as a transaction, and it isn't counted as income or spending in your reports.
 
+You can't edit that transaction from your transaction lists. Clicking it opens **Vehicle adjustment** with a button to open the vehicle. Change or delete the override on the vehicle page instead.
+
 ### Undo an override
 
 <Steps>
@@ -102,12 +118,28 @@ Like a [balance adjustment](/accounts/manage-accounts/#adjust-a-balance), an ove
 
 The value goes back to following the previous override, or the purchase price if there's none. The override's transaction is deleted too.
 
+## Car loan
+
+If you have a loan for it, pick the vehicle under **Secured by** in the loan's form. A **Loans** card on the vehicle's page then shows your equity and loan to value. See [link a loan to what it paid for](/accounts/loans/#link-a-loan-to-what-it-paid-for).
+
+## Money in and out
+
+Fuel, insurance, repairs and other costs go on the account you pay from. Link each one to the vehicle: in the transaction form, under **More options**, click **Asset or vehicle** and pick it. **Exclude from stats** appears next to it, off. Switch it on for a one-off amount you don't want in your spending, such as the purchase.
+
+The vehicle's page then has a **Money in and out** card with the linked transactions and their totals for the period you pick: **In**, **Out** and **Net**, in the vehicle's currency. Linking doesn't change the vehicle's value. Only you see the card, not people the vehicle is shared with.
+
+It works the same as for assets. See [link income and expenses](/accounts/real-estate-and-valuables/#link-income-and-expenses) for the rules and for leaving a transaction out of the totals.
+
 ## Where vehicles show up
 
 - **On the Accounts page**, in their own **Vehicles** section with a total, and as a separate **Vehicles** figure in the overview. They're not part of **Total balance**.
-- **In your net worth.** By default, the dashboard's **Net Worth** and **Balance trend** widgets include your vehicles' current value, and so does the [Net Worth History](/stats/analytics-reports/#net-worth-history) report. You can leave vehicles out in each widget's settings. See [dashboard](/stats/dashboard/).
-- **In the sidebar**, under **Cars**.
-- **Not in transaction forms.** A vehicle's value only changes through depreciation and overrides, so you can't pick it when adding a transaction.
+- **In your net worth.** By default, the dashboard's **Net worth** and **Balance trend** widgets include your vehicles' current value, and so does the [Net worth history](/stats/analytics-reports/#net-worth-history) report. You can leave vehicles out in each widget's settings. See [dashboard](/stats/dashboard/).
+- **In the sidebar**, under **Vehicles**.
+- **Not as a transaction's account.** A vehicle's value only changes through depreciation and overrides, so it can't hold transactions. [Link](#money-in-and-out) fuel, insurance or repairs to it instead.
+
+## Vehicles shared with you
+
+If someone shares a vehicle with you, for example through a [household](/settings/household-and-sharing/), it's listed under **Shared with me** on the **Accounts** page. You can see its value, chart, details and override history, but you can't override the value, edit, delete or change the logo. Only the owner can. It's not counted in your **Vehicles** total.
 
 ## When you sell a vehicle
 
@@ -129,7 +161,7 @@ For the cleanest history, record the sale on the day you sell. If you record it 
 
 ## Delete a vehicle
 
-Delete a vehicle only if you added it by mistake. Deleting also removes it from your past net worth, including the dates when you owned it, so the **Net Worth** and **Balance trend** widgets and the [Net Worth History](/stats/analytics-reports/#net-worth-history) report drop its value for the whole period.
+Delete a vehicle only if you added it by mistake. Deleting also removes it from your past net worth, including the dates when you owned it, so the **Net worth** and **Balance trend** widgets and the [Net worth history](/stats/analytics-reports/#net-worth-history) report drop its value for the whole period.
 
 <Steps>
 

@@ -1,4 +1,11 @@
-import { ACCOUNT_TYPES, SubscriptionMatchingRules } from '@bt/shared/types';
+import { SEMI_MONTHLY_MIN_GAP_DAYS, validateSemiMonthlyDays } from '@bt/shared/subscriptions/recurrence';
+import {
+  ACCOUNT_TYPES,
+  SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_INTERVAL_LIMITS,
+  SubscriptionMatchingRules,
+  type SubscriptionRecurrence,
+} from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -8,6 +15,7 @@ import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Subscriptions from '@models/subscriptions.model';
 import Tags from '@models/tags.model';
+import { assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 
 /**
  * A monetary amount is meaningless without its currency, and the pay path treats
@@ -15,7 +23,7 @@ import Tags from '@models/tags.model';
  * So `expectedAmount` and `expectedCurrencyCode` must travel together: both set
  * or both null. Enforced in the service layer (the HTTP controllers check too,
  * but MCP callers reach the service directly). Pass the merged post-update
- * values; only their null-ness matters, so cents-vs-decimal is irrelevant here.
+ * values; only their null-ness matters.
  */
 export const assertAmountCurrencyConsistent = ({
   expectedAmount,
@@ -32,6 +40,104 @@ export const assertAmountCurrencyConsistent = ({
       message: 'expectedAmount and expectedCurrencyCode must be provided together (both set, or both omitted).',
     });
   }
+};
+
+/**
+ * Which recurrence rule a schedule breaks, as a backend i18n key plus the field at fault, or
+ * null when it holds:
+ * `custom` needs a complete step within its unit's limit, a preset carries no step.
+ * Shared by the request schemas and the service-layer assert so both refuse alike.
+ */
+export const findRecurrenceProblem = ({
+  frequency,
+  intervalUnit,
+  intervalCount,
+}: Partial<SubscriptionRecurrence>): {
+  key: string;
+  field: 'intervalUnit' | 'intervalCount';
+  variables?: Record<string, number>;
+} | null => {
+  if (frequency !== undefined && frequency !== SUBSCRIPTION_FREQUENCIES.custom) {
+    if (intervalUnit == null && intervalCount == null) return null;
+    return {
+      key: 'subscriptions.validation.customInterval.presetConflict',
+      field: intervalUnit != null ? 'intervalUnit' : 'intervalCount',
+    };
+  }
+  if (frequency === SUBSCRIPTION_FREQUENCIES.custom && (intervalUnit == null || intervalCount == null)) {
+    return {
+      key: 'subscriptions.validation.customInterval.required',
+      field: intervalUnit == null ? 'intervalUnit' : 'intervalCount',
+    };
+  }
+  if (intervalUnit != null && intervalCount != null) {
+    const max = SUBSCRIPTION_INTERVAL_LIMITS.max[intervalUnit];
+    if (intervalCount < SUBSCRIPTION_INTERVAL_LIMITS.min || intervalCount > max) {
+      return {
+        key: 'subscriptions.validation.customInterval.countOutOfRange',
+        field: 'intervalCount',
+        variables: { min: SUBSCRIPTION_INTERVAL_LIMITS.min, max },
+      };
+    }
+  }
+  return null;
+};
+
+/** The two payment days of a semi-monthly schedule; ignored for every other frequency. */
+export interface SemiMonthlyDays {
+  anchorDay: number | null | undefined;
+  secondAnchorDay: number | null | undefined;
+}
+
+/**
+ * Which semi-monthly day rule a schedule breaks, as a backend i18n key plus the field at fault,
+ * or null when it holds: semi-monthly needs both days, far enough apart; other frequencies
+ * take no days, since their anchor comes from the due date.
+ */
+export const findSemiMonthlyDaysProblem = ({
+  frequency,
+  anchorDay,
+  secondAnchorDay,
+}: SemiMonthlyDays & { frequency: Partial<SubscriptionRecurrence>['frequency'] }): {
+  key: string;
+  field: 'anchorDay' | 'secondAnchorDay';
+  variables?: Record<string, number>;
+} | null => {
+  if (frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly) {
+    if (frequency === undefined || (anchorDay == null && secondAnchorDay == null)) return null;
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysConflict',
+      field: anchorDay != null ? 'anchorDay' : 'secondAnchorDay',
+    };
+  }
+  if (anchorDay == null || secondAnchorDay == null) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysRequired',
+      field: anchorDay == null ? 'anchorDay' : 'secondAnchorDay',
+    };
+  }
+  if (!validateSemiMonthlyDays({ anchorDay, secondAnchorDay })) {
+    return {
+      key: 'subscriptions.validation.semiMonthly.daysTooClose',
+      field: 'secondAnchorDay',
+      variables: { days: SEMI_MONTHLY_MIN_GAP_DAYS },
+    };
+  }
+  return null;
+};
+
+export const assertSemiMonthlyDaysConsistent = (params: Parameters<typeof findSemiMonthlyDaysProblem>[0]): void => {
+  const problem = findSemiMonthlyDaysProblem(params);
+  if (problem) throw new ValidationError({ message: t({ key: problem.key, variables: problem.variables }) });
+};
+
+/**
+ * Refuses a schedule that breaks a recurrence rule. Enforced in the service layer because
+ * an update's merged state is only known there.
+ */
+export const assertRecurrenceConsistent = (recurrence: SubscriptionRecurrence): void => {
+  const problem = findRecurrenceProblem(recurrence);
+  if (problem) throw new ValidationError({ message: t({ key: problem.key, variables: problem.variables }) });
 };
 
 export const findSubscriptionOrThrow = async ({ id, userId }: { id: string; userId: number }) => {
@@ -127,7 +233,10 @@ export const assertAutoRecordAccountIsManual = async ({
   if (!autoRecord || accountId == null) return;
 
   const account = await Accounts.getAccountById({ userId, id: accountId });
-  if (account && account.type !== ACCOUNT_TYPES.system) {
+  if (!account) return;
+
+  if (account.type !== ACCOUNT_TYPES.system) {
     throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
   }
+  assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
 };

@@ -1,3 +1,4 @@
+import { roundToDecimals, trimAmountNoise } from '@/js/helpers/currency-decimals';
 import { cn } from '@/lib/utils';
 import {
   type AccountModel,
@@ -15,18 +16,21 @@ import {
   type BudgetPlanCadence,
   type BudgetPlanCarryPolicy,
   type BudgetPlanLineEntry,
+  type BudgetPlanLinePace,
   type BudgetPlanModel,
   type BudgetPlanPeriod,
   type BudgetPlanPeriodView,
   type BudgetPlanPeriodViewLine,
   type BudgetPlanPeriodViewLineGoal,
   type BudgetPlanScheduled,
+  type BudgetPlanScheduledItem,
   type BudgetPlanTrendPeriod,
   type BudgetPlanTrends,
   type BudgetPlanTypeKey,
   type CreateBudgetPlanPayload,
   type SetBudgetLineGoalPayload,
   type SetBudgetPlanAssignmentPayload,
+  type SetBudgetPlanAssignmentsPayload,
   type SetBudgetPlanLayoutPayload,
 } from '@bt/shared/types';
 import {
@@ -228,9 +232,6 @@ export const trashedPlansOf = ({ plans }: { plans: BudgetPlanModel[] }): Trashed
     .filter((plan): plan is TrashedBudgetPlan => Boolean(plan.deletedAt))
     .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 
-/** Shows the pool / zero-sum switches in plan creation and plan settings. */
-export const BUDGET_POOL_ENABLED = false;
-
 export const cadenceLabel = ({
   cadence,
   intervalN,
@@ -303,11 +304,20 @@ export const amountToneClass = ({ amount }: { amount: number }): string =>
 export const GRID_ROW_CLASS = 'grid grid-cols-[1.25rem_minmax(0,1fr)_repeat(3,7rem)_2.5rem] items-center gap-2 px-3';
 
 /** An underfunded goal outranks the amount's sign. */
-export const availablePillClass = ({ amount, underfunded = false }: { amount: number; underfunded?: boolean }) =>
+export const availablePillClass = ({
+  amount,
+  underfunded = false,
+  ahead = false,
+}: {
+  amount: number;
+  underfunded?: boolean;
+  ahead?: boolean;
+}) =>
   cn(
     'inline-block rounded-full px-2 py-0.5 text-sm font-medium tabular-nums',
-    underfunded && 'bg-warning/15 text-warning-text',
-    !underfunded && amount > 0 && 'bg-success-text/15 text-success-text',
+    underfunded && 'bg-primary/15 text-primary-text',
+    !underfunded && amount > 0 && ahead && 'bg-warning/15 text-warning-text',
+    !underfunded && amount > 0 && !ahead && 'bg-success-text/15 text-success-text',
     !underfunded && amount < 0 && 'bg-app-expense-color/15 text-app-expense-color',
     !underfunded && amount === 0 && 'bg-muted text-muted-foreground',
   );
@@ -324,68 +334,144 @@ export const buildAssignmentPayload = ({
   amount,
   scope,
   carryPolicy,
+  autoCover = line.autoCover,
 }: {
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy' | 'autoCover'>;
   amount: number | null;
   scope: BudgetAssignmentScope;
   carryPolicy: BudgetPlanCarryPolicy;
+  autoCover?: boolean;
 }): SetBudgetPlanAssignmentPayload | null => {
   // null would clear the column rather than assign 0.
   const nextAmount = amount ?? 0;
   // Sending the amount with from_here rewrites the baseline, so an unchanged amount goes out only to promote an override.
   const sendAmount = nextAmount !== line.assigned || (line.assignedSource === 'override' && scope === 'from_here');
   const carryChanged = carryPolicy !== line.carryPolicy;
-  if (!sendAmount && !carryChanged) return null;
+  const autoCoverChanged = autoCover !== line.autoCover;
+  if (!sendAmount && !carryChanged && !autoCoverChanged) return null;
   return {
     scope,
     ...(sendAmount && { amount: nextAmount }),
     ...(carryChanged && { carryPolicy }),
+    ...(autoCoverChanged && { autoCover }),
   };
 };
 
-/** Adds `amount` on top of the line's assigned for this period only; `null` for a non-positive amount. */
+/**
+ * The typed amount that leaves a line with `amount` more available. An auto-cover amount is taken over as typed
+ * money: added to `assigned` alone, the first part of `amount` would only replace the cover.
+ */
+const assignedAfterAdding = ({
+  line,
+  amount,
+  decimals,
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned'>;
+  amount: number;
+  decimals: number;
+}) => trimAmountNoise({ value: line.assigned + line.autoAssigned + amount, decimals });
+
+/** Adds `amount` on top of what the line holds for this period only; `null` for a non-positive amount. */
 export const buildPoolAssignPayload = ({
   line,
   amount,
+  decimals,
 }: {
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'assignedSource' | 'carryPolicy'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned' | 'assignedSource' | 'carryPolicy' | 'autoCover'>;
   amount: number | null;
+  /** Decimals of the plan's base currency. */
+  decimals: number;
 }): SetBudgetPlanAssignmentPayload | null => {
   if (!amount || amount <= 0) return null;
   return buildAssignmentPayload({
     line,
-    amount: Math.round((line.assigned + amount) * 100) / 100,
+    amount: assignedAfterAdding({ line, amount, decimals }),
     scope: 'this_period',
     carryPolicy: line.carryPolicy,
   });
 };
 
-/** Takes `amount` off the line's assigned for this period only; `null` unless 0 < amount <= poolAssigned. */
-export const buildPoolTakeBackPayload = ({
+export const takeBackRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned'> }) =>
+  Math.min(line.poolAssigned, Math.max(line.available, 0));
+
+/**
+ * The most that can be taken back from a line. With auto-cover on it stops at what the line has left:
+ * anything past that comes back as cover and never reaches Ready to Assign.
+ */
+export const takeBackLimit = ({
   line,
-  amount,
 }: {
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'poolAssigned' | 'assignedSource' | 'carryPolicy'>;
-  amount: number | null;
-}): SetBudgetPlanAssignmentPayload | null => {
-  if (!amount || amount <= 0 || amount > line.poolAssigned) return null;
-  return buildAssignmentPayload({
-    line,
-    amount: Math.round((line.assigned - amount) * 100) / 100,
-    scope: 'this_period',
-    carryPolicy: line.carryPolicy,
-  });
-};
+  line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned' | 'autoCover'>;
+}) => (line.autoCover ? takeBackRoom({ line }) : line.poolAssigned);
 
 /** Lines holding money Ready to Assign counts, so taking it back raises Ready to Assign by the amount. */
-export const takeBackCandidates = <T extends Pick<BudgetPlanPeriodViewLine, 'poolAssigned'>>({
+export const takeBackCandidates = <
+  T extends Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned' | 'autoCover'>,
+>({
   lines,
 }: {
   lines: T[];
-}): T[] => lines.filter((line) => line.poolAssigned > 0);
+}): T[] => lines.filter((line) => takeBackLimit({ line }) > 0);
 
-const takeBackRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned'> }) =>
-  Math.min(line.poolAssigned, Math.max(line.available, 0));
+/** The most a line can give to another line without going overspent or getting a negative override. */
+export const moveRoom = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available' | 'assigned'> }) =>
+  Math.max(Math.min(line.assigned, line.available), 0);
+
+type MoveLine = Pick<BudgetPlanPeriodViewLine, 'lineId' | 'available' | 'assigned' | 'autoAssigned'>;
+
+export const movableLines = <T extends Pick<BudgetPlanPeriodViewLine, 'lineId'>>({
+  lines,
+  archivedIds,
+}: {
+  lines: T[];
+  archivedIds: Set<string>;
+}) => lines.filter((line) => !archivedIds.has(line.lineId));
+
+/**
+ * Opened on an overspent line: it is To, From is the line with the most to give (first on a tie), and the amount
+ * covers what From can of the overspend. Opened on any other line: it is From.
+ */
+export const defaultMove = ({ lines, line }: { lines: MoveLine[]; line: MoveLine }) => {
+  const over = overspentBy({ line });
+  if (over === null) return { fromId: line.lineId, toId: null, amount: null };
+  const source = lines
+    .filter((entry) => entry.lineId !== line.lineId)
+    .reduce<MoveLine | undefined>(
+      (best, entry) => (best && moveRoom({ line: best }) >= moveRoom({ line: entry }) ? best : entry),
+      undefined,
+    );
+  const room = source ? moveRoom({ line: source }) : 0;
+  return {
+    fromId: source && room > 0 ? source.lineId : null,
+    toId: line.lineId,
+    amount: room > 0 ? Math.min(over, room) : over,
+  };
+};
+
+/** Both legs of a move, or null when either line is missing, so a move never writes one side only. */
+export const moveAssignmentsPayload = ({
+  view,
+  fromId,
+  toId,
+  amount,
+  decimals,
+}: {
+  view: { lines: MoveLine[] };
+  fromId: string;
+  toId: string;
+  amount: number;
+  decimals: number;
+}): SetBudgetPlanAssignmentsPayload | null => {
+  const from = view.lines.find((line) => line.lineId === fromId);
+  const to = view.lines.find((line) => line.lineId === toId);
+  if (!from || !to || fromId === toId || amount <= 0) return null;
+  return {
+    assignments: [
+      { lineId: fromId, amount: trimAmountNoise({ value: from.assigned - amount, decimals }) },
+      { lineId: toId, amount: assignedAfterAdding({ line: to, amount, decimals }) },
+    ],
+  };
+};
 
 /** The line that can give back the most without going overspent, the first one on a tie. */
 export const pickTakeBackLine = <T extends Pick<BudgetPlanPeriodViewLine, 'available' | 'poolAssigned'>>({
@@ -398,6 +484,177 @@ export const pickTakeBackLine = <T extends Pick<BudgetPlanPeriodViewLine, 'avail
     undefined,
   );
 
+/** A positive amount to add to, or take off, one line's assigned. */
+export interface PoolItem {
+  lineId: string;
+  amount: number;
+}
+
+export type PoolSuggestion = 'goals' | 'overspending' | 'repeat' | 'leftovers';
+
+export type PoolDirection = 'assign' | 'takeBack';
+
+type PoolView = Pick<BudgetPlanPeriodView, 'lines' | 'groups'>;
+
+/** How much assigning `amount` takes off Ready to Assign: the override also brings in the uncounted baseline. */
+export const poolCost = ({
+  line,
+  amount,
+  decimals,
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'poolAssigned'>;
+  amount: number;
+  decimals: number;
+}) => trimAmountNoise({ value: amount + line.assigned - line.poolAssigned, decimals });
+
+export const goalAskOf = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'goal'> }) =>
+  line.goal?.status === 'underfunded' && line.goal.ask > 0 ? line.goal.ask : null;
+
+export const overspentBy = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'available'> }) =>
+  line.available < 0 ? -line.available : null;
+
+export const linesInGridOrder = ({ view }: { view: PoolView }) => {
+  const { ungrouped, groups } = groupLines({ lines: view.lines, groups: view.groups });
+  return [...ungrouped, ...groups.flatMap((section) => section.lines)];
+};
+
+export const sumPoolItems = ({ items, decimals }: { items: PoolItem[]; decimals: number }) =>
+  trimAmountNoise({ value: items.reduce((total, item) => total + item.amount, 0), decimals });
+
+/** Soonest needed first, undated last; ties keep the grid order. */
+export const goalFundingItems = ({ view }: { view: PoolView }): PoolItem[] => {
+  const neededBy = ({ line }: { line: BudgetPlanPeriodViewLine }) =>
+    line.goal?.nextNeededDate ?? line.goal?.dueDate ?? null;
+  return linesInGridOrder({ view })
+    .filter((line) => goalAskOf({ line }) !== null)
+    .sort((a, b) => {
+      const left = neededBy({ line: a });
+      const right = neededBy({ line: b });
+      if (left === right) return 0;
+      if (left === null) return 1;
+      if (right === null) return -1;
+      return left.localeCompare(right);
+    })
+    .map((line) => ({ lineId: line.lineId, amount: goalAskOf({ line })! }));
+};
+
+/** Fills items in order until `available` runs out; the last one may be partial. */
+export const fillInOrder = ({
+  items,
+  available,
+  decimals,
+}: {
+  items: PoolItem[];
+  available: number;
+  decimals: number;
+}): PoolItem[] => {
+  const filled: PoolItem[] = [];
+  let left = available;
+  for (const item of items) {
+    if (left <= 0) break;
+    const amount = Math.min(item.amount, left);
+    if (amount > 0) filled.push({ lineId: item.lineId, amount });
+    left = trimAmountNoise({ value: left - amount, decimals });
+  }
+  return filled;
+};
+
+export const overspendingItems = ({ view }: { view: PoolView }): PoolItem[] =>
+  linesInGridOrder({ view })
+    .filter((line) => overspentBy({ line }) !== null)
+    .map((line) => ({ lineId: line.lineId, amount: overspentBy({ line })! }));
+
+/**
+ * Tops lines up to what they got in `previous`; lines that hold as much or more now are skipped.
+ * An auto-cover amount counts as held: assigning takes it over as typed money.
+ */
+export const repeatLastMonthItems = ({
+  view,
+  previous,
+  decimals,
+}: {
+  view: PoolView;
+  previous: Pick<BudgetPlanTrendPeriod['lines'][number], 'lineId' | 'assigned'>[];
+  decimals: number;
+}): PoolItem[] => {
+  const previousById = new Map(previous.map((line) => [line.lineId, line.assigned]));
+  return linesInGridOrder({ view }).flatMap((line) => {
+    const before = previousById.get(line.lineId);
+    if (before === undefined) return [];
+    const amount = trimAmountNoise({ value: before - line.assigned - line.autoAssigned, decimals });
+    return amount > 0 ? [{ lineId: line.lineId, amount }] : [];
+  });
+};
+
+/** Takes back from the lines with the most left first, until `shortfall` is covered or nothing is left. */
+export const leftoverTakeBackItems = ({
+  view,
+  shortfall,
+  decimals,
+}: {
+  view: PoolView;
+  shortfall: number;
+  decimals: number;
+}): PoolItem[] => {
+  const items: PoolItem[] = [];
+  let remaining = shortfall;
+  const lines = takeBackCandidates({ lines: linesInGridOrder({ view }) }).sort(
+    (a, b) => takeBackRoom({ line: b }) - takeBackRoom({ line: a }),
+  );
+  for (const line of lines) {
+    if (remaining <= 0) break;
+    const amount = Math.min(takeBackRoom({ line }), remaining);
+    if (amount <= 0) continue;
+    items.push({ lineId: line.lineId, amount });
+    remaining = trimAmountNoise({ value: remaining - amount, decimals });
+  }
+  return items;
+};
+
+/** Absolute this-period overrides for the items; non-positive amounts and unknown lines are skipped. */
+export const toAssignmentsPayload = ({
+  view,
+  items,
+  direction,
+  decimals,
+}: {
+  view: Pick<BudgetPlanPeriodView, 'lines'>;
+  items: PoolItem[];
+  direction: PoolDirection;
+  decimals: number;
+}): SetBudgetPlanAssignmentsPayload => {
+  const linesById = new Map(view.lines.map((line) => [line.lineId, line]));
+  return {
+    assignments: items.flatMap((item) => {
+      const line = linesById.get(item.lineId);
+      if (!line || item.amount <= 0) return [];
+      const amount =
+        direction === 'assign'
+          ? assignedAfterAdding({ line, amount: item.amount, decimals })
+          : trimAmountNoise({ value: line.assigned - item.amount, decimals });
+      return [{ lineId: item.lineId, amount }];
+    }),
+  };
+};
+
+/** Restores each line's override as it is now; `null` drops one the save added. */
+export const undoAssignmentsPayload = ({
+  view,
+  lineIds,
+}: {
+  view: Pick<BudgetPlanPeriodView, 'lines'>;
+  lineIds: string[];
+}): SetBudgetPlanAssignmentsPayload => {
+  const linesById = new Map(view.lines.map((line) => [line.lineId, line]));
+  return {
+    assignments: lineIds.flatMap((lineId) => {
+      const line = linesById.get(lineId);
+      if (!line) return [];
+      return [{ lineId, amount: line.assignedSource === 'override' ? line.assigned : null }];
+    }),
+  };
+};
+
 const spentOf = ({ line }: { line: Pick<BudgetPlanPeriodViewLine, 'activity'> }) => Math.max(0, -line.activity);
 
 const clampedPercent = ({ part, whole }: { part: number; whole: number }) => {
@@ -406,10 +663,21 @@ const clampedPercent = ({ part, whole }: { part: number; whole: number }) => {
 };
 
 /** A negative carry-in funds nothing, so it counts as 0. */
-const fundedOf = ({ carriedIn, assigned }: { carriedIn: number; assigned: number }) =>
-  Math.max(0, carriedIn) + Math.max(0, assigned);
+const fundedOf = ({
+  carriedIn,
+  assigned,
+  autoAssigned = 0,
+}: {
+  carriedIn: number;
+  assigned: number;
+  autoAssigned?: number;
+}) => Math.max(0, carriedIn) + Math.max(0, assigned) + autoAssigned;
 
-export type LineAmounts = Pick<BudgetPlanPeriodViewLine, 'carriedIn' | 'assigned' | 'activity' | 'available'>;
+/** `autoAssigned` is optional for the sample rows of the empty state, which never have a cover. */
+export type LineAmounts = Pick<BudgetPlanPeriodViewLine, 'carriedIn' | 'assigned' | 'activity' | 'available'> &
+  Partial<Pick<BudgetPlanPeriodViewLine, 'autoAssigned'>>;
+
+export type LineWithPace = LineAmounts & Pick<BudgetPlanPeriodViewLine, 'pace'>;
 
 /** "Anything left" comes from `available`: `used` is a float sum that can land a hair under `funded`. */
 const usedPercentLabel = ({ used, funded, available }: { used: number; funded: number; available: number }) => {
@@ -442,10 +710,10 @@ export const spentSummaryOf = ({ line }: { line: LineAmounts }) => {
 /** Percents are of the funded amount, except `overspentFundedPercent`: funded as a share of funded plus overspend. */
 export const lineBarsOf = ({ line }: { line: LineAmounts }) => {
   const carried = Math.max(0, line.carriedIn);
-  const assigned = Math.max(0, line.assigned);
+  const funded = fundedOf(line);
+  const assigned = funded - carried;
   const spent = spentOf({ line });
   const used = usedOf({ line });
-  const funded = fundedOf(line);
   const overspend = overspendOf({ line });
   const deficitPercent = clampedPercent({ part: Math.min(-Math.min(0, line.carriedIn), used), whole: funded });
   return {
@@ -496,6 +764,7 @@ export const spendingPace = ({
   activity,
   carriedIn,
   assigned,
+  autoAssigned,
   startDate,
   endDate,
   now = new Date(),
@@ -503,12 +772,13 @@ export const spendingPace = ({
   activity: number;
   carriedIn: number;
   assigned: number;
+  autoAssigned?: number;
   startDate: string;
   endDate: string;
   now?: Date;
 }) => {
   const spent = spentOf({ line: { activity } });
-  const total = fundedOf({ carriedIn, assigned });
+  const total = fundedOf({ carriedIn, assigned, autoAssigned });
   const spentPercent = total > 0 ? (spent / total) * 100 : clampedPercent({ part: spent, whole: total });
   const { day, totalDays, daysLeft } = periodProgress({
     startDate,
@@ -540,6 +810,97 @@ export const periodProgress = ({
   return { day, totalDays, daysLeft: totalDays - day };
 };
 
+/** Percentage points spent may run ahead of the usual pace before it counts as ahead. */
+export const PACE_TOLERANCE = 15;
+
+type PaceState = 'ok' | 'ahead' | 'over';
+type PaceBasisLabel = 'usual' | 'elapsed';
+
+/** `null` when there is no pace to compare against and the line is not over. */
+export const paceStateOf = ({
+  spentPercent,
+  expectedPercent,
+  available,
+}: {
+  spentPercent: number;
+  expectedPercent: number | null;
+  available: number;
+}): PaceState | null => {
+  if (available < 0) return 'over';
+  if (expectedPercent === null) return null;
+  return spentPercent - expectedPercent > PACE_TOLERANCE ? 'ahead' : 'ok';
+};
+
+/** Funding-weighted expected share across the lines that have a pace; one line returns its own. */
+export const aggregatePace = ({
+  lines,
+}: {
+  lines: (Pick<LineAmounts, 'carriedIn' | 'assigned' | 'autoAssigned'> & { pace?: BudgetPlanLinePace | null })[];
+}): { expectedPercent: number; basisLabel: PaceBasisLabel } | null => {
+  let expected = 0;
+  let funded = 0;
+  let usual = false;
+  for (const line of lines) {
+    if (line.pace == null) continue;
+    const lineFunded = fundedOf(line);
+    expected += (line.pace.expectedPercent / 100) * lineFunded;
+    funded += lineFunded;
+    usual ||= line.pace.basis !== 'even';
+  }
+  if (funded <= 0) return null;
+  return { expectedPercent: (expected / funded) * 100, basisLabel: usual ? 'usual' : 'elapsed' };
+};
+
+export const linePaceOf = ({ line }: { line: LineWithPace }) => {
+  const pace = aggregatePace({ lines: [line] });
+  const funded = fundedOf(line);
+  const spent = spentOf({ line });
+  const spentPercent = funded > 0 ? (spent / funded) * 100 : 0;
+  return {
+    pace,
+    spent,
+    funded,
+    state: paceStateOf({ spentPercent, expectedPercent: pace?.expectedPercent ?? null, available: line.available }),
+  };
+};
+
+export const panelPaceOf = ({
+  figures,
+  period,
+  pace,
+  now,
+}: Pick<PanelContext, 'figures' | 'pace'> & {
+  period: Pick<BudgetPlanPeriod, 'startDate' | 'endDate'>;
+  now?: Date;
+}) => {
+  const result = spendingPace({ ...figures, ...period, now });
+  return {
+    ...result,
+    state: paceStateOf({
+      spentPercent: result.spentPercent,
+      expectedPercent: pace?.expectedPercent ?? null,
+      available: figures.available,
+    }),
+  };
+};
+
+export const paceCaptionNumbers = ({
+  spent,
+  funded,
+  available,
+  expectedPercent,
+  daysLeft,
+}: {
+  spent: number;
+  funded: number;
+  available: number;
+  expectedPercent: number;
+  daysLeft: number;
+}) => ({
+  aheadBy: spent - (expectedPercent / 100) * funded,
+  perDay: daysLeft > 0 && available > 0 ? available / daysLeft : null,
+});
+
 export interface PanelContext {
   planId: string;
   cadence: BudgetPlanCadence;
@@ -551,6 +912,7 @@ export interface PanelContext {
   trends?: BudgetPlanTrends;
   /** Already narrowed to `lineIds`. */
   scheduled?: BudgetPlanScheduled;
+  pace: ReturnType<typeof aggregatePace>;
 }
 
 const TREND_AVERAGE_WINDOW = 5;
@@ -584,6 +946,15 @@ export const trendPaddingStarts = ({
   });
 };
 
+const trendTotalsOf = ({ period, ids }: { period: BudgetPlanTrendPeriod; ids: Set<string> }) => {
+  const lines = ids.size ? period.lines.filter((line) => ids.has(line.lineId)) : period.lines;
+  const sources = ids.size ? lines : [period];
+  const assigned = sources.reduce((sum, source) => sum + source.assigned, 0);
+  const spent = sources.reduce((sum, source) => sum + spentOf({ line: source }), 0);
+  const overspent = lines.reduce((sum, line) => sum + overspendOf({ line }), 0);
+  return { assigned, spent, over: Math.min(spent, overspent) };
+};
+
 /**
  * Assigned vs spent per period for `lineIds` (the whole plan when empty), with bar heights as percentages of one
  * shared scale. The last period is the current one; a line missing from a period (not active yet) counts as 0.
@@ -591,14 +962,7 @@ export const trendPaddingStarts = ({
  */
 export const trendBars = ({ periods, lineIds }: { periods: BudgetPlanTrendPeriod[]; lineIds: string[] }) => {
   const ids = new Set(lineIds);
-  const totals = periods.map((period) => {
-    const lines = ids.size ? period.lines.filter((line) => ids.has(line.lineId)) : period.lines;
-    const sources = ids.size ? lines : [period];
-    const assigned = sources.reduce((sum, source) => sum + source.assigned, 0);
-    const spent = sources.reduce((sum, source) => sum + spentOf({ line: source }), 0);
-    const overspent = lines.reduce((sum, line) => sum + overspendOf({ line }), 0);
-    return { assigned, spent, over: Math.min(spent, overspent) };
-  });
+  const totals = periods.map((period) => trendTotalsOf({ period, ids }));
 
   const max = Math.max(0, ...totals.flatMap(({ assigned, spent }) => [assigned, spent]));
   const percentOfMax = ({ value }: { value: number }) => (max > 0 ? (Math.max(0, value) / max) * 100 : 0);
@@ -619,8 +983,72 @@ export const trendBars = ({ periods, lineIds }: { periods: BudgetPlanTrendPeriod
   };
 };
 
+const AVERAGE_PERIOD_COUNT = 12;
+export const TRENDS_FETCH_COUNT = Math.max(TREND_PERIOD_COUNT, AVERAGE_PERIOD_COUNT + 1);
+
+/**
+ * One line's assigned and spent over up to `AVERAGE_PERIOD_COUNT` periods before the last (viewed) one, counted as
+ * `trendBars` counts them. Periods without the line (not active yet) are skipped; `null` when none are left.
+ */
+export const lineAverages = ({
+  periods,
+  lineId,
+  decimals,
+}: {
+  periods: BudgetPlanTrendPeriod[];
+  lineId: string;
+  decimals: number;
+}) => {
+  const ids = new Set([lineId]);
+  const totals = periods
+    .slice(0, -1)
+    .filter((period) => period.lines.some((line) => line.lineId === lineId))
+    .slice(-AVERAGE_PERIOD_COUNT)
+    .map((period) => trendTotalsOf({ period, ids }));
+  const last = totals.at(-1);
+  if (!last) return null;
+  const average = ({ key }: { key: 'assigned' | 'spent' }) =>
+    roundToDecimals({ value: totals.reduce((sum, total) => sum + total[key], 0) / totals.length, decimals });
+  return {
+    periodCount: totals.length,
+    lastAssigned: last.assigned,
+    lastSpent: last.spent,
+    avgAssigned: average({ key: 'assigned' }),
+    avgSpent: average({ key: 'spent' }),
+  };
+};
+
+export type LineAverages = NonNullable<ReturnType<typeof lineAverages>>;
+
 export const isPastPeriod = ({ period, now = new Date() }: { period: Pick<BudgetPlanPeriod, 'endDate'>; now?: Date }) =>
   period.endDate <= format(now, 'yyyy-MM-dd');
+
+/**
+ * A line's available once its typed amount is `assigned` and its auto-cover setting is `autoCover`.
+ * The cover lifts a negative result to 0, except in a period that has not started.
+ */
+export const availableAfterAssign = ({
+  line,
+  assigned,
+  autoCover,
+  period,
+  decimals,
+  now = new Date(),
+}: {
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned' | 'available'>;
+  assigned: number;
+  autoCover: boolean;
+  period: Pick<BudgetPlanPeriod, 'startDate'>;
+  decimals: number;
+  now?: Date;
+}) => {
+  const uncovered = trimAmountNoise({
+    value: line.available - line.autoAssigned + assigned - line.assigned,
+    decimals,
+  });
+  const started = period.startDate <= format(now, 'yyyy-MM-dd');
+  return autoCover && started ? Math.max(0, uncovered) : uncovered;
+};
 
 export const scheduledForLines = ({
   scheduled,
@@ -647,10 +1075,44 @@ export const scheduledForLines = ({
   };
 };
 
+/**
+ * Pays one line's scheduled outflows from its `available` in date order; `short` is what each bill, and all of them,
+ * still lack. With any bill, the total also covers a negative `available`, so assigning it pays every bill.
+ * Inflows cover nothing: expected money is not there yet.
+ */
+export const scheduledCoverage = <T extends Pick<BudgetPlanScheduledItem, 'date' | 'amount'>>({
+  items,
+  available,
+  decimals,
+}: {
+  items: T[];
+  available: number;
+  decimals: number;
+}) => {
+  let left = Math.max(0, available);
+  const bills = items
+    .filter((item) => item.amount < 0)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((item) => {
+      const cost = -item.amount;
+      const covered = Math.min(cost, left);
+      left = trimAmountNoise({ value: left - covered, decimals });
+      const short = trimAmountNoise({ value: cost - covered, decimals });
+      return { item, status: short > 0 ? ('short' as const) : ('covered' as const), short };
+    });
+  const cost = bills.reduce((sum, bill) => sum - bill.item.amount, 0);
+  return { bills, short: bills.length ? trimAmountNoise({ value: Math.max(0, cost - available), decimals }) : 0 };
+};
+
+export type ScheduledCoverage = ReturnType<typeof scheduledCoverage<BudgetPlanScheduledItem>>;
+
+export const scheduledItemKey = ({ item }: { item: Pick<BudgetPlanScheduledItem, 'source' | 'id' | 'date'> }) =>
+  `${item.source}-${item.id}-${item.date}`;
+
 type GoalDisplayKind = BudgetLineGoalStatus | 'progress';
 
 const GOAL_DISPLAY_TONES: Record<GoalDisplayKind, { textClass: string; barClass: string }> = {
-  underfunded: { textClass: 'text-warning-text', barClass: 'bg-warning' },
+  underfunded: { textClass: 'text-primary-text', barClass: 'bg-primary' },
   funded: { textClass: 'text-success-text', barClass: 'bg-success-text' },
   achieved: { textClass: 'text-success-text', barClass: 'bg-success-text' },
   progress: { textClass: 'text-primary-text', barClass: 'bg-primary' },
@@ -818,7 +1280,7 @@ export const goalPeekStats = ({
   unit,
 }: {
   goal: Pick<BudgetPlanPeriodViewLineGoal, 'behavior' | 'progress' | 'target' | 'periodTarget' | 'ask'>;
-  line: Pick<BudgetPlanPeriodViewLine, 'assigned'>;
+  line: Pick<BudgetPlanPeriodViewLine, 'assigned' | 'autoAssigned'>;
   unit: GoalPeriodUnit;
 }): { labelKey: string; amount: number }[] => {
   const need = {
@@ -846,7 +1308,7 @@ export const goalPeekStats = ({
   return [
     {
       labelKey: `budgetPlans.goals.unit.${unit}.budgeted`,
-      amount: line.assigned,
+      amount: line.assigned + line.autoAssigned,
     },
     {
       labelKey: `budgetPlans.goals.unit.${unit}.target`,
@@ -1091,15 +1553,16 @@ export const groupLines = <T extends { groupId: string | null }, G extends { id:
   };
 };
 
-export const sumLineTotals = ({ lines }: { lines: LineAmounts[] }) => {
-  // Rounds off float residue; `|| 0` turns -0 into 0, which would format as "−$0.00".
-  const sum = ({ key }: { key: keyof LineAmounts }) =>
-    Math.round(lines.reduce((total, line) => total + line[key], 0) * 100) / 100 || 0;
+export const sumLineTotals = ({ lines, decimals }: { lines: LineAmounts[]; decimals: number }) => {
+  // Trims float residue; `|| 0` turns -0 into 0, which would format as "−$0.00".
+  const sum = ({ of }: { of: (line: LineAmounts) => number }) =>
+    trimAmountNoise({ value: lines.reduce((total, line) => total + of(line), 0), decimals }) || 0;
   return {
-    carriedIn: sum({ key: 'carriedIn' }),
-    assigned: sum({ key: 'assigned' }),
-    activity: sum({ key: 'activity' }),
-    available: sum({ key: 'available' }),
+    carriedIn: sum({ of: (line) => line.carriedIn }),
+    assigned: sum({ of: (line) => line.assigned }),
+    autoAssigned: sum({ of: (line) => line.autoAssigned ?? 0 }),
+    activity: sum({ of: (line) => line.activity }),
+    available: sum({ of: (line) => line.available }),
   };
 };
 

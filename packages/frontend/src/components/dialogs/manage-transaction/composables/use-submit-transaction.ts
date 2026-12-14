@@ -3,14 +3,17 @@ import { uploadTransactionAttachment } from '@/api/attachments';
 import { accountToPortfolioTransfer, linkTransactionToPortfolio } from '@/api/portfolios';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { useNotificationCenter } from '@/components/notification-center';
+import { useUnlinkLoanPayment } from '@/composable/data-queries/loans';
 import { invalidateTransferRelatedQueries } from '@/composable/data-queries/portfolio-transfers';
 import { i18n } from '@/i18n';
 import { ApiErrorResponseError, extractApiErrorMessage, isApiErrorWithCode } from '@/js/errors';
 import { trackAnalyticsEvent } from '@/lib/posthog';
+import { captureException } from '@/lib/sentry';
 import { useOnboardingStore } from '@/stores/onboarding';
 import { API_ERROR_CODES, type TransactionModel } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 
+import { getFormLoanPayment, isLoanLinkRemoval } from '../helpers';
 import type { UI_FORM_STRUCT } from '../types';
 import {
   applyOptimisticTransactionUpdate,
@@ -27,8 +30,10 @@ interface SubmitTransactionParams {
   isTransferTx: boolean;
   isCurrenciesDifferent: boolean;
   isOriginalRefundsOverriden: boolean;
-  isRecordExternal: boolean;
+  isRecordBankLocked: boolean;
+  isRecordOnBankAccount: boolean;
   transaction?: TransactionModel;
+  oppositeTransaction?: TransactionModel | null;
   linkedTransaction?: TransactionModel | null;
   /** Files picked before the row existed; uploaded right after creation. */
   pendingAttachments?: File[];
@@ -45,6 +50,7 @@ export function useSubmitTransaction({
 }) {
   const queryClient = useQueryClient();
   const { addErrorNotification } = useNotificationCenter();
+  const unlinkLoanPaymentMutation = useUnlinkLoanPayment();
 
   return useMutation({
     mutationFn: async (params: SubmitTransactionParams) => {
@@ -54,8 +60,10 @@ export function useSubmitTransaction({
         isTransferTx,
         isCurrenciesDifferent,
         isOriginalRefundsOverriden,
-        isRecordExternal,
+        isRecordBankLocked,
+        isRecordOnBankAccount,
         transaction,
+        oppositeTransaction,
         linkedTransaction,
         pendingAttachments = [],
       } = params;
@@ -117,22 +125,37 @@ export function useSubmitTransaction({
         });
         return {};
       } else {
-        await editTransaction(
-          prepareTxUpdationParams({
-            form,
-            transaction: transaction!,
-            linkedTransaction,
-            isTransferTx,
-            isRecordExternal,
-            isCurrenciesDifferent,
-            isOriginalRefundsOverriden,
-          }),
-        );
+        const updationParams = prepareTxUpdationParams({
+          form,
+          transaction: transaction!,
+          oppositeTransaction,
+          linkedTransaction,
+          isTransferTx,
+          isRecordBankLocked,
+          isRecordOnBankAccount,
+          isCurrenciesDifferent,
+          isOriginalRefundsOverriden,
+        });
+        if (!isLoanLinkRemoval({ form, transaction })) {
+          await editTransaction(updationParams);
+          return {};
+        }
+        await unlinkLoanPaymentMutation.mutateAsync({
+          id: oppositeTransaction!.accountId,
+          transactionId: transaction!.id,
+        });
+        try {
+          await editTransaction(updationParams);
+        } catch (error) {
+          // The pair is gone, so the open form is stale: report it and let onSuccess close the dialog.
+          addErrorNotification(i18n.global.t('dialogs.manageTransaction.loanPayment.unlinkedEditFailed'));
+          captureException({ error, context: { source: 'unlinkedLoanPaymentEdit', transactionId: transaction!.id } });
+        }
         return {};
       }
     },
     onMutate: async (params): Promise<OptimisticUpdateContext | undefined> => {
-      const { form, isFormCreation, transaction, isRecordExternal, linkedTransaction, isTransferTx } = params;
+      const { form, isFormCreation, transaction, isRecordBankLocked, linkedTransaction, isTransferTx } = params;
 
       // Only apply optimistic updates for edits (not creation, linking, or portfolio conversion)
       if (isFormCreation || linkedTransaction || !transaction || (isTransferTx && form.toPortfolio)) {
@@ -140,6 +163,8 @@ export function useSubmitTransaction({
       }
       // The optimistic row can't rebuild paymentParts/paymentTotal, so these wait for the refetch.
       if (hasPaymentParts({ transaction }) || form.paymentLegs?.length) return undefined;
+      // The loan leg and the link change server-side, which the optimistic row can't show.
+      if (getFormLoanPayment({ form }) || isLoanLinkRemoval({ form, transaction })) return undefined;
 
       // Cancel any outgoing refetches to prevent overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });
@@ -148,7 +173,7 @@ export function useSubmitTransaction({
       const updatedTransaction = buildOptimisticTransaction({
         form,
         transaction,
-        isRecordExternal,
+        isRecordBankLocked,
       });
 
       // Apply optimistic update to all relevant caches

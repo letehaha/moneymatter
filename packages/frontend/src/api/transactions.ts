@@ -1,6 +1,7 @@
 import { api } from '@/api/_api';
 import {
   ACCOUNT_TYPES,
+  AMOUNT_FILTER_CURRENCY,
   FILTER_OPERATION,
   SORT_DIRECTIONS,
   TRANSACTION_SORT_FIELD,
@@ -34,6 +35,13 @@ import {
   type BulkTransferScanBody,
   type BulkTransferScanResponse,
   type DismissTransferSuggestionBody,
+  type ListTransferSuggestionDismissalsQuery,
+  type ListTransferSuggestionDismissalsResponse,
+  type RestoreTransferSuggestionBody,
+  type GetTrashResponse,
+  type TrashActionBody,
+  type RestoreTrashResponse,
+  type DeleteTrashResponse,
 } from '@bt/shared/types';
 
 const formatTransactionPayload = <T extends CreateTransactionBody | UpdateTransactionBody>(transaction: T): T => {
@@ -73,6 +81,8 @@ export const loadTransactions = async ({
   categorizedAt?: string;
   /** Exact `externalData.importDetails.batchId` stamp — filters to one import batch. */
   batchId?: string;
+  /** Only rows linked to this asset or vehicle account. Empty for anyone but its owner. */
+  linkedAssetId?: string;
   order?: SORT_DIRECTIONS;
   sortBy?: TRANSACTION_SORT_FIELD;
   excludeTransfer?: boolean;
@@ -102,6 +112,9 @@ export const loadTransactions = async ({
   to?: string;
   amountLte?: number;
   amountGte?: number;
+  amountCurrency?: AMOUNT_FILTER_CURRENCY;
+  /** Free text matched against note, payee name and tag names. Words are AND-ed. */
+  search?: string;
   /** Case-insensitive substring match on the note field. Comma-separated terms are OR-ed. */
   noteSearch?: string;
   /** Adds `refundedAmount` (same-currency refunds) to each row and its splits. */
@@ -195,6 +208,14 @@ export const bulkDeleteTransactions = async (
   return api.post('/transactions/bulk-delete', payload);
 };
 
+export const loadTrash = async (): Promise<GetTrashResponse> => api.get('/transactions/trash');
+
+export const restoreTrash = async (payload: TrashActionBody): Promise<RestoreTrashResponse> =>
+  api.post('/transactions/trash/restore', payload);
+
+export const deleteTrash = async (payload: TrashActionBody): Promise<DeleteTrashResponse> =>
+  api.post('/transactions/trash/delete', payload);
+
 export const reconciliationRemove = async (
   payload: ReconciliationRemoveBody,
 ): Promise<ReconciliationActionResponse> => {
@@ -259,4 +280,13 @@ export const bulkScanTransferRecommendations = async (
 
 export const dismissTransferSuggestion = async (params: DismissTransferSuggestionBody): Promise<void> => {
   await api.post('/transactions/transfer-recommendations/dismiss', params);
+};
+
+export const listTransferSuggestionDismissals = (
+  params: ListTransferSuggestionDismissalsQuery,
+): Promise<ListTransferSuggestionDismissalsResponse> =>
+  api.get('/transactions/transfer-recommendations/dismissals', params);
+
+export const restoreTransferSuggestion = async (payload: RestoreTransferSuggestionBody): Promise<void> => {
+  await api.delete('/transactions/transfer-recommendations/dismissals', { data: payload });
 };

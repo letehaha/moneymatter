@@ -70,11 +70,11 @@ const accountBlock = ({ dialog, name }: { dialog: Locator; name: string }) =>
 const modeButton = ({ dialog, name, mode }: { dialog: Locator; name: string; mode: 'Percent' | 'Amount' }) =>
   accountBlock({ dialog, name }).getByRole('button', { name: mode, exact: true });
 const shareInput = ({ dialog, name }: { dialog: Locator; name: string }) =>
-  dialog.getByRole('spinbutton', { name: `Share of ${name}` });
+  dialog.getByRole('textbox', { name: `Share of ${name}` });
 const amountInput = ({ dialog, name }: { dialog: Locator; name: string }) =>
-  dialog.getByRole('spinbutton', { name: `Fixed amount from ${name}` });
+  dialog.getByRole('textbox', { name: `Fixed amount from ${name}` });
 const holdDaysInput = ({ form }: { form: Locator }) =>
-  form.getByText(HOLD_DAYS_LABEL, { exact: true }).locator('..').getByRole('spinbutton');
+  form.getByText(HOLD_DAYS_LABEL, { exact: true }).locator('..').locator('input[data-type="number"]');
 
 const rowMenuButton = ({ page, name }: { page: Page; name: string }) =>
   page.getByRole('button', { name: `More actions for ${name}`, exact: true });

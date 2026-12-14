@@ -50,10 +50,10 @@ export const useUpdateLoan = () => {
 
   return useMutation({
     mutationFn: updateLoan,
-    onSuccess: (loan) => {
-      queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
-      queryClient.invalidateQueries({ queryKey: [...VUE_QUERY_CACHE_KEYS.loanDetail, loan.id] });
-      invalidateAccountsCache(queryClient);
+    // Start date and balance edits change the loan's past balances, so every chart keyed under the
+    // transactionChange prefix has to refetch.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });
     },
   });
 };

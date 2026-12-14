@@ -1,7 +1,7 @@
 <template>
   <!-- Borders live on cells, not the row: the table uses border-separate, where <tr> borders don't render -->
   <tr
-    :class="['group/row hover:bg-muted/50 h-10 cursor-pointer divide-x transition-colors', isPlannedRow && 'bg-muted']"
+    :class="['group/row hover:bg-hover h-10 cursor-pointer divide-x transition-colors', isPlannedRow && 'bg-muted']"
     aria-haspopup="true"
     :data-index="index"
     @click="onRowClick"
@@ -29,6 +29,7 @@
         </label>
 
         <PlannedIndicator v-if="!isPlannedRow" compact hide-confirmed :transaction="tx" />
+        <ExcludeFromStatsIndicator compact :transaction="tx" />
       </div>
     </td>
 
@@ -74,12 +75,22 @@
             />
             <span class="truncate">{{ transferDestinationName }}</span>
           </template>
+          <i18n-t
+            v-else-if="isValuation({ transaction: tx })"
+            keypath="common.transactions.record.valueSetTo"
+            tag="span"
+            class="text-muted-foreground truncate"
+          >
+            <template #value>
+              <span class="text-foreground"><CurrencyAmount :amount="tx.valueSetTo!" :owner="tx" /></span>
+            </template>
+          </i18n-t>
           <template v-else-if="isOutOfWalletTransfer">
             <ArrowRightIcon :size="13" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
             <span class="text-muted-foreground">{{ $t('transactions.table.outOfWallet') }}</span>
           </template>
           <template v-else-if="isPortfolioLinked">
-            <ArrowRightIcon :size="13" class="shrink-0 opacity-60" />
+            <ArrowRightIcon :size="13" :class="['shrink-0 opacity-60', ownLegIsIncome && 'rotate-180']" />
             <BrandLogo
               v-if="portfolioLogoSelection"
               v-bind="toLogoDisplayProps({ selection: portfolioLogoSelection })"
@@ -130,7 +141,12 @@
 
       <!-- Amount (original currency) -->
       <template v-else-if="column.id === TABLE_COLUMN.amount">
-        <span :class="['text-amount tabular-nums', amountColorClass]">{{ formattedAmount }}</span>
+        <span class="flex w-full items-center gap-1">
+          <SplitAmountBreakdown v-if="tx.splits?.length" :transaction="tx" :filters="legFilters" />
+          <span :class="['text-amount ml-auto tabular-nums', amountColorClass]">
+            <CurrencyAmount :amount="signedAmount(rowAmounts.amount)" :owner="tx" />
+          </span>
+        </span>
       </template>
 
       <!-- Ref amount (base currency) -->
@@ -140,15 +156,19 @@
 
       <!-- Original amount (foreign currency the user paid in) -->
       <template v-else-if="column.id === TABLE_COLUMN.originalAmount">
-        <span v-if="formattedOriginalAmount" class="text-amount text-muted-foreground tabular-nums">
-          {{ formattedOriginalAmount }}
+        <span
+          v-if="tx.originalAmount != null && tx.originalCurrencyCode"
+          class="text-amount text-muted-foreground tabular-nums"
+        >
+          <CurrencyAmount :amount="tx.originalAmount" :owner="{ currencyCode: tx.originalCurrencyCode }" />
         </span>
       </template>
 
       <!-- Note -->
       <template v-else-if="column.id === TABLE_COLUMN.note">
-        <DesktopOnlyTooltip v-if="tx.note" :content="tx.note">
-          <span class="text-muted-foreground block truncate">{{ tx.note }}</span>
+        <DesktopOnlyTooltip v-if="tx.note">
+          <span class="text-muted-foreground block truncate"><LinkifiedText :text="tx.note" /></span>
+          <template #content><LinkifiedText :text="tx.note" /></template>
         </DesktopOnlyTooltip>
       </template>
 
@@ -218,7 +238,7 @@
         ]"
       />
       <span
-        v-else-if="modeOf({ column: column.id }) !== 'na'"
+        v-else-if="column.id !== TABLE_COLUMN.amount && modeOf({ column: column.id }) !== 'na'"
         aria-hidden="true"
         :class="[
           'bg-card text-muted-foreground absolute top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md border opacity-0 transition-opacity group-hover/row:opacity-100',
@@ -250,6 +270,8 @@ import AccountLogo from '@/components/common/account-logo.vue';
 import BrandLogo from '@/components/common/brand-logo.vue';
 import { toEntityLogoDisplayProps, toLogoDisplayProps, toLogoSelection } from '@/components/common/logo-selection';
 import CategoryCircle from '@/components/common/category-circle.vue';
+import CurrencyAmount from '@/components/common/currency-amount.vue';
+import LinkifiedText from '@/components/common/linkified-text.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Checkbox } from '@/components/lib/ui/checkbox';
@@ -258,6 +280,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { getPaymentRowAmounts } from '@/components/dialogs/manage-transaction/utils/payment-legs';
 import AttachmentIndicator from '@/components/transactions-list/indicators/attachment-indicator.vue';
 import PaymentIndicator from '@/components/transactions-list/indicators/payment-indicator.vue';
+import ExcludeFromStatsIndicator from '@/components/transactions-list/indicators/exclude-from-stats-indicator.vue';
 import PlannedIndicator from '@/components/transactions-list/indicators/planned-indicator.vue';
 import RefundIndicator from '@/components/transactions-list/indicators/refund-indicator.vue';
 import SplitIndicator from '@/components/transactions-list/indicators/split-indicator.vue';
@@ -270,8 +293,11 @@ import { useAccountAccess } from '@/composable/use-account-access';
 import { useFittingChips } from '@/composable/use-fitting-chips';
 import { formatUIAmount } from '@/js/helpers';
 import { isPlanMatchWindowExpired } from '@/common/utils/planned-transactions';
+import { getTransactionTags } from '@/common/utils/transaction-legs';
+import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCategoriesStore, useUserStore } from '@/stores';
+import type { LegFilters } from '@bt/shared/transactions/leg-filters';
 import {
   CATEGORIZATION_SOURCE,
   isTwoLegTransfer,
@@ -305,6 +331,7 @@ import {
   isClaimedCellMode,
   isInlineEditableColumn,
 } from './inline-cell-mode';
+import SplitAmountBreakdown from './split-amount-breakdown.vue';
 import { type InlineCellSaveState, inlineCellKey } from './use-inline-transaction-edit';
 
 const CELL_MODE_CLASSES: Record<InlineCellMode, string> = {
@@ -346,6 +373,7 @@ const props = defineProps<{
   editingColumn: TABLE_COLUMN | null;
   /** Row click toggles selection instead of opening details, and inline cell editing is off. */
   rowClickSelects?: boolean;
+  legFilters?: LegFilters;
 }>();
 
 const emit = defineEmits<{
@@ -397,9 +425,10 @@ const transferDestinationName = computed(
   () => transferDestinationAccount.value?.name ?? t('common.transactions.record.hiddenAccount'),
 );
 
-const formattedDate = computed(() => format(new Date(props.tx.time), 'd MMM y'));
+const formattedDate = computed(() => format(getTransactionRowDate({ transaction: props.tx }), 'd MMM y'));
 
 const amountColorClass = computed(() => {
+  if (isValuation({ transaction: props.tx })) return 'text-muted-foreground';
   if (isTwoLegTransferRow.value) return 'text-app-transfer-color';
   if (props.tx.transactionType === TRANSACTION_TYPES.income) return 'text-app-income-color';
   return 'text-app-expense-color';
@@ -408,18 +437,9 @@ const amountColorClass = computed(() => {
 const signedAmount = (amount: number) => (props.tx.transactionType === TRANSACTION_TYPES.expense ? -amount : amount);
 
 const rowAmounts = computed(() => getPaymentRowAmounts({ transaction: props.tx }));
-const formattedAmount = computed(() =>
-  formatUIAmount(signedAmount(rowAmounts.value.amount), { currency: props.tx.currencyCode }),
-);
 const formattedRefAmount = computed(() => formatBaseCurrency(signedAmount(rowAmounts.value.refAmount)));
 
-const formattedOriginalAmount = computed(() => {
-  const { originalAmount, originalCurrencyCode } = props.tx;
-  if (originalAmount == null || !originalCurrencyCode) return '';
-  return formatUIAmount(originalAmount, { currency: originalCurrencyCode });
-});
-
-const txTags = computed(() => props.tx.tags ?? []);
+const txTags = computed(() => getTransactionTags({ transaction: props.tx }));
 const { setListRef: setTagsListRef, hiddenCount: hiddenTagsCount } = useFittingChips({ items: txTags });
 
 const groupName = computed(() => props.tx.transactionGroups?.[0]?.name);
@@ -442,6 +462,7 @@ const cellModes = computed<Partial<Record<TABLE_COLUMN, InlineCellMode>>>(() =>
         tx: props.tx,
         column: column.id,
         account: accountFrom.value,
+        oppositeTx: oppositeTx.value ?? undefined,
         oppositeAccount: transferDestinationAccount.value,
         canEdit: canEdit.value,
       }),

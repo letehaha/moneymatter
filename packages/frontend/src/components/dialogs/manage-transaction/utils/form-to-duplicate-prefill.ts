@@ -15,6 +15,7 @@ export const formToDuplicatePrefill = ({ form, now }: { form: UI_FORM_STRUCT; no
     tagIds: [...(form.tagIds ?? [])],
     paymentType: form.paymentType,
     note: form.note,
+    excludeFromStats: Boolean(form.excludeFromStats),
   };
 
   // The form keeps the source leg in account/amount and the destination in toAccount/targetAmount,
@@ -37,10 +38,11 @@ export const formToDuplicatePrefill = ({ form, now }: { form: UI_FORM_STRUCT; no
     longitude: form.longitude,
     category: form.category,
     payeeId: form.payeeId ?? null,
+    linkedAssetId: form.linkedAssetId ?? null,
     originalAmount: form.originalAmount ?? null,
     originalCurrency: form.originalCurrency ?? null,
     isPlanned: Boolean(form.isPlanned),
-    splits: form.splits?.map(({ category, amount, note }) => ({ category, amount, note })),
+    splits: form.splits?.map(({ category, amount, note, tagIds }) => ({ category, amount, note, tagIds })),
     paymentLegs: duplicatePaymentLegs({ legs: form.paymentLegs }),
   };
 };

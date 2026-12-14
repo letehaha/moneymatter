@@ -17,6 +17,23 @@
       "voteOnRoadmap": "Votar no roadmap",
       "roadmapNote": "Sem custo. Vote e avisaremos você quando for lançado.",
       "saveUpTo": "Economize até {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "Não foi possível abrir o portal de cobrança. Tente de novo.",
       "pastDueNote": "Seu último pagamento falhou. O Stripe vai tentar cobrar seu cartão de novo automaticamente nos próximos dias. Atualize sua forma de pagamento em “Gerenciar cobrança” para manter o acesso depois de {date}.",
       "priceNote": "Preços em USD, sem impostos. Sua moeda local e os impostos aplicáveis aparecem no pagamento.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · vitalício",
         "lifetimeMeta": "Tudo do Plus. Sem renovação e sem cartão cadastrado.",
+        "lifetimePurchaseMeta": "No renewal, no card on file.",
         "earlyAdopterNote": "Obrigado por chegar cedo. Tudo o que o Plus oferece hoje é seu para sempre. Os recursos que adicionarmos daqui em diante, e tudo o que tem custo por usuário para nós, fazem parte dos planos pagos. Quer esses recursos? Você tem 50% de desconto em qualquer plano, para sempre, aplicado automaticamente no pagamento.",
         "seats": "{count} vaga na família | {count} vagas na família",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "Mudou de ideia? Renove no portal de cobrança e sua data de renovação continua a mesma.",
         "monthlyHint": "Mude para o anual e economize {amount} por ano.",
         "noCard": "Nenhum cartão cadastrado",
-        "readOnlyHelp": "O que significa somente leitura?"
+        "readOnlyHelp": "O que significa somente leitura?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "Pagamento falhou",
@@ -67,7 +86,8 @@
         "trial": "Recursos do Plus",
         "processing": "Processando",
         "earlyAdopter": "Early Adopter",
-        "endsOn": "Termina em {date}"
+        "endsOn": "Termina em {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Ativando...",
@@ -81,7 +101,17 @@
         "viaPortal": "Alterado no portal de cobrança.",
         "viaAppStore": "As mudanças de plano são feitas na App Store",
         "billedToday": "Cobrado hoje. Cancele quando quiser.",
-        "earlyAdopter": "50% de desconto para sempre, aplicado no pagamento"
+        "earlyAdopter": "50% de desconto para sempre, aplicado no pagamento",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
       },
       "plans": {
         "essential": "Essential",
@@ -118,6 +148,7 @@
             "bankProviders": "Conexões bancárias (Monobank, Enable Banking, SimpleFIN, Lunch Flow, Walutomat)",
             "ourAiKey": "Recursos de IA com a nossa chave, com limite de uso justo",
             "firePlanner": "Planejador FIRE",
+            "customCurrencies": "Custom currencies",
             "seats": "5 vagas na família"
           }
         },

@@ -35,7 +35,7 @@ test.describe('Settings → Notifications', () => {
   });
 
   test('enables this device, sends a test notification and removes the device', async ({ page }) => {
-    test.skip(!isPushConfigured, 'The backend has no VAPID keys, so the Notifications tab is hidden');
+    test.skip(!isPushConfigured, 'The backend has no VAPID keys, so the browser area is hidden');
 
     await loginViaUI({ page, email: user.email, password: user.password });
     await page.goto('/settings/notifications');
@@ -60,24 +60,22 @@ test.describe('Settings → Notifications', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('keeps the group switches after a reload', async ({ page }) => {
-    test.skip(!isPushConfigured, 'The backend has no VAPID keys, so the Notifications tab is hidden');
+  test('keeps the browser channel of a category after a reload', async ({ page }) => {
+    test.skip(!isPushConfigured, 'The backend has no VAPID keys, so the browser channel is hidden');
 
     await loginViaUI({ page, email: user.email, password: user.password });
     await page.goto('/settings/notifications');
 
-    const releases = page.getByRole('switch', { name: 'New releases' });
-    await expect(releases).toHaveAttribute('aria-checked', 'false', { timeout: 30_000 });
+    const browserChannel = () => page.getByTestId('notification-channel-watchlistAlerts-browser');
+    await expect(browserChannel()).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });
 
     const saved = page.waitForResponse(
       (response) => response.url().includes('/api/v1/user/settings') && response.request().method() === 'PATCH',
     );
-    await releases.click();
+    await browserChannel().click();
     expect((await saved).ok()).toBe(true);
 
     await page.reload();
-    await expect(page.getByRole('switch', { name: 'New releases' })).toHaveAttribute('aria-checked', 'true', {
-      timeout: 30_000,
-    });
+    await expect(browserChannel()).toHaveAttribute('aria-checked', 'false', { timeout: 30_000 });
   });
 });

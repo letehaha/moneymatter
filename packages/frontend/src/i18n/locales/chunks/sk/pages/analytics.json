@@ -64,6 +64,7 @@
         "savings": "Úspory",
         "taxes": "Dane",
         "deficit": "Schodok",
+        "debtPaydown": "Splácanie dlhov",
         "other": "Ostatné",
         "noData": "Za toto obdobie nie sú žiadne transakcie",
         "noDataHint": "Vyberte iné obdobie alebo kliknite na stĺpec v grafe vyššie",
@@ -71,7 +72,7 @@
         "amount": "Suma",
         "shareOfIncome": "Podiel na príjmoch",
         "shareOfExpenses": "Podiel na výdavkoch",
-        "saved": "Ušetrené",
+        "saved": "Usporené",
         "pctOfIncome": "{pct} z príjmov",
         "pctSavingsRate": "Miera úspor: {pct}",
         "keptAsCash": "Ponechané v hotovosti",
@@ -84,7 +85,7 @@
       }
     },
     "trends": {
-      "subtitle": "Porovnajte výdavky, príjmy a úspory s predchádzajúcim obdobím.",
+      "subtitle": "Porovnajte výdavky a príjmy s predchádzajúcim obdobím.",
       "metrics": {
         "expenses": "Výdavky",
         "income": "Príjmy",
@@ -95,27 +96,63 @@
         "comparisonPeriod": "Predchádzajúce obdobie",
         "cumulativeNote": "Kumulatívny súčet k tomuto bodu"
       },
+      "scope": {
+        "label": "Rozsah kategórií",
+        "all": "Všetky kategórie",
+        "up": "O úroveň vyššie",
+        "transactions": "Transakcie",
+        "count": "{count} kategória | {count} kategórie | {count} kategórií",
+        "more": "+{count}",
+        "allExcept": "Všetko okrem {list}",
+        "clear": "Vymazať"
+      },
       "categoryBreakdown": {
         "title": "Rozdelenie podľa kategórií",
         "noData": "Za toto obdobie nie sú žiadne údaje",
         "viewAll": "Zobraziť všetky kategórie",
-        "moreCount": "{count} ďalších"
+        "moreCount": "{count} ďalších",
+        "noSubcategory": "{name} · bez podkategórie",
+        "byLevel": "Podľa úrovne",
+        "detail": "Detail",
+        "others": "Ostatné"
+      },
+      "hero": {
+        "vsPrevious": "{percent} % oproti predchádzajúcemu obdobiu",
+        "same": "Rovnaké ako v predchádzajúcom období"
+      },
+      "overTime": {
+        "title": "V čase",
+        "cumulative": "Kumulatívne",
+        "perPeriod": "Za obdobie",
+        "granularity": {
+          "monthly": "Mesačne",
+          "quarterly": "Štvrťročne",
+          "yearly": "Ročne"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transakcie",
+        "largest": "Najväčšie",
+        "recent": "Nedávne"
       },
       "monthlyComparison": {
-        "title": "Mesačné porovnanie",
         "allCategories": "Všetky kategórie",
         "average": "Priemer",
         "total": "Spolu",
-        "vsLastMonth": "vs. predchádzajúci mesiac",
-        "viewTransactions": "Zobraziť transakcie"
-      },
-      "cumulativeProgress": {
-        "title": "Kumulatívny priebeh"
+        "vsPrevious": {
+          "monthly": "oproti minulému mesiacu",
+          "quarterly": "oproti minulému štvrťroku",
+          "yearly": "oproti minulému roku"
+        },
+        "show": {
+          "monthly": "Zobraziť tento mesiac",
+          "quarterly": "Zobraziť štvrťrok",
+          "yearly": "Zobraziť rok"
+        }
       },
       "filters": {
         "button": "Filtre",
         "title": "Filtre",
-        "categories": "Kategórie",
         "include": "Zahrnúť",
         "exclude": "Vylúčiť",
         "accounts": "Účty",
@@ -127,7 +164,7 @@
         "hide": "Skryť z grafu",
         "show": "Zobraziť v grafe"
       },
-      "vsPreviousPeriod": "vs. predchádzajúce obdobie",
+      "vsPreviousPeriod": "oproti predchádzajúcemu obdobiu",
       "loadError": "Údaje sa nepodarilo načítať",
       "noData": "Nie sú dostupné žiadne údaje",
       "noDataHint": "Za toto obdobie nie sú zaznamenané žiadne transakcie"
@@ -183,7 +220,6 @@
       "planLink": "Naplánujte si FIRE",
       "addToDashboard": "Pridať na nástenku",
       "addedToDashboard": "Priebeh FIRE bol pridaný na vašu nástenku",
-      "addToDashboardFailed": "Widget sa nepodarilo pridať. Skúste to znova.",
       "saveFailed": "Vaše predpoklady FIRE sa nepodarilo uložiť. Skúste to znova, aby sa zmeny zachovali.",
       "loading": "Načítavanie plánu FIRE",
       "loadFailed": "Údaje pre váš plán FIRE sa nepodarilo načítať.",
@@ -223,8 +259,9 @@
         "countsPortfolios": "Investičné portfóliá",
         "countsVentures": "Rizikové kapitály",
         "countsVehicles": "Vozidlá",
-        "countsLoans": "Pôžičky",
-        "countsHint": "Hotovosť a portfóliá sa počítajú vždy. Splátky pôžičiek sa už počítajú ako výdavok, preto sú pôžičky predvolene vypnuté.",
+        "countsLoans": "Ostatné úvery",
+        "countsRealAssets": "Hmotný majetok",
+        "countsHint": "Hotovosť a portfóliá sa započítavajú vždy. Splátky úverov sa už započítavajú ako výdavky, preto sú úvery v predvolenom nastavení vypnuté. Úver prepojený s majetkom alebo vozidlom sa započíta spolu s ním.",
         "archivedNote": "{count} archivovaný účet vylúčený zo štatistík stále drží {amount}. {link} | {count} archivované účty vylúčené zo štatistík stále držia {amount}. {link} | {count} archivovaných účtov vylúčených zo štatistík stále drží {amount}. {link}",
         "archivedNoteLink": "Kontrola",
         "presetLabel": "{label} · ≈{real} reálne ({nominal} nominálne, {inflation} inflácia v USA)",
@@ -326,7 +363,7 @@
         "nextGoal": "{name} · ďalší",
         "eta": "za {duration}",
         "growthOnly": "len rast",
-        "reached": "Dosiahnuté",
+        "reached": "Dosiahnutý",
         "reachedCoast": "Dosiahnuté · sporenie je teraz voliteľné",
         "reachedBaristaCovers": "Príjem z čiastočného úväzku pokryje vaše výdavky",
         "actions": {
@@ -389,7 +426,7 @@
         "actualSince": "Skutočnosť od {month}"
       },
       "milestones": {
-        "reached": "Dosiahnuté",
+        "reached": "Dosiahnutý",
         "reachedOn": "Dosiahnuté {date}",
         "eta": "za {duration} · {date}"
       },
@@ -502,7 +539,7 @@
     "calcInfo": {
       "trigger": "Ako sa to počíta",
       "title": "Ako sa to počíta",
-      "savedHeading": "Ušetrené",
+      "savedHeading": "Usporené",
       "savedBody": "Peniaze, ktoré si odložíte — príjmy mínus výdavky. Presun peňazí medzi vlastnými účtami alebo do investičného portfólia sa nepočíta ako sporenie.",
       "grownHeading": "Zhodnotenie",
       "grownBody": "To, ako sa vďaka trhu vyvinula hodnota vašich pozícií — zmeny cien, plus dividendy, mínus poplatky. Vložené peniaze sa nikdy nepočítajú ako zhodnotenie.",
@@ -518,7 +555,7 @@
     "chart": {
       "title": "Úspory vs. zhodnotenie",
       "subtitle": "Kumulatívne súčty za vybrané obdobie.",
-      "saved": "Ušetrené",
+      "saved": "Usporené",
       "grown": "Zhodnotenie",
       "totalGained": "Celkový zisk",
       "thisPeriod": "Toto obdobie",
@@ -589,7 +626,7 @@
       "averagePerPeriod": "Priemer za obdobie"
     },
     "chart": {
-      "vsPrevious": "vs. predchádzajúce obdobie"
+      "vsPrevious": "oproti predchádzajúcemu obdobiu"
     },
     "states": {
       "noData": "V tomto rozsahu nie sú žiadne vklady",
@@ -618,7 +655,8 @@
       "cash": "Hotovosť a účty",
       "investments": "Investície",
       "vehicles": "Vozidlá",
-      "ventures": "Rizikové kapitály"
+      "ventures": "Rizikové kapitály",
+      "realAssets": "Hmotný majetok"
     },
     "assetFilter": {
       "all": "Všetky aktíva",

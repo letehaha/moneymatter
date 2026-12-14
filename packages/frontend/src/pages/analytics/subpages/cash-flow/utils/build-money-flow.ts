@@ -10,6 +10,7 @@ import type {
 export const OTHER_NODE_ID = 'other';
 export const CASH_NODE_ID = 'cash';
 export const DEFICIT_NODE_ID = 'deficit';
+export const DEBT_PAYDOWN_NODE_ID = 'debt-paydown';
 
 export interface MoneyFlowNode {
   id: string;
@@ -186,6 +187,7 @@ export const buildMoneyFlow = ({
   categories,
   contributions,
   ventures,
+  debtPaydown = 0,
   sourceLevel,
   expenseLevel,
   topN,
@@ -196,6 +198,8 @@ export const buildMoneyFlow = ({
   categories: CategoryModel[];
   contributions?: GetInvestmentContributionsResponse;
   ventures?: GetVentureContributionsResponse;
+  /** Loan principal the spending data leaves out: it left the period's cash as a savings destination. */
+  debtPaydown?: number;
   sourceLevel: number;
   expenseLevel: number;
   topN: number;
@@ -265,6 +269,7 @@ export const buildMoneyFlow = ({
       color: categoriesById[id]?.color,
       value,
     })),
+    ...(debtPaydown > 0 ? [{ id: DEBT_PAYDOWN_NODE_ID, name: '', value: debtPaydown }] : []),
   ].sort((a, b) => b.value - a.value);
   const destinationsTotal = destinations.reduce((sum, n) => sum + n.value, 0);
   const savings = Math.max(net, destinationsTotal, 0);
@@ -311,6 +316,7 @@ const SYNTHETIC_LABEL_KEYS: Record<string, string> = {
   [OTHER_NODE_ID]: 'analytics.cashFlow.composition.other',
   [CASH_NODE_ID]: 'analytics.cashFlow.composition.keptAsCash',
   [DEFICIT_NODE_ID]: 'analytics.cashFlow.composition.deficit',
+  [DEBT_PAYDOWN_NODE_ID]: 'analytics.cashFlow.composition.debtPaydown',
 };
 
 export const nodeLabel = ({ node, t }: { node: MoneyFlowNode; t: (key: string) => string }) => {

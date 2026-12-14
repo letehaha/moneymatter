@@ -4,6 +4,7 @@ import { usePendingPlannedTransactions } from '@/composable/data-queries/planned
 import { useFormatCurrency } from '@/composable/formatters';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
+import { maskAmountText } from '@/js/helpers/formatters';
 import {
   selectProjectedTotalAccounts,
   usePlannedDateLabel,
@@ -19,7 +20,7 @@ import { computed, useTemplateRef } from 'vue';
 
 import EmptyState from './components/empty-state.vue';
 import ErrorState from './components/error-state.vue';
-import LoadingState from './components/loading-state.vue';
+import PlannedOverviewSkeleton from './skeletons/planned-overview-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 
 defineOptions({ name: 'planned-overview-widget' });
@@ -56,7 +57,7 @@ const projectedDisplay = computed(
 );
 const deltaDisplay = computed(() => {
   const delta = planned.value.refPlannedDelta;
-  return `${delta > 0 ? '+' : ''}${formatBaseCurrency(delta)}`;
+  return maskAmountText({ text: `${delta > 0 ? '+' : ''}${formatBaseCurrency(delta)}` });
 });
 const deltaColorClass = computed(() =>
   planned.value.refPlannedDelta < 0 ? 'text-app-expense-color' : 'text-app-income-color',
@@ -110,7 +111,7 @@ const retry = () => {
     </template>
 
     <template v-else-if="isInitialLoading">
-      <LoadingState />
+      <PlannedOverviewSkeleton />
     </template>
 
     <template v-else-if="isEmpty">

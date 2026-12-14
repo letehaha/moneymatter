@@ -9,7 +9,7 @@
       "updatePaymentMethod": "Cập nhật phương thức thanh toán",
       "manageBilling": "Quản lý thanh toán",
       "manageInAppStore": "Manage in the App Store",
-      "currentPlan": "Gói hiện tại",
+      "currentPlan": "Current plan",
       "recommended": "Được đề xuất",
       "previousPlan": "Gói trước đây",
       "yourPlan": "Gói của bạn",
@@ -17,6 +17,23 @@
       "voteOnRoadmap": "Bình chọn cho lộ trình phát triển",
       "roadmapNote": "Không mất phí. Hãy bình chọn ủng hộ, chúng tôi sẽ báo cho bạn khi tính năng được phát hành.",
       "saveUpTo": "Tiết kiệm đến {percent}%",
+      "promotion": {
+        "title": "{name}: {percent}% off your first payment",
+        "subtitle": "Applied automatically at checkout, no code needed. Ends {date}.",
+        "badge": "{name} −{percent}%",
+        "firstCycle": {
+          "year": "/ first year",
+          "month": "/ first month"
+        },
+        "renews": {
+          "year": "Then {amount}/year",
+          "month": "Then {amount}/month"
+        },
+        "billedToday": "Billed today: {amount}. Cancel anytime.",
+        "names": {
+          "blackFriday2026": "Black Friday"
+        }
+      },
       "portalFailed": "Không thể mở cổng thanh toán. Vui lòng thử lại.",
       "pastDueNote": "Lần thanh toán gần nhất của bạn thất bại. Stripe sẽ tự động thử lại thẻ trong vài ngày tới. Hãy cập nhật phương thức thanh toán trong mục Quản lý thanh toán để tiếp tục sử dụng sau {date}.",
       "priceNote": "Giá được tính bằng USD và chưa bao gồm thuế. Đơn vị tiền tệ địa phương và các khoản thuế áp dụng sẽ hiển thị khi thanh toán.",
@@ -32,6 +49,7 @@
       "current": {
         "lifetime": "{plan} · trọn đời",
         "lifetimeMeta": "Có tất cả tính năng của Plus. Không gia hạn, không cần lưu thẻ.",
+        "lifetimePurchaseMeta": "No renewal, no card on file.",
         "earlyAdopterNote": "Cảm ơn bạn đã đồng hành từ những ngày đầu. Bạn sẽ được dùng trọn đời mọi tính năng Plus hiện có. Các tính năng được bổ sung sau này và những tính năng phát sinh chi phí theo từng người dùng sẽ thuộc các gói trả phí. Muốn sử dụng? Bạn được giảm 50% vĩnh viễn cho mọi gói; ưu đãi sẽ tự động áp dụng khi thanh toán.",
         "seats": "1 thành viên hộ gia đình | {count} thành viên hộ gia đình",
         "subscription": "{tier} · {cycle}",
@@ -57,7 +75,8 @@
         "cancelNote": "Đổi ý rồi? Hãy gia hạn trong cổng thanh toán; ngày gia hạn của bạn sẽ không thay đổi.",
         "monthlyHint": "Chuyển sang gói năm để tiết kiệm {amount} mỗi năm.",
         "noCard": "Chưa lưu phương thức thanh toán",
-        "readOnlyHelp": "Quyền chỉ xem nghĩa là gì?"
+        "readOnlyHelp": "Quyền chỉ xem nghĩa là gì?",
+        "gift": "{tier} gift"
       },
       "status": {
         "pastDue": "Thanh toán thất bại",
@@ -67,7 +86,8 @@
         "trial": "Tính năng Plus",
         "processing": "Đang xử lý",
         "earlyAdopter": "Người dùng từ những ngày đầu",
-        "endsOn": "Kết thúc vào {date}"
+        "endsOn": "Ends {date}",
+        "gift": "Gift"
       },
       "cta": {
         "activating": "Đang kích hoạt…",
@@ -81,7 +101,17 @@
         "viaPortal": "Đã thay đổi trong cổng thanh toán.",
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Thanh toán ngay hôm nay. Có thể hủy bất cứ lúc nào.",
-        "earlyAdopter": "Giảm 50% trọn đời, tự động áp dụng khi thanh toán"
+        "earlyAdopter": "Giảm 50% trọn đời, tự động áp dụng khi thanh toán",
+        "afterGift": "Available after your gift ends on {date}"
+      },
+      "gift": {
+        "title": "Redeem a gift code",
+        "description": "Got a gift subscription? Enter the code from your email.",
+        "placeholder": "Enter your gift code",
+        "redeem": "Redeem",
+        "redeemed": "Gift redeemed: {tier} until {date}",
+        "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
+        "redeemFailed": "Couldn't redeem the gift code. Try again."
       },
       "plans": {
         "essential": "Essential",
@@ -91,7 +121,7 @@
       },
       "cycle": {
         "month": "Hàng tháng",
-        "year": "Hằng năm"
+        "year": "Yearly"
       },
       "perCycle": {
         "month": "/tháng",
@@ -118,6 +148,7 @@
             "bankProviders": "Kết nối ngân hàng (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
             "ourAiKey": "Tính năng AI dùng khóa API của chúng tôi, có giới hạn sử dụng hợp lý",
             "firePlanner": "Công cụ lập kế hoạch FIRE",
+            "customCurrencies": "Custom currencies",
             "seats": "5 thành viên hộ gia đình"
           }
         },

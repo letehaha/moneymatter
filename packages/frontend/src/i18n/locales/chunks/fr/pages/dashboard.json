@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Personnaliser",
       "addWidgets": "Ajouter des widgets",
       "emptyState": "Cliquez sur Personnaliser pour ajouter des widgets",
-      "removeWidget": "Supprimer le widget"
+      "removeWidget": "Supprimer le widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Portefeuilles",
           "ventures": "Projets",
           "vehicles": "Véhicules",
-          "loans": "Emprunts"
+          "loans": "Emprunts",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Comptes :",
@@ -28,13 +48,15 @@
           "total": "Total :",
           "ventures": "Projets :",
           "vehicles": "Véhicules :",
-          "loans": "Emprunts :"
+          "loans": "Emprunts :",
+          "realAssets": "Real assets:"
         },
         "today": "Aujourd'hui",
         "vsPreviousPeriod": "par rapport à la période précédente",
         "spikePanel": {
           "accounts": "Comptes",
           "portfolios": "Portefeuilles",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Variation liée au cours — détails des opérations bientôt disponibles",
           "noSignificantTransactions": "Aucune opération significative pour cette date.",
           "seeAllTransactions": "Voir toutes les opérations"
@@ -81,16 +103,23 @@
       },
       "expensesStructure": {
         "title": "Structure des dépenses",
+        "incomeTitle": "Income structure",
         "today": "Aujourd'hui",
         "vsPreviousPeriod": "vs période précédente",
-        "viewButton": "Afficher"
+        "viewButton": "Afficher",
+        "back": "Back",
+        "openInAnalytics": "Open in Analytics",
+        "metric": {
+          "expenses": "Expenses",
+          "income": "Income"
+        },
+        "seeTransactions": "See transactions"
       },
       "latestTransactions": {
         "title": "Dernières opérations",
         "showAll": "Tout afficher"
       },
       "subscriptions": {
-        "title": "Abonnements et factures",
         "titleSubscriptions": "Abonnements",
         "titleBills": "Factures",
         "titleAll": "Paiements récurrents",
@@ -188,6 +217,10 @@
           "critical": "Moins d'1 mois : réserve très faible",
           "low": "1 à 3 mois : inférieur aux recommandations",
           "good": "3 mois ou plus : niveau recommandé"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {
@@ -203,6 +236,7 @@
           "ventures": "Participations",
           "vehicles": "Véhicules",
           "loans": "Emprunts",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Crédits et découverts"
         }
       },
@@ -248,6 +282,9 @@
             "summary": "Jours avec ≥ {percent} % des dépenses du mois",
             "inputLabel": "Signaler un jour lorsqu'il atteint",
             "hint": "Part du total des dépenses du mois dernier, 1 à 100 %. Les repères s'affichent en mode « vs le mois dernier »."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Paramètre mis à jour"
         }
@@ -314,6 +351,29 @@
         "empty": "Aucun suivi pour l'instant",
         "ended": "Terminé",
         "create": "Créer un suivi"
+      },
+      "tagAnalysis": {
+        "title": "Tag analysis",
+        "noTagsTitle": "No tags selected",
+        "noTagsDescription": "Pick the tags to compare in the widget settings.",
+        "ofIncome": "of income",
+        "remaining": "Unallocated",
+        "targetTooltip": "Target: {value}%",
+        "settings": {
+          "titleLabel": "Title",
+          "tagsLabel": "Tags",
+          "tagsPlaceholder": "Select tags",
+          "targetsLabel": "Targets, %",
+          "targetsNoneSet": "None set",
+          "targetsSetCount": "{set} of {total} set",
+          "targetsEmpty": "Add tags first to set their targets",
+          "targetPlaceholder": "None",
+          "percentBaseLabel": "Percent of",
+          "percentBaseTags": "Selected tags",
+          "percentBaseIncome": "Income",
+          "includeTransfersLabel": "Include transfers",
+          "includeTransfersDescription": "Count transfers to your own accounts and portfolios as spending"
+        }
       },
       "emptyState": "Aucune donnée sur la période sélectionnée.",
       "registry": {
@@ -382,7 +442,7 @@
           "description": "Chaque suivi actif avec la part consommée du plafond et son solde net"
         },
         "goals": {
-          "name": "Objectifs",
+          "name": "Goals",
           "description": "Progression vers vos objectifs d'épargne",
           "savedOfTarget": "{saved} sur {target}",
           "empty": {
@@ -393,12 +453,16 @@
           "locked": {
             "title": "Les objectifs sont verrouillés",
             "description": "Épargnez pour ce qui compte et vérifiez si vous êtes dans les temps. Disponible avec les offres payantes.",
-            "action": "En savoir plus"
+            "action": "Learn more"
           },
           "settings": {
             "showReached": "Afficher les objectifs atteints"
           },
-          "reachedSection": "Atteint"
+          "reachedSection": "Reached"
+        },
+        "tagAnalysis": {
+          "name": "Tag analysis",
+          "description": "See how your spending splits across chosen tags, like needs, wants and savings"
         }
       }
     },
@@ -418,6 +482,8 @@
       "payAction": "Marquer comme payé",
       "listTitle": "À venir",
       "dueCount": "{count} à régler",
+      "daysLate": "{count}d late",
+      "overdueCount": "{count} overdue",
       "nothingDue": "Rien à régler sous 3 jours",
       "overdueHint": "En retard depuis le {date}",
       "dueSoonHint": "À régler sous 3 jours",
@@ -437,7 +503,7 @@
         "excludeBalanceAdjustmentsDescription": "Masquer les opérations d'ajustement de solde",
         "plannedTitle": "Opérations prévisionnelles",
         "excludePlannedDescription": "Masquer les opérations prévisionnelles en attente de la liste",
-        "scheduledTitle": "Paiements récurrents",
+        "scheduledTitle": "Scheduled payments",
         "excludeScheduledDescription": "Hide upcoming and overdue subscription payments from the list",
         "scheduledSaveError": "Failed to update scheduled payments setting",
         "nothingExcluded": "Aucune exclusion",

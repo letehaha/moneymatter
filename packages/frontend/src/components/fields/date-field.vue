@@ -21,15 +21,16 @@
             :disabled="disabled"
             :class="
               cn(
-                'datetime-local-raw-input',
+                'datetime-local-raw-input peer',
                 // Keep px-3: extra right padding pushes Firefox's native picker
                 // icon out from under the addon overlay that covers it.
-                'border-input bg-input-background ring-offset-background flex h-10 w-full rounded-md border px-3 py-2 text-sm md:h-9',
+                'border-input bg-input-background flex w-full rounded-md border px-3 py-2 text-sm',
                 'file:border-0 file:bg-transparent file:text-sm file:font-medium',
                 'placeholder:text-muted-foreground',
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden',
+                'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 'appearance-none', // fixes Safari width issues
+                controlHeight[size],
                 $attrs.class ?? '',
               )
             "
@@ -43,7 +44,7 @@
             type="button"
             variant="ghost"
             size="icon-sm"
-            class="bg-input-background text-muted-foreground hover:text-foreground absolute top-1/2 right-12 -translate-y-1/2"
+            class="text-muted-foreground hover:text-foreground absolute top-1/2 right-12 -translate-y-1/2 bg-(--color-input-background) peer-focus:bg-(--input-background) hover:bg-(--color-input-background) hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))] peer-focus:hover:bg-(--input-background)"
             :aria-label="$t('common.actions.clear')"
             @click="emit('clear')"
           >
@@ -55,7 +56,12 @@
                Disabled where Safari mobile's native picker covers it, so taps fall through. -->
           <Popover.PopoverTrigger as-child>
             <Button
-              class="border-input bg-muted text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-primary-text absolute top-0 right-0 flex h-10 w-12 items-center justify-center rounded-l-none rounded-r-md border md:h-9"
+              :class="
+                cn(
+                  'border-input bg-muted text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-primary-text absolute top-0 right-0 flex w-12 items-center justify-center rounded-l-none rounded-r-md border',
+                  controlHeight[size],
+                )
+              "
               variant="ghost"
               size="icon"
               :disabled="disabled || !isPopoverAvailable"
@@ -64,7 +70,10 @@
             </Button>
           </Popover.PopoverTrigger>
         </div>
-        <FieldError :error-message="errorMessage" />
+        <FieldError
+          :error-message="errorMessage"
+          :class="errorPlacement === 'absolute' && 'absolute top-full left-0'"
+        />
         <Popover.PopoverContent class="w-87.5">
           <Calendar v-model="localValue" v-bind="calendarOptions" :mode="mode" is24hr type="single" />
         </Popover.PopoverContent>
@@ -78,6 +87,7 @@ import FieldError from '@/components/fields/components/field-error.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Calendar } from '@/components/lib/ui/calendar';
+import { type ControlSize, controlHeight } from '@/components/lib/ui/control-size';
 import * as Popover from '@/components/lib/ui/popover';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { cn } from '@/lib/utils';
@@ -94,6 +104,8 @@ const props = withDefaults(
     type?: string;
     tabindex?: string;
     errorMessage?: string;
+    /** `absolute` keeps the field's height fixed while the message shows; the parent must leave room below. */
+    errorPlacement?: 'inline' | 'absolute';
     inputFieldStyles?: Record<string, string>;
     disabled?: boolean;
     calendarOptions?: {
@@ -104,6 +116,7 @@ const props = withDefaults(
     clearable?: boolean;
     /** The input shows only the date; the time stays editable in the calendar popover. */
     hideInputTime?: boolean;
+    size?: ControlSize;
   }>(),
   {
     label: undefined,
@@ -117,14 +130,16 @@ const props = withDefaults(
     mode: 'dateTime',
     clearable: false,
     hideInputTime: false,
+    size: 'default',
   },
 );
 
 const { isSafariMobile } = useSafariDetection();
 
 // Typing a year in a datetime-local input emits parseable intermediate values
-// (0026 while aiming for 2026). Dates before 2000 are those or typos, never real.
-const MIN_DATE = new Date('2000-01-01T00:00:00');
+// (0026 while aiming for 2026). Dates before 1900 are those or typos; later ones
+// can be real, such as when an old property was bought.
+const MIN_DATE = new Date('1900-01-01T00:00:00');
 
 const isValidDate = (value: unknown): value is Date =>
   value instanceof Date && !isNaN(value.getTime()) && value >= MIN_DATE;
@@ -176,8 +191,14 @@ const handleLocalInputUpdate = (event: Event) => {
   // Always update the displayed input value so user can see what they're typing
   inputValue.value = inputVal;
 
+  // A deleted date (or iOS Reset) clears the model where the field allows it; otherwise blur restores it.
+  if (!inputVal) {
+    if (props.clearable && props.modelValue) emit('clear');
+    return;
+  }
+
   // Only emit the date if it's a valid date string
-  if (inputVal && isValidDate(parseInput({ value: inputVal }))) {
+  if (isValidDate(parseInput({ value: inputVal }))) {
     emit('update:modelValue', parseInput({ value: inputVal }));
   }
   // For invalid intermediate states, don't emit anything
@@ -191,11 +212,10 @@ const handleBlur = (event: FocusEvent) => {
   if (inputVal && isValidDate(parseInput({ value: inputVal }))) {
     // Valid date - emit it
     emit('update:modelValue', parseInput({ value: inputVal }));
-  } else if (inputVal) {
-    // Invalid date - revert to last valid value
+  } else {
+    // Invalid or emptied without clearing - revert to last valid value
     inputValue.value = props.modelValue ? formatToInput(props.modelValue) : '';
   }
-  // If empty, keep it empty
 };
 
 const isCleared = () => props.clearable && !props.modelValue;

@@ -1,0 +1,474 @@
+{
+  "forms": {
+    "investmentTransaction": {
+      "typeLabel": "Transaction type",
+      "types": {
+        "buy": "Buy",
+        "sell": "Sell",
+        "dividend": "Dividend",
+        "fee": "Fee",
+        "tax": "Tax"
+      },
+      "securityLabel": "Security",
+      "securityPlaceholder": "Select a security",
+      "quantityLabel": "Quantity",
+      "quantityPlaceholder": "0.00",
+      "priceLabel": "Price per share",
+      "pricePlaceholder": "0.00",
+      "priceHelp": "Use 0 for staking rewards, airdrops or balance adjustments.",
+      "feesLabel": "Fees (optional)",
+      "feesPlaceholder": "0.00",
+      "dateLabel": "Transaction date",
+      "noteLabel": "Note",
+      "notePlaceholder": "Optional. Add a note about this transaction",
+      "cancelButton": "Cancel",
+      "submitButton": "Create transaction",
+      "submitButtonLoading": "Creating...",
+      "notifications": {
+        "success": "Transaction created successfully.",
+        "error": "Failed to create transaction."
+      },
+      "settlement": {
+        "toggleLabel": "Specify actual cash amount",
+        "toggleHint": "Use when the trade settled in a different currency, or you only know the total and want the fee derived automatically",
+        "currencyLabel": "Payment currency",
+        "currencyPlaceholder": "Select currency",
+        "totalPaidLabel": "Total paid",
+        "totalReceivedLabel": "Total received",
+        "totalPlaceholder": "e.g. 1700",
+        "feeLabel": "Fee (in payment currency)",
+        "feePlaceholder": "0",
+        "sameCurrencyFeeHint": "The fee is recorded as the difference between the total and quantity × price.",
+        "crossCurrencyFeeHint": "The broker's explicit fee. Any exchange-rate spread is captured in the trade's conversion rate.",
+        "modeFee": "I know the fee",
+        "modeAuto": "Auto",
+        "modeRate": "I know the rate",
+        "rateLabel": "Exchange rate",
+        "ratePlaceholder": "e.g. 3.66",
+        "rateHint": "Settlement currency units per 1 unit of the security currency. The fee is recorded as the difference between the total and quantity × price × rate.",
+        "autoHint": "The fee is derived automatically using the market exchange rate for the transaction date.",
+        "previewRate": "≈ exchange rate {rate} will be recorded",
+        "previewFee": "≈ fee of {fee} {currency} will be recorded (rate {rate})",
+        "previewUnavailable": "No market rate found for this date – enter the fee or the exchange rate manually.",
+        "previewFetchFailed": "Couldn't load market rates. Check your connection or enter the rate manually.",
+        "previewPlaceholder": "Preview appears here as you fill the form."
+      }
+    },
+    "portfolioSettings": {
+      "nameLabel": "Portfolio name",
+      "namePlaceholder": "My investment portfolio",
+      "nameRequired": "Name is required",
+      "typeLabel": "Portfolio type",
+      "typePlaceholder": "Select portfolio type",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "A brief description of this portfolio...",
+      "displayCurrencyLabel": "Display currency",
+      "displayCurrencyPlaceholder": "Select display currency",
+      "displayCurrencyBaseOption": "Base currency ({code})",
+      "displayCurrencyDescription": "Portfolio value and stats are converted to this currency at the current exchange rate.",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://broker.example.com",
+      "cancelButton": "Cancel",
+      "submitButton": "Save changes",
+      "submitButtonLoading": "Saving...",
+      "notifications": {
+        "success": "Portfolio updated successfully.",
+        "error": "Failed to update portfolio. Please try again."
+      }
+    },
+    "portfolioTransfer": {
+      "transferTypeLabel": "Transfer type",
+      "transferTypes": {
+        "portfolioToPortfolio": "To another portfolio",
+        "portfolioToAccount": "To account",
+        "accountToPortfolio": "To portfolio"
+      },
+      "comingSoonNotice": "💡 Account-to-portfolio transfers are coming in a future update!",
+      "fromPortfolioLabel": "From portfolio",
+      "fromPortfolioPlaceholder": "Select source portfolio",
+      "fromAccountLabel": "From account",
+      "fromAccountPlaceholder": "Select source account",
+      "toPortfolioLabel": "To portfolio",
+      "toPortfolioPlaceholder": "Select destination portfolio",
+      "toAccountLabel": "To account",
+      "toAccountPlaceholder": "Select destination account",
+      "currencyLabel": "Currency",
+      "currencyPlaceholder": "Select currency",
+      "amountLabel": "Amount",
+      "amountLabelWithCurrency": "Amount ({currency})",
+      "amountPlaceholder": "0.00",
+      "dateLabel": "Date",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Add a note about this transfer...",
+      "cancelButton": "Cancel",
+      "submitButton": "Transfer",
+      "submitButtonLoading": "Processing...",
+      "confirmDialog": {
+        "title": "Confirm transfer",
+        "description": "A {amount} {action} will be created from {from} to {to}",
+        "actionTransfer": "transfer",
+        "actionWithdrawal": "withdrawal",
+        "actionDeposit": "deposit",
+        "cancelButton": "Cancel",
+        "confirmButton": "Confirm transfer"
+      },
+      "validation": {
+        "required": "This field is required",
+        "minValue": "Amount must be greater than 0"
+      },
+      "notifications": {
+        "comingSoon": "Account-to-portfolio transfers are coming in a future update!",
+        "success": "Transfer completed successfully.",
+        "error": "Transfer failed. Please try again."
+      },
+      "linkExistingTransaction": "Link existing transaction",
+      "linkedTransactionLabel": "Transaction",
+      "noPortfoliosAvailable": "No other portfolios available"
+    },
+    "createAccount": {
+      "nameLabel": "Account name",
+      "namePlaceholder": "Account name",
+      "currencyLabel": "Currency",
+      "currencyPlaceholder": "Select currency",
+      "addCurrencyButton": "Add new currency",
+      "initialBalanceLabel": "Initial balance",
+      "initialBalancePlaceholder": "Initial balance",
+      "currentValueLabel": "Current value",
+      "currentValuePlaceholder": "Enter the current value",
+      "valueAsOfLabel": "As of",
+      "initialBalanceHelpLink": "What should I enter?",
+      "accountCategoryLabel": "Account category",
+      "accountCategoryDedicatedHint": "Loans have their own form on the Loans page.",
+      "changeCategoryButton": "Change",
+      "creditLimitLabel": "Credit limit",
+      "creditLimitPlaceholder": "Credit limit",
+      "defaultPaymentTypeLabel": "Default payment type",
+      "externalUrlLabel": "External URL (optional)",
+      "externalUrlPlaceholder": "https://bank.example.com",
+      "submitButton": "Create",
+      "submitButtonLoading": "Creating...",
+      "notifications": {
+        "success": "Created successfully.",
+        "error": "Unexpected error."
+      }
+    },
+    "directCashTransaction": {
+      "methodTypes": {
+        "direct": "Direct",
+        "transfer": "Transfer"
+      },
+      "operationTypes": {
+        "deposit": "Deposit",
+        "withdrawal": "Withdrawal"
+      },
+      "fromAccountLabel": "From account",
+      "toAccountLabel": "To account",
+      "accountPlaceholder": "Select account",
+      "orSeparator": "or",
+      "linkExistingTransaction": "Link existing transaction",
+      "linkedTransactionLabel": "Linked transaction",
+      "amountLabel": "Amount",
+      "amountPlaceholder": "Enter amount",
+      "currencyLabel": "Currency",
+      "currencyPlaceholder": "Select currency",
+      "dateLabel": "Date",
+      "descriptionLabel": "Description",
+      "adjustmentLabel": "This is a balance correction",
+      "adjustmentHint": "The cash balance still changes, but this won't count as money you contributed in the investment contributions report.",
+      "descriptionPlaceholder": "Optional description",
+      "cancelButton": "Cancel",
+      "submitButton": "Submit",
+      "submitButtonLoading": "Submitting...",
+      "confirmDialog": {
+        "title": "Confirm transfer",
+        "description": "A {amount} {action} will be created from {from} to {to}",
+        "cancelButton": "Cancel",
+        "confirmButton": "Confirm",
+        "actionDeposit": "deposit",
+        "actionWithdrawal": "withdrawal"
+      },
+      "validation": {
+        "required": "This field is required",
+        "minValue": "Amount must be greater than 0"
+      },
+      "notifications": {
+        "success": "Cash transaction created successfully",
+        "error": "Failed to create cash transaction"
+      }
+    },
+    "validators": {
+      "invalidCurrencyDecimal": "Enter a valid amount (up to 1 decimal place) | Enter a valid amount (up to {decimals} decimal places)",
+      "invalidCurrencyWholeAmount": "Enter a whole amount",
+      "mustBePositive": "Amount must be positive",
+      "httpUrl": "Enter a valid http(s) URL",
+      "maxLength": "Must not exceed {max} characters"
+    },
+    "exchangeCurrency": {
+      "fromCurrencyLabel": "From currency",
+      "toCurrencyLabel": "To currency",
+      "currencyPlaceholder": "Select currency",
+      "fromAmountLabel": "From amount",
+      "toAmountLabel": "To amount",
+      "amountPlaceholder": "0.00",
+      "maxButton": "Max: {amount}",
+      "dateLabel": "Exchange date",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Add a note about this exchange...",
+      "cancelButton": "Cancel",
+      "submitButton": "Exchange",
+      "submitButtonLoading": "Processing...",
+      "validation": {
+        "required": "This field is required",
+        "minValue": "Amount must be greater than 0",
+        "sameCurrency": "From and to currencies must be different"
+      },
+      "notifications": {
+        "success": "Currency exchanged successfully",
+        "error": "Failed to exchange currency"
+      }
+    },
+    "createVehicle": {
+      "nameLabel": "Vehicle name",
+      "namePlaceholder": "e.g. My Camry",
+      "currencyLabel": "Currency",
+      "makeLabel": "Make",
+      "makePlaceholder": "e.g. Toyota",
+      "modelLabel": "Model",
+      "modelPlaceholder": "e.g. Camry",
+      "trimLabel": "Trim (optional)",
+      "trimPlaceholder": "e.g. XLE",
+      "yearLabel": "Year",
+      "vehicleClassLabel": "Vehicle class",
+      "vehicleClassHint": "Sets the default depreciation curve. Luxury cars lose value fastest, trucks slowest.",
+      "purchasePriceLabel": "Purchase price",
+      "purchasePricePlaceholder": "e.g. 32000",
+      "purchaseDateLabel": "Purchase date",
+      "purchaseHint": "The value estimate starts from this price on this date.",
+      "depreciationTitle": "Depreciation",
+      "depreciationDescription": "How the estimated value of the vehicle drops over time. You can change this later.",
+      "depreciationPresetLabel": "Depreciation pattern",
+      "presetHints": {
+        "classDefault": "The typical curve for this vehicle class: steepest in the first years, flatter later.",
+        "slow": "The class curve, {slowPct}% slower. For models that hold their value well.",
+        "average": "The class curve as is, same as Class default.",
+        "fast": "The class curve, {fastPct}% faster. For models that lose value quickly.",
+        "custom": "One fixed rate every year, whatever the vehicle class."
+      },
+      "customAnnualRatePctLabel": "Custom annual depreciation rate (%)",
+      "customAnnualRatePctPlaceholder": "e.g. 15",
+      "salvageFloorPctLabel": "Salvage floor (% of purchase price)",
+      "salvageFloorPctPlaceholder": "e.g. 10",
+      "salvageFloorHint": "The estimate never drops below this share of the purchase price.",
+      "previewTitle": "Estimated value over time",
+      "previewEmpty": "Enter the purchase price to see how the value changes over time.",
+      "previewNeedsCustomRate": "Enter a custom rate between 0 and 100 to see the preview.",
+      "previewNeedsSalvageFloor": "Set a salvage floor between 0 and 100 to see the preview.",
+      "currentMileageLabel": "Current mileage (optional)",
+      "currentMileagePlaceholder": "e.g. 45000",
+      "currentMileageHint": "For your records. It doesn't change the estimated value.",
+      "submitButton": "Add vehicle",
+      "submitButtonLoading": "Adding...",
+      "notifications": {
+        "success": "Vehicle added",
+        "error": "Failed to add vehicle"
+      }
+    },
+    "editVehicle": {
+      "submitButton": "Save changes",
+      "submitButtonLoading": "Saving...",
+      "notifications": {
+        "success": "Vehicle updated",
+        "error": "Failed to update vehicle"
+      }
+    },
+    "loan": {
+      "nameLabel": "Loan name",
+      "namePlaceholder": "e.g. Primary mortgage",
+      "currencyLabel": "Currency",
+      "currencyPlaceholder": "Select currency",
+      "originalPrincipalLabel": "Original principal",
+      "originalPrincipalPlaceholder": "e.g. 320000",
+      "initialBalanceLabel": "Current outstanding balance",
+      "initialBalancePlaceholder": "What you owe today",
+      "interestRateLabel": "Interest rate (APR %)",
+      "interestRatePlaceholder": "e.g. 6.25",
+      "minPaymentEstimateTooltip": "Estimated from principal, annual interest rate, and term using the standard amortization formula.",
+      "minPaymentApplyEstimateAriaLabel": "Use estimated minimum payment",
+      "termMonthsLabel": "Term (months)",
+      "termPresetsAriaLabel": "Term presets",
+      "termPresetsHeader": "Common terms",
+      "termMonthsSuffix": "mo",
+      "termPresetYears": "{count} year | {count} years",
+      "termMonthsPlaceholder": "e.g. 360 for a 30-year loan",
+      "startDateLabel": "Start date",
+      "startDatePlaceholder": "DD/MM/YYYY",
+      "startDateTooltip": "The date you took out the loan. Your net worth history counts the debt from this day. It doesn't change the current outstanding balance or the payoff projection.",
+      "plannedPaymentLabel": "Planned monthly payment",
+      "plannedPaymentPlaceholder": "Principal and interest only",
+      "minPaymentLabel": "Minimum monthly payment",
+      "minPaymentPlaceholder": "Optional, from your lender",
+      "paymentDayLabel": "Payment day of month",
+      "paymentDayPlaceholder": "1–31",
+      "lenderNameLabel": "Lender",
+      "lenderNamePlaceholder": "e.g. Chase, Wells Fargo",
+      "accountNumberLabel": "Account / loan number",
+      "accountNumberPlaceholder": "Optional",
+      "currentBalanceLabel": "Current outstanding balance",
+      "balanceAsOfLabel": "Balance as of",
+      "balanceAsOfPlaceholder": "DD/MM/YYYY",
+      "securedByLabel": "What does it pay for?",
+      "securedByPlaceholder": "Not linked",
+      "applyToPaymentsTitle": "Apply to existing payments?",
+      "applyToPaymentsDescription": "This loan has 1 payment in its currency. Apply the new setting to it too? | This loan has {count} payments in its currency. Apply the new setting to them too?",
+      "applyToPaymentsConfirm": "Apply to 1 payment | Apply to {count} payments",
+      "applyToPaymentsOnlyNew": "Only new payments",
+      "saveButton": "Save changes",
+      "submitButton": "Create loan",
+      "submitButtonLoading": "Creating…",
+      "cancelButton": "Cancel",
+      "notifications": {
+        "success": "Loan created.",
+        "error": "Failed to create the loan. Please try again.",
+        "updateSuccess": "Loan updated",
+        "updateError": "Failed to update the loan"
+      },
+      "errors": {
+        "required": "This field is required.",
+        "mustBePositive": "Must be greater than 0.",
+        "mustBeNonNegative": "Must be 0 or greater.",
+        "interestRateRange": "Interest rate must be between 0 and 99.9999.",
+        "termRange": "Term must be between 1 and 1200 months.",
+        "paymentDayRange": "Day of month must be between 1 and 31.",
+        "asOfInFuture": "Date can't be in the future",
+        "startDateInFuture": "Start date can't be in the future"
+      },
+      "balanceExceedsPrincipalWarning": "Outstanding balance is higher than the original principal – double-check these amounts.",
+      "wizard": {
+        "steps": {
+          "basics": "Basics",
+          "amount": "Amount",
+          "schedule": "Schedule",
+          "spending": "Spending"
+        },
+        "basicsTitle": "What kind of loan is it?",
+        "basicsSubtitle": "We'll set it up to match.",
+        "amountTitle": "How much is it?",
+        "amountSubtitle": "Check your latest loan statement.",
+        "scheduleTitle": "Rate and schedule",
+        "scheduleSubtitle": "From your loan agreement, then how you actually pay.",
+        "spendingTitle": "How should payments count?",
+        "spendingSubtitle": "This decides what shows up as spending in your stats and budgets. You can change it later.",
+        "termsGroup": "Loan terms",
+        "paymentsGroup": "Your payments",
+        "paidOffSoFar": "paid off so far",
+        "securedByHint": "Link the home or car this loan bought, so you can see what you own against what you owe.",
+        "securedByEmptyHint": "You can add an asset that this loan pays for, then link it here to see your equity.",
+        "securedByEmptyPlaceholder": "No homes or vehicles yet",
+        "addExtraDetails": "Add lender or account number",
+        "continueButton": "Continue",
+        "backButton": "Back",
+        "spending": {
+          "wholeTitle": "Count the whole payment",
+          "wholeDescription": "The money left your account, so all of it is spending.",
+          "interestTitle": "Count only the interest",
+          "interestDescription": "Principal pays down your debt and isn't counted as spending.",
+          "spendingAmount": "{amount} spending",
+          "toLoanAmount": "{amount} to loan",
+          "howItWorks": "How it works",
+          "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
+        }
+      }
+    },
+    "assetPurchase": {
+      "sectionTitle": "Purchase details",
+      "subtitle": "Optional. With an earlier purchase date, the value history starts at the purchase price.",
+      "priceLabel": "Purchase price",
+      "pricePlaceholder": "Enter the purchase price",
+      "dateLabel": "Purchase date",
+      "otherCostsLabel": "Other purchase costs",
+      "otherCostsPlaceholder": "Enter other costs",
+      "otherCostsHint": "Fees, taxes, renovation",
+      "collapsedHint": "Optional · price, date, other costs"
+    }
+  },
+  "fields": {
+    "categorySelect": {
+      "noCategoriesFound": "No categories found",
+      "selectCategoryLabel": "Select category",
+      "searchCategoryLabel": "Search category",
+      "clearSearchLabel": "Clear search",
+      "clearSelectionLabel": "Clear selection",
+      "searchPlaceholder": "Search...",
+      "sharedOwnerNotice": "Showing {owner}'s categories",
+      "unlistedNotice": "Search to find any category",
+      "sharedOwnerNoticeTooltip": "Transactions on a shared account always use the owner's categories. Anything you save here will be filed under {owner}'s set so both of you see consistent totals.",
+      "sharedOwnerCategoriesLoadError": "Couldn't load categories for the shared account. Please try again."
+    },
+    "select": {
+      "selectOption": "Select an option",
+      "searchPlaceholder": "Search..."
+    },
+    "currencySelect": {
+      "yourCurrencies": "Your currencies",
+      "otherCurrencies": "Other currencies"
+    },
+    "comboboxAccounts": {
+      "allAccounts": "All accounts",
+      "account": "account",
+      "accountsSelected": "accounts selected",
+      "selectedOne": "1 account selected",
+      "selectedMany": "{n} accounts selected",
+      "searchPlaceholder": "Search accounts...",
+      "noResults": "No results found."
+    },
+    "comboboxCategories": {
+      "searchPlaceholder": "Search categories...",
+      "unselectedPlaceholder": "All categories",
+      "selectedOne": "1 category selected",
+      "selectedMany": "{n} categories selected",
+      "excludingOne": "Excluding 1 category",
+      "excludingMany": "Excluding {n} categories"
+    },
+    "accountMultiSelect": {
+      "ungrouped": "Ungrouped"
+    },
+    "tagSelect": {
+      "placeholder": "Select tags...",
+      "noTagsAvailable": "No tags available",
+      "addTag": "Tag",
+      "removeTag": "Remove tag {name}"
+    },
+    "categoryMultiSelect": {
+      "placeholder": "Select categories...",
+      "searchPlaceholder": "Search categories...",
+      "noCategoriesFound": "No categories found",
+      "takenBy": "In {name}"
+    },
+    "payeeMultiSelect": {
+      "label": "All payees",
+      "searchPlaceholder": "Search payees",
+      "selectedMany": "{n} payees selected",
+      "noResults": "No payees found",
+      "unknownPayee": "Unknown payee",
+      "loadError": "Couldn't load payees. Please try again.",
+      "blankOption": "No payee"
+    },
+    "budgetMultiSelect": {
+      "label": "All trackers",
+      "selectedMany": "{n} trackers selected",
+      "searchPlaceholder": "Search trackers",
+      "noResults": "No trackers found",
+      "unknownBudget": "Unknown tracker",
+      "blankOption": "Not in any tracker",
+      "loadError": "Couldn't load trackers. Please try again."
+    },
+    "payeeSelect": {
+      "placeholder": "Select a payee",
+      "searchPlaceholder": "Search payees…",
+      "empty": "No payees yet",
+      "createAffordance": "Create payee \"{name}\"",
+      "createNew": "Create new payee",
+      "sharedOwnerPayeesLoadError": "Couldn't load payees for the shared account. Please try again."
+    }
+  }
+}

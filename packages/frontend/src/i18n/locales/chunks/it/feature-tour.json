@@ -1,0 +1,95 @@
+{
+  "featureTour": {
+    "title": "Cosa si può fare con MoneyMatter",
+    "description": "Una breve panoramica delle funzioni principali",
+    "position": "{current} di {total}",
+    "back": "Indietro",
+    "next": "Avanti",
+    "finish": "Inizia",
+    "sidebarToggle": "Mostra nella barra laterale",
+    "sidebarHint": "Questa sezione è stata nascosta durante la configurazione. Attivarla per aggiungerla di nuovo alla barra laterale. È possibile modificarla in qualsiasi momento in Impostazioni → Aspetto.",
+    "samples": {
+      "tags": {
+        "need": "Necessità",
+        "want": "Desiderio",
+        "must": "Indispensabile"
+      },
+      "goals": {
+        "trip": "Viaggio in Giappone",
+        "emergencyFund": "Fondo di emergenza",
+        "laptop": "Nuovo portatile"
+      },
+      "loans": {
+        "mortgage": "Mutuo",
+        "carLoan": "Prestito auto"
+      },
+      "assets": {
+        "apartment": "Appartamento",
+        "startup": "Quote di startup"
+      }
+    },
+    "slides": {
+      "dashboard": {
+        "label": "Bacheca",
+        "title": "Creare una bacheca su misura",
+        "description": "Scegliere i widget per flusso di cassa, spese, tracker e patrimonio netto, disporli a piacere ed esplorare le tendenze nel tempo."
+      },
+      "transactions": {
+        "label": "Sincronizzazione bancaria e importazione",
+        "title": "Importare le proprie transazioni",
+        "description": "Collegare le proprie banche per la sincronizzazione automatica, oppure importare CSV, OFX, estratti conto e dati da YNAB, Wallet o MS Money.",
+        "descriptionWithoutBanks": "Importare CSV, OFX, estratti conto e dati da YNAB, Wallet o MS Money."
+      },
+      "organize": {
+        "label": "Categorie ed etichette",
+        "title": "Tenere in ordine ogni transazione",
+        "description": "Ordinare le spese con categorie ed etichette e impostare regole che classificano automaticamente le nuove transazioni."
+      },
+      "budgets": {
+        "label": "Tracker",
+        "title": "Restare entro i limiti dei propri tracker",
+        "description": "Impostare limiti di spesa e seguire il ritmo delle spese, per accorgersi dei problemi prima di sforare."
+      },
+      "goals": {
+        "label": "Obiettivi di risparmio",
+        "title": "Risparmiare per ciò che conta",
+        "description": "Impostare un obiettivo per un viaggio, un'auto o un fondo di sicurezza e seguire i progressi."
+      },
+      "subscriptions": {
+        "label": "Abbonamenti",
+        "title": "Non perdere mai un pagamento ricorrente",
+        "description": "Monitorare abbonamenti e pagamenti pianificati, vedere quanto costano ogni mese e ricevere un promemoria prima della scadenza."
+      },
+      "investments": {
+        "label": "Investimenti",
+        "title": "Seguire i propri investimenti",
+        "description": "Monitorare portafogli e titoli con prezzi aggiornati, rendimenti e storico del valore."
+      },
+      "loans": {
+        "label": "Prestiti",
+        "title": "Estinguere i debiti con un piano",
+        "description": "Monitorare prestiti e debiti, vedere quanto costano in interessi e quando saranno estinti."
+      },
+      "net-worth": {
+        "label": "Patrimonio netto",
+        "title": "Vedere tutto ciò che si possiede",
+        "description": "Aggiungere immobili, veicoli e partecipazioni in startup per vedere il patrimonio netto completo, con gli asset confrontati con le passività."
+      },
+      "fire": {
+        "label": "FIRE",
+        "title": "Scoprire quando ci si può ritirare in anticipo",
+        "description": "Stimare quando risparmi e investimenti permetteranno di raggiungere l'indipendenza finanziaria."
+      },
+      "ai": {
+        "label": "IA",
+        "title": "Lasciare all'IA il lavoro ripetitivo",
+        "description": "L'IA classifica le transazioni e legge gli estratti conto. È possibile usare il proprio modello o collegare assistenti IA tramite MCP."
+      },
+      "optimizations": {
+        "label": "Ottimizzazioni",
+        "title": "Mantenere i dati in ordine",
+        "description": "Trovare i trasferimenti tra i propri conti, classificare con l'IA le transazioni rimaste e riconciliare i saldi con la banca."
+      }
+    }
+  }
+}

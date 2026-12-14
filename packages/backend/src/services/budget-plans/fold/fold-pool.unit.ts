@@ -26,11 +26,11 @@ const period = ({
 
 const foldWith = ({ assignments }: { assignments: FoldAssignment[] }) =>
   foldPlan({
-    plan: { carryPolicy: 'floor' },
+    plan: { carryPolicy: 'floor', ignoredCategoryIds: [] },
     periods: [
-      { id: 'jul', startDate: '2026-07-01', endDate: '2026-08-01' },
-      { id: 'aug', startDate: '2026-08-01', endDate: '2026-09-01' },
-      { id: 'sep', startDate: '2026-09-01', endDate: '2026-10-01' },
+      { id: 'jul', startDate: '2026-07-01', endDate: '2026-08-01', carryReset: false, note: null },
+      { id: 'aug', startDate: '2026-08-01', endDate: '2026-09-01', carryReset: false, note: null },
+      { id: 'sep', startDate: '2026-09-01', endDate: '2026-10-01', carryReset: false, note: null },
     ],
     lines: [
       {
@@ -123,6 +123,7 @@ describe('foldPool', () => {
       baselineAmount: 100,
       overrideAmount: null,
       carryPolicy: null,
+      autoCover: null,
     };
 
     const [recurring] = foldPool({

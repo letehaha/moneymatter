@@ -1,7 +1,6 @@
-import { ChangelogNotificationPayload, NOTIFICATION_TYPES } from '@bt/shared/types';
+import { ChangelogNotificationPayload, NOTIFICATION_PREFERENCE_DEFAULTS, NOTIFICATION_TYPES } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import Notifications from '@models/notifications.model';
-import { enqueueWebPushAfterCommit } from '@services/web-push/enqueue-web-push';
 import { QueryTypes } from 'sequelize';
 
 import { connection } from '../../models';
@@ -19,8 +18,11 @@ interface CreateReleaseNotificationParams {
 /**
  * Gets user IDs of users who have been active in the last N days.
  * Uses the ba_session table from better-auth to determine activity.
+ * `onlyAppUpdatesOn` drops users who turned off the app updates notification.
  */
-export async function getRecentlyActiveUserIds(): Promise<number[]> {
+export async function getRecentlyActiveUserIds({
+  onlyAppUpdatesOn = false,
+}: { onlyAppUpdatesOn?: boolean } = {}): Promise<number[]> {
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - RECENT_ACTIVITY_DAYS);
 
@@ -30,10 +32,16 @@ export async function getRecentlyActiveUserIds(): Promise<number[]> {
     SELECT DISTINCT u.id
     FROM "Users" u
     INNER JOIN ba_session s ON u."authUserId" = s."userId"
+    LEFT JOIN "UserSettings" us ON us."userId" = u.id
     WHERE s."updatedAt" >= :cutoffDate
+      AND (NOT :onlyAppUpdatesOn OR COALESCE(us.settings #>> '{notifications,appUpdates,enabled}', :appUpdatesDefault) <> 'false')
   `,
     {
-      replacements: { cutoffDate },
+      replacements: {
+        cutoffDate,
+        onlyAppUpdatesOn,
+        appUpdatesDefault: String(NOTIFICATION_PREFERENCE_DEFAULTS.appUpdates.enabled),
+      },
       type: QueryTypes.SELECT,
     },
   )) as { id: number }[];
@@ -71,7 +79,7 @@ export const createReleaseNotifications = withTransaction(
     }
 
     // Get recently active users
-    const userIds = await getRecentlyActiveUserIds();
+    const userIds = await getRecentlyActiveUserIds({ onlyAppUpdatesOn: true });
 
     if (userIds.length === 0) {
       logger.info('No recently active users found for release notification');
@@ -97,8 +105,7 @@ export const createReleaseNotifications = withTransaction(
       payload,
     }));
 
-    const created = await Notifications.bulkCreate(notifications);
-    enqueueWebPushAfterCommit({ notificationIds: created.map(({ id }) => id) });
+    await Notifications.bulkCreate(notifications);
 
     logger.info(`Created ${notifications.length} release notifications for version ${version}`);
 

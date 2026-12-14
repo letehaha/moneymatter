@@ -2,6 +2,7 @@ import {
   ACCOUNT_CATEGORIES,
   ASSET_CLASS,
   INVESTMENT_TRANSACTION_CATEGORY,
+  type RecordId,
   SECURITY_PROVIDER,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -143,6 +144,60 @@ describe('GET /stats/net-worth-drivers', () => {
       expect(buckets[1]!.savings).toEqual({ income: 1000, expenses: 1800, net: -800 });
     });
 
+    it('counts the interest of a loan payment as an expense whatever countPrincipalAsSpending says, matching the net-worth change', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const loan = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          initialBalance: 1000,
+          originalPrincipal: 1000,
+          currencyCode: global.BASE_CURRENCY_CODE,
+        }),
+        raw: true,
+      });
+      // Anchored at the window start, so the payments below move the loan balance.
+      await helpers.updateLoan({
+        id: loan.id,
+        payload: { currentBalance: 1000, currentBalanceAsOf: JAN.start },
+        raw: true,
+      });
+
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 1000,
+          transactionType: TRANSACTION_TYPES.income,
+          time: `${JAN.start}T10:00:00.000Z`,
+        }),
+        raw: true,
+      });
+      for (const countPrincipalAsSpending of [true, false]) {
+        await helpers.createTransaction({
+          payload: {
+            ...helpers.buildTransactionPayload({
+              accountId: account.id,
+              amount: 300,
+              time: `${JAN.start}T11:00:00.000Z`,
+            }),
+            transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+            destinationAccountId: loan.id as RecordId,
+            destinationAmount: 200,
+            countPrincipalAsSpending,
+          },
+          raw: true,
+        });
+      }
+
+      const { buckets } = await helpers.getNetWorthDrivers({ ...RANGE, raw: true });
+      const [cash, loanAfter] = await Promise.all([
+        helpers.getAccount({ id: account.id, raw: true }),
+        helpers.getLoanById({ id: loan.id, raw: true }),
+      ]);
+
+      expect(buckets[0]!.savings).toEqual({ income: 1000, expenses: 200, net: 800 });
+      // Cash fell by both payments and the debt by their principal, so net worth moved by income minus interest.
+      expect(Number(cash.currentBalance) + (loanAfter.currentBalance + 1000)).toBe(800);
+    });
+
     it('excludes transfers between the user own accounts', async () => {
       const [accountA, accountB] = await Promise.all([
         helpers.createAccount({ raw: true }),
@@ -244,6 +299,59 @@ describe('GET /stats/net-worth-drivers', () => {
       // clears, the partially refunded 1,000 leaves the 600 actually spent, and the 5,000
       // salary is the whole income side.
       expect(buckets[0]!.savings).toEqual({ income: 5000, expenses: 600, net: 4400 });
+    });
+
+    it('nets each side of a cross-month refund in its own transaction month', async () => {
+      const account = await helpers.createAccount({ raw: true });
+
+      const [expenseTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 2000,
+          transactionType: TRANSACTION_TYPES.expense,
+          time: '2026-01-10T10:00:00.000Z',
+        }),
+        raw: true,
+      });
+      const [refundTx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 500,
+          transactionType: TRANSACTION_TYPES.income,
+          time: '2026-02-05T10:00:00.000Z',
+        }),
+        raw: true,
+      });
+      await helpers.createSingleRefund({ originalTxId: expenseTx.id, refundTxId: refundTx.id });
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 1000,
+          transactionType: TRANSACTION_TYPES.income,
+          time: '2026-02-15T10:00:00.000Z',
+        }),
+        raw: true,
+      });
+
+      const { buckets } = await helpers.getNetWorthDrivers({ ...RANGE, raw: true });
+      expect(buckets[0]!.savings).toEqual({ income: 0, expenses: 1500, net: -1500 });
+      expect(buckets[1]!.savings).toEqual({ income: 1000, expenses: 0, net: 1000 });
+
+      const january = await helpers.getNetWorthDrivers({
+        from: JAN.start,
+        to: JAN.end,
+        granularity: 'monthly',
+        raw: true,
+      });
+      expect(january.buckets[0]!.savings).toEqual({ income: 0, expenses: 1500, net: -1500 });
+
+      const february = await helpers.getNetWorthDrivers({
+        from: FEB.start,
+        to: FEB.end,
+        granularity: 'monthly',
+        raw: true,
+      });
+      expect(february.buckets[0]!.savings).toEqual({ income: 1000, expenses: 0, net: 1000 });
     });
   });
 

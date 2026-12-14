@@ -4,9 +4,13 @@ import { useFittingChips } from './use-fitting-chips';
 
 const listWithChipsAt = (tops: number[]) => {
   const list = document.createElement('div');
-  for (const top of tops) {
+  for (const [index, top] of tops.entries()) {
     const chip = document.createElement('span');
-    Object.defineProperty(chip, 'offsetTop', { value: top });
+    Object.defineProperties(chip, {
+      offsetTop: { value: top },
+      offsetLeft: { value: tops.slice(0, index).filter((other) => other === top).length * 40 },
+      offsetWidth: { value: 36 },
+    });
     list.append(chip);
   }
   return list;
@@ -35,6 +39,20 @@ describe('useFittingChips', () => {
     await nextTick();
 
     expect(hiddenCount.value).toBe(0);
+  });
+
+  it('narrows the list to its visible chips only while some are hidden', async () => {
+    const { items, setListRef } = setup();
+    const list = listWithChipsAt([0, 0, 24]);
+    setListRef(list);
+    items.value = [1, 2, 3];
+    await nextTick();
+    expect(list.style.maxWidth).toBe('77px');
+
+    list.lastElementChild!.remove();
+    items.value = [1, 2];
+    await nextTick();
+    expect(list.style.maxWidth).toBe('');
   });
 
   it('re-measures when the items change', async () => {

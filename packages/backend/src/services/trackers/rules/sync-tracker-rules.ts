@@ -5,6 +5,7 @@ import { connection } from '@models/connection';
 import TrackerSuggestions from '@models/tracker-suggestions.model';
 import TrackerTransactions, { isRuleLinkMetadata } from '@models/tracker-transactions.model';
 import Trackers from '@models/trackers.model';
+import { liveTransactionExistsSql } from '@models/transactions-query/deletion-where';
 import { withTransaction } from '@services/common/with-transaction';
 import { statsTransactions } from '@services/stats/stats-transactions';
 import { subMinutes } from 'date-fns';
@@ -17,11 +18,12 @@ const VISIT_SYNC_COOLDOWN_MINUTES = 5;
 
 const findRuleMatchIds = async ({ tracker }: { tracker: Trackers }): Promise<Set<RecordId>> => {
   const trackerId = connection.sequelize.escape(tracker.id);
-  // ponytail: a split matches by any split's category and the whole transaction is linked; exact once splits become transactions.
   const { rows } = await statsTransactions({
     access: { creator: tracker.userId },
     planned: 'exclude',
     refunds: 'ignore',
+    // Membership, not amounts: a payment whose principal is out of spending still matches.
+    loanPrincipal: 'gross',
     window: { from: tracker.startDate ?? undefined, to: tracker.endDate ?? undefined },
     attributes: ['id'],
     where: {
@@ -42,6 +44,13 @@ const findRuleMatchIds = async ({ tracker }: { tracker: Trackers }): Promise<Set
           id: {
             [Op.in]: literal(
               `(SELECT tt."transactionId" FROM "TransactionTags" tt JOIN "TrackerTags" r ON r."tagId" = tt."tagId" WHERE r."trackerId" = ${trackerId})`,
+            ),
+          },
+        },
+        {
+          id: {
+            [Op.in]: literal(
+              `(SELECT s."transactionId" FROM "TransactionSplits" s JOIN "TransactionSplitTags" st ON st."splitId" = s."id" JOIN "TrackerTags" r ON r."tagId" = st."tagId" WHERE r."trackerId" = ${trackerId})`,
             ),
           },
         },
@@ -66,7 +75,14 @@ export const syncTrackerRules = withTransaction(
 
     const [matchIds, links, rejected] = await Promise.all([
       findRuleMatchIds({ tracker }),
-      TrackerTransactions.findAll({ where: { trackerId }, attributes: ['transactionId', 'metadata'] }),
+      // Trashed rows never match, so their rule links must stay out of cleanup to survive until restore.
+      TrackerTransactions.findAll({
+        where: {
+          trackerId,
+          [Op.and]: literal(liveTransactionExistsSql({ idColumnSql: '"TrackerTransactions"."transactionId"' })),
+        },
+        attributes: ['transactionId', 'metadata'],
+      }),
       TrackerSuggestions.findAll({
         where: { trackerId, status: TRACKER_SUGGESTION_STATUS.rejected },
         attributes: ['transactionId'],

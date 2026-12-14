@@ -58,11 +58,12 @@ export interface TransactionRow {
   location: string;
   tags: string[];
   splitDetails: string;
-  splits: Array<{ category: string; amount: number; note: string }> | null;
+  splits: Array<{ category: string; amount: number; note: string; tags: string[] }> | null;
   refundOf: string;
   linkedTransfer: string;
   subscription: string;
   isPlanned: boolean;
+  excludeFromStats: boolean;
 }
 
 export interface AccountRow {
@@ -153,6 +154,8 @@ export interface BudgetPeriodRow {
   spent: number;
   available: number;
   currency: string;
+  note: string;
+  periodNote: string;
 }
 
 export interface GoalRow {
@@ -178,6 +181,10 @@ export interface SubscriptionRow {
   amount: number | null;
   currency: string;
   frequency: string;
+  /** Unit of a custom frequency's step ('day', 'week', 'month', 'year'); empty for a preset. */
+  intervalUnit: string;
+  /** Count of a custom frequency's step; null for a preset. */
+  intervalCount: number | null;
   startDate: string;
   endDate: string;
   category: string;

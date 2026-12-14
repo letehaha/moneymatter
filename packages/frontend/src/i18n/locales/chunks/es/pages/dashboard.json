@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Personalizar",
       "addWidgets": "Añadir widgets",
       "emptyState": "Haga clic en Personalizar para añadir widgets",
-      "removeWidget": "Eliminar widget"
+      "removeWidget": "Eliminar widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Carteras",
           "ventures": "Proyectos",
           "vehicles": "Vehículos",
-          "loans": "Préstamos"
+          "loans": "Préstamos",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Cuentas:",
@@ -28,13 +48,15 @@
           "total": "Total:",
           "ventures": "Proyectos:",
           "vehicles": "Vehículos:",
-          "loans": "Préstamos:"
+          "loans": "Préstamos:",
+          "realAssets": "Real assets:"
         },
         "today": "Hoy",
         "vsPreviousPeriod": "vs período anterior",
         "spikePanel": {
           "accounts": "Cuentas",
           "portfolios": "Carteras",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Cambio impulsado por precios — detalles de transacciones próximamente",
           "noSignificantTransactions": "No hay transacciones significativas para esta fecha.",
           "seeAllTransactions": "Ver todas las transacciones"
@@ -81,16 +103,23 @@
       },
       "expensesStructure": {
         "title": "Estructura de gastos",
+        "incomeTitle": "Estructura de ingresos",
         "today": "Hoy",
         "vsPreviousPeriod": "vs período anterior",
-        "viewButton": "Ver"
+        "viewButton": "Ver",
+        "back": "Atrás",
+        "openInAnalytics": "Abrir en Análisis",
+        "metric": {
+          "expenses": "Gastos",
+          "income": "Ingresos"
+        },
+        "seeTransactions": "Ver transacciones"
       },
       "latestTransactions": {
         "title": "Últimas transacciones",
         "showAll": "Ver todas"
       },
       "subscriptions": {
-        "title": "Suscripciones y facturas",
         "titleSubscriptions": "Suscripciones",
         "titleBills": "Facturas",
         "titleAll": "Cargos recurrentes",
@@ -133,7 +162,7 @@
         "title": "Flujo de caja",
         "description": "Muestra su ahorro neto: ingresos menos gastos para el período seleccionado, con una tendencia de períodos anteriores",
         "vsPrevious": "vs anterior",
-        "notAvailable": "N/D",
+        "notAvailable": "N/A",
         "income": "Ingresos",
         "expenses": "Gastos",
         "saved": "Ahorrado",
@@ -180,7 +209,7 @@
       },
       "cashAccounts": {
         "vsLastMonth": "vs. el mes pasado",
-        "runwayUnit": "m",
+        "runwayUnit": "mes",
         "runwayLabel": "de gastos",
         "loadFailed": "No se pudieron cargar tus cuentas.",
         "runwayHint": {
@@ -188,6 +217,10 @@
           "critical": "Menos de 1 mes: muy poco buffer",
           "low": "1–3 meses: por debajo de lo recomendado",
           "good": "Más de 3 meses: rango recomendado"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {
@@ -203,6 +236,7 @@
           "ventures": "Ventures",
           "vehicles": "Vehículos",
           "loans": "Préstamos",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Créditos y descubiertos"
         }
       },
@@ -248,6 +282,9 @@
             "summary": "Días con ≥{percent}% de los gastos mensuales",
             "inputLabel": "Marcar un día cuando llegue",
             "hint": "Porcentaje del gasto total del mes pasado, 1–100%. Las marcas se muestran en modo \"vs. el mes pasado\"."
+          },
+          "compare": {
+            "label": "Compare with"
           },
           "saved": "Configuración actualizada"
         }
@@ -315,6 +352,29 @@
         "ended": "Finalizado",
         "create": "Crear un seguimiento"
       },
+      "tagAnalysis": {
+        "title": "Análisis de etiquetas",
+        "noTagsTitle": "Ninguna etiqueta seleccionada",
+        "noTagsDescription": "Escoge las etiquetas para comparar en la configuración del widget.",
+        "ofIncome": "de ingreso",
+        "remaining": "Sin asignar",
+        "targetTooltip": "Objetivo {value}%",
+        "settings": {
+          "titleLabel": "Title",
+          "tagsLabel": "Etiquetas",
+          "tagsPlaceholder": "Seleccionar etiquetas",
+          "targetsLabel": "Objetivos, %",
+          "targetsNoneSet": "Ninguno fijado",
+          "targetsSetCount": "{set} de {total} establecido",
+          "targetsEmpty": "Añadir etiquetas primero para establecer sus objetivos",
+          "targetPlaceholder": "Nada",
+          "percentBaseLabel": "Porcentaje de",
+          "percentBaseTags": "Etiquetas seleccionadas",
+          "percentBaseIncome": "Ingresos",
+          "includeTransfersLabel": "Incluye transferencias",
+          "includeTransfersDescription": "Cuenta transferencias a tus propias cuentas y portafolios como gastos"
+        }
+      },
       "emptyState": "No hay datos en el intervalo de tiempo seleccionado.",
       "registry": {
         "balanceTrend": {
@@ -374,7 +434,7 @@
           "description": "Porcentaje de ingresos pagados en impuestos, con una tendencia de 12 meses"
         },
         "budget": {
-          "name": "Presupuestos",
+          "name": "Presupuesto",
           "description": "Lo que queda en el actual período presupuestario, línea por línea"
         },
         "trackers": {
@@ -399,6 +459,10 @@
             "showReached": "Mostrar objetivos alcanzados"
           },
           "reachedSection": "Alcanzado"
+        },
+        "tagAnalysis": {
+          "name": "Análisis de etiquetas",
+          "description": "Mira cómo tu gasto se divide entre las etiquetas elegidas, como necesidades, deseos y ahorros"
         }
       }
     },
@@ -418,6 +482,8 @@
       "payAction": "Marcar como pagado",
       "listTitle": "Próximo",
       "dueCount": "{count} más",
+      "daysLate": "{count} mes tarde",
+      "overdueCount": "{count} atrasado",
       "nothingDue": "Nada en 3 días",
       "overdueHint": "Vencido desde %date%",
       "dueSoonHint": "Vence en los próximos 30 días",

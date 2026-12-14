@@ -64,6 +64,7 @@
         "savings": "Poupança",
         "taxes": "Impostos",
         "deficit": "Déficit",
+        "debtPaydown": "Debt paydown",
         "other": "Outros",
         "noData": "Nenhuma transação neste período",
         "noDataHint": "Escolha outro período ou clique em uma barra no gráfico acima",
@@ -95,27 +96,63 @@
         "comparisonPeriod": "Período anterior",
         "cumulativeNote": "Total acumulado até este ponto"
       },
+      "scope": {
+        "label": "Category scope",
+        "all": "All categories",
+        "up": "Up one level",
+        "transactions": "Transactions",
+        "count": "{count} category | {count} categories",
+        "more": "+{count}",
+        "allExcept": "All except {list}",
+        "clear": "Clear"
+      },
       "categoryBreakdown": {
         "title": "Detalhamento por categoria",
         "noData": "Sem dados para este período",
         "viewAll": "Ver todas as categorias",
-        "moreCount": "mais {count}"
+        "moreCount": "mais {count}",
+        "noSubcategory": "{name} · no subcategory",
+        "byLevel": "By level",
+        "detail": "Detail",
+        "others": "Others"
+      },
+      "hero": {
+        "vsPrevious": "{percent}% vs previous period",
+        "same": "Same as previous period"
+      },
+      "overTime": {
+        "title": "Over time",
+        "cumulative": "Cumulative",
+        "perPeriod": "Per period",
+        "granularity": {
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transactions",
+        "largest": "Largest",
+        "recent": "Recent"
       },
       "monthlyComparison": {
-        "title": "Comparação mensal",
         "allCategories": "Todas as categorias",
         "average": "Média",
         "total": "Total",
-        "vsLastMonth": "vs. mês anterior",
-        "viewTransactions": "Ver transações"
-      },
-      "cumulativeProgress": {
-        "title": "Progresso acumulado"
+        "vsPrevious": {
+          "monthly": "vs last month",
+          "quarterly": "vs last quarter",
+          "yearly": "vs last year"
+        },
+        "show": {
+          "monthly": "Show this month",
+          "quarterly": "Show quarter",
+          "yearly": "Show year"
+        }
       },
       "filters": {
         "button": "Filtros",
         "title": "Filtros",
-        "categories": "Categorias",
         "include": "Incluir",
         "exclude": "Excluir",
         "accounts": "Contas",
@@ -183,7 +220,6 @@
       "planLink": "Planejar o FIRE",
       "addToDashboard": "Adicionar ao painel",
       "addedToDashboard": "Progresso FIRE adicionado ao seu painel",
-      "addToDashboardFailed": "Não foi possível adicionar o widget. Tente de novo.",
       "saveFailed": "Não foi possível salvar suas premissas do FIRE. Tente de novo para manter suas alterações.",
       "loading": "Carregando plano FIRE",
       "loadFailed": "Não foi possível carregar os dados do seu plano FIRE.",
@@ -224,6 +260,7 @@
         "countsVentures": "Participações",
         "countsVehicles": "Veículos",
         "countsLoans": "Empréstimos",
+        "countsRealAssets": "Real assets",
         "countsHint": "Dinheiro e carteiras sempre contam. Parcelas de empréstimos já contam como gasto, por isso os empréstimos ficam desligados por padrão.",
         "archivedNote": "{count} conta arquivada, fora das estatísticas, ainda tem {amount}. {link} | {count} contas arquivadas, fora das estatísticas, ainda têm {amount}. {link}",
         "archivedNoteLink": "Revisar",
@@ -618,7 +655,8 @@
       "cash": "Dinheiro e contas",
       "investments": "Investimentos",
       "vehicles": "Veículos",
-      "ventures": "Participações"
+      "ventures": "Participações",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Todos os bens",

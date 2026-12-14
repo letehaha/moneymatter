@@ -47,7 +47,7 @@ const handleDismiss = (id: string) => {
       <!-- Sidebar mode: full-width button with label -->
       <template v-if="sidebar">
         <button
-          class="hover:bg-accent hover:text-accent-foreground text-muted-foreground relative inline-flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors"
+          class="hover:bg-hover hover:text-accent-foreground text-muted-foreground relative inline-flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors"
         >
           <BellIcon class="size-4 shrink-0" />
           <span>{{ t('notifications.title') }}</span>
@@ -61,7 +61,7 @@ const handleDismiss = (id: string) => {
       </template>
       <!-- Header mode: icon-only button -->
       <template v-else>
-        <Button variant="secondary" size="icon" class="relative">
+        <Button variant="secondary" size="icon" class="relative" :aria-label="t('notifications.title')">
           <BellIcon class="size-5" />
           <span
             v-if="unreadCount && unreadCount > 0"

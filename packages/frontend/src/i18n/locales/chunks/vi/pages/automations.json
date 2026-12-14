@@ -1,13 +1,13 @@
 {
   "automations": {
     "title": "Automations",
-    "subtitle": "Run on new transactions from bank sync and file imports. First matching rule wins — drag a rule to reorder.",
+    "subtitle": "Run on new transactions from bank sync, file imports, and API or MCP apps that ask for them. First matching rule wins — drag a rule to reorder.",
     "newAutomation": "New automation",
     "new": "New",
     "dragHint": "Drag to reorder",
     "toggleAriaLabel": "Enable automation",
     "menuAriaLabel": "Automation actions",
-    "disabledPill": "Đã tắt",
+    "disabledPill": "Disabled",
     "mcpTip": {
       "trigger": "Tips",
       "text": "You can manage automations with AI through an MCP connection — ask it to reorganize your rules, or check for duplicates and conflicts.",
@@ -19,8 +19,8 @@
       "disabled": "Only disabled",
       "empty": "No automations match this filter."
     },
-    "pausedMissingRef": "Paused — {refType} \"{label}\" was deleted",
-    "pausedMissingRefUnnamed": "Paused: a {refType} this rule referenced was deleted",
+    "pausedMissingRef": "Paused — {refType} \"{label}\" was removed",
+    "pausedMissingRefUnnamed": "Paused: a {refType} this rule referenced was removed",
     "matchStats": "{count} match · last {date} | {count} matches · last {date}",
     "matchStatsNever": "Never matched",
     "loadError": "Couldn't load automations. Check your connection and try again.",
@@ -34,11 +34,12 @@
       "then": "Then",
       "not": "not",
       "day": "day",
-      "more": "+{count} mục nữa",
+      "more": "+{count} more",
       "less": "Thu gọn",
       "noteReplace": "set note",
       "noteAppend": "append",
       "notePrepend": "prepend",
+      "excludeFromStats": "excluded from stats",
       "note": {
         "containsAny": "note has",
         "notContainsAny": "note lacks",
@@ -66,13 +67,13 @@
     },
     "emptyState": {
       "title": "No automations yet",
-      "description": "Automations categorize, tag, and annotate transactions the moment they arrive from a bank sync or a file import.",
+      "description": "Automations categorize, tag, and annotate transactions the moment they arrive from a bank sync, a file import, or an API or MCP app that asks for them.",
       "cta": "Create your first automation"
     },
     "delete": {
       "title": "Delete automation?",
       "description": "\"{name}\" will stop running on new transactions. Transactions it already categorized keep their category, tags, and note.",
-      "confirm": "Xóa"
+      "confirm": "Delete"
     },
     "notifications": {
       "deleteSuccess": "Automation deleted.",
@@ -86,12 +87,12 @@
       "note": "Note",
       "merchant": "Merchant",
       "payee": "Payee",
-      "amount": "Số tiền",
+      "amount": "Amount",
       "transactionType": "Transaction type",
       "account": "Account",
       "accountGroup": "Account group",
       "bankConnection": "Bank connection",
-      "dayOfMonth": "Ngày trong tháng"
+      "dayOfMonth": "Day of month"
     },
     "operators": {
       "contains_any": "contains any of",
@@ -112,6 +113,7 @@
       "set_payee": "Set payee",
       "add_tags": "Add tags",
       "set_note": "Set note",
+      "exclude_from_stats": "Exclude from stats",
       "noteMode": {
         "replace": "Replace",
         "append": "Append",
@@ -122,8 +124,8 @@
       "titleNew": "New automation",
       "titleEdit": "Edit automation",
       "back": "Back to automations",
-      "enabled": "Đã bật",
-      "nameLabel": "Tên",
+      "enabled": "Enabled",
+      "nameLabel": "Name",
       "namePlaceholder": "e.g. Groceries from Biedronka",
       "conditionsHeader": "Match {match} of these conditions",
       "matchAll": "all",
@@ -142,8 +144,7 @@
       "currencyPlaceholder": "Select a currency",
       "currency": {
         "transaction": "Transaction currency",
-        "base": "Base currency ({code})",
-        "specific": "in {code}"
+        "base": "Base currency ({code})"
       },
       "accountsPlaceholder": "Select accounts",
       "accountGroupPlaceholder": "Select an account group",
@@ -169,11 +170,11 @@
         "confirm": "Discard changes"
       },
       "preview": {
-        "title": "Bản xem trước",
+        "title": "Preview",
         "run": "Preview matches",
         "hint": "Finish the rule to preview which transactions it would match.",
         "summary": "{matched} of the last {scanned} transactions this rule could apply to",
-        "empty": "Không có kết quả phù hợp",
+        "empty": "No matches",
         "stale": "Conditions changed since this preview ran.",
         "error": "Could not run the preview. Please try again."
       },

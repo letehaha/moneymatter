@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sincronizar transacciones desde bancos neozelandeses de forma gratuita a través de una aplicación personal de Akahu"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Connect supported banks through Plaid Link"
         }
       },
       "monobank": {
@@ -313,12 +317,12 @@
         },
         "backButton": "Atrás",
         "connectingButton": "Conectando...",
-        "connectButton": "Conectar",
+        "connectButton": "Conectado",
         "loadingAccounts": "Cargando cuentas...",
         "accountsPreviewHint": "Se encontraron {count} cuenta(s). Se importarán todas las cuentas.",
         "importingButton": "Importando...",
         "importButton": "Importar {count} cuenta(s)",
-        "importSuccess": "{count} cuenta(s) sincronizada(s) correctamente",
+        "importSuccess": "Cuentas {count} conectadas. Las transacciones se sincronizan en segundo plano.",
         "skipButton": "Omitir",
         "skipTooltip": "Omita la importación para conectar solo cuentas específicas más tarde, o para volver a vincular cuentas existentes desde su configuración.",
         "errors": {
@@ -326,13 +330,21 @@
           "importFailed": "Error al importar las cuentas"
         }
       },
+      "plaid": {
+        "connectDescription": "Sign in to your bank through Plaid. Then choose which accounts MoneyMatter should sync.",
+        "continueButton": "Continue with Plaid",
+        "flowFailed": "Couldn't complete the Plaid connection. Try again.",
+        "restoredDescription": "This connection needs Plaid authorization again. Disconnect it without deleting your local accounts, then create a new Plaid connection without importing duplicate accounts. In each existing account's Data Connection settings, link the corresponding new bank account. When relinking a fresh Plaid Item on the same day as existing imported transactions, Plaid may assign new transaction IDs. Review same-day postings for duplicates.",
+        "resuming": "Resuming Plaid Link",
+        "resumeUnavailable": "There’s no Plaid session to resume in this tab. Return to Accounts and start again."
+      },
       "notifications": {
         "disconnectSuccess": "Integración desconectada correctamente",
         "disconnectFailed": "Error al desconectar la integración",
         "connectAccountsSuccess": "Cuentas conectadas correctamente",
         "connectAccountsFailed": "Error al conectar las cuentas",
-        "updateNameSuccess": "Nombre de la conexión actualizado correctamente",
-        "updateNameFailed": "Error al actualizar el nombre de la conexión",
+        "updateNameSuccess": "Conexión actualizada correctamente",
+        "updateNameFailed": "No se pudo actualizar la conexión",
         "connectionEstablished": "¡Conexión bancaria establecida correctamente!"
       },
       "details": {
@@ -372,7 +384,8 @@
           "syncFailed": "Error al iniciar la sincronización"
         },
         "actions": {
-          "renameButton": "Renombrar conexión",
+          "openExternalUrl": "Open external link",
+          "renameButton": "Editar conexión",
           "disconnectButton": "Desconectar integración",
           "manage": "Gestionar"
         },
@@ -401,7 +414,6 @@
           "accountsCount": "sin cuentas | {count} cuenta | {count} cuentas",
           "lastSync": "Última sincronización",
           "consent": "Consentimiento",
-          "every": "Cada {hours} h",
           "autoSyncOff": "Desactivada",
           "connectedOf": "{connected} de {total}",
           "connectedSub": "conectadas",
@@ -428,9 +440,11 @@
           "disconnect": "Desconectar"
         },
         "editName": {
-          "title": "Editar nombre de la conexión",
-          "description": "Asigne un nombre personalizado a su conexión para identificarla fácilmente.",
+          "title": "Editar conexión",
+          "description": "Actualizar el nombre para mostrar o enlace de portal de institución para esta conexión.",
           "label": "Nombre de la conexión",
+          "externalUrlLabel": "External URL (optional)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Guardando...",
           "save": "Guardar"
         },
@@ -483,7 +497,8 @@
         "lunchflow": "Simplemente conecte sus bancos en el lado de LunchFlow, luego cree y pegue su clave de API de LunchFlow",
         "simplefin": "SimpleFIN Bridge es un servicio de pago. Cree una cuenta puente, vincule su banco y pegue un token de configuración — no se requiere configuración de desarrollador.",
         "walutomat": "Requiere generar un par de claves RSA y subir la clave pública al panel de Walutomat",
-        "akahu": "Gratis para tus propias cuentas: crea una aplicación personal Akahu en my.akahu.nz, conecta tus bancos NZ allí, luego pega los dos tokens"
+        "akahu": "Gratis para tus propias cuentas: crea una aplicación personal Akahu en my.akahu.nz, conecta tus bancos NZ allí, luego pega los dos tokens",
+        "plaid": "No API key or setup token required."
       }
     },
     "connectionName": {

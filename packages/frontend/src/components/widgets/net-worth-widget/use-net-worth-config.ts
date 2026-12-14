@@ -18,9 +18,7 @@ export const useNetWorthConfig = () => {
 
   const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
   const saveWidgetConfig =
-    inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-      'dashboard-save-widget-config',
-    );
+    inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
   const isUpdating = ref(false);
 
@@ -40,7 +38,7 @@ export const useNetWorthConfig = () => {
     isUpdating.value = true;
 
     try {
-      await saveWidgetConfig({ widgetId: widgetConfigRef.value.widgetId, config: patch });
+      await saveWidgetConfig({ id: widgetConfigRef.value.id, config: patch });
     } catch (error) {
       captureException({ error, context: { scope: SENTRY_SCOPE } });
       addErrorNotification(t('errors.api.unexpectedError'));

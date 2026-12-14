@@ -3,22 +3,41 @@ import { useFormatCurrency } from '@/composable';
 import { cn } from '@/lib/utils';
 import { computed } from 'vue';
 
-import { type PanelContext, spendingPace } from '../helpers';
+import { type PanelContext, paceCaptionNumbers, panelPaceOf } from '../helpers';
 
 const props = defineProps<{ context: PanelContext }>();
 
 const { formatBaseCurrency } = useFormatCurrency();
 
-const pace = computed(() => spendingPace({ ...props.context.figures, ...props.context.period }));
+const pace = computed(() => panelPaceOf(props.context));
+
+const SPENT_BAR_CLASS = { over: 'bg-app-expense-color', ahead: 'bg-warning-text', ok: 'bg-success-text' } as const;
 
 const bars = computed(() => [
   {
     labelKey: 'budgetPlans.panel.spent',
     percent: pace.value.spentPercent,
-    class: pace.value.spentPercent > 100 ? 'bg-app-expense-color' : 'bg-success-text',
+    class: SPENT_BAR_CLASS[pace.value.state ?? 'ok'],
   },
-  { labelKey: 'budgetPlans.panel.elapsed', percent: pace.value.elapsedPercent, class: 'bg-muted-foreground/40' },
+  props.context.pace?.basisLabel === 'usual'
+    ? {
+        labelKey: 'budgetPlans.panel.usuallyByToday',
+        percent: props.context.pace.expectedPercent,
+        class: 'bg-muted-foreground/40',
+      }
+    : { labelKey: 'budgetPlans.panel.elapsed', percent: pace.value.elapsedPercent, class: 'bg-muted-foreground/40' },
 ]);
+
+const slowDownPerDay = computed(() => {
+  if (pace.value.state !== 'ahead' || !props.context.pace) return null;
+  return paceCaptionNumbers({
+    spent: pace.value.spent,
+    funded: pace.value.total,
+    available: props.context.figures.available,
+    expectedPercent: props.context.pace.expectedPercent,
+    daysLeft: pace.value.daysLeft,
+  }).perDay;
+});
 </script>
 
 <template>
@@ -32,6 +51,10 @@ const bars = computed(() => [
         <div :class="cn('h-full rounded-full', bar.class)" :style="{ width: `${Math.min(100, bar.percent)}%` }" />
       </div>
     </div>
+
+    <p v-if="slowDownPerDay !== null" class="text-warning-text tabular-nums">
+      {{ $t('budgetPlans.panel.slowDown', { perDay: formatBaseCurrency(slowDownPerDay) }) }}
+    </p>
 
     <div class="text-muted-foreground flex min-w-0 justify-between gap-3 text-xs">
       <span class="truncate tabular-nums">

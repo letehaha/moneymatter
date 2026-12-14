@@ -3,11 +3,11 @@
     "security": {
       "title": "Security settings",
       "description": "Manage your login methods, active sessions, and password",
+      "loadError": "Couldn't load your sign-in details.",
       "tabs": {
         "loginMethods": "Login methods",
         "activeSessions": "Active sessions",
         "password": "Password",
-        "backup": "Backup & restore",
         "dangerZone": "Danger zone"
       },
       "loginMethods": {
@@ -32,8 +32,8 @@
         "passkeys": {
           "title": "Passkeys",
           "noPasskeys": "No passkeys registered",
-          "passkeyCount": "{count} passkey(s) registered",
-          "addButton": "Thêm Passkey",
+          "passkeyCount": "{count} passkey registered | {count} passkeys registered",
+          "addButton": "Add passkey",
           "passkeyName": "Passkey",
           "added": "Added {date}",
           "rename": "Rename",
@@ -62,6 +62,7 @@
         "noSessions": "No active sessions found",
         "loadError": "We couldn't load your active sessions.",
         "revokeAllButton": "Sign out of all other sessions",
+        "revokeButton": "Sign out this session",
         "deviceTypes": {
           "unknownDevice": "Unknown device",
           "unknownBrowser": "Unknown browser"
@@ -132,7 +133,7 @@
       "wipeData": {
         "title": "Wipe all data",
         "warningFull": "{strong} This action removes everything in your workspace. Your login stays so you can start over.",
-        "warningStrong": "Cảnh báo:",
+        "warningStrong": "Warning:",
         "button": "Wipe data",
         "dialog": {
           "title": "Wipe all your data?",
@@ -189,10 +190,26 @@
         }
       },
       "backup": {
+        "automatic": {
+          "title": "Automatic backups",
+          "description": "A backup is saved every night after a day you used the app. The latest {count} are kept.",
+          "emptyTitle": "No automatic backups yet",
+          "empty": "The first one appears the night after you use the app.",
+          "loadFailed": "Couldn't load your automatic backups.",
+          "kinds": {
+            "preRestore": "Before restore"
+          },
+          "actions": {
+            "menuLabel": "Backup actions",
+            "download": "Download",
+            "restore": "Restore"
+          },
+          "downloadFailed": "Couldn't download this backup."
+        },
         "download": {
           "title": "Download backup",
           "description": "Save a complete, restorable copy of all your data as a zip file.",
-          "button": "Tải xuống",
+          "button": "Download",
           "loading": "Preparing...",
           "success": "Backup downloaded",
           "failed": "Could not create backup. Please try again.",
@@ -202,7 +219,7 @@
             "title": "What a backup leaves out",
             "intro": "Your backup includes all your data. For security, a couple of encrypted items can't travel with it and need setting up again after you restore:",
             "items": {
-              "bankConnectionsTerm": "Kết nối ngân hàng",
+              "bankConnectionsTerm": "Bank connections",
               "bankConnections": "{term} — access tokens are encrypted and tied to this server, so you'll reconnect each bank after restoring.",
               "aiKeysTerm": "AI API keys",
               "aiKeys": "{term} — stored encrypted, so you'll re-enter them after restoring."
@@ -219,12 +236,31 @@
           "invalidFileType": "Please choose a .zip backup file.",
           "fileTooLarge": "That backup is too large to restore (max {max}).",
           "readFailed": "Could not read that file. Please try again.",
+          "preview": {
+            "title": "What restoring changes",
+            "loading": "Comparing with your current data…",
+            "failed": "Couldn't compare this backup with your current data. You can still restore it.",
+            "match": "Your transactions, accounts, payees and tags match this backup. Other data, such as budgets and settings, may still differ.",
+            "other": "Everything else, such as budgets, categories and settings, also returns to this backup's state.",
+            "tables": {
+              "transactions": "Transactions",
+              "accounts": "Accounts",
+              "payees": "Payees",
+              "tags": "Tags"
+            },
+            "added": "{count} added since the backup will be removed",
+            "removed": "{count} deleted since the backup will come back",
+            "changed": "{count} changed since the backup will be reverted"
+          },
           "confirm": {
             "title": "Restore from backup?",
             "warning": "This replaces ALL your current data",
             "description": "Everything currently in your account will be permanently deleted and replaced with the contents of this backup. This cannot be undone.",
             "selectedFile": "Selected file: {name}",
-            "confirmLabel": "Khôi phục",
+            "selectedBackup": "Backup from {date}",
+            "safetyNet": "Your current data is saved as a \"Before restore\" backup first, so you can go back to it.",
+            "attachmentsLost": "Attachments deleted since this backup was made can't be brought back, because their files are gone.",
+            "confirmLabel": "Restore",
             "reconnectTitle": "After restoring, set these up again",
             "reconnectBankConnections": "Reconnect your bank connections",
             "reconnectAiKeys": "Re-enter your AI API keys (if you use any)"
@@ -252,7 +288,7 @@
             "title": "Restore complete",
             "description": "Your data has been restored from the backup.",
             "recordsHeading": "Restored records",
-            "warningsHeading": "Cảnh báo",
+            "warningsHeading": "Warnings",
             "noRecords": "No records were restored.",
             "doneButton": "Done"
           },
@@ -268,6 +304,8 @@
             "foreignReferenceDropped": "Dropped {count} row from \"{table}\" whose \"{column}\" referenced data outside this backup. | Dropped {count} rows from \"{table}\" whose \"{column}\" referenced data outside this backup.",
             "invalidRowDropped": "Dropped {count} \"{table}\" row that failed validation. | Dropped {count} \"{table}\" rows that failed validation.",
             "foreignReferenceNulled": "Cleared \"{column}\" on {count} row in \"{table}\" that referenced data outside this backup. | Cleared \"{column}\" on {count} rows in \"{table}\" that referenced data outside this backup.",
+            "rateSourceHeadersDropped": "An HTTP rate source was restored without its request headers, which never travel in a backup. Enter them again in that currency's rate source settings, or its rates stop updating. | {count} HTTP rate sources were restored without their request headers, which never travel in a backup. Enter them again in each currency's rate source settings, or their rates stop updating.",
+            "attachmentFileMissing": "{count} attachment wasn't restored because its file is no longer stored. | {count} attachments weren't restored because their files are no longer stored.",
             "unknown": "Some data in the backup was skipped or adjusted during the restore."
           },
           "failed": {
@@ -280,7 +318,7 @@
           "overlay": {
             "title": "Restoring your data",
             "description": "Please keep this tab open. We're replacing your data with your backup — this can take a moment.",
-            "preparing": "Đang chuẩn bị…",
+            "preparing": "Preparing…",
             "finishing": "Finishing up",
             "takingLong": "This is taking longer than usual. Your data is still being restored — please keep this tab open.",
             "unreachableTitle": "Can't reach the server",
@@ -289,8 +327,12 @@
             "dismiss": "Dismiss"
           }
         },
-        "attachmentsNotIncluded": "Transaction attachments (receipts, invoices and other files) are not included in backups and are not restored."
+        "attachmentsNotIncluded": "Attachment files (receipts, invoices and other documents) aren't stored in backups. A restore brings back every attachment whose file is still stored in your account."
       }
+    },
+    "backup": {
+      "title": "Backup",
+      "description": "Download, restore and schedule backups of all your data."
     }
   }
 }

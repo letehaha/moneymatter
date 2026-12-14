@@ -1,122 +1,122 @@
 ---
-title: Browser notifications
-description: Get your MoneyMatter notifications as browser notifications, even when the app is closed. How to turn them on for each browser and phone, what you can choose to receive, how to manage your devices, and what to do when they don't arrive.
+title: Notifications
+description: Find your notifications under the bell, mark them read or dismiss them, see what each kind means and where it takes you, and choose which alerts reach you in the app, on your iPhone, in your browser or by email.
 sidebar:
   order: 25
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Aside, Badge, Steps } from '@astrojs/starlight/components';
 import Screenshot from '~/components/screenshot.astro';
 
-The bell in the header lists your notifications while MoneyMatter is open. With browser notifications on, the same notifications also reach your device as a pop-up, even when the MoneyMatter tab or window is closed. Payment reminders for your subscriptions are the usual reason to turn them on.
+MoneyMatter sends you a notification when something needs your attention: a payment is due, a goal is reached, a bank sync confirmed your planned transactions, someone shared an account with you. They all collect under the bell at the top right of the app.
 
-Clicking a notification opens MoneyMatter on the page it is about and marks it as read.
+## The notification center
 
-<Aside type="note" title="Your server has to be set up for it">
-**Notifications** only appears in Settings when the server has push keys configured. If the page is missing, ask whoever runs your server. If that is you, see [Browser notifications](/getting-started/self-hosting/#browser-notifications) on the self-hosting page.
-</Aside>
+Click the bell in the header to open **Notifications**. A number on the bell shows how many you haven't read yet. Above 9 it shows **9+**.
 
-## What you get
+The list shows your 50 most recent notifications, newest first. Unread ones have a highlighted background and a bold title. Each one shows how long ago it arrived, for example "2 hours ago". If you have none, you'll see **No notifications yet**.
 
-Notifications are sorted into five groups. You turn each group on or off in **What to send**:
-
-| Group                     | What it covers                                                | Default |
-| ------------------------- | ------------------------------------------------------------- | ------- |
-| **Reminders**             | Scheduled payment reminders, tag reminders and budget alerts. | On      |
-| **Bank sync**             | Confirmed planned payments and transactions stuck as pending. | On      |
-| **Sharing and household** | Invitations, accepted or declined shares and household changes. | On    |
-| **System**                | Important messages about your account and this instance.      | On      |
-| **New releases**          | A message for every new MoneyMatter version.                  | Off     |
-
-These choices apply to all your devices and only change what is pushed. The bell still lists every notification.
-
-The pop-up shows the same title as the bell entry.
-
-## Turn them on for a device
-
-Each browser or phone is turned on separately. Open **Settings**, then **Notifications**, and switch on **Browser notifications on this device**. The browser asks for permission, so click **Allow**.
+The bell checks for new notifications every few minutes, so a new one can take a moment to show up.
 
 <Screenshot
-  src="/screenshots/settings/notifications-this-device.png"
-  alt="The Notifications settings page with the This device card showing the Browser notifications on this device switch turned on, and the What to send card with the five groups."
-  hint="Open /settings/notifications on an instance with push keys, in Safari or Chrome with notifications allowed. Turn the device switch on. Leave New releases off. Crop to the This device and What to send cards."
+  src="/screenshots/settings/notifications-popover.png"
+  alt="The Notifications popover opened from the bell in the header, with the unread count on the bell, the Mark all as read button, and a mix of read and unread notifications such as a payment reminder and a goal reached."
+  hint="With the seeded docs test user, create two or three notifications first: add a recurring payment due tomorrow with a 1-day reminder and let the reminder job run, or reach a goal by adding a transaction. Leave at least one unread and mark one read. Open the app, click the bell at the top right. Crop to the bell and the open popover."
 />
 
-The steps are slightly different on each browser.
+### Read, dismiss and open notifications
 
-### Safari on a Mac
+- **Open one**: click it. It's marked as read, and most kinds take you to what they're about, for example the payment, the goal or the account. See [what each notification is about](#what-each-notification-is-about).
+- **Mark all as read**: click **Mark all as read** at the top of the list. It only shows while you have unread notifications.
+- **Dismiss one**: click the × (**Dismiss notification**) at its top right. On a computer it shows when you hover over the notification or reach it with the keyboard; on a touch screen it's always there. It disappears from the list for good. Dismissing doesn't open it.
 
-Switch on the setting and click **Allow** in the prompt. Safari shows the prompt only after you click the switch.
+Clicking a notification that has nowhere to take you, such as a tag reminder, just marks it as read.
 
-Notifications arrive even when Safari is quit.
+When your account is [read-only](/settings/plans-and-billing/#read-only-mode), you can still open, mark read and dismiss notifications.
 
-### Chrome, Edge and Firefox
+## What each notification is about
 
-Switch on the setting and click **Allow** in the prompt.
+| Notification | When you get it | Clicking it opens |
+|---|---|---|
+| Payment reminder | Before a [recurring payment](/planned/recurring-payments/) is due, on the days you chose for [its reminders](/planned/recurring-payments/#schedule-and-reminders). Titled "Payment reminder" with the payment's name and due date. | The recurring payment |
+| Planned entries confirmed | A bank sync matched real transactions to your [planned transactions](/planned/planned-transactions/) and confirmed them, for example "2 planned entries confirmed". See [the notification](/planned/planned-transactions/#the-notification). | The account |
+| Smart tracking matches <Badge text="Plus" variant="tip" /> | A smart tracking scan added transactions to a [tracker](/planned/trackers/) or found some for you to review. The title names the tracker, for example "Groceries: 3 transactions added, 2 to review". | The tracker's transactions, ready to review |
+| Goal reached | A [goal](/goals/overview/#when-you-reach-a-goal) hit its target. Titled "Goal reached" with the goal's name and the amount you saved. | The goal |
+| Tag reminder | A [tag reminder](/transactions/tags/#tag-reminders) fired: **Tag Spending Alert** when spending passed your threshold, **Tag Activity Summary** for a scheduled check. | Nothing, it's only marked read |
+| Card payments haven't cleared | Some bank transactions have been pending for over a week. Titled "Some card payments haven't cleared". See [stuck pending transactions](/transactions/reconciliation/#resolve-stuck-pending-transactions). | Reconciliation, on its stuck pending list |
+| Watchlist alert | A security on a [watchlist](/investments/watchlist/#price-alerts) closed above or below your price, or moved more than your limit in a day, for example "AAPL closed below 180 USD". | The portfolio's watchlist |
+| Unrealized loss alert | One or more holdings fell past your [loss alert](#unrealized-loss-alerts) thresholds, for example "2 holdings crossed your loss alert", with each holding's loss. | The portfolio, or **Investments** when the holdings are in several portfolios |
+| Sharing and household | Someone shared an account or tracker with you, invited you to their household, or changed or ended your access. On your side, someone accepted, declined or left something you shared, an invitation expired, or its email couldn't be delivered. See [who is notified](/settings/household-and-sharing/#notifications). | An invitation opens the dialog to accept or decline it. Household notifications open **Household** or **Shared with me**. For a shared account, an acceptance or a failed invitation email opens the account. The rest, such as a declined, expired or revoked share of an account or tracker, are only marked read. |
+| New version | A new version of MoneyMatter was released. See [release notifications](#release-notifications). | Nothing; click **View on GitHub** to read the release notes |
+| Announcements | A message from the MoneyMatter team. | Its link, in a new tab, if it has one |
 
-The browser has to be running. If you quit it completely, notifications wait at the push service and arrive the next time you start the browser, as long as that happens within 24 hours. After that they are dropped. They are still in the bell.
+## Choose how you're notified
 
-### iPhone and iPad
-
-On an iPhone or iPad, notifications work only in MoneyMatter added to your Home Screen. They aren't offered in a normal Safari tab.
+Some kinds of notification have their own switches, so you can turn them off or choose where they reach you.
 
 <Steps>
 
-1. Open MoneyMatter in Safari.
-2. Tap the **Share** button, then **Add to Home Screen**.
-3. Open MoneyMatter from your Home Screen, not from Safari.
-4. Open **Settings**, then **Notifications**, and switch on **Browser notifications on this device**. Tap **Allow** in the prompt.
+1. Click the gear button (**Settings**) at the top right of the app.
+2. Under **Personal**, choose **General**.
+3. Scroll to the **Notifications** card, below the general settings.
 
 </Steps>
 
-If you open the Notifications page in Safari instead, it tells you to add MoneyMatter to the Home Screen first.
+Each kind has a switch and up to four channels:
 
-The number of unread notifications also shows on the app icon.
+- **In-app**: the notification under the bell.
+- **Push (iOS app)**: a push notification on your iPhone, if you use the MoneyMatter iPhone app. While push is on, **In-app** stays on too, because opening a push takes you to its notification in the app.
+- **Browser**: a [browser notification](/settings/browser-notifications/) on every browser where you turned them on. It only shows when your server is set up for browser notifications. Like push, it keeps **In-app** on.
+- **Email**: an email to your account's address.
 
-## If you blocked notifications
+| Setting | Covers | Starts as |
+|---|---|---|
+| **Watchlist alerts** | Price alerts on your watchlists | On, all channels. Each alert can also turn its own channels off. |
+| **Unrealized loss alerts** | Holdings that fell past your thresholds | Off. Once on: in-app, push and browser, no email. |
+| **Payment reminders** | Reminders before a recurring payment is due | On, all channels. Email also needs the email option on the payment itself. |
+| **Invitations** | Someone shares an account, tracker or household with you | On, in-app, push and browser. **Email** is always ticked and can't be changed, because the invitation email is the invitation itself. |
 
-If you tapped **Don't Allow** or closed the prompt with a block, the browser won't ask again and the switch is off. The page says that notifications are blocked and shows how to undo it for your browser. You can also reset it yourself:
+Turning a switch off stops that kind of notification on every channel. Changes save straight away and you'll see "Notification settings saved".
 
-- **Chrome:** click the icon left of the address bar, open **Site settings** and set **Notifications** to **Allow**.
-- **Edge:** click the icon left of the address bar, open **Permissions for this site** and set **Notifications** to **Allow**.
-- **Firefox:** click the icon left of the address bar, clear the blocked **Notifications** permission, then reload the page.
-- **Safari on a Mac:** open **Safari**, then **Settings**, then **Websites**, then **Notifications**, and set MoneyMatter to **Allow**.
-- **iPhone and iPad:** open the iOS **Settings** app, then **Notifications**, then **MoneyMatter**, and turn on **Allow Notifications**.
-
-Then come back to MoneyMatter, reload the page and switch the setting on.
-
-## Your devices
-
-The **Your devices** card lists every browser that receives notifications for your account. The one you are using is marked **This device**. Each device shows when something was last delivered to it, or **Never delivered**.
+Everything else in the table above, such as goals, tag reminders and planned confirmations, always arrives in the app and can't be turned off here.
 
 <Screenshot
-  src="/screenshots/settings/notifications-devices.png"
-  alt="The Your devices card listing two devices, one marked This device, each with the time of its last delivery and a trash icon, above the Send test notification button."
-  hint="Open /settings/notifications after enabling notifications in two browsers. Click Send test notification once so a Last delivery time shows. Crop to the Your devices card."
+  src="/screenshots/settings/notification-settings.png"
+  alt="The Notifications card in General settings with Watchlist alerts, Unrealized loss alerts with its two thresholds, Payment reminders and Invitations, each with In-app, Push (iOS app) and Email checkboxes."
+  hint="Open /settings/general with the seeded docs test user. Turn Unrealized loss alerts on so its thresholds and channels show. Scroll to the Notifications card below the General card and crop to that card."
 />
 
-- **Send a test:** click **Send test notification** to send a test to all your devices at once. A message reports how many were sent, how many failed and how many were removed. Use it to check that a new device works.
-- **Remove a device:** click the trash icon on its row and confirm. That device stops receiving notifications until you turn them on there again. If it is the browser you are using, its permission in the browser stays as it was.
+### Unrealized loss alerts
 
-Signing out on purpose, with **Sign out** in the user menu, also removes the browser you sign out of. If your session just expires, the device stays and notifications keep arriving. Switch the setting on again after you sign back in on a device that was removed.
+**Unrealized loss alerts** tell you when a holding in one of your portfolios has fallen a lot below what you paid for it. It's off until you turn it on.
 
-## If something doesn't work
+When it's on, set either or both thresholds:
 
-**There is no permission prompt.**
-- In Safari, the prompt only appears after you click the switch. Click it again.
-- On an iPhone or iPad, open MoneyMatter from the Home Screen icon. The prompt doesn't appear in a Safari tab.
-- If you blocked the site before, the browser won't ask again. See [If you blocked notifications](#if-you-blocked-notifications).
+- **Loss percentage**: alert when a holding is down at least this much from its cost. Starts at 10%.
+- **Loss amount**: or when the loss reaches this amount in your base currency, whatever the percentage. Starts at 500.
 
-**The switch is missing, or the page says the browser can't receive notifications.** Use a current version of Chrome, Edge, Firefox or Safari. Some embedded browsers don't support them.
+MoneyMatter checks once a day, after market prices update. You get one notification listing every holding that crossed a threshold. A holding won't alert again until it recovers above the threshold and drops past it again.
 
-**Notifications stopped arriving.** The browser can drop its push connection, for example after you clear site data or reset the permission. Open **Settings**, then **Notifications**, and switch the setting off and on again. A message may tell you to turn it on once more to finish. If **Send test notification** reports a removed device, the same applies: turn it on again on that device.
+## Release notifications
 
-**Notifications arrive late, or only after you open the browser.** Chrome, Edge and Firefox need to be running to show them. See [Chrome, Edge and Firefox](#chrome-edge-and-firefox).
+When a new version of MoneyMatter is released, you get a **New version** notification, for example "New version v1.42.0", with the release's name and a **View on GitHub** link to its release notes.
 
-**Nothing arrives for one kind of notification.** Check its group under **What to send**. **New releases** is off until you turn it on.
+It goes to everyone who used MoneyMatter in the 30 days before the release. Pre-releases and small maintenance releases don't send one.
+
+<Aside type="note" title="On a self-hosted install">
+Release notifications come from a GitHub webhook, so a [self-hosted](/getting-started/self-hosting/) install doesn't get them on its own. To receive them:
+
+1. Add `GITHUB_WEBHOOK_SECRET` with a random secret to your `.env`, and restart the backend.
+2. On a GitHub repository you control, add a webhook with the payload URL `https://<your-domain>/api/v1/webhooks/github`, content type `application/json`, the same secret, and only the **Releases** event.
+
+The webhook announces that repository's releases. A fork's webhook only fires for releases you publish on the fork, not for new MoneyMatter versions. Without the secret, everything else works as usual. You just don't get these notifications.
+</Aside>
 
 ## Related
 
-- [Security and account](/settings/security-and-account/)
-- [Tags](/transactions/tags/)
-- [Self-host MoneyMatter with Docker](/getting-started/self-hosting/)
+- [Recurring payments](/planned/recurring-payments/)
+- [Watchlist](/investments/watchlist/)
+- [Tags: tag reminders](/transactions/tags/#tag-reminders)
+- [Household and sharing](/settings/household-and-sharing/)
+- [Browser notifications](/settings/browser-notifications/)
+- [General settings](/settings/general-settings/)

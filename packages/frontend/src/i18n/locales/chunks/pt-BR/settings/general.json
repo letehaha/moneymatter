@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Geral",
-      "description": "Controle como seus dados financeiros são calculados e exibidos no app.",
+      "sections": {
+        "budget": "Budget and balances",
+        "categories": "Categories",
+        "transactions": "Transactions",
+        "accounts": "Account lists",
+        "other": "Other"
+      },
       "creditLimit": {
         "label": "Incluir limites de crédito no saldo",
         "description": "Quando ativado, os limites de crédito são descontados dos saldos das contas nas estatísticas e no gráfico de evolução do saldo. Assim, você vê sua posição financeira real em vez do crédito disponível.",
@@ -14,6 +19,13 @@
         "description": "Dia do mês em que seu ciclo de pagamento começa. O período padrão do painel vai deste dia até a véspera dele no mês seguinte.",
         "placeholder": "Escolha o dia",
         "successNotification": "Início do ciclo de pagamento atualizado"
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
+        "placeholder": "Select a timezone",
+        "successNotification": "Timezone updated",
+        "errorNotification": "Couldn't update the timezone"
       },
       "unrealizedLossAlert": {
         "label": "Unrealized loss alerts",
@@ -85,6 +97,21 @@
         "successNotification": "Configurações da lista de contas atualizadas",
         "errorNotification": "Não foi possível atualizar as configurações da lista de contas"
       },
+      "iosAddExpense": {
+        "label": "iPhone Add Expense",
+        "description": "Settings for the Add Expense shortcut on iPhone (Siri, Spotlight and the Action button).",
+        "showBankAccounts": {
+          "label": "Show bank-connected accounts",
+          "description": "Off by default: transactions on bank-connected accounts arrive through sync."
+        },
+        "hiddenCategories": {
+          "label": "Hidden categories",
+          "description": "Checked categories, with their subcategories, are hidden from the shortcut's category list.",
+          "placeholder": "None"
+        },
+        "successNotification": "iPhone Add Expense settings updated",
+        "errorNotification": "Failed to update iPhone Add Expense settings"
+      },
       "showUpcomingTransactions": {
         "label": "Mostrar próximas transações",
         "description": "Fixa no topo da lista de transações uma seção com pagamentos recorrentes atrasados e os que vencem nos próximos 3 dias.",
@@ -125,6 +152,42 @@
         "placeholder": "Escolha uma forma de pagamento",
         "successNotification": "Forma de pagamento padrão atualizada",
         "errorNotification": "Não foi possível atualizar a forma de pagamento padrão"
+      }
+    },
+    "transactions": {
+      "title": "Transactions & budgets",
+      "description": "Defaults for new transactions, categories and budget periods."
+    },
+    "bankSync": {
+      "title": "Bank sync",
+      "description": "How transactions from connected banks are imported and matched."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Choose which alerts reach you, and where.",
+      "successNotification": "Notification settings saved",
+      "channels": {
+        "inApp": "In-app",
+        "push": "Push (iOS app)",
+        "email": "Email"
+      },
+      "categories": {
+        "watchlistAlerts": {
+          "label": "Watchlist alerts",
+          "description": "Price alerts on securities in your portfolio watchlists. Each alert can also turn its own channels off."
+        },
+        "subscriptionReminders": {
+          "label": "Payment reminders",
+          "description": "Reminders before a recurring payment is due. Email also needs the email option on the payment itself."
+        },
+        "invitations": {
+          "label": "Invitations",
+          "description": "When someone shares an account, tracker or household with you."
+        },
+        "appUpdates": {
+          "label": "App updates",
+          "description": "What's new after each release."
+        }
       }
     }
   }

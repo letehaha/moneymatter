@@ -11,11 +11,41 @@ export type Plan = (typeof PLANS)[keyof typeof PLANS];
 export type BillingTier = Exclude<Plan, typeof PLANS.early_adopter>;
 export const BILLING_TIERS = [PLANS.essential, PLANS.plus] as const satisfies readonly BillingTier[];
 
+export const parseBillingTier = ({ value }: { value: string | null | undefined }): BillingTier | null =>
+  value && (BILLING_TIERS as readonly string[]).includes(value) ? (value as BillingTier) : null;
+
 export const BILLING_CYCLES = { month: 'month', year: 'year' } as const;
 export type BillingCycle = (typeof BILLING_CYCLES)[keyof typeof BILLING_CYCLES];
 
-export const BILLING_PROVIDERS = { stripe: 'stripe', apple: 'apple' } as const;
+/** `gift` rows are written on redemption of a gift code; no provider API stands behind them. */
+export const BILLING_PROVIDERS = { stripe: 'stripe', apple: 'apple', gift: 'gift' } as const;
 export type BillingProvider = (typeof BILLING_PROVIDERS)[keyof typeof BILLING_PROVIDERS];
+
+export const GIFT_DURATION_MONTHS = 12;
+/** An unredeemed code stops working this long after its email is sent. */
+export const GIFT_CODE_VALID_MONTHS = 12;
+export const GIFT_MAX_DELIVERY_DAYS = 365;
+export const GIFT_MESSAGE_MAX_LENGTH = 500;
+export const GIFT_NAME_MAX_LENGTH = 100;
+
+export interface CreateGiftCheckoutBody {
+  tier: BillingTier;
+  buyerName: string;
+  buyerEmail: string;
+  recipientName: string;
+  recipientEmail: string;
+  message?: string;
+  /** ISO instant the recipient email goes out; omitted or past means right after payment. */
+  deliverAt?: string;
+  /** Landing page path the checkout returns to, e.g. `/gift` or `/uk/gift`. */
+  returnPath?: string;
+}
+
+export interface RedeemGiftResponse {
+  tier: BillingTier;
+  currentPeriodStartsAt: string;
+  currentPeriodEndsAt: string;
+}
 
 export const SUBSCRIPTION_STATUSES = {
   active: 'active',
@@ -57,6 +87,9 @@ export const FEATURES = {
   budget_plan: 'budget_plan',
   smart_tracking: 'smart_tracking',
   goals: 'goals',
+  custom_currencies: 'custom_currencies',
+  portfolio_analytics: 'portfolio_analytics',
+  watchlist: 'watchlist',
 } as const;
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
 
@@ -71,6 +104,8 @@ export const FEATURE_TRIAL_DAYS = {
   [FEATURES.fire_planner]: 14,
   [FEATURES.smart_tracking]: 14,
   [FEATURES.goals]: 14,
+  [FEATURES.portfolio_analytics]: 14,
+  [FEATURES.watchlist]: 14,
 } as const satisfies Partial<Record<Feature, number>>;
 export type DayTrialableFeature = keyof typeof FEATURE_TRIAL_DAYS;
 export const DAY_TRIALABLE_FEATURES = Object.keys(FEATURE_TRIAL_DAYS) as DayTrialableFeature[];
@@ -95,6 +130,9 @@ const PLUS_FEATURES: readonly Feature[] = [
   FEATURES.invoice_matching,
   FEATURES.fire_planner,
   FEATURES.smart_tracking,
+  FEATURES.custom_currencies,
+  FEATURES.portfolio_analytics,
+  FEATURES.watchlist,
 ];
 /** Plus as of launch (2026-09-15), inlined: a feature added to ESSENTIAL_FEATURES later is paid for early adopters. */
 const EARLY_ADOPTER_FEATURES: readonly Feature[] = [
@@ -161,6 +199,8 @@ export interface BillingSubscriptionSummary {
   status: SubscriptionStatus;
   billingCycle: BillingCycle;
   currentPeriodEndsAt: string;
+  /** Set on a gift queued behind other paid access; it grants nothing before this. */
+  currentPeriodStartsAt?: string | null;
   scheduledChange: ScheduledChange | null;
 }
 
@@ -180,16 +220,21 @@ export interface Entitlements {
   featureTrials: Partial<Record<Feature, FeatureTrial>>;
 }
 
-/** Access continues while the status is entitled and the paid period has not elapsed. */
+/** Access runs while the status is entitled and `now` falls inside the paid period. */
 export const isEntitledSubscription = ({
   status,
   currentPeriodEndsAt,
+  currentPeriodStartsAt,
   now = Date.now(),
 }: {
   status: SubscriptionStatus;
   currentPeriodEndsAt: Date | string;
+  currentPeriodStartsAt?: Date | string | null;
   now?: number;
-}): boolean => ENTITLED_SUBSCRIPTION_STATUSES.includes(status) && new Date(currentPeriodEndsAt).getTime() > now;
+}): boolean =>
+  ENTITLED_SUBSCRIPTION_STATUSES.includes(status) &&
+  new Date(currentPeriodEndsAt).getTime() > now &&
+  (!currentPeriodStartsAt || new Date(currentPeriodStartsAt).getTime() <= now);
 
 /** Early adopters and trials hold Plus features without paying for Plus. */
 export const hasPaidPlus = ({

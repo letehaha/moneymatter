@@ -4,14 +4,15 @@ import { t } from '@i18n/index';
 import { ConflictError, ValidationError } from '@js/errors';
 import Users from '@models/users.model';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
-import { getOwnedSharedResourceSummary } from '@services/user/wipe-user-data.service';
+import { getOwnedSharedResourceSummary, hasSharedResources } from '@services/user/wipe-user-data.service';
 
 import { loadValidatedArchive } from './load-validated-archive';
 
 /**
  * Synchronous gate run before enqueuing a restore. Fully validates the upload —
  * base64/zip readability, manifest format version, per-file SHA-256, JSON
- * parseability, and the column tolerance against the live schema — rejecting
+ * parseability, the column tolerance against the live schema, and every amount
+ * against its currency's minor-unit range — rejecting
  * with a 422 (`ValidationError`) and a human-readable reason on any hard
  * failure. Then, like the wipe flow, it requires `acknowledgeSharing` when the
  * user owns shared resources, throwing the same 409 contract
@@ -21,17 +22,20 @@ export async function preflightRestore({
   userId,
   fileContent,
   acknowledgeSharing,
+  skipOwnerCheck,
 }: {
   userId: number;
   fileContent: string;
   acknowledgeSharing?: boolean;
+  /** For an archive read from the user's own stored backups, which no upload can reach. */
+  skipOwnerCheck?: boolean;
 }): Promise<void> {
   const { archive } = await loadValidatedArchive({ fileContent });
-  if (!isSelfHost()) await assertArchiveOwner({ userId, manifestUser: archive.manifest.user });
+  if (!isSelfHost() && !skipOwnerCheck) await assertArchiveOwner({ userId, manifestUser: archive.manifest.user });
 
   if (!acknowledgeSharing) {
     const summary = await getOwnedSharedResourceSummary({ userId });
-    if (summary.accounts.length > 0 || summary.households.length > 0) {
+    if (hasSharedResources(summary)) {
       throw new ConflictError({
         code: API_ERROR_CODES.wipeDataSharingAcknowledgementRequired,
         message:

@@ -28,7 +28,6 @@ const ManageTransactionDialogContent = defineAsyncComponent(
 const TransactionGroupDialog = defineAsyncComponent(
   () => import('@/pages/transaction-groups/transaction-group-dialog.vue'),
 );
-const LoanPaymentDialog = defineAsyncComponent(() => import('@/pages/loans/components/loan-payment-dialog/index.vue'));
 
 const props = withDefaults(
   defineProps<{
@@ -53,6 +52,7 @@ const props = withDefaults(
     hidePlannedMarker?: boolean;
     tagsVariant?: TagsIndicatorVariant;
     showAccount?: boolean;
+    rowClass?: (params: { tx: TransactionModel }) => string | undefined;
   }>(),
   {
     isTransactionRecord: false,
@@ -91,18 +91,8 @@ const rowKey = (index: number) => {
   return row === PLANNED_HEADER ? 'planned-header' : getDisplayItemKey(row, index);
 };
 
-// Transaction detail dialog (Dialog on desktop, Drawer on mobile). transfer_to_loan
-// pairs route to a separate, simpler loan dialog with its own visibility flag.
-const {
-  isDialogVisible,
-  dialogProps,
-  isCompactDialog,
-  handleRecordClick,
-  closeDialog,
-  isLoanDialogVisible,
-  loanDialogProps,
-  closeLoanDialog,
-} = useManageTransactionDialog();
+// Transaction detail dialog (Dialog on desktop, Drawer on mobile).
+const { isDialogVisible, dialogProps, isCompactDialog, handleRecordClick, closeDialog } = useManageTransactionDialog();
 
 // Scroll / virtualizer setup
 const scrollContainer = useScrollAreaContainer(props.scrollAreaId);
@@ -135,7 +125,7 @@ const {
   toggleTransaction,
   clearSelection,
   getUnselectableReason,
-  hasExternalSelected,
+  hasUndeletableSelected,
   selectedTotals,
   handleSelectAllToggle,
   isBulkEditDialogOpen,
@@ -195,7 +185,7 @@ watchEffect(() => {
       :selected-count="selectedCount"
       :is-all-selected="isAllSelected"
       :is-loading="isBulkLoading"
-      :has-external-selected="hasExternalSelected"
+      :has-undeletable-selected="hasUndeletableSelected"
       :selected-totals="selectedTotals"
       :matching-summary="matching?.summary"
       :is-grouping-blocked="isGroupingBlocked"
@@ -222,7 +212,7 @@ watchEffect(() => {
 
       <div v-else class="flex items-center gap-1">
         <slot name="row-leading" :tx="item as TransactionModel" />
-        <div class="min-w-0 flex-1">
+        <div :class="['min-w-0 flex-1', rowClass?.({ tx: item as TransactionModel })]">
           <TransactionRecord
             :tx="item as TransactionModel"
             :show-checkbox="enableBulkEdit"
@@ -239,7 +229,11 @@ watchEffect(() => {
             @selection-change="toggleTransaction"
           />
         </div>
-        <slot name="row-trailing" :tx="item as TransactionModel" />
+        <slot
+          name="row-trailing"
+          :tx="item as TransactionModel"
+          :open="() => handleRecordClick([item as TransactionModel, undefined])"
+        />
       </div>
     </DefineRowTemplate>
 
@@ -289,15 +283,5 @@ watchEffect(() => {
 
     <!-- Group detail dialog -->
     <TransactionGroupDialog v-model:open="isGroupDialogOpen" :key="groupDialogKey" :group-id="groupDialogId" />
-
-    <!-- Dedicated loan-payment dialog: opens for transfer_to_loan rows -->
-    <LoanPaymentDialog
-      v-if="loanDialogProps.loanAccount"
-      :open="isLoanDialogVisible"
-      :loan-account="loanDialogProps.loanAccount"
-      :transaction="loanDialogProps.transaction"
-      :opposite-transaction="loanDialogProps.oppositeTransaction"
-      @update:open="(value) => !value && closeLoanDialog()"
-    />
   </div>
 </template>

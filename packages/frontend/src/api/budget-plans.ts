@@ -6,6 +6,7 @@ import type {
   BudgetPlanDetails,
   BudgetPlanLineEntry,
   BudgetPlanLineGroup,
+  BudgetPlanLineTransactions,
   BudgetPlanModel,
   BudgetPlanPeriod,
   BudgetPlanPeriodView,
@@ -17,7 +18,10 @@ import type {
   CreateBudgetPlanResponse,
   SetBudgetLineGoalPayload,
   SetBudgetPlanAssignmentPayload,
+  SetBudgetPlanAssignmentsPayload,
+  SetBudgetPlanCarryResetPayload,
   SetBudgetPlanLayoutPayload,
+  SetBudgetPlanNotePayload,
 } from '@bt/shared/types';
 
 export const loadBudgetPlans = async (): Promise<BudgetPlanModel[]> =>
@@ -68,6 +72,20 @@ export const loadBudgetPlanScheduled = async ({
   planId: string;
   periodId: string;
 }): Promise<BudgetPlanScheduled> => api.get(`/budget-plans/${planId}/periods/${periodId}/scheduled`);
+
+export const loadBudgetLineTransactions = async ({
+  planId,
+  periodId,
+  lineId,
+  ...page
+}: {
+  planId: string;
+  periodId: string;
+  lineId: string;
+  limit?: number;
+  offset?: number;
+}): Promise<BudgetPlanLineTransactions> =>
+  api.get(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`, page);
 
 export const createBudgetPlanLine = async ({
   planId,
@@ -129,6 +147,49 @@ export const setBudgetPlanAssignment = async ({
 }): Promise<BudgetPlanPeriodView> =>
   api.put(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/assignment`, payload);
 
+export const setBudgetPlanAssignments = async ({
+  planId,
+  periodId,
+  payload,
+}: {
+  planId: string;
+  periodId: string;
+  payload: SetBudgetPlanAssignmentsPayload;
+}): Promise<BudgetPlanPeriodView> => api.put(`/budget-plans/${planId}/periods/${periodId}/assignments`, payload);
+
+export const setBudgetPlanCarryReset = async ({
+  planId,
+  periodId,
+  payload,
+}: {
+  planId: string;
+  periodId: string;
+  payload: SetBudgetPlanCarryResetPayload;
+}): Promise<BudgetPlanPeriodView> => api.put(`/budget-plans/${planId}/periods/${periodId}/carry-reset`, payload);
+
+export const setBudgetPlanLineNote = async ({
+  planId,
+  periodId,
+  lineId,
+  payload,
+}: {
+  planId: string;
+  periodId: string;
+  lineId: string;
+  payload: SetBudgetPlanNotePayload;
+}): Promise<BudgetPlanPeriodView> =>
+  api.put(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/note`, payload);
+
+export const setBudgetPlanPeriodNote = async ({
+  planId,
+  periodId,
+  payload,
+}: {
+  planId: string;
+  periodId: string;
+  payload: SetBudgetPlanNotePayload;
+}): Promise<BudgetPlanPeriodView> => api.put(`/budget-plans/${planId}/periods/${periodId}/note`, payload);
+
 export const updateBudgetPlan = async ({
   planId,
   payload,
@@ -141,6 +202,7 @@ export const updateBudgetPlan = async ({
     poolEnabled?: boolean;
     zeroSum?: boolean;
     expectedIncome?: number | null;
+    ignoredCategoryIds?: string[];
   };
 }): Promise<BudgetPlanDetails> => api.patch(`/budget-plans/${planId}`, payload);
 

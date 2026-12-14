@@ -1,12 +1,8 @@
 {
   "settings": {
     "notifications": {
-      "serverDisabled": {
-        "title": "Browser notifications are not set up",
-        "description": "This instance has no push keys configured, so it cannot send browser notifications. Ask the administrator to set the VAPID keys."
-      },
       "thisDevice": {
-        "title": "This device",
+        "title": "Browser notifications",
         "toggleLabel": "Browser notifications on this device",
         "toggleDescription": "Notifications arrive on this browser even when the tab or the whole browser is closed.",
         "unsupported": "This browser cannot receive push notifications. Open MoneyMatter in a current version of Chrome, Edge, Firefox or Safari to turn them on.",
@@ -29,32 +25,6 @@
           "tapAgain": "Turn this on once more to finish",
           "failed": "Could not turn on notifications for this device",
           "disableFailed": "Could not turn off notifications for this device"
-        }
-      },
-      "groups": {
-        "title": "What to send",
-        "description": "These choices apply to all your devices.",
-        "items": {
-          "reminders": {
-            "label": "Reminders",
-            "description": "Scheduled payment reminders, tag reminders and budget alerts."
-          },
-          "bankSync": {
-            "label": "Bank sync",
-            "description": "Confirmed planned payments and transactions stuck as pending."
-          },
-          "sharing": {
-            "label": "Sharing and household",
-            "description": "Invitations, accepted or declined shares and household changes."
-          },
-          "system": {
-            "label": "System",
-            "description": "Important messages about your account and this instance."
-          },
-          "releases": {
-            "label": "New releases",
-            "description": "A message for every new MoneyMatter version. Off by default."
-          }
         }
       },
       "devices": {

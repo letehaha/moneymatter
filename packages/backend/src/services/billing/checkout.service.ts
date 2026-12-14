@@ -5,10 +5,12 @@ import {
   PLANS,
   Plan,
   STRIPE_PRICE_IDS,
+  getActivePromotion,
   isEntitledSubscription,
   isTerminalStripeStatus,
   isTerminalSubscription,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { captureException } from '@js/utils/sentry';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
@@ -22,6 +24,22 @@ export const MANAGED_BY_APP_STORE =
   'Your subscription is billed through the App Store. Manage it in your Apple ID settings.';
 /** Created by hand under this fixed id in both Stripe modes, so no per-mode map. */
 const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50';
+
+/** Coupons never stack: the early-adopter half price outranks any sale. */
+const pickCouponId = ({
+  plan,
+  tier,
+  cycle,
+  now,
+}: {
+  plan: Plan | null;
+  tier: BillingTier;
+  cycle: BillingCycle;
+  now: Date;
+}): string | null =>
+  plan === PLANS.early_adopter
+    ? EARLY_ADOPTER_COUPON_ID
+    : (getActivePromotion({ now, tier, cycle })?.stripeCouponId ?? null);
 
 /**
  * Stripe-hosted checkout with Managed Payments: Stripe is the merchant of record,
@@ -55,6 +73,19 @@ export async function createCheckoutSession({
   if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.stripe && !isTerminalSubscription(s))) {
     throw new ValidationError({ message: ALREADY_SUBSCRIBED });
   }
+  const gift = subscriptions.find(
+    (s) =>
+      s.provider === BILLING_PROVIDERS.gift &&
+      isEntitledSubscription({ status: s.status, currentPeriodEndsAt: s.currentPeriodEndsAt }),
+  );
+  if (gift) {
+    throw new ValidationError({
+      message: t({
+        key: 'gifts.checkoutBlocked',
+        variables: { date: gift.currentPeriodEndsAt.toISOString().slice(0, 10) },
+      }),
+    });
+  }
   // Apple keeps a failed renewal in billing retry for up to 60 days with no access, so only
   // an entitled Apple row blocks paying on the web.
   if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
@@ -80,6 +111,7 @@ export async function createCheckoutSession({
     }
   }
 
+  const coupon = pickCouponId({ plan, tier, cycle, now: new Date() });
   const session = await getStripeClient().checkout.sessions.create({
     mode: 'subscription',
     line_items: [{ price: priceId, quantity: 1 }],
@@ -88,9 +120,7 @@ export async function createCheckoutSession({
     subscription_data: { metadata: { userId: String(userId) } },
     ...customerParams,
     // Stripe rejects a session that carries both `discounts` and `allow_promotion_codes`.
-    ...(plan === PLANS.early_adopter
-      ? { discounts: [{ coupon: EARLY_ADOPTER_COUPON_ID }] }
-      : { allow_promotion_codes: true }),
+    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
     success_url: `${PLAN_BILLING_URL}?checkout=success`,
     cancel_url: PLAN_BILLING_URL,
   });

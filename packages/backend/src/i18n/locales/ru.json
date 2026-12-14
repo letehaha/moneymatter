@@ -2,22 +2,31 @@
   "common": {
     "processAlreadyLocked": "Процесс синхронизации для \"{{lockKey}}\" уже заблокирован.",
     "serviceTemporarilyUnavailable": "Сервис временно недоступен. Попробуйте снова.",
-    "jobInterruptedByServerUpdate": "A server update interrupted this before it finished, so nothing was changed."
+    "jobInterruptedByServerUpdate": "Обновление сервера было прервано до его завершения, никаких изменений не было произведено."
   },
   "accounts": {
     "groupNotFound": "Группа или счёт не найдены",
     "accountNotFound": "Счёт не найден!",
     "accountUpdateFailed": "Не удалось обновить счёт",
-    "accountNoExternalId": "У счёта нет внешнего ID",
     "accountNoExternalIdMonobank": "У счёта нет внешнего ID Monobank",
     "accountNoExternalIdEnableBanking": "У счёта нет внешнего ID Enable Banking",
     "accountNotFoundForTransaction": "Счёт для этой транзакции не найден",
     "deleteBlockedByLoanPayments": "У этого счёта есть платежи по кредиту. Удалите или переназначьте их перед удалением счёта.",
+    "valueTrackedUseSetValue": "This account's value changes only through Set value.",
+    "purchaseFieldsAssetOnly": "Purchase details can only be set on asset accounts.",
+    "assetCategoryImmutable": "An account can't be changed to or from an asset.",
+    "deleteBlockedByTrashedLoanPayments": "У этого аккаунта есть платежи в Корзине. Удалите их, прежде чем удалять аккаунт.",
     "loanBalanceUseUpdateLoan": "Изменяйте остаток задолженности по кредиту на странице кредита, а не в настройках счёта.",
     "loanCategoryImmutable": "Категорию кредитного счёта нельзя изменить.",
     "dedicatedFlowCategoryNotAllowed": "Кредитные счета и счета транспортных средств должны создаваться через специальные эндпоинты, а не через общий эндпоинт счетов.",
-    "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
-    "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request"
+    "initialBalanceOnlySystem": "Начальный баланс может быть изменен только для ручных учетных записей",
+    "initialAndCurrentBalanceTogether": "Начальный баланс и текущий баланс не могут быть изменены в одном запросе",
+    "onlySystemAccountsCanBeLinked": "Только созданные вручную счета могут быть привязку к банку.",
+    "valueTrackedBankLinkNotAllowed": "Asset accounts can't be connected to a bank.",
+    "valuationDateTooEarly": "Значение даты не может быть установлено до 2000-01-01.",
+    "valuationDateInFuture": "A value can't be set for a future date.",
+    "valueTrackedNegativeValue": "Значение не может быть отрицательным.",
+    "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
   },
   "balanceAdjustment": {
     "defaultNote": "Корректировка баланса",
@@ -29,16 +38,18 @@
     "groupNotFound": "Группа не найдена",
     "groupUpdateFailed": "Не удалось обновить группу",
     "parentGroupNotExist": "Родитель с таким id не существует.",
-    "parentGroupCycle": "A group can't be placed inside itself or one of its own subgroups.",
+    "parentGroupCycle": "Группа не может быть размещена внутри самой себя или одной из своих подгрупп.",
     "parentGroupDoesNotExist": "Родительская группа не существует.",
     "accountNotFound": "Счёт с таким id не найден.",
-    "accountGroupNotFound": "Группа счетов с таким id не найдена."
+    "accountGroupNotFound": "Группа счетов с таким id не найдена.",
+    "valueTrackedAccountNotAllowed": "Asset accounts can't be added to account groups."
   },
   "categories": {
     "notFound": "Категория с указанным id не существует.",
     "systemCannotBeMoved": "Системные категории нельзя перемещать.",
     "parentNotFound": "Категория с таким parentId не существует.",
     "systemParentForbidden": "Системные категории нельзя использовать как родительские.",
+    "defaultCannotBeDeleted": "Эта категория содержит транзакции без категории и не может быть удалена.",
     "ownParent": "Категория не может быть родительской для самой себя.",
     "underOwnSubcategory": "Категорию нельзя переместить в её собственную подкатегорию.",
     "nestingTooDeep": "Категории нельзя вкладывать глубже чем на {{max}} уровней."
@@ -47,6 +58,8 @@
     "notFound": "Транзакция не найдена",
     "missingRequiredFields": "Отсутствует одно из обязательных полей: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "Поле destinationAmount обязательно при изменении суммы межвалютного перевода.",
+    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
+    "amountBelowSmallestUnit": "The amount is below the smallest unit of {{code}}.",
     "refundAndTransferNotAllowed": "Нельзя создать транзакцию, которая одновременно является возвратом и переводом",
     "notOwnTransaction": "На этом общем счёте вы можете редактировать или удалять только созданные вами транзакции.",
     "sharedAccountChangeNotSupported": "Перемещать транзакцию на другой счёт может только владелец счёта.",
@@ -55,13 +68,19 @@
     "cannotCreateWithParams": "Не удалось создать транзакцию с указанными параметрами",
     "idCannotBeChanged": "id нельзя изменить",
     "editReadonlyFields": "Попытка изменить доступные только для чтения поля внешнего счёта",
+    "preSeamTimeOnOrAfterLinkDay": "A manual transaction on a bank-linked account must stay dated before {{date}}, the day the account was linked.",
+    "manualRowOnOrAfterLinkDay": "This transaction is dated on or after {{date}}, the day the account was linked to the bank. From that day on, the bank's records are what counts, so it can't be edited or deleted.",
+    "manualRowOnOrAfterLinkDayCreate": "Your bank owns everything from {{date}} on, so a manual transaction must be dated before {{date}}.",
+    "bulkDeleteBankRowsSelected": "Transactions synced from your bank, and ones dated on or after the day the account was linked, can't be deleted.",
+    "oppositeLegOnBankAccount": "The other side of this transfer is on a bank-linked account, so this change isn't allowed there.",
+    "moveAcrossBankLinkedAccount": "A transaction can't be moved onto or off a bank-linked account. Delete it and add it again on the other account.",
     "changeTypeNotAllowed": "Нельзя изменять \"transactionType\" для несистемного счёта",
     "bothRefundFieldsNotAllowed": "Нельзя одновременно использовать \"refundedByTxIds\" и \"refundsTxId\". Выберите одно из этих полей.",
     "oppositeTransactionNotFound": "Не удалось найти противоположную транзакцию для обновления",
     "transactionIdNotExist": "Транзакция с указанным `id` не существует!",
     "notAuthorizedToEdit": "У вас нет прав на редактирование этой транзакции.",
     "cannotDeleteExternal": "Внешние транзакции нельзя удалять вручную",
-    "bulkDeleteLimitExceeded": "You can delete up to 500 transactions at once. Narrow the selection and try again.",
+    "bulkDeleteLimitExceeded": "Вы можете удалить не более 500 транзакций за раз. Сократите количество и повторите попытку.",
     "unexpectedDeleteIssue": "Возникла непредвиденная ошибка при удалении транзакции",
     "linkSelfNotAllowed": "Нельзя связать транзакцию саму с собой.",
     "linkSameTypeNotAllowed": "Нельзя связать транзакцию с другой транзакцией с тем же \"transactionType\".",
@@ -71,16 +90,26 @@
     "linkCannotFind": "Не удалось найти основную или противоположную транзакцию",
     "linkPlannedNotAllowed": "Запланированную транзакцию нельзя связать как перевод.",
     "linkSplitTransactionNotAllowed": "Транзакцию с разбиениями нельзя связать как перевод.",
+    "linkValuationNotAllowed": "A valuation can't be linked as a transfer.",
+    "valuationReadonlyFields": "A valuation's amount, type, account, date and planned state can't be changed. Set the value again for its date instead.",
     "invalidTagIds": "Один или несколько ID тегов недействительны или не принадлежат этому пользователю",
     "cannotEditPortfolioLinkedTransaction": "Нельзя редактировать транзакцию, связанную с портфелем. Сначала отвяжите её.",
     "refFieldsRequiredForTransferToPortfolio": "Для транзакций перевода в портфель необходимо указать валюту и сумму в валюте учёта.",
     "vehicleAccountReadonly": "Этот счёт отслеживает транспортное средство. Его стоимость можно изменить только на странице транспортного средства.",
+    "assetAccountReadonly": "An asset accepts no income, expenses or transfers. Its value changes only through Set value.",
+    "linkedAssetInvalid": "A transaction can only be linked to one of your own asset or vehicle accounts.",
+    "assetTotalsFlagNeedsLink": "Only a transaction linked to an asset can be left out of the asset's money in and out.",
+    "linkedAssetTransferNotAllowed": "Only an income or expense can be linked to an asset or vehicle.",
     "transferNatureChangeNotAllowed": "Нельзя изменить вид существующего перевода. Сначала отвяжите перевод, затем снова отметьте транзакцию.",
     "transferToLoanRequiresLoanDestination": "Для платежа по кредиту счёт назначения должен быть кредитным счётом.",
     "transferToLoanRelinkRequired": "Счёт назначения этого перевода является кредитным. Сначала отвяжите перевод, затем отметьте расход как платёж по кредиту.",
     "loanPaymentOverpay": "Платёж превышает оставшуюся сумму кредита.",
     "loanAccountReadonly": "Кредитные счета можно изменять только путём регистрации платежа. Используйте страницу кредита, чтобы добавить платёж.",
     "loanPaymentMustBeExpense": "Платёж по кредиту должен быть расходом — доходную транзакцию нельзя перевести на кредит.",
+    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
+    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
+    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
+    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
     "plannedMustBeStandalone": "Запланированная транзакция должна быть обычным доходом или расходом — переводы, возвраты и импортированные записи не поддерживаются.",
     "plannedAmountMustBePositive": "Сумма запланированной транзакции должна быть больше нуля.",
     "plannedAccountNotSupported": "Запланированные транзакции недоступны для кредитных счетов и счетов транспортных средств.",
@@ -91,8 +120,8 @@
     "plannedUnflipOnConnectedAccount": "Эта запланированная транзакция находится на счёте, подключённом к банку, поэтому банк подтвердит её автоматически. Удалите её, если она больше не ожидается.",
     "plannedCannotConfirmPayment": "Запланированная транзакция не может подтвердить платёж. Дождитесь её подтверждения, затем свяжите её.",
     "plannedCannotBeRefundLinked": "Запланированная транзакция не может участвовать в связи возврата.",
-    "paymentLegsNotAllowed": "Only a regular income or expense on your own account can be split across several accounts. Transfers, refunds, planned and category-split transactions can't.",
-    "inPaymentNotAllowed": "This transaction is part of a payment from several accounts. Remove it from the payment first.",
+    "paymentLegsNotAllowed": "Только регулярный доход или расходы на свой счет могут быть разделены по нескольким счетам. Переводы, возвраты, запланированные и транзакции, разделенные категории нельзя разделить.",
+    "inPaymentNotAllowed": "Эта транзакция является частью платежа из нескольких счетов. Сначала удалите её из платежа.",
     "paymentLegInvalidAccount": "Each new part must be on one of your other manual accounts.",
     "paymentLegDuplicateAccount": "Each new part must be on a different account.",
     "paymentLegEditThroughMain": "This is part of a payment from several accounts. Edit the main transaction instead.",
@@ -136,6 +165,8 @@
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
       "subscriptionConflict": "The selected transactions are linked to different subscriptions. Align their subscriptions before merging.",
+      "assetConflict": "The selected transactions are linked to different assets or vehicles. Align their links before merging.",
+      "assetSurvivorNotAllowed": "The transaction you keep is an out-of-wallet transfer or part of a multi-account payment, so it can't be linked to an asset or vehicle. Keep another transaction or remove the link first.",
       "accountDisconnected": "Can't restore: the account is no longer connected to the bank.",
       "bankCheckUnsupported": "Checking with the bank is only available for Enable Banking accounts.",
       "notPending": "Only pending transactions can be kept as booked.",
@@ -144,17 +175,28 @@
         "message_one": "1 transaction has been pending for over a week. Check it with your bank so your balance stays accurate.",
         "message_other": "{{count}} transactions have been pending for over a week. Check them with your bank so your balance stays accurate."
       }
+    },
+    "trash": {
+      "paymentNotTrashable": "Remove it from the payment first to delete it.",
+      "portfolioNotTrashable": "Unlink it from the portfolio first to delete it.",
+      "ventureNotTrashable": "Unlink it from the venture first to delete it.",
+      "accountTypeChanged": "This transaction can't be restored because its account type has changed.",
+      "loanPaymentLegMissing": "This loan payment can't be restored because its other side was deleted."
+    },
+    "plannedConfirmedNotification": {
+      "title_one": "{{count}} planned entry confirmed",
+      "title_other": "{{count}} planned entries confirmed"
     }
   },
   "budgets": {
     "budgetNotFound": "Бюджет не найден",
     "lineNotFound": "Tracker line not found",
-    "onlyOwnerCanDuplicate": "Only the owner can duplicate this tracker",
+    "onlyOwnerCanDuplicate": "Только владелец может продублировать этот трекер",
     "someTransactionIdsInvalid": "Некоторые ID транзакций недействительны",
     "transactionsAddedSuccessfully": "Транзакции успешно добавлены",
     "someCategoryIdsInvalid": "Некоторые ID категорий недействительны или не существуют",
-    "startDateAfterEndDate": "Start date must be on or before the end date",
-    "rulesNeedCategoryOrTag": "Pick at least one category or tag to add transactions automatically.",
+    "startDateAfterEndDate": "Дата начала должна быть не позднее даты окончания",
+    "rulesNeedCategoryOrTag": "Выберите хотя бы одну категорию или тег, чтобы автоматически добавлять транзакции.",
     "smartTracking": {
       "ownerOnly": "Only the tracker owner can change smart tracking.",
       "descriptionRequired": "Describe what this tracker is for to turn on smart tracking.",
@@ -173,7 +215,7 @@
     "intervalOutOfRange": "That interval is too long for this cadence.",
     "secondAnchorDayRequired": "A semi-monthly plan needs a second day of the month.",
     "secondAnchorDayNotAllowed": "A second day of the month only applies to semi-monthly plans.",
-    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart.",
+    "semiMonthlyDaysTooClose": "The two days of a semi-monthly plan must be at least 10 days apart, even in February.",
     "accountNotFound": "One of the selected accounts was not found.",
     "lineNotFound": "Budget line not found.",
     "goalNotFound": "Budget goal not found.",
@@ -185,13 +227,14 @@
     "lineCategoriesOverlap": "Another line of this plan already covers one of these categories in that period.",
     "periodNotFound": "Budget period not found.",
     "periodOutsideLifetime": "This period is outside the budget line's lifetime.",
+    "autoCoverPastPeriod": "Auto-cover can't be changed in a period that has ended. Change it in the current period or a later one.",
     "groupNotFound": "Line group not found.",
     "groupNotEmpty": "Move or archive the lines in this group before deleting it.",
     "layoutInvalid": "The layout must list every group of the plan once, and each of the plan's lines at most once.",
     "openEndedGoalCannotSnooze": "An open-ended goal can't be snoozed.",
     "zeroSumNeedsPool": "Keeping Ready to Assign at 0 needs a plan funded from a pool.",
     "suggestedGroups": {
-      "bills": "Счета",
+      "bills": "Платежи",
       "everyday": "Everyday",
       "life": "Life"
     }
@@ -208,6 +251,7 @@
     "reminderAlreadyExists": "Для этого тега уже существует идентичное напоминание",
     "amountThresholdRequired": "Для напоминаний по порогу суммы необходимо указать порог",
     "maxRemindersReached": "Достигнуто максимальное количество напоминаний (50)",
+    "amountThresholdRoundsToZero": "The threshold rounds to zero in your base currency (decimal places: {{decimals}}). Enter a larger amount.",
     "notifications": {
       "thresholdExceeded": {
         "title": "Предупреждение о расходах по тегу",
@@ -231,6 +275,26 @@
     "must": {
       "name": "Необходимо",
       "description": "Обязательные расходы, которых нельзя избежать"
+    },
+    "travel": {
+      "name": "Travel",
+      "description": "Trips and holidays"
+    },
+    "project": {
+      "name": "Project",
+      "description": "Renovations, events and other one-off projects"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Expenses for your business or work"
+    },
+    "tax-deductible": {
+      "name": "Tax-deductible",
+      "description": "Expenses you can claim on your taxes"
+    },
+    "reimbursable": {
+      "name": "Reimbursable",
+      "description": "Expenses someone will pay you back for"
     }
   },
   "investments": {
@@ -244,11 +308,13 @@
     "securitySearchResultNotRecognized": "Security search result is not recognized or has expired. Search for the security again.",
     "currencyForSecurityNotFound": "Валюта для ценной бумаги не найдена.",
     "currencyNotFound": "Валюта не найдена",
+    "customCurrencyNotSupported": "Portfolios support ISO 4217 currencies only. \"{{code}}\" is a custom currency",
     "transactionNotFound": "Инвестиционная транзакция не найдена",
     "userBaseCurrencyNotFound": "Базовая валюта пользователя не найдена",
     "insufficientSharesToSell": "Недостаточно бумаг для продажи. После этого обновления у вас останется {{adjustedQuantity}} бумаг, но вы пытаетесь продать {{sellQuantity}}.",
     "sourceAndDestinationMustDiffer": "Исходный и целевой портфели должны различаться",
     "transferAmountMustBePositive": "Сумма перевода должна быть больше нуля",
+    "transferCurrencyMustMatchAccount": "The transfer currency must match the destination account's currency ({{currency}}).",
     "sourcePortfolioNotFound": "Исходный портфель не найден",
     "destinationPortfolioNotFound": "Целевой портфель не найден",
     "sourceAccountNotFound": "Исходный счёт не найден",
@@ -256,6 +322,7 @@
     "cannotDeleteHoldingWithActivePosition": "Нельзя удалить позицию с активным остатком. Сначала продайте или переведите все бумаги.",
     "transactionAlreadyTransfer": "Транзакция уже отмечена как перевод и не может быть связана с портфелем.",
     "transactionAlreadyLinkedToPortfolio": "Транзакция уже связана с переводом в портфель.",
+    "linkedTransactionMustBelongToDestinationAccount": "The linked transaction must belong to the destination account.",
     "transactionAlreadyLinkedToVenture": "Транзакция уже связана с венчурной сделкой",
     "portfolioTransferNotFound": "Перевод в портфель не найден",
     "exchangeCurrenciesMustDiffer": "Валюты обмена должны различаться",
@@ -267,7 +334,30 @@
     },
     "unrealizedLossAlert": {
       "title_one": "{{count}} holding crossed your loss alert",
-      "title_other": "{{count}} holdings crossed your loss alert"
+      "title_other": "{{count}} holdings crossed your loss alert",
+      "emailCta": "Open investments",
+      "emailFooter": "You get this email because you turned on email for unrealized loss alerts in Settings."
+    },
+    "watchlist": {
+      "itemNotFound": "Watchlist item not found",
+      "sectionNotFound": "Watchlist section not found",
+      "alertNotFound": "Watchlist alert not found",
+      "securityAlreadyWatched": "This security is already on the watchlist",
+      "layoutInvalid": "The layout must list every section once and each item at most once",
+      "alertThresholdInvalid": "A price alert needs a price and a daily move alert needs a percentage",
+      "alertChannelRequired": "Choose at least one way to be notified",
+      "tooManyItems": "A watchlist can hold at most {{max}} securities",
+      "tooManySections": "A watchlist can have at most {{max}} sections",
+      "tooManyAlerts": "A watchlist security can have at most {{max}} alerts"
+    },
+    "watchlistAlert": {
+      "closeAbove": "{{symbol}} closed above {{price}} {{currency}}",
+      "closeBelow": "{{symbol}} closed below {{price}} {{currency}}",
+      "dailyMove": "{{symbol}} moved {{change}}% in a day",
+      "message": "Close on {{date}}: {{close}} {{currency}}",
+      "emailCta": "Open watchlist",
+      "emailFooter": "You get this email because you turned on email for these watchlist alerts.",
+      "digestSubject": "{{count}} watchlist alerts fired"
     }
   },
   "landingFaq": {
@@ -277,7 +367,11 @@
     "loanNotFound": "Кредит не найден.",
     "createAccountFailed": "Не удалось создать кредитный счёт",
     "deleteBlockedByPayments": "Для этого кредита зарегистрированы платежи. Удалите платежи перед удалением кредита.",
+    "securedByInvalidAccount": "A loan can only be secured by one of your own asset or vehicle accounts.",
     "linkPaymentsInvalidSelection": "Некоторые выбранные транзакции нельзя связать с этим кредитом.",
+    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
+    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
+    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
     "linkPaymentsOverpayConfirmation": "Эти платежи превышают оставшуюся задолженность. После подтверждения кредит будет погашен полностью; переплата не будет возвращена.",
     "unlinkPaymentNotFound": "Платёж по кредиту не найден.",
     "unlinkPaymentInvalidSelection": "Эта транзакция не является платежом по данному кредиту.",
@@ -288,13 +382,13 @@
     "connectionNotFound": "Подключение не найдено",
     "connectionNotFoundOrNotYours": "Подключение не найдено или не принадлежит вам",
     "providerNoReauthorization": "Провайдер {{providerType}} не поддерживает повторную авторизацию",
-    "providerNotFoundInRegistry": "Провайдер {{providerType}} не найден в реестре",
     "connectionIdNotFound": "Подключение к провайдеру банковских данных {{connectionId}} не найдено",
     "accountIdNotFound": "Счёт {{accountId}} не найден",
     "providerTypeMismatch": "Подключение {{connectionId}} относится к провайдеру {{actualType}}, а не {{expectedType}}",
     "providerAlreadyRegistered": "Провайдер {{providerType}} уже зарегистрирован. Нельзя регистрировать дубликаты провайдеров.",
     "providerNotRegistered": "Провайдер {{providerType}} не зарегистрирован. Доступные провайдеры: {{available}}",
-    "unexpected": "Непредвиденная ошибка."
+    "unexpected": "Непредвиденная ошибка.",
+    "clientUpdateRequired": "This version of the app is no longer supported. Please update it from the App Store."
   },
   "validation": {
     "dateInvalid": "\"date\" содержит некорректную дату."
@@ -315,6 +409,7 @@
     "failedToFetchCountries": "Не удалось получить список стран. Проверьте учётные данные.",
     "accountNotLinkedToConnection": "Счёт не найден или не привязан к этому подключению",
     "accountAlreadyConnectedToAnotherConnection": "Account \"{{account}}\" is already connected through \"{{connection}}\". Disconnect it there first.",
+    "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
     "cannotLoadBeforeLinkDate": "Нельзя загружать транзакции до даты привязки счёта ({{linkedAt}}). Счёт был привязан со стратегией \"forward-only\", чтобы предотвратить дублирование данных.",
     "dateRangeExceedsLimit": "Диапазон дат не может превышать 1 год.",
     "fromAfterTo": "Дата \"from\" должна быть раньше даты \"to\"",
@@ -336,9 +431,7 @@
       "invalidCredentialsFormat": "Некорректный формат учётных данных Monobank",
       "invalidApiToken": "Некорректный API-токен Monobank",
       "rateLimitExceeded": "Превышен лимит запросов API Monobank. Попробуйте снова через минуту.",
-      "accountNotFound": "Счёт {{accountExternalId}} не найден в Monobank",
       "accountReconnectRequired": "Этот счёт больше недоступен в Monobank. Переподключите Monobank, чтобы возобновить синхронизацию.",
-      "webhookNotImplemented": "handleWebhook для Monobank пока не реализован",
       "unknownCurrencyCode": "Неизвестный код валюты: {{numericCode}}",
       "geoBlocked": "Monobank блокирует запросы с IP-адреса этого сервера. Отключите VPN или используйте украинский IP-адрес.",
       "geoBlockedProduction": "Синхронизация Monobank временно недоступна. Мы уже уведомлены и работаем над проблемой. Если это срочно, обратитесь в поддержку."
@@ -374,8 +467,7 @@
       "invalidTokens": "Invalid Akahu tokens. Check the User Access Token and App ID Token from your Akahu app page.",
       "accountNoExternalId": "Account has no external ID for Akahu sync.",
       "accountNotFound": "Akahu account not found.",
-      "rateLimited": "Akahu is rate-limiting requests right now. Please try again shortly.",
-      "missingCurrency": "Akahu did not return a currency for this account."
+      "rateLimited": "Akahu is rate-limiting requests right now. Please try again shortly."
     },
     "simplefin": {
       "invalidCredentialsFormat": "Некорректный формат учётных данных SimpleFIN.",
@@ -390,8 +482,7 @@
     "walutomat": {
       "invalidCredentialsFormat": "Некорректный формат учётных данных Walutomat. Требуются API-ключ и закрытый ключ.",
       "invalidApiKey": "Некорректный API-ключ или закрытый ключ Walutomat.",
-      "accountNoExternalId": "У счёта Walutomat нет внешнего ID.",
-      "walletNotFound": "Кошелёк Walutomat для валюты {{currency}} не найден"
+      "accountNoExternalId": "У счёта Walutomat нет внешнего ID."
     }
   },
   "csvImport": {
@@ -410,22 +501,23 @@
     "amountColumnNotFound": "Столбец суммы \"{{columnName}}\" не найден в CSV",
     "invalidDefaultCurrency": "Некорректный код валюты по умолчанию: \"{{defaultCurrency}}\"",
     "payeeColumnNotFound": "Столбец получателя \"{{column}}\" не найден в заголовках CSV",
-    "currencyColumnNotFound": "Currency column \"{{columnName}}\" not found in CSV",
-    "invalidCurrencyRow": "Row {{row}}: invalid currency \"{{currency}}\"",
+    "currencyColumnNotFound": "Столбец валюты \"{{columnName}}\" не найден в CSV",
+    "invalidCurrencyRow": "Строка {{row}}: недопустимая валюта \"{{currency}}\"",
     "andMoreRows": "...and {{count}} more",
-    "invalidCurrencyCodes": "Invalid currency codes found:\n{{rows}}",
-    "unknownCurrencyCodes": "Unknown currency codes in CSV: {{codes}}. These currencies are not supported by the system.",
+    "invalidCurrencyCodes": "Найдены неверные коды валют:\n{{rows}}",
+    "unknownCurrencyCodes": "Неизвестные коды валюты в CSV: {{codes}}. Эти валюты не поддерживаются системой.",
     "currencyMismatchWarning": "Your CSV contains transactions in {{currencies}} but the selected account uses {{accountCurrency}}. All transactions will be imported using {{accountCurrency}}.",
-    "currencyNotSupported": "Currency \"{{currency}}\" is not supported by the system.",
-    "accountColumnNotFound": "Account column \"{{columnName}}\" not found in CSV",
-    "categoryColumnNotFound": "Category column \"{{columnName}}\" not found in CSV",
-    "tagColumnNotFound": "Tag column \"{{columnName}}\" not found in CSV",
+    "currencyNotSupported": "Валюта \"{{currency}}\" не поддерживается системой.",
+    "accountColumnNotFound": "Столбец счета \"{{columnName}}\" не найден в CSV",
+    "categoryColumnNotFound": "Столбец категории \"{{columnName}}\" не найден в CSV",
+    "tagColumnNotFound": "Столбец тегов \"{{columnName}}\" не найден в CSV",
     "transactionTypeColumnNotFound": "Transaction type column \"{{columnName}}\" not found in CSV",
     "accountMultipleCurrencies": "Account \"{{accountName}}\" has transactions with multiple currencies: {{currencies}}. System accounts can only have one currency.",
     "transactionTypeValuesNotCovered": "Transaction type column has values not covered by income/expense lists: {{uncovered}}. Found values: {{found}}",
     "selectedAccountNotFound": "The selected account was not found or does not belong to you.",
     "selectedCategoryNotFound": "The selected category was not found or does not belong to you.",
-    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one."
+    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one.",
+    "bankLinkChangedSinceReview": "The bank link of an account in this import changed after the review. Go back to the review step and run it again."
   },
   "ofxImport": {
     "noFileUploaded": "No file was uploaded. Send the OFX or QFX file as the raw request body.",
@@ -471,6 +563,7 @@
     "batchDeleteLinkedLoanTransfer": "Этот импорт связан с платежом по кредиту и не может быть отменён отдельно. Включите «также удалить связанные транзакции перевода», чтобы удалить его.",
     "batchDeleteInProgress": "An import batch is already being deleted. Wait for it to finish before starting another.",
     "batchDeleteImportStillRunning": "This import is still running. Wait for it to finish before undoing it.",
+    "batchDeleteInterruptedByServerUpdate": "A server update interrupted the delete. Part of the import may already be removed – delete it again to finish.",
     "importIntoBankLinkedAccount": "Account \"{{accountName}}\" is connected to a bank, so transactions cannot be imported into it. Choose another account or create a new one.",
     "statementImportInProgress": "A statement import is already running. Wait for it to finish before starting another one.",
     "importInterruptedByServerUpdate": "A server update interrupted this import. Transactions already saved were kept. Delete this import in \"Import History\" before importing the file again, or they will be duplicated.",
@@ -576,6 +669,7 @@
   "currencies": {
     "notSupportedForBaseCurrency": "Изменение базовой валюты на {{currency}} не поддерживается. Поддерживаются только следующие валюты: {{supportedCurrencies}}.",
     "listIsEmpty": "Список валют пуст",
+    "amountTooLarge": "{{code}} amounts can be at most {{max, number}}",
     "noBaseCurrency": "У пользователя не задана базовая валюта",
     "alreadyBaseCurrency": "Выбранная валюта уже является базовой",
     "baseCurrencyLockedByShares": "Нельзя изменить базовую валюту при наличии активных общих ресурсов. Сначала отзовите доступ или покиньте их.",
@@ -588,7 +682,35 @@
     "cannotFindForRefAmount": "Не удалось найти валюту для расчёта суммы в валюте учёта!",
     "cannotCalculateRefAmount": "Не удалось рассчитать сумму в валюте учёта",
     "currencyNotConnected": "Запрошенная валюта не подключена",
-    "exchangeRateNotAvailable": "Обменный курс {{baseCode}}/{{quoteCode}} на {{date}} недоступен"
+    "exchangeRateNotAvailable": "Обменный курс {{baseCode}}/{{quoteCode}} на {{date}} недоступен",
+    "unknownCurrencyCode": "Unknown currency code: {{code}}",
+    "invalidCode": "Invalid currency code \"{{code}}\". Use 2 to 16 letters or digits, e.g. \"USD\".",
+    "invalidCodeIso": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\".",
+    "invalidCodeWithCustom": "Invalid currency code \"{{code}}\". Use an ISO 4217 code, e.g. \"USD\", or one of your custom currencies: {{customCodes}}.",
+    "amountExceedsDecimals": "{{code}} allows at most {{decimals}} decimal places",
+    "customCurrencyNotFound": "Custom currency \"{{code}}\" was not found",
+    "customCurrencyIsoCode": "\"{{code}}\" is an ISO 4217 currency code and cannot be defined as a custom currency",
+    "customCurrencyAlreadyDefined": "You already have a currency with the code \"{{code}}\"",
+    "customCurrencyDecimalsInUse": "You can't change the decimals of {{code}} while your data uses it.",
+    "customCurrencyUseCustomEndpoint": "\"{{code}}\" is a custom currency. Remove it from your custom currencies instead",
+    "customCurrencyCannotBeBase": "\"{{code}}\" is a custom currency and cannot be the base currency",
+    "customCurrencyRateBetweenCustom": "Custom currencies are quoted in ISO currencies only: \"{{baseCode}}\" and \"{{quoteCode}}\" are both custom currencies",
+    "customCurrencyLastRate": "\"{{code}}\" is a custom currency and always needs a rate. Set a new rate instead of removing the last one",
+    "customCurrencyQuoteNotIso": "The rate of a custom currency must be given in an ISO currency, and \"{{code}}\" is a custom currency",
+    "customCurrencyRateNeedsQuote": "Set a base currency first, or give the rate of the custom currency in an ISO currency you hold",
+    "customCurrencyOneQuote": "A rate of {{code}} for one day can be quoted in one currency only.",
+    "customCurrencyRateNotManual": "{{code}} takes its rates from its rate source. Switch it to manual rates to set or remove a rate.",
+    "customCurrencyRemovalNeedsDate": "Name the day of the {{code}} rate to remove: a custom currency's rates are removed one day at a time.",
+    "customCurrencyRateViaPairs": "\"{{code}}\" is a custom currency. Change its rate from its exchange rate instead",
+    "customCurrencyDefinitionConflict": "Your own \"{{code}}\" has different decimals than the account owner's \"{{code}}\", so you can't add or edit \"{{code}}\" transactions on this shared account",
+    "rateSourceCurrencyNotHeld": "\"{{code}}\" is not in your currencies",
+    "rateSourceIsoNotAllowed": "Rate sources are for custom currencies only. Use live rates or your own rate for {{code}}.",
+    "rateHistoryIsoNotAllowed": "\"{{code}}\" is an ISO currency, so it has one undated rate and no rate history",
+    "rateSourceHttpsRequired": "Rates from an HTTP source must be fetched over https",
+    "rateSourceHeadersUnreadable": "Cannot read the saved request headers of \"{{code}}\" (the server secret changed). Enter the headers again",
+    "rateSourceFirstFetchFailed": "Couldn't get a rate for \"{{code}}\" from this source, so it wasn't saved. Check its settings and try again.",
+    "rateSourceLeavesNoRate": "\"{{code}}\" is a custom currency and always needs a rate. This source would leave it without one, so it wasn't saved.",
+    "rateSourceChangedMeanwhile": "The rate source of \"{{code}}\" changed while this one was being saved. Reload and try again."
   },
   "userSettings": {
     "userSettingsNotFound": "Настройки пользователя не найдены"
@@ -646,6 +768,7 @@
       "communication": "Связь и компьютер",
       "financial-expenses": "Финансовые расходы",
       "investments": "Инвестиции",
+      "business": "Business",
       "income": "Доходы",
       "other": "Другое"
     },
@@ -663,7 +786,6 @@
         "home-garden": "Дом и сад",
         "pets-animals": "Домашние животные",
         "electronics-accessories": "Электроника и аксессуары",
-        "gifts-joy": "Подарки и радость",
         "stationery-tools": "Канцелярия и инструменты",
         "free-time": "Досуг",
         "drugstore-chemist": "Аптека и бытовая химия"
@@ -700,7 +822,8 @@
         "books-audio-subscriptions": "Книги, аудио и подписки",
         "tv-streaming": "ТВ и стриминг",
         "holiday-trips-hotels": "Отпуск, поездки и отели",
-        "charity-gifts": "Благотворительность и подарки",
+        "gifts": "Gifts",
+        "charity": "Charity",
         "alcohol-tobacco": "Алкоголь и табак",
         "lottery-gambling": "Лотереи и азартные игры"
       },
@@ -725,6 +848,11 @@
         "financial-investments": "Финансовые инвестиции",
         "savings": "Сбережения",
         "collections": "Коллекции"
+      },
+      "business": {
+        "software-services": "Software & services",
+        "equipment": "Equipment",
+        "accounting-legal": "Accounting & legal"
       },
       "income": {
         "wage-invoices": "Зарплата и счета",
@@ -756,6 +884,16 @@
         "requiresAccountField": "Для автоматической записи требуется счёт, на который будет проведена транзакция.",
         "requiresAmountField": "Для автоматической записи требуются expectedAmount и expectedCurrencyCode.",
         "excludesMatchingField": "Автоматическая запись и правила сопоставления взаимно исключают друг друга."
+      },
+      "customInterval": {
+        "required": "A custom frequency needs an interval unit and count.",
+        "presetConflict": "An interval unit and count can only be set with the custom frequency.",
+        "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
+      },
+      "semiMonthly": {
+        "daysRequired": "A twice-a-month schedule needs both payment days.",
+        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
+        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
       }
     }
   },
@@ -832,10 +970,12 @@
   "auth": {
     "errors": {
       "passwordAlreadySet": "Your account already has a password.",
-      "passwordTooShort": "Пароль слишком короткий.",
-      "passwordTooLong": "Пароль слишком длинный.",
+      "passwordTooShort": "Password is too short.",
+      "passwordTooLong": "Password is too long.",
       "reauthenticationRequired": "For your security, sign in again to make this change.",
-      "signupsDisabled": "Signups are disabled by the administrator."
+      "signupsDisabled": "Signups are disabled by the administrator.",
+      "appleNonceInvalid": "Apple sign-in could not be verified. Please try again.",
+      "appleNonceServerMismatch": "Apple sign-in was refused: the address you connected to does not match this server's configured address (BETTER_AUTH_URL)."
     }
   },
   "backup": {
@@ -860,28 +1000,55 @@
         "malformedManifestEntry": "Backup archive has a malformed manifest entry for {{path}}.",
         "missingFile": "Backup archive is missing {{path}} listed in its manifest.",
         "checksumMismatch": "Backup file {{path}} failed its integrity check (checksum mismatch).",
+        "amountNotCents": "Backup file {{path}} is corrupt: it contains an invalid amount ({{value}}).",
         "differentAccount": "This backup was exported by a different account and cannot be restored here.",
+        "customCurrencyInvalid": "The backup's custom currency \"{{code}}\" has an invalid definition or rate source, so it cannot be restored",
+        "customCurrencyWithoutRate": "The backup's custom currency \"{{code}}\" needs a positive exchange rate against an ISO currency, or a peg to one, so it cannot be restored",
         "alreadyInProgress": "A backup restore is already in progress. Wait for it to finish before starting another.",
         "failed": "The backup restore failed. Your existing data was not changed."
       }
+    },
+    "stored": {
+      "notFound": "This backup no longer exists."
     }
   },
   "dataExport": {
     "tooManyRows": "Export would contain {{rowCount, number}} rows, which exceeds the limit of {{limit, number}}."
   },
   "goals": {
-    "goalNotFound": "Goal not found.",
-    "accountNotFound": "One of the selected accounts was not found.",
+    "goalNotFound": "Цель не найдена.",
+    "accountNotFound": "Один из выбранных счетов не найден.",
     "accountNotEligible": "{{accountName}} can't count toward a goal. Pick a cash, current, savings, investment or crypto account.",
     "shareCapacityExceeded": "{{accountName}} has {{free}}% free: you asked for {{requested}}%, and other goals already use {{usedByOtherGoals}}%.",
     "fixedAmountsBelowTarget": "Fixed amounts add up to {{total}} {{currencyCode}}, below the {{target}} {{currencyCode}} target. Raise an amount or count an account by percent.",
     "currencyRateUnavailable": "{{currencyCode}} can't be converted to your base currency right now. Pick another currency or try again later.",
     "reachedNotification": {
-      "title": "Goal reached: {{name}}",
+      "title": "Достигнута цель: {{name}}",
       "message": "You've saved {{amount}} {{currencyCode}}."
     }
   },
   "backgroundJobs": {
     "notFound": "This task is no longer running – the server may have restarted. Please try again."
+  },
+  "gifts": {
+    "invalidCode": "This gift code isn't valid. Check it for typos.",
+    "alreadyRedeemed": "This gift code has already been redeemed.",
+    "expired": "This gift code has expired.",
+    "coveredByLifetime": "Your lifetime plan already includes everything in this gift. You can pass the code on to someone else.",
+    "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
+    "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
+  },
+  "sharing": {
+    "permissions": {
+      "read": "View only",
+      "write": "Can edit",
+      "manage": "Can manage"
+    },
+    "householdPermissionChangedNotification": {
+      "title": "Your access to {{household}} is now \"{{permission}}\""
+    }
+  },
+  "onboardingSetup": {
+    "alreadyCompleted": "Setup has already been completed."
   }
 }

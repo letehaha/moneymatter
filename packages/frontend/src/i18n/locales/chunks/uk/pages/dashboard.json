@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Додати віджети",
+      "description": "Оберіть віджети, які потрібно додати на головну сторінку.",
+      "allAdded": "Усі віджети вже на головній сторінці."
+    },
     "editMode": {
       "customize": "Налаштувати",
       "addWidgets": "Додати віджети",
-      "emptyState": "Натисніть Налаштувати, щоб додати віджети",
-      "removeWidget": "Видалити віджет"
+      "emptyState": "Відкрийте «Налаштувати», щоб додати віджети",
+      "removeWidget": "Видалити віджет",
+      "layout": {
+        "density": "Щільність",
+        "densityTight": "Щільна",
+        "densityCompact": "Компактна",
+        "densityStandard": "Стандартна",
+        "whenMoving": "Під час переміщення віджета",
+        "placementStack": "Притискати вгору",
+        "placementStackHint": "Віджети піднімаються вгору, щоб заповнити порожнечі",
+        "placementFree": "Вільне розміщення",
+        "placementFreeHint": "Віджети залишаються там, куди ви їх перемістили",
+        "recommended": "Рекомендовано",
+        "resetSizes": "Скинути розміри",
+        "resetSizesHint": "Скинути розмір кожного віджета до типового"
+      }
     },
     "widgets": {
       "common": {
@@ -20,7 +39,8 @@
           "portfolios": "Портфелі",
           "ventures": "Венчури",
           "vehicles": "Транспорт",
-          "loans": "Кредити"
+          "loans": "Кредити",
+          "realAssets": "Реальні активи"
         },
         "tooltip": {
           "accounts": "Рахунки:",
@@ -28,15 +48,18 @@
           "total": "Загалом:",
           "ventures": "Венчури:",
           "vehicles": "Транспорт:",
-          "loans": "Кредити:"
+          "loans": "Кредити:",
+          "realAssets": "Реальні активи:"
         },
         "today": "Сьогодні",
         "vsPreviousPeriod": "до попереднього періоду",
         "spikePanel": {
           "accounts": "Рахунки",
           "portfolios": "Портфелі",
+          "realAssets": "Реальні активи",
           "priceDrivenChange": "Зміна, викликана цінами — деталі транзакцій незабаром",
           "noSignificantTransactions": "Немає значних транзакцій для цієї дати.",
+          "exchangeRateChange": "Немає значних транзакцій за цю дату. Зміна курсів обміну вплинула на вартість ваших рахунків в іноземній валюті.",
           "seeAllTransactions": "Переглянути всі транзакції"
         },
         "spikeSettings": {
@@ -81,16 +104,23 @@
       },
       "expensesStructure": {
         "title": "Витрати за категоріями",
+        "incomeTitle": "Доходи за категоріями",
         "today": "Сьогодні",
         "vsPreviousPeriod": "до попереднього періоду",
-        "viewButton": "Переглянути"
+        "viewButton": "Переглянути",
+        "back": "Назад",
+        "openInAnalytics": "Відкрити в Аналітиці",
+        "metric": {
+          "expenses": "Витрати",
+          "income": "Доходи"
+        },
+        "seeTransactions": "Переглянути транзакції"
       },
       "latestTransactions": {
         "title": "Останні транзакції",
         "showAll": "Показати всі"
       },
       "subscriptions": {
-        "title": "Підписки та рахунки",
         "titleSubscriptions": "Підписки",
         "titleBills": "Рахунки до сплати",
         "titleAll": "Регулярні платежі",
@@ -188,6 +218,10 @@
           "critical": "Менше 1 міс.: дуже малий запас",
           "low": "1–3 міс.: нижче рекомендованого",
           "good": "3+ міс.: рекомендований рівень"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Приховані рахунки",
+          "hiddenAccountsPlaceholder": "Немає прихованих рахунків"
         }
       },
       "assetsLiabilities": {
@@ -203,6 +237,7 @@
           "ventures": "Венчури",
           "vehicles": "Транспорт",
           "loans": "Кредити",
+          "realAssets": "Реальні активи",
           "creditAndOverdrafts": "Кредитні картки та овердрафти"
         }
       },
@@ -248,6 +283,9 @@
             "summary": "Дні з ≥{percent}% місячних витрат",
             "inputLabel": "Позначати день, коли він досягає",
             "hint": "Частка від загальних витрат минулого місяця, 1–100%. Позначки видно в режимі «до минулого місяця»."
+          },
+          "compare": {
+            "label": "Порівняти з"
           },
           "saved": "Налаштування оновлено"
         }
@@ -314,6 +352,29 @@
         "empty": "Трекерів ще немає",
         "ended": "Завершено",
         "create": "Створити трекер"
+      },
+      "tagAnalysis": {
+        "title": "Аналіз тегів",
+        "noTagsTitle": "Теги не вибрано",
+        "noTagsDescription": "Виберіть теги для порівняння в налаштуваннях віджета.",
+        "ofIncome": "від доходу",
+        "remaining": "Нерозподілене",
+        "targetTooltip": "Ціль: {value}%",
+        "settings": {
+          "titleLabel": "Назва",
+          "tagsLabel": "Теги",
+          "tagsPlaceholder": "Виберіть теги",
+          "targetsLabel": "Цілі, %",
+          "targetsNoneSet": "Не задано",
+          "targetsSetCount": "Задано {set} із {total}",
+          "targetsEmpty": "Спочатку додайте теги, щоб задати для них цілі",
+          "targetPlaceholder": "Немає",
+          "percentBaseLabel": "Відсоток від",
+          "percentBaseTags": "Вибраних тегів",
+          "percentBaseIncome": "Доходу",
+          "includeTransfersLabel": "Враховувати перекази",
+          "includeTransfersDescription": "Рахувати перекази на ваші рахунки й портфелі як витрати"
+        }
       },
       "emptyState": "Немає даних за вибраний період часу.",
       "registry": {
@@ -399,6 +460,10 @@
             "showReached": "Показувати досягнуті цілі"
           },
           "reachedSection": "Досягнуті"
+        },
+        "tagAnalysis": {
+          "name": "Аналіз тегів",
+          "description": "Дивіться, як ваші витрати розподіляються між вибраними тегами, як-от потреби, бажання й заощадження"
         }
       }
     },
@@ -418,6 +483,8 @@
       "payAction": "Позначити як сплачено",
       "listTitle": "Найближчі",
       "dueCount": "До сплати: {count}",
+      "daysLate": "{count} дн. простр.",
+      "overdueCount": "Прострочено: {count}",
       "nothingDue": "Найближчі 3 дні без платежів",
       "overdueHint": "Прострочено з {date}",
       "dueSoonHint": "Строк оплати протягом 3 днів",

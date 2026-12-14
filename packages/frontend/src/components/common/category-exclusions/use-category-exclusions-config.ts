@@ -10,9 +10,7 @@ import { type Ref, computed, inject } from 'vue';
 export const useCategoryExclusionsConfig = () => {
   const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
   const saveWidgetConfig =
-    inject<(params: { widgetId: string; config: Record<string, unknown> }) => Promise<void>>(
-      'dashboard-save-widget-config',
-    );
+    inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
   const excludedCategoryIds = computed<string[]>(() => {
     const ids = widgetConfigRef?.value?.config?.excludedCategoryIds;
@@ -24,7 +22,7 @@ export const useCategoryExclusionsConfig = () => {
     if (!saveWidgetConfig || !widgetConfigRef?.value) return;
 
     await saveWidgetConfig({
-      widgetId: widgetConfigRef.value.widgetId,
+      id: widgetConfigRef.value.id,
       config: { excludedCategoryIds: categoryIds },
     });
   };

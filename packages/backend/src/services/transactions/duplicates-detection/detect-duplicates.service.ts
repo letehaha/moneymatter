@@ -1,5 +1,11 @@
-import { Cents, TRANSACTION_TYPES, asCents } from '@bt/shared/types';
+import { type Decimal, TRANSACTION_TYPES } from '@bt/shared/types';
+import { getCurrencyDecimals } from '@common/lib/currency-precision';
+import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
+import * as Accounts from '@models/accounts.model';
 import * as Transactions from '@models/transactions.model';
+import { importDayKey } from '@services/import-export/core/duplicates/import-day-key';
+
+import { duplicateAmountKey } from './amount-key';
 
 /**
  * Generic transaction interface for duplicate detection.
@@ -8,8 +14,8 @@ import * as Transactions from '@models/transactions.model';
 export interface TransactionToCheck {
   /** Date in YYYY-MM-DD or YYYY-MM-DD HH:MM:SS format */
   date: string;
-  /** Amount in system format (integer, cents) */
-  amount: Cents;
+  /** Absolute amount as a decimal. It is rounded to the account currency's decimals before it is compared. */
+  amount: number;
   /** Transaction type */
   type: 'income' | 'expense';
 }
@@ -20,7 +26,8 @@ export interface TransactionToCheck {
 interface ExistingTransactionMatch {
   id: string;
   date: string;
-  amount: Cents;
+  /** Absolute decimal at the account currency's decimals. */
+  amount: Decimal;
   note: string;
 }
 
@@ -42,6 +49,8 @@ interface DetectDuplicatesParams<T extends TransactionToCheck> {
   accountId: string;
   /** Transactions to check for duplicates */
   transactions: T[];
+  /** IANA zone the incoming dates are calendar days of. */
+  timezone?: string;
 }
 
 /**
@@ -49,7 +58,7 @@ interface DetectDuplicatesParams<T extends TransactionToCheck> {
  *
  * Matching criteria:
  * - Same date (day only, ignores time)
- * - Same amount (exact match)
+ * - Same amount, after rounding the incoming one to the account currency's decimals
  * - Same transaction type (income/expense)
  *
  * This is intentionally simple and doesn't use description matching because:
@@ -85,6 +94,7 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   userId,
   accountId,
   transactions,
+  timezone = 'UTC',
 }: DetectDuplicatesParams<T>): Promise<DuplicateMatch<T>[]> {
   const duplicates: DuplicateMatch<T>[] = [];
 
@@ -92,23 +102,25 @@ export async function detectDuplicates<T extends TransactionToCheck>({
     return duplicates;
   }
 
+  // The account's own currency sets the scale the amounts are compared at. An account the user
+  // does not own has no transactions of theirs to match.
+  const account = await Accounts.getAccountById({ userId, id: accountId });
+  if (!account) {
+    return duplicates;
+  }
+  const decimals = await getCurrencyDecimals({ userId: account.userId, code: account.currencyCode });
+
   // Get date range from transactions
   const dates = transactions.map((t) => t.date.split(' ')[0]!);
   const minDate = dates.reduce((a, b) => (a < b ? a : b));
   const maxDate = dates.reduce((a, b) => (a > b ? a : b));
 
-  // Add one day to maxDate to include all transactions on the last day
-  // (because findWithFilters uses new Date(endDate) which is midnight, excluding later hours)
-  const maxDatePlusOne = new Date(maxDate);
-  maxDatePlusOne.setDate(maxDatePlusOne.getDate() + 1);
-  const endDateStr = maxDatePlusOne.toISOString().split('T')[0]!;
-
   // Fetch existing transactions in the date range for this account
   const existingTransactions = await Transactions.findWithFilters({
     access: { creator: userId },
     accountIds: [accountId],
-    startDate: minDate,
-    endDate: endDateStr,
+    startDate: zonedDayStart({ day: minDate, timezone }).toISOString(),
+    endDate: zonedDayEnd({ day: maxDate, timezone }).toISOString(),
     completeness: { cap: { limit: 10000, onTruncated: 'log' } },
     // Planned rows are merge targets for incoming rows, not duplicates of them.
     planned: 'exclude',
@@ -120,9 +132,9 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   // Build lookup map for efficient matching: key = "date:amount:type"
   const existingMap = new Map<string, Transactions.default[]>();
   for (const tx of existingTransactions) {
-    const dateStr = new Date(tx.time).toISOString().split('T')[0];
+    const dateStr = importDayKey({ iso: new Date(tx.time).toISOString(), timezone });
     const type = tx.transactionType === TRANSACTION_TYPES.income ? 'income' : 'expense';
-    const key = `${dateStr}:${Math.abs(tx.amount.toCents())}:${type}`;
+    const key = `${dateStr}:${duplicateAmountKey({ amount: tx.amount, decimals })}:${type}`;
 
     if (!existingMap.has(key)) {
       existingMap.set(key, []);
@@ -134,7 +146,7 @@ export async function detectDuplicates<T extends TransactionToCheck>({
   for (let i = 0; i < transactions.length; i++) {
     const tx = transactions[i]!;
     const dateStr = tx.date.split(' ')[0]!;
-    const key = `${dateStr}:${tx.amount}:${tx.type}`;
+    const key = `${dateStr}:${duplicateAmountKey({ amount: tx.amount, decimals })}:${tx.type}`;
 
     const candidates = existingMap.get(key);
     if (!candidates || candidates.length === 0) {
@@ -149,8 +161,8 @@ export async function detectDuplicates<T extends TransactionToCheck>({
       incoming: tx,
       existing: {
         id: bestMatch.id,
-        date: new Date(bestMatch.time).toISOString().split('T')[0]!,
-        amount: asCents(Math.abs(bestMatch.amount.toCents())),
+        date: importDayKey({ iso: new Date(bestMatch.time).toISOString(), timezone }),
+        amount: bestMatch.amount.abs().toNumber(),
         note: bestMatch.note || '',
       },
     });

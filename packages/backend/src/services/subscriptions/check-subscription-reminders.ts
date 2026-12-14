@@ -3,15 +3,24 @@ import {
   REMIND_BEFORE_DAYS,
   RemindBeforePreset,
   SUBSCRIPTION_PERIOD_STATUSES,
+  type SubscriptionReminderNotificationPayload,
+  getNotificationChannels,
 } from '@bt/shared/types';
-import { centsToApiDecimalOrNull } from '@common/types/money';
+import { moneyToApiDecimalOrNull } from '@common/types/money';
+import { latestDateString, toZonedDateString } from '@common/utils/date';
 import { logger } from '@js/utils/logger';
+import Accounts from '@models/accounts.model';
+import Categories from '@models/categories.model';
 import SubscriptionPeriodNotifications from '@models/subscription-period-notifications.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
+import * as UsersCurrencies from '@models/users-currencies.model';
 import * as notificationsService from '@services/notifications';
+import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { getUserTimezones } from '@services/user-settings/get-user-timezone';
 import { Op } from 'sequelize';
 
+import { convertSubscriptionAmountToAccountCurrency } from './convert-subscription-amount';
 import { queueSubscriptionReminderEmail } from './reminder-email-queue';
 
 interface CheckResult {
@@ -32,25 +41,38 @@ interface CheckResult {
  * `(periodId, remindBeforePreset)` dedup table keeps re-runs idempotent.
  */
 export async function checkSubscriptionReminders(): Promise<CheckResult> {
-  const today = new Date().toISOString().split('T')[0]!;
-  const overdueUpdated = await markOverduePeriods({ today });
-  const remindersSent = await sendRemindBeforeNotifications({ today });
+  const now = new Date();
+  const overdueUpdated = await markOverduePeriods({ now });
+  const remindersSent = await sendRemindBeforeNotifications({ now });
 
   return { overdueUpdated, remindersSent };
 }
 
 /**
- * Find all upcoming periods whose due date has passed and mark them overdue.
+ * Find all upcoming periods whose due date has passed in the owner's timezone and mark them overdue.
  */
-async function markOverduePeriods({ today }: { today: string }): Promise<number> {
+async function markOverduePeriods({ now }: { now: Date }): Promise<number> {
+  const candidates = await SubscriptionPeriods.findAll({
+    where: {
+      status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+      dueDate: { [Op.lt]: latestDateString({ date: now }) },
+    },
+    attributes: ['id', 'dueDate'],
+    include: [{ model: Subscriptions, attributes: ['userId'], required: true }],
+  });
+  const timezones = await getUserTimezones({
+    userIds: [...new Set(candidates.map(({ subscription }) => subscription.userId))],
+  });
+  const pastDueIds = candidates
+    .filter(
+      ({ dueDate, subscription }) =>
+        dueDate < toZonedDateString({ date: now, timezone: timezones.get(subscription.userId)! }),
+    )
+    .map(({ id }) => id);
+
   const [updatedCount] = await SubscriptionPeriods.update(
     { status: SUBSCRIPTION_PERIOD_STATUSES.overdue },
-    {
-      where: {
-        status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
-        dueDate: { [Op.lt]: today },
-      },
-    },
+    { where: { id: { [Op.in]: pastDueIds }, status: SUBSCRIPTION_PERIOD_STATUSES.upcoming } },
   );
 
   if (updatedCount > 0) {
@@ -58,6 +80,47 @@ async function markOverduePeriods({ today }: { today: string }): Promise<number>
   }
 
   return updatedCount;
+}
+
+/** Card fields for the reminder push. A missing rate leaves the base amount out rather than losing the reminder. */
+async function describeSubscription({
+  subscription,
+  baseCurrencyCode,
+}: {
+  subscription: Subscriptions;
+  baseCurrencyCode: string | null;
+}): Promise<Partial<SubscriptionReminderNotificationPayload>> {
+  let baseAmount: number | null = null;
+  if (baseCurrencyCode && subscription.expectedCurrencyCode && subscription.expectedCurrencyCode !== baseCurrencyCode) {
+    try {
+      baseAmount =
+        (
+          await convertSubscriptionAmountToAccountCurrency({
+            subscription,
+            accountCurrencyCode: baseCurrencyCode,
+            date: new Date(),
+          })
+        )?.toNumber() ?? null;
+    } catch (error) {
+      logger.warn('[Subscription Reminders] Base amount unavailable for the reminder card', {
+        code: 'SUBSCRIPTION_REMINDER_BASE_AMOUNT_FAILED',
+        subscriptionId: subscription.id,
+        error: (error as Error).message,
+      });
+    }
+  }
+  return {
+    name: subscription.name,
+    frequency: subscription.frequency,
+    intervalCount: subscription.intervalCount,
+    intervalUnit: subscription.intervalUnit,
+    categoryName: subscription.category?.name ?? null,
+    accountName: subscription.account?.name ?? null,
+    logoDomain: subscription.logoDomain,
+    logoInitials: subscription.logoInitials,
+    logoColor: subscription.logoColor,
+    ...(baseAmount !== null && { baseAmount, baseCurrencyCode }),
+  };
 }
 
 /**
@@ -80,8 +143,24 @@ async function markOverduePeriods({ today }: { today: string }): Promise<number>
  * email-only retry on a later run: the email is re-queued without re-firing the
  * in-app notification.
  */
-async function sendRemindBeforeNotifications({ today }: { today: string }): Promise<number> {
+async function sendRemindBeforeNotifications({ now }: { now: Date }): Promise<number> {
   let sent = 0;
+  const userContexts = new Map<number, { email: boolean; baseCurrencyCode: string | null }>();
+  const getUserContext = async ({ userId }: { userId: number }) => {
+    let context = userContexts.get(userId);
+    if (!context) {
+      const [{ notifications }, baseCurrency] = await Promise.all([
+        getUserSettings({ userId }),
+        UsersCurrencies.getBaseCurrency({ userId }),
+      ]);
+      context = {
+        email: getNotificationChannels({ category: 'subscriptionReminders', preferences: notifications }).email,
+        baseCurrencyCode: baseCurrency?.currency.code ?? null,
+      };
+      userContexts.set(userId, context);
+    }
+    return context;
+  };
 
   const subscriptions = await Subscriptions.findAll({
     where: {
@@ -97,10 +176,16 @@ async function sendRemindBeforeNotifications({ today }: { today: string }): Prom
         },
         required: false,
       },
+      { model: Categories, attributes: ['name'] },
+      { model: Accounts, attributes: ['name'] },
     ],
   });
 
+  const timezones = await getUserTimezones({ userIds: [...new Set(subscriptions.map(({ userId }) => userId))] });
+
   for (const subscription of subscriptions) {
+    const today = toZonedDateString({ date: now, timezone: timezones.get(subscription.userId)! });
+
     for (const period of subscription.periods) {
       for (const preset of subscription.remindBefore) {
         try {
@@ -131,10 +216,11 @@ async function sendRemindBeforeNotifications({ today }: { today: string }): Prom
           // delivered or this subscription has email off. While `emailSent` is
           // still false (delivery pending or a previous send failed), the run falls
           // through to re-queue the email.
-          if (existing && (existing.emailSent || !subscription.notifyEmail)) continue;
+          const userContext = await getUserContext({ userId: subscription.userId });
+          const notifyEmail = subscription.notifyEmail && userContext.email;
+          if (existing && (existing.emailSent || !notifyEmail)) continue;
 
-          // expectedAmount on the model is raw cents (BIGINT).
-          const expectedDecimal = centsToApiDecimalOrNull(subscription.expectedAmount);
+          const expectedDecimal = moneyToApiDecimalOrNull(subscription.expectedAmount);
 
           // Claim the slot BEFORE firing the in-app notification or queuing the
           // email. Writing the row first guarantees a later failure can't make the
@@ -165,10 +251,12 @@ async function sendRemindBeforeNotifications({ today }: { today: string }): Prom
                 subscriptionId: subscription.id,
                 periodId: period.id,
                 dueDate: period.dueDate,
-                preset,
+                preset: preset as RemindBeforePreset,
                 expectedAmount: expectedDecimal,
                 currencyCode: subscription.expectedCurrencyCode,
-              },
+                ...(await describeSubscription({ subscription, baseCurrencyCode: userContext.baseCurrencyCode })),
+              } satisfies SubscriptionReminderNotificationPayload,
+              push: true,
             });
           }
 
@@ -179,7 +267,7 @@ async function sendRemindBeforeNotifications({ today }: { today: string }): Prom
           // worker that exhausts its retries leaves it re-queueable on a later run.
           // An enqueue failure here (e.g. Redis down) records the error and likewise
           // leaves the row re-queueable.
-          if (subscription.notifyEmail) {
+          if (notifyEmail) {
             try {
               await queueSubscriptionReminderEmail({
                 userId: subscription.userId,

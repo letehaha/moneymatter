@@ -8,6 +8,7 @@
     "allTransactions": "Alle Transaktionen",
     "transactions": "Transaktionen",
     "transactionGroups": "Gruppen",
+    "trash": "Papierkorb",
     "analytics": "Analysen",
     "optimizations": "Optimierungen",
     "automations": "Automatisierungen",
@@ -30,7 +31,9 @@
   },
   "sidebar": {
     "collapse": "Seitenleiste einklappen",
-    "expand": "Seitenleiste ausklappen",
+    "expand": "Seitenleiste aufklappen",
+    "hideAmounts": "Beträge ausblenden",
+    "resize": "Seitenleiste anpassen",
     "settings": {
       "title": "Einstellungen",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Null-Salden ausblenden",
         "description": "Konten und Gruppen mit einem Saldo von null ausblenden"
+      },
+      "includeSharedInTotal": {
+        "label": "Geteilte Konten in Summe einbeziehen",
+        "description": "Zählt Konten, die mit dir geteilt wurden, zur Summe der Bankkonten"
       }
     },
     "accountsView": {
@@ -53,6 +60,7 @@
       "noPortfolios": "Noch keine Portfolios",
       "ventures": "Beteiligungen",
       "cars": "Fahrzeuge",
+      "assets": "Vermögenswerte",
       "loans": "Kredite",
       "collapseNavigation": "Navigation einklappen",
       "viaHousehold": "Geteilt über den Haushalt von {handle}",
@@ -77,7 +85,7 @@
       "synchronizing": "Wird synchronisiert...",
       "syncedTime": "Synchronisiert {time}",
       "connectBank": "Bank verbinden",
-      "syncingAccounts": "{count} Konten werden synchronisiert",
+      "syncingAccounts": "{count} Konto wird synchronisiert | {count} Konten werden synchronisiert",
       "stuck": "Synchronisierung hängt",
       "failed": "Synchronisierung fehlgeschlagen, einige Konten erfordern Aufmerksamkeit"
     },
@@ -324,7 +332,7 @@
           },
           "share-account": {
             "title": "Konto teilen",
-            "description": "Öffne ein beliebiges Konto und nutze die Teilen-Funktion, um einem einzelnen Benutzer Lese- oder Schreibzugriff zu gewähren."
+            "description": "Öffne ein beliebiges Konto und nutze die Aktion \"Teilen\", um einer einzelnen Person Lese- oder Bearbeitungszugriff zu gewähren."
           }
         },
         "ui": {

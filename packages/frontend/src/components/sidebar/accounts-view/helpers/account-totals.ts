@@ -1,6 +1,6 @@
 import type { AccountGroups } from '@/common/types/models';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_TYPES, AccountModel } from '@bt/shared/types';
 
 /**
  * The only fields a base-currency roll-up reads. Kept minimal so both `AccountModel`
@@ -12,6 +12,8 @@ export interface BalanceAccount {
   creditLimit: number;
   refCreditLimit: number;
   currencyCode: string;
+  accountCategory: string;
+  type: ACCOUNT_TYPES;
 }
 
 export interface GroupBaseTotal {
@@ -38,6 +40,8 @@ const accountBaseBalance = ({
     creditLimit: account.creditLimit,
     refCreditLimit: account.refCreditLimit,
     includeCreditLimit,
+    accountCategory: account.accountCategory,
+    accountType: account.type,
   }).displayRefBalance;
 
 /**

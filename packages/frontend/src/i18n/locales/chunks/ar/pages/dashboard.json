@@ -1,10 +1,29 @@
 {
   "dashboard": {
+    "addWidgetsDialog": {
+      "title": "Add widgets",
+      "description": "Pick the widgets to add to your dashboard.",
+      "allAdded": "Every widget is already on your dashboard."
+    },
     "editMode": {
       "customize": "Customize",
       "addWidgets": "Add widgets",
-      "emptyState": "Click Customize to add widgets",
-      "removeWidget": "Remove widget"
+      "emptyState": "Open Customize to add widgets",
+      "removeWidget": "Remove widget",
+      "layout": {
+        "density": "Density",
+        "densityTight": "Tight",
+        "densityCompact": "Compact",
+        "densityStandard": "Standard",
+        "whenMoving": "When you move a widget",
+        "placementStack": "Stack upward",
+        "placementStackHint": "Widgets float up to fill gaps",
+        "placementFree": "Free-form",
+        "placementFreeHint": "Widgets stay where you drop them",
+        "recommended": "Recommended",
+        "resetSizes": "Reset sizes",
+        "resetSizesHint": "Reset every widget to its default size"
+      }
     },
     "widgets": {
       "common": {
@@ -17,10 +36,11 @@
         "balanceTypes": {
           "total": "Total",
           "accounts": "Accounts",
-          "portfolios": "المحافظ",
-          "ventures": "المشاريع",
+          "portfolios": "Portfolios",
+          "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "القروض"
+          "loans": "Loans",
+          "realAssets": "Real assets"
         },
         "tooltip": {
           "accounts": "Accounts:",
@@ -28,13 +48,15 @@
           "total": "Total:",
           "ventures": "Ventures:",
           "vehicles": "Vehicles:",
-          "loans": "Loans:"
+          "loans": "Loans:",
+          "realAssets": "Real assets:"
         },
         "today": "Today",
         "vsPreviousPeriod": "vs previous period",
         "spikePanel": {
           "accounts": "Accounts",
-          "portfolios": "المحافظ",
+          "portfolios": "Portfolios",
+          "realAssets": "Real assets",
           "priceDrivenChange": "Price-driven change — transaction details coming soon",
           "noSignificantTransactions": "No significant transactions for this date.",
           "seeAllTransactions": "See all transactions"
@@ -69,8 +91,8 @@
         "componentsSettings": {
           "description": "Choose which components count toward the Total balance line.",
           "vehicles": "Vehicles",
-          "ventures": "المشاريع",
-          "loans": "القروض",
+          "ventures": "Ventures",
+          "loans": "Loans",
           "loansTooltip": "When on, your outstanding loan balances are subtracted from the total (true net worth). When off, loans are ignored so the total shows assets only.",
           "allIncluded": "All components",
           "excluding": "Excluding {items}"
@@ -81,16 +103,23 @@
       },
       "expensesStructure": {
         "title": "Expenses structure",
+        "incomeTitle": "Income structure",
         "today": "Today",
         "vsPreviousPeriod": "vs previous period",
-        "viewButton": "View"
+        "viewButton": "View",
+        "back": "Back",
+        "openInAnalytics": "Open in Analytics",
+        "metric": {
+          "expenses": "Expenses",
+          "income": "Income"
+        },
+        "seeTransactions": "See transactions"
       },
       "latestTransactions": {
         "title": "Latest transactions",
         "showAll": "View all"
       },
       "subscriptions": {
-        "title": "Subscriptions & bills",
         "titleSubscriptions": "Subscriptions",
         "titleBills": "Bills",
         "titleAll": "Recurring payments",
@@ -156,15 +185,15 @@
         "viewHistory": "View history",
         "loadFailed": "Couldn't load net worth data.",
         "components": {
-          "ventures": "المشاريع",
+          "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "القروض"
+          "loans": "Loans"
         },
         "settings": {
           "title": "Include in net worth",
-          "loans": "القروض",
+          "loans": "Loans",
           "vehicles": "Vehicles",
-          "ventures": "المشاريع"
+          "ventures": "Ventures"
         },
         "trendTooltip": {
           "change": "Change",
@@ -188,6 +217,10 @@
           "critical": "Under 1 month: very little buffer",
           "low": "1–3 months: below recommended",
           "good": "3+ months: recommended range"
+        },
+        "settings": {
+          "hiddenAccountsLabel": "Hidden accounts",
+          "hiddenAccountsPlaceholder": "No hidden accounts"
         }
       },
       "assetsLiabilities": {
@@ -200,9 +233,10 @@
         "buckets": {
           "cash": "Cash",
           "investments": "Investments",
-          "ventures": "المشاريع",
+          "ventures": "Ventures",
           "vehicles": "Vehicles",
-          "loans": "القروض",
+          "loans": "Loans",
+          "realAssets": "Real assets",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
       },
@@ -249,11 +283,14 @@
             "inputLabel": "Mark a day when it reaches",
             "hint": "Share of last month's total spending, 1–100%. Marks show in “vs last month” mode."
           },
+          "compare": {
+            "label": "Compare with"
+          },
           "saved": "Setting updated"
         }
       },
       "plannedOverview": {
-        "title": "مخطط له",
+        "title": "Planned",
         "projectedBy": "Projected by {date}",
         "upcoming": "Upcoming · {count}",
         "loadFailed": "Couldn't load planned transactions"
@@ -314,6 +351,29 @@
         "empty": "No trackers yet",
         "ended": "Ended",
         "create": "Create a tracker"
+      },
+      "tagAnalysis": {
+        "title": "Tag analysis",
+        "noTagsTitle": "No tags selected",
+        "noTagsDescription": "Pick the tags to compare in the widget settings.",
+        "ofIncome": "of income",
+        "remaining": "Unallocated",
+        "targetTooltip": "Target: {value}%",
+        "settings": {
+          "titleLabel": "Title",
+          "tagsLabel": "Tags",
+          "tagsPlaceholder": "Select tags",
+          "targetsLabel": "Targets, %",
+          "targetsNoneSet": "None set",
+          "targetsSetCount": "{set} of {total} set",
+          "targetsEmpty": "Add tags first to set their targets",
+          "targetPlaceholder": "None",
+          "percentBaseLabel": "Percent of",
+          "percentBaseTags": "Selected tags",
+          "percentBaseIncome": "Income",
+          "includeTransfersLabel": "Include transfers",
+          "includeTransfersDescription": "Count transfers to your own accounts and portfolios as spending"
+        }
       },
       "emptyState": "There are no data in selected time interval.",
       "registry": {
@@ -399,6 +459,10 @@
             "showReached": "Show reached goals"
           },
           "reachedSection": "Reached"
+        },
+        "tagAnalysis": {
+          "name": "Tag analysis",
+          "description": "See how your spending splits across chosen tags, like needs, wants and savings"
         }
       }
     },
@@ -418,6 +482,8 @@
       "payAction": "Mark paid",
       "listTitle": "Upcoming",
       "dueCount": "{count} due",
+      "daysLate": "{count}d late",
+      "overdueCount": "{count} overdue",
       "nothingDue": "Nothing due in 3 days",
       "overdueHint": "Overdue since {date}",
       "dueSoonHint": "Due in the next 3 days",

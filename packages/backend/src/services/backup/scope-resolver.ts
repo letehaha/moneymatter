@@ -6,12 +6,14 @@ import Categories from '@models/categories.model';
 import Goals from '@models/goals.model';
 import ImportBatches from '@models/import-batches.model';
 import Portfolios from '@models/investments/portfolios.model';
+import WatchlistItems from '@models/investments/watchlist-items.model';
 import Payees from '@models/payees.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
 import TrackerLines from '@models/tracker-lines.model';
 import Trackers from '@models/trackers.model';
 import TransactionGroups from '@models/transaction-groups.model';
+import TransactionSplits from '@models/transaction-splits.model';
 import TransactionTemplates from '@models/transaction-templates.model';
 import Transactions from '@models/transactions.model';
 import VentureEvents from '@models/venture/venture-events.model';
@@ -48,6 +50,7 @@ export function createScopeResolver({ userId }: { userId: number }) {
     payees: () => idsWhere({ model: Payees, where: { userId } }),
     portfolios: () => idsWhere({ model: Portfolios, where: { userId } }),
     transactions: () => idsWhere({ model: Transactions, where: { userId } }),
+    transactionSplits: () => idsWhere({ model: TransactionSplits, where: { userId } }),
     transactionGroups: () => idsWhere({ model: TransactionGroups, where: { userId } }),
     transactionTemplates: () => idsWhere({ model: TransactionTemplates, where: { userId } }),
     trackers: () => idsWhere({ model: Trackers, where: { userId } }),
@@ -71,6 +74,11 @@ export function createScopeResolver({ userId }: { userId: number }) {
       return idsWhere({ model: TrackerLines, where: { trackerId: { [Op.in]: trackerIds } } });
     },
     goals: () => idsWhere({ model: Goals, where: { userId } }),
+    watchlistItems: async () => {
+      const portfolioIds = await getScope({ scope: 'portfolios' });
+      if (portfolioIds.length === 0) return [];
+      return idsWhere({ model: WatchlistItems, where: { portfolioId: { [Op.in]: portfolioIds } } });
+    },
   };
 
   function getScope({ scope }: { scope: BackupParentScope }): Promise<RecordId[]> {

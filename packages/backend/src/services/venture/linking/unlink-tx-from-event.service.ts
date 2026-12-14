@@ -4,6 +4,7 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import * as Transactions from '@models/transactions.model';
 import VentureEventLinks from '@models/venture/venture-event-links.model';
+import { restoredAssetLink } from '@services/accounts/assert-own-asset-or-vehicle';
 import { OriginalTransactionStateSnapshot } from '@services/common/transaction-linking';
 import { withTransaction } from '@services/common/with-transaction';
 
@@ -17,8 +18,7 @@ interface UnlinkTxFromEventParams {
  * Removes one link row, restoring the original transaction state captured
  * at link time. Tx amount itself is not touched (linking didn't change it).
  *
- * The event's `cashFlowMode` and `lpNetAmount` are not modified here — the
- * caller (event service) decides whether the remaining sum still matches.
+ * The event's `cashFlowMode` and `lpNetAmount` are not modified here.
  *
  * When `eventId` is provided, validates that the link belongs to that event
  * so that a mismatched URL path (DELETE /events/X/links/Y where Y belongs
@@ -49,7 +49,8 @@ const unlinkTxFromEventImpl = async ({ userId, eventId, linkId }: UnlinkTxFromEv
     userId,
     transferNature: snapshot.transferNature ?? TRANSACTION_TRANSFER_NATURE.not_transfer,
     refCurrencyCode: snapshot.refCurrencyCode,
-    refAmount: Money.fromCents(snapshot.refAmount),
+    refAmount: Money.fromDecimal(snapshot.refAmount),
+    ...(await restoredAssetLink({ userId, snapshot })),
   });
 
   await link.destroy();
@@ -58,3 +59,24 @@ const unlinkTxFromEventImpl = async ({ userId, eventId, linkId }: UnlinkTxFromEv
 };
 
 export const unlinkTxFromEvent = withTransaction(unlinkTxFromEventImpl);
+
+/** Unlinks every link (restoring each tx) and, with `deleteLinkedTransactions`, deletes the txs. */
+export const unlinkEventLinks = withTransaction(
+  async ({
+    userId,
+    links,
+    deleteLinkedTransactions = false,
+  }: {
+    userId: number;
+    links: readonly Pick<VentureEventLinks, 'id' | 'transactionId'>[];
+    deleteLinkedTransactions?: boolean;
+  }) => {
+    for (const link of links) {
+      await unlinkTxFromEvent({ userId, linkId: link.id });
+
+      if (deleteLinkedTransactions) {
+        await Transactions.deleteTransactionById({ id: link.transactionId, userId });
+      }
+    }
+  },
+);

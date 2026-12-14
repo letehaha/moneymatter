@@ -1,6 +1,6 @@
 ---
 import LegalLayout from '@/layouts/legal-layout.astro';
-import { GITHUB_URL } from '@/lib/github-api';
+import { GITHUB_URL, SUPPORT_EMAIL } from '@/lib/github-api';
 
 const lastUpdated = 'November 3, 2026';
 ---
@@ -8,12 +8,11 @@ const lastUpdated = 'November 3, 2026';
 <LegalLayout
   title="Privacy Policy - MoneyMatter"
   description="MoneyMatter Privacy Policy - Learn how we collect, use, and protect your data."
-  crossLinks={[{ href: '/terms-of-use', label: 'Terms of Service' }]}
 >
   <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
   <p class="text-muted-foreground mb-8">Last updated: {lastUpdated}</p>
 
-  <div class="prose prose-invert max-w-none space-y-8">
+  <div class="space-y-8">
     <section>
       <h2 class="text-xl font-semibold">1. Introduction</h2>
       <p class="text-muted-foreground mt-2">
@@ -80,7 +79,7 @@ const lastUpdated = 'November 3, 2026';
         </p>
         <p>
           <strong class="text-foreground">Billing Data:</strong> If you subscribe on the web, Stripe collects your
-          payment details and billing address directly; we never receive your card number. We store the Stripe
+          email address, payment details and billing address directly; we never receive your card number. We store the Stripe
           customer and subscription identifiers and the status, plan and renewal date of your subscription. If you
           subscribe in the iOS app, Apple collects your payment details directly. We receive the signed transaction
           and Apple's subscription updates, and we store the App Store transaction identifier, the status, plan and
@@ -160,7 +159,7 @@ const lastUpdated = 'November 3, 2026';
           </li>
           <li>
             Error monitoring (Sentry) and product analytics (PostHog), used only to run and improve the Service. Both
-            receive your app user ID, email address and username, which we derive from your name or email address.
+            receive your app user ID, and PostHog also receives your email address.
             PostHog also receives product usage events and account properties such as your plan. Sentry also receives
             error reports, which can include a session replay with text and media masked
           </li>
@@ -232,7 +231,7 @@ const lastUpdated = 'November 3, 2026';
       <h2 class="text-xl font-semibold">10. Contact Us</h2>
       <p class="text-muted-foreground mt-2">
         If you have questions about this Privacy Policy, email us at{' '}
-        <a href="mailto:support@moneymatter.app" class="text-primary hover:underline">support@moneymatter.app</a>{' '}
+        <a href={`mailto:${SUPPORT_EMAIL}`} class="text-primary hover:underline">{SUPPORT_EMAIL}</a>{' '}
         or open an issue on our{' '}
         <a
           href={`${GITHUB_URL}/issues`}

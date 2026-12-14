@@ -3,6 +3,7 @@ import { wipeUserData } from '@/api/user';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
 import { useNotificationCenter } from '@/components/notification-center';
 import { ApiErrorResponseError } from '@/js/errors';
 import { resetQueryCaches } from '@/lib/query-persister';
@@ -83,17 +84,16 @@ const handlePrimaryOpenChange = (open: boolean) => {
 </script>
 
 <template>
-  <div class="flex flex-col justify-between gap-4 @md/danger-zone:flex-row @md/danger-zone:items-center">
-    <div>
-      <p class="mb-2 font-bold">{{ $t('settings.security.wipeData.title') }}</p>
-      <i18n-t keypath="settings.security.wipeData.warningFull" tag="p" class="text-sm">
+  <SettingRow setting-id="wipe-data" :label="$t('settings.security.wipeData.title')">
+    <template #description>
+      <i18n-t keypath="settings.security.wipeData.warningFull">
         <template #strong>
           <b>{{ $t('settings.security.wipeData.warningStrong') }}</b>
         </template>
       </i18n-t>
-    </div>
+    </template>
 
-    <Button variant="destructive" class="shrink-0" @click="isPrimaryOpen = true">
+    <Button variant="outline-destructive" size="sm" class="shrink-0" @click="isPrimaryOpen = true">
       <Trash2Icon class="size-4" />
       {{ $t('settings.security.wipeData.button') }}
     </Button>
@@ -152,8 +152,12 @@ const handlePrimaryOpenChange = (open: boolean) => {
             <span class="font-medium">{{ $t('settings.security.wipeData.sharingDialog.warning') }}</span>
           </div>
           <p class="mb-3 text-sm">{{ $t('settings.security.wipeData.sharingDialog.description') }}</p>
-          <ul v-if="sharedResources?.accounts?.length" class="mb-2 list-disc pl-5 text-sm">
-            <li v-for="account in sharedResources.accounts" :key="account.id">{{ account.name }}</li>
+          <ul
+            v-if="sharedResources?.accounts?.length || sharedResources?.trackers?.length"
+            class="mb-2 list-disc pl-5 text-sm"
+          >
+            <li v-for="account in sharedResources.accounts" :key="`account-${account.id}`">{{ account.name }}</li>
+            <li v-for="tracker in sharedResources.trackers" :key="`tracker-${tracker.id}`">{{ tracker.name }}</li>
           </ul>
           <p v-if="sharedResources?.households?.length" class="text-sm">
             {{
@@ -165,5 +169,5 @@ const handlePrimaryOpenChange = (open: boolean) => {
         </div>
       </template>
     </ResponsiveAlertDialog>
-  </div>
+  </SettingRow>
 </template>

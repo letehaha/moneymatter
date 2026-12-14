@@ -25,7 +25,13 @@ jest.mock('@root/redis-client', () => ({
     set: jest.fn().mockResolvedValue('OK'),
     setex: jest.fn().mockResolvedValue('OK'),
     del: jest.fn().mockResolvedValue(1),
+    unlink: jest.fn().mockResolvedValue(1),
     keys: jest.fn().mockResolvedValue([]),
+    scanStream: jest.fn().mockImplementation(() =>
+      (async function* () {
+        // Empty stream by default
+      })(),
+    ),
     mget: jest.fn().mockResolvedValue([]),
     incr: jest.fn().mockResolvedValue(1),
     incrby: jest.fn().mockResolvedValue(1),

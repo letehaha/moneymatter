@@ -9,6 +9,7 @@ export interface FireSettings {
   includeVentures?: boolean;
   includeVehicles?: boolean;
   includeLoans?: boolean;
+  includeRealAssets?: boolean;
   returnIndicatorId?: string;
   customReturnPct?: number | null;
   inflationPct?: number;
@@ -69,6 +70,7 @@ export const FIRE_DEFAULTS = {
   includeVentures: false,
   includeVehicles: false,
   includeLoans: false,
+  includeRealAssets: false,
   returnIndicatorId: 'world-stock',
   inflationPct: 3,
   withdrawalRatePct: 4,

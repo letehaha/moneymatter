@@ -1,9 +1,15 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  type RecordId,
+  TRANSACTION_TRANSFER_NATURE,
+  TRANSACTION_TYPES,
+  asDecimal,
+} from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
-import { startOfDay, subDays } from 'date-fns';
+import { format, startOfDay, subDays } from 'date-fns';
 
 const today = startOfDay(new Date());
 const todayISO = today.toISOString();
@@ -321,6 +327,58 @@ describe('bulkScanTransferRecommendations', () => {
       const item = withFlag.items.find((entry) => entry.expense.id === outOfWalletExpense.id);
       expect(item).toBeDefined();
       expect(item!.matches.some((match) => match.transaction.id === regularIncome.id)).toBe(true);
+    });
+
+    it('never offers an asset valuation on either side of a pair', async () => {
+      const [cash1, cash2] = [await helpers.createAccount({ raw: true }), await helpers.createAccount({ raw: true })];
+      const createAsset = () =>
+        helpers.createAccount({
+          payload: helpers.buildAccountPayload({
+            accountCategory: ACCOUNT_CATEGORIES.asset,
+            initialBalance: 1000,
+            valueAsOf: format(subDays(today, 60), 'yyyy-MM-dd'),
+          }),
+          raw: true,
+        });
+      const setValue = async ({ accountId, value }: { accountId: string; value: number }) =>
+        (
+          await helpers.balanceAdjustment({
+            id: accountId,
+            payload: { targetBalance: asDecimal(value), time: format(subDays(today, 1), 'yyyy-MM-dd') },
+            raw: true,
+          })
+        ).transaction!;
+      const incomeValuation = await setValue({ accountId: (await createAsset()).id, value: 1640 });
+      const expenseValuation = await setValue({ accountId: (await createAsset()).id, value: 360 });
+      const createRow = async ({
+        accountId,
+        transactionType,
+      }: {
+        accountId: RecordId;
+        transactionType: TRANSACTION_TYPES;
+      }) =>
+        (
+          await helpers.createTransaction({
+            payload: helpers.buildTransactionPayload({ accountId, amount: 640, transactionType, time: todayISO }),
+            raw: true,
+          })
+        )[0];
+      const expense = await createRow({ accountId: cash1.id, transactionType: TRANSACTION_TYPES.expense });
+      const income = await createRow({ accountId: cash2.id, transactionType: TRANSACTION_TYPES.income });
+
+      const response = await helpers.bulkScanTransferRecommendations({
+        from: thirtyDaysAgo,
+        to: todayISO,
+        includeOutOfWallet: true,
+        raw: true,
+      });
+
+      const valuationIds = [incomeValuation.id, expenseValuation.id];
+      expect(response.items.map((item) => item.expense.id)).not.toContain(expenseValuation.id);
+      const matchIds = response.items.flatMap((item) => item.matches.map((match) => match.transaction.id));
+      expect(matchIds.filter((id) => valuationIds.includes(id))).toEqual([]);
+      const pair = response.items.find((item) => item.expense.id === expense.id);
+      expect(pair?.matches.map((match) => match.transaction.id)).toEqual([income.id]);
     });
 
     it('returns empty results for date range with no expenses', async () => {

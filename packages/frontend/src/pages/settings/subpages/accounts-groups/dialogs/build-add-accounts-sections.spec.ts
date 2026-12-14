@@ -1,5 +1,5 @@
 import { listAccountGroupPaths } from '@/components/sidebar/accounts-view/helpers/list-account-group-paths';
-import { ACCOUNT_STATUSES, type AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, type AccountModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { makeGroup } from '../test-fixtures';
@@ -9,24 +9,27 @@ const makeAccount = ({
   id,
   name,
   status = ACCOUNT_STATUSES.active,
+  accountCategory = ACCOUNT_CATEGORIES.general,
 }: {
   id: string;
   name: string;
   status?: ACCOUNT_STATUSES;
-}) => ({ id, name, status }) as AccountModel;
+  accountCategory?: ACCOUNT_CATEGORIES;
+}) => ({ id, name, status, accountCategory }) as AccountModel;
 
 const cash = makeAccount({ id: 'acc-1', name: 'Cash' });
 const monoBlack = makeAccount({ id: 'acc-2', name: 'Mono black' });
 const monoWhite = makeAccount({ id: 'acc-3', name: 'Mono white' });
 const savings = makeAccount({ id: 'acc-4', name: 'Savings' });
 const archived = makeAccount({ id: 'acc-5', name: 'Old card', status: ACCOUNT_STATUSES.archived });
+const house = makeAccount({ id: 'acc-6', name: 'House', accountCategory: ACCOUNT_CATEGORIES.asset });
 
 const ukraine = makeGroup({ id: 'ukraine', accounts: [monoBlack] });
 const personal = makeGroup({ id: 'personal', accounts: [savings], childGroups: [ukraine] });
 const entries = listAccountGroupPaths({ groups: [personal] });
 
 const build = ({ groupId = 'personal' }: { groupId?: string } = {}) =>
-  buildAddAccountsSections({ accounts: [cash, monoBlack, monoWhite, savings, archived], entries, groupId });
+  buildAddAccountsSections({ accounts: [cash, monoBlack, monoWhite, savings, archived, house], entries, groupId });
 
 describe('buildAddAccountsSections', () => {
   it('splits accounts into ungrouped, other groups and the target group', () => {
@@ -47,6 +50,12 @@ describe('buildAddAccountsSections', () => {
     const { ungrouped, inOtherGroups, alreadyInGroup } = build();
 
     expect([...ungrouped, ...inOtherGroups.map(({ account }) => account), ...alreadyInGroup]).not.toContain(archived);
+  });
+
+  it('leaves asset accounts out, since they cannot be in a group', () => {
+    const { ungrouped, inOtherGroups, alreadyInGroup } = build();
+
+    expect([...ungrouped, ...inOtherGroups.map(({ account }) => account), ...alreadyInGroup]).not.toContain(house);
   });
 });
 

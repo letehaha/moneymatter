@@ -44,7 +44,7 @@ interface ApiCall {
    * Takes precedence over `data`.
    */
   rawBody?: BodyInit;
-  /** Request headers merged over the defaults (Content-Type, session, locale). */
+  /** Request headers merged over the defaults (Content-Type, session, locale, timezone). */
   headers?: Record<string, string>;
   options?: {
     needRaw?: boolean;

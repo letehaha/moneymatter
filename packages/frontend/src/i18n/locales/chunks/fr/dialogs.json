@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Description (facultatif)",
         "descriptionPlaceholder": "Courte description de ce portefeuille...",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Créer le portefeuille",
         "submitButtonLoading": "Création en cours..."
       },
@@ -107,11 +109,13 @@
         "paymentTypeLabel": "Moyen de paiement",
         "noteLabel": "Note",
         "notePlaceholder": "Note",
-        "addFieldsLabel": "Ajouter",
+        "addFieldsLabel": "Add",
         "externalUrlLabel": "URL externe",
         "externalUrlPlaceholder": "Lien vers la commande, la réservation ou le reçu",
         "externalReferenceLabel": "Référence externe",
         "externalReferencePlaceholder": "Numéro de commande, de facture ou de réservation",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Lieu",
           "useCurrent": "Utiliser ma position",
@@ -154,6 +158,9 @@
         "targetAmountLabel": "Montant cible",
         "targetAmountPlaceholder": "Montant cible",
         "plannedLabel": "Prévisionnel",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Les opérations prévisionnelles ne sont pas disponibles ici, l'option a donc été désactivée.",
         "plannedTooltip": "Enregistrez une opération à venir. Votre solde reste inchangé tant qu'elle n'est pas passée.",
         "plannedConnectedAccountTooltip": "Seules les opérations prévisionnelles peuvent être associées à un compte synchronisé. Désactiver cette option efface le compte et la date.",
@@ -170,6 +177,7 @@
         "deleteAriaLabel": "Supprimer l'opération",
         "deleteConfirmTitle": "Supprimer cette opération ?",
         "deleteConfirmDescription": "Cette action est irréversible. Les ventilations et remboursements associés seront également supprimés.",
+        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
         "createAriaLabel": "Créer une opération",
         "editAriaLabel": "Modifier l'opération",
         "loadingButton": "Chargement...",
@@ -194,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Enregistre le virement dans l'historique des apports sans ajouter de liquidités au portefeuille. Utile pour les anciennes opérations si le portefeuille a été configuré avec son solde actuel.",
         "selectPortfolioPlaceholder": "Sélectionner un portefeuille",
         "noPortfoliosExist": "Aucun portefeuille existant",
-        "destinationTypeLoan": "Emprunt",
-        "toLoanLabel": "Vers l'emprunt",
-        "selectLoanPlaceholder": "Sélectionner un emprunt",
-        "noLoansExist": "Aucun emprunt existant",
         "validation": {
           "required": "Ce champ est obligatoire",
           "minValue": "Le montant doit être supérieur ou égal à 0",
@@ -254,17 +258,12 @@
           "editHint": "Removing an account deletes only its part. With one account left, this becomes a regular transaction.",
           "syncedHint": "Only accounts you manage by hand can be added here.",
           "splitUnavailableHint": "Splitting by category isn't available when paying from several accounts.",
-          "deleteTitle": "Supprimer cette opération ?",
-          "deleteDescription": "It's split across {count} accounts. All parts will be deleted and their balances updated.",
-          "deleteSinglePartHint": "To remove just one part, use × next to it in the edit form.",
-          "deleteBoth": "Delete both",
-          "deleteAll": "Delete all parts",
           "linkExisting": "Link existing",
           "linkedChangesTitle": "Changes on save",
           "linkedChangesTakes": "Takes this transaction's category, payee, note and tags.",
           "linkedChangesKeeps": "Its account, amount and date stay the same.",
           "linkedChangesUnlink": "Unlinking restores its original details.",
-          "unlink": "Dissocier",
+          "unlink": "Unlink",
           "convertedAmountLabel": "Amount in {currency}",
           "rateInfo": "Exchange rate details",
           "rateFromAmounts": "Rate from your amounts",
@@ -272,11 +271,8 @@
           "rateValue": "1 {from} = {rate} {to}",
           "convertedHint": "Prefilled from the market rate. Change the {currency} amount to match what you actually paid.",
           "noMarketRate": "No market rate for {currency} – enter the amount manually.",
-          "deleteLinkedDescription": "Parts you added here are deleted. Parts you linked are only unlinked and stay as their own transactions.",
-          "partDeleted": "Supprimé",
-          "partKept": "Conservée",
           "linkPicker": {
-            "title": "Lier des opérations existantes",
+            "title": "Link existing transactions",
             "windowHint": "Within {days} days of {date}",
             "loadError": "Couldn't load transactions",
             "emptyTitle": "No transactions to link",
@@ -322,6 +318,7 @@
         "mainCategoryLabel": "Catégorie principale",
         "selectCategoryPlaceholder": "Sélectionner une catégorie",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "Ajouter une catégorie",
         "removeRowLabel": "Supprimer la catégorie",
         "totalAmountLabel": "Montant total",
@@ -333,8 +330,7 @@
         "saveSplitsButton": "Enregistrer la ventilation",
         "errors": {
           "amountMustBePositive": "Le montant doit être positif",
-          "duplicateCategory": "Catégorie en double",
-          "cannotUseMainCategory": "Impossible d'utiliser la catégorie principale pour la ventilation"
+          "duplicateCategory": "Catégorie en double"
         }
       },
       "markAsRefund": {
@@ -350,7 +346,7 @@
         "mainCategoryLabel": "(principale)",
         "linkRemovedOnTypeChange": "Lien de remboursement supprimé suite au changement de type d'opération.",
         "summaryEmpty": "Aucune sélection",
-        "sharePlaceholder": "Montant",
+        "sharePlaceholder": "Amount",
         "shareInputLabel": "Refund share for {name}",
         "shareErrorNonPositive": "Enter an amount above zero",
         "shareErrorExceedsPurchase": "More than what is left of this purchase ({amount})",
@@ -445,6 +441,12 @@
         "editHint": "Modifiez-la ou dissociez-la depuis la chronologie des événements de l'investissement correspondant.",
         "openVenture": "Ouvrir l'investissement"
       },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
+      },
       "vehicleLinked": {
         "title": "Ajustement de véhicule",
         "description": "Cette opération correspond à la trace d'audit d'une modification manuelle de la valeur de {name}.",
@@ -504,6 +506,24 @@
           "update": "Impossible de mettre à jour le modèle. Veuillez réessayer.",
           "delete": "Impossible de supprimer le modèle. Veuillez réessayer."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -859,6 +879,22 @@
       "targetAmountLabel": "Montant déduit de l'emprunt",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Le compte source est en {source}, l'emprunt est en {loan}. Nous préremplissons le montant converti selon le taux de change actuel – ajustez-le si votre banque a appliqué un taux différent.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Enregistrer",
       "recordButton": "Enregistrer",
       "overdrawWarning": "Ce montant dépasse le solde de {account} et rendra le compte à découvert.",

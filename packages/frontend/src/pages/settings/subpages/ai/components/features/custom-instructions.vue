@@ -1,5 +1,5 @@
 <template>
-  <div class="mt-4 border-t pt-4">
+  <div :data-setting-id="AI_CUSTOM_INSTRUCTIONS_SETTING_ID" class="mt-4 border-t pt-4">
     <div class="mb-2 flex items-center gap-2">
       <MessageSquareTextIcon class="text-muted-foreground size-4" />
       <h5 class="text-sm font-medium">{{ $t('settings.ai.customInstructions.title') }}</h5>
@@ -61,6 +61,7 @@ import { Callout } from '@/components/lib/ui/callout';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useAiSettings } from '@/composable/data-queries/ai-settings';
 import { useAiConnectionsList } from '@/composable/data-queries/use-ai-connections';
+import { AI_CUSTOM_INSTRUCTIONS_SETTING_ID } from '@/pages/settings/search/entries/ai';
 import { AI_CUSTOM_INSTRUCTIONS_MAX_LENGTH, AI_FEATURE } from '@bt/shared/types';
 import { Loader2Icon, MessageSquareTextIcon } from '@lucide/vue';
 import { computed, onUnmounted, ref, watch } from 'vue';

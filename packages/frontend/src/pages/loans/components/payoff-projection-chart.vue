@@ -14,13 +14,15 @@
           <HintIcon :content="$t('loans.detail.payoffChart.titleHint')" />
         </div>
         <div class="flex items-center gap-1">
-          <span class="text-muted-foreground shrink-0 text-sm">
+          <span class="text-muted-foreground flex shrink-0 items-center gap-1 text-sm">
             {{ $t('loans.detail.payoffChart.customPaymentLabel') }}
+            <HintIcon :content="$t('loans.detail.plannedPaymentHint')" />
           </span>
           <div class="w-28">
             <InputField
               :model-value="customPayment"
               type="number"
+              :decimals="decimals"
               :only-positive="true"
               :aria-label="$t('loans.detail.payoffChart.customPaymentLabel')"
               :placeholder="customPaymentPlaceholder"
@@ -150,7 +152,7 @@
 
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
-import { currentTheme } from '@/common/utils/color-theme';
+import { themeSignature } from '@/common/utils/color-theme';
 import { ChartTooltip, ChartTooltipHeader, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
@@ -163,7 +165,9 @@ import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-p
 import { useUpdateLoan } from '@/composable/data-queries/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { formatDuration } from '@/js/helpers/format-duration';
+import { areAmountsHidden, formatUIAmount, maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
 import { refDebounced, useResizeObserver } from '@vueuse/core';
 import { parseISO, startOfToday } from 'date-fns';
@@ -172,13 +176,13 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { usePayoffChartRender } from '../composables/use-payoff-chart-render';
-import { outstandingAmount } from '../utils/outstanding-amount';
+import { outstandingAmount } from '@/common/utils/loan-outstanding-amount';
 import {
   type PayoffScenario,
   comparePayoffScenarios,
   computeMinimumPaymentFromTerm,
   computePayoffScenario,
-} from '../utils/payoff-schedule';
+} from '@/common/utils/loan-payoff-schedule';
 
 const props = defineProps<{ loan: LoanApi; withTitle?: boolean }>();
 
@@ -207,7 +211,9 @@ const balance = computed(() => outstandingAmount({ balance: props.loan.currentBa
 const apr = computed(() => props.loan.loanDetails.interestRate);
 const plannedPayment = computed(() => props.loan.loanDetails.plannedPayment);
 
-const formatCurrency = (amount: number) => formatAmountByCurrencyCode(amount, currencyCode.value);
+const decimals = computed(() => getCurrencyDecimals({ code: currencyCode.value }));
+
+const formatCurrency = (amount: number) => formatAmountByCurrencyCode({ amount, currencyCode: currencyCode.value });
 
 const currencySymbol = computed(() => getCurrencySymbol(currencyCode.value));
 
@@ -220,6 +226,7 @@ const minimumPayment = computed<number | null>(() => {
     principal: props.loan.loanDetails.originalPrincipal,
     interestRate: apr.value,
     termMonths: props.loan.loanDetails.termMonths,
+    decimals: decimals.value,
   });
 });
 
@@ -256,7 +263,13 @@ const scenarioDefs = computed<ScenarioDef[]>(() => {
     ...def,
     scenario:
       def.payment != null && def.payment > 0
-        ? computePayoffScenario({ balance: balance.value, interestRate: apr.value, payment: def.payment, today })
+        ? computePayoffScenario({
+            balance: balance.value,
+            interestRate: apr.value,
+            payment: def.payment,
+            today,
+            decimals: decimals.value,
+          })
         : null,
   }));
 });
@@ -343,7 +356,7 @@ const comparisons = computed(() => {
 
     if (baseline) {
       const { savesInterest, costsInterest, faster, slower, sameInterest, sameTime, interestDelta, monthsDelta } =
-        comparePayoffScenarios({ scenario, baseline });
+        comparePayoffScenarios({ scenario, baseline, decimals: decimals.value });
 
       result.push({
         key,
@@ -355,7 +368,9 @@ const comparisons = computed(() => {
         slower,
         interestText: sameInterest
           ? t('loans.detail.payoffChart.sameAsPlanned')
-          : `${interestDelta < 0 ? MINUS_SIGN : '+'}${formatCurrency(Math.abs(interestDelta))}`,
+          : maskAmountText({
+              text: `${interestDelta < 0 ? MINUS_SIGN : '+'}${formatCurrency(Math.abs(interestDelta))}`,
+            }),
         timeText: sameTime
           ? t('loans.detail.payoffChart.sameAsPlanned')
           : monthsDelta < 0
@@ -391,7 +406,9 @@ const canApply = computed(() => {
   );
 });
 
-const appliedAmountDisplay = computed(() => formatCurrency(debouncedCustomPayment.value ?? 0));
+const appliedAmountDisplay = computed(() =>
+  formatUIAmount(debouncedCustomPayment.value ?? 0, { currency: currencyCode.value, revealed: true }),
+);
 const customPaymentPlaceholder = computed(() => formatCurrency(minimumPayment.value ?? 0));
 
 const isApplyOpen = ref(false);
@@ -441,5 +458,5 @@ const { render } = usePayoffChartRender({
 useResizeObserver(containerRef, render);
 // Re-render off the debounced value so the curve only redraws once the user
 // settles on an amount, not on every keystroke.
-watch([() => props.loan, debouncedCustomPayment, currentTheme], render, { deep: true });
+watch([() => props.loan, debouncedCustomPayment, themeSignature, areAmountsHidden], render, { deep: true });
 </script>

@@ -17,10 +17,15 @@ import {
   buildDisplayPoints,
   computeLiabilityScale,
   computePeriodChange,
+  convertLegacyKindFilter,
   countBuckets,
   disabledGranularities,
+  hiddenKindsFromAllowList,
   kindsWithActivity,
-  resolveSelectedKinds,
+  LEGACY_ALLOW_LIST_ASSET_KINDS,
+  LEGACY_ALLOW_LIST_LIABILITY_KINDS,
+  nextHiddenKinds,
+  resolveVisibleKinds,
 } from './net-worth-history-derivations';
 
 const CREDIT_CARD = ACCOUNT_CATEGORIES.creditCard as NetWorthLiabilityKind;
@@ -30,6 +35,7 @@ const OVERDRAFT = ACCOUNT_CATEGORIES.overdraft as NetWorthLiabilityKind;
 const CASH: NetWorthAssetKind = 'cash';
 const INVESTMENTS: NetWorthAssetKind = 'investments';
 const VEHICLES: NetWorthAssetKind = 'vehicles';
+const REAL_ASSETS: NetWorthAssetKind = 'realAssets';
 const ALL_ASSET_KINDS: NetWorthAssetKind[] = [...NET_WORTH_ASSET_KINDS];
 
 const buildPoint = ({
@@ -39,6 +45,7 @@ const buildPoint = ({
   investments = 0,
   vehicles = 0,
   ventures = 0,
+  realAssets = 0,
   creditCard = 0,
   loan = 0,
   overdraft = 0,
@@ -48,12 +55,13 @@ const buildPoint = ({
   investments?: number;
   vehicles?: number;
   ventures?: number;
+  realAssets?: number;
   creditCard?: number;
   loan?: number;
   overdraft?: number;
 }): NetWorthHistoryPoint => {
-  const assetsByKind = { cash: assets, investments, vehicles, ventures };
-  const assetsTotal = assets + investments + vehicles + ventures;
+  const assetsByKind = { cash: assets, investments, vehicles, ventures, realAssets };
+  const assetsTotal = assets + investments + vehicles + ventures + realAssets;
   const liabilitiesTotal = creditCard + loan + overdraft;
   return {
     date,
@@ -61,6 +69,7 @@ const buildPoint = ({
     assetsTotal,
     liabilities: { 'credit-card': creditCard, loan, overdraft },
     liabilitiesTotal,
+    loanSecuredBy: { realAssets: 0, vehicles: 0 },
     netWorth: assetsTotal + liabilitiesTotal,
   };
 };
@@ -97,6 +106,12 @@ describe('assetKindsWithActivity', () => {
     expect(kinds).toEqual([CASH, VEHICLES]);
   });
 
+  it('reports real assets when a point holds them', () => {
+    expect(assetKindsWithActivity({ points: [buildPoint({ date: '2026-01-31', realAssets: 200_000 })] })).toEqual([
+      REAL_ASSETS,
+    ]);
+  });
+
   it('counts a negative (overdrawn) cash balance as activity', () => {
     expect(assetKindsWithActivity({ points: [buildPoint({ date: '2026-01-31', assets: -40 })] })).toEqual([CASH]);
   });
@@ -106,21 +121,137 @@ describe('assetKindsWithActivity', () => {
   });
 });
 
-describe('resolveSelectedKinds', () => {
-  it('treats an empty selection as all available kinds', () => {
-    expect(resolveSelectedKinds({ stored: [], available: [CREDIT_CARD, LOAN] })).toEqual([CREDIT_CARD, LOAN]);
+describe('resolveVisibleKinds', () => {
+  it('shows every available kind when nothing is hidden', () => {
+    expect(resolveVisibleKinds({ hidden: [], available: [CREDIT_CARD, LOAN] })).toEqual([CREDIT_CARD, LOAN]);
   });
 
-  it('drops stored kinds absent from the loaded series', () => {
-    expect(resolveSelectedKinds({ stored: [OVERDRAFT, LOAN], available: [LOAN] })).toEqual([LOAN]);
+  it('leaves out hidden kinds', () => {
+    expect(resolveVisibleKinds({ hidden: [LOAN], available: [CREDIT_CARD, LOAN] })).toEqual([CREDIT_CARD]);
   });
 
-  it('falls back to all when nothing stored survives', () => {
-    expect(resolveSelectedKinds({ stored: [OVERDRAFT], available: [CREDIT_CARD] })).toEqual([CREDIT_CARD]);
+  it('ignores hidden kinds absent from the loaded series', () => {
+    expect(resolveVisibleKinds({ hidden: [OVERDRAFT], available: [CREDIT_CARD, LOAN] })).toEqual([CREDIT_CARD, LOAN]);
   });
 
-  it('resolves asset kinds through the same generic helper', () => {
-    expect(resolveSelectedKinds({ stored: [INVESTMENTS], available: [CASH, INVESTMENTS] })).toEqual([INVESTMENTS]);
+  it('falls back to all when every available kind is hidden', () => {
+    expect(resolveVisibleKinds({ hidden: [CREDIT_CARD], available: [CREDIT_CARD] })).toEqual([CREDIT_CARD]);
+  });
+
+  it('shows a kind that no stored filter mentions', () => {
+    expect(resolveVisibleKinds({ hidden: [VEHICLES], available: [CASH, VEHICLES, REAL_ASSETS] })).toEqual([
+      CASH,
+      REAL_ASSETS,
+    ]);
+  });
+});
+
+describe('nextHiddenKinds', () => {
+  it('keeps a kind hidden in another range when toggling here', () => {
+    expect(nextHiddenKinds({ hidden: [VEHICLES], offered: [CASH, INVESTMENTS], toggled: CASH })).toEqual([
+      VEHICLES,
+      CASH,
+    ]);
+  });
+
+  it('unchecking the last visible kind leaves only the kinds hidden elsewhere', () => {
+    expect(nextHiddenKinds({ hidden: [VEHICLES, INVESTMENTS], offered: [CASH, INVESTMENTS], toggled: CASH })).toEqual([
+      VEHICLES,
+    ]);
+  });
+
+  it('re-checking a hidden kind removes it from hidden', () => {
+    expect(nextHiddenKinds({ hidden: [INVESTMENTS], offered: [CASH, INVESTMENTS], toggled: INVESTMENTS })).toEqual([]);
+  });
+});
+
+describe('hiddenKindsFromAllowList', () => {
+  it('hides nothing for an empty allow-list, the old "all kinds" sentinel', () => {
+    expect(hiddenKindsFromAllowList({ rawAllowList: '[]', legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS })).toEqual([]);
+  });
+
+  it('hides nothing for unreadable or non-array JSON', () => {
+    expect(hiddenKindsFromAllowList({ rawAllowList: 'not json', legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS })).toEqual(
+      [],
+    );
+    expect(hiddenKindsFromAllowList({ rawAllowList: '"cash"', legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS })).toEqual(
+      [],
+    );
+  });
+
+  it('hides the legacy kinds missing from the allow-list', () => {
+    expect(
+      hiddenKindsFromAllowList({
+        rawAllowList: JSON.stringify([LOAN]),
+        legacyKinds: LEGACY_ALLOW_LIST_LIABILITY_KINDS,
+      }),
+    ).toEqual([CREDIT_CARD, OVERDRAFT]);
+  });
+
+  it('keeps realAssets visible when the allow-list predates it', () => {
+    const hidden = hiddenKindsFromAllowList({
+      rawAllowList: JSON.stringify([CASH]),
+      legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS,
+    });
+
+    expect(hidden).toEqual([INVESTMENTS, VEHICLES, 'ventures']);
+    expect(resolveVisibleKinds({ hidden, available: ALL_ASSET_KINDS })).toEqual([CASH, REAL_ASSETS]);
+  });
+});
+
+describe('convertLegacyKindFilter', () => {
+  const LEGACY_KEY = 'legacy-kinds';
+  const HIDDEN_KEY = 'hidden-kinds';
+
+  const createStorage = ({ entries }: { entries: Record<string, string> }) => {
+    const map = new Map(Object.entries(entries));
+    return {
+      map,
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+      removeItem: (key: string) => {
+        map.delete(key);
+      },
+    };
+  };
+
+  const convert = ({ storage }: { storage: ReturnType<typeof createStorage> }) =>
+    convertLegacyKindFilter({
+      storage,
+      legacyKey: LEGACY_KEY,
+      hiddenKey: HIDDEN_KEY,
+      legacyKinds: LEGACY_ALLOW_LIST_ASSET_KINDS,
+    });
+
+  it('writes the hidden kinds and drops the legacy key', () => {
+    const storage = createStorage({ entries: { [LEGACY_KEY]: JSON.stringify([CASH, VEHICLES]) } });
+
+    convert({ storage });
+
+    expect(Object.fromEntries(storage.map)).toEqual({ [HIDDEN_KEY]: JSON.stringify([INVESTMENTS, 'ventures']) });
+  });
+
+  it('keeps existing hidden kinds and still drops the legacy key', () => {
+    const storage = createStorage({
+      entries: {
+        [LEGACY_KEY]: JSON.stringify([CASH]),
+        [HIDDEN_KEY]: JSON.stringify([VEHICLES]),
+      },
+    });
+
+    convert({ storage });
+
+    expect(Object.fromEntries(storage.map)).toEqual({ [HIDDEN_KEY]: JSON.stringify([VEHICLES]) });
+  });
+
+  it('does nothing without a legacy key', () => {
+    const storage = createStorage({ entries: {} });
+
+    convert({ storage });
+
+    expect(storage.map.size).toBe(0);
   });
 });
 
@@ -169,6 +300,26 @@ describe('buildDisplayPoints', () => {
     expect(point!.assetsTotal).toBe(1000);
     expect(point!.liabilitiesTotal).toBe(-550);
     expect(point!.netWorth).toBe(450);
+  });
+
+  it('adds real assets to assets and net worth when visible and drops them when hidden', () => {
+    const points = [buildPoint({ date: '2026-01-31', assets: 1000, realAssets: 200_000, loan: -400 })];
+
+    const [visible] = buildDisplayPoints({
+      points,
+      selectedAssetKinds: ALL_ASSET_KINDS,
+      selectedLiabilityKinds: [LOAN],
+    });
+    expect(visible).toMatchObject({ assetsTotal: 201_000, netWorth: 200_600 });
+    expect(visible!.assetsByKind.realAssets).toBe(200_000);
+
+    const [hidden] = buildDisplayPoints({
+      points,
+      selectedAssetKinds: ALL_ASSET_KINDS.filter((kind) => kind !== REAL_ASSETS),
+      selectedLiabilityKinds: [LOAN],
+    });
+    expect(hidden).toMatchObject({ assetsTotal: 1000, netWorth: 600 });
+    expect(hidden!.assetsByKind).not.toHaveProperty(REAL_ASSETS);
   });
 });
 

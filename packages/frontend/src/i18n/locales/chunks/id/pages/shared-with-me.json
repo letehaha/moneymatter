@@ -13,7 +13,6 @@
         "budget": "Anggaran yang dibagikan dengan Anda"
       },
       "sharedBy": "Dibagikan oleh {handle}",
-      "viaHousehold": "Melalui rumah tangga {handle}",
       "unnamedResource": "Tanpa Judul",
       "permissions": {
         "read": "Baca",

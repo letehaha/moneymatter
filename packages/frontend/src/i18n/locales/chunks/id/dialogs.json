@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "Deskripsi (opsional)",
         "descriptionPlaceholder": "Deskripsi singkat tentang portofolio ini...",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "Buat Portofolio",
         "submitButtonLoading": "Membuat..."
       },
@@ -107,11 +109,13 @@
         "paymentTypeLabel": "Jenis Pembayaran",
         "noteLabel": "Catatan (opsional)",
         "notePlaceholder": "Catatan",
-        "addFieldsLabel": "Tambah",
+        "addFieldsLabel": "Add",
         "externalUrlLabel": "External URL",
         "externalUrlPlaceholder": "Link to the order, booking or receipt page",
         "externalReferenceLabel": "External reference",
         "externalReferencePlaceholder": "Order number, invoice number, booking reference",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Location",
           "useCurrent": "Use my location",
@@ -129,7 +133,7 @@
             "searchFailed": "Search is unavailable right now. Try again in a moment",
             "confirm": "Use this location",
             "loadFailed": "Could not load the map. Check your connection and try again",
-            "retry": "Coba lagi",
+            "retry": "Try again",
             "consent": {
               "title": "Map tiles come from OpenStreetMap",
               "description": "Opening the map and searching addresses sends requests to openstreetmap.org, which sees your IP address. You can turn this off later in Settings.",
@@ -154,6 +158,9 @@
         "targetAmountLabel": "Jumlah target",
         "targetAmountPlaceholder": "Jumlah target",
         "plannedLabel": "Transaksi terencana",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Transaksi terencana tidak tersedia di sini, jadi opsinya dinonaktifkan.",
         "plannedTooltip": "Catat sebelum transaksinya terjadi. Saldo Anda tetap seperti semula sampai transaksi tersebut benar-benar masuk.",
         "plannedConnectedAccountTooltip": "Hanya transaksi terencana yang dapat berada di akun yang terhubung ke bank. Menonaktifkan ini akan mengosongkan akun dan tanggalnya.",
@@ -170,12 +177,13 @@
         "deleteAriaLabel": "Hapus transaksi",
         "deleteConfirmTitle": "Hapus transaksi ini?",
         "deleteConfirmDescription": "Tindakan ini tidak dapat dibatalkan. Pembagian dan tautan pengembalian dana yang melekat padanya juga akan dihapus.",
+        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
         "createAriaLabel": "Buat transaksi",
         "editAriaLabel": "Sunting transaksi",
         "loadingButton": "Memuat...",
         "createButton": "Buat",
         "editButton": "Sunting",
-        "duplicateButton": "Duplikat",
+        "duplicateButton": "Duplicate",
         "createMore": {
           "label": "Create more",
           "createdToast": "Transaction created"
@@ -194,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "Mencatat transfer untuk riwayat kontribusi tanpa menambahkan kas ke portofolio. Gunakan ini untuk transaksi lama saat portofolio disiapkan dengan saldo yang berlaku saat ini.",
         "selectPortfolioPlaceholder": "Pilih portofolio",
         "noPortfoliosExist": "Tidak ada portofolio",
-        "destinationTypeLoan": "Pinjaman",
-        "toLoanLabel": "Ke pinjaman",
-        "selectLoanPlaceholder": "Pilih pinjaman",
-        "noLoansExist": "Tidak ada pinjaman",
         "validation": {
           "required": "Bidang ini wajib diisi",
           "minValue": "Jumlah harus lebih besar dari nol",
@@ -241,7 +245,7 @@
           "viewer": {
             "loadFailed": "Could not load this file.",
             "openInNewTab": "Open in new tab",
-            "download": "Unduh"
+            "download": "Download"
           }
         },
         "paymentLegs": {
@@ -254,17 +258,12 @@
           "editHint": "Removing an account deletes only its part. With one account left, this becomes a regular transaction.",
           "syncedHint": "Only accounts you manage by hand can be added here.",
           "splitUnavailableHint": "Splitting by category isn't available when paying from several accounts.",
-          "deleteTitle": "Hapus transaksi ini?",
-          "deleteDescription": "It's split across {count} accounts. All parts will be deleted and their balances updated.",
-          "deleteSinglePartHint": "To remove just one part, use × next to it in the edit form.",
-          "deleteBoth": "Delete both",
-          "deleteAll": "Delete all parts",
           "linkExisting": "Link existing",
           "linkedChangesTitle": "Changes on save",
           "linkedChangesTakes": "Takes this transaction's category, payee, note and tags.",
           "linkedChangesKeeps": "Its account, amount and date stay the same.",
           "linkedChangesUnlink": "Unlinking restores its original details.",
-          "unlink": "Lepaskan",
+          "unlink": "Unlink",
           "convertedAmountLabel": "Amount in {currency}",
           "rateInfo": "Exchange rate details",
           "rateFromAmounts": "Rate from your amounts",
@@ -272,11 +271,8 @@
           "rateValue": "1 {from} = {rate} {to}",
           "convertedHint": "Prefilled from the market rate. Change the {currency} amount to match what you actually paid.",
           "noMarketRate": "No market rate for {currency} – enter the amount manually.",
-          "deleteLinkedDescription": "Parts you added here are deleted. Parts you linked are only unlinked and stay as their own transactions.",
-          "partDeleted": "Dihapus",
-          "partKept": "Kept",
           "linkPicker": {
-            "title": "Tautkan transaksi yang ada",
+            "title": "Link existing transactions",
             "windowHint": "Within {days} days of {date}",
             "loadError": "Couldn't load transactions",
             "emptyTitle": "No transactions to link",
@@ -322,6 +318,7 @@
         "mainCategoryLabel": "Kategori Utama",
         "selectCategoryPlaceholder": "Pilih kategori",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "Tambah kategori",
         "removeRowLabel": "Hapus kategori",
         "totalAmountLabel": "Jumlah total",
@@ -333,8 +330,7 @@
         "saveSplitsButton": "Simpan pembagian",
         "errors": {
           "amountMustBePositive": "Jumlah harus positif",
-          "duplicateCategory": "Kategori duplikat",
-          "cannotUseMainCategory": "Tidak dapat menggunakan kategori utama dalam pembagian"
+          "duplicateCategory": "Kategori duplikat"
         }
       },
       "markAsRefund": {
@@ -350,7 +346,7 @@
         "mainCategoryLabel": "(utama)",
         "linkRemovedOnTypeChange": "Tautan refund dihapus karena jenis transaksi berubah.",
         "summaryEmpty": "Belum ada yang dipilih",
-        "sharePlaceholder": "Jumlah",
+        "sharePlaceholder": "Amount",
         "shareInputLabel": "Refund share for {name}",
         "shareErrorNonPositive": "Enter an amount above zero",
         "shareErrorExceedsPurchase": "More than what is left of this purchase ({amount})",
@@ -434,7 +430,7 @@
         "unlinkButton": "Lepas dari Portofolio",
         "unlinkWarning": "Melepas tautan akan mengurangi saldo kas portofolio {portfolio}.",
         "unlinkWarningNoCash": "Transfer ini tidak pernah mengubah saldo kas {portfolio}, jadi melepas tautan tidak akan memengaruhi saldo tersebut.",
-        "noCashBadge": "Tidak ada dampak kas",
+        "noCashBadge": "No cash impact",
         "unlinkDescription": "Detail transaksi asli akan dipulihkan.",
         "cancelButton": "Batal",
         "confirmUnlink": "Konfirmasi Lepas Tautan"
@@ -444,6 +440,12 @@
         "description": "Transaksi ini ditautkan ke acara venture.",
         "editHint": "Sunting atau lepas tautan dari linimasa acara deal venture terkait.",
         "openVenture": "Buka Venture"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "Penyesuaian kendaraan",
@@ -497,13 +499,31 @@
           "deleteConfirmDescription": "Templat ini akan dihapus. Transaksi yang sudah Anda buat darinya tidak terpengaruh.",
           "duplicateName": "Anda sudah memiliki templat bernama “{name}”.",
           "originalCurrencyLabel": "Original amount currency",
-          "originalCurrencyPlaceholder": "Pilih mata uang"
+          "originalCurrencyPlaceholder": "Select a currency"
         },
         "errors": {
           "create": "Tidak dapat menyimpan templat. Silakan coba lagi.",
           "update": "Tidak dapat memperbarui templat. Silakan coba lagi.",
           "delete": "Tidak dapat menghapus templat. Silakan coba lagi."
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -573,7 +593,7 @@
       "iconLabel": "Ikon",
       "iconPlaceholder": "Pilih ikon",
       "defaultTagsLabel": "Default tags",
-      "defaultTagsPlaceholder": "Pilih tag",
+      "defaultTagsPlaceholder": "Select tags",
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
@@ -638,13 +658,13 @@
       },
       "fixDetails": "Fix details",
       "form": {
-        "vendor": "Pedagang",
+        "vendor": "Merchant",
         "vendorPlaceholder": "Enter the merchant name",
         "customer": "Customer",
         "customerPlaceholder": "Who the invoice is billed to",
         "total": "Total",
         "totalPlaceholder": "0.00",
-        "currency": "Mata Uang",
+        "currency": "Currency",
         "currencyPlaceholder": "EUR",
         "issued": "Invoice date",
         "submit": "Search again"
@@ -677,7 +697,7 @@
         "description": "We looked for about {total} from 14 days before to 30 days after the invoice date, in all accounts. The payment may not be imported yet, or the invoice was read wrong."
       },
       "searchManually": "Search manually",
-      "createTransaction": "Buat transaksi",
+      "createTransaction": "Create transaction",
       "link": "Link invoice",
       "linked": "Invoice linked to the transaction",
       "created": "Transaction created and invoice attached",
@@ -859,6 +879,22 @@
       "targetAmountLabel": "Jumlah yang diterapkan ke pinjaman",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "Akun sumber dalam {source}, pinjaman dalam {loan}. Kami mengisi jumlah yang telah dikonversi menggunakan kurs saat ini — sesuaikan jika bank Anda menerapkan kurs yang berbeda.",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "Simpan",
       "recordButton": "Catat",
       "overdrawWarning": "Ini lebih besar dari saldo {account} dan akan membuat akun menjadi minus.",

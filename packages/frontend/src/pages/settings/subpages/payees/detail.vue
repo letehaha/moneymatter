@@ -50,7 +50,7 @@
         <button
           type="button"
           :disabled="payeeData.stats.transactionCount === 0"
-          class="enabled:hover:bg-muted/40 focus-visible:ring-ring flex flex-row items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none enabled:cursor-pointer disabled:cursor-default @[650px]/detail:flex-col @[650px]/detail:items-start @[650px]/detail:gap-1.5"
+          class="enabled:hover:bg-hover focus-visible:ring-ring/25 flex flex-row items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:ring-[3px] focus-visible:outline-none enabled:cursor-pointer disabled:cursor-default @[650px]/detail:flex-col @[650px]/detail:items-start @[650px]/detail:gap-1.5"
           @click="openTransactionsDialog"
         >
           <span class="text-muted-foreground text-[11px] font-semibold tracking-[0.07em] uppercase">
@@ -176,7 +176,7 @@
         <li
           v-for="alias in payeeData.aliases"
           :key="alias.id"
-          class="hover:bg-muted/30 flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors"
+          class="hover:bg-hover flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors"
         >
           <span class="truncate font-medium">{{ alias.rawName }}</span>
           <DesktopOnlyTooltip
@@ -350,6 +350,7 @@ import { ApiErrorResponseError, getPayeeNameConflict, isApiErrorWithCode } from 
 import { ChevronLeftIcon, InfoIcon, PencilIcon, PlusIcon, TagsIcon, Trash2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
@@ -491,12 +492,14 @@ async function handleApplyTagsToExisting() {
 const NET_FLOW_FALLBACK_CURRENCY = 'USD';
 const { data: baseCurrency } = useBaseCurrency();
 const formatNetFlow = (val: number) =>
-  new Intl.NumberFormat(locale.value, {
-    style: 'currency',
-    currency: baseCurrency.value?.currencyCode ?? NET_FLOW_FALLBACK_CURRENCY,
-    signDisplay: 'always',
-    maximumFractionDigits: 0,
-  }).format(val);
+  maskAmountText({
+    text: new Intl.NumberFormat(locale.value, {
+      style: 'currency',
+      currency: baseCurrency.value?.currencyCode ?? NET_FLOW_FALLBACK_CURRENCY,
+      signDisplay: 'always',
+      maximumFractionDigits: 0,
+    }).format(val),
+  });
 
 const netFlowToneClass = (val: number) => {
   if (val > 0) return 'text-app-income-color';

@@ -1,57 +1,47 @@
 <template>
-  <div class="flex flex-col gap-8">
-    <div class="flex flex-col gap-6">
-      <div>
-        <h3 class="text-lg font-semibold">{{ $t('payees.settings.title') }}</h3>
-        <p class="text-muted-foreground mt-1 text-sm">
-          {{ $t('payees.settings.description') }}
-          <DocsLink path="/transactions/payees/#automatic-payee-detection">
-            {{ $t('payees.settings.howDetectionWorks') }}
-          </DocsLink>
-        </p>
-      </div>
+  <div class="flex max-w-3xl flex-col gap-6">
+    <SettingsSection :title="$t('payees.settings.title')">
+      <template #description>
+        {{ $t('payees.settings.description') }}
+        <DocsLink path="/transactions/payees/#automatic-payee-detection">
+          {{ $t('payees.settings.howDetectionWorks') }}
+        </DocsLink>
+      </template>
 
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex-1">
-          <div class="text-sm font-medium">
-            {{ $t('payees.settings.payeeFromDescription.label') }}
-          </div>
-          <p class="text-muted-foreground mt-1 text-xs leading-relaxed">
-            {{ $t('payees.settings.payeeFromDescription.description') }}
-          </p>
-        </div>
+      <SettingRow
+        setting-id="payees-from-description"
+        :label="$t('payees.settings.payeeFromDescription.label')"
+        :description="$t('payees.settings.payeeFromDescription.description')"
+      >
         <Switch
           :model-value="payeeExtractionUsesDescription"
           :disabled="isUpdating"
           @update:model-value="handleToggle"
         />
-      </div>
+      </SettingRow>
 
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex-1">
-          <div class="text-sm font-medium">{{ $t('payees.settings.promotionThreshold.label') }}</div>
-          <p class="text-muted-foreground mt-1 text-xs leading-relaxed">
-            {{ $t('payees.settings.promotionThreshold.description') }}
-          </p>
-        </div>
+      <SettingRow
+        setting-id="payees-promotion-threshold"
+        :label="$t('payees.settings.promotionThreshold.label')"
+        :description="$t('payees.settings.promotionThreshold.description')"
+      >
         <SelectField
           :model-value="promotionThreshold"
           :values="promotionThresholdOptions"
           :disabled="isUpdating"
+          size="sm"
           class="w-24 shrink-0"
           @update:model-value="handleThresholdChange"
         />
-      </div>
+      </SettingRow>
 
-      <div class="@container/bulk-row flex flex-col gap-3">
-        <div>
-          <div class="text-sm font-medium">{{ $t('payees.settings.bulkCategorizationMode.label') }}</div>
-          <p class="text-muted-foreground mt-1 text-xs leading-relaxed">
-            {{ $t('payees.settings.bulkCategorizationMode.description') }}
-          </p>
-        </div>
-
-        <div class="flex flex-col gap-1">
+      <SettingRow
+        setting-id="payees-bulk-categorization-mode"
+        class="@container/bulk-row"
+        :label="$t('payees.settings.bulkCategorizationMode.label')"
+        :description="$t('payees.settings.bulkCategorizationMode.description')"
+      >
+        <div class="flex w-full flex-col gap-1">
           <div class="flex flex-col gap-2 @[440px]/bulk-row:flex-row @[440px]/bulk-row:items-end">
             <SelectField
               v-model="bulkMode"
@@ -59,32 +49,31 @@
               label-key="label"
               value-key="value"
               :label="$t('payees.form.categorizationMode.label')"
+              size="sm"
               class="min-w-0 flex-1"
             />
-            <Button class="shrink-0" :disabled="bulkMut.isPending.value" @click="openBulkConfirm">
+            <Button size="sm" class="shrink-0" :disabled="bulkMut.isPending.value" @click="openBulkConfirm">
               {{ $t('payees.settings.bulkCategorizationMode.applyButton') }}
             </Button>
           </div>
           <p class="text-muted-foreground text-xs">{{ bulkMode.hint }}</p>
         </div>
-      </div>
-
-      <ResponsiveAlertDialog
-        v-model:open="bulkConfirmOpen"
-        :confirm-label="$t('common.actions.apply')"
-        confirm-variant="destructive"
-        @confirm="handleBulkApply"
-      >
-        <template #title>{{ $t('payees.settings.bulkCategorizationMode.confirmTitle') }}</template>
-        <template #description>
-          {{ $t('payees.settings.bulkCategorizationMode.confirmDescription', { mode: bulkMode.label }) }}
-        </template>
-      </ResponsiveAlertDialog>
-    </div>
-
-    <div class="border-border border-t" />
+      </SettingRow>
+    </SettingsSection>
 
     <IgnoredNamesSection />
+
+    <ResponsiveAlertDialog
+      v-model:open="bulkConfirmOpen"
+      :confirm-label="$t('common.actions.apply')"
+      confirm-variant="destructive"
+      @confirm="handleBulkApply"
+    >
+      <template #title>{{ $t('payees.settings.bulkCategorizationMode.confirmTitle') }}</template>
+      <template #description>
+        {{ $t('payees.settings.bulkCategorizationMode.confirmDescription', { mode: bulkMode.label }) }}
+      </template>
+    </ResponsiveAlertDialog>
   </div>
 </template>
 
@@ -97,6 +86,8 @@ import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.v
 import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Switch } from '@/components/lib/ui/switch';
+import SettingRow from '@/pages/settings/components/setting-row.vue';
+import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { CATEGORIZATION_MODE } from '@bt/shared/types';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

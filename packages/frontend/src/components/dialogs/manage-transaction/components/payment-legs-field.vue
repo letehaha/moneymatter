@@ -2,11 +2,12 @@
 import CurrencyChip from '@/components/common/currency-chip.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
+import { getCurrencyDecimalMessage } from '@/composable/use-currency-decimal-rule';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { formatUIAmount } from '@/js/helpers';
+import { formatUIAmount, getCurrencyDecimals } from '@/js/helpers';
 import { useAccountsStore } from '@/stores';
 import { type AccountModel, MAX_PAYMENT_LEGS, type TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
 import { InfoIcon, Link2OffIcon, LinkIcon, LockIcon, PlusIcon, XIcon } from '@lucide/vue';
@@ -17,6 +18,7 @@ import { useI18n } from 'vue-i18n';
 import type { FormPaymentLeg } from '../types';
 import {
   getPaymentLegAccountId,
+  getPaymentLegExcessDecimals,
   isCrossCurrencyLeg,
   isPaymentLegIncomplete,
   refreshLegPaymentAmount,
@@ -40,6 +42,10 @@ const props = defineProps<{
   disabled?: boolean;
   /** Bank-synced main: its account and amount stay as the sync left them. */
   isMainLocked?: boolean;
+  /** Main sits on a bank-linked account, so it can't move to another one. */
+  isMainAccountLocked?: boolean;
+  /** Replaces the bank-sync copy on the main row's lock. */
+  mainLockedHint?: string;
   hint?: string;
   mainAmountError?: string;
   showLegErrors?: boolean;
@@ -56,6 +62,13 @@ const { accountsRecord } = storeToRefs(useAccountsStore());
 const { convert, ratesMap } = useExchangeRates();
 
 const mainCurrencyCode = computed(() => account.value?.currencyCode);
+const mainDecimals = computed(() => getCurrencyDecimals({ code: mainCurrencyCode.value }));
+const mainLockText = computed(() => props.mainLockedHint ?? t('dialogs.manageTransaction.form.paymentLegs.syncedLock'));
+const mainRemoveText = computed(() =>
+  props.isMainAccountLocked
+    ? t('transactions.inlineEdit.bankAccountDescription')
+    : t('dialogs.manageTransaction.form.paymentLegs.removeRow'),
+);
 
 const legAccountIds = computed(() => new Set(legs.value.map((leg) => getPaymentLegAccountId({ leg }))));
 const createdLegAccountIds = computed(
@@ -110,6 +123,7 @@ const setLegAmount = ({ index, value }: { index: number; value: string | number 
       leg: legs.value[index]!,
       amount: toAmount({ value }),
       mainCurrencyCode: mainCurrencyCode.value,
+      decimals: mainDecimals.value,
       convert,
     }),
   });
@@ -168,6 +182,7 @@ const removeLeg = ({ index }: { index: number }) => {
       mainAmount: amount.value,
       legs: legs.value,
       mainCurrencyCode: mainCurrencyCode.value,
+      decimals: mainDecimals.value,
     });
   }
   legs.value = legs.value.filter((_, i) => i !== index);
@@ -183,10 +198,13 @@ const removeMain = () => {
   legs.value = legs.value.filter((_, i) => i !== firstCreatedIndex.value);
 };
 
-const legError = ({ leg }: { leg: FormPaymentLeg }) =>
-  props.showLegErrors && isPaymentLegIncomplete({ leg, mainCurrencyCode: mainCurrencyCode.value })
-    ? t('dialogs.manageTransaction.form.validation.required')
-    : undefined;
+const legError = ({ leg }: { leg: FormPaymentLeg }) => {
+  if (props.showLegErrors && isPaymentLegIncomplete({ leg, mainCurrencyCode: mainCurrencyCode.value })) {
+    return t('dialogs.manageTransaction.form.validation.required');
+  }
+  const excessDecimals = getPaymentLegExcessDecimals({ leg, mainCurrencyCode: mainCurrencyCode.value });
+  return excessDecimals === null ? undefined : getCurrencyDecimalMessage({ t, decimals: excessDecimals });
+};
 
 const RATE_DIGITS = 4;
 const formatRate = ({ rate, from, to }: { rate: number; from: string; to: string }) =>
@@ -256,6 +274,7 @@ defineExpose({
           :amount="amount"
           :currency-code="currencyCode"
           :locked="isMainLocked"
+          :is-account-locked="isMainAccountLocked"
           :disabled="disabled"
           :error-message="mainAmountError"
           @update:account="account = $event"
@@ -263,32 +282,31 @@ defineExpose({
           @amount-blur="emit('main-amount-blur')"
         >
           <template #actions>
-            <ResponsiveTooltip
-              v-if="isMainLocked"
-              :content="$t('dialogs.manageTransaction.form.paymentLegs.syncedLock')"
-            >
+            <ResponsiveTooltip v-if="isMainLocked" :content="mainLockText">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 class="text-muted-foreground size-6"
-                :aria-label="$t('dialogs.manageTransaction.form.paymentLegs.syncedLock')"
+                :aria-label="mainLockText"
               >
                 <LockIcon class="size-3.5" />
               </Button>
             </ResponsiveTooltip>
-            <DesktopOnlyTooltip v-else :content="$t('dialogs.manageTransaction.form.paymentLegs.removeRow')">
-              <Button
-                type="button"
-                variant="soft-destructive"
-                size="icon-sm"
-                class="size-6"
-                :disabled="disabled || firstCreatedIndex === -1"
-                :aria-label="$t('dialogs.manageTransaction.form.paymentLegs.removeRow')"
-                @click="removeMain"
-              >
-                <XIcon class="size-3.5" />
-              </Button>
+            <DesktopOnlyTooltip v-else :content="mainRemoveText">
+              <span class="inline-flex">
+                <Button
+                  type="button"
+                  variant="soft-destructive"
+                  size="icon-sm"
+                  class="size-6"
+                  :disabled="disabled || firstCreatedIndex === -1 || isMainAccountLocked"
+                  :aria-label="mainRemoveText"
+                  @click="removeMain"
+                >
+                  <XIcon class="size-3.5" />
+                </Button>
+              </span>
             </DesktopOnlyTooltip>
           </template>
         </PaymentLegRow>
@@ -340,6 +358,7 @@ defineExpose({
                 class="min-w-0 flex-1 rounded-none border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
                 :model-value="leg.paymentAmount ?? null"
                 type="number"
+                :decimals="mainDecimals"
                 only-positive
                 :aria-label="
                   $t('dialogs.manageTransaction.form.paymentLegs.convertedAmountLabel', { currency: currencyCode })

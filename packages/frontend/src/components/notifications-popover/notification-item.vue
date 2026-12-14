@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { NotificationStruct } from '@/api/notifications';
+import Button from '@/components/lib/ui/button/Button.vue';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import {
@@ -18,6 +20,7 @@ import {
   type UnrealizedLossAlertNotificationPayload,
 } from '@bt/shared/types';
 import {
+  BellRingIcon,
   CalendarCheckIcon,
   CalendarClockIcon,
   ClockIcon,
@@ -84,6 +87,8 @@ const getIcon = (notification: NotificationStruct) => {
       return FlagIcon;
     case NOTIFICATION_TYPES.unrealizedLossAlert:
       return TrendingDownIcon;
+    case NOTIFICATION_TYPES.watchlistAlert:
+      return BellRingIcon;
     case NOTIFICATION_TYPES.shareInvitationReceived:
     case NOTIFICATION_TYPES.householdInvitationReceived:
       return MailIcon;
@@ -139,6 +144,8 @@ const getIconBg = (notification: NotificationStruct) => {
       return 'bg-success';
     case NOTIFICATION_TYPES.unrealizedLossAlert:
       return 'bg-destructive';
+    case NOTIFICATION_TYPES.watchlistAlert:
+      return 'bg-primary';
     case NOTIFICATION_TYPES.shareInvitationReceived:
     case NOTIFICATION_TYPES.householdInvitationReceived:
       return 'bg-violet-500';
@@ -195,6 +202,10 @@ const getTitle = (notification: NotificationStruct): string => {
     const payload = notification.payload as Partial<GoalReachedNotificationPayload> | undefined;
     if (payload?.goalName) return t('notifications.goalReached.title', { name: payload.goalName });
   }
+  if (notification.type === NOTIFICATION_TYPES.plannedConfirmed) {
+    const count = (notification.payload as { mergedCount?: number } | undefined)?.mergedCount;
+    if (count) return t('notifications.plannedConfirmed.title', { count }, count);
+  }
   if (notification.type === NOTIFICATION_TYPES.unrealizedLossAlert) {
     const count = (notification.payload as Partial<UnrealizedLossAlertNotificationPayload>)?.holdings?.length;
     if (count) return t('notifications.unrealizedLossAlert.title', { count }, count);
@@ -207,7 +218,7 @@ const getMessage = (notification: NotificationStruct): string | null => {
     const payload = notification.payload as Partial<GoalReachedNotificationPayload> | undefined;
     if (typeof payload?.achievedAmount === 'number' && payload.currencyCode) {
       return t('notifications.goalReached.message', {
-        amount: formatAmountByCurrencyCode(payload.achievedAmount, payload.currencyCode),
+        amount: formatAmountByCurrencyCode({ amount: payload.achievedAmount, currencyCode: payload.currencyCode }),
       });
     }
   }
@@ -217,7 +228,8 @@ const getMessage = (notification: NotificationStruct): string | null => {
     if (payload?.holdings?.length && currencyCode) {
       return payload.holdings
         .map(({ symbol, lossPercent, lossAmount }) => {
-          const amount = lossAmount === null ? '' : ` · ${formatAmountByCurrencyCode(-lossAmount, currencyCode)}`;
+          const amount =
+            lossAmount === null ? '' : ` · ${formatAmountByCurrencyCode({ amount: -lossAmount, currencyCode })}`;
           const percent = lossPercent.toLocaleString(locale.value, {
             minimumFractionDigits: 1,
             maximumFractionDigits: 1,
@@ -247,8 +259,8 @@ const handleDismiss = (event: Event) => {
 <template>
   <div
     :class="[
-      'group hover:bg-accent relative cursor-pointer px-4 py-3 transition-colors',
-      notification.status === NOTIFICATION_STATUSES.unread && 'bg-accent/50',
+      'group relative cursor-pointer px-4 py-3 transition-colors',
+      notification.status === NOTIFICATION_STATUSES.unread ? 'bg-accent/50 hover:bg-accent' : 'hover:bg-hover',
     ]"
     @click="handleClick"
   >
@@ -270,12 +282,17 @@ const handleDismiss = (event: Event) => {
           >
             {{ getTitle(notification) }}
           </p>
-          <button
-            class="text-muted-foreground hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-            @click="handleDismiss"
-          >
-            <XIcon class="size-4" />
-          </button>
+          <DesktopOnlyTooltip :content="$t('notifications.dismiss')">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="text-muted-foreground hover:text-foreground size-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-transparent focus-visible:opacity-100 pointer-coarse:opacity-100"
+              :aria-label="$t('notifications.dismiss')"
+              @click="handleDismiss"
+            >
+              <XIcon class="size-4" />
+            </Button>
+          </DesktopOnlyTooltip>
         </div>
 
         <!-- Type-specific content -->

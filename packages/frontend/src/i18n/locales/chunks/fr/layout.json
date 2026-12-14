@@ -8,6 +8,7 @@
     "allTransactions": "Toutes les opérations",
     "transactions": "Opérations",
     "transactionGroups": "Groupes",
+    "trash": "Trash",
     "analytics": "Analyses",
     "optimizations": "Optimisations",
     "automations": "Automatisations",
@@ -16,14 +17,14 @@
     "community": "Community",
     "logout": "Se déconnecter",
     "appVersion": "Version de l'application {version}",
-    "updateAvailable": "Mise à jour disponible",
+    "updateAvailable": "Update available",
     "updateToVersion": "Mettre à jour · {version}",
     "settings": "Paramètres",
     "planned": {
       "planned": "Prévisionnel",
       "subscriptions": "Paiements récurrents",
       "budgets": "Suivis",
-      "goals": "Objectifs"
+      "goals": "Goals"
     },
     "venture": "Projets",
     "budget": "Budget"
@@ -31,6 +32,8 @@
   "sidebar": {
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale",
+    "hideAmounts": "Hide amounts",
+    "resize": "Resize sidebar",
     "settings": {
       "title": "Paramètres",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Masquer les soldes nuls",
         "description": "Masquer les comptes et groupes ayant un solde nul"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -53,6 +60,7 @@
       "noPortfolios": "Aucun portefeuille pour le moment",
       "ventures": "Projets",
       "cars": "Véhicules",
+      "assets": "Assets",
       "loans": "Emprunts",
       "collapseNavigation": "Réduire le menu",
       "viaHousehold": "Partagé via le foyer de {handle}",

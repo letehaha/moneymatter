@@ -1,4 +1,4 @@
-import { NOTIFICATION_PUSH_GROUP, NOTIFICATION_STATUSES } from '@bt/shared/types';
+import { NOTIFICATION_STATUSES } from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import { type SentryTraceData, captureException, withQueueProcessSpan } from '@js/utils/sentry';
 import Notifications from '@models/notifications.model';
@@ -10,7 +10,6 @@ import type { Transaction } from 'sequelize';
 
 import { buildPushPayload } from './build-push-payload';
 import { getWebPushConfig } from './config';
-import { isPushGroupEnabled } from './preferences';
 import { DELIVER_JOB, FAN_OUT_JOB, deliverJobOptions } from './push-job-options';
 import { sendToSubscription } from './send-to-subscription';
 
@@ -78,8 +77,8 @@ const loadUserSettings = async ({ userId, transaction }: { userId: number; trans
 
 /**
  * Decides which devices a notification goes to and queues one `deliver` job per device. It skips
- * a notification that was read, dismissed or has expired since it was created, a group the user
- * turned off, and a user without devices.
+ * a notification that was read, dismissed or has expired since it was created, and a user without
+ * devices. The user's channel preferences were applied when the notification was created.
  *
  * Every query passes `transaction: null`. The worker shares a process with the HTTP server, and
  * cls-hooked can hand an unpinned query a concurrent request's already-committed transaction.
@@ -95,9 +94,6 @@ const processFanOut = async ({
 
   const notification = await Notifications.findByPk(notificationId, { transaction });
   if (!notification || !isStillDeliverable({ notification })) return;
-
-  const settings = await loadUserSettings({ userId: notification.userId, transaction });
-  if (!isPushGroupEnabled({ settings, group: NOTIFICATION_PUSH_GROUP[notification.type] })) return;
 
   const subscriptions = await PushSubscriptions.findAll({
     where: { userId: notification.userId },

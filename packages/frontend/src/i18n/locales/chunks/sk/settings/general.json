@@ -1,8 +1,13 @@
 {
   "settings": {
     "general": {
-      "title": "Všeobecné",
-      "description": "Nastavte, ako sa vaše finančné údaje počítajú a zobrazujú v celej aplikácii.",
+      "sections": {
+        "budget": "Rozpočet a zostatky",
+        "categories": "Kategórie",
+        "transactions": "Transakcie",
+        "accounts": "Zoznamy účtov",
+        "other": "Ostatné"
+      },
       "creditLimit": {
         "label": "Zahrnúť úverové limity do zostatku",
         "description": "Keď je zapnuté, úverové limity sa v štatistikách a v grafe vývoja zostatku odpočítajú od zostatkov na účtoch. Zobrazí sa tak vaša skutočná finančná pozícia namiesto dostupného úveru.",
@@ -14,6 +19,13 @@
         "description": "Deň v mesiaci, ktorým začína vaše výplatné obdobie. Predvolené obdobie na nástenke trvá od tohto dňa do dňa pred ním v nasledujúcom mesiaci.",
         "placeholder": "Vyberte deň",
         "successNotification": "Začiatok výplatného obdobia aktualizovaný"
+      },
+      "timezone": {
+        "label": "Časové pásmo",
+        "description": "Určuje, na ktorý deň pripadnú transakcie synchronizované z banky aj zadané ručne, pripomienky a analytika.",
+        "placeholder": "Vyberte časové pásmo",
+        "successNotification": "Časové pásmo aktualizované",
+        "errorNotification": "Časové pásmo sa nepodarilo aktualizovať"
       },
       "unrealizedLossAlert": {
         "label": "Upozornenia na nerealizovanú stratu",
@@ -85,9 +97,24 @@
         "successNotification": "Nastavenia výberu účtov aktualizované",
         "errorNotification": "Nastavenia výberu účtov sa nepodarilo aktualizovať"
       },
+      "iosAddExpense": {
+        "label": "iPhone – Pridať výdavok",
+        "description": "Nastavenia skratky Pridať výdavok na iPhone (Siri, Spotlight a tlačidlo Akcia).",
+        "showBankAccounts": {
+          "label": "Zobraziť účty prepojené s bankou",
+          "description": "Predvolene vypnuté: transakcie na účtoch prepojených s bankou sa načítavajú synchronizáciou."
+        },
+        "hiddenCategories": {
+          "label": "Skryté kategórie",
+          "description": "Zaškrtnuté kategórie sa spolu s podkategóriami skryjú v zozname kategórií v skratke.",
+          "placeholder": "Žiadne"
+        },
+        "successNotification": "Nastavenia skratky Pridať výdavok na iPhone sa aktualizovali",
+        "errorNotification": "Nastavenia skratky Pridať výdavok na iPhone sa nepodarilo aktualizovať"
+      },
       "showUpcomingTransactions": {
         "label": "Zobraziť nadchádzajúce transakcie",
-        "description": "Pripnite na vrch zoznamu transakcií sekciu s omeškanými pravidelnými platbami a tými, ktoré sú splatné v nasledujúcich 3 dňoch.",
+        "description": "Pripnite na vrch zoznamu transakcií sekciu s čakajúcimi plánovanými transakciami a s naplánovanými platbami, ktoré sú po splatnosti alebo splatné v nasledujúcich 3 dňoch.",
         "successNotification": "Nastavenie nadchádzajúcich transakcií aktualizované",
         "errorNotification": "Nastavenie nadchádzajúcich transakcií sa nepodarilo aktualizovať"
       },
@@ -125,6 +152,42 @@
         "placeholder": "Vyberte spôsob platby",
         "successNotification": "Predvolený spôsob platby aktualizovaný",
         "errorNotification": "Predvolený spôsob platby sa nepodarilo aktualizovať"
+      }
+    },
+    "transactions": {
+      "title": "Transakcie a rozpočty",
+      "description": "Predvolené hodnoty pre nové transakcie, kategórie a obdobia rozpočtu."
+    },
+    "bankSync": {
+      "title": "Banková synchronizácia",
+      "description": "Ako sa importujú a párujú transakcie z prepojených bánk."
+    },
+    "notifications": {
+      "title": "Oznámenia",
+      "description": "Vyberte, ktoré upozornenia sa k vám dostanú a kde.",
+      "successNotification": "Nastavenia oznámení uložené",
+      "channels": {
+        "inApp": "V aplikácíí",
+        "push": "Push (aplikácia pre iOS)",
+        "email": "E-mail"
+      },
+      "categories": {
+        "watchlistAlerts": {
+          "label": "Upozornenia zo zoznamu sledovaných",
+          "description": "Cenové upozornenia na cenné papiere v zoznamoch sledovaných vo vašich portfóliách. Každé upozornenie môže mať vlastné kanály aj vypnuté."
+        },
+        "subscriptionReminders": {
+          "label": "Pripomienky platieb",
+          "description": "Pripomienky pred splatnosťou opakovanej platby. Pre e-mail musí byť zapnutá aj možnosť e-mailu pri samotnej platbe."
+        },
+        "invitations": {
+          "label": "Pozvánky",
+          "description": "Keď s vami niekto zdieľa účet, sledovač alebo domácnosť."
+        },
+        "appUpdates": {
+          "label": "Aktualizácie aplikácie",
+          "description": "Novinky po každom vydaní."
+        }
       }
     }
   }

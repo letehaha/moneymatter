@@ -64,6 +64,7 @@
         "savings": "Épargne",
         "taxes": "Impôts et taxes",
         "deficit": "Déficit",
+        "debtPaydown": "Debt paydown",
         "other": "Autre",
         "noData": "Aucune opération sur cette période",
         "noDataHint": "Choisissez une autre période ou cliquez sur une barre du graphique",
@@ -95,27 +96,63 @@
         "comparisonPeriod": "Période précédente",
         "cumulativeNote": "Total cumulé à ce jour"
       },
+      "scope": {
+        "label": "Category scope",
+        "all": "All categories",
+        "up": "Up one level",
+        "transactions": "Transactions",
+        "count": "{count} category | {count} categories",
+        "more": "+{count}",
+        "allExcept": "All except {list}",
+        "clear": "Clear"
+      },
       "categoryBreakdown": {
         "title": "Répartition par catégorie",
         "noData": "Aucune donnée pour cette période",
         "viewAll": "Voir toutes les catégories",
-        "moreCount": "{count} autres"
+        "moreCount": "{count} autres",
+        "noSubcategory": "{name} · no subcategory",
+        "byLevel": "By level",
+        "detail": "Detail",
+        "others": "Others"
+      },
+      "hero": {
+        "vsPrevious": "{percent}% vs previous period",
+        "same": "Same as previous period"
+      },
+      "overTime": {
+        "title": "Over time",
+        "cumulative": "Cumulative",
+        "perPeriod": "Per period",
+        "granularity": {
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly"
+        }
+      },
+      "transactionsCard": {
+        "title": "Transactions",
+        "largest": "Largest",
+        "recent": "Recent"
       },
       "monthlyComparison": {
-        "title": "Comparaison mensuelle",
         "allCategories": "Toutes les catégories",
         "average": "Moyenne",
         "total": "Total",
-        "vsLastMonth": "par rapport au mois précédent",
-        "viewTransactions": "Voir les opérations"
-      },
-      "cumulativeProgress": {
-        "title": "Évolution cumulée"
+        "vsPrevious": {
+          "monthly": "vs last month",
+          "quarterly": "vs last quarter",
+          "yearly": "vs last year"
+        },
+        "show": {
+          "monthly": "Show this month",
+          "quarterly": "Show quarter",
+          "yearly": "Show year"
+        }
       },
       "filters": {
         "button": "Filtres",
         "title": "Filtres",
-        "categories": "Catégories",
         "include": "Inclure",
         "exclude": "Exclure",
         "accounts": "Comptes",
@@ -183,7 +220,6 @@
       "planLink": "Planifier l'indépendance financière (FIRE)",
       "addToDashboard": "Ajouter au tableau de bord",
       "addedToDashboard": "Progression FIRE ajoutée à votre tableau de bord",
-      "addToDashboardFailed": "Impossible d'ajouter le widget. Veuillez réessayer.",
       "saveFailed": "Impossible d'enregistrer vos hypothèses FIRE. Réessayez pour conserver vos modifications.",
       "loading": "Chargement du plan FIRE…",
       "loadFailed": "Impossible de charger les données de votre plan FIRE.",
@@ -224,6 +260,7 @@
         "countsVentures": "Projets & participations",
         "countsVehicles": "Véhicules",
         "countsLoans": "Prêts & emprunts",
+        "countsRealAssets": "Real assets",
         "countsHint": "Les liquidités et portefeuilles sont toujours inclus. Les remboursements d'emprunts comptant déjà comme des dépenses, les prêts sont exclus par défaut.",
         "archivedNote": "{count} compte archivé exclu des statistiques contient encore {amount}. {link} | {count} comptes archivés exclus des statistiques contiennent encore {amount}. {link}",
         "archivedNoteLink": "Examiner",
@@ -349,8 +386,8 @@
           "rollingHint": "Rolling · currently {month}",
           "specific": "Specific month",
           "specificHint": "Stays fixed",
-          "prevYear": "Année précédente",
-          "nextYear": "L'année prochaine",
+          "prevYear": "Previous year",
+          "nextYear": "Next year",
           "earliest": "Earliest is {month}. FIRE needs 3 months of tracked spending before it."
         },
         "details": {
@@ -360,8 +397,8 @@
           "backInReach": "On {month}'s numbers FIRE was out of reach. Now it's {date}.",
           "offTrack": "The {month} forecast was {date}. On today's numbers FIRE is out of reach.",
           "metric": "Metric",
-          "today": "Aujourd'hui",
-          "change": "Modifier",
+          "today": "Today",
+          "change": "Change",
           "fireDate": "FIRE date",
           "saved": "Saved by now",
           "spending": "Spending",
@@ -618,7 +655,8 @@
       "cash": "Disponibilités et comptes",
       "investments": "Investissements",
       "vehicles": "Véhicules",
-      "ventures": "Participations"
+      "ventures": "Participations",
+      "realAssets": "Real assets"
     },
     "assetFilter": {
       "all": "Tous les actifs",

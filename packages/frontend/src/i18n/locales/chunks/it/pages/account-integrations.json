@@ -31,6 +31,10 @@
         "akahu": {
           "name": "Akahu",
           "description": "Sincronizzare gratuitamente le transazioni delle banche neozelandesi tramite un'app personale Akahu"
+        },
+        "plaid": {
+          "name": "Plaid",
+          "description": "Collegare le banche supportate tramite Plaid Link"
         }
       },
       "monobank": {
@@ -51,8 +55,8 @@
         "loadingAccounts": "Caricamento conti...",
         "selectAccountsHint": "Selezionare i conti da sincronizzare con MoneyMatter",
         "syncingButton": "Sincronizzazione in corso...",
-        "syncButton": "Conti sincronizzati: {count}",
-        "syncSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "syncButton": "Sincronizza {count} conto | Sincronizza {count} conti",
+        "syncSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "errors": {
           "connectFailed": "Impossibile connettersi al provider",
           "syncFailed": "Sincronizzazione conti non riuscita"
@@ -96,7 +100,7 @@
           "loadAccountsFailed": "Caricamento dei conti non riuscito",
           "syncFailed": "Sincronizzazione conti non riuscita"
         },
-        "syncSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background."
+        "syncSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background."
       },
       "instructionsDialog": {
         "title": "Come ottenere le credenziali Enable Banking",
@@ -200,10 +204,10 @@
         "connectingButton": "Connessione...",
         "connectButton": "Connetti",
         "loadingAccounts": "Caricamento conti...",
-        "accountsPreviewHint": "Trovati {count} conti. Verranno importati tutti.",
+        "accountsPreviewHint": "Trovato {count} conto. Verrà importato. | Trovati {count} conti. Verranno importati tutti.",
         "importingButton": "Importazione...",
-        "importButton": "Importa {count} conti",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importButton": "Importa {count} conto | Importa {count} conti",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "skipButton": "Salta",
         "skipTooltip": "Saltare l'importazione per collegare in seguito solo conti specifici o per ricollegare conti esistenti dalle relative impostazioni.",
         "errors": {
@@ -269,9 +273,9 @@
         "loadingWallets": "Caricamento portafogli...",
         "selectWalletsHint": "Selezionare i portafogli valutari da sincronizzare ({count} disponibili)",
         "selectAll": "Seleziona tutto",
-        "importButton": "Importa {count} portafogli",
+        "importButton": "Importa {count} portafoglio | Importa {count} portafogli",
         "importingButton": "Importazione...",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "errors": {
           "connectFailed": "Connessione a Walutomat non riuscita. Verificare le credenziali.",
           "importFailed": "Importazione dei portafogli non riuscita."
@@ -315,10 +319,10 @@
         "connectingButton": "Connessione...",
         "connectButton": "Connetti",
         "loadingAccounts": "Caricamento conti...",
-        "accountsPreviewHint": "Trovati {count} conti. Verranno importati tutti.",
+        "accountsPreviewHint": "Trovato {count} conto. Verrà importato. | Trovati {count} conti. Verranno importati tutti.",
         "importingButton": "Importazione...",
-        "importButton": "Importa {count} conti",
-        "importSuccess": "Conti collegati: {count}. Le transazioni vengono sincronizzate in background.",
+        "importButton": "Importa {count} conto | Importa {count} conti",
+        "importSuccess": "{count} conto collegato. Le transazioni vengono sincronizzate in background. | {count} conti collegati. Le transazioni vengono sincronizzate in background.",
         "skipButton": "Salta",
         "skipTooltip": "Saltare l'importazione per collegare in seguito solo conti specifici o per ricollegare conti esistenti dalle relative impostazioni.",
         "errors": {
@@ -326,13 +330,21 @@
           "importFailed": "Importazione dei conti non riuscita"
         }
       },
+      "plaid": {
+        "connectDescription": "Accedere alla propria banca tramite Plaid. Poi scegliere quali conti MoneyMatter deve sincronizzare.",
+        "continueButton": "Continua con Plaid",
+        "flowFailed": "Impossibile completare la connessione con Plaid. Riprovare.",
+        "restoredDescription": "Questa connessione richiede una nuova autorizzazione Plaid. Disconnetterla senza eliminare i conti locali, quindi creare una nuova connessione Plaid senza importare conti duplicati. Nelle impostazioni Connessione dati di ciascun conto esistente, collegare il nuovo conto bancario corrispondente. Quando si ricollega un nuovo Item Plaid nello stesso giorno di transazioni già importate, Plaid potrebbe assegnare nuovi ID alle transazioni. Verificare la presenza di duplicati tra le registrazioni dello stesso giorno.",
+        "resuming": "Ripresa di Plaid Link in corso",
+        "resumeUnavailable": "Nessuna sessione Plaid da riprendere in questa scheda. Tornare a Conti e ricominciare."
+      },
       "notifications": {
         "disconnectSuccess": "Integrazione disconnessa con successo",
         "disconnectFailed": "Disconnessione dell'integrazione non riuscita",
         "connectAccountsSuccess": "Conti collegati. Le transazioni vengono sincronizzate in background.",
         "connectAccountsFailed": "Collegamento dei conti non riuscito",
-        "updateNameSuccess": "Nome della connessione aggiornato con successo",
-        "updateNameFailed": "Aggiornamento del nome della connessione non riuscito",
+        "updateNameSuccess": "Connessione aggiornata con successo",
+        "updateNameFailed": "Aggiornamento della connessione non riuscito",
         "connectionEstablished": "Connessione bancaria stabilita con successo!"
       },
       "details": {
@@ -372,9 +384,10 @@
           "syncFailed": "Avvio della sincronizzazione non riuscito"
         },
         "actions": {
-          "renameButton": "Rinomina connessione",
+          "openExternalUrl": "Apri link esterno",
+          "renameButton": "Modifica connessione",
           "disconnectButton": "Disconnetti integrazione",
-          "manage": "Gestione"
+          "manage": "Gestisci"
         },
         "fetchAccountsDialog": {
           "title": "Collega i conti rimanenti",
@@ -401,7 +414,6 @@
           "accountsCount": "nessun conto | {count} conto | {count} conti",
           "lastSync": "Ultima sincronizzazione",
           "consent": "Consenso",
-          "every": "Ogni {hours} h",
           "autoSyncOff": "Disattivata",
           "connectedOf": "{connected} di {total}",
           "connectedSub": "collegati",
@@ -428,9 +440,11 @@
           "disconnect": "Disconnetti"
         },
         "editName": {
-          "title": "Modifica nome della connessione",
-          "description": "Assegnare un nome personalizzato alla connessione per identificarla facilmente.",
+          "title": "Modifica connessione",
+          "description": "Aggiornare il nome visualizzato o il link al portale dell'istituto per questa connessione.",
           "label": "Nome della connessione",
+          "externalUrlLabel": "URL esterno (facoltativo)",
+          "externalUrlPlaceholder": "https://bridge.example.com",
           "saving": "Salvataggio...",
           "save": "Salva"
         },
@@ -483,11 +497,12 @@
         "lunchflow": "Basta collegare le banche su LunchFlow, poi creare e incollare la chiave API di LunchFlow",
         "simplefin": "SimpleFIN Bridge è un servizio a pagamento. Si crea un profilo bridge, si collega la banca e si incolla un token di configurazione: non serve alcuna configurazione da sviluppatore.",
         "walutomat": "Richiede di generare una coppia di chiavi RSA e caricare la chiave pubblica nella dashboard di Walutomat",
-        "akahu": "Gratuito per i propri conti: creare un'app personale Akahu su my.akahu.nz, collegare lì le banche neozelandesi, poi incollare i due token"
+        "akahu": "Gratuito per i propri conti: creare un'app personale Akahu su my.akahu.nz, collegare lì le banche neozelandesi, poi incollare i due token",
+        "plaid": "Non serve alcuna chiave API né token di configurazione."
       }
     },
     "connectionName": {
-      "placeholder": "ad esempio, conto personale"
+      "placeholder": "es. Conto personale"
     },
     "bankCallback": {
       "processing": {

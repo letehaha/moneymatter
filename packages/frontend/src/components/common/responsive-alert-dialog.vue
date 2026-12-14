@@ -57,7 +57,7 @@ const handleConfirm = () => {
   <template v-if="isMobile">
     <Drawer.Drawer v-model:open="isOpen">
       <Drawer.DrawerContent class="px-4 pb-4">
-        <Drawer.DrawerHeader class="mb-2 px-0 pb-0 text-center">
+        <Drawer.DrawerHeader class="mb-2 px-0 pb-0 text-left">
           <Drawer.DrawerTitle>
             <slot name="title" />
           </Drawer.DrawerTitle>

@@ -1,8 +1,10 @@
 import { RecordId } from '@bt/shared/types';
+import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { toUtcDateString } from '@common/utils/date';
 import BudgetAssignments from '@models/budget-assignments.model';
 import BudgetLineCategories from '@models/budget-line-categories.model';
+import BudgetLineNotes from '@models/budget-line-notes.model';
 import BudgetLines from '@models/budget-lines.model';
 import BudgetPlans from '@models/budget-plans.model';
 import { getAncestorIds } from '@services/categories/category-hierarchy';
@@ -13,7 +15,7 @@ import { archiveLineFrom } from './archive-line';
 import { DateRange, clipRange, covers, rangesIntersect, subtractRanges, toRange } from './date-ranges';
 import { lockPlansByIds } from './find-plan';
 import { MergeWrite, mergeLineAmounts } from './fold/merge-line-amounts';
-import { AssignmentAmounts, assignmentCents, isEmptyAssignment } from './fold/resolve-assigned';
+import { AssignmentAmounts, assignmentMinorUnits, isEmptyAssignment } from './fold/resolve-assigned';
 import { ensurePeriods, loadPeriods } from './periods/ensure-periods';
 import { boundaryAtOrBefore } from './periods/period-enumerator';
 import { ownerCategories } from './validate-line-categories';
@@ -57,10 +59,14 @@ const mergePlanLines = async ({
   const currentStart = boundaryAtOrBefore({ plan, date: today });
   const startById = new Map<string, string>(periods.map((period) => [period.id, toUtcDateString(period.startDate)]));
 
-  const [assignments, { byId }] = await Promise.all([
+  const [assignments, noteRows, { byId }, decimals] = await Promise.all([
     BudgetAssignments.findAll({ where: { lineId: { [Op.in]: lineIds } } }),
+    BudgetLineNotes.findAll({ where: { lineId: { [Op.in]: lineIds } }, attributes: ['lineId'] }),
     ownerCategories({ userId: plan.userId }),
+    getCurrencyDecimals({ userId: plan.userId, code: plan.currencyCode }),
   ]);
+
+  const notedLineIds = new Set(noteRows.map((row) => row.lineId));
 
   const replacementPath = new Set(
     replacementId === null ? [] : [replacementId, ...getAncestorIds({ categoryId: replacementId, byId })],
@@ -154,7 +160,7 @@ const mergePlanLines = async ({
 
   for (const row of assignments) {
     instances.set(`${row.lineId}:${row.periodId}`, row);
-    rowsOf({ lineId: row.lineId }).set(row.periodId, assignmentCents(row));
+    rowsOf({ lineId: row.lineId }).set(row.periodId, assignmentMinorUnits({ row, decimals }));
   }
 
   const periodIdsOf = ({ lineId }: { lineId: string }): string[] =>
@@ -176,9 +182,11 @@ const mergePlanLines = async ({
       }
 
       const values = {
-        baselineAmount: row.baselineAmount === null ? null : Money.fromCents(row.baselineAmount),
-        overrideAmount: row.overrideAmount === null ? null : Money.fromCents(row.overrideAmount),
-        carryPolicy: row.carryPolicy,
+        ...row,
+        baselineAmount:
+          row.baselineAmount === null ? null : Money.fromMinorUnits({ value: row.baselineAmount, decimals }),
+        overrideAmount:
+          row.overrideAmount === null ? null : Money.fromMinorUnits({ value: row.overrideAmount, decimals }),
       };
       if (existing) await existing.update(values);
       else instances.set(key, await BudgetAssignments.create({ periodId, lineId, ...values }));
@@ -232,11 +240,12 @@ const mergePlanLines = async ({
       }
     }
 
-    // The archive below ends everything at `currentStart`, so only a membership row or
-    // an assignment row in an earlier period of its lifetime leaves the line anything to own.
+    // The archive below ends everything at `currentStart`, so only a membership row, an
+    // assignment row in an earlier period of its lifetime or a note leaves the line anything to own.
     const rows = rowsOf({ lineId: line.id });
     if (
       !kept.length &&
+      !notedLineIds.has(line.id) &&
       !sourcePeriodIds.some((periodId) => rows.has(periodId) && startById.get(periodId)! < currentStart)
     ) {
       await line.destroy();
@@ -263,6 +272,14 @@ const mergeLinesOnCategoryDeleteImpl = async ({
   const plans = await lockPlansByIds({ planIds: owned.map((plan) => plan.id), userId });
 
   for (const plan of plans) {
+    if (plan.ignoredCategoryIds.includes(categoryId)) {
+      const kept = plan.ignoredCategoryIds.filter((id) => id !== categoryId);
+      const withReplacement =
+        replacementCategoryId === null || kept.includes(replacementCategoryId)
+          ? kept
+          : [...kept, replacementCategoryId];
+      await plan.update({ ignoredCategoryIds: withReplacement });
+    }
     await mergePlanLines({ plan, categoryId, replacementId: replacementCategoryId });
   }
 };

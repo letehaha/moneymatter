@@ -124,6 +124,11 @@ const startAuthorizationHandler = http.post(`${ENABLE_BANKING_BASE_URL}/auth`, a
     );
   }
 
+  // Strict PSD2 banks (e.g. OTP Bank HU) grant only account details unless both scopes are requested.
+  if (body.access?.balances !== true || body.access?.transactions !== true) {
+    return HttpResponse.json({ message: 'access.balances and access.transactions must be true' }, { status: 400 });
+  }
+
   // Return authorization response
   return HttpResponse.json({
     authorization_id: MOCK_AUTHORIZATION_ID,

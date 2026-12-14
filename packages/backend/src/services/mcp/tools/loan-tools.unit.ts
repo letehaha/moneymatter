@@ -1,5 +1,6 @@
 import { LOAN_TYPE, type LoanApiResponse } from '@bt/shared/types';
 import { Money } from '@common/types/money';
+import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -48,7 +49,7 @@ const WRITE = makeExtra({ scopes: ['finance:read', 'finance:write'] });
 const DELETE_ONLY = makeExtra({ scopes: ['finance:read', 'finance:delete'] });
 const NO_WRITE_SCOPE = makeExtra({ scopes: ['finance:read'] });
 const READ_ONLY_USER_WITH_SCOPES = makeExtra({ readOnly: true });
-const LOCKED = /currencies.baseCurrencyChangeInProgress/;
+const LOCKED = t({ key: 'currencies.baseCurrencyChangeInProgress' });
 
 const lockCheck = jest.mocked(isBaseCurrencyChangeLocked);
 const createLoanService = jest.mocked(createLoan);
@@ -115,6 +116,8 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       paymentDayOfMonth: 15,
       lenderName: 'Chase',
       accountNumber: '4521',
+      securedByAccountId: OTHER_LOAN_ID,
+      countPrincipalAsSpending: false,
       events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
       createdAt: '2026-10-01T10:00:00.000Z',
       updatedAt: '2026-10-02T10:00:00.000Z',
@@ -132,6 +135,8 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       monthlyInterest: 950,
     },
     paymentsCount: 3,
+    sameCurrencyPaymentsCount: 2,
+    paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25, interestPaid: 0, unsplitPaid: 2_099.75 },
     ...patch,
   }) as unknown as LoanApiResponse;
 
@@ -156,10 +161,14 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     paymentDayOfMonth: 15,
     lenderName: 'Chase',
     accountNumber: '4521',
+    securedByAccountId: OTHER_LOAN_ID,
+    countPrincipalAsSpending: false,
     events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
   },
   projection: makeLoanView().projection,
   paymentsCount: 3,
+  sameCurrencyPaymentsCount: 2,
+  paymentsSummary: { totalPaid: 3_600, principalPaid: 1_500.25, interestPaid: 0, unsplitPaid: 2_099.75 },
   ...patch,
 });
 
@@ -248,6 +257,8 @@ describe('get_loans', () => {
   it('says that debt is negative and where the payoff figures come from', () => {
     expect(tool.config.description).toMatch(/negative/);
     expect(tool.config.description).toMatch(/projection/);
+    expect(tool.config.description).toMatch(/paymentsSummary\.totalPaid/);
+    expect(tool.config.description).toMatch(/paymentsSummary\.principalPaid/);
   });
 });
 
@@ -376,7 +387,7 @@ describe('create_loan', () => {
     expect(params.minPayment).toBeInstanceOf(Money);
     expect(params.minPayment?.toNumber()).toBe(250.25);
     expect(params.plannedPayment?.toNumber()).toBe(300);
-    expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, paymentsCount: 0 });
+    expect(assembleView).toHaveBeenCalledWith({ userId: 42, loanDetails: details, isNew: true });
     expect(data).toEqual(presentedLoan({ paymentsCount: 0 }));
   });
 
@@ -614,6 +625,16 @@ describe('link_loan_payments', () => {
     expect(schema.safeParse({ loanId: LOAN_ID, transactionIds: tooMany }).success).toBe(false);
   });
 
+  it('accepts a principals map keyed by transaction id with non-negative values', () => {
+    const parse = (principals: unknown) =>
+      schema.safeParse({ loanId: LOAN_ID, transactionIds: [TX_ID, TX_ID_2], principals }).success;
+
+    expect(parse({ [TX_ID]: 200, [TX_ID_2]: 0.5 })).toBe(true);
+    expect(parse({ nope: 200 })).toBe(false);
+    expect(parse({ [TX_ID]: 0 })).toBe(true);
+    expect(parse({ [TX_ID]: -1 })).toBe(false);
+  });
+
   it('links the payments for the caller and returns the loan with the linked count', async () => {
     linkService.mockResolvedValue({ linkedCount: 2 } as never);
     loanView.mockResolvedValue(makeLoanView({ paymentsCount: 5 }));
@@ -632,6 +653,26 @@ describe('link_loan_payments', () => {
     });
     expect(loanView).toHaveBeenCalledWith({ userId: 42, accountId: LOAN_ID });
     expect(data).toEqual({ loan: presentedLoan({ paymentsCount: 5 }), linkedCount: 2 });
+  });
+
+  it('passes the principals and interests maps to the service', async () => {
+    linkService.mockResolvedValue({ linkedCount: 1 } as never);
+    loanView.mockResolvedValue(makeLoanView());
+
+    await call({
+      tool,
+      args: { loanId: LOAN_ID, transactionIds: [TX_ID], principals: { [TX_ID]: 200 }, interests: { [TX_ID]: 40 } },
+      extra: WRITE,
+    });
+
+    expect(linkService).toHaveBeenCalledWith({
+      userId: 42,
+      accountId: LOAN_ID,
+      transactionIds: [TX_ID],
+      confirmOverpay: undefined,
+      principals: { [TX_ID]: 200 },
+      interests: { [TX_ID]: 40 },
+    });
   });
 
   it('lets a service error through, such as an overpayment that was not confirmed', async () => {

@@ -8,29 +8,32 @@
     "allTransactions": "Все транзакции",
     "transactions": "Транзакции",
     "transactionGroups": "Группы",
+    "trash": "Корзина",
     "analytics": "Аналитика",
     "optimizations": "Оптимизации",
     "automations": "Автоматизации",
     "accountDetails": "Сведения о счёте",
-    "helpAndDocs": "Help & docs",
-    "community": "Community",
+    "helpAndDocs": "Помощь и документация",
+    "community": "Сообщество",
     "logout": "Выйти",
-    "appVersion": "App version {version}",
+    "appVersion": "Версия приложения {version}",
     "updateAvailable": "Доступно обновление",
-    "updateToVersion": "Update · {version}",
+    "updateToVersion": "Обновление · {version}",
     "settings": "Настройки",
     "planned": {
-      "planned": "Запланированные",
+      "planned": "Планирование",
       "subscriptions": "Регулярные платежи",
-      "budgets": "Бюджеты",
-      "goals": "Goals"
+      "budgets": "Трекеры",
+      "goals": "Цели"
     },
     "venture": "Венчурные инвестиции",
-    "budget": "Budget"
+    "budget": "Бюджет"
   },
   "sidebar": {
-    "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar",
+    "collapse": "Свернуть панель",
+    "expand": "Развернуть панель",
+    "hideAmounts": "Скрыть балансы",
+    "resize": "Изменить размер панели",
     "settings": {
       "title": "Настройки",
       "sections": {
@@ -41,6 +44,10 @@
       "hideZeroBalances": {
         "label": "Скрывать нулевые балансы",
         "description": "Скрывать счета и группы с нулевым балансом"
+      },
+      "includeSharedInTotal": {
+        "label": "Include shared accounts in total",
+        "description": "Count accounts shared with you in the Bank accounts total"
       }
     },
     "accountsView": {
@@ -52,7 +59,8 @@
       "newPortfolio": "Новый портфель",
       "noPortfolios": "Портфелей пока нет",
       "ventures": "Венчурные инвестиции",
-      "cars": "Автомобили",
+      "cars": "Транспорт",
+      "assets": "Assets",
       "loans": "Кредиты",
       "collapseNavigation": "Свернуть навигацию",
       "viaHousehold": "Общий доступ через семейное пространство {handle}",
@@ -111,7 +119,7 @@
         "other": "Другое"
       },
       "docsHint": "Not sure how something works? Check the {link} first.",
-      "docsHintLink": "docs",
+      "docsHintLink": "документация",
       "messageLabel": "Ваш отзыв",
       "messagePlaceholder": "Что произошло или что вы хотели бы увидеть?",
       "messageRequired": "Перед отправкой напишите сообщение.",
@@ -235,7 +243,7 @@
             "title": "Изучение аналитики"
           },
           "ai-settings": {
-            "title": "AI-функции"
+            "title": "ИИ функции"
           },
           "sharing": {
             "title": "Общий доступ и семейное пространство"
@@ -279,7 +287,7 @@
             "description": "Добавляйте теги для группировки связанных транзакций"
           },
           "create-budget": {
-            "title": "Настройте бюджет",
+            "title": "Настроить трекер",
             "description": "Создайте лимиты расходов для категорий"
           },
           "create-subscription": {
@@ -315,7 +323,7 @@
             "description": "Изучите доступные возможности AI"
           },
           "configure-ai": {
-            "title": "Укажите собственный API-ключ",
+            "title": "Добавьте свою модель ИИ",
             "description": "Используйте свой API-ключ AI для неограниченного и непрерывного доступа"
           },
           "invite-household-member": {
@@ -328,7 +336,7 @@
           }
         },
         "ui": {
-          "title": "Быстрый старт",
+          "title": "Краткое руководство",
           "subtitle": "Используйте руководство быстрого старта, чтобы узнать обо всех возможностях MoneyMatter.",
           "dismissButton": "Скрыть навсегда",
           "dismissConfirmTitle": "Скрыть «Быстрый старт»?",

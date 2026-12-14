@@ -1,6 +1,17 @@
-import { formatCompactFiat, formatCompactUIAmount, formatShortFiat, formatUIAmount } from '@/js/helpers';
+import {
+  formatAccountAmount,
+  formatCompactFiat,
+  formatCompactUIAmount,
+  formatShortFiat,
+  formatUIAmount,
+  getCurrencyDecimals,
+  isIntlCurrencyCode,
+  resolveCurrencyDisplay,
+} from '@/js/helpers';
+import { maskAmountText } from '@/js/helpers/formatters';
 import { useCurrenciesStore } from '@/stores';
 import { storeToRefs } from 'pinia';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const COMPACT_AMOUNT_THRESHOLD = 10_000;
@@ -31,31 +42,25 @@ export const useCurrencyName = () => {
     return fallbackName || code;
   };
 
-  /**
-   * Format currency display string (e.g., "USD - US Dollar")
-   *
-   * @param code - Currency code
-   * @param fallbackName - Original currency name
-   * @returns Formatted string like "USD - US Dollar"
-   */
-  const formatCurrencyLabel = ({ code, fallbackName }: { code: string; fallbackName?: string }): string => {
-    const name = getCurrencyName({ code, fallbackName });
-    return `${code} - ${name}`;
-  };
-
   return {
     getCurrencyName,
-    formatCurrencyLabel,
   };
 };
 
 export const useFormatCurrency = () => {
   const { baseCurrency } = storeToRefs(useCurrenciesStore());
 
-  const formatBaseCurrency = (amount: number, { fractionDigits }: { fractionDigits?: number } = {}) =>
+  /** Decimals the base currency's amounts (budgets, reference values) are stored with. */
+  const baseCurrencyDecimals = computed(() => getCurrencyDecimals({ code: baseCurrency.value?.currency?.code }));
+
+  const formatBaseCurrency = (
+    amount: number,
+    { fractionDigits, revealed }: { fractionDigits?: number; revealed?: boolean } = {},
+  ) =>
     formatUIAmount(amount, {
       currency: baseCurrency.value?.currency?.code,
       fractionDigits,
+      revealed,
     });
 
   const formatWholeBaseCurrency = (amount: number) => formatBaseCurrency(amount, { fractionDigits: 0 });
@@ -66,10 +71,16 @@ export const useFormatCurrency = () => {
   const formatShortBaseCurrency = ({ amount }: { amount: number }) =>
     formatShortFiat({ amount, currency: baseCurrency.value?.currency?.code });
 
-  const formatAmountByCurrencyCode = (amount: number, currencyCode: string) =>
-    formatUIAmount(amount, {
-      currency: currencyCode,
-    });
+  /** For amounts on an account or transaction use `formatAccountAmount`, which applies the owner's `currencyMeta`. */
+  const formatAmountByCurrencyCode = ({
+    amount,
+    currencyCode,
+    fullPrecision,
+  }: {
+    amount: number;
+    currencyCode: string;
+    fullPrecision?: boolean;
+  }) => formatUIAmount(amount, { currency: currencyCode, fullPrecision });
 
   /**
    * Currency symbol for a code (e.g. "$", "€"). Defaults to base currency for
@@ -77,6 +88,8 @@ export const useFormatCurrency = () => {
    */
   const getCurrencySymbol = (currencyCode?: string) => {
     const code = currencyCode || baseCurrency.value?.currency?.code || 'USD';
+    const display = resolveCurrencyDisplay({ code });
+    if (display.isCustom || !isIntlCurrencyCode({ code })) return display.symbol || code;
     try {
       // Format a zero amount and extract just the symbol
       const formatted = new Intl.NumberFormat('en-US', {
@@ -98,22 +111,33 @@ export const useFormatCurrency = () => {
   const formatWholeOrCompactAmount = ({ amount, currencyCode }: { amount: number; currencyCode: string }) =>
     Math.abs(amount) >= COMPACT_AMOUNT_THRESHOLD
       ? formatCompactUIAmount({ amount, currency: currencyCode })
-      : formatUIAmount(amount, { currency: currencyCode, fractionDigits: 0 });
+      : formatUIAmount(amount, {
+          currency: currencyCode,
+          // A custom unit can be worth a lot (BTC), so whole units would round its amounts away.
+          fractionDigits: resolveCurrencyDisplay({ code: currencyCode }).isCustom ? undefined : 0,
+        });
+
+  /** Full amount with cents below 100k, compact (₴385k, ₴1.24M) from there. */
+  const formatCompactLargeBaseCurrency = ({ amount }: { amount: number }) =>
+    formatCompactUIAmount({ amount, currency: baseCurrency.value?.currency?.code, from: 100_000 });
 
   /** `formatWholeOrCompactAmount` with an explicit sign: "+₴500", "−₴1.2k", "₴0". */
   const formatSignedWholeOrCompactAmount = ({ amount, currencyCode }: { amount: number; currencyCode: string }) => {
     const formatted = formatWholeOrCompactAmount({ amount: Math.abs(amount), currencyCode });
-    if (amount > 0) return `+${formatted}`;
-    if (amount < 0) return `−${formatted}`;
+    if (amount > 0) return maskAmountText({ text: `+${formatted}` });
+    if (amount < 0) return maskAmountText({ text: `−${formatted}` });
     return formatted;
   };
 
   return {
+    baseCurrencyDecimals,
     formatBaseCurrency,
     formatWholeBaseCurrency,
     formatAmountByCurrencyCode,
+    formatAccountAmount,
     formatCompactAmount,
     formatWholeOrCompactAmount,
+    formatCompactLargeBaseCurrency,
     formatSignedWholeOrCompactAmount,
     formatCompactBaseCurrency,
     formatShortBaseCurrency,

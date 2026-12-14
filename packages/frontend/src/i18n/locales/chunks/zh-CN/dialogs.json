@@ -52,6 +52,8 @@
         },
         "descriptionLabel": "描述（可选）",
         "descriptionPlaceholder": "此组合的简要描述……",
+        "externalUrlLabel": "External URL (optional)",
+        "externalUrlPlaceholder": "https://broker.example.com",
         "submitButton": "创建投资组合",
         "submitButtonLoading": "创建中……"
       },
@@ -107,11 +109,13 @@
         "paymentTypeLabel": "付款方式",
         "noteLabel": "备注",
         "notePlaceholder": "备注",
-        "addFieldsLabel": "添加",
+        "addFieldsLabel": "Add",
         "externalUrlLabel": "External URL",
         "externalUrlPlaceholder": "Link to the order, booking or receipt page",
         "externalReferenceLabel": "External reference",
         "externalReferencePlaceholder": "Order number, invoice number, booking reference",
+        "linkedAssetLabel": "Asset or vehicle",
+        "linkedAssetPlaceholder": "Select what this transaction is about",
         "location": {
           "label": "Location",
           "useCurrent": "Use my location",
@@ -154,6 +158,9 @@
         "targetAmountLabel": "目标金额",
         "targetAmountPlaceholder": "目标金额",
         "plannedLabel": "已规划",
+        "excludeFromStatsChipLabel": "Exclude from stats",
+        "excludeFromStatsLabel": "Exclude from stats",
+        "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "此处没有已规划交易，因此选项不可选。",
         "plannedTooltip": "记录即将到来的交易。您的余额在交易完成前将保持不变。",
         "plannedConnectedAccountTooltip": "已连接银行的账户里只能有已规划交易。关闭此功能将会清除账户和日期。",
@@ -170,6 +177,7 @@
         "deleteAriaLabel": "删除交易",
         "deleteConfirmTitle": "确定要删除该交易吗？",
         "deleteConfirmDescription": "此操作无法撤销。任何关联到它的拆分分类和退款关联也将被删除。",
+        "deleteBlockedByPayment": "Remove it from the payment first to delete it",
         "createAriaLabel": "创建交易",
         "editAriaLabel": "编辑交易",
         "loadingButton": "加载中……",
@@ -194,10 +202,6 @@
         "portfolioCashAlreadyReflectedHint": "记录这笔转账以用于保留缴款历史，但不向投资组合增加现金。如果投资组合创建时已设定正确的当前余额，请使用此选项记录之前的交易。",
         "selectPortfolioPlaceholder": "选择投资组合",
         "noPortfoliosExist": "无投资组合",
-        "destinationTypeLoan": "贷款",
-        "toLoanLabel": "转到贷款",
-        "selectLoanPlaceholder": "选择贷款",
-        "noLoansExist": "无贷款",
         "validation": {
           "required": "此字段为必填",
           "minValue": "金额必须大于或等于 0",
@@ -254,11 +258,6 @@
           "editHint": "Removing an account deletes only its part. With one account left, this becomes a regular transaction.",
           "syncedHint": "Only accounts you manage by hand can be added here.",
           "splitUnavailableHint": "Splitting by category isn't available when paying from several accounts.",
-          "deleteTitle": "确定要删除该交易吗？",
-          "deleteDescription": "It's split across {count} accounts. All parts will be deleted and their balances updated.",
-          "deleteSinglePartHint": "To remove just one part, use × next to it in the edit form.",
-          "deleteBoth": "Delete both",
-          "deleteAll": "Delete all parts",
           "linkExisting": "Link existing",
           "linkedChangesTitle": "Changes on save",
           "linkedChangesTakes": "Takes this transaction's category, payee, note and tags.",
@@ -272,11 +271,8 @@
           "rateValue": "1 {from} = {rate} {to}",
           "convertedHint": "Prefilled from the market rate. Change the {currency} amount to match what you actually paid.",
           "noMarketRate": "No market rate for {currency} – enter the amount manually.",
-          "deleteLinkedDescription": "Parts you added here are deleted. Parts you linked are only unlinked and stay as their own transactions.",
-          "partDeleted": "Deleted",
-          "partKept": "Kept",
           "linkPicker": {
-            "title": "链接现有的交易",
+            "title": "Link existing transactions",
             "windowHint": "Within {days} days of {date}",
             "loadError": "Couldn't load transactions",
             "emptyTitle": "No transactions to link",
@@ -322,6 +318,7 @@
         "mainCategoryLabel": "主分类",
         "selectCategoryPlaceholder": "选择分类",
         "amountPlaceholder": "0",
+        "notePlaceholder": "Note (optional)",
         "addCategoryButton": "添加分类",
         "removeRowLabel": "移除类别",
         "totalAmountLabel": "总金额",
@@ -333,8 +330,7 @@
         "saveSplitsButton": "保存拆分",
         "errors": {
           "amountMustBePositive": "金额必须是正数",
-          "duplicateCategory": "复制分类",
-          "cannotUseMainCategory": "不可在拆分内使用主分类"
+          "duplicateCategory": "复制分类"
         }
       },
       "markAsRefund": {
@@ -424,7 +420,7 @@
         "noIncomeTransactions": "未找到收入交易。请尝试修改搜索条件。",
         "noExpenseTransactions": "未找到支出交易。请尝试修改搜索条件。",
         "noTransactions": "未找到交易。请尝试修改搜索条件。",
-        "resetFiltersButton": "重置搜索条件"
+        "resetFiltersButton": "Reset filters"
       },
       "portfolioLinked": {
         "title": "链接至投资组合的交易",
@@ -436,7 +432,7 @@
         "unlinkWarningNoCash": "此转账未改变 {portfolio} 的余额，因此取消链接不会影响余额。",
         "noCashBadge": "No cash impact",
         "unlinkDescription": "原始交易详情将被恢复。",
-        "cancelButton": "取消",
+        "cancelButton": "Cancel",
         "confirmUnlink": "确认取消链接"
       },
       "ventureLinked": {
@@ -444,6 +440,12 @@
         "description": "此交易与风险投资关联。",
         "editHint": "在相关的风险投资时间线中编辑交易或取消链接交易。",
         "openVenture": "打开风险投资"
+      },
+      "valuationLinked": {
+        "title": "Valuation",
+        "description": "This row sets the value of {name}. Its amount is the change from the previous value, worked out automatically.",
+        "editHint": "Change or delete it from the account page.",
+        "openAccount": "Open {name}"
       },
       "vehicleLinked": {
         "title": "车辆支出调整",
@@ -462,7 +464,7 @@
         "saveAsNew": "另存为",
         "newTemplate": "创建模版",
         "use": "使用模板",
-        "edit": "编辑",
+        "edit": "Edit",
         "tapHint": "点击模板以填写表单",
         "toggleDetails": "显示详情",
         "noAmount": "未保存金额",
@@ -504,6 +506,24 @@
           "update": "无法更新模板。请重试。",
           "delete": "无法删除模板。请重试。"
         }
+      },
+      "loanPayment": {
+        "pill": "Loan payment",
+        "dialogTitle": "Loan payment",
+        "loanLabel": "Loan",
+        "fromThisExpense": "From this expense",
+        "amountAppliedToLoan": "Amount applied to loan",
+        "apply": "Apply",
+        "cardLabel": "Loan payment",
+        "removeLabel": "Remove loan payment",
+        "removedText": "Removed. Saving makes this a plain expense again.",
+        "undo": "Undo",
+        "loadLegError": "Couldn't open this loan payment. Try again.",
+        "loanUnavailable": "This payment's loan isn't available to you, so it can't be edited here.",
+        "unlinkedEditFailed": "The loan link was removed, but your other changes weren't saved.",
+        "loanPlaceholder": "Select a loan",
+        "amountAppliedPlaceholder": "Amount in the loan's currency",
+        "amountRequired": "Enter the expense amount in the form first, then come back to split the payment."
       }
     },
     "portfolioTransfer": {
@@ -548,7 +568,7 @@
     "deleteInvestmentTransaction": {
       "title": "删除交易",
       "description": "确定要删除此交易吗？此操作无法撤消。",
-      "cancelButton": "取消",
+      "cancelButton": "Cancel",
       "deleteButton": "删除",
       "deleteButtonLoading": "正在删除……",
       "notifications": {
@@ -677,7 +697,7 @@
         "description": "We looked for about {total} from 14 days before to 30 days after the invoice date, in all accounts. The payment may not be imported yet, or the invoice was read wrong."
       },
       "searchManually": "Search manually",
-      "createTransaction": "创建交易",
+      "createTransaction": "Create transaction",
       "link": "Link invoice",
       "linked": "Invoice linked to the transaction",
       "created": "Transaction created and invoice attached",
@@ -721,7 +741,7 @@
       },
       "householdOverrideHint": "{invitee} 已在您的家庭成员中，并拥有 {permission} 访问权限。此次共享将覆盖该账户的访问权限。",
       "householdLookupFailed": "无法检查家庭成员关系——将继续操作，不显示覆盖提示。",
-      "cancel": "取消",
+      "cancel": "Cancel",
       "send": "发送邀请",
       "success": "邀请请求已提交。如果使用该电邮的用户已在本站注册，他们将收到邀请。",
       "error": "无法发送邀请。请重试。",
@@ -731,15 +751,15 @@
       "title": "共享预算",
       "description": "邀请他人读取预算并添加他们的交易记录进 {name}。",
       "emailLabel": "电邮",
-      "emailPlaceholder": "收件人邮箱",
-      "permissionLabel": "权限",
+      "emailPlaceholder": "Recipient email",
+      "permissionLabel": "Permission",
       "permissions": {
         "read": "仅浏览",
         "write": "附加自己的交易",
         "manage": "管理"
       },
-      "cancel": "取消",
-      "send": "发送邀请",
+      "cancel": "Cancel",
+      "send": "Send invitation",
       "success": "已发送邀请。",
       "error": "无法发送邀请。",
       "emailSendFailedWarning": "已创建邀请，但无法发送电子邮件。"
@@ -767,7 +787,7 @@
       "permissionLabel": "权限范围",
       "expiresLabel": "有效期",
       "permissions": {
-        "read": "只读",
+        "read": "View only",
         "write": "读取 + 写入",
         "manage": "管理"
       },
@@ -800,7 +820,7 @@
         "done": "完成",
         "sentTitle": "已发送邀请",
         "sentBody": "我们已发送邀请给 {owner}。他们在接受邀请后即可访问。",
-        "success": "已发送邀请。",
+        "success": "Invitation sent.",
         "deliveryFailed": "已创建邀请，但无法发送电子邮件。请稍后再试。",
         "emailNotConfigured": "邀请已创建，但此服务器无法发送邮件。请对方在应用中查看邀请。",
         "error": "无法发送邀请。"
@@ -809,7 +829,7 @@
     "categoryExclusions": {
       "title": "排除分类",
       "description": "从这个组件的图表和总额隐藏",
-      "menuItem": "排除分类",
+      "menuItem": "Exclude categories",
       "nothingExcluded": "未排除任何内容。此组件统计全部分类。",
       "excludedTag": "已排除",
       "stopExcluding": "停止排除 {name}",
@@ -828,7 +848,7 @@
       "dateLabel": "付款日期",
       "accountLabel": "账户",
       "accountPlaceholder": "选择账户",
-      "confirm": "确认",
+      "confirm": "Confirm",
       "confirmMarkOnly": "标记为已支付",
       "recordModeMarkTitle": "只标记为已支付",
       "recordModeMarkDescription": "仅更新计划——不创建交易记录。",
@@ -852,13 +872,29 @@
       "createTitle": "记录付款",
       "editTitle": "编辑贷款付款",
       "payingTo": "付款给",
-      "fromAccountLabel": "从账户",
-      "fromAccountPlaceholder": "选择账户",
+      "fromAccountLabel": "From account",
+      "fromAccountPlaceholder": "Select account",
       "amountLabel": "金额",
       "amountPlaceholder": "0.00",
       "targetAmountLabel": "适用于贷款的金额",
       "targetAmountPlaceholder": "0.00",
       "targetAmountTooltip": "原始账户货币为 {source}，贷款货币为 {loan}。我们会根据当前汇率预先填入金额——如果您的银行采用了不同的汇率，请进行调整。",
+      "principalPlaceholder": "Enter the part that lowers the loan",
+      "principalHint": "The part of this payment that lowers the loan balance. The rest counts as interest and other charges.",
+      "principalAboveAmountError": "Principal can't be more than the amount",
+      "interestAboveRemainderError": "Principal and interest can't add up to more than the amount.",
+      "countPrincipalAsSpendingLabel": "Count principal as spending",
+      "countPrincipalAsSpendingHint": "When off, only the part above the principal (interest and other charges) counts as spending.",
+      "breakdown": {
+        "title": "Where this payment went",
+        "principal": "Principal",
+        "interest": "Interest",
+        "other": "Other",
+        "otherHint": "escrow, insurance, fees",
+        "estimate": "Estimate",
+        "interestPlaceholder": "Interest part of the payment",
+        "crossCurrency": "All {amount} lowers the loan. A payment in another currency can't be split into principal, interest and charges; pay from a {currency} account to split it."
+      },
       "saveButton": "保存",
       "recordButton": "记录",
       "overdrawWarning": "金额已超过 {account} 的余额，将导致账户透支。",

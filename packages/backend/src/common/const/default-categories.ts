@@ -75,7 +75,6 @@ const DEFAULT_CATEGORY_STRUCTURE = Object.freeze({
         { key: 'home-garden', type: CATEGORY_TYPES.custom, icon: 'plant-grass-20-filled' },
         { key: 'pets-animals', type: CATEGORY_TYPES.custom, icon: 'animal-dog-20-filled' },
         { key: 'electronics-accessories', type: CATEGORY_TYPES.custom, icon: 'laptop-20-filled' },
-        { key: 'gifts-joy', type: CATEGORY_TYPES.custom, icon: 'gift-20-filled' },
         { key: 'stationery-tools', type: CATEGORY_TYPES.custom, icon: 'pen-20-filled' },
         { key: 'free-time', type: CATEGORY_TYPES.custom, icon: 'games-20-filled' },
         { key: 'drugstore-chemist', type: CATEGORY_TYPES.custom, icon: 'pill-20-filled' },
@@ -124,7 +123,8 @@ const DEFAULT_CATEGORY_STRUCTURE = Object.freeze({
         { key: 'books-audio-subscriptions', type: CATEGORY_TYPES.custom, icon: 'book-20-filled' },
         { key: 'tv-streaming', type: CATEGORY_TYPES.custom, icon: 'tv-20-filled' },
         { key: 'holiday-trips-hotels', type: CATEGORY_TYPES.custom, icon: 'beach-20-filled' },
-        { key: 'charity-gifts', type: CATEGORY_TYPES.custom, icon: 'gift-20-filled' },
+        { key: 'gifts', type: CATEGORY_TYPES.custom, icon: 'gift-20-filled' },
+        { key: 'charity', type: CATEGORY_TYPES.custom, icon: 'hand-open-heart-20-filled' },
         { key: 'alcohol-tobacco', type: CATEGORY_TYPES.custom, icon: 'drink-wine-20-filled' },
         { key: 'lottery-gambling', type: CATEGORY_TYPES.custom, icon: 'games-20-filled' },
       ],
@@ -179,6 +179,31 @@ const DEFAULT_CATEGORY_STRUCTURE = Object.freeze({
   ],
   defaultCategoryKey: CATEGORY_KEYS.other,
 });
+
+/**
+ * Seeded only when the setup questions say the user runs a business. Kept out of
+ * `DEFAULT_CATEGORY_STRUCTURE`, which every signup and the demo seeder consume.
+ * Keys follow the same persisted-identity rules as `CATEGORY_KEYS`.
+ */
+const BUSINESS_CATEGORY_STRUCTURE = Object.freeze({
+  main: { key: 'business', type: CATEGORY_TYPES.custom, color: '#6c5ce7', icon: 'briefcase-20-filled' },
+  values: [
+    { key: 'software-services', type: CATEGORY_TYPES.custom, icon: 'apps-20-filled' },
+    { key: 'equipment', type: CATEGORY_TYPES.custom, icon: 'laptop-20-filled' },
+    { key: 'accounting-legal', type: CATEGORY_TYPES.custom, icon: 'calculator-20-filled' },
+  ],
+});
+
+export function getTranslatedBusinessCategory({ locale }: { locale: string }) {
+  const { main, values } = BUSINESS_CATEGORY_STRUCTURE;
+  return {
+    main: { ...main, name: t({ key: `defaultCategories.main.${main.key}`, locale }) },
+    subcategories: values.map((sub) => ({
+      ...sub,
+      name: t({ key: `defaultCategories.subcategories.${main.key}.${sub.key}`, locale }),
+    })),
+  };
+}
 
 /**
  * Get translated default categories for a given locale.
