@@ -227,6 +227,14 @@
           "modelPlaceholder": "Введіть або виберіть модель",
           "modelListEmpty": "Немає моделей для вибору. Введіть назву моделі, яку використовує ваш сервер.",
           "modelListNoMatch": "Жодна модель зі списку не відповідає. Ви можете використати введену назву.",
+          "reasoningEffortLabel": "Reasoning",
+          "reasoningOptions": {
+            "default": "Model default",
+            "none": "Off",
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High"
+          },
           "testButton": "Перевірити з'єднання",
           "saveButton": "Зберегти зміни",
           "localNetworkOnly": "MoneyMatter не може достукатися до сервера на вашому власному комп'ютері, наприклад {hostname} або {ip}. Відкрийте до нього доступ через тунель, наприклад ngrok або Cloudflare Tunnel, а потім вставте сюди URL тунелю.",

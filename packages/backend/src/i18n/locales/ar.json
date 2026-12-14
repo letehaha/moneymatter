@@ -733,6 +733,7 @@
     "connectionModelRequired": "Enter a model name.",
     "connectionBaseUrlRequired": "Enter the base URL of your OpenAI-compatible server.",
     "connectionBaseUrlNotAllowed": "This provider always uses its official API address, so it doesn't take a base URL.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Enter the API key.",
     "connectionProviderMismatch": "That AI model uses a different provider.",
     "connectionKeySourceMissing": "The AI model you're copying from has no API key. Enter one.",

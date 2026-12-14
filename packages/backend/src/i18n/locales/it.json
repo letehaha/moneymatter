@@ -733,6 +733,7 @@
     "connectionModelRequired": "Inserire il nome di un modello.",
     "connectionBaseUrlRequired": "Inserire l'URL di base del server compatibile con OpenAI.",
     "connectionBaseUrlNotAllowed": "Questo provider usa sempre l'indirizzo della propria API ufficiale, quindi non accetta un URL di base.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Inserire la chiave API.",
     "connectionProviderMismatch": "Quel modello IA usa un provider diverso.",
     "connectionKeySourceMissing": "Il modello IA da cui si sta copiando non ha una chiave API. Inserirne una.",

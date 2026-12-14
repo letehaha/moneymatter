@@ -733,6 +733,7 @@
     "connectionModelRequired": "Gib einen Modellnamen ein.",
     "connectionBaseUrlRequired": "Gib die Basis-URL deines OpenAI-kompatiblen Servers ein.",
     "connectionBaseUrlNotAllowed": "Dieser Anbieter nutzt immer seine offizielle API-Adresse, daher wird keine Basis-URL benötigt.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Gib den API-Schlüssel ein.",
     "connectionProviderMismatch": "Dieses KI-Modell nutzt einen anderen Anbieter.",
     "connectionKeySourceMissing": "Das KI-Modell, von dem du kopierst, hat keinen API-Schlüssel. Gib einen ein.",

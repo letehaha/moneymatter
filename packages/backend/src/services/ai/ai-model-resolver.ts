@@ -31,7 +31,13 @@ function toProviderModelSpec({
   }
 
   return connection.baseUrl
-    ? { provider: AI_PROVIDER.custom, model: connection.model, apiKey, baseUrl: connection.baseUrl }
+    ? {
+        provider: AI_PROVIDER.custom,
+        model: connection.model,
+        apiKey,
+        baseUrl: connection.baseUrl,
+        ...(connection.reasoningEffort !== undefined ? { reasoningEffort: connection.reasoningEffort } : {}),
+      }
     : null;
 }
 
