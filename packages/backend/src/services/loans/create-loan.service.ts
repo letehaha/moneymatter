@@ -3,13 +3,15 @@ import { roundMoneyValues } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
-import Accounts, { createAccount as createAccountInDb } from '@models/accounts.model';
+import { createAccount as createAccountInDb } from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
+import { loanViewInclude } from '@root/serializers/loans.serializer';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
+import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 
 import type { CreateLoanBody } from './zod-schemas';
 
@@ -31,10 +33,12 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     accountNumber = null,
     securedByAccountId = null,
     countPrincipalAsSpending = true,
+    paymentTagIds = [],
   } = params;
 
   await assertOwnAssetOrVehicle({ userId, accountId: securedByAccountId, errorKey: 'loans.securedByInvalidAccount' });
   await ensureUserCurrencyConnected({ userId, currencyCode });
+  const ownedPaymentTagIds = await assertTagsOwnedByUser({ userId, tagIds: paymentTagIds });
 
   // Every amount of the loan is held at the decimals of its currency.
   const {
@@ -42,12 +46,14 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     originalPrincipal,
     minPayment = null,
     plannedPayment = null,
+    fixedPrincipal = null,
   } = await roundMoneyValues({
     values: {
       initialBalance: params.initialBalance,
       originalPrincipal: params.originalPrincipal,
       minPayment: params.minPayment,
       plannedPayment: params.plannedPayment,
+      fixedPrincipal: params.fixedPrincipal,
     },
     userId,
     currencyCode,
@@ -125,14 +131,14 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     termMonths,
     startDate,
     // Anchor defaults to the creation date — the outstanding balance snapshot is
-    // true as-of when the loan was entered into the system. The UTC calendar day
-    // is used so the anchor matches how the SQL `DATE("time")` payment filter
-    // classifies same-day legs on non-UTC servers.
+    // true as-of when the loan was entered into the system.
     balanceAnchorDate: utcDayKey({ date: now }),
     minPayment,
     refMinPayment,
     plannedPayment,
     refPlannedPayment,
+    // 0 means "not set".
+    fixedPrincipal: fixedPrincipal?.isZero() ? null : fixedPrincipal,
     paymentDayOfMonth,
     lenderName,
     accountNumber,
@@ -140,10 +146,9 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     countPrincipalAsSpending,
     events: [],
   });
+  if (ownedPaymentTagIds.length > 0) await created.$set('paymentTags', ownedPaymentTagIds);
 
-  // Pull the Account association onto the freshly-created instance so the
-  // serializer sees both sides without a second findOne round-trip.
-  return created.reload({ include: [{ model: Accounts, as: 'account' }] });
+  return created.reload({ include: loanViewInclude() });
 };
 
 export const createLoan = withTransaction(createLoanImpl);

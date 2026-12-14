@@ -49,6 +49,12 @@ describe('computePaymentSplit', () => {
     });
   });
 
+  it('takes the fixed principal, capped at the balance, plus the month interest', () => {
+    const base = { interestRate: 2.9, payment: 0, fixedPrincipal: 6_000, decimals: 2 };
+    expect(computePaymentSplit({ ...base, balance: 1_108_900 })).toEqual({ interest: 2_679.84, principal: 6_000 });
+    expect(computePaymentSplit({ ...base, balance: 4_900 })).toEqual({ interest: 11.84, principal: 4_900 });
+  });
+
   it('rounds to whole units for a currency without decimals', () => {
     // 1,000,000 * 5% / 12 = 4166.67, rounded to 4167.
     expect(computePaymentSplit({ balance: 1_000_000, interestRate: 5, payment: 10_000, decimals: 0 })).toEqual({

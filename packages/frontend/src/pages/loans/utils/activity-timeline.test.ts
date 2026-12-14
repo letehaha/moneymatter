@@ -48,6 +48,18 @@ describe('buildActivityGroups', () => {
     expect(groups.flatMap((group) => group.items.map((item) => item.kind))).toEqual(['payment', 'payment']);
   });
 
+  it('keeps only the listed payments and no events under the notSplit filter', () => {
+    const groups = buildActivityGroups({
+      payments: PAYMENTS,
+      events: EVENTS,
+      filter: 'notSplit',
+      hasMorePayments: false,
+      notSplitIds: new Set(['nov']),
+    });
+
+    expect(groups.flatMap((group) => group.items.map((item) => item.key))).toEqual(['nov']);
+  });
+
   it('shows all events when there are no payments yet', () => {
     const groups = buildActivityGroups({ payments: [], events: EVENTS, filter: 'all', hasMorePayments: false });
 

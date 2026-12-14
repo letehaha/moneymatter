@@ -66,6 +66,24 @@ export function computeMinimumPaymentFromTerm({
   return roundToDecimals({ value: payment, decimals });
 }
 
+/**
+ * Straight-line monthly principal that clears `principal` within `termMonths`. Rounded up to the
+ * minor unit so the schedule never runs a month past the term. Null without a valid term.
+ */
+export function computeFixedPrincipalFromTerm({
+  principal,
+  termMonths,
+  decimals,
+}: {
+  principal: number;
+  termMonths: number | null;
+  decimals: number;
+}): number | null {
+  if (!termMonths || termMonths <= 0 || principal <= 0) return null;
+  const minorPerUnit = 10 ** decimals;
+  return Math.ceil(Math.round(principal * minorPerUnit) / termMonths) / minorPerUnit;
+}
+
 export interface PayoffPoint {
   /** Months from today (0 = today). */
   month: number;
@@ -114,13 +132,17 @@ export function computePayoffScenario({
   payment,
   today,
   decimals,
+  isFixedPrincipal = false,
 }: {
   balance: number;
   interestRate: number;
+  /** The monthly payment, or with `isFixedPrincipal` the monthly principal. */
   payment: number;
   today: Date;
   /** Decimals of the loan currency: the scale of the integer minor units the iteration runs in. */
   decimals: number;
+  /** Straight-line amortization: the same principal every month, interest on top. */
+  isFixedPrincipal?: boolean;
 }): PayoffScenario {
   const minorPerUnit = 10 ** decimals;
   const balanceMinor = Math.round(balance * minorPerUnit);
@@ -145,6 +167,26 @@ export function computePayoffScenario({
   }
 
   if (paymentMinor <= 0) return neverPaysOff;
+
+  if (isFixedPrincipal) {
+    const monthsRemaining = Math.ceil(balanceMinor / paymentMinor);
+    if (monthsRemaining > MAX_PROJECTION_MONTHS) return neverPaysOff;
+    let totalInterestMinor = 0;
+    let runningMinor = balanceMinor;
+    const points: PayoffPoint[] = [{ month: 0, date: today, balance: balanceMinor / minorPerUnit }];
+    for (let month = 1; month <= monthsRemaining; month += 1) {
+      totalInterestMinor += computeMonthlyInterestMinor({ balanceMinor: runningMinor, interestRate });
+      runningMinor -= Math.min(paymentMinor, runningMinor);
+      points.push({ month, date: addMonths(today, month), balance: runningMinor / minorPerUnit });
+    }
+    return {
+      paysOff: true,
+      monthsRemaining,
+      payoffDate: addMonths(today, monthsRemaining),
+      totalInterest: totalInterestMinor / minorPerUnit,
+      points,
+    };
+  }
 
   const monthlyInterestMinor = computeMonthlyInterestMinor({ balanceMinor, interestRate });
   // A payment that cannot cover the monthly interest never reduces principal.

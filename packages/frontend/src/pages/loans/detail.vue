@@ -68,6 +68,7 @@
                   <TabsList variant="underline" class="px-5">
                     <TabsTrigger value="activity">{{ $t('loans.detail.tabs.activity') }}</TabsTrigger>
                     <TabsTrigger v-if="!isPaidOff" value="payoff">{{ $t('loans.detail.tabs.payoffPlan') }}</TabsTrigger>
+                    <TabsTrigger value="history">{{ $t('loans.detail.tabs.history') }}</TabsTrigger>
                   </TabsList>
                   <div
                     v-if="activeTab === 'activity'"
@@ -75,7 +76,7 @@
                   >
                     <Tabs v-if="hasActivity" v-model="activityFilter">
                       <TabsList :aria-label="$t('loans.detail.activity.filterLabel')">
-                        <TabsTrigger v-for="option in ACTIVITY_FILTERS" :key="option" :value="option">
+                        <TabsTrigger v-for="option in visibleActivityFilters" :key="option" :value="option">
                           {{ $t(`loans.detail.activity.filters.${option}`) }}
                         </TabsTrigger>
                       </TabsList>
@@ -121,6 +122,15 @@
                 <TabsContent v-if="!isPaidOff" value="payoff" class="mt-0 p-5">
                   <PayoffProjectionChart :loan="loan" />
                 </TabsContent>
+                <TabsContent value="history" class="mt-0 p-5">
+                  <LoanHistory
+                    v-model:period="historyPeriod"
+                    v-model:view="historyView"
+                    :loan="loan"
+                    @review-unsplit="reviewUnsplit"
+                    @link-payments="openLinkPayments"
+                  />
+                </TabsContent>
               </Tabs>
             </section>
           </div>
@@ -146,8 +156,9 @@ import { Callout } from '@/components/lib/ui/callout';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/lib/ui/tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { useLoanById } from '@/composable/data-queries/loans';
+import { useLoanById, useLoanPaymentSplits } from '@/composable/data-queries/loans';
 import { useDateLocale } from '@/composable/use-date-locale';
+import type { Period } from '@/composable/use-period-navigation';
 import { cn } from '@/lib/utils';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import { ROUTES_NAMES } from '@/routes';
@@ -160,6 +171,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ArchivedBanner from './components/archived-banner.vue';
+import LoanHistory from './components/detail/history/loan-history.vue';
 import LoanActivity from './components/detail/loan-activity.vue';
 import LoanOverviewCard from './components/detail/loan-overview-card.vue';
 import LoanTermsSection from './components/detail/loan-terms-section.vue';
@@ -171,6 +183,7 @@ import PayoffProjectionChart from './components/payoff-projection-chart.vue';
 import RecordPaymentButton from './components/record-payment-button.vue';
 import { ACTIVITY_FILTERS, type ActivityFilter } from './utils/activity-timeline';
 import { looksLikeMissingPayments } from './utils/missing-payments';
+import { DEFAULT_HISTORY_MONTHS, lastMonthsPeriod } from './utils/split-history-buckets';
 
 // The main column's ~35rem, the 22rem sidebar and the gap between them.
 const RAIL_MIN_PAGE_WIDTH_PX = 940;
@@ -194,11 +207,28 @@ const subtitle = computed(() => {
   return [t(`loans.types.${loanType}`), lenderName, loan.value.currencyCode].filter(Boolean).join(' · ');
 });
 
-const activeTab = ref<'activity' | 'payoff'>('activity');
+const activeTab = ref<'activity' | 'payoff' | 'history'>('activity');
 watch(isPaidOff, (paidOff) => {
-  if (paidOff) activeTab.value = 'activity';
+  if (paidOff && activeTab.value === 'payoff') activeTab.value = 'activity';
 });
 const activityFilter = ref<ActivityFilter>('all');
+
+const splitsQuery = useLoanPaymentSplits({ loanId });
+const hasUnsplitPayments = computed(() =>
+  (splitsQuery.data.value ?? []).some((split) => split.status === 'missing_interest' || split.status === 'not_split'),
+);
+const visibleActivityFilters = computed(() =>
+  ACTIVITY_FILTERS.filter(
+    (filter) => filter !== 'notSplit' || hasUnsplitPayments.value || activityFilter.value === 'notSplit',
+  ),
+);
+// Kept here: the History tab unmounts while another tab is open.
+const historyPeriod = ref<Period>(lastMonthsPeriod({ count: DEFAULT_HISTORY_MONTHS }));
+const historyView = ref<'bars' | 'trends'>('bars');
+const reviewUnsplit = () => {
+  activityFilter.value = 'notSplit';
+  activeTab.value = 'activity';
+};
 const hasActivity = computed(
   () => (loan.value?.paymentsCount ?? 0) > 0 || (loan.value?.loanDetails.events.length ?? 0) > 0,
 );

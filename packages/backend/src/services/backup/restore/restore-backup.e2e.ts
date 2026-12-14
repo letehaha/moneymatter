@@ -244,7 +244,7 @@ async function seedRichData() {
     raw: true,
   });
   await helpers.createLoan({
-    payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId }),
+    payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId, paymentTagIds: [tag.id] }),
     raw: true,
   });
   await helpers.updateTransaction({ id: expense!.id, payload: { linkedAssetId: vehicle.accountId }, raw: true });
@@ -469,6 +469,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((firstArchive.readData({ name: 'transaction-template-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'category-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect((firstArchive.readData({ name: 'transaction-split-tags' }) as unknown[]).length).toBeGreaterThan(0);
+      expect((firstArchive.readData({ name: 'loan-payment-tags' }) as unknown[]).length).toBeGreaterThan(0);
       expect(
         (firstArchive.readData({ name: 'loan-details' }) as Row[]).some((row) => row.securedByAccountId != null),
       ).toBe(true);
@@ -539,6 +540,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const restoredExpense = await helpers.getTransactionById({ id: expense.id, raw: true });
       expect(restoredExpense!.splits![0]!.tags!.map((row) => row.id)).toEqual([restoredTag!.id]);
+
+      const [restoredLoan] = await helpers.getLoans({ raw: true });
+      expect(restoredLoan!.loanDetails.paymentTagIds).toEqual([restoredTag!.id]);
 
       const restoredLinks = await helpers.getRefundsForTransaction({ transactionId: refundTx.id, raw: true });
       expect(restoredLinks.map(({ originalTxId, amount }) => ({ originalTxId, amount }))).toEqual(

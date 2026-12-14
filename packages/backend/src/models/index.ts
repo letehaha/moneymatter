@@ -43,6 +43,7 @@ import WatchlistAlertsModel from './investments/watchlist-alerts.model';
 import WatchlistItemsModel from './investments/watchlist-items.model';
 import WatchlistSectionsModel from './investments/watchlist-sections.model';
 import LoanDetailsModel from './loan-details.model';
+import LoanPaymentTagsModel from './loan-payment-tags.model';
 import NotificationsModel from './notifications.model';
 import PayeeAliasesModel from './payee-aliases.model';
 import PayeeIgnoredNamesModel from './payee-ignored-names.model';
@@ -176,6 +177,7 @@ const models = [
   VentureEventLinksModel,
   VehiclesModel,
   LoanDetailsModel,
+  LoanPaymentTagsModel,
   TransactionAutomationsModel,
   TransactionAttachmentsModel,
   ImportBatchesModel,

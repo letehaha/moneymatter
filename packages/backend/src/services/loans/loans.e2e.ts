@@ -476,6 +476,30 @@ describe('Loans read API', () => {
       expect(loan.projection.monthsRemaining).toBeNull();
       expect(loan.projection.monthlyInterest).toBeGreaterThan(0);
       expect(loan.projection.estimatedInterestPaid).toBeNull();
+      expect(loan.loanDetails.fixedPrincipal).toBeNull();
+
+      const straightLine = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({ plannedPayment: null, minPayment: null, fixedPrincipal: 1_500 }),
+        raw: true,
+      });
+      const straightLineFromGet = await helpers.getLoanById({ id: straightLine.id, raw: true });
+      for (const [label, view] of [
+        ['create', straightLine],
+        ['get', straightLineFromGet],
+      ] as const) {
+        expect({ label, fixedPrincipal: view.loanDetails.fixedPrincipal }).toEqual({ label, fixedPrincipal: 1_500 });
+        expect({ label, ...view.projection }).toMatchObject({
+          label,
+          warning: null,
+          monthsRemaining: Math.ceil(200_000 / 1_500),
+          monthlyPrincipal: 1_500,
+          monthlyInterest: 1_000,
+        });
+      }
+
+      const cleared = await helpers.updateLoan({ id: straightLine.id, payload: { fixedPrincipal: null }, raw: true });
+      expect(cleared.loanDetails.fixedPrincipal).toBeNull();
+      expect(cleared.projection.warning).toBe('no_planned_payment');
     });
 
     it('rejects invalid create payloads with 422', async () => {
@@ -490,6 +514,7 @@ describe('Loans read API', () => {
         ['negative initialBalance', { initialBalance: -1 }],
         ['negative minPayment', { minPayment: -1 }],
         ['negative plannedPayment', { plannedPayment: -1 }],
+        ['negative fixedPrincipal', { fixedPrincipal: -1 }],
         ['paymentDayOfMonth outside 1-31', { paymentDayOfMonth: 32 }],
         ['calendar-invalid startDate 2024-02-30', { startDate: '2024-02-30' }],
         ['calendar-invalid startDate 2024-13-45', { startDate: '2024-13-45' }],
@@ -712,6 +737,27 @@ describe('Loans read API', () => {
       });
       expect(renamed.name).toBe('Renamed mortgage');
       expect(renamed.loanDetails.events).toEqual([]);
+
+      // A fixed principal wins over the planned payment in the projection; 0 clears it like null.
+      const fixed = await helpers.updateLoan({ id: created.id, payload: { fixedPrincipal: 2_000 }, raw: true });
+      expect(fixed.loanDetails.fixedPrincipal).toBe(2_000);
+      expect(fixed.loanDetails.events).toEqual([]);
+      expect(fixed.projection).toMatchObject({ warning: null, monthsRemaining: 100, monthlyPrincipal: 2_000 });
+
+      const refixed = await helpers.updateLoan({ id: created.id, payload: { fixedPrincipal: 2_500 }, raw: true });
+      expect(refixed.loanDetails.fixedPrincipal).toBe(2_500);
+      expect(refixed.projection.monthsRemaining).toBe(80);
+
+      const zeroed = await helpers.updateLoan({ id: created.id, payload: { fixedPrincipal: 0 }, raw: true });
+      expect(zeroed.loanDetails.fixedPrincipal).toBeNull();
+      expect(zeroed.projection).toMatchObject({ warning: null, monthlyInterest: 1_000, monthlyPrincipal: 200 });
+
+      await helpers.updateLoan({ id: created.id, payload: { fixedPrincipal: 2_500 }, raw: true });
+      await helpers.updateLoan({ id: created.id, payload: { fixedPrincipal: null }, raw: true });
+      const fromGet = await helpers.getLoanById({ id: created.id, raw: true });
+      expect(fromGet.loanDetails.fixedPrincipal).toBeNull();
+      expect(fromGet.loanDetails.events).toEqual([]);
+      expect(fromGet.projection.monthlyPrincipal).toBe(200);
     });
 
     it('rejects invalid patch payloads with 422 and leaves the loan untouched', async () => {
@@ -727,6 +773,7 @@ describe('Loans read API', () => {
         ['negative currentBalance', { currentBalance: -50 }],
         ['negative minPayment', { minPayment: -1 }],
         ['negative plannedPayment', { plannedPayment: -1 }],
+        ['negative fixedPrincipal', { fixedPrincipal: -1 }],
         ['empty patch body', {}],
         ['calendar-invalid startDate', { startDate: '2024-02-30' }],
         ['future startDate', { startDate: format(addDays(new Date(), 2), 'yyyy-MM-dd') }],
@@ -1124,6 +1171,15 @@ describe('Loans read API', () => {
         id: loan.id,
         payload: { currentBalance: 1_000, currentBalanceAsOf: anchorDate },
         raw: true,
+      });
+
+      // Pre-anchor payment: baked into the snapshot, so it must not count toward
+      // settlement (counted, it would settle the loan on the first payment).
+      await payLoan({
+        loanId: loan.id,
+        sourceAccountId: sourceAccount.id as RecordId,
+        amount: 700,
+        time: subDays(new Date(), 40).toISOString(),
       });
 
       // First payment leaves −600 owed; the second (later-dated) one settles.

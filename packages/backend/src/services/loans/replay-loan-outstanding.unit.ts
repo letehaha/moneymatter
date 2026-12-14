@@ -1,7 +1,7 @@
 import { Money } from '@common/types/money';
 import { describe, expect, it } from '@jest/globals';
 
-import { replayLoanOutstanding } from './replay-loan-outstanding';
+import { replayLoanHistory, replayLoanOutstanding } from './replay-loan-outstanding';
 
 interface FakeLeg {
   time: string;
@@ -99,6 +99,62 @@ describe('replayLoanOutstanding at 3 decimals', () => {
     expect(replay3({ legs, opening: Money.fromDecimal(-1.5) })).toEqual([
       { date: '2024-01-01', balance: -1.5 },
       { date: '2024-01-05', balance: 0 },
+    ]);
+  });
+});
+
+const replayHistory = ({
+  legs,
+  anchorDate,
+  startDate,
+  opening,
+}: {
+  legs: FakeLeg[];
+  anchorDate: string;
+  startDate: string;
+  opening: number;
+}) =>
+  replayLoanHistory({
+    legs,
+    anchorDate,
+    startDate,
+    openingBalance: Money.fromDecimal(opening / 100),
+    decimals: 2,
+    pickAmount: ({ leg }) => Money.fromDecimal(leg.cents / 100),
+  }).map((point) => ({ date: point.date, cents: point.balance.toCents() }));
+
+describe('replayLoanHistory', () => {
+  it('matches replayLoanOutstanding when there are no pre-anchor legs', () => {
+    const legs: FakeLeg[] = [
+      { time: '2024-03-01T10:00:00Z', cents: 1000 },
+      { time: '2024-03-05T00:00:00Z', cents: 2000 },
+    ];
+    expect(replayHistory({ legs, anchorDate: '2024-03-01', startDate: '2024-01-01', opening: -100000 })).toEqual(
+      replay({ legs, anchorDate: '2024-03-01', opening: -100000 }),
+    );
+  });
+
+  it('rebuilds pre-anchor days backwards, folding legs on or before the start date onto it', () => {
+    const legs: FakeLeg[] = [
+      { time: '2023-12-15T00:00:00Z', cents: 5000 },
+      { time: '2024-01-20T08:00:00Z', cents: 10000 },
+      { time: '2024-01-20T21:00:00Z', cents: 2000 },
+      { time: '2024-02-10T00:00:00Z', cents: 3000 },
+      { time: '2024-03-05T00:00:00Z', cents: 1000 },
+    ];
+    expect(replayHistory({ legs, anchorDate: '2024-03-01', startDate: '2024-01-01', opening: -100000 })).toEqual([
+      { date: '2024-01-01', cents: -115000 },
+      { date: '2024-01-20', cents: -103000 },
+      { date: '2024-02-10', cents: -100000 },
+      { date: '2024-03-01', cents: -100000 },
+      { date: '2024-03-05', cents: -99000 },
+    ]);
+  });
+
+  it('emits no pre-anchor rows when the start date is on or after the anchor', () => {
+    const legs: FakeLeg[] = [{ time: '2024-02-10T00:00:00Z', cents: 3000 }];
+    expect(replayHistory({ legs, anchorDate: '2024-03-01', startDate: '2024-03-01', opening: -100000 })).toEqual([
+      { date: '2024-03-01', cents: -100000 },
     ]);
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   comparePayoffScenarios,
+  computeFixedPrincipalFromTerm,
   computeMinimumPaymentFromTerm,
   computePayoffScenario,
   roundHalfToEven,
@@ -21,6 +22,14 @@ describe('roundHalfToEven', () => {
     expect(roundHalfToEven(1.5)).toBe(2);
     expect(roundHalfToEven(2.5)).toBe(2);
     expect(roundHalfToEven(3.5)).toBe(4);
+  });
+});
+
+describe('computeFixedPrincipalFromTerm', () => {
+  it('rounds the share of the principal up to the minor unit and is null without a term', () => {
+    expect(computeFixedPrincipalFromTerm({ principal: 1000, termMonths: 3, decimals: 2 })).toBe(333.34);
+    expect(computeFixedPrincipalFromTerm({ principal: 1200, termMonths: 12, decimals: 2 })).toBe(100);
+    expect(computeFixedPrincipalFromTerm({ principal: 1000, termMonths: null, decimals: 2 })).toBeNull();
   });
 });
 
@@ -121,6 +130,31 @@ describe('computePayoffScenario', () => {
     expect(result.paysOff).toBe(true);
     expect(result.monthsRemaining).toBe(0);
     expect(result.totalInterest).toBe(0);
+  });
+});
+
+describe('computePayoffScenario with a fixed principal', () => {
+  const today = new Date(2026, 5, 15);
+  const base = { balance: 1_108_900, interestRate: 2.9, today, decimals: 2, isFixedPrincipal: true };
+
+  it('pays the same principal every month, matching the backend projection', () => {
+    const result = computePayoffScenario({ ...base, payment: 6000 });
+
+    expect(result.paysOff).toBe(true);
+    expect(result.monthsRemaining).toBe(185);
+    expect(result.totalInterest).toBe(248_980.4);
+    expect(result.payoffDate).toEqual(addMonths(today, 185));
+    expect(result.points[1]!.balance).toBe(1_102_900);
+    expect(result.points.at(-2)!.balance).toBe(4900);
+    expect(result.points.at(-1)!.balance).toBe(0);
+  });
+
+  it('pays off even when the principal is below the monthly interest', () => {
+    expect(computePayoffScenario({ ...base, payment: 1000 })).toMatchObject({ paysOff: true, monthsRemaining: 1109 });
+  });
+
+  it('never pays off past the horizon', () => {
+    expect(computePayoffScenario({ ...base, payment: 500 }).paysOff).toBe(false);
   });
 });
 

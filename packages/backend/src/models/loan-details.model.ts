@@ -3,8 +3,11 @@ import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
 import Accounts from '@models/accounts.model';
+import Tags from '@models/tags.model';
 import Users from '@models/users.model';
-import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import { BelongsTo, BelongsToMany, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+
+import LoanPaymentTags from './loan-payment-tags.model';
 
 @Table({
   tableName: 'LoanDetails',
@@ -69,7 +72,7 @@ export default class LoanDetails extends Model {
   startDate!: string;
 
   // Date the outstanding balance (Account.initialBalance) is asserted as-of;
-  // distinct from startDate, the contractual origination date, which never moves.
+  // distinct from startDate, the contractual origination date.
   @Column({
     type: DataType.DATEONLY,
     allowNull: false,
@@ -87,6 +90,9 @@ export default class LoanDetails extends Model {
 
   @MoneyField({ allowNull: true })
   declare refPlannedPayment: Money | null;
+
+  @MoneyField({ allowNull: true })
+  declare fixedPrincipal: Money | null;
 
   @Column({
     type: DataType.SMALLINT,
@@ -135,4 +141,13 @@ export default class LoanDetails extends Model {
 
   @BelongsTo(() => Users)
   user!: Users;
+
+  /** Added to a transaction when it becomes a payment on this loan. */
+  @BelongsToMany(() => Tags, {
+    through: () => LoanPaymentTags,
+    foreignKey: 'loanDetailsId',
+    otherKey: 'tagId',
+    as: 'paymentTags',
+  })
+  paymentTags?: Tags[];
 }

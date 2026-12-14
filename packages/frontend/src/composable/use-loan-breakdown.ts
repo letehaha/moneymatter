@@ -26,7 +26,9 @@ export const useLoanBreakdown = ({
   startPrincipalTouched = false,
 }: {
   loanDetails: MaybeRefOrGetter<
-    Pick<LoanDetailsApiResponse, 'plannedPayment' | 'interestRate' | 'countPrincipalAsSpending'> | null | undefined
+    | Pick<LoanDetailsApiResponse, 'plannedPayment' | 'fixedPrincipal' | 'interestRate' | 'countPrincipalAsSpending'>
+    | null
+    | undefined
   >;
   /** Loan account balance, negative for a liability. */
   currentBalance: MaybeRefOrGetter<number>;
@@ -54,6 +56,7 @@ export const useLoanBreakdown = ({
         outstanding: outstandingAmount({ balance: toValue(currentBalance) }),
         amount: value,
         plannedPayment: details.plannedPayment,
+        fixedPrincipal: details.fixedPrincipal,
         interestRate: details.interestRate,
         decimals: toValue(decimals),
       }) ?? value
@@ -85,6 +88,7 @@ export const useLoanBreakdown = ({
       outstanding: outstandingAmount({ balance: toValue(currentBalance) }),
       amount: amountValue,
       principal: principalValue,
+      fixedPrincipal: details.fixedPrincipal,
       interestRate: details.interestRate,
       decimals: toValue(decimals),
     });

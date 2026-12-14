@@ -126,6 +126,7 @@ const schedule = computed(() =>
     termMonths: props.loan.loanDetails.termMonths,
     startDate: startDate.value,
     decimals: decimals.value,
+    fixedPrincipal: props.loan.loanDetails.fixedPrincipal,
   }),
 );
 
@@ -148,7 +149,8 @@ const paths = computed(() => {
   }));
   const actual = [...history.filter((point) => point.date < today), { date: today, balance: outstanding.value }];
 
-  const planned = props.loan.loanDetails.plannedPayment;
+  const { fixedPrincipal } = props.loan.loanDetails;
+  const planned = fixedPrincipal ?? props.loan.loanDetails.plannedPayment;
   const projected = planned
     ? computePayoffScenario({
         balance: outstanding.value,
@@ -156,6 +158,7 @@ const paths = computed(() => {
         payment: planned,
         today,
         decimals: decimals.value,
+        isFixedPrincipal: fixedPrincipal != null,
       })
     : null;
 

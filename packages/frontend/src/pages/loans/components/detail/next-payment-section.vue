@@ -1,6 +1,6 @@
 <template>
   <RailSection :title="$t('loans.detail.rail.nextPayment.title')" :folded="folded" :summary="summary" default-open>
-    <template v-if="plannedPayment === null">
+    <template v-if="payment === null">
       <p class="text-muted-foreground text-sm">{{ $t('loans.detail.rail.nextPayment.noPlan') }}</p>
       <Button variant="outline" size="sm" class="mt-3" @click="emit('edit')">
         <PencilIcon class="size-4" />
@@ -10,7 +10,7 @@
 
     <template v-else>
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-        <div class="text-2xl font-semibold tabular-nums">{{ formatMoney(plannedPayment) }}</div>
+        <div class="text-2xl font-semibold tabular-nums">{{ formatMoney(payment) }}</div>
         <div v-if="dateDisplay" class="text-muted-foreground text-sm">{{ dateDisplay }}</div>
       </div>
 
@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import type { LoanApi } from '@/api/loans';
 import { Button } from '@/components/lib/ui/button';
+import { getNextMonthlyPayment } from '@/common/utils/loan-payment';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { PencilIcon } from '@lucide/vue';
@@ -58,11 +59,11 @@ const { format: formatDate } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const formatMoney = (amount: number) => formatAmountByCurrencyCode({ amount, currencyCode: props.loan.currencyCode });
 
-const plannedPayment = computed(() => props.loan.loanDetails.plannedPayment);
+const payment = computed(() => getNextMonthlyPayment(props.loan));
 const monthlyPrincipal = computed(() => props.loan.projection.monthlyPrincipal);
 const monthlyInterest = computed(() => props.loan.projection.monthlyInterest);
 const principalShare = computed(() =>
-  plannedPayment.value && monthlyPrincipal.value !== null ? (monthlyPrincipal.value / plannedPayment.value) * 100 : 0,
+  payment.value && monthlyPrincipal.value !== null ? (monthlyPrincipal.value / payment.value) * 100 : 0,
 );
 
 const dueDate = computed(() =>
@@ -80,8 +81,8 @@ const dateDisplay = computed(() => {
 });
 
 const summary = computed(() => {
-  if (plannedPayment.value === null) return undefined;
-  const amount = formatMoney(plannedPayment.value);
+  if (payment.value === null) return undefined;
+  const amount = formatMoney(payment.value);
   return dueDate.value ? `${amount} · ${formatDate(dueDate.value, 'MMM d')}` : amount;
 });
 </script>

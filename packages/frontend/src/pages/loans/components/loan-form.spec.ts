@@ -5,6 +5,7 @@ import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
+import TagSelectField from '@/components/fields/tag-select-field.vue';
 import { RadioGroup } from '@/components/lib/ui/radio-group';
 import {
   ACCOUNT_CATEGORIES,
@@ -49,7 +50,13 @@ const ACCOUNTS = [
   }),
 ];
 
-const loanSecuredBy = ({ securedByAccountId }: { securedByAccountId: string | null }) =>
+const loanSecuredBy = ({
+  securedByAccountId,
+  fixedPrincipal = null,
+}: {
+  securedByAccountId: string | null;
+  fixedPrincipal?: number | null;
+}) =>
   ({
     id: 'loan',
     name: 'Mortgage',
@@ -63,20 +70,24 @@ const loanSecuredBy = ({ securedByAccountId }: { securedByAccountId: string | nu
       startDate: '2020-01-01',
       minPayment: null,
       plannedPayment: null,
+      fixedPrincipal,
       paymentDayOfMonth: null,
       lenderName: null,
       accountNumber: null,
       securedByAccountId,
       countPrincipalAsSpending: true,
+      paymentTagIds: ['tag-a', 'tag-b'],
     },
   }) as unknown as LoanApi;
 
 const mountForm = async ({
   securedByAccountId = null,
+  fixedPrincipal = null,
   mode = 'edit',
   step,
 }: {
   securedByAccountId?: string | null;
+  fixedPrincipal?: number | null;
   mode?: 'create' | 'edit';
   step?: number;
 }) => {
@@ -84,7 +95,8 @@ const mountForm = async ({
   queryClient.setQueryData(VUE_QUERY_CACHE_KEYS.allAccounts, ACCOUNTS);
 
   const wrapper = mount(LoanForm, {
-    props: mode === 'edit' ? { mode, initialLoan: loanSecuredBy({ securedByAccountId }) } : { mode, step },
+    props:
+      mode === 'edit' ? { mode, initialLoan: loanSecuredBy({ securedByAccountId, fixedPrincipal }) } : { mode, step },
     global: {
       stubs: { DesktopOnlyTooltip: true },
       plugins: [
@@ -304,5 +316,67 @@ describe('LoanForm countPrincipalAsSpending', () => {
     wrapper.findComponent(RadioGroup).vm.$emit('update:modelValue', 'interest');
     await flushPromises();
     expect(await submit()).toHaveProperty('countPrincipalAsSpending', false);
+  });
+});
+
+describe('LoanForm paymentTagIds', () => {
+  const pickTags = async ({ wrapper, ids }: { wrapper: VueWrapper; ids: string[] }) => {
+    wrapper.findComponent(TagSelectField).vm.$emit('update:modelValue', ids);
+    await flushPromises();
+  };
+
+  it('sends the edit list only when the set of tags changed', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    expect(await submit()).not.toHaveProperty('paymentTagIds');
+
+    await pickTags({ wrapper, ids: ['tag-b', 'tag-a'] });
+    expect(await submit()).not.toHaveProperty('paymentTagIds');
+
+    await pickTags({ wrapper, ids: ['tag-a'] });
+    expect(await submit()).toHaveProperty('paymentTagIds', ['tag-a']);
+
+    await pickTags({ wrapper, ids: [] });
+    expect(await submit()).toHaveProperty('paymentTagIds', []);
+  });
+
+  // One submit per mount: create mode's double-submit cooldown swallows a second one.
+  it('sends the picked tags, or none, when creating a loan', async () => {
+    const untouched = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: untouched.wrapper });
+    expect(await untouched.submit()).toHaveProperty('paymentTagIds', []);
+
+    const picked = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: picked.wrapper });
+    await pickTags({ wrapper: picked.wrapper, ids: ['tag-a'] });
+    expect(await picked.submit()).toHaveProperty('paymentTagIds', ['tag-a']);
+  });
+});
+
+describe('LoanForm fixedPrincipal', () => {
+  const fixedPrincipalField = ({ wrapper }: { wrapper: VueWrapper }) =>
+    fieldByLabel({ fields: wrapper.findAllComponents(InputField), label: 'forms.loan.fixedPrincipalLabel' });
+
+  it('sends the fixed principal when creating a loan', async () => {
+    const { wrapper, submit } = await mountForm({ mode: 'create' });
+
+    await fillLoan({ wrapper });
+    fixedPrincipalField({ wrapper }).vm.$emit('update:modelValue', 150);
+    await flushPromises();
+    expect(await submit()).toHaveProperty('fixedPrincipal', 150);
+  });
+
+  it('sends the saved, changed and cleared fixed principal on edit', async () => {
+    const { wrapper, submit } = await mountForm({ fixedPrincipal: 150 });
+
+    expect(await submit()).toHaveProperty('fixedPrincipal', 150);
+
+    fixedPrincipalField({ wrapper }).vm.$emit('update:modelValue', 200);
+    await flushPromises();
+    expect(await submit()).toHaveProperty('fixedPrincipal', 200);
+
+    fixedPrincipalField({ wrapper }).vm.$emit('update:modelValue', '');
+    await flushPromises();
+    expect(await submit()).toHaveProperty('fixedPrincipal', null);
   });
 });

@@ -324,8 +324,8 @@ const getAccountBalancePartitions = async ({
     if (REAL_ASSET_CATEGORIES.includes(account.accountCategory)) realAssetIds.add(account.id);
     if (ACCOUNT_CATEGORIES_BY_NET_WORTH_MODE.liability.includes(account.accountCategory)) {
       liabilityIds.add(account.id);
-      // Pre-anchor days read the opening balance, which a payment never rewrites, so a payoff
-      // dated on the anchor day can't move the loan balance shown on earlier days.
+      // Days before the loan's first row read the opening balance, so a payoff dated on the
+      // anchor day can't move the loan balance shown on earlier days.
       openingMinorByLiability.set(account.id, account.refInitialBalance.toMinorUnits({ decimals }));
     }
     if (account.accountCategory === ACCOUNT_CATEGORIES.loan) loanCategoryIds.add(account.id);

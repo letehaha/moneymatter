@@ -19,6 +19,7 @@ import { FORM_TYPES, type UI_FORM_STRUCT } from '@/components/dialogs/manage-tra
 import type { FormattedCategory } from '@/common/types';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import SourceAccountInfoPopover from './source-account-info-popover.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
@@ -354,7 +355,7 @@ const unlinkPayment = () => {
 </script>
 
 <template>
-  <div class="rounded-t-xl">
+  <div class="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden rounded-t-xl">
     <div class="bg-app-transfer-color h-3 rounded-t-lg" />
     <div class="mb-4 flex items-center justify-between px-6 py-3">
       <DialogTitle>
@@ -367,140 +368,142 @@ const unlinkPayment = () => {
       </DialogClose>
     </div>
 
-    <div class="space-y-1 px-6 pb-6">
-      <div class="bg-muted/40 mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
-        <HandCoinsIcon class="text-app-transfer-color size-4 shrink-0" />
-        <div class="min-w-0 flex-1">
-          <div class="text-muted-foreground text-xs">{{ $t('dialogs.loanPayment.payingTo') }}</div>
-          <div class="truncate text-sm font-medium">{{ loanAccount.name }}</div>
+    <ScrollArea class="min-h-0">
+      <div class="space-y-1 px-6 pb-6">
+        <div class="bg-muted/40 mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
+          <HandCoinsIcon class="text-app-transfer-color size-4 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="text-muted-foreground text-xs">{{ $t('dialogs.loanPayment.payingTo') }}</div>
+            <div class="truncate text-sm font-medium">{{ loanAccount.name }}</div>
+          </div>
+          <div class="text-muted-foreground shrink-0 text-xs">{{ loanCurrency }}</div>
         </div>
-        <div class="text-muted-foreground shrink-0 text-xs">{{ loanCurrency }}</div>
-      </div>
 
-      <FormRow>
-        <AccountSelectField
-          v-model="form.account"
-          :label="$t('dialogs.loanPayment.fromAccountLabel')"
-          :accounts="txTargetableSourceAccountsActiveFirst"
-          :placeholder="$t('dialogs.loanPayment.fromAccountPlaceholder')"
-          :disabled="isLoading"
-          :error-message="accountErrorMessage"
-        />
-      </FormRow>
+        <FormRow>
+          <AccountSelectField
+            v-model="form.account"
+            :label="$t('dialogs.loanPayment.fromAccountLabel')"
+            :accounts="txTargetableSourceAccountsActiveFirst"
+            :placeholder="$t('dialogs.loanPayment.fromAccountPlaceholder')"
+            :disabled="isLoading"
+            :error-message="accountErrorMessage"
+          />
+        </FormRow>
 
-      <Callout variant="info" class="mb-2 text-xs">
-        {{ $t('dialogs.loanPayment.syncedAccountHint') }} <SourceAccountInfoPopover />
-      </Callout>
+        <Callout variant="info" class="mb-2 text-xs">
+          {{ $t('dialogs.loanPayment.syncedAccountHint') }} <SourceAccountInfoPopover />
+        </Callout>
 
-      <FormRow>
-        <InputField
-          v-model="form.amount"
-          :label="$t('dialogs.loanPayment.amountLabel')"
-          type="number"
-          :decimals="sourceDecimals"
-          only-positive
-          :placeholder="$t('dialogs.loanPayment.amountPlaceholder')"
-          :disabled="isLoading"
-          :error-message="amountErrorMessage"
-          trailing-icon-css-class="px-2"
-          @blur="onAmountBlur"
-        >
-          <template v-if="sourceCurrency" #iconTrailing>
-            <CurrencyChip :code="sourceCurrency" />
-          </template>
-        </InputField>
-      </FormRow>
+        <FormRow>
+          <InputField
+            v-model="form.amount"
+            :label="$t('dialogs.loanPayment.amountLabel')"
+            type="number"
+            :decimals="sourceDecimals"
+            only-positive
+            :placeholder="$t('dialogs.loanPayment.amountPlaceholder')"
+            :disabled="isLoading"
+            :error-message="amountErrorMessage"
+            trailing-icon-css-class="px-2"
+            @blur="onAmountBlur"
+          >
+            <template v-if="sourceCurrency" #iconTrailing>
+              <CurrencyChip :code="sourceCurrency" />
+            </template>
+          </InputField>
+        </FormRow>
 
-      <p v-if="wouldOverdrawSource" class="text-warning-text -mt-1 px-1 text-xs">
-        {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
-      </p>
+        <p v-if="wouldOverdrawSource" class="text-warning-text -mt-1 px-1 text-xs">
+          {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
+        </p>
 
-      <FormRow v-if="isCurrenciesDifferent">
-        <InputField
-          v-model="form.targetAmount"
-          :label="$t('dialogs.loanPayment.targetAmountLabel')"
-          type="number"
-          :decimals="loanDecimals"
-          only-positive
-          :placeholder="$t('dialogs.loanPayment.targetAmountPlaceholder')"
-          :disabled="isLoading"
-          :error-message="targetAmountErrorMessage"
-          trailing-icon-css-class="px-2"
-          @blur="touchField('form.targetAmount')"
-        >
-          <template #label-after>
-            <DesktopOnlyTooltip
-              :content="
-                $t('dialogs.loanPayment.targetAmountTooltip', {
-                  source: sourceCurrency ?? '',
-                  loan: loanCurrency ?? '',
-                })
-              "
-              side="top"
-            >
-              <InfoIcon class="text-muted-foreground size-3.5 cursor-help" />
-            </DesktopOnlyTooltip>
-          </template>
-          <template #iconTrailing>
-            <CurrencyChip :code="loanCurrency" />
-          </template>
-        </InputField>
-      </FormRow>
+        <FormRow v-if="isCurrenciesDifferent">
+          <InputField
+            v-model="form.targetAmount"
+            :label="$t('dialogs.loanPayment.targetAmountLabel')"
+            type="number"
+            :decimals="loanDecimals"
+            only-positive
+            :placeholder="$t('dialogs.loanPayment.targetAmountPlaceholder')"
+            :disabled="isLoading"
+            :error-message="targetAmountErrorMessage"
+            trailing-icon-css-class="px-2"
+            @blur="touchField('form.targetAmount')"
+          >
+            <template #label-after>
+              <DesktopOnlyTooltip
+                :content="
+                  $t('dialogs.loanPayment.targetAmountTooltip', {
+                    source: sourceCurrency ?? '',
+                    loan: loanCurrency ?? '',
+                  })
+                "
+                side="top"
+              >
+                <InfoIcon class="text-muted-foreground size-3.5 cursor-help" />
+              </DesktopOnlyTooltip>
+            </template>
+            <template #iconTrailing>
+              <CurrencyChip :code="loanCurrency" />
+            </template>
+          </InputField>
+        </FormRow>
 
-      <FormRow>
-        <LoanBreakdownPanel
-          v-model:principal="principalModel"
-          v-model:interest="interestModel"
-          v-model:count-principal-as-spending="countPrincipalAsSpending"
-          :breakdown="breakdown"
-          :currency-code="loanCurrency"
-          :decimals="loanDecimals"
-          :is-cross-currency="isCurrenciesDifferent"
-          :cross-currency-amount="form.targetAmount"
-          :is-interest-estimate="isInterestEstimate"
-          :disabled="isLoading"
-          :principal-error="principalErrorMessage"
-          :interest-error="interestErrorMessage"
-          @principal-blur="touchField('form.principal')"
-          @interest-blur="touchField('form.interest')"
-        />
-      </FormRow>
+        <FormRow>
+          <LoanBreakdownPanel
+            v-model:principal="principalModel"
+            v-model:interest="interestModel"
+            v-model:count-principal-as-spending="countPrincipalAsSpending"
+            :breakdown="breakdown"
+            :currency-code="loanCurrency"
+            :decimals="loanDecimals"
+            :is-cross-currency="isCurrenciesDifferent"
+            :cross-currency-amount="form.targetAmount"
+            :is-interest-estimate="isInterestEstimate"
+            :disabled="isLoading"
+            :principal-error="principalErrorMessage"
+            :interest-error="interestErrorMessage"
+            @principal-blur="touchField('form.principal')"
+            @interest-blur="touchField('form.interest')"
+          />
+        </FormRow>
 
-      <FormRow>
-        <DateField
-          v-model="form.time"
-          :label="$t('dialogs.manageTransaction.form.datetimeLabel')"
-          :disabled="isLoading"
-          :calendar-options="{ maxDate: new Date() }"
-        />
-      </FormRow>
+        <FormRow>
+          <DateField
+            v-model="form.time"
+            :label="$t('dialogs.manageTransaction.form.datetimeLabel')"
+            :disabled="isLoading"
+            :calendar-options="{ maxDate: new Date() }"
+          />
+        </FormRow>
 
-      <p v-if="isPreAnchorPayment" class="text-warning-text -mt-1 px-1 text-xs">
-        {{ $t('dialogs.loanPayment.preAnchorWarning', { date: anchorDateDisplay }) }}
-      </p>
+        <p v-if="isPreAnchorPayment" class="text-warning-text -mt-1 px-1 text-xs">
+          {{ $t('dialogs.loanPayment.preAnchorWarning', { date: anchorDateDisplay }) }}
+        </p>
 
-      <div class="flex items-center justify-between pt-6">
-        <div v-if="isEdit" class="flex gap-2">
-          <Button variant="soft-destructive" :disabled="isLoading" @click="isDeleteConfirmOpen = true">
-            <Trash2Icon class="size-4" />
-            {{ $t('dialogs.manageTransaction.form.deleteButton') }}
-          </Button>
-          <Button variant="outline" :disabled="isLoading" @click="isUnlinkConfirmOpen = true">
-            <UnlinkIcon class="size-4" />
-            {{ $t('dialogs.loanPayment.unlinkButton') }}
+        <div class="flex items-center justify-between pt-6">
+          <div v-if="isEdit" class="flex gap-2">
+            <Button variant="soft-destructive" :disabled="isLoading" @click="isDeleteConfirmOpen = true">
+              <Trash2Icon class="size-4" />
+              {{ $t('dialogs.manageTransaction.form.deleteButton') }}
+            </Button>
+            <Button variant="outline" :disabled="isLoading" @click="isUnlinkConfirmOpen = true">
+              <UnlinkIcon class="size-4" />
+              {{ $t('dialogs.loanPayment.unlinkButton') }}
+            </Button>
+          </div>
+          <Button class="ml-auto min-w-30" :disabled="isLoading || !categoriesReady" @click="submit">
+            {{
+              isLoading
+                ? $t('dialogs.manageTransaction.form.loadingButton')
+                : isEdit
+                  ? $t('dialogs.loanPayment.saveButton')
+                  : $t('dialogs.loanPayment.recordButton')
+            }}
           </Button>
         </div>
-        <Button class="ml-auto min-w-30" :disabled="isLoading || !categoriesReady" @click="submit">
-          {{
-            isLoading
-              ? $t('dialogs.manageTransaction.form.loadingButton')
-              : isEdit
-                ? $t('dialogs.loanPayment.saveButton')
-                : $t('dialogs.loanPayment.recordButton')
-          }}
-        </Button>
       </div>
-    </div>
+    </ScrollArea>
 
     <ResponsiveAlertDialog
       v-model:open="isDeleteConfirmOpen"

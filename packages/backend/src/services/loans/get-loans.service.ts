@@ -1,10 +1,10 @@
-import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
+import { loanViewInclude } from '@root/serializers/loans.serializer';
 
 export const getLoans = async ({ userId }: { userId: number }) => {
   return LoanDetails.findAll({
     where: { userId },
-    include: [{ model: Accounts, as: 'account' }],
+    include: loanViewInclude(),
     order: [['createdAt', 'DESC']],
   });
 };

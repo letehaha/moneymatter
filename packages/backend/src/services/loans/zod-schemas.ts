@@ -68,6 +68,8 @@ const calendarDateString = () =>
 const notFutureCalendarDate = ({ message }: { message: string }) =>
   calendarDateString().refine((value) => value <= format(addDays(new Date(), 1), 'yyyy-MM-dd'), { message });
 
+const paymentTagIdsSchema = () => z.array(recordId()).max(20, 'Maximum 20 tags allowed').optional();
+
 /**
  * Spans both the underlying Account and the LoanDetails sidecar.
  * `initialBalance` is the outstanding amount as a positive decimal — the
@@ -89,18 +91,21 @@ export const createLoanBodyFields = {
   startDate: notFutureCalendarDate({ message: 'startDate must not be in the future' }),
   minPayment: nonNegativeAmount({ field: 'minPayment' }).nullable().optional(),
   plannedPayment: nonNegativeAmount({ field: 'plannedPayment' }).nullable().optional(),
+  fixedPrincipal: nonNegativeAmount({ field: 'fixedPrincipal' }).nullable().optional(),
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
   countPrincipalAsSpending: z.boolean().optional(),
+  paymentTagIds: paymentTagIdsSchema(),
 };
 
-export const createLoanBodySchema = z
-  .object(createLoanBodyFields)
-  .transform((body) =>
-    toMoneyFields({ body, keys: ['initialBalance', 'originalPrincipal', 'minPayment', 'plannedPayment'] as const }),
-  );
+export const createLoanBodySchema = z.object(createLoanBodyFields).transform((body) =>
+  toMoneyFields({
+    body,
+    keys: ['initialBalance', 'originalPrincipal', 'minPayment', 'plannedPayment', 'fixedPrincipal'] as const,
+  }),
+);
 
 export type CreateLoanBody = z.infer<typeof createLoanBodySchema>;
 
@@ -127,11 +132,14 @@ export const updateLoanBodyFields = {
   startDate: notFutureCalendarDate({ message: 'startDate must not be in the future' }).optional(),
   minPayment: nonNegativeAmount({ field: 'minPayment' }).nullable().optional(),
   plannedPayment: nonNegativeAmount({ field: 'plannedPayment' }).nullable().optional(),
+  fixedPrincipal: nonNegativeAmount({ field: 'fixedPrincipal' }).nullable().optional(),
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
   countPrincipalAsSpending: z.boolean().optional(),
+  // Replaces the loan's list; [] clears it. Existing payments keep their tags.
+  paymentTagIds: paymentTagIdsSchema(),
   // Writes the loan's (possibly just changed) `countPrincipalAsSpending` onto every payment to it
   // in the loan currency.
   applyToExistingPayments: z.boolean().optional(),
@@ -147,7 +155,9 @@ export const updateLoanBodySchema = z
       'currentBalanceAsOf requires currentBalance: the anchor date re-states the outstanding amount as-of that date',
     path: ['currentBalanceAsOf'],
   })
-  .transform((body) => toMoneyFields({ body, keys: ['currentBalance', 'minPayment', 'plannedPayment'] as const }));
+  .transform((body) =>
+    toMoneyFields({ body, keys: ['currentBalance', 'minPayment', 'plannedPayment', 'fixedPrincipal'] as const }),
+  );
 
 export type UpdateLoanBody = z.infer<typeof updateLoanBodySchema>;
 

@@ -40,6 +40,46 @@ describe('estimateLoanPrincipal', () => {
   });
 });
 
+describe('estimateLoanPrincipal and estimateLoanInterest with a fixed principal', () => {
+  // One month at 2.9% on 1,108,900 is 2,679.84.
+  const base = { outstanding: 1_108_900, plannedPayment: null, fixedPrincipal: 6000, interestRate: 2.9, decimals: 2 };
+  const split = ({
+    amount,
+    interestRate = base.interestRate,
+    outstanding = base.outstanding,
+  }: {
+    amount: number;
+    interestRate?: number;
+    outstanding?: number;
+  }) => {
+    const principal = estimateLoanPrincipal({ ...base, amount, interestRate, outstanding });
+    const interest =
+      principal == null ? null : estimateLoanInterest({ ...base, amount, principal, interestRate, outstanding });
+    return { principal, interest };
+  };
+
+  it('pays the fixed principal on a regular payment and the whole rest as interest', () => {
+    expect(split({ amount: 8456 })).toEqual({ principal: 6000, interest: 2456 });
+    // Up to fixed + 2 × interest still reads as regular.
+    expect(split({ amount: 11_359.68 })).toEqual({ principal: 6000, interest: 5359.68 });
+    // Final payment: the principal caps at what is left; one month at 2.9% on 4,900 is 11.84.
+    expect(split({ amount: 4911.84, outstanding: 4900 })).toEqual({ principal: 4900, interest: 11.84 });
+  });
+
+  it('reads a payment far above the fixed principal as an overpayment carrying one month of interest', () => {
+    expect(split({ amount: 50_000 })).toEqual({ principal: 47_320.16, interest: 2679.84 });
+    expect(split({ amount: 11_359.69 })).toEqual({ principal: 8679.85, interest: 2679.84 });
+  });
+
+  it('caps the principal at a payment below the fixed principal and leaves no interest', () => {
+    expect(split({ amount: 5000 })).toEqual({ principal: 5000, interest: null });
+  });
+
+  it('puts the whole payment into principal on a 0% loan', () => {
+    expect(split({ amount: 8456, interestRate: 0 })).toEqual({ principal: 8456, interest: null });
+  });
+});
+
 describe('estimateLinkPrincipals', () => {
   const base = {
     balanceHistory: [
@@ -74,6 +114,13 @@ describe('estimateLinkPrincipals', () => {
 
   it('estimates the full amount of each row on or after the anchor without a planned payment', () => {
     expect(estimateLinkPrincipals({ ...base, rows: rows(), plannedPayment: null })).toEqual({ jan: 500, feb: 500 });
+  });
+
+  it('estimates from the fixed principal without a planned payment', () => {
+    expect(estimateLinkPrincipals({ ...base, rows: rows(), plannedPayment: null, fixedPrincipal: 300 })).toEqual({
+      jan: 300,
+      feb: 300,
+    });
   });
 
   it('returns nothing without a balance history', () => {
@@ -136,6 +183,12 @@ describe('estimateLinkInterests', () => {
     ];
 
     expect(estimateLinkInterests({ ...base, rows })).toEqual({ jan: 120, feb: 100 });
+  });
+
+  it('takes the whole rest of a regular payment as interest with a fixed principal', () => {
+    expect(
+      estimateLinkInterests({ ...base, fixedPrincipal: 300, rows: [row({ id: 'jan', date: '2026-01-15' })] }),
+    ).toEqual({ jan: 200 });
   });
 
   it('returns nothing without a balance history', () => {
