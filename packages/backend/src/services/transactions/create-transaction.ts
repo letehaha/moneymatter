@@ -27,6 +27,7 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
+import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
 import { assertLoanPaymentAllowed } from '@services/loans/assert-loan-payment-allowed';
 import {
   assertLoanPrincipalWithinPayment,
@@ -694,6 +695,7 @@ export const createTransaction = withTransaction(
       const baseTransaction = await Transactions.createTransaction(generalTxParams);
 
       let transactions: CreateTxResult = [baseTransaction!];
+      let createdTransferLegs: Awaited<ReturnType<typeof createOppositeTransaction>> | undefined;
 
       if (refundsTargets?.length) {
         // Sequential: each link's share check must see the ones created before it.
@@ -749,6 +751,7 @@ export const createTransaction = withTransaction(
             baseTransaction!,
           ]);
           transactions = [res.baseTx, res.oppositeTx];
+          createdTransferLegs = res;
         }
       }
 
@@ -785,6 +788,9 @@ export const createTransaction = withTransaction(
         // Emit event for real-time reminders check (handled by event listener)
         eventBus.emit(DOMAIN_EVENTS.TRANSACTIONS_TAGGED, { tagIds, userId });
       }
+
+      // After the tag write above, which replaces the row's tag set.
+      if (createdTransferLegs) await applyLoanPaymentTags(createdTransferLegs);
 
       if (!isTwoLegTransfer(transferNature)) {
         try {

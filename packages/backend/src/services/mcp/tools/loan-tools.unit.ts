@@ -64,6 +64,7 @@ const assembleView = jest.mocked(toLoanView);
 const LOAN_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_LOAN_ID = '22222222-2222-4222-8222-222222222222';
 const TX_ID = '33333333-3333-4333-8333-333333333333';
+const TAG_ID = '55555555-5555-4555-8555-555555555556';
 const TX_ID_2 = '44444444-4444-4444-8444-444444444444';
 
 const call = async ({
@@ -118,6 +119,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       accountNumber: '4521',
       securedByAccountId: OTHER_LOAN_ID,
       countPrincipalAsSpending: false,
+      paymentTagIds: [TAG_ID],
       events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
       createdAt: '2026-10-01T10:00:00.000Z',
       updatedAt: '2026-10-02T10:00:00.000Z',
@@ -164,6 +166,7 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     accountNumber: '4521',
     securedByAccountId: OTHER_LOAN_ID,
     countPrincipalAsSpending: false,
+    paymentTagIds: [TAG_ID],
     events: [{ type: 'note', at: '2026-10-01T10:00:00.000Z', text: 'Rate fixed' }],
   },
   projection: makeLoanView().projection,
@@ -353,6 +356,7 @@ describe('create_loan', () => {
       { loanType: LOAN_TYPE.heloc },
       { minPayment: -1 },
       { plannedPayment: -1 },
+      { paymentTagIds: ['not-a-uuid'] },
     ];
     for (const patch of invalid) {
       expect([patch, schema.safeParse({ ...VALID_CREATE, ...patch }).success]).toEqual([patch, false]);
@@ -366,7 +370,14 @@ describe('create_loan', () => {
 
     const data = await call({
       tool,
-      args: { ...VALID_CREATE, minPayment: 250.25, plannedPayment: 300, fixedPrincipal: 150.5, lenderName: 'Bank' },
+      args: {
+        ...VALID_CREATE,
+        minPayment: 250.25,
+        plannedPayment: 300,
+        fixedPrincipal: 150.5,
+        lenderName: 'Bank',
+        paymentTagIds: [TAG_ID],
+      },
       extra: WRITE,
     });
 
@@ -380,6 +391,7 @@ describe('create_loan', () => {
       interestRate: 4.5,
       startDate: '2024-01-15',
       lenderName: 'Bank',
+      paymentTagIds: [TAG_ID],
     });
     expect(params.initialBalance).toBeInstanceOf(Money);
     expect(params.initialBalance.toNumber()).toBe(15_000.55);
@@ -440,6 +452,7 @@ describe('update_loan', () => {
   it('applies the REST field validation', () => {
     expect(schema.safeParse({ loanId: LOAN_ID, interestRate: 5 }).success).toBe(true);
     expect(schema.safeParse({ loanId: LOAN_ID, termMonths: null, plannedPayment: null }).success).toBe(true);
+    expect(schema.safeParse({ loanId: LOAN_ID, paymentTagIds: [] }).success).toBe(true);
 
     const invalid: Record<string, unknown>[] = [
       { currentBalance: -50 },
@@ -451,6 +464,7 @@ describe('update_loan', () => {
       { plannedPayment: -1 },
       { paymentDayOfMonth: 0 },
       { name: '' },
+      { paymentTagIds: Array.from({ length: 21 }, () => TAG_ID) },
     ];
     for (const patch of invalid) {
       expect([patch, schema.safeParse({ loanId: LOAN_ID, ...patch }).success]).toEqual([patch, false]);

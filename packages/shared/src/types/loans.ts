@@ -173,6 +173,8 @@ export interface LoanDetailsApiResponse {
   securedByAccountId: RecordId | null;
   /** Default of `countPrincipalAsSpending` for new payments to this loan in its own currency. */
   countPrincipalAsSpending: boolean;
+  /** Tags added to a transaction when it becomes a payment on this loan. */
+  paymentTagIds: RecordId[];
   events: LoanEventApi[];
   createdAt: string;
   updatedAt: string;

@@ -3,8 +3,11 @@ import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
 import Accounts from '@models/accounts.model';
+import Tags from '@models/tags.model';
 import Users from '@models/users.model';
-import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import { BelongsTo, BelongsToMany, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+
+import LoanPaymentTags from './loan-payment-tags.model';
 
 @Table({
   tableName: 'LoanDetails',
@@ -138,4 +141,13 @@ export default class LoanDetails extends Model {
 
   @BelongsTo(() => Users)
   user!: Users;
+
+  /** Added to a transaction when it becomes a payment on this loan. */
+  @BelongsToMany(() => Tags, {
+    through: () => LoanPaymentTags,
+    foreignKey: 'loanDetailsId',
+    otherKey: 'tagId',
+    as: 'paymentTags',
+  })
+  paymentTags?: Tags[];
 }

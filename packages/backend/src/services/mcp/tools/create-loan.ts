@@ -10,7 +10,7 @@ export const createLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth (1-31), lenderName, accountNumber, securedByAccountId (the asset or vehicle account the loan paid for), countPrincipalAsSpending. Returns the loan with its payoff projection.',
+    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth (1-31), lenderName, accountNumber, securedByAccountId (the asset or vehicle account the loan paid for), countPrincipalAsSpending, paymentTagIds. Returns the loan with its payoff projection.',
   input: {
     ...createLoanBodyFields,
     name: createLoanBodyFields.name.describe('Loan name'),
@@ -36,6 +36,7 @@ export const createLoanTool = defineTool({
     countPrincipalAsSpending: createLoanBodyFields.countPrincipalAsSpending.describe(
       'Default for payments in the loan currency: false counts only the interest and fees part of a payment as spending, true (the default) the whole payment',
     ),
+    paymentTagIds: createLoanBodyFields.paymentTagIds.describe('Tag IDs added to each new payment on this loan'),
   },
   run: async ({ userId, args }) => {
     const loanDetails = await createLoan({ userId, ...createLoanBodySchema.parse(args) });

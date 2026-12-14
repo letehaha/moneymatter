@@ -32,6 +32,7 @@ export function presentLoan({ loan, includeEvents = true }: { loan: LoanApiRespo
       accountNumber: details.accountNumber,
       securedByAccountId: details.securedByAccountId,
       countPrincipalAsSpending: details.countPrincipalAsSpending,
+      paymentTagIds: details.paymentTagIds,
       ...(includeEvents && { events: details.events }),
     },
     projection: loan.projection,

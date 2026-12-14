@@ -378,6 +378,8 @@
           "interestDescription": "Principal pays down your debt and isn't counted as spending.",
           "spendingAmount": "{amount} spending",
           "toLoanAmount": "{amount} to loan",
+          "paymentTagsLabel": "Tags for payments",
+          "paymentTagsHint": "Added to each new payment on this loan.",
           "howItWorks": "How it works",
           "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
         }

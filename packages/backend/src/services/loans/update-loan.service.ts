@@ -7,6 +7,7 @@ import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import LoanDetails from '@models/loan-details.model';
 import { updateTransactions } from '@models/transactions-query';
+import { loanViewInclude } from '@root/serializers/loans.serializer';
 import { updateAccount } from '@services/accounts.service';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
@@ -15,6 +16,7 @@ import { utcDayKey } from '@services/loans/anchor-day';
 import { sameCurrencyLoanCashLegsSql } from '@services/loans/count-loan-payments.service';
 import { projectLoanOverpay, sumPostAnchorPaymentLegs } from '@services/loans/project-loan-overpay';
 import { recomputeLoanBalance } from '@services/loans/recompute-loan-balance.service';
+import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 import { Op, literal } from 'sequelize';
 
 import type { UpdateLoanBody } from './zod-schemas';
@@ -38,6 +40,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     currentBalanceAsOf,
     appendNote,
     applyToExistingPayments,
+    paymentTagIds,
     ...detailFields
   } = params;
 
@@ -239,6 +242,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     await loan.update(detailUpdates);
   }
 
+  if (paymentTagIds !== undefined) {
+    await loan.$set('paymentTags', await assertTagsOwnedByUser({ userId, tagIds: paymentTagIds }));
+  }
+
   // Planned and trashed payments follow too, so a later confirm or restore keeps the setting.
   if (applyToExistingPayments) {
     await updateTransactions({
@@ -276,7 +283,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     await recomputeLoanBalance({ loanAccountId: accountId, userId });
   }
 
-  return loan.reload({ include: [{ model: Accounts, as: 'account' }] });
+  return loan.reload({ include: loanViewInclude() });
 };
 
 export const updateLoan = withTransaction(updateLoanImpl);

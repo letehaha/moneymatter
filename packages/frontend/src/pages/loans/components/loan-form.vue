@@ -19,6 +19,7 @@ interface FormState {
   accountNumber: string;
   securedByAccountId: string | null;
   countPrincipalAsSpending: boolean;
+  paymentTagIds: string[];
 }
 
 /** Create mode walks through these one at a time; edit mode shows them all on one page. */
@@ -48,6 +49,7 @@ import RichText from '@/components/common/rich-text';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import TagSelectField from '@/components/fields/tag-select-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Label } from '@/components/lib/ui/label';
@@ -59,15 +61,17 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import WizardStepper from '@/components/common/wizard-stepper.vue';
+import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/components/common/loan-type-presentation';
 import { computePaidOffPercent, computePaymentSplit } from '@/pages/loans/utils/loan-form-preview';
 import { computeMinimumPaymentFromTerm } from '@/common/utils/loan-payoff-schedule';
-import { useAccountsStore, useCurrenciesStore } from '@/stores';
+import { useAccountsStore, useCurrenciesStore, useTagsStore } from '@/stores';
 import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { CheckIcon, InfoIcon, PlusIcon } from '@lucide/vue';
+import { xor } from 'lodash-es';
 import { RadioGroupItem as TileRadioItem } from 'reka-ui';
 import { storeToRefs } from 'pinia';
 import { computed, reactive, ref } from 'vue';
@@ -111,6 +115,15 @@ const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { baseCurrency, isoCurrenciesVerbose } = storeToRefs(currenciesStore);
+const tagsStore = useTagsStore();
+const loadTags = async () => {
+  try {
+    await tagsStore.loadTags();
+  } catch (error) {
+    captureException({ error, context: { source: 'loanForm.loadTags' } });
+  }
+};
+if (!tagsStore.isFetched && !tagsStore.isLoading) loadTags();
 
 const defaultCurrency = computed(
   () =>
@@ -140,6 +153,7 @@ const buildInitialState = (): FormState => {
       accountNumber: loan.loanDetails.accountNumber ?? '',
       securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
       countPrincipalAsSpending: loan.loanDetails.countPrincipalAsSpending,
+      paymentTagIds: [...loan.loanDetails.paymentTagIds],
     };
   }
   return {
@@ -160,6 +174,7 @@ const buildInitialState = (): FormState => {
     accountNumber: '',
     securedByAccountId: null,
     countPrincipalAsSpending: true,
+    paymentTagIds: [],
   };
 };
 
@@ -407,6 +422,9 @@ const submit = () => {
     if (form.countPrincipalAsSpending !== props.initialLoan?.loanDetails.countPrincipalAsSpending) {
       payload.countPrincipalAsSpending = form.countPrincipalAsSpending;
     }
+    if (xor(form.paymentTagIds, props.initialLoan?.loanDetails.paymentTagIds ?? []).length > 0) {
+      payload.paymentTagIds = form.paymentTagIds;
+    }
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side), so it is
     // sent only when the amount or its as-of date changed. A date-only change resends the same amount to re-anchor.
     const balance = Number(form.balance);
@@ -426,6 +444,7 @@ const submit = () => {
     loanType: form.loanType,
     originalPrincipal: Number(form.originalPrincipal),
     countPrincipalAsSpending: form.countPrincipalAsSpending,
+    paymentTagIds: form.paymentTagIds,
   };
 
   emit('submit', payload);
@@ -771,6 +790,11 @@ const submit = () => {
           </Label>
         </div>
       </RadioGroup>
+
+      <div class="grid gap-1.5">
+        <TagSelectField v-model="form.paymentTagIds" :label="$t('forms.loan.wizard.spending.paymentTagsLabel')" />
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.spending.paymentTagsHint') }}</p>
+      </div>
 
       <UiButton
         v-if="!showExtraDetails"

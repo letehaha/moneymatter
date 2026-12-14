@@ -25,6 +25,7 @@ import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
+import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
 import { assertLoanEditAllowed } from '@services/loans/assert-loan-edit-allowed';
 import {
   assertLoanPrincipalWithinPayment,
@@ -509,7 +510,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // gate below and surfaces as a misleading "opposite not found"). Skip opposite handling
   // and keep just the base update that already ran upstream.
   if (!prevData.transferId) {
-    return { baseTx: baseTransaction, oppositeTx: undefined };
+    return { baseTx: baseTransaction, oppositeTx: undefined, isDestinationAccountChanged: false };
   }
 
   // Fetch the opposite without a userId filter — on a shared-account transfer, the two
@@ -747,7 +748,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     else destinationTransaction = updated;
   }
 
-  return { baseTx: baseTransaction, oppositeTx: destinationTransaction };
+  return { baseTx: baseTransaction, oppositeTx: destinationTransaction, isDestinationAccountChanged };
 };
 
 /**
@@ -945,6 +946,8 @@ export const updateTransaction = withTransaction(
       const baseTransaction = await makeBasicBaseTxUpdation(payload, prevData, ctx);
 
       let updatedTransactions: [Transactions.default, Transactions.default?] = [baseTransaction];
+      // Set when the row just became a payment on a loan: a new pair, or a pair moved to another account.
+      let newPaymentLegs: Awaited<ReturnType<typeof createOppositeTransaction>> | undefined;
 
       const helperFunctionsArgs: HelperFunctionsArgs = [payload, prevData, baseTransaction];
 
@@ -955,9 +958,11 @@ export const updateTransaction = withTransaction(
           await unlinkOppositeTransaction(helperFunctionsArgs);
         }
 
-        const { baseTx, oppositeTx } = await updateTransferTransaction(helperFunctionsArgs);
+        const { baseTx, oppositeTx, isDestinationAccountChanged } =
+          await updateTransferTransaction(helperFunctionsArgs);
 
         updatedTransactions = [baseTx, oppositeTx];
+        if (isDestinationAccountChanged && oppositeTx) newPaymentLegs = { baseTx, oppositeTx };
       } else if (isCreatingTransfer(payload, prevData)) {
         if (payload.destinationTransactionId) {
           const result = await linkTransactions({
@@ -980,6 +985,7 @@ export const updateTransaction = withTransaction(
             baseTransaction,
           ]);
           updatedTransactions = [baseTx, oppositeTx];
+          newPaymentLegs = { baseTx, oppositeTx };
         }
       } else if (isDiscardingTransfer(payload, prevData)) {
         const unlinkedBaseTx = await unlinkOppositeTransaction(helperFunctionsArgs);
@@ -1047,6 +1053,9 @@ export const updateTransaction = withTransaction(
           }
         }
       }
+
+      // After the tag write above, which replaces the row's tag set.
+      if (newPaymentLegs) await applyLoanPaymentTags(newPaymentLegs);
 
       await matchEditedTransactionToSubscriptions({
         transaction: updatedTransactions[0],

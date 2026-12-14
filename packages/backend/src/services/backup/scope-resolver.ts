@@ -7,6 +7,7 @@ import Goals from '@models/goals.model';
 import ImportBatches from '@models/import-batches.model';
 import Portfolios from '@models/investments/portfolios.model';
 import WatchlistItems from '@models/investments/watchlist-items.model';
+import LoanDetails from '@models/loan-details.model';
 import Payees from '@models/payees.model';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
@@ -48,6 +49,7 @@ export function createScopeResolver({ userId }: { userId: number }) {
     accounts: () => idsWhere({ model: Accounts, where: { userId } }),
     categories: () => idsWhere({ model: Categories, where: { userId } }),
     payees: () => idsWhere({ model: Payees, where: { userId } }),
+    loanDetails: () => idsWhere({ model: LoanDetails, where: { userId } }),
     portfolios: () => idsWhere({ model: Portfolios, where: { userId } }),
     transactions: () => idsWhere({ model: Transactions, where: { userId } }),
     transactionSplits: () => idsWhere({ model: TransactionSplits, where: { userId } }),

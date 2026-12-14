@@ -18,6 +18,7 @@ export type BackupParentScope =
   | 'accounts'
   | 'categories'
   | 'payees'
+  | 'loanDetails'
   | 'portfolios'
   | 'transactions'
   | 'transactionSplits'
@@ -312,6 +313,13 @@ const TABLE_DEFS = [
   },
 
   // tier 4
+  {
+    fileName: 'loan-payment-tags',
+    model: models.LoanPaymentTags,
+    tier: 4,
+    scope: { strategy: 'viaParent', fk: 'loanDetailsId', parent: 'loanDetails' },
+    restoreMode: 'insert',
+  },
   {
     fileName: 'transactions',
     model: models.Transactions,

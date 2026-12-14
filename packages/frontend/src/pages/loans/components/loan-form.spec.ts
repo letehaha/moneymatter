@@ -5,6 +5,7 @@ import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
+import TagSelectField from '@/components/fields/tag-select-field.vue';
 import { RadioGroup } from '@/components/lib/ui/radio-group';
 import {
   ACCOUNT_CATEGORIES,
@@ -75,6 +76,7 @@ const loanSecuredBy = ({
       accountNumber: null,
       securedByAccountId,
       countPrincipalAsSpending: true,
+      paymentTagIds: ['tag-a', 'tag-b'],
     },
   }) as unknown as LoanApi;
 
@@ -314,6 +316,40 @@ describe('LoanForm countPrincipalAsSpending', () => {
     wrapper.findComponent(RadioGroup).vm.$emit('update:modelValue', 'interest');
     await flushPromises();
     expect(await submit()).toHaveProperty('countPrincipalAsSpending', false);
+  });
+});
+
+describe('LoanForm paymentTagIds', () => {
+  const pickTags = async ({ wrapper, ids }: { wrapper: VueWrapper; ids: string[] }) => {
+    wrapper.findComponent(TagSelectField).vm.$emit('update:modelValue', ids);
+    await flushPromises();
+  };
+
+  it('sends the edit list only when the set of tags changed', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    expect(await submit()).not.toHaveProperty('paymentTagIds');
+
+    await pickTags({ wrapper, ids: ['tag-b', 'tag-a'] });
+    expect(await submit()).not.toHaveProperty('paymentTagIds');
+
+    await pickTags({ wrapper, ids: ['tag-a'] });
+    expect(await submit()).toHaveProperty('paymentTagIds', ['tag-a']);
+
+    await pickTags({ wrapper, ids: [] });
+    expect(await submit()).toHaveProperty('paymentTagIds', []);
+  });
+
+  // One submit per mount: create mode's double-submit cooldown swallows a second one.
+  it('sends the picked tags, or none, when creating a loan', async () => {
+    const untouched = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: untouched.wrapper });
+    expect(await untouched.submit()).toHaveProperty('paymentTagIds', []);
+
+    const picked = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: picked.wrapper });
+    await pickTags({ wrapper: picked.wrapper, ids: ['tag-a'] });
+    expect(await picked.submit()).toHaveProperty('paymentTagIds', ['tag-a']);
   });
 });
 
