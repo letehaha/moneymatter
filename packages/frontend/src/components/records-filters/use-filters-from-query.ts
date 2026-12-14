@@ -40,6 +40,12 @@ export const useFiltersFromQuery = () => {
       filters.tagIds = Array.isArray(query.tagIds) ? (query.tagIds as string[]) : [query.tagIds as string];
     }
 
+    if (query.excludedTagIds) {
+      filters.excludedTagIds = Array.isArray(query.excludedTagIds)
+        ? (query.excludedTagIds as string[])
+        : [query.excludedTagIds as string];
+    }
+
     if (query.trackerIds) {
       filters.trackerIds = Array.isArray(query.trackerIds)
         ? (query.trackerIds as string[])

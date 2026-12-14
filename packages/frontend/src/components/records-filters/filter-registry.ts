@@ -66,8 +66,8 @@ export const EXTRA_FILTERS: Record<ExtraFilterKey, ExtraFilterDefinition> = {
   },
   tags: {
     menuLabelKey: 'transactions.filters.menu.tags',
-    defaultSlice: () => ({ tagIds: [] }),
-    isActive: (filters) => filters.tagIds.length > 0,
+    defaultSlice: () => ({ tagIds: [], excludedTagIds: [] }),
+    isActive: (filters) => filters.tagIds.length > 0 || filters.excludedTagIds.length > 0,
     dissolvesGroups: true,
   },
   payees: {

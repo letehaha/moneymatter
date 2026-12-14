@@ -64,8 +64,12 @@
 
     <TagFilter
       allow-blank
+      allow-exclude
       :tag-ids="filters.tagIds"
-      @update:tag-ids="$emit('update:filters', { ...filters, tagIds: $event })"
+      :excluded-tag-ids="filters.excludedTagIds"
+      @update:selection="
+        $emit('update:filters', { ...filters, tagIds: $event.tagIds, excludedTagIds: $event.excludedTagIds })
+      "
     />
 
     <PayeeMultiSelectField

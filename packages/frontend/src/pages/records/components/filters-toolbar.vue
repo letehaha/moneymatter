@@ -102,8 +102,12 @@
           <TagFilter
             hide-clear-button
             allow-blank
+            allow-exclude
             :tag-ids="filters.tagIds"
-            @update:tag-ids="emitFilters({ ...filters, tagIds: $event })"
+            :excluded-tag-ids="filters.excludedTagIds"
+            @update:selection="
+              emitFilters({ ...filters, tagIds: $event.tagIds, excludedTagIds: $event.excludedTagIds })
+            "
           />
         </div>
 
