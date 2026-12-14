@@ -24,6 +24,16 @@
               <ChevronRightIcon class="text-muted-foreground size-4" />
             </button>
 
+            <button
+              type="button"
+              class="hover:bg-hover flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors"
+              data-testid="lr-exclude-categories-btn"
+              @click="openCategoryExclusions"
+            >
+              <CircleOffIcon class="text-muted-foreground size-4" />
+              {{ $t('dialogs.categoryExclusions.menuItem') }}
+            </button>
+
             <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
               <span class="text-sm font-medium">{{ $t('widgets.latestRecords.settings.tagsStyleTitle') }}</span>
               <PillTabs
@@ -149,10 +159,18 @@
       </template>
     </SlidingPanels>
   </WidgetSettingsPopover>
+
+  <ExcludeCategoriesDialog
+    v-model:open="isCategoryExclusionsOpen"
+    :excluded-category-ids="excludedCategoryIds"
+    :description="$t('widgets.latestRecords.settings.excludeCategoriesDescription')"
+    @save="persistExcludedCategories"
+  />
 </template>
 
 <script lang="ts" setup>
-import type { DashboardWidgetConfig } from '@/api/user-settings';
+import ExcludeCategoriesDialog from '@/components/common/category-exclusions/exclude-categories-dialog.vue';
+import { useCategoryExclusionsConfig } from '@/components/common/category-exclusions/use-category-exclusions-config';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import { Button } from '@/components/lib/ui/button';
 import { PillTabs, type PillTabItem } from '@/components/lib/ui/pill-tabs';
@@ -165,9 +183,8 @@ import {
   useWidgetConfigFlag,
 } from '@/components/widgets/use-include-planned-config';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
-import { ArrowLeftIcon, ChevronRightIcon } from '@lucide/vue';
-import type { Ref } from 'vue';
-import { computed, inject, ref, watch } from 'vue';
+import { ArrowLeftIcon, ChevronRightIcon, CircleOffIcon } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -179,12 +196,12 @@ import {
 const PANEL_TRANSITION_DURATION = 320;
 
 const { t } = useI18n({ useScope: 'global' });
-const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
+const { widgetConfigRef, saveWidgetConfig, excludedCategoryIds, persistExcludedCategories } =
+  useCategoryExclusionsConfig();
 const { isUpdating } = useUserSettings();
-const saveWidgetConfig =
-  inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
 
 const isOpen = ref(false);
+const isCategoryExclusionsOpen = ref(false);
 type View = 'main' | 'exclusions';
 const view = ref<View>('main');
 
@@ -238,6 +255,11 @@ watch(isOpen, (open) => {
 
 function goTo(target: View) {
   view.value = target;
+}
+
+function openCategoryExclusions() {
+  isOpen.value = false;
+  isCategoryExclusionsOpen.value = true;
 }
 
 async function persistConfig(patch: Record<string, unknown>) {

@@ -73,6 +73,7 @@ export const loadTransactions = async ({
   transactionType?: TRANSACTION_TYPES;
   accountIds?: string[];
   categoryIds?: string[];
+  excludedCategoryIds?: string[];
   tagIds?: string[];
   excludedTagIds?: string[];
   payeeIds?: string[];

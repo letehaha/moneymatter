@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { type SubscriptionListItem } from '@/api/subscriptions';
 import { loadTransactions as apiLoadTransactions } from '@/api/transactions';
-import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import ExcludedCountBadge from '@/components/common/category-exclusions/excluded-count-badge.vue';
+import { useCategoryExclusionsConfig } from '@/components/common/category-exclusions/use-category-exclusions-config';
 import { useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import { useFormatCurrency } from '@/composable/formatters';
 import { buttonVariants } from '@/components/lib/ui/button';
@@ -20,8 +21,7 @@ import { ArrowUpRightIcon, ListIcon } from '@lucide/vue';
 import { differenceInCalendarDays, format, isAfter, parseISO } from 'date-fns';
 import { SUBSCRIPTION_PERIOD_STATUSES } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
-import type { Ref } from 'vue';
-import { computed, inject, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import EmptyState from './components/empty-state.vue';
 import LatestRecordsSettingsPopover from './components/latest-records-settings-popover.vue';
@@ -41,7 +41,7 @@ const MAX_DISPLAY = 20;
 
 const { isAppInitialized } = storeToRefs(useRootStore());
 const { formatAmountByCurrencyCode, formatBaseCurrency } = useFormatCurrency();
-const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
+const { widgetConfigRef, excludedCategoryIds } = useCategoryExclusionsConfig();
 
 const includeScheduled = computed(() => readLatestRecordsIncludeScheduled({ widgetConfig: widgetConfigRef?.value }));
 const exclusions = computed(() => readLatestRecordsExclusions({ widgetConfig: widgetConfigRef?.value }));
@@ -55,7 +55,13 @@ const { isOn: showAccount } = useWidgetConfigFlag({
 });
 
 const { data: transactions, isFetching: isTxFetching } = useQuery({
-  queryKey: [...VUE_QUERY_CACHE_KEYS.widgetLatestRecords, transferNatures, excludeBalanceAdjustments, includePlanned],
+  queryKey: [
+    ...VUE_QUERY_CACHE_KEYS.widgetLatestRecords,
+    transferNatures,
+    excludeBalanceAdjustments,
+    includePlanned,
+    excludedCategoryIds,
+  ],
   queryFn: () =>
     // `to` keeps future-dated plans out of the page, so a backlog of them can't fill it
     // and blank the widget. Over-fetch accounts for deduplication and grouping.
@@ -64,6 +70,7 @@ const { data: transactions, isFetching: isTxFetching } = useQuery({
       offset: 0,
       transferNatures: transferNatures.value,
       excludeBalanceAdjustments: excludeBalanceAdjustments.value || undefined,
+      excludedCategoryIds: excludedCategoryIds.value.length > 0 ? excludedCategoryIds.value : undefined,
       ...(includePlanned.value ? {} : { isPlanned: false }),
       to: new Date().toISOString(),
     }),
@@ -148,7 +155,14 @@ const isDataEmpty = computed(
 <template>
   <WidgetWrapper class="max-md:max-h-96" :is-fetching="isFetching">
     <template #title>
-      {{ $t('dashboard.widgets.latestTransactions.title') }}
+      <span class="inline-flex items-center gap-1">
+        {{ $t('dashboard.widgets.latestTransactions.title') }}
+        <ExcludedCountBadge
+          v-if="excludedCategoryIds.length"
+          :count="excludedCategoryIds.length"
+          test-id="lr-excluded-badge"
+        />
+      </span>
     </template>
     <template #action>
       <DesktopOnlyTooltip
