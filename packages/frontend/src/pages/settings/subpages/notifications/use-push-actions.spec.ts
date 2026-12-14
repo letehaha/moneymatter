@@ -1,6 +1,10 @@
+import { ApiErrorResponseError } from '@/js/errors';
+import { API_ERROR_CODES } from '@bt/shared/types';
+
 import { usePushActions } from './use-push-actions';
 
-const { mockEnable, mockDisable, mockSuccess, mockError, mockInfo } = vi.hoisted(() => ({
+const { mockEnable, mockDisable, mockSuccess, mockError, mockInfo, mockInvalidate } = vi.hoisted(() => ({
+  mockInvalidate: vi.fn(),
   mockEnable: vi.fn(),
   mockDisable: vi.fn(),
   mockSuccess: vi.fn(),
@@ -11,6 +15,7 @@ const { mockEnable, mockDisable, mockSuccess, mockError, mockInfo } = vi.hoisted
 vi.mock('@/composable/use-web-push', () => ({
   useWebPush: () => ({ enable: mockEnable, disable: mockDisable }),
 }));
+vi.mock('@/composable/data-queries/web-push', () => ({ useInvalidatePushDevices: () => mockInvalidate }));
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({
     addSuccessNotification: mockSuccess,
@@ -19,6 +24,7 @@ vi.mock('@/components/notification-center', () => ({
   }),
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('@/i18n', () => ({ i18n: { global: { t: (key: string) => key } } }));
 
 const PREFIX = 'settings.notifications.thisDevice.toasts';
 
@@ -50,6 +56,26 @@ describe('usePushActions', () => {
     expect(mockSuccess).not.toHaveBeenCalled();
   });
 
+  it('shows the server message once when the subscribe request is refused, else the generic text', async () => {
+    mockEnable.mockRejectedValueOnce(
+      new ApiErrorResponseError('Too many requests', {
+        code: API_ERROR_CODES.tooManyRequests,
+        message: 'Too many requests',
+      }),
+    );
+
+    await usePushActions().turnOn();
+
+    expect(mockError).toHaveBeenCalledExactlyOnceWith('Too many requests');
+
+    mockError.mockClear();
+    mockEnable.mockRejectedValueOnce(new Error('offline'));
+
+    await usePushActions().turnOn();
+
+    expect(mockError).toHaveBeenCalledExactlyOnceWith(`${PREFIX}.failed`);
+  });
+
   it('confirms a disable with a success toast', async () => {
     mockDisable.mockResolvedValue(undefined);
 
@@ -65,5 +91,7 @@ describe('usePushActions', () => {
 
     expect(mockError).toHaveBeenCalledWith(`${PREFIX}.disableFailed`);
     expect(mockSuccess).not.toHaveBeenCalled();
+    // A half-failed removal must not leave a stale row in the device list.
+    expect(mockInvalidate).toHaveBeenCalledOnce();
   });
 });

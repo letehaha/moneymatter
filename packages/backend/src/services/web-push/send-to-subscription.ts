@@ -15,10 +15,37 @@ type PushUrgency = 'very-low' | 'low' | 'normal' | 'high';
 export const MAX_CONSECUTIVE_REJECTIONS = 10;
 
 const REQUEST_TIMEOUT_MS = 10_000;
+const MAX_LOGGED_BODY_LENGTH = 300;
+const INSTANCE_FAILURE_REPORT_INTERVAL_MS = 60 * 60 * 1000;
+
+// Only these are worth a retry. Anything else without a status (a web-push validation or
+// encryption error, a bug of ours) would fail the same way every time, so it is thrown.
+const TRANSPORT_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ECONNABORTED',
+  'EPIPE',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EPROTO',
+]);
+// web-push destroys a timed-out request with this message and no code.
+const SOCKET_TIMEOUT_MESSAGE = 'Socket timeout';
 
 // Instance-side refusals (a bad key, clock skew, an allowlist change) repeat for every send, so
-// each (host, reason) is logged once per process.
-const reportedInstanceFailures = new Set<string>();
+// each (host, reason) is reported at most once an hour.
+const lastInstanceFailureReport = new Map<string, number>();
+
+const shouldReportInstanceFailure = ({ key }: { key: string }): boolean => {
+  const now = Date.now();
+  const last = lastInstanceFailureReport.get(key);
+  if (last !== undefined && now - last < INSTANCE_FAILURE_REPORT_INTERVAL_MS) return false;
+  lastInstanceFailureReport.set(key, now);
+  return true;
+};
 
 type SendableSubscription = Pick<PushSubscriptions, 'id' | 'endpoint' | 'p256dh' | 'auth' | 'vapidKeyId'>;
 
@@ -67,31 +94,49 @@ const recordFailure = async ({
   }
 };
 
-const reportInstanceFailure = ({ host, statusCode }: { host: string; statusCode: number | undefined }): void => {
-  const key = `${host}:${statusCode}`;
-  if (reportedInstanceFailures.has(key)) return;
-  reportedInstanceFailures.add(key);
-
-  const message = `[Web Push] ${host} refused this instance's push request with status ${statusCode}. Check the VAPID keys, the server clock and the payload size.`;
-  logger.warn(message);
-  captureException({ error: new Error(message), context: { host, statusCode } });
+const isTransportError = ({ error }: { error: unknown }): boolean => {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return (typeof code === 'string' && TRANSPORT_ERROR_CODES.has(code)) || message === SOCKET_TIMEOUT_MESSAGE;
 };
 
-/**
- * Sends one Web Push message to one device and applies the outcome to its row:
- * - a subscription made under another VAPID key is deleted without a request (`gone`);
- * - an endpoint the allowlist now refuses is `instance` without a request: the operator's
- *   `WEB_PUSH_ALLOWED_HOSTS` changed, not the device, so it never counts toward the prune;
- * - 201/202 stamps `lastSuccessAt` and resets `failureCount` (`ok`);
- * - 404/410 deletes the row (`gone`);
- * - 400 counts toward the prune and deletes the row at the tenth in a row (`rejected`);
- * - 401, 403 and 413 record the failure but never count or delete, because the push service refused
- *   this instance, not the device (`instance`);
- * - everything else is `retry`, which records the failure only when `recordTransientFailure` says
- *   no further attempt follows.
- *
- * Returns the class so the caller decides whether to retry.
- */
+interface FailureDetails {
+  message?: string;
+  code?: string;
+  /** The push service's response body, truncated */
+  body?: string;
+}
+
+// The error is never logged whole: a WebPushError carries the endpoint, a capability URL.
+const readFailureDetails = ({ error }: { error: unknown }): FailureDetails => {
+  const { message, code, body } = (error ?? {}) as { message?: unknown; code?: unknown; body?: unknown };
+  return {
+    ...(typeof message === 'string' && { message }),
+    ...(typeof code === 'string' && { code }),
+    ...(typeof body === 'string' && body && { body: body.slice(0, MAX_LOGGED_BODY_LENGTH) }),
+  };
+};
+
+const formatFailure = ({ statusCode, failure }: { statusCode: number | undefined; failure: FailureDetails }) =>
+  [`status ${statusCode ?? 'none'}`, failure.code, failure.message, failure.body && `body: ${failure.body}`]
+    .filter(Boolean)
+    .join(', ');
+
+const reportInstanceFailure = ({
+  host,
+  statusCode,
+  failure,
+}: {
+  host: string;
+  statusCode: number | undefined;
+  failure: FailureDetails;
+}): void => {
+  if (!shouldReportInstanceFailure({ key: `${host}:${statusCode}` })) return;
+
+  const message = `[Web Push] ${host} refused this instance's push request (${formatFailure({ statusCode, failure })}). Check the VAPID keys, the server clock and the payload size.`;
+  logger.warn(message);
+  captureException({ error: new Error(message), context: { host, statusCode, body: failure.body } });
+};
+
 /**
  * The Topic header as every push service accepts it. RFC 8030 allows the URL-safe base64 alphabet
  * up to 32 characters, but Apple answers `400 BadWebPushTopic` to `-` and `_`, so only letters and
@@ -99,6 +144,15 @@ const reportInstanceFailure = ({ host, statusCode }: { host: string; statusCode:
  */
 const toPushTopic = ({ topic }: { topic: string }): string => topic.replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
 
+/**
+ * Sends one Web Push message to one device, applies the outcome to its row and returns its class:
+ * - another VAPID key, or 404/410: the row is deleted (`gone`);
+ * - an endpoint the allowlist refuses, or 401/403/413: recorded, never counted (`instance`);
+ * - any 2xx: `lastSuccessAt` stamped, `failureCount` reset (`ok`);
+ * - 400: counted, the row deleted at the tenth in a row (`rejected`);
+ * - any other status or a transport error: `retry`, recorded only on the last attempt.
+ * Any other error is thrown.
+ */
 export const sendToSubscription = async ({
   subscription,
   payload,
@@ -137,9 +191,7 @@ export const sendToSubscription = async ({
   // The request goes to this normalized URL, never to the stored string, so check and use cannot diverge.
   const target = normalizePushEndpoint({ endpoint: subscription.endpoint });
   if (!target) {
-    const reportKey = `${host}:not-allowed`;
-    if (!reportedInstanceFailures.has(reportKey)) {
-      reportedInstanceFailures.add(reportKey);
+    if (shouldReportInstanceFailure({ key: `${host}:not-allowed` })) {
       logger.warn(
         `[Web Push] Subscriptions on ${host} are not sent to: the host is not allowed by WEB_PUSH_ALLOWED_HOSTS. They are kept, not counted as rejections.`,
       );
@@ -155,6 +207,7 @@ export const sendToSubscription = async ({
 
   let statusCode: number | undefined;
   let kind: SendResultKind;
+  let failure: FailureDetails = {};
   try {
     const response = await sendNotification(
       { endpoint: target, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
@@ -171,7 +224,9 @@ export const sendToSubscription = async ({
     kind = classifySendResult({ statusCode });
   } catch (error) {
     statusCode = readStatusCode({ error });
-    kind = classifySendResult({ error });
+    if (statusCode === undefined && !isTransportError({ error })) throw error;
+    kind = classifySendResult({ statusCode });
+    failure = readFailureDetails({ error });
   }
 
   switch (kind) {
@@ -184,12 +239,12 @@ export const sendToSubscription = async ({
           { where: { id: subscription.id, endpoint: subscription.endpoint }, transaction: null },
         );
       } catch (error) {
-        const failure = error instanceof Error ? error : new Error(String(error));
+        const writeError = error instanceof Error ? error : new Error(String(error));
         logger.error({
           message: `[Web Push] Delivered to subscription ${subscription.id} but could not record it`,
-          error: failure,
+          error: writeError,
         });
-        captureException({ error: failure, context: { subscriptionId: subscription.id } });
+        captureException({ error: writeError, context: { subscriptionId: subscription.id } });
       }
       break;
     case 'gone':
@@ -197,10 +252,14 @@ export const sendToSubscription = async ({
         where: { id: subscription.id, endpoint: subscription.endpoint },
         transaction: null,
       });
-      logger.info(`[Web Push] Removed subscription ${subscription.id} (${host} answered ${statusCode})`);
+      logger.info(
+        `[Web Push] Removed subscription ${subscription.id} (${host} answered ${formatFailure({ statusCode, failure })})`,
+      );
       break;
     case 'rejected':
-      logger.warn(`[Web Push] ${host} rejected subscription ${subscription.id} with status ${statusCode}`);
+      logger.warn(
+        `[Web Push] ${host} rejected subscription ${subscription.id} (${formatFailure({ statusCode, failure })})`,
+      );
       await recordFailure({
         id: subscription.id,
         endpoint: subscription.endpoint,
@@ -209,7 +268,7 @@ export const sendToSubscription = async ({
       });
       break;
     case 'instance':
-      reportInstanceFailure({ host, statusCode });
+      reportInstanceFailure({ host, statusCode, failure });
       await recordFailure({
         id: subscription.id,
         endpoint: subscription.endpoint,
@@ -219,7 +278,7 @@ export const sendToSubscription = async ({
       break;
     case 'retry':
       logger.warn(
-        `[Web Push] ${host} did not accept the push for subscription ${subscription.id} (status ${statusCode ?? 'none'})`,
+        `[Web Push] ${host} did not accept the push for subscription ${subscription.id} (${formatFailure({ statusCode, failure })})`,
       );
       if (recordTransientFailure) {
         await recordFailure({

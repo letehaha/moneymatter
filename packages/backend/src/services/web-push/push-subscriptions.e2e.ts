@@ -17,6 +17,8 @@ const endpointHash = ({ endpoint }: { endpoint: string }) =>
 
 const errorOf = (response: { body: { response: unknown } }) => response.body.response as ErrorResponse;
 
+const rowsAt = ({ endpoint }: { endpoint: string }) => PushSubscriptions.count({ where: { endpoint } });
+
 /** Runs `fn` with the VAPID variables cleared, the way an instance without Web Push looks. */
 async function withVapidCleared<T>(fn: () => Promise<T>): Promise<T> {
   const saved = {
@@ -37,14 +39,14 @@ async function withVapidCleared<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 describe('Push subscriptions API', () => {
-  describe('GET /push/config', () => {
-    it('reports the feature on with the instance public key', async () => {
-      const config = await helpers.getPushConfig({ raw: true });
+  describe('GET /push/config and GET /push/subscriptions', () => {
+    it('reports the feature on with the key and an empty list, off without the key with subscribe and sync answering 404 while listing and removing still work, and requires a session', async () => {
+      expect(await helpers.getPushConfig({ raw: true })).toEqual({
+        enabled: true,
+        vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
+      });
+      expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
 
-      expect(config).toEqual({ enabled: true, vapidPublicKey: process.env.VAPID_PUBLIC_KEY });
-    });
-
-    it('reports the feature off without the key when VAPID is not configured, and subscribe and sync answer 404', async () => {
       await withVapidCleared(async () => {
         expect(await helpers.getPushConfig({ raw: true })).toEqual({ enabled: false, vapidPublicKey: null });
 
@@ -57,23 +59,8 @@ describe('Push subscriptions API', () => {
         expect(sync.statusCode).toBe(404);
         expect(errorOf(sync).message).toBe(NOT_CONFIGURED_MESSAGE);
       });
-    });
 
-    it('requires a session', async () => {
-      const response = await helpers.withoutSession(() => helpers.getPushConfig());
-
-      expect(response.statusCode).toBe(401);
-    });
-  });
-
-  describe('GET /push/subscriptions', () => {
-    it('is empty for a fresh user', async () => {
-      expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
-    });
-
-    it('keeps listing and removing devices while the feature is off', async () => {
-      const subscription = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: subscription.body, raw: true });
+      const created = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body, raw: true });
 
       await withVapidCleared(async () => {
         expect(await helpers.listPushDevices({ raw: true })).toHaveLength(1);
@@ -83,11 +70,14 @@ describe('Push subscriptions API', () => {
       });
 
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
+
+      const response = await helpers.withoutSession(() => helpers.getPushConfig());
+      expect(response.statusCode).toBe(401);
     });
   });
 
   describe('POST /push/subscriptions (enable)', () => {
-    it('creates the device with 201 and lists it without the endpoint or keys', async () => {
+    it('creates the device with 201 without exposing the endpoint or keys, answers 200 for the same endpoint again, moves the row to another account that subscribes it, and lets a read-only plan subscribe', async () => {
       const subscription = helpers.buildPushSubscription({ deviceLabel: 'Safari on macOS' });
 
       const response = await helpers.subscribePush({ payload: subscription.body });
@@ -113,32 +103,21 @@ describe('Push subscriptions API', () => {
       expect(serialized).not.toContain('"endpoint"');
       expect(serialized).not.toContain('"p256dh"');
       expect(serialized).not.toContain('"auth"');
-    });
 
-    it('answers 200 for the same endpoint again, keeping one row with the keys and label updated', async () => {
-      const first = helpers.buildPushSubscription({ deviceLabel: 'Old label' });
-      const created = await helpers.subscribePush({ payload: first.body });
-      expect(created.statusCode).toBe(201);
-
-      const second = helpers.buildPushSubscription();
+      const refreshed = helpers.buildPushSubscription();
       const again = await helpers.subscribePush({
-        payload: { ...second.body, endpoint: first.body.endpoint, deviceLabel: '  Renamed   device ' },
+        payload: { ...refreshed.body, endpoint: subscription.body.endpoint, deviceLabel: '  Renamed   device ' },
       });
       expect(again.statusCode).toBe(200);
-      expect(again.body.response.id).toBe(created.body.response.id);
+      expect(again.body.response.id).toBe(response.body.response.id);
 
-      const devices = await helpers.listPushDevices({ raw: true });
-      expect(devices).toHaveLength(1);
-      expect(devices[0]!.deviceLabel).toBe('Renamed device');
+      const afterAgain = await helpers.listPushDevices({ raw: true });
+      expect(afterAgain).toHaveLength(1);
+      expect(afterAgain[0]!.deviceLabel).toBe('Renamed device');
 
-      const row = await PushSubscriptions.findOne({ where: { endpoint: first.body.endpoint } });
-      expect(row!.p256dh).toBe(second.body.keys.p256dh);
-      expect(row!.auth).toBe(second.body.keys.auth);
-    });
-
-    it('moves the row to the caller when another account subscribes the same endpoint', async () => {
-      const subscription = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: subscription.body, raw: true });
+      const row = await PushSubscriptions.findOne({ where: { endpoint: subscription.body.endpoint } });
+      expect(row!.p256dh).toBe(refreshed.body.keys.p256dh);
+      expect(row!.auth).toBe(refreshed.body.keys.auth);
 
       const other = await helpers.signUpSecondUser();
       await helpers.asUser({
@@ -146,28 +125,32 @@ describe('Push subscriptions API', () => {
         fn: async () => {
           const moved = await helpers.subscribePush({ payload: subscription.body });
           expect(moved.statusCode).toBe(200);
-          expect(moved.body.response.id).toBe(created.id);
+          expect(moved.body.response.id).toBe(response.body.response.id);
           expect(await helpers.listPushDevices({ raw: true })).toHaveLength(1);
         },
       });
 
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
+
+      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+      const readOnly = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body });
+      expect(readOnly.statusCode).toBe(201);
     });
   });
 
   describe('POST /push/subscriptions (rotate)', () => {
-    it('updates the caller own row in place', async () => {
+    it('updates the caller own row in place, repeats a stale rotation idempotently, and replaces the caller own row when the new endpoint is also theirs', async () => {
       const first = helpers.buildPushSubscription({ deviceLabel: 'Work laptop' });
       const created = await helpers.subscribePush({ payload: first.body, raw: true });
       await PushSubscriptions.update({ failureCount: 4 }, { where: { id: created.id } });
       const createdRow = await PushSubscriptions.findByPk(created.id);
 
       const next = helpers.buildPushSubscription();
-      const rotated = await helpers.subscribePush({
+      const workerRotation = await helpers.subscribePush({
         payload: { ...next.body, oldEndpoint: first.body.endpoint },
       });
-      expect(rotated.statusCode).toBe(200);
-      expect(rotated.body.response.id).toBe(created.id);
+      expect(workerRotation.statusCode).toBe(200);
+      expect(workerRotation.body.response.id).toBe(created.id);
 
       const devices = await helpers.listPushDevices({ raw: true });
       expect(devices).toHaveLength(1);
@@ -179,26 +162,12 @@ describe('Push subscriptions API', () => {
         failureCount: 0,
       });
 
-      const row = await PushSubscriptions.findByPk(created.id);
-      expect(row!.endpoint).toBe(next.body.endpoint);
-      expect(row!.p256dh).toBe(next.body.keys.p256dh);
-      expect(row!.auth).toBe(next.body.keys.auth);
-      expect(row!.userId).toBe(createdRow!.userId);
-      expect(row!.createdAt.getTime()).toBe(createdRow!.createdAt.getTime());
-    });
-
-    it('is idempotent when the worker rotated first and the page repeats the stale rotation', async () => {
-      const first = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: first.body, raw: true });
-
-      const next = helpers.buildPushSubscription();
-      const workerRotation = await helpers.subscribePush({
-        payload: { ...next.body, oldEndpoint: first.body.endpoint },
-      });
-      expect(workerRotation.statusCode).toBe(200);
-      expect(workerRotation.body.response.id).toBe(created.id);
-
-      const seenAfterWorker = (await PushSubscriptions.findByPk(created.id))!.lastSeenAt;
+      const rotatedRow = await PushSubscriptions.findByPk(created.id);
+      expect(rotatedRow!.endpoint).toBe(next.body.endpoint);
+      expect(rotatedRow!.p256dh).toBe(next.body.keys.p256dh);
+      expect(rotatedRow!.auth).toBe(next.body.keys.auth);
+      expect(rotatedRow!.userId).toBe(createdRow!.userId);
+      expect(rotatedRow!.createdAt.getTime()).toBe(createdRow!.createdAt.getTime());
 
       // The page still holds E1; its rotation carries the keys the browser has now.
       const refreshedKeys = helpers.buildPushSubscription();
@@ -213,15 +182,15 @@ describe('Push subscriptions API', () => {
       expect(pageRotation.statusCode).toBe(200);
       expect(pageRotation.body.response.id).toBe(created.id);
 
-      const devices = await helpers.listPushDevices({ raw: true });
-      expect(devices).toHaveLength(1);
-      expect(devices[0]!.deviceLabel).toBe('Renamed in page');
+      const afterPage = await helpers.listPushDevices({ raw: true });
+      expect(afterPage).toHaveLength(1);
+      expect(afterPage[0]!.deviceLabel).toBe('Renamed in page');
 
-      const row = await PushSubscriptions.findByPk(created.id);
-      expect(row!.endpoint).toBe(next.body.endpoint);
-      expect(row!.p256dh).toBe(refreshedKeys.body.keys.p256dh);
-      expect(row!.auth).toBe(refreshedKeys.body.keys.auth);
-      expect(row!.lastSeenAt!.getTime()).toBeGreaterThanOrEqual(seenAfterWorker!.getTime());
+      const pageRow = await PushSubscriptions.findByPk(created.id);
+      expect(pageRow!.endpoint).toBe(next.body.endpoint);
+      expect(pageRow!.p256dh).toBe(refreshedKeys.body.keys.p256dh);
+      expect(pageRow!.auth).toBe(refreshedKeys.body.keys.auth);
+      expect(pageRow!.lastSeenAt!.getTime()).toBeGreaterThanOrEqual(rotatedRow!.lastSeenAt!.getTime());
 
       // A third endpoint after the rotation has no row to replace: nothing moves.
       const third = helpers.buildPushSubscription();
@@ -229,147 +198,138 @@ describe('Push subscriptions API', () => {
       expect(stale.statusCode).toBe(404);
       expect(errorOf(stale).message).toBe(NOT_FOUND_MESSAGE);
       expect((await PushSubscriptions.findByPk(created.id))!.endpoint).toBe(next.body.endpoint);
-      expect(await PushSubscriptions.count({ where: { endpoint: third.body.endpoint } })).toBe(0);
+      expect(await rowsAt({ endpoint: third.body.endpoint })).toBe(0);
+
+      const ownOld = helpers.buildPushSubscription();
+      const ownNew = helpers.buildPushSubscription();
+      const ownOldDevice = await helpers.subscribePush({ payload: ownOld.body, raw: true });
+      await helpers.subscribePush({ payload: ownNew.body, raw: true });
+
+      const replaced = await helpers.subscribePush({
+        payload: { ...ownNew.body, oldEndpoint: ownOld.body.endpoint },
+      });
+      expect(replaced.statusCode).toBe(200);
+      expect(replaced.body.response.id).toBe(ownOldDevice.id);
+
+      const afterReplace = await helpers.listPushDevices({ raw: true });
+      expect(afterReplace.map((device) => device.id).toSorted()).toEqual([created.id, ownOldDevice.id].toSorted());
+      expect(afterReplace.find((device) => device.id === ownOldDevice.id)!.endpointHash).toBe(
+        endpointHash({ endpoint: ownNew.body.endpoint }),
+      );
     });
 
-    it('does not recreate a device that was removed', async () => {
-      const first = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: first.body, raw: true });
-      await helpers.deletePushDevice({ id: created.id });
+    it('refuses without recreating a removed or sync-deleted device, without taking or touching rows of another user, with 409 for a new endpoint of another user and 422 for a disallowed host', async () => {
+      const other = await helpers.signUpSecondUser();
+      const callerId = (await Users.findOne({ where: { username: 'test1' } }))!.id;
 
-      const next = helpers.buildPushSubscription();
-      const rotated = await helpers.subscribePush({ payload: { ...next.body, oldEndpoint: first.body.endpoint } });
+      const removed = helpers.buildPushSubscription();
+      const removedDevice = await helpers.subscribePush({ payload: removed.body, raw: true });
+      await helpers.deletePushDevice({ id: removedDevice.id });
 
-      expect(rotated.statusCode).toBe(404);
-      expect(errorOf(rotated).message).toBe(NOT_FOUND_MESSAGE);
+      const afterRemoval = helpers.buildPushSubscription();
+      const notRecreated = await helpers.subscribePush({
+        payload: { ...afterRemoval.body, oldEndpoint: removed.body.endpoint },
+      });
+      expect(notRecreated.statusCode).toBe(404);
+      expect(errorOf(notRecreated).message).toBe(NOT_FOUND_MESSAGE);
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
       expect(await PushSubscriptions.count()).toBe(0);
-    });
 
-    it('does not recreate a device that sync deleted', async () => {
-      const first = helpers.buildPushSubscription();
-      await helpers.subscribePush({ payload: first.body });
+      const takenAfterRemoval = helpers.buildPushSubscription();
+      const otherTakenDevice = await helpers.asUser({
+        cookies: other.cookies,
+        fn: () => helpers.subscribePush({ payload: takenAfterRemoval.body, raw: true }),
+      });
+      const intoTheirs = await helpers.subscribePush({
+        payload: { ...takenAfterRemoval.body, oldEndpoint: removed.body.endpoint },
+      });
+      expect(intoTheirs.statusCode).toBe(404);
+      expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
+      const otherTakenRow = await PushSubscriptions.findByPk(otherTakenDevice.id);
+      expect(otherTakenRow!.userId).not.toBe(callerId);
+      expect(otherTakenRow!.endpoint).toBe(takenAfterRemoval.body.endpoint);
 
-      const other = await helpers.signUpSecondUser();
+      const syncDeleted = helpers.buildPushSubscription();
+      await helpers.subscribePush({ payload: syncDeleted.body });
       await helpers.asUser({
         cookies: other.cookies,
         // The browser now belongs to the other account, whose sync removes the first user's row.
-        fn: () => helpers.syncPushSubscription({ payload: { endpoint: first.body.endpoint } }),
+        fn: () => helpers.syncPushSubscription({ payload: { endpoint: syncDeleted.body.endpoint } }),
       });
-      expect(await PushSubscriptions.count()).toBe(0);
+      expect(await rowsAt({ endpoint: syncDeleted.body.endpoint })).toBe(0);
 
-      const next = helpers.buildPushSubscription();
-      const rotated = await helpers.subscribePush({ payload: { ...next.body, oldEndpoint: first.body.endpoint } });
-
-      expect(rotated.statusCode).toBe(404);
-      expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
-    });
-
-    it('refuses when the old row is gone and the new endpoint belongs to another user', async () => {
-      const first = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: first.body, raw: true });
-      await helpers.deletePushDevice({ id: created.id });
-
-      const next = helpers.buildPushSubscription();
-      const other = await helpers.signUpSecondUser();
-      const otherDevice = await helpers.asUser({
-        cookies: other.cookies,
-        fn: () => helpers.subscribePush({ payload: next.body, raw: true }),
+      const afterSync = helpers.buildPushSubscription();
+      const notRecreatedAfterSync = await helpers.subscribePush({
+        payload: { ...afterSync.body, oldEndpoint: syncDeleted.body.endpoint },
       });
-
-      const rotated = await helpers.subscribePush({ payload: { ...next.body, oldEndpoint: first.body.endpoint } });
-
-      expect(rotated.statusCode).toBe(404);
+      expect(notRecreatedAfterSync.statusCode).toBe(404);
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
-      const row = await PushSubscriptions.findByPk(otherDevice.id);
-      expect(row!.userId).not.toBe((await Users.findOne({ where: { username: 'test1' } }))!.id);
-      expect(row!.endpoint).toBe(next.body.endpoint);
-    });
 
-    it('does not touch or enrol anything for the oldEndpoint of another user', async () => {
       const theirs = helpers.buildPushSubscription();
-      const other = await helpers.signUpSecondUser();
       const theirDevice = await helpers.asUser({
         cookies: other.cookies,
         fn: () => helpers.subscribePush({ payload: theirs.body, raw: true }),
       });
-
-      const next = helpers.buildPushSubscription();
-      const rotated = await helpers.subscribePush({ payload: { ...next.body, oldEndpoint: theirs.body.endpoint } });
-
-      expect(rotated.statusCode).toBe(404);
+      const fromTheirs = helpers.buildPushSubscription();
+      const fromTheirsRotation = await helpers.subscribePush({
+        payload: { ...fromTheirs.body, oldEndpoint: theirs.body.endpoint },
+      });
+      expect(fromTheirsRotation.statusCode).toBe(404);
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
-      expect(await PushSubscriptions.count({ where: { endpoint: next.body.endpoint } })).toBe(0);
+      expect(await rowsAt({ endpoint: fromTheirs.body.endpoint })).toBe(0);
       expect((await PushSubscriptions.findByPk(theirDevice.id))!.endpoint).toBe(theirs.body.endpoint);
-    });
 
-    it('replaces the caller own row when the new endpoint is also theirs, leaving one row', async () => {
-      const first = helpers.buildPushSubscription();
-      const second = helpers.buildPushSubscription();
-      const firstDevice = await helpers.subscribePush({ payload: first.body, raw: true });
-      await helpers.subscribePush({ payload: second.body, raw: true });
-
-      const rotated = await helpers.subscribePush({ payload: { ...second.body, oldEndpoint: first.body.endpoint } });
-
-      expect(rotated.statusCode).toBe(200);
-      expect(rotated.body.response.id).toBe(firstDevice.id);
-      const devices = await helpers.listPushDevices({ raw: true });
-      expect(devices).toHaveLength(1);
-      expect(devices[0]!.endpointHash).toBe(endpointHash({ endpoint: second.body.endpoint }));
-    });
-
-    it('answers 409 and changes nothing when the new endpoint belongs to another user', async () => {
-      const first = helpers.buildPushSubscription();
-      const mine = await helpers.subscribePush({ payload: first.body, raw: true });
-
+      const mineSubscription = helpers.buildPushSubscription();
+      const mine = await helpers.subscribePush({ payload: mineSubscription.body, raw: true });
       const taken = helpers.buildPushSubscription();
-      const other = await helpers.signUpSecondUser();
-      const theirDevice = await helpers.asUser({
+      const takenDevice = await helpers.asUser({
         cookies: other.cookies,
         fn: () => helpers.subscribePush({ payload: taken.body, raw: true }),
       });
 
-      const rotated = await helpers.subscribePush({ payload: { ...taken.body, oldEndpoint: first.body.endpoint } });
+      const conflict = await helpers.subscribePush({
+        payload: { ...taken.body, oldEndpoint: mineSubscription.body.endpoint },
+      });
+      expect(conflict.statusCode).toBe(409);
+      expect((await PushSubscriptions.findByPk(mine.id))!.endpoint).toBe(mineSubscription.body.endpoint);
+      const takenRow = await PushSubscriptions.findByPk(takenDevice.id);
+      expect(takenRow!.endpoint).toBe(taken.body.endpoint);
+      expect(takenRow!.userId).not.toBe((await PushSubscriptions.findByPk(mine.id))!.userId);
 
-      expect(rotated.statusCode).toBe(409);
-      expect((await PushSubscriptions.findByPk(mine.id))!.endpoint).toBe(first.body.endpoint);
-      const theirRow = await PushSubscriptions.findByPk(theirDevice.id);
-      expect(theirRow!.endpoint).toBe(taken.body.endpoint);
-      expect(theirRow!.userId).not.toBe((await PushSubscriptions.findByPk(mine.id))!.userId);
-    });
-
-    it('answers 422 for a disallowed new host and keeps the old row', async () => {
-      const first = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: first.body, raw: true });
-
-      const next = helpers.buildPushSubscription({ host: 'evil.example.com' });
-      const rotated = await helpers.subscribePush({ payload: { ...next.body, oldEndpoint: first.body.endpoint } });
-
-      expect(rotated.statusCode).toBe(422);
-      expect(errorOf(rotated).message).toBe(ENDPOINT_NOT_ALLOWED_MESSAGE);
-      expect((await PushSubscriptions.findByPk(created.id))!.endpoint).toBe(first.body.endpoint);
+      const disallowed = helpers.buildPushSubscription({ host: 'evil.example.com' });
+      const disallowedRotation = await helpers.subscribePush({
+        payload: { ...disallowed.body, oldEndpoint: mineSubscription.body.endpoint },
+      });
+      expect(disallowedRotation.statusCode).toBe(422);
+      expect(errorOf(disallowedRotation).message).toBe(ENDPOINT_NOT_ALLOWED_MESSAGE);
+      expect((await PushSubscriptions.findByPk(mine.id))!.endpoint).toBe(mineSubscription.body.endpoint);
     });
   });
 
   describe('POST /push/subscriptions/sync', () => {
-    it('knows the caller row and refreshes lastSeenAt', async () => {
+    it('answers known false for an unknown endpoint, knows the caller row and refreshes lastSeenAt, and deletes the row when another user syncs its endpoint', async () => {
+      const unknown = helpers.buildPushSubscription();
+      const unknownSync = await helpers.syncPushSubscription({
+        payload: { endpoint: unknown.body.endpoint },
+        raw: true,
+      });
+      expect(unknownSync).toEqual({ known: false });
+      expect(await PushSubscriptions.count()).toBe(0);
+
       const subscription = helpers.buildPushSubscription();
       const created = await helpers.subscribePush({ payload: subscription.body, raw: true });
       await PushSubscriptions.update({ lastSeenAt: new Date('2020-01-01T00:00:00Z') }, { where: { id: created.id } });
 
-      const sync = await helpers.syncPushSubscription({ payload: { endpoint: subscription.body.endpoint }, raw: true });
-
-      expect(sync).toEqual({ known: true });
+      const ownSync = await helpers.syncPushSubscription({
+        payload: { endpoint: subscription.body.endpoint },
+        raw: true,
+      });
+      expect(ownSync).toEqual({ known: true });
       const row = await PushSubscriptions.findByPk(created.id);
       expect(row!.lastSeenAt!.getTime()).toBeGreaterThan(new Date('2020-01-01T00:00:00Z').getTime());
-    });
-
-    it('answers known false and deletes the row when the endpoint belongs to another user', async () => {
-      const subscription = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: subscription.body, raw: true });
 
       const other = await helpers.signUpSecondUser();
-      const sync = await helpers.asUser({
+      const otherSync = await helpers.asUser({
         cookies: other.cookies,
         fn: async () => {
           const result = await helpers.syncPushSubscription({
@@ -381,24 +341,40 @@ describe('Push subscriptions API', () => {
         },
       });
 
-      expect(sync).toEqual({ known: false });
+      expect(otherSync).toEqual({ known: false });
       expect(await PushSubscriptions.findByPk(created.id)).toBeNull();
       expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
     });
-
-    it('answers known false and inserts nothing for an unknown endpoint', async () => {
-      const subscription = helpers.buildPushSubscription();
-
-      const sync = await helpers.syncPushSubscription({ payload: { endpoint: subscription.body.endpoint }, raw: true });
-
-      expect(sync).toEqual({ known: false });
-      expect(await PushSubscriptions.count()).toBe(0);
-    });
   });
 
-  describe('DELETE /push/subscriptions/:id', () => {
-    it('removes the device, and a second delete answers 404', async () => {
+  describe('DELETE /push/subscriptions/:id and POST /push/subscriptions/unsubscribe', () => {
+    it("never removes another user's device, removes by endpoint (repeat answers 200) and by id (repeat answers 404)", async () => {
       const created = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body, raw: true });
+      const subscription = helpers.buildPushSubscription();
+      const byEndpoint = await helpers.subscribePush({ payload: subscription.body, raw: true });
+
+      const other = await helpers.signUpSecondUser();
+      await helpers.asUser({
+        cookies: other.cookies,
+        fn: async () => {
+          const deletion = await helpers.deletePushDevice({ id: created.id });
+          expect(deletion.statusCode).toBe(404);
+
+          const unsubscribe = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
+          expect(unsubscribe.statusCode).toBe(200);
+        },
+      });
+
+      expect((await helpers.listPushDevices({ raw: true })).map((device) => device.id).toSorted()).toEqual(
+        [created.id, byEndpoint.id].toSorted(),
+      );
+
+      const firstUnsubscribe = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
+      expect(firstUnsubscribe.statusCode).toBe(200);
+      expect((await helpers.listPushDevices({ raw: true })).map((device) => device.id)).toEqual([created.id]);
+
+      const secondUnsubscribe = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
+      expect(secondUnsubscribe.statusCode).toBe(200);
 
       const removed = await helpers.deletePushDevice({ id: created.id });
       expect(removed.statusCode).toBe(200);
@@ -407,51 +383,6 @@ describe('Push subscriptions API', () => {
       const again = await helpers.deletePushDevice({ id: created.id });
       expect(again.statusCode).toBe(404);
       expect(errorOf(again).message).toBe(NOT_FOUND_MESSAGE);
-    });
-
-    it("answers 404 for another user's device and leaves it in place", async () => {
-      const created = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body, raw: true });
-
-      const other = await helpers.signUpSecondUser();
-      await helpers.asUser({
-        cookies: other.cookies,
-        fn: async () => {
-          const response = await helpers.deletePushDevice({ id: created.id });
-          expect(response.statusCode).toBe(404);
-        },
-      });
-
-      expect(await helpers.listPushDevices({ raw: true })).toHaveLength(1);
-    });
-  });
-
-  describe('POST /push/subscriptions/unsubscribe', () => {
-    it('removes the device by endpoint and repeating it still answers 200', async () => {
-      const subscription = helpers.buildPushSubscription();
-      await helpers.subscribePush({ payload: subscription.body });
-
-      const first = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
-      expect(first.statusCode).toBe(200);
-      expect(await helpers.listPushDevices({ raw: true })).toEqual([]);
-
-      const second = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
-      expect(second.statusCode).toBe(200);
-    });
-
-    it("never removes another user's device", async () => {
-      const subscription = helpers.buildPushSubscription();
-      const created = await helpers.subscribePush({ payload: subscription.body, raw: true });
-
-      const other = await helpers.signUpSecondUser();
-      await helpers.asUser({
-        cookies: other.cookies,
-        fn: async () => {
-          const response = await helpers.unsubscribePush({ payload: { endpoint: subscription.body.endpoint } });
-          expect(response.statusCode).toBe(200);
-        },
-      });
-
-      expect(await PushSubscriptions.findByPk(created.id)).not.toBeNull();
     });
   });
 
@@ -483,6 +414,18 @@ describe('Push subscriptions API', () => {
       });
       expect(shortKey.statusCode).toBe(422);
       expect(errorOf(shortKey).message).toBe(INVALID_KEYS_MESSAGE);
+
+      const offCurveKey = await helpers.subscribePush({
+        payload: {
+          ...plain.body,
+          keys: {
+            ...plain.body.keys,
+            p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]).toString('base64url'),
+          },
+        },
+      });
+      expect(offCurveKey.statusCode).toBe(422);
+      expect(errorOf(offCurveKey).message).toBe(INVALID_KEYS_MESSAGE);
 
       const shortAuth = await helpers.subscribePush({
         payload: { ...plain.body, keys: { ...plain.body.keys, auth: 'AAAA' } },
@@ -524,14 +467,6 @@ describe('Push subscriptions API', () => {
       }
     }, 120_000);
 
-    it('lets a user on a read-only plan subscribe', async () => {
-      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
-
-      const response = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body });
-
-      expect(response.statusCode).toBe(201);
-    });
-
     it('limits subscribe to 30 requests per minute per user', async () => {
       for (let attempt = 1; attempt <= 30; attempt++) {
         const response = await helpers.subscribePush({ payload: helpers.buildPushSubscription().body });
@@ -546,27 +481,9 @@ describe('Push subscriptions API', () => {
   });
 
   describe('data lifecycle', () => {
-    it('removes the subscriptions of a deleted account', async () => {
-      const other = await helpers.signUpSecondUser();
-      const subscription = helpers.buildPushSubscription();
-
-      await helpers.asUser({
-        cookies: other.cookies,
-        fn: async () => {
-          await helpers.subscribePush({ payload: subscription.body });
-          expect(await PushSubscriptions.count({ where: { endpoint: subscription.body.endpoint } })).toBe(1);
-
-          const deletion = await helpers.deleteUserAccount();
-          expect(deletion.statusCode).toBe(200);
-        },
-      });
-
-      expect(await PushSubscriptions.count({ where: { endpoint: subscription.body.endpoint } })).toBe(0);
-    });
-
-    it('leaves push subscriptions out of a backup export', async () => {
-      const subscription = helpers.buildPushSubscription({ deviceLabel: 'Backup probe device' });
-      await helpers.subscribePush({ payload: subscription.body });
+    it('leaves push subscriptions out of a backup export and removes the subscriptions of a deleted account', async () => {
+      const probe = helpers.buildPushSubscription({ deviceLabel: 'Backup probe device' });
+      await helpers.subscribePush({ payload: probe.body });
 
       const exported = await helpers.exportBackup();
       expect(exported.statusCode).toBe(200);
@@ -574,11 +491,27 @@ describe('Push subscriptions API', () => {
       const archive = helpers.parseBackupArchive({ buffer: exported.body });
       for (const [path, content] of archive.files) {
         const text = content.toString('utf8');
-        expect({ path, hasEndpoint: text.includes(subscription.body.endpoint) }).toEqual({ path, hasEndpoint: false });
-        expect({ path, hasKey: text.includes(subscription.body.keys.p256dh) }).toEqual({ path, hasKey: false });
+        expect({ path, hasEndpoint: text.includes(probe.body.endpoint) }).toEqual({ path, hasEndpoint: false });
+        expect({ path, hasKey: text.includes(probe.body.keys.p256dh) }).toEqual({ path, hasKey: false });
         expect({ path, hasLabel: text.includes('Backup probe device') }).toEqual({ path, hasLabel: false });
       }
       expect([...archive.files.keys()].some((path) => /push/i.test(path))).toBe(false);
+
+      const other = await helpers.signUpSecondUser();
+      const subscription = helpers.buildPushSubscription();
+
+      await helpers.asUser({
+        cookies: other.cookies,
+        fn: async () => {
+          await helpers.subscribePush({ payload: subscription.body });
+          expect(await rowsAt({ endpoint: subscription.body.endpoint })).toBe(1);
+
+          const deletion = await helpers.deleteUserAccount();
+          expect(deletion.statusCode).toBe(200);
+        },
+      });
+
+      expect(await rowsAt({ endpoint: subscription.body.endpoint })).toBe(0);
     });
   });
 });

@@ -35,12 +35,12 @@ describe('notifications settings page', () => {
     webPush.config.value = undefined;
   });
 
-  it('adds the browser area and prepares the worker once the instance reports Web Push enabled', async () => {
+  it('prepares the worker on mount and adds the browser area once the instance reports Web Push enabled', async () => {
     const wrapper = mountPage();
 
     expect(wrapper.findAll('[data-testid="channel-rows"]').length).toBeGreaterThan(0);
     expect(wrapper.find('[data-testid="this-device"]').exists()).toBe(false);
-    expect(mockPrepare).not.toHaveBeenCalled();
+    expect(mockPrepare).toHaveBeenCalledTimes(1);
 
     webPush.config.value = { enabled: true };
     await flushPromises();
@@ -58,6 +58,5 @@ describe('notifications settings page', () => {
     expect(wrapper.findAll('[data-testid="channel-rows"]').length).toBeGreaterThan(0);
     expect(wrapper.find('[data-testid="this-device"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="devices"]').exists()).toBe(false);
-    expect(mockPrepare).not.toHaveBeenCalled();
   });
 });

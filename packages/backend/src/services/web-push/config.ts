@@ -32,7 +32,7 @@ const warnInvalid = ({ name, reason }: { name: EnvVar; reason: string }): void =
   logger.warn(`[Web Push] ${name} ${reason}. Web Push is disabled.`);
 };
 
-const decodeBase64Url = ({ value }: { value: string }): Buffer | null =>
+export const decodeBase64Url = ({ value }: { value: string }): Buffer | null =>
   BASE64URL_PATTERN.test(value) ? Buffer.from(value, 'base64url') : null;
 
 // Apple's push service answers 403 `BadJwtToken` for a `sub` on localhost or a `.local` host.
@@ -97,14 +97,7 @@ const validateKeyPair = ({ publicKey, privateKey }: { publicKey: string; private
   return null;
 };
 
-/**
- * The instance's VAPID configuration, or `null` when Web Push is off: a variable unset, empty,
- * a `.env.template` placeholder, or a value that fails validation. Reads `process.env` on each
- * call.
- */
-export const getWebPushConfig = (): WebPushConfig | null => {
-  const values = VAPID_VARS.map((name) => process.env[name]);
-
+const resolveWebPushConfig = ({ values }: { values: (string | undefined)[] }): WebPushConfig | null => {
   if (values.every((value) => !value)) return null;
 
   const configured = VAPID_VARS.map((name, index) => isEnvConfigured(name, values[index]));
@@ -132,4 +125,18 @@ export const getWebPushConfig = (): WebPushConfig | null => {
   const keyId = createHash('sha256').update(Buffer.from(publicKey, 'base64url')).digest('hex').slice(0, KEY_ID_LENGTH);
 
   return { publicKey, privateKey, subject, keyId };
+};
+
+let resolved: { key: string; config: WebPushConfig | null } | null = null;
+
+/**
+ * The instance's VAPID configuration, or `null` when Web Push is off: a variable unset, empty,
+ * a `.env.template` placeholder, or a value that fails validation. Reads `process.env` on each
+ * call and validates again only when a value changed.
+ */
+export const getWebPushConfig = (): WebPushConfig | null => {
+  const values = VAPID_VARS.map((name) => process.env[name]);
+  const key = JSON.stringify(values);
+  if (resolved?.key !== key) resolved = { key, config: resolveWebPushConfig({ values }) };
+  return resolved.config;
 };

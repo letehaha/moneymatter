@@ -51,7 +51,7 @@ describe('getNotificationChannels', () => {
     ).toEqual({ inApp: false, push: false, browser: false, email: false });
   });
 
-  it('counts browser only where the instance has Web Push, and keeps in-app on while it is on', () => {
+  it('counts browser only where the instance has Web Push, stays off while unset for an in-app and push opt-out, and keeps in-app on while it is on', () => {
     const preferences = { invitations: { inApp: false, push: false } };
     expect(getNotificationChannels({ category: 'invitations', preferences })).toEqual({
       inApp: false,
@@ -60,11 +60,28 @@ describe('getNotificationChannels', () => {
       email: false,
     });
     expect(getNotificationChannels({ category: 'invitations', preferences, browserAvailable: true })).toEqual({
-      inApp: true,
+      inApp: false,
       push: false,
-      browser: true,
+      browser: false,
       email: false,
     });
+    expect(
+      getNotificationChannels({
+        category: 'invitations',
+        preferences: { invitations: { inApp: false, push: false, browser: true } },
+        browserAvailable: true,
+      }),
+    ).toEqual({ inApp: true, push: false, browser: true, email: false });
+    expect(getNotificationChannels({ category: 'invitations', preferences: {}, browserAvailable: true }).browser).toBe(
+      true,
+    );
+    expect(
+      getNotificationChannels({
+        category: 'invitations',
+        preferences: { invitations: { push: false } },
+        browserAvailable: true,
+      }),
+    ).toEqual({ inApp: true, push: false, browser: true, email: false });
     expect(
       getNotificationChannels({
         category: 'invitations',

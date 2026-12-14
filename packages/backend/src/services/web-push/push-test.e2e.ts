@@ -1,7 +1,6 @@
 import { API_ERROR_CODES, NOTIFICATION_TYPES } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import PushSubscriptions from '@models/push-subscriptions.model';
 import Users from '@models/users.model';
 import { FRONTEND_BASE_URL } from '@root/config';
 import * as helpers from '@tests/helpers';
@@ -19,7 +18,7 @@ async function subscribeDevice({ path = 'ok' }: { path?: string } = {}) {
   const subscription = helpers.buildPushSubscription({ path });
   const response = await helpers.subscribePush({ payload: subscription.body });
   expect(response.statusCode).toBe(201);
-  return { subscription, endpoint: subscription.body.endpoint };
+  return { subscription, endpoint: subscription.body.endpoint, device: response.body.response };
 }
 
 const listDevices = () => helpers.listPushDevices({ raw: true });
@@ -48,13 +47,17 @@ describe('POST /push/test', () => {
     clearCapturedPushRequests();
   });
 
-  it('sends the test message to every device of the user and reports the counts', async () => {
+  it('answers zero counts without devices, sends to every device of the user and none of another user, with the real unread count and the language of the user settings', async () => {
+    expect(await helpers.sendTestPush({ raw: true })).toEqual({ sent: 0, failed: 0, removed: 0 });
+    expect(getCapturedPushRequests()).toHaveLength(0);
+
+    const other = await helpers.provisionSecondUserWithBaseCurrency();
+    const otherDevice = await helpers.asUser({ cookies: other.cookies, fn: () => subscribeDevice() });
     const first = await subscribeDevice();
     const second = await subscribeDevice();
 
-    const result = await helpers.sendTestPush({ raw: true });
-
-    expect(result).toEqual({ sent: 2, failed: 0, removed: 0 });
+    expect(await helpers.sendTestPush({ raw: true })).toEqual({ sent: 2, failed: 0, removed: 0 });
+    expect(getCapturedPushRequests({ endpoint: otherDevice.endpoint })).toHaveLength(0);
 
     for (const { subscription, endpoint } of [first, second]) {
       const [request] = getCapturedPushRequests({ endpoint });
@@ -77,9 +80,7 @@ describe('POST /push/test', () => {
         },
       });
     }
-  });
 
-  it('carries the real unread count so the test message leaves the badge as it is', async () => {
     await helpers.createNotification({
       payload: { type: NOTIFICATION_TYPES.system, title: 'First' },
       raw: true,
@@ -88,56 +89,30 @@ describe('POST /push/test', () => {
       payload: { type: NOTIFICATION_TYPES.system, title: 'Second' },
       raw: true,
     });
-    const { subscription, endpoint } = await subscribeDevice();
-
     await helpers.sendTestPush({ raw: true });
 
-    const [request] = getCapturedPushRequests({ endpoint });
-    expect(helpers.decryptCapturedRequest({ request: request!, subscription }).notification.data.unreadCount).toBe(2);
-  });
+    const withUnread = getCapturedPushRequests({ endpoint: first.endpoint });
+    expect(withUnread).toHaveLength(2);
+    expect(
+      helpers.decryptCapturedRequest({ request: withUnread[1]!, subscription: first.subscription }).notification.data
+        .unreadCount,
+    ).toBe(2);
 
-  it('uses the language of the user settings', async () => {
     await helpers.patchUserSettings({ patch: { locale: 'uk' }, raw: true });
-    const { subscription, endpoint } = await subscribeDevice();
-
     await helpers.sendTestPush({ raw: true });
 
-    const [request] = getCapturedPushRequests({ endpoint });
-    const { notification } = helpers.decryptCapturedRequest({ request: request!, subscription });
+    const localized = getCapturedPushRequests({ endpoint: first.endpoint });
+    expect(localized).toHaveLength(3);
+    const { notification } = helpers.decryptCapturedRequest({
+      request: localized[2]!,
+      subscription: first.subscription,
+    });
     expect(notification.lang).toBe('uk');
     expect(notification.body).toBe(t({ key: 'webPush.testBody', locale: 'uk' }));
   });
 
-  it('answers zero counts for a user without devices', async () => {
-    const result = await helpers.sendTestPush({ raw: true });
-
-    expect(result).toEqual({ sent: 0, failed: 0, removed: 0 });
-    expect(getCapturedPushRequests()).toHaveLength(0);
-  });
-
-  it('does not send to the devices of another user', async () => {
-    const other = await helpers.provisionSecondUserWithBaseCurrency();
-    const otherDevice = await helpers.asUser({ cookies: other.cookies, fn: () => subscribeDevice() });
-    const own = await subscribeDevice();
-
-    const result = await helpers.sendTestPush({ raw: true });
-
-    expect(result).toEqual({ sent: 1, failed: 0, removed: 0 });
-    expect(getCapturedPushRequests({ endpoint: own.endpoint })).toHaveLength(1);
-    expect(getCapturedPushRequests({ endpoint: otherDevice.endpoint })).toHaveLength(0);
-  });
-
   describe('devices the push service refuses', () => {
-    it('removes a device the push service reports gone', async () => {
-      await subscribeDevice({ path: 'gone' });
-
-      const result = await helpers.sendTestPush({ raw: true });
-
-      expect(result).toEqual({ sent: 0, failed: 0, removed: 1 });
-      expect(await listDevices()).toEqual([]);
-    });
-
-    it('removes a device subscribed under another VAPID key without sending to it', async () => {
+    it('removes a device reported gone or subscribed under another VAPID key, counts a transient failure once and a rejection as failed, still sends on a read-only plan, and answers 404 when the feature is off', async () => {
       const stale = await subscribeDevice();
 
       const saved = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
@@ -145,49 +120,45 @@ describe('POST /push/test', () => {
       process.env.VAPID_PUBLIC_KEY = next.publicKey;
       process.env.VAPID_PRIVATE_KEY = next.privateKey;
       try {
-        const result = await helpers.sendTestPush({ raw: true });
+        const ok = await subscribeDevice();
+        const gone = await subscribeDevice({ path: 'gone' });
+        const flaky = await subscribeDevice({ path: 'flaky' });
+        const bad = await subscribeDevice({ path: 'bad' });
 
-        expect(result).toEqual({ sent: 0, failed: 0, removed: 1 });
+        expect(await helpers.sendTestPush({ raw: true })).toEqual({ sent: 1, failed: 2, removed: 2 });
+
         expect(getCapturedPushRequests({ endpoint: stale.endpoint })).toHaveLength(0);
-        expect(await listDevices()).toEqual([]);
+        expect(getCapturedPushRequests({ endpoint: gone.endpoint })).toHaveLength(1);
+        expect(getCapturedPushRequests({ endpoint: flaky.endpoint })).toHaveLength(1);
+        expect(getCapturedPushRequests({ endpoint: bad.endpoint })).toHaveLength(1);
+
+        const devices = await listDevices();
+        expect(devices.map((device) => device.id).toSorted()).toEqual(
+          [ok.device.id, flaky.device.id, bad.device.id].toSorted(),
+        );
+        const flakyDevice = devices.find((device) => device.id === flaky.device.id)!;
+        expect(flakyDevice.lastFailureAt).not.toBeNull();
+        expect(flakyDevice.failureCount).toBe(0);
+        expect(devices.find((device) => device.id === bad.device.id)!.failureCount).toBe(1);
+
+        await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+        const readOnly = await helpers.sendTestPush();
+        expect(readOnly.statusCode).toBe(200);
+        expect(readOnly.body.response).toEqual({ sent: 1, failed: 2, removed: 0 });
+        expect(getCapturedPushRequests({ endpoint: ok.endpoint })).toHaveLength(2);
+
+        await withVapidCleared(async () => {
+          const response = await helpers.sendTestPush();
+
+          expect(response.statusCode).toBe(404);
+          expect(errorOf(response).message).toBe(NOT_CONFIGURED_MESSAGE);
+        });
+
+        expect(getCapturedPushRequests({ endpoint: ok.endpoint })).toHaveLength(2);
       } finally {
         process.env.VAPID_PUBLIC_KEY = saved.publicKey;
         process.env.VAPID_PRIVATE_KEY = saved.privateKey;
       }
-    });
-
-    it('counts a transient failure once, without retrying, and keeps the device', async () => {
-      const { endpoint } = await subscribeDevice({ path: 'flaky' });
-
-      const result = await helpers.sendTestPush({ raw: true });
-
-      expect(result).toEqual({ sent: 0, failed: 1, removed: 0 });
-      expect(getCapturedPushRequests({ endpoint })).toHaveLength(1);
-
-      const [device] = await listDevices();
-      expect(device!.lastFailureAt).not.toBeNull();
-      expect(device!.failureCount).toBe(0);
-      expect(await PushSubscriptions.count()).toBe(1);
-    });
-
-    it('counts a rejected subscription as failed', async () => {
-      await subscribeDevice({ path: 'bad' });
-
-      const result = await helpers.sendTestPush({ raw: true });
-
-      expect(result).toEqual({ sent: 0, failed: 1, removed: 0 });
-      expect((await listDevices())[0]!.failureCount).toBe(1);
-    });
-
-    it('reports every outcome of a mixed set of devices', async () => {
-      await subscribeDevice();
-      await subscribeDevice({ path: 'gone' });
-      await subscribeDevice({ path: 'flaky' });
-
-      const result = await helpers.sendTestPush({ raw: true });
-
-      expect(result).toEqual({ sent: 1, failed: 1, removed: 1 });
-      expect(await listDevices()).toHaveLength(2);
     });
   });
 
@@ -222,28 +193,5 @@ describe('POST /push/test', () => {
         clearMockSession(sessionToken!);
       }
     }, 120_000);
-
-    it('lets a user on a read-only plan send the test message', async () => {
-      await subscribeDevice();
-      await helpers.setUserBilling({ trialEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
-
-      const response = await helpers.sendTestPush();
-
-      expect(response.statusCode).toBe(200);
-      expect(response.body.response).toEqual({ sent: 1, failed: 0, removed: 0 });
-    });
-
-    it('answers 404 with the not-configured message when the feature is off', async () => {
-      const { endpoint } = await subscribeDevice();
-
-      await withVapidCleared(async () => {
-        const response = await helpers.sendTestPush();
-
-        expect(response.statusCode).toBe(404);
-        expect(errorOf(response).message).toBe(NOT_CONFIGURED_MESSAGE);
-      });
-
-      expect(getCapturedPushRequests({ endpoint })).toHaveLength(0);
-    });
   });
 });

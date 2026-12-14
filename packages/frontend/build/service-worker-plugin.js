@@ -16,7 +16,7 @@ const bundleServiceWorker = async ({ minify }) => {
     minify,
     sourcemap: false,
     legalComments: 'none',
-    logLevel: 'silent',
+    logLevel: 'warning',
   });
   return result.outputFiles[0].text;
 };

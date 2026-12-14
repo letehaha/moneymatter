@@ -4,16 +4,15 @@ import { NotFoundError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import { captureException } from '@js/utils/sentry';
 import PushSubscriptions from '@models/push-subscriptions.model';
-import UserSettings from '@models/user-settings.model';
 import { FRONTEND_BASE_URL } from '@root/config';
 import { getUnreadCount } from '@services/notifications';
+import { getUserSettings } from '@services/user-settings/get-user-settings';
 
 import { buildTestPushPayload } from './build-push-payload';
 import { getWebPushConfig } from './config';
 import { sendToSubscription } from './send-to-subscription';
 
 const TEST_PUSH_TTL_SECONDS = 120;
-const DEFAULT_LOCALE = 'en';
 const TEST_PUSH_TOPIC = 'pushtest';
 
 /**
@@ -30,10 +29,10 @@ export const sendTestPush = async ({ userId }: { userId: number }): Promise<Send
   const subscriptions = await PushSubscriptions.findAll({ where: { userId } });
   if (subscriptions.length === 0) return result;
 
-  const settings = await UserSettings.findOne({ where: { userId }, attributes: ['settings'] });
+  const { locale } = await getUserSettings({ userId });
   // The test message carries the real unread count, so the app badge stays as it is.
   const payload = buildTestPushPayload({
-    locale: settings?.settings?.locale ?? DEFAULT_LOCALE,
+    locale,
     origin: FRONTEND_BASE_URL,
     unreadCount: await getUnreadCount({ userId }),
   });

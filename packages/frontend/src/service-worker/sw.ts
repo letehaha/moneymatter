@@ -4,10 +4,12 @@
  * request path. The logic lives in `handlers.ts`.
  */
 import {
+  type BadgeNavigator,
   type OldPushSubscriptionLike,
   type PushNotificationLike,
   type PushSubscriptionLike,
   type ServiceWorkerClientLike,
+  applyAppBadge,
   handleNotificationClick,
   handlePush,
   handleSubscriptionChange,
@@ -24,11 +26,6 @@ interface PushEventLike extends ExtendableEvent {
 interface PushSubscriptionChangeEventLike extends ExtendableEvent {
   readonly oldSubscription?: (OldPushSubscriptionLike & PushSubscriptionLike) | null;
   readonly newSubscription?: (PushSubscriptionLike & { endpoint: string }) | null;
-}
-
-interface BadgeNavigator {
-  setAppBadge?: (count: number) => Promise<void>;
-  clearAppBadge?: () => Promise<void>;
 }
 
 const apiBase = new URL(self.location.href).searchParams.get('api');
@@ -60,12 +57,7 @@ self.addEventListener('push', (event) => {
       notification: pushEvent.notification,
       dataText,
       show: ({ title, options }) => self.registration.showNotification(title, options),
-      setBadge: badgeNavigator.setAppBadge
-        ? async ({ count }) => {
-            if (count > 0) await badgeNavigator.setAppBadge?.(count);
-            else await badgeNavigator.clearAppBadge?.();
-          }
-        : undefined,
+      setBadge: ({ count }) => applyAppBadge({ nav: badgeNavigator, count }),
     }),
   );
 });

@@ -3,6 +3,7 @@
  * them free of worker globals lets vitest cover them. Types are structural so the file
  * compiles under both the DOM lib (the app and its tests) and the WebWorker lib (the worker).
  */
+import type { WebPushNotificationData } from '../../../shared/src/types/web-push';
 
 export const NOTIFICATION_ICON = '/web-app-manifest-192x192.png';
 export const NOTIFICATION_BADGE = '/favicon-96x96.png';
@@ -37,10 +38,25 @@ interface ShownNotification {
   options: ShownNotificationOptions;
 }
 
+export const PUSH_WORKER_MESSAGE_TYPES = {
+  notificationClick: 'notification-click',
+  endpointChanged: 'push-endpoint-changed',
+} as const;
+
 interface ClickMessage {
-  type: 'notification-click';
+  type: typeof PUSH_WORKER_MESSAGE_TYPES.notificationClick;
   notificationId: string | null;
   path: string;
+}
+
+/** What the worker posts to open windows. */
+export type PushWorkerMessage =
+  | ClickMessage
+  | { type: typeof PUSH_WORKER_MESSAGE_TYPES.endpointChanged; endpoint: string };
+
+export interface BadgeNavigator {
+  setAppBadge?: (count: number) => Promise<void>;
+  clearAppBadge?: () => Promise<void>;
 }
 
 export interface ServiceWorkerClientLike {
@@ -54,6 +70,10 @@ export interface ServiceWorkerClientLike {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Typed by the shared payload so a renamed field is a type error; values are still checked at runtime. */
+const readNotificationData = ({ data }: { data: unknown }): Partial<Record<keyof WebPushNotificationData, unknown>> =>
+  isRecord(data) ? data : {};
 
 const nonEmptyString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;
@@ -89,7 +109,8 @@ const parseDataText = ({ dataText }: { dataText: string | null | undefined }): S
   let parsed: unknown;
   try {
     parsed = JSON.parse(dataText);
-  } catch {
+  } catch (error) {
+    console.warn('Push payload is not JSON, showing the fallback notification', error);
     return null;
   }
   if (!isRecord(parsed)) return null;
@@ -125,11 +146,18 @@ export const parsePushEvent = ({
 };
 
 const readUnreadCount = ({ data }: { data: unknown }): number | null => {
-  if (!isRecord(data)) return null;
-  const { unreadCount } = data;
+  const { unreadCount } = readNotificationData({ data });
   return typeof unreadCount === 'number' && Number.isFinite(unreadCount) && unreadCount >= 0
     ? Math.floor(unreadCount)
     : null;
+};
+
+/** Sets the app icon badge to `count`, or clears it at zero. A no-op where the Badging API is missing. */
+export const applyAppBadge = async ({ nav, count }: { nav: BadgeNavigator; count: number }): Promise<void> => {
+  if (!nav.setAppBadge) return;
+
+  if (count > 0) await nav.setAppBadge(count);
+  else await (nav.clearAppBadge ? nav.clearAppBadge() : nav.setAppBadge(0));
 };
 
 /**
@@ -190,7 +218,7 @@ export const resolveClickAction = ({
   origin: string;
   clients: readonly ServiceWorkerClientLike[];
 }): ClickAction => {
-  const record = isRecord(data) ? data : {};
+  const record = readNotificationData({ data });
   const path = safePath({ path: record.path, origin });
   const url = `${origin}${path}`;
 
@@ -204,7 +232,7 @@ export const resolveClickAction = ({
   return {
     focus: client,
     message: {
-      type: 'notification-click',
+      type: PUSH_WORKER_MESSAGE_TYPES.notificationClick,
       notificationId: nonEmptyString(record.notificationId) ?? null,
       path,
     },
@@ -273,7 +301,11 @@ export const handleNotificationClick = async ({
   }
 
   const acknowledged = await postClickWithAck({ client, message, timeoutMs });
-  if (!acknowledged) await client.navigate(fallbackUrl);
+  if (acknowledged) return;
+
+  // `navigate` rejects on a window the worker does not control.
+  const moved = await client.navigate(fallbackUrl).catch(() => null);
+  if (!moved) await openWindow(fallbackUrl);
 };
 
 /** Tells open windows which endpoint the browser rotated to; the worker cannot write `localStorage`. */
@@ -284,8 +316,9 @@ export const announceEndpointChange = ({
   clients: readonly Pick<ServiceWorkerClientLike, 'postMessage'>[];
   endpoint: string;
 }): void => {
+  const message: PushWorkerMessage = { type: PUSH_WORKER_MESSAGE_TYPES.endpointChanged, endpoint };
   for (const client of clients) {
-    client.postMessage({ type: 'push-endpoint-changed', endpoint });
+    client.postMessage(message);
   }
 };
 
@@ -375,10 +408,13 @@ export const handleSubscriptionChange = async ({
     if (!request) return;
 
     const response = await fetchFn(request.url, request.init);
-    if (response.status !== 200) return;
+    if (response.status !== 200) {
+      console.warn(`Push subscription rotation answered ${response.status}; the next app load reconciles it`);
+      return;
+    }
 
     announceEndpointChange({ clients: await listWindowClients(), endpoint: subscription.endpoint });
-  } catch {
-    // Handled by the app-load reconcile.
+  } catch (error) {
+    console.warn('Push subscription rotation failed; the next app load reconciles it', error);
   }
 };

@@ -11,9 +11,15 @@
       </Button>
     </template>
 
-    <div v-if="isLoading" class="flex items-center justify-center py-8" role="status" aria-busy="true">
-      <Loader2Icon class="text-muted-foreground size-6 animate-spin" />
-    </div>
+    <ul v-if="isLoading" class="divide-y" role="status" aria-busy="true">
+      <li v-for="row in SKELETON_ROWS" :key="row" class="flex items-center gap-3 px-4 py-3">
+        <div class="bg-muted size-8 shrink-0 animate-pulse rounded-md" />
+        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div class="bg-muted h-4 w-1/3 animate-pulse rounded-md" />
+          <div class="bg-muted h-3 w-1/4 animate-pulse rounded-md" />
+        </div>
+      </li>
+    </ul>
 
     <ul v-else-if="devices?.length" class="divide-y">
       <li
@@ -33,12 +39,9 @@
             <p class="truncate text-sm font-medium">
               {{ device.deviceLabel || $t('settings.notifications.devices.unnamed') }}
             </p>
-            <span
-              v-if="isThisDevice({ endpointHash: device.endpointHash })"
-              class="bg-primary/10 text-primary-text rounded-full px-2 py-0.5 text-xs font-medium"
-            >
+            <StatusBadge v-if="isThisDevice({ endpointHash: device.endpointHash })" variant="info">
               {{ $t('settings.notifications.devices.thisDeviceBadge') }}
-            </span>
+            </StatusBadge>
           </div>
           <p class="text-muted-foreground text-xs">{{ describeLastSuccess({ device }) }}</p>
         </div>
@@ -56,6 +59,16 @@
         </DesktopOnlyTooltip>
       </li>
     </ul>
+
+    <div v-else-if="isError" class="px-4 py-3">
+      <Callout variant="warning" data-testid="push-devices-error">
+        <p>{{ $t('settings.notifications.devices.loadFailed') }}</p>
+        <Button variant="outline" size="xs" class="mt-2" data-testid="push-devices-retry" @click="refetch()">
+          <RotateCwIcon class="size-4" />
+          {{ $t('common.actions.retry') }}
+        </Button>
+      </Callout>
+    </div>
 
     <div v-else class="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <div class="bg-muted flex size-12 items-center justify-center rounded-full">
@@ -98,28 +111,47 @@
 <script setup lang="ts">
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import { Button } from '@/components/lib/ui/button';
+import { Callout } from '@/components/lib/ui/callout';
+import { StatusBadge } from '@/components/lib/ui/status-badge';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
-import { useRemovePushDevice, usePushDevices, useSendTestPush } from '@/composable/data-queries/web-push';
+import {
+  useInvalidatePushDevices,
+  usePushDevices,
+  useRemovePushDevice,
+  useSendTestPush,
+} from '@/composable/data-queries/web-push';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useWebPush } from '@/composable/use-web-push';
+import { AuthError, extractApiErrorMessage } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import type { PushDeviceDto } from '@bt/shared/types';
-import { BellIcon, BellOffIcon, Loader2Icon, MonitorIcon, SendIcon, SmartphoneIcon, Trash2Icon } from '@lucide/vue';
+import {
+  BellIcon,
+  BellOffIcon,
+  Loader2Icon,
+  MonitorIcon,
+  RotateCwIcon,
+  SendIcon,
+  SmartphoneIcon,
+  Trash2Icon,
+} from '@lucide/vue';
 import { type Component, computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { usePushActions } from '../use-push-actions';
 
 const MOBILE_LABEL_PATTERN = /iphone|ipad|android|home screen/i;
+const SKELETON_ROWS = 2;
 
 const { t } = useI18n();
 const { formatDistanceToNow } = useDateLocale();
 const { addSuccessNotification, addErrorNotification, addWarningNotification } = useNotificationCenter();
 const { state, disable, isThisDevice } = useWebPush();
 const { turnOn } = usePushActions();
-const { devices, isLoading, invalidate } = usePushDevices();
+const { devices, isLoading, isError, refetch } = usePushDevices();
+const invalidateDevices = useInvalidatePushDevices();
 const removeDevice = useRemovePushDevice();
 const sendTestPush = useSendTestPush();
 
@@ -158,17 +190,17 @@ const confirmRemove = async () => {
     if (isThisDevice({ endpointHash: device.endpointHash })) {
       // Leaves the browser subscription and the server row together.
       await disable();
-      await invalidate();
     } else {
       await removeDevice.mutateAsync({ id: device.id });
     }
 
     addSuccessNotification(t('settings.notifications.devices.toasts.removed'));
-  } catch {
-    addErrorNotification(t('settings.notifications.devices.toasts.removeFailed'));
+  } catch (error) {
+    if (!(error instanceof AuthError)) addErrorNotification(t('settings.notifications.devices.toasts.removeFailed'));
   } finally {
     isRemoving.value = false;
     isRemoveOpen.value = false;
+    void invalidateDevices();
   }
 };
 
@@ -179,8 +211,9 @@ const sendTest = async () => {
 
     if (sent > 0 && failed === 0) addSuccessNotification(message);
     else addWarningNotification(message);
-  } catch {
-    // The API client already shows the error, including the rate-limit answer.
+  } catch (error) {
+    if (error instanceof AuthError) return;
+    addErrorNotification(extractApiErrorMessage(error) || t('settings.notifications.devices.test.failed'));
   }
 };
 </script>

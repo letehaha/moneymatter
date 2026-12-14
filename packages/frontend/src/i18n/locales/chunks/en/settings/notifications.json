@@ -17,6 +17,7 @@
           "other": "Allow notifications for this site in your browser's site settings, then reload the page."
         },
         "tapAgain": "The browser still held an older subscription. It has been removed, so turn this on again.",
+        "setupFailed": "Couldn't set up notifications on this device. Check your connection and try again.",
         "toasts": {
           "enabled": "Notifications are on for this device",
           "disabled": "Notifications are off for this device",
@@ -30,6 +31,7 @@
       "devices": {
         "title": "Your devices",
         "description": "Browsers that receive notifications for your account.",
+        "loadFailed": "Couldn't load your devices.",
         "thisDeviceBadge": "This device",
         "unnamed": "Unnamed device",
         "lastSuccess": "Last delivery {time}",
@@ -52,7 +54,8 @@
         },
         "test": {
           "button": "Send test notification",
-          "result": "Test notification: {sent} sent, {failed} failed, {removed} removed"
+          "result": "Test notification: {sent} sent, {failed} failed, {removed} removed",
+          "failed": "Couldn't send the test notification."
         }
       }
     }

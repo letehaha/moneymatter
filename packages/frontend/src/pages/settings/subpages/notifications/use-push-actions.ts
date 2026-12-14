@@ -1,5 +1,7 @@
 import { useNotificationCenter } from '@/components/notification-center';
+import { useInvalidatePushDevices } from '@/composable/data-queries/web-push';
 import { type EnableResult, useWebPush } from '@/composable/use-web-push';
+import { AuthError, extractApiErrorMessage } from '@/js/errors';
 import { useI18n } from 'vue-i18n';
 
 const TOAST_KEY_PREFIX = 'settings.notifications.thisDevice.toasts';
@@ -13,9 +15,19 @@ export const usePushActions = () => {
   const { enable, disable } = useWebPush();
   const { t } = useI18n();
   const { addSuccessNotification, addErrorNotification, addInfoNotification } = useNotificationCenter();
+  const invalidateDevices = useInvalidatePushDevices();
 
   const turnOn = async (): Promise<void> => {
-    const result: EnableResult = await enable();
+    let result: EnableResult;
+    try {
+      result = await enable();
+    } catch (error) {
+      // The API client already sent an expired session to sign-in with its own toast.
+      if (!(error instanceof AuthError)) {
+        addErrorNotification(extractApiErrorMessage(error) || t(`${TOAST_KEY_PREFIX}.failed`));
+      }
+      return;
+    }
 
     switch (result) {
       case 'enabled':
@@ -40,8 +52,10 @@ export const usePushActions = () => {
     try {
       await disable();
       addSuccessNotification(t(`${TOAST_KEY_PREFIX}.disabled`));
-    } catch {
-      addErrorNotification(t(`${TOAST_KEY_PREFIX}.disableFailed`));
+    } catch (error) {
+      if (!(error instanceof AuthError)) addErrorNotification(t(`${TOAST_KEY_PREFIX}.disableFailed`));
+    } finally {
+      void invalidateDevices();
     }
   };
 

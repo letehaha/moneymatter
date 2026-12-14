@@ -10,7 +10,7 @@ const { mockTurnOn, mockTurnOff, webPush } = await vi.hoisted(async () => {
   return {
     mockTurnOn: vi.fn(),
     mockTurnOff: vi.fn(),
-    webPush: { state: ref('off'), isPending: ref(false), needsTapAgain: ref(false) },
+    webPush: { state: ref('off'), isPending: ref(false), needsTapAgain: ref(false), prepare: vi.fn() },
   };
 });
 
@@ -101,6 +101,18 @@ describe('this-device-card', () => {
 
     expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true);
     expect(wrapper.find('[role="switch"]').exists()).toBe(false);
+  });
+
+  it('offers a retry instead of the toggle when preparing the browser failed', async () => {
+    setState({ state: 'failed' });
+    const wrapper = mountCard();
+
+    expect(wrapper.find('[data-testid="push-state-failed"]').exists()).toBe(true);
+    expect(wrapper.find('[role="switch"]').exists()).toBe(false);
+
+    await wrapper.get('[data-testid="push-retry"]').trigger('click');
+
+    expect(webPush.prepare).toHaveBeenCalledTimes(1);
   });
 
   it('asks the user to tap again after a stale subscription was removed', async () => {

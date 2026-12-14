@@ -5,37 +5,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 
 const PUSH_CONFIG_STALE_TIME = 1000 * 60 * 60;
 
-/** Shared by `usePushConfig` and `ensurePushConfig`, so both hit one cache entry. */
 export const pushConfigQueryOptions = {
   queryKey: [...VUE_QUERY_CACHE_KEYS.pushConfig],
   queryFn: pushApi.getPushConfig,
   staleTime: PUSH_CONFIG_STALE_TIME,
 };
 
-export const usePushConfig = (queryOptions = {}) => {
-  const query = useQuery({ ...pushConfigQueryOptions, ...queryOptions });
+export const usePushConfig = () => {
+  const query = useQuery(pushConfigQueryOptions);
 
   return { ...query, config: query.data };
 };
 
-export const usePushDevices = (queryOptions = {}) => {
-  const queryClient = useQueryClient();
-
+export const usePushDevices = () => {
   const query = useQuery({
     queryKey: VUE_QUERY_CACHE_KEYS.pushDevices,
     queryFn: pushApi.getPushDevices,
     staleTime: 1000 * 60,
-    ...queryOptions,
   });
 
-  return {
-    ...query,
-    devices: query.data,
-    invalidate: () => queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.pushDevices }),
-  };
+  return { ...query, devices: query.data };
 };
 
-const useInvalidatePushDevices = () => {
+export const useInvalidatePushDevices = () => {
   const queryClient = useQueryClient();
 
   return () => queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.pushDevices });

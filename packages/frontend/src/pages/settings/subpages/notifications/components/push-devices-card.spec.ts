@@ -1,6 +1,7 @@
 import { getPushDevices, removePushDevice, sendTestPush } from '@/api/web-push';
 import notificationsEn from '@/i18n/locales/chunks/en/settings/notifications.json';
-import type { PushDeviceDto } from '@bt/shared/types';
+import { ApiErrorResponseError } from '@/js/errors';
+import { API_ERROR_CODES, type PushDeviceDto } from '@bt/shared/types';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
@@ -78,7 +79,7 @@ vi.mock('@/components/common/responsive-alert-dialog.vue', async () => {
   };
 });
 
-const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: notificationsEn } });
+const i18n = createI18n({ legacy: false, locale: 'en', missingWarn: false, messages: { en: notificationsEn } });
 const D = notificationsEn.settings.notifications.devices;
 
 const buildDevice = (patch: Partial<PushDeviceDto> = {}): PushDeviceDto => ({
@@ -132,6 +133,35 @@ describe('push-devices-card', () => {
       expect(otherRow.text()).toContain('Chrome on Windows');
       expect(otherRow.text()).not.toContain(D.thisDeviceBadge);
       expect(otherRow.text()).toContain(D.never);
+    });
+
+    it('shows skeleton rows while loading, and a retry instead of the empty state when the fetch fails', async () => {
+      vi.mocked(getPushDevices).mockReturnValueOnce(new Promise(() => undefined));
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const loading = mount(PushDevicesCard, { global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] } });
+      await flushPromises();
+
+      expect(loading.find('[aria-busy="true"]').exists()).toBe(true);
+
+      vi.mocked(getPushDevices).mockRejectedValueOnce(new Error('500'));
+      const wrapper = mount(PushDevicesCard, {
+        global: {
+          plugins: [
+            i18n,
+            [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }],
+          ],
+        },
+      });
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="push-devices-error"]').exists()).toBe(true);
+      expect(wrapper.text()).not.toContain(D.empty.title);
+
+      vi.mocked(getPushDevices).mockResolvedValueOnce([OTHER_DEVICE]);
+      await wrapper.get('[data-testid="push-devices-retry"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="push-device-dev-other"]').exists()).toBe(true);
     });
 
     it('names a device that has no label', async () => {
@@ -188,8 +218,21 @@ describe('push-devices-card', () => {
       await wrapper.get('[data-testid="confirm"]').trigger('click');
       await flushPromises();
 
-      expect(mockError).toHaveBeenCalledWith(D.toasts.removeFailed);
+      expect(mockError).toHaveBeenCalledExactlyOnceWith(D.toasts.removeFailed);
       expect(mockSuccess).not.toHaveBeenCalled();
+    });
+
+    it('refetches the list even when removing this device fails halfway', async () => {
+      mockDisable.mockRejectedValueOnce(new Error('server down'));
+      const wrapper = await mountCard({ devices: [THIS_DEVICE] });
+      vi.mocked(getPushDevices).mockClear();
+
+      await wrapper.get('[data-testid="push-device-remove-dev-this"]').trigger('click');
+      await wrapper.get('[data-testid="confirm"]').trigger('click');
+      await flushPromises();
+
+      expect(mockError).toHaveBeenCalledExactlyOnceWith(D.toasts.removeFailed);
+      expect(getPushDevices).toHaveBeenCalled();
     });
   });
 
@@ -236,6 +279,21 @@ describe('push-devices-card', () => {
 
       expect(mockWarning).toHaveBeenCalledWith('Test notification: 0 sent, 1 failed, 0 removed');
       expect(mockSuccess).not.toHaveBeenCalled();
+    });
+
+    it('shows the server message when the test is refused, such as the rate limit', async () => {
+      vi.mocked(sendTestPush).mockRejectedValueOnce(
+        new ApiErrorResponseError('Too many test notifications', {
+          code: API_ERROR_CODES.tooManyRequests,
+          message: 'Too many test notifications',
+        }),
+      );
+      const wrapper = await mountCard({ devices: [OTHER_DEVICE] });
+
+      await wrapper.get('[data-testid="push-test"]').trigger('click');
+      await flushPromises();
+
+      expect(mockError).toHaveBeenCalledExactlyOnceWith('Too many test notifications');
     });
 
     it('is disabled while the request is pending', async () => {

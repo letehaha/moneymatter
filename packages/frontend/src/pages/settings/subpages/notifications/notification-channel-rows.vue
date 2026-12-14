@@ -45,7 +45,7 @@ import { useI18n } from 'vue-i18n';
 
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 
-type Channel = 'inApp' | 'push' | 'browser' | 'email';
+type Channel = keyof ReturnType<typeof getNotificationChannels>;
 
 const ALL_CHANNELS: Channel[] = ['inApp', 'push', 'browser', 'email'];
 

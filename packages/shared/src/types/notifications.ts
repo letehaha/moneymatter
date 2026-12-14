@@ -410,7 +410,8 @@ export const NOTIFICATION_TYPE_CATEGORIES: Partial<Record<NotificationType, Noti
 
 /**
  * Push and browser imply in-app: opening either lands on its in-app notification, so turning one on keeps the row.
- * Browser counts only where the instance has Web Push (`browserAvailable`).
+ * Browser counts only where the instance has Web Push (`browserAvailable`). An unset browser follows push: a
+ * client without a browser switch (the iOS app) that turns push off turns browser off too.
  */
 export const getNotificationChannels = ({
   category,
@@ -421,17 +422,19 @@ export const getNotificationChannels = ({
   preferences: NotificationPreferences | undefined;
   browserAvailable?: boolean;
 }): Required<Omit<NotificationChannelPreferences, 'enabled'>> => {
+  const stored: NotificationChannelPreferences | undefined = preferences?.[category];
   const {
     enabled = true,
     inApp = true,
     push = true,
-    browser: browserPreference = true,
     email = false,
   }: NotificationChannelPreferences = {
     ...NOTIFICATION_PREFERENCE_DEFAULTS[category],
-    ...preferences?.[category],
+    ...stored,
   };
-  const browser = browserAvailable && browserPreference;
+  // An unset browser stays off for a user who turned off both in-app and push,
+  // so the newer channel never revives that opt-out.
+  const browser = browserAvailable && (stored?.browser ?? (inApp || push));
   return {
     inApp: enabled && (inApp || push || browser),
     push: enabled && push,

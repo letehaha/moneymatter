@@ -61,6 +61,8 @@ webPushQueue.on('error', (err) => {
 /** The push service could not take the message right now; BullMQ retries. */
 class PushServiceUnavailableError extends Error {}
 
+class SubscriptionRejectedError extends UnrecoverableError {}
+
 const isStillDeliverable = ({
   notification,
 }: {
@@ -163,7 +165,7 @@ const processDeliver = async ({
   });
 
   if (result === 'retry') throw new PushServiceUnavailableError('The push service did not accept the message');
-  if (result === 'rejected') throw new UnrecoverableError('The push service rejected the subscription');
+  if (result === 'rejected') throw new SubscriptionRejectedError('The push service rejected the subscription');
 };
 
 /**
@@ -180,13 +182,16 @@ export const webPushWorker = new Worker<WebPushJobData>(
 
         if (job.name === FAN_OUT_JOB) {
           await processFanOut({ notificationId, transaction: null });
-        } else if (job.name === DELIVER_JOB && subscriptionId) {
+        } else if (job.name === DELIVER_JOB) {
+          if (!subscriptionId) throw new UnrecoverableError(`Deliver job ${job.id} has no subscriptionId`);
           await processDeliver({
             notificationId,
             subscriptionId,
             isLastAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
             transaction: null,
           });
+        } else {
+          throw new UnrecoverableError(`Unknown job name ${job.name}`);
         }
       },
     }),
@@ -195,7 +200,7 @@ export const webPushWorker = new Worker<WebPushJobData>(
 
 webPushWorker.on('failed', (job, err) => {
   // A refusal or a transient push service answer is an expected outcome, already logged by the sender.
-  if (err instanceof PushServiceUnavailableError || err instanceof UnrecoverableError) {
+  if (err instanceof PushServiceUnavailableError || err instanceof SubscriptionRejectedError) {
     logger.warn(`[Web Push] Job ${job?.id} failed: ${err.message}`);
     return;
   }

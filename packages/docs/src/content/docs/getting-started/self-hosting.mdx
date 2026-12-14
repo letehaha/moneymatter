@@ -120,7 +120,7 @@ The [reverse proxy guide](https://github.com/letehaha/moneymatter/blob/main/self
 
 </Steps>
 
-Then **Notifications** appears in Settings for every user. The private key is a secret: keep it only in `.env`, as with your other secrets.
+Then **Settings → Notifications** shows the browser notification settings for every user. The private key is a secret: keep it only in `.env`, as with your other secrets.
 
 If a key is missing or invalid, or `VAPID_SUBJECT` points at `localhost` or a `.local` address, the feature stays off and the backend logs why. Apple's push service rejects those addresses.
 

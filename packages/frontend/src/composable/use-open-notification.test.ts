@@ -1,7 +1,8 @@
 import { type NotificationStruct, getNotificationById } from '@/api/notifications';
 import { isNotificationsPopoverOpen } from '@/composable/global-state/notifications-popover';
+import { ApiErrorResponseError, AuthError } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { NOTIFICATION_STATUSES, NOTIFICATION_TYPES } from '@bt/shared/types';
+import { API_ERROR_CODES, NOTIFICATION_STATUSES, NOTIFICATION_TYPES } from '@bt/shared/types';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/api/notifications', () => ({ getNotificationById: vi.fn() }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push, replace: mocks.replace }) }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('@/i18n', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({ addErrorNotification: mocks.addErrorNotification }),
 }));
@@ -88,6 +90,26 @@ describe('useOpenNotification', () => {
       expect(mocks.push).not.toHaveBeenCalled();
     });
 
+    it('replaces the location for an external target when asked to, else assigns it', () => {
+      const location = { href: '', replace: vi.fn() };
+      vi.stubGlobal('location', location);
+      const { openNotification } = setup();
+      const notification = buildNotification({
+        type: NOTIFICATION_TYPES.system,
+        payload: { url: 'https://example.com/changelog' },
+      } as Partial<NotificationStruct>);
+
+      openNotification({ notification, replace: true, externalInNewTab: false });
+
+      expect(location.replace).toHaveBeenCalledWith('https://example.com/changelog');
+      expect(location.href).toBe('');
+
+      openNotification({ notification, externalInNewTab: false });
+
+      expect(location.href).toBe('https://example.com/changelog');
+      vi.unstubAllGlobals();
+    });
+
     it('marks a notification without a target read and reports that nothing was routed', () => {
       const { openNotification } = setup();
 
@@ -137,15 +159,37 @@ describe('useOpenNotification', () => {
       expect(isNotificationsPopoverOpen.value).toBe(false);
     });
 
-    it('shows the same toast and the dashboard when the request rejects', async () => {
-      vi.mocked(getNotificationById).mockRejectedValue(new Error('network'));
+    it('shows the not-found toast on a 404, and only the API client toast on other failures', async () => {
       const { openNotificationById } = setup();
 
+      vi.mocked(getNotificationById).mockRejectedValueOnce(
+        new ApiErrorResponseError('Not found', { code: API_ERROR_CODES.notFound, message: 'Not found' }),
+      );
       await openNotificationById({ id: 'n-1', replace: true });
 
       expect(mocks.addErrorNotification).toHaveBeenCalledWith('notifications.notFound');
       expect(mocks.replace).toHaveBeenCalledWith({ name: ROUTES_NAMES.home });
+
+      vi.clearAllMocks();
+      vi.mocked(getNotificationById).mockRejectedValueOnce(new Error('network'));
+      await openNotificationById({ id: 'n-1', replace: true });
+
+      expect(mocks.addErrorNotification).not.toHaveBeenCalled();
+      expect(mocks.replace).toHaveBeenCalledWith({ name: ROUTES_NAMES.home });
       expect(mocks.markAsRead).not.toHaveBeenCalled();
+    });
+
+    it('stays put on an expired session, which the API client sends to sign-in', async () => {
+      vi.mocked(getNotificationById).mockRejectedValueOnce(
+        new AuthError({ code: API_ERROR_CODES.unauthorized, message: 'Unauthorized' }),
+      );
+      const { openNotificationById } = setup();
+
+      await openNotificationById({ id: 'n-1', replace: true });
+
+      expect(mocks.addErrorNotification).not.toHaveBeenCalled();
+      expect(mocks.replace).not.toHaveBeenCalled();
+      expect(mocks.push).not.toHaveBeenCalled();
     });
   });
 });

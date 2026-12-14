@@ -43,14 +43,6 @@ module.exports = {
             allowNull: false,
             comment: 'First 16 hex characters of SHA-256 over the VAPID public key used to subscribe',
           },
-          expirationTime: {
-            type: DataTypes.DATE,
-            allowNull: true,
-          },
-          userAgent: {
-            type: DataTypes.STRING(512),
-            allowNull: true,
-          },
           deviceLabel: {
             type: DataTypes.STRING(100),
             allowNull: true,

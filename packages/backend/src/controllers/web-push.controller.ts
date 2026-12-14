@@ -9,13 +9,13 @@ const MAX_DEVICE_LABEL_LENGTH = 100;
 
 const endpointSchema = z.string().min(1).max(MAX_ENDPOINT_LENGTH);
 
+// `PushSubscription.toJSON()` also carries `expirationTime`; it is not stored, so the key is left to be stripped.
 const subscribeSchema = z.object({
   endpoint: endpointSchema,
   keys: z.object({
     p256dh: z.string().min(1).max(128),
     auth: z.string().min(1).max(64),
   }),
-  expirationTime: z.number().nullable().optional(),
   deviceLabel: z.string().max(MAX_DEVICE_LABEL_LENGTH).nullable().optional(),
   oldEndpoint: endpointSchema.optional(),
 });
@@ -24,12 +24,8 @@ export const getPushConfig = createController(z.object({}), async () => ({
   data: subscriptionsService.getPushConfig(),
 }));
 
-export const subscribePush = createController(z.object({ body: subscribeSchema }), async ({ user, body, req }) => {
-  const { device, created } = await subscriptionsService.subscribePushDevice({
-    userId: user.id,
-    subscription: body,
-    userAgent: req.get('user-agent'),
-  });
+export const subscribePush = createController(z.object({ body: subscribeSchema }), async ({ user, body }) => {
+  const { device, created } = await subscriptionsService.subscribePushDevice({ userId: user.id, subscription: body });
 
   return { data: device, statusCode: created ? 201 : 200 };
 });

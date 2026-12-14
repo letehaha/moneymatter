@@ -139,12 +139,29 @@ describe('Web Push delivery', () => {
   });
 
   describe('preferences', () => {
-    it('keeps an invitation with the browser channel off in the bell without a push, drops it with invitations off, and never pushes a user-created or release notification', async () => {
+    it('drops an invitation with in-app and push off and browser unset, pushes one with only browser on, keeps one with browser off in the bell without a push, drops it with invitations off, and never pushes a user-created or release notification', async () => {
       const invite = helpers.createPushInviter();
-      const { endpoint } = await subscribeDevice();
+      const { subscription, endpoint } = await subscribeDevice();
       const bystander = await setUpBystander({ invite });
 
-      await helpers.patchUserSettings({ patch: { notifications: { invitations: { browser: false } } }, raw: true });
+      // Patches deep-merge, so this case runs while `browser` is still unset and later ones set every channel.
+      await helpers.patchUserSettings({
+        patch: { notifications: { invitations: { inApp: false, push: false } } },
+        raw: true,
+      });
+      expect((await invite()).notification).toBeNull();
+
+      await helpers.patchUserSettings({
+        patch: { notifications: { invitations: { inApp: false, push: false, browser: true } } },
+        raw: true,
+      });
+      const browserOnly = await inviteActiveUser({ invite });
+      await helpers.waitForPushRequests({ count: 1, endpoint });
+
+      await helpers.patchUserSettings({
+        patch: { notifications: { invitations: { inApp: true, push: true, browser: false } } },
+        raw: true,
+      });
       const browserOff = await inviteActiveUser({ invite });
 
       await helpers.patchUserSettings({ patch: { notifications: { invitations: { enabled: false } } }, raw: true });
@@ -161,17 +178,22 @@ describe('Web Push delivery', () => {
       expect(release.status).toBe(200);
 
       await bystander.awaitSentinel();
-      expect(getCapturedPushRequests({ endpoint })).toEqual([]);
+      expect(
+        getCapturedPushRequests({ endpoint }).map((request) => helpers.notificationIdOf({ request, subscription })),
+      ).toEqual([browserOnly.id]);
 
       const bell = await helpers.getNotifications({ raw: true });
       expect(bell.map((item) => item.type).toSorted()).toEqual(
         [
           NOTIFICATION_TYPES.changelog,
           NOTIFICATION_TYPES.shareInvitationReceived,
+          NOTIFICATION_TYPES.shareInvitationReceived,
           NOTIFICATION_TYPES.system,
         ].toSorted(),
       );
-      expect(bell.map((item) => item.id)).toEqual(expect.arrayContaining([browserOff.id, userCreated.id]));
+      expect(bell.map((item) => item.id)).toEqual(
+        expect.arrayContaining([browserOnly.id, browserOff.id, userCreated.id]),
+      );
     });
   });
 
@@ -231,53 +253,39 @@ describe('Web Push delivery', () => {
   });
 
   describe('push service answers', () => {
-    it('removes the devices whose endpoints answer /gone/ and /missing/', async () => {
+    it('removes devices answering /gone/ and /missing/, retries a transient failure and a 429 until each succeeds, counts a 400 without a retry, and records an instance refusal and an exhausted 5xx without counting them', async () => {
       const invite = helpers.createPushInviter();
       const gone = await subscribeDevice({ path: 'gone' });
       const missing = await subscribeDevice({ path: 'missing' });
-
-      await inviteActiveUser({ invite });
-      await helpers.waitForPushRequests({ count: 1, endpoint: gone.endpoint });
-      await helpers.waitForPushRequests({ count: 1, endpoint: missing.endpoint });
-
-      await until(async () => (await listDevices()).length === 0, { timeout: 5000, interval: 25 });
-    });
-
-    it('retries a transient failure and a 429 per device until each succeeds', async () => {
-      const invite = helpers.createPushInviter();
       const flaky = await subscribeDevice({ path: 'flaky' });
       const rate = await subscribeDevice({ path: 'rate' });
-
-      await inviteActiveUser({ invite });
-      await helpers.waitForPushRequests({ count: 3, endpoint: flaky.endpoint });
-      await helpers.waitForPushRequests({ count: 2, endpoint: rate.endpoint });
-
-      await until(async () => (await listDevices()).every((device) => device.lastSuccessAt !== null), {
-        timeout: 5000,
-        interval: 25,
-      });
-      expect(getCapturedPushRequests({ endpoint: flaky.endpoint })).toHaveLength(3);
-      expect(getCapturedPushRequests({ endpoint: rate.endpoint })).toHaveLength(2);
-      expect(await listDevices()).toHaveLength(2);
-    });
-
-    it('counts a 400 without a retry, and records an instance refusal and an exhausted 5xx without counting them', async () => {
-      const invite = helpers.createPushInviter();
       const bad = await subscribeDevice({ path: 'bad' });
       const refused = await subscribeDevice({ path: 'forbidden' });
       const down = await subscribeDevice({ path: 'down' });
       const bystander = await setUpBystander({ invite });
 
       await inviteActiveUser({ invite });
+      await helpers.waitForPushRequests({ count: 1, endpoint: gone.endpoint });
+      await helpers.waitForPushRequests({ count: 1, endpoint: missing.endpoint });
+      await helpers.waitForPushRequests({ count: 3, endpoint: flaky.endpoint });
+      await helpers.waitForPushRequests({ count: 2, endpoint: rate.endpoint });
       await helpers.waitForPushRequests({ count: 5, endpoint: down.endpoint });
       const { requests } = await bystander.awaitSentinel();
 
-      expect(requests.filter((request) => request.endpoint === bad.endpoint)).toHaveLength(1);
-      expect(requests.filter((request) => request.endpoint === refused.endpoint)).toHaveLength(1);
-      expect(requests.filter((request) => request.endpoint === down.endpoint)).toHaveLength(5);
+      const requestsTo = ({ endpoint }: { endpoint: string }) =>
+        requests.filter((request) => request.endpoint === endpoint);
+      expect(requestsTo({ endpoint: flaky.endpoint })).toHaveLength(3);
+      expect(requestsTo({ endpoint: rate.endpoint })).toHaveLength(2);
+      expect(requestsTo({ endpoint: bad.endpoint })).toHaveLength(1);
+      expect(requestsTo({ endpoint: refused.endpoint })).toHaveLength(1);
+      expect(requestsTo({ endpoint: down.endpoint })).toHaveLength(5);
 
       await until(
         async () =>
+          (await storedSubscription({ endpoint: gone.endpoint })) === null &&
+          (await storedSubscription({ endpoint: missing.endpoint })) === null &&
+          (await storedSubscription({ endpoint: flaky.endpoint }))?.lastSuccessAt != null &&
+          (await storedSubscription({ endpoint: rate.endpoint }))?.lastSuccessAt != null &&
           (await storedSubscription({ endpoint: bad.endpoint }))?.failureCount === 1 &&
           (await storedSubscription({ endpoint: refused.endpoint }))?.lastFailureAt != null &&
           (await storedSubscription({ endpoint: down.endpoint }))?.lastFailureAt != null,
@@ -289,43 +297,55 @@ describe('Web Push delivery', () => {
       const storedDown = await storedSubscription({ endpoint: down.endpoint });
       expect(storedDown!.failureCount).toBe(0);
       expect(storedDown!.lastFailureStatus).toBe(500);
-      expect(await listDevices()).toHaveLength(3);
+      expect((await listDevices()).map((device) => device.id).toSorted()).toEqual(
+        [flaky, rate, bad, refused, down].map(({ device }) => device.id).toSorted(),
+      );
     });
 
     it(
-      'removes a device after ten consecutive rejections',
+      'resets the rejection count on a successful send, and removes a device after ten consecutive rejections',
       async () => {
         const invite = helpers.createPushInviter();
-        const { endpoint } = await subscribeDevice({ path: 'bad' });
+        const bad = await subscribeDevice({ path: 'bad' });
+        const badOnce = await subscribeDevice({ path: 'bad-once' });
 
-        for (let rejection = 1; rejection <= 9; rejection += 1) {
+        await inviteActiveUser({ invite });
+        await until(
+          async () =>
+            (await storedSubscription({ endpoint: bad.endpoint }))?.failureCount === 1 &&
+            (await storedSubscription({ endpoint: badOnce.endpoint }))?.failureCount === 1,
+          { timeout: 5000, interval: 25 },
+        );
+
+        await inviteActiveUser({ invite });
+        await helpers.waitForPushRequests({ count: 2, endpoint: badOnce.endpoint });
+        await until(
+          async () =>
+            (await storedSubscription({ endpoint: bad.endpoint }))?.failureCount === 2 &&
+            (await storedSubscription({ endpoint: badOnce.endpoint }))?.failureCount === 0,
+          { timeout: 5000, interval: 25 },
+        );
+        expect((await storedSubscription({ endpoint: badOnce.endpoint }))!.lastSuccessAt).not.toBeNull();
+
+        for (let rejection = 3; rejection <= 9; rejection += 1) {
           await inviteActiveUser({ invite });
-          await until(async () => (await listDevices())[0]?.failureCount === rejection, {
+          await until(async () => (await storedSubscription({ endpoint: bad.endpoint }))?.failureCount === rejection, {
             timeout: 5000,
             interval: 25,
           });
         }
-        expect(getCapturedPushRequests({ endpoint })).toHaveLength(9);
+        expect(getCapturedPushRequests({ endpoint: bad.endpoint })).toHaveLength(9);
 
         await inviteActiveUser({ invite });
-        await until(async () => (await listDevices()).length === 0, { timeout: 5000, interval: 25 });
-        expect(getCapturedPushRequests({ endpoint })).toHaveLength(10);
+        await until(async () => (await storedSubscription({ endpoint: bad.endpoint })) === null, {
+          timeout: 5000,
+          interval: 25,
+        });
+        expect(getCapturedPushRequests({ endpoint: bad.endpoint })).toHaveLength(10);
+        expect((await listDevices()).map((device) => device.id)).toEqual([badOnce.device.id]);
       },
       LONG_TEST_TIMEOUT,
     );
-
-    it('resets the rejection count on a successful send', async () => {
-      const invite = helpers.createPushInviter();
-      const { endpoint } = await subscribeDevice({ path: 'bad-once' });
-
-      await inviteActiveUser({ invite });
-      await until(async () => (await listDevices())[0]?.failureCount === 1, { timeout: 5000, interval: 25 });
-
-      await inviteActiveUser({ invite });
-      await helpers.waitForPushRequests({ count: 2, endpoint });
-      await until(async () => (await listDevices())[0]?.failureCount === 0, { timeout: 5000, interval: 25 });
-      expect((await listDevices())[0]!.lastSuccessAt).not.toBeNull();
-    });
   });
 
   describe('instance configuration', () => {

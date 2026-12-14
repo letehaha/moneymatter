@@ -72,17 +72,25 @@ describe('web-push-device', () => {
   });
 
   describe('removeThisDevice', () => {
-    it('removes the server row with the raw call, unsubscribes the browser and clears the stored endpoint', async () => {
-      const unsubscribe = vi.fn().mockResolvedValue(true);
+    it('unsubscribes the browser, then removes the server row with the raw call and clears the stored endpoint', async () => {
+      const calls: string[] = [];
+      const unsubscribe = vi.fn(async () => {
+        calls.push('browser');
+        return true;
+      });
+      vi.mocked(unsubscribeEndpointRaw).mockImplementationOnce(async () => {
+        calls.push('server');
+        return true;
+      });
       stubRegistration({ subscription: { endpoint: 'https://push.example/a', unsubscribe } });
       setStoredEndpoint({ userId: 1, endpoint: 'https://push.example/a' });
 
       await removeThisDevice({ userId: 1 });
 
+      expect(calls).toEqual(['browser', 'server']);
       expect(unsubscribeEndpointRaw).toHaveBeenCalledWith(
         expect.objectContaining({ endpoint: 'https://push.example/a' }),
       );
-      expect(unsubscribe).toHaveBeenCalledOnce();
       expect(getStoredEndpoint({ userId: 1 })).toBeNull();
     });
 
@@ -98,7 +106,7 @@ describe('web-push-device', () => {
       expect(getStoredEndpoint({ userId: 1 })).toBeNull();
     });
 
-    it('does not wait on a browser unsubscribe that never settles', async () => {
+    it('gives up on a browser unsubscribe that never settles and still calls the server', async () => {
       vi.useFakeTimers();
       try {
         const unsubscribe = vi.fn(() => new Promise<boolean>(() => {}));
@@ -109,13 +117,17 @@ describe('web-push-device', () => {
         const removal = removeThisDevice({ userId: 1 }).then(() => {
           settled = true;
         });
-        await vi.advanceTimersByTimeAsync(4000);
+        await vi.advanceTimersByTimeAsync(1999);
         expect(settled).toBe(false);
+        expect(unsubscribeEndpointRaw).not.toHaveBeenCalled();
 
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(1);
         await removal;
 
         expect(unsubscribe).toHaveBeenCalledOnce();
+        expect(unsubscribeEndpointRaw).toHaveBeenCalledWith(
+          expect.objectContaining({ endpoint: 'https://push.example/a' }),
+        );
         expect(getStoredEndpoint({ userId: 1 })).toBeNull();
       } finally {
         vi.useRealTimers();

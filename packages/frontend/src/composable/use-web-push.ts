@@ -1,7 +1,7 @@
 import * as pushApi from '@/api/web-push';
 import { urlBase64ToUint8Array } from '@/common/utils/base64url';
 import { getDeviceName } from '@/common/utils/device-name';
-import { registerServiceWorker } from '@/common/utils/register-service-worker';
+import { getServiceWorkerRegistration, registerServiceWorker } from '@/common/utils/register-service-worker';
 import {
   clearStoredEndpoint,
   getEndpointHash,
@@ -17,6 +17,7 @@ import {
 } from '@/composable/data-queries/web-push';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { isNotFoundError } from '@/js/errors';
+import { captureException } from '@/lib/sentry';
 import { useUserStore } from '@/stores';
 import type { PushConfigResponse, SubscribePushRequest } from '@bt/shared/types';
 import { useQueryClient } from '@tanstack/vue-query';
@@ -26,10 +27,12 @@ import { computed, ref, shallowRef } from 'vue';
  * - `checking`: the config or the worker registration is still loading.
  * - `server-disabled`: the instance has no VAPID keys.
  * - `unsupported` / `needs-home-screen` / `denied`: see `PushSupport`.
+ * - `failed`: preparing this browser failed; `prepare()` retries.
  * - `off` / `on`: this device is not / is subscribed.
  */
 export type WebPushState =
   | 'checking'
+  | 'failed'
   | 'server-disabled'
   | 'unsupported'
   | 'needs-home-screen'
@@ -41,6 +44,7 @@ export type EnableResult = 'enabled' | 'denied' | 'dismissed' | 'tap-again' | 'f
 
 const HOME_SCREEN_LABEL_SUFFIX = ' (Home Screen)';
 const DEVICE_LABEL_FALLBACK = 'Browser';
+const SERVICE_WORKER_READY_TIMEOUT_MS = 10_000;
 
 // Module state: the dashboard layout reconciles on app load and the settings page reads the
 // result, so both must see one subscription state. It belongs to one account (`stateOwnerId`): the
@@ -51,6 +55,7 @@ const isSubscribed = ref(false);
 const thisEndpointHash = ref<string | null>(null);
 const needsTapAgain = ref(false);
 const isPending = ref(false);
+const prepareFailed = ref(false);
 const stateOwnerId = ref<string | number | undefined>(undefined);
 let syncOnLoadPromise: Promise<void> | null = null;
 // Bumped by every reset, so a reconciliation that started under an earlier account can tell it is stale.
@@ -66,6 +71,7 @@ export const resetWebPushState = () => {
   thisEndpointHash.value = null;
   needsTapAgain.value = false;
   isPending.value = false;
+  prepareFailed.value = false;
   syncOnLoadPromise = null;
 };
 
@@ -79,7 +85,25 @@ const refreshSupport = () => {
   support.value = getPushSupport();
 };
 
-const isPushUsable = () => support.value === 'default' || support.value === 'granted';
+const isPushUsable = (value: PushSupport): value is 'default' | 'granted' => value === 'default' || value === 'granted';
+
+const reportError = ({ error, scope }: { error: unknown; scope: string }) =>
+  captureException({
+    error,
+    context: { scope, ...(error instanceof Error && { name: error.name, message: error.message }) },
+  });
+
+const safeUnsubscribe = ({ subscription }: { subscription: PushSubscription | null | undefined }) =>
+  subscription ? subscription.unsubscribe().catch(() => false) : Promise.resolve(false);
+
+/** `navigator.serviceWorker.ready` never settles when the worker fails to activate. */
+const waitForActiveWorker = (): Promise<ServiceWorkerRegistration> =>
+  Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('The service worker did not activate')), SERVICE_WORKER_READY_TIMEOUT_MS),
+    ),
+  ]);
 
 const hasSameKey = ({ subscription, key }: { subscription: PushSubscription; key: Uint8Array }): boolean => {
   const current = subscription.options?.applicationServerKey;
@@ -136,7 +160,8 @@ export const useWebPush = () => {
     if (isConfigError.value) return 'server-disabled';
     if (!config.value) return 'checking';
     if (!config.value.enabled) return 'server-disabled';
-    if (!isPushUsable()) return support.value as WebPushState;
+    if (!isPushUsable(support.value)) return support.value;
+    if (prepareFailed.value) return 'failed';
     if (!registration.value || !ownsState()) return 'checking';
 
     return isSubscribed.value ? 'on' : 'off';
@@ -149,22 +174,21 @@ export const useWebPush = () => {
     thisEndpointHash.value = await getEndpointHash({ endpoint: subscription.endpoint });
   };
 
-  const markUnsubscribed = () => {
-    isSubscribed.value = false;
-    thisEndpointHash.value = null;
-    const userId = currentUserId();
-    if (userId !== undefined) clearStoredEndpoint({ userId });
-  };
-
   /** The browser holds no subscription: forget this device's state. The stored endpoint stays, since a rotation may be mid-flight. */
   const markNoBrowserSubscription = () => {
     isSubscribed.value = false;
     thisEndpointHash.value = null;
   };
 
+  const markUnsubscribed = () => {
+    markNoBrowserSubscription();
+    const userId = currentUserId();
+    if (userId !== undefined) clearStoredEndpoint({ userId });
+  };
+
   /** Drops the browser subscription of a device the server does not know, without a server call. */
   const dropBrowserSubscription = async ({ subscription }: { subscription: PushSubscription }) => {
-    await subscription.unsubscribe().catch(() => false);
+    await safeUnsubscribe({ subscription });
     markUnsubscribed();
   };
 
@@ -188,7 +212,7 @@ export const useWebPush = () => {
 
     if (hasSameKey({ subscription, key: urlBase64ToUint8Array({ value: vapidPublicKey }) })) return subscription;
 
-    await subscription.unsubscribe().catch(() => false);
+    await safeUnsubscribe({ subscription });
     await unsubscribeMutation.mutateAsync({ endpoint: subscription.endpoint, silent: true }).catch(() => undefined);
     markUnsubscribed();
 
@@ -230,8 +254,10 @@ export const useWebPush = () => {
         await dropBrowserSubscription({ subscription });
       }
     } catch (error) {
+      if (stateEpoch !== startEpoch) return;
       // The row is gone under both endpoints: the device was removed elsewhere and stays removed.
-      if (stateEpoch === startEpoch && isNotFoundError(error)) await dropBrowserSubscription({ subscription });
+      if (!isNotFoundError(error)) throw error;
+      await dropBrowserSubscription({ subscription });
     }
   };
 
@@ -239,16 +265,16 @@ export const useWebPush = () => {
     const startEpoch = stateEpoch;
 
     refreshSupport();
-    if (!isPushUsable()) return;
+    if (!isPushUsable(support.value)) return;
 
     const { enabled, vapidPublicKey } = await ensureConfig();
     if (!enabled || !vapidPublicKey) return;
 
     // A registration exists only once the Notifications settings page has been opened here; the app load never creates one.
-    const existing = await navigator.serviceWorker.getRegistration('/');
+    const existing = await getServiceWorkerRegistration();
     if (!existing) return;
 
-    const activeRegistration = await navigator.serviceWorker.ready;
+    const activeRegistration = await waitForActiveWorker();
     if (stateEpoch !== startEpoch) return;
     registration.value = activeRegistration;
 
@@ -258,43 +284,78 @@ export const useWebPush = () => {
 
   /**
    * App-load reconcile, once per page load and account: signing out and in as someone else in the
-   * same tab starts it over. Never prompts, registers a worker or enrols a device.
+   * same tab starts it over, and a failed run is retried by the next call. Never rejects, prompts,
+   * registers a worker or enrols a device.
    */
-  const syncOnLoad = (): Promise<void> => {
+  const startSync = (): Promise<void> => {
     const userId = currentUserId();
     if (userId === undefined) return Promise.resolve();
 
     claimState({ userId });
-    syncOnLoadPromise ??= runSyncOnLoad({ userId }).catch(() => undefined);
+    if (!syncOnLoadPromise) {
+      const run: Promise<void> = runSyncOnLoad({ userId }).catch((error) => {
+        if (syncOnLoadPromise === run) syncOnLoadPromise = null;
+        throw error;
+      });
+      syncOnLoadPromise = run;
+    }
 
     return syncOnLoadPromise;
   };
 
+  const syncOnLoad = (): Promise<void> =>
+    startSync().catch((error) => {
+      if (!isNotFoundError(error)) reportError({ error, scope: 'web-push:sync-on-load' });
+    });
+
   /**
    * Settings page mount: registers the worker and waits until it is active, so the enable click can
    * call `pushManager.subscribe()` as its first await (Safari drops the user gesture otherwise).
+   * Never rejects: a failure puts the state in `failed`, and calling it again retries.
    */
   const prepare = async (): Promise<void> => {
-    await syncOnLoad();
-    if (!isPushUsable()) return;
+    prepareFailed.value = false;
 
-    const { enabled, vapidPublicKey } = await ensureConfig();
-    if (!enabled || !vapidPublicKey) return;
+    try {
+      // Not `syncOnLoad`: a failed reconcile must show `failed`, not `off` for a subscribed device.
+      await startSync().catch((error) => {
+        if (!isNotFoundError(error)) throw error;
+      });
+      if (!isPushUsable(support.value)) return;
 
-    if (!registration.value) {
-      const registered = await registerServiceWorker();
-      if (!registered) return;
+      const { enabled, vapidPublicKey } = await ensureConfig();
+      if (!enabled || !vapidPublicKey) return;
 
-      registration.value = await navigator.serviceWorker.ready;
+      if (!registration.value) {
+        const registered = await registerServiceWorker();
+        if (!registered) throw new Error('The service worker could not be registered');
+
+        registration.value = await waitForActiveWorker();
+      }
+
+      await inspectSubscription({ activeRegistration: registration.value, vapidPublicKey });
+    } catch (error) {
+      prepareFailed.value = true;
+      reportError({ error, scope: 'web-push:prepare' });
     }
-
-    await inspectSubscription({ activeRegistration: registration.value, vapidPublicKey });
   };
 
+  /**
+   * Resolves with the outcome the caller toasts. Rejects only when the subscribe request fails,
+   * with its error, so the caller can show the server's message.
+   */
   const enable = async (): Promise<EnableResult> => {
     const activeRegistration = registration.value;
     const vapidPublicKey = config.value?.vapidPublicKey;
     if (!activeRegistration || !vapidPublicKey) return 'failed';
+
+    let applicationServerKey: Uint8Array<ArrayBuffer>;
+    try {
+      applicationServerKey = urlBase64ToUint8Array({ value: vapidPublicKey });
+    } catch (error) {
+      reportError({ error, scope: 'web-push:vapid-key' });
+      return 'failed';
+    }
 
     isPending.value = true;
     needsTapAgain.value = false;
@@ -304,37 +365,39 @@ export const useWebPush = () => {
 
       try {
         // The first await of the click: it raises the permission prompt inside the user gesture.
-        subscription = await activeRegistration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array({ value: vapidPublicKey }),
-        });
+        subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
       } catch (error) {
         refreshSupport();
 
         if (error instanceof DOMException && error.name === 'InvalidStateError') {
           // A subscription under another key is still there: remove it now, the next tap has its own gesture.
           const stale = await activeRegistration.pushManager.getSubscription().catch(() => null);
-          await stale?.unsubscribe().catch(() => false);
+          await safeUnsubscribe({ subscription: stale });
           needsTapAgain.value = true;
           return 'tap-again';
         }
 
-        return support.value === 'denied' ? 'denied' : 'dismissed';
+        if (support.value === 'denied') return 'denied';
+        // The prompt was closed without an answer.
+        if (support.value === 'default') return 'dismissed';
+
+        reportError({ error, scope: 'web-push:subscribe' });
+        return 'failed';
       }
 
       refreshSupport();
 
       const payload = toSubscribeRequest({ subscription });
       if (!payload) {
-        await subscription.unsubscribe().catch(() => false);
+        await safeUnsubscribe({ subscription });
         return 'failed';
       }
 
       try {
-        await subscribeMutation.mutateAsync({ payload });
-      } catch {
-        await subscription.unsubscribe().catch(() => false);
-        return 'failed';
+        await subscribeMutation.mutateAsync({ payload, silent: true });
+      } catch (error) {
+        await safeUnsubscribe({ subscription });
+        throw error;
       }
 
       const userId = currentUserId();
@@ -347,6 +410,7 @@ export const useWebPush = () => {
     }
   };
 
+  /** Removes the browser subscription, then the server row. The server call is silent: the caller shows the error. */
   const disable = async (): Promise<void> => {
     const activeRegistration = registration.value;
     if (!activeRegistration) return;
@@ -355,12 +419,12 @@ export const useWebPush = () => {
 
     try {
       const subscription = await activeRegistration.pushManager.getSubscription();
-      const endpoint = subscription?.endpoint;
-
-      await subscription?.unsubscribe();
+      if (subscription && !(await subscription.unsubscribe())) {
+        throw new Error('The browser kept the push subscription');
+      }
       markUnsubscribed();
 
-      if (endpoint) await unsubscribeMutation.mutateAsync({ endpoint });
+      if (subscription) await unsubscribeMutation.mutateAsync({ endpoint: subscription.endpoint, silent: true });
     } finally {
       isPending.value = false;
     }

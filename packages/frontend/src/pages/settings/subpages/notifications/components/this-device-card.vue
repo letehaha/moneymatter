@@ -5,6 +5,16 @@
       <div class="bg-muted h-4 w-3/4 animate-pulse rounded-md" />
     </div>
 
+    <div v-else-if="state === 'failed'" class="px-4 py-3">
+      <Callout variant="warning" data-testid="push-state-failed">
+        <p>{{ $t('settings.notifications.thisDevice.setupFailed') }}</p>
+        <Button variant="outline" size="xs" class="mt-2" data-testid="push-retry" @click="prepare">
+          <RotateCwIcon class="size-4" />
+          {{ $t('common.actions.retry') }}
+        </Button>
+      </Callout>
+    </div>
+
     <div v-else-if="state === 'unsupported'" class="px-4 py-3">
       <Callout variant="info" data-testid="push-state-unsupported">
         {{ $t('settings.notifications.thisDevice.unsupported') }}
@@ -49,20 +59,21 @@
 
 <script setup lang="ts">
 import { getPushBlockedHintKey } from '@/common/utils/push-blocked-hint';
+import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Switch } from '@/components/lib/ui/switch';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { type WebPushState, useWebPush } from '@/composable/use-web-push';
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
-import { Loader2Icon } from '@lucide/vue';
+import { Loader2Icon, RotateCwIcon } from '@lucide/vue';
 
 import { usePushActions } from '../use-push-actions';
 
 // The states in which this browser can show the toggle; the others get an explanation instead.
 const TOGGLE_STATES: WebPushState[] = ['off', 'on', 'denied'];
 
-const { state, isPending, needsTapAgain } = useWebPush();
+const { state, isPending, needsTapAgain, prepare } = useWebPush();
 const { turnOn, turnOff } = usePushActions();
 
 const blockedHintKey = getPushBlockedHintKey({

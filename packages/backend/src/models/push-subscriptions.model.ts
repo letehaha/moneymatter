@@ -53,18 +53,6 @@ export default class PushSubscriptions extends Model {
   vapidKeyId!: string;
 
   @Column({
-    type: DataType.DATE,
-    allowNull: true,
-  })
-  expirationTime!: Date | null;
-
-  @Column({
-    type: DataType.STRING(512),
-    allowNull: true,
-  })
-  userAgent!: string | null;
-
-  @Column({
     type: DataType.STRING(100),
     allowNull: true,
   })

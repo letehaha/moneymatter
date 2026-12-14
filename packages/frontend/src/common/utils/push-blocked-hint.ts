@@ -1,13 +1,14 @@
+import { type BrowserName, detectBrowser } from '@/common/utils/device-name';
+
 type PushBlockedHintKey = 'chrome' | 'edge' | 'firefox' | 'safari' | 'ios' | 'other';
 
-// Order matters: Edge and Chrome both carry "Chrome", Chrome and Safari both carry "Safari".
-const BROWSER_HINTS: [RegExp, PushBlockedHintKey][] = [
-  [/edg(e|a|ios)?\//i, 'edge'],
-  [/opr\/|opera/i, 'other'],
-  [/firefox|fxios/i, 'firefox'],
-  [/chrome|crios/i, 'chrome'],
-  [/safari/i, 'safari'],
-];
+const HINT_BY_BROWSER: Record<BrowserName, PushBlockedHintKey> = {
+  Edge: 'edge',
+  Opera: 'other',
+  Firefox: 'firefox',
+  Chrome: 'chrome',
+  Safari: 'safari',
+};
 
 /**
  * Which "notifications are blocked" instructions to show. Where to unblock a site differs per
@@ -22,5 +23,6 @@ export const getPushBlockedHintKey = ({
 }): PushBlockedHintKey => {
   if (isIOS) return 'ios';
 
-  return BROWSER_HINTS.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'other';
+  const browser = detectBrowser({ userAgent });
+  return browser ? HINT_BY_BROWSER[browser] : 'other';
 };

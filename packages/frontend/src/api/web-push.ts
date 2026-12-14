@@ -64,7 +64,8 @@ export const unsubscribeEndpointRaw = async ({
 };
 
 export const removePushDevice = async ({ id }: { id: string }): Promise<void> => {
-  await api.delete(`/push/subscriptions/${id}`);
+  await api.delete(`/push/subscriptions/${id}`, undefined, { silent: true });
 };
 
-export const sendTestPush = async (): Promise<SendTestPushResponse> => api.post('/push/test');
+export const sendTestPush = async (): Promise<SendTestPushResponse> =>
+  api.post('/push/test', undefined, { silent: true });

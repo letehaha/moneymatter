@@ -47,7 +47,7 @@ const makeClient = (overrides: Partial<ServiceWorkerClientLike> = {}): ServiceWo
   focused: false,
   visibilityState: 'hidden',
   focus: vi.fn().mockResolvedValue(undefined),
-  navigate: vi.fn().mockResolvedValue(undefined),
+  navigate: vi.fn().mockResolvedValue({}),
   postMessage: vi.fn(),
   ...overrides,
 });
@@ -393,6 +393,31 @@ describe('handleNotificationClick', () => {
       expect(client.focus).toHaveBeenCalledTimes(1);
       expect(client.navigate).toHaveBeenCalledWith(`${ORIGIN}${NOTIFICATION_DATA.path}`);
       expect(openWindow).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['rejects on a window the worker does not control', vi.fn().mockRejectedValue(new TypeError('not controlled'))],
+    ['resolves null', vi.fn().mockResolvedValue(null)],
+  ])('opens a new window when navigate %s', async (_name, navigate) => {
+    vi.useFakeTimers();
+    try {
+      const client = makeClient({ navigate });
+      const openWindow = vi.fn().mockResolvedValue(undefined);
+
+      const done = handleNotificationClick({
+        data: NOTIFICATION_DATA,
+        origin: ORIGIN,
+        clients: [client],
+        openWindow,
+        timeoutMs: 1000,
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await done;
+
+      expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}${NOTIFICATION_DATA.path}`);
     } finally {
       vi.useRealTimers();
     }

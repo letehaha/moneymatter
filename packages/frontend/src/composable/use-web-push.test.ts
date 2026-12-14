@@ -1,10 +1,10 @@
 import * as pushApi from '@/api/web-push';
-import { arrayBufferToBase64Url } from '@/common/utils/base64url';
 import { registerServiceWorker } from '@/common/utils/register-service-worker';
 import { getEndpointHash, getStoredEndpoint, setStoredEndpoint } from '@/common/utils/web-push-device';
 import { type PushSupport, getPushSupport } from '@/common/utils/web-push-support';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { ApiErrorResponseError } from '@/js/errors';
+import { captureException } from '@/lib/sentry';
 import { API_ERROR_CODES } from '@bt/shared/types';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -23,7 +23,11 @@ vi.mock('@/api/web-push', () => ({
   sendTestPush: vi.fn(),
 }));
 vi.mock('@/common/utils/web-push-support', () => ({ getPushSupport: vi.fn() }));
-vi.mock('@/common/utils/register-service-worker', () => ({ registerServiceWorker: vi.fn() }));
+vi.mock('@/common/utils/register-service-worker', () => ({
+  registerServiceWorker: vi.fn(),
+  getServiceWorkerRegistration: vi.fn(() => navigator.serviceWorker.getRegistration('/')),
+}));
+vi.mock('@/lib/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/composable/detect-safari', () => ({ useSafariDetection: vi.fn() }));
 // A ref, like the real store's `user`, so a computed that reads it follows an account change.
 const signedIn = await vi.hoisted(async () => {
@@ -43,7 +47,8 @@ const E1 = 'https://web.push.apple.com/endpoint-one';
 const E2 = 'https://web.push.apple.com/endpoint-two';
 
 const vapidBytes = (seed: number) => Uint8Array.from({ length: 65 }, (_, index) => (index + seed) % 256);
-const VAPID_PUBLIC_KEY = arrayBufferToBase64Url({ buffer: vapidBytes(0) });
+// vapidBytes(0) in unpadded base64url.
+const VAPID_PUBLIC_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A';
 
 const buildSubscription = ({ endpoint = E1, keySeed = 0 }: { endpoint?: string; keySeed?: number } = {}) => ({
   endpoint,
@@ -74,15 +79,17 @@ type FakeRegistration = ReturnType<typeof buildRegistration>;
 const stubServiceWorker = ({
   registration,
   hasRegistration,
+  ready = Promise.resolve(registration),
 }: {
   registration: FakeRegistration;
   hasRegistration: boolean;
+  ready?: Promise<FakeRegistration>;
 }) => {
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
     value: {
       getRegistration: vi.fn().mockResolvedValue(hasRegistration ? registration : undefined),
-      ready: Promise.resolve(registration),
+      ready,
     },
   });
   vi.mocked(registerServiceWorker).mockResolvedValue(registration as unknown as ServiceWorkerRegistration);
@@ -154,7 +161,7 @@ describe('useWebPush', () => {
           expirationTime: null,
           deviceLabel: expect.any(String),
         },
-        silent: undefined,
+        silent: true,
       });
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['push-devices'] });
       expect(getStoredEndpoint({ userId: USER_ID })).toBe(E1);
@@ -201,6 +208,40 @@ describe('useWebPush', () => {
 
       expect(pushApi.subscribePush).not.toHaveBeenCalled();
       expect(webPush.state.value).toBe('off');
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
+    it('reports a push service failure after the permission was granted as failed, not dismissed', async () => {
+      const registration = buildRegistration();
+      stubServiceWorker({ registration, hasRegistration: false });
+      const webPush = mountWebPush();
+      await webPush.prepare();
+      registration.pushManager.subscribe.mockRejectedValueOnce(
+        Object.assign(new Error('push service error'), { name: 'AbortError' }),
+      );
+      support = 'granted';
+
+      expect(await webPush.enable()).toBe('failed');
+
+      expect(captureException).toHaveBeenCalledWith({
+        error: expect.any(Error),
+        context: expect.objectContaining({ name: 'AbortError', message: 'push service error' }),
+      });
+      expect(pushApi.subscribePush).not.toHaveBeenCalled();
+    });
+
+    it('fails without a prompt when the VAPID key is malformed', async () => {
+      vi.mocked(pushApi.getPushConfig).mockResolvedValue({ enabled: true, vapidPublicKey: 'not base64 at all!' });
+      const registration = buildRegistration();
+      stubServiceWorker({ registration, hasRegistration: false });
+      const webPush = mountWebPush();
+      await webPush.prepare();
+      await vi.waitFor(() => expect(webPush.config.value?.vapidPublicKey).toBe('not base64 at all!'));
+
+      expect(await webPush.enable()).toBe('failed');
+
+      expect(registration.pushManager.subscribe).not.toHaveBeenCalled();
+      expect(captureException).toHaveBeenCalled();
     });
 
     it('removes a stale subscription after an InvalidStateError and asks for another tap', async () => {
@@ -221,14 +262,14 @@ describe('useWebPush', () => {
       expect(pushApi.subscribePush).not.toHaveBeenCalled();
     });
 
-    it('rolls the browser subscription back when the server rejects it', async () => {
+    it('rolls the browser subscription back and rejects with the error when the server refuses it', async () => {
       const registration = buildRegistration();
       stubServiceWorker({ registration, hasRegistration: false });
       vi.mocked(pushApi.subscribePush).mockRejectedValue(new Error('422'));
       const webPush = mountWebPush();
       await webPush.prepare();
 
-      expect(await webPush.enable()).toBe('failed');
+      await expect(webPush.enable()).rejects.toThrow('422');
 
       const subscription = await registration.pushManager.getSubscription();
       expect(subscription?.unsubscribe).toHaveBeenCalledOnce();
@@ -250,9 +291,25 @@ describe('useWebPush', () => {
       await webPush.disable();
 
       expect(subscription.unsubscribe).toHaveBeenCalledOnce();
-      expect(pushApi.unsubscribePush).toHaveBeenCalledWith({ endpoint: E1, silent: undefined });
+      expect(pushApi.unsubscribePush).toHaveBeenCalledWith({ endpoint: E1, silent: true });
       expect(getStoredEndpoint({ userId: USER_ID })).toBeNull();
       expect(webPush.state.value).toBe('off');
+    });
+
+    it('rejects and keeps the server row when the browser refuses to unsubscribe', async () => {
+      const subscription = buildSubscription();
+      subscription.unsubscribe.mockResolvedValue(false);
+      const registration = buildRegistration({ existing: subscription });
+      stubServiceWorker({ registration, hasRegistration: true });
+      setStoredEndpoint({ userId: USER_ID, endpoint: E1 });
+      const webPush = mountWebPush();
+      await webPush.syncOnLoad();
+      await vi.waitFor(() => expect(webPush.state.value).toBe('on'));
+
+      await expect(webPush.disable()).rejects.toThrow();
+
+      expect(pushApi.unsubscribePush).not.toHaveBeenCalled();
+      expect(webPush.state.value).toBe('on');
     });
   });
 
@@ -451,15 +508,21 @@ describe('useWebPush', () => {
       expect(pushApi.syncPushSubscription).not.toHaveBeenCalled();
     });
 
-    it('keeps everything on another failure, so a later load can retry', async () => {
+    it('keeps everything on another failure, reports it, and retries on the next call', async () => {
       const { subscription } = arrange();
-      vi.mocked(pushApi.subscribePush).mockRejectedValue(new Error('offline'));
+      vi.mocked(pushApi.subscribePush).mockRejectedValueOnce(new Error('offline'));
       const webPush = mountWebPush();
 
       await webPush.syncOnLoad();
 
       expect(subscription.unsubscribe).not.toHaveBeenCalled();
       expect(getStoredEndpoint({ userId: USER_ID })).toBe(E1);
+      expect(captureException).toHaveBeenCalledOnce();
+
+      await webPush.syncOnLoad();
+
+      expect(pushApi.subscribePush).toHaveBeenCalledTimes(2);
+      expect(getStoredEndpoint({ userId: USER_ID })).toBe(E2);
     });
 
     it('stores a worker-announced endpoint without any request', async () => {
@@ -600,6 +663,56 @@ describe('useWebPush', () => {
         await vi.waitFor(() => expect(webPush.state.value).toBe(value));
       },
     );
+
+    it('ends in failed, reports it and recovers on retry when the worker cannot be registered', async () => {
+      const registration = buildRegistration();
+      stubServiceWorker({ registration, hasRegistration: false });
+      vi.mocked(registerServiceWorker).mockRejectedValueOnce(new Error('SecurityError'));
+      const webPush = mountWebPush();
+
+      await expect(webPush.prepare()).resolves.toBeUndefined();
+
+      await vi.waitFor(() => expect(webPush.state.value).toBe('failed'));
+      expect(captureException).toHaveBeenCalledOnce();
+
+      await webPush.prepare();
+
+      await vi.waitFor(() => expect(webPush.state.value).toBe('off'));
+    });
+
+    it('ends in failed, not off, for a subscribed device whose /sync fails, and recovers on retry', async () => {
+      const registration = buildRegistration({ existing: buildSubscription() });
+      stubServiceWorker({ registration, hasRegistration: true });
+      setStoredEndpoint({ userId: USER_ID, endpoint: E1 });
+      vi.mocked(pushApi.syncPushSubscription).mockRejectedValueOnce(new Error('503'));
+      const webPush = mountWebPush();
+
+      await expect(webPush.prepare()).resolves.toBeUndefined();
+
+      expect(webPush.state.value).toBe('failed');
+      expect(captureException).toHaveBeenCalledOnce();
+
+      await webPush.prepare();
+
+      expect(webPush.state.value).toBe('on');
+    });
+
+    it('ends in failed when the worker never activates', async () => {
+      vi.useFakeTimers();
+      try {
+        const registration = buildRegistration();
+        stubServiceWorker({ registration, hasRegistration: false, ready: new Promise(() => undefined) });
+        const webPush = mountWebPush();
+
+        const preparing = webPush.prepare();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await preparing;
+
+        expect(webPush.state.value).toBe('failed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
 
     it('registers no worker when the browser cannot use push', async () => {
       support = 'unsupported';

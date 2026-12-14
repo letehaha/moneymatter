@@ -73,37 +73,6 @@ describe('buildPushPayload', () => {
     expect(payload.notification.lang).toBe('uk');
   });
 
-  it('builds the changelog title in uk from the version and uses the release name as the body', () => {
-    const changelog = notification({
-      type: NOTIFICATION_TYPES.changelog,
-      title: 'New version v1.2.0',
-      message: null,
-      payload: { version: 'v1.2.0', releaseName: 'Autumn release' },
-    });
-
-    const uk = buildPushPayload({ notification: changelog, locale: 'uk', origin: ORIGIN, unreadCount: 1 });
-    expect(uk.notification.title).toBe('Нова версія v1.2.0');
-    expect(uk.notification.body).toBe('Autumn release');
-
-    const en = buildPushPayload({ notification: changelog, locale: 'en', origin: ORIGIN, unreadCount: 1 });
-    expect(en.notification.title).toBe('New version v1.2.0');
-  });
-
-  it('keeps the stored changelog title when the payload has no version', () => {
-    const payload = buildPushPayload({
-      notification: notification({
-        type: NOTIFICATION_TYPES.changelog,
-        title: 'New version v9',
-        message: null,
-        payload: {},
-      }),
-      locale: 'uk',
-      origin: ORIGIN,
-      unreadCount: 1,
-    });
-    expect(payload.notification.title).toBe('New version v9');
-  });
-
   it('omits the body key when the renderer gives no body', () => {
     const payload = buildPushPayload({
       notification: notification({ type: NOTIFICATION_TYPES.plannedConfirmed, message: null }),
@@ -117,16 +86,16 @@ describe('buildPushPayload', () => {
   it('renders the body through the per-type renderer', () => {
     const payload = buildPushPayload({
       notification: notification({
-        type: NOTIFICATION_TYPES.shareAccepted,
-        title: 'carol accepted your invitation',
+        type: NOTIFICATION_TYPES.shareInvitationReceived,
+        title: 'alice shared "Main account" with you',
         message: 'stored message',
-        payload: { counterpartUser: { id: 3, username: 'carol', avatar: null }, resourceName: 'Main account' },
+        payload: { owner: { id: 1, username: 'alice', avatar: null }, resourceName: 'Main account' },
       }),
       locale: 'en',
       origin: ORIGIN,
       unreadCount: 1,
     });
-    expect(payload.notification.body).toBe('@carol · Main account');
+    expect(payload.notification.body).toBe('@alice · Main account');
   });
 
   it('falls back to a generic title when the stored title is blank', () => {

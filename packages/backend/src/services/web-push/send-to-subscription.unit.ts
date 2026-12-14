@@ -130,6 +130,32 @@ describe('sendToSubscription', () => {
 
       expect(mockWarn).toHaveBeenCalledTimes(2);
     });
+
+    it('logs the same host again after an hour', async () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(0);
+      await send({ endpoint: 'https://three.push.example.test/a' });
+      await send({ endpoint: 'https://three.push.example.test/b' });
+      now.mockReturnValue(60 * 60 * 1000);
+      await send({ endpoint: 'https://three.push.example.test/c' });
+      now.mockRestore();
+
+      expect(mockWarn).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('an error without a status', () => {
+    it('retries a transport error and a socket timeout, and throws anything else', async () => {
+      mockSendNotification.mockRejectedValueOnce(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }));
+      expect(await send()).toBe('retry');
+
+      mockSendNotification.mockRejectedValueOnce(new Error('Socket timeout'));
+      expect(await send()).toBe('retry');
+
+      const bug = new TypeError('Cannot read properties of undefined');
+      mockSendNotification.mockRejectedValueOnce(bug);
+      await expect(send()).rejects.toBe(bug);
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
   });
 
   describe('the URL the request goes to', () => {

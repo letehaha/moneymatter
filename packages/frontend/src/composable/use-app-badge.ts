@@ -1,12 +1,7 @@
 import { useUnreadNotificationsCount } from '@/composable/data-queries/notifications';
+import { type BadgeNavigator, applyAppBadge } from '@/service-worker/handlers';
 import { onScopeDispose, watch } from 'vue';
 
-interface BadgeNavigator {
-  setAppBadge?: (count: number) => Promise<void>;
-  clearAppBadge?: () => Promise<void>;
-}
-
-/** Sets the app icon badge to `count`, or clears it at zero. A no-op where the Badging API is missing. */
 export const syncAppBadge = async ({
   count,
   nav = navigator as BadgeNavigator,
@@ -14,11 +9,8 @@ export const syncAppBadge = async ({
   count: number;
   nav?: BadgeNavigator;
 }): Promise<void> => {
-  if (!nav.setAppBadge) return;
-
   try {
-    if (count > 0) await nav.setAppBadge(count);
-    else await (nav.clearAppBadge ? nav.clearAppBadge() : nav.setAppBadge(0));
+    await applyAppBadge({ nav, count });
   } catch {
     // The badge is decoration; permission or an uninstalled app can reject it.
   }

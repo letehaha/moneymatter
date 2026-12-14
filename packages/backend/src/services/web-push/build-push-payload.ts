@@ -1,7 +1,5 @@
 import {
   DECLARATIVE_WEB_PUSH_MAGIC,
-  type ChangelogNotificationPayload,
-  NOTIFICATION_TYPES,
   type NotificationModel,
   WEB_PUSH_MESSAGE_KINDS,
   type WebPushMessage,
@@ -46,15 +44,11 @@ const truncate = ({ text, max }: { text: string; max: number }): string => {
 
 const byteLength = ({ value }: { value: unknown }): number => Buffer.byteLength(JSON.stringify(value), 'utf8');
 
-const buildTitle = ({ notification, locale }: { notification: PushNotification; locale: string }): string => {
-  const { version } = (notification.payload ?? {}) as Partial<ChangelogNotificationPayload>;
-  const title =
-    notification.type === NOTIFICATION_TYPES.changelog && version
-      ? t({ key: 'webPush.newVersion', variables: { version }, locale })
-      : notification.title;
-
-  return truncate({ text: title.trim() || t({ key: 'webPush.fallbackTitle', locale }), max: MAX_TITLE_CODE_POINTS });
-};
+const buildTitle = ({ notification, locale }: { notification: PushNotification; locale: string }): string =>
+  truncate({
+    text: notification.title.trim() || t({ key: 'webPush.fallbackTitle', locale }),
+    max: MAX_TITLE_CODE_POINTS,
+  });
 
 /**
  * Sets `notification.body` to the longest trim of `body` that keeps the serialized message under
@@ -135,7 +129,7 @@ export const buildPushPayload = ({
     },
   });
 
-  return attachBody({ message, body: renderPushBody({ notification, locale }) });
+  return attachBody({ message, body: renderPushBody({ notification }) });
 };
 
 /** The message behind the "send a test notification" button. */

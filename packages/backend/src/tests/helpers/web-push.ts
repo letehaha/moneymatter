@@ -15,7 +15,12 @@ import {
   type WebPushMessage,
 } from '@bt/shared/types';
 import { until } from '@common/helpers';
-import { type CapturedPushRequest, getCapturedPushRequests } from '@tests/mocks/web-push/mock-api';
+import {
+  type CapturedPushRequest,
+  PUSH_MOCK_KINDS,
+  type PushMockKind,
+  getCapturedPushRequests,
+} from '@tests/mocks/web-push/mock-api';
 import { decrypt } from 'http_ece';
 import { createECDH, randomBytes } from 'node:crypto';
 
@@ -51,6 +56,9 @@ export function buildPushSubscription({
   path?: string;
   deviceLabel?: string | null;
 } = {}): BuiltPushSubscription {
+  // An unknown kind would reach the mock as a 500 and look like a retry, not a typo.
+  if (!PUSH_MOCK_KINDS.includes(path as PushMockKind)) throw new Error(`Unknown push mock kind "${path}"`);
+
   const ecdh = createECDH('prime256v1');
   ecdh.generateKeys();
   const authSecret = randomBytes(16);
@@ -155,6 +163,18 @@ export const decryptCapturedRequest = ({
   subscription: BuiltPushSubscription;
 }): WebPushMessage => decryptPushBody({ body: request.body, subscription });
 
+/** Rethrows `until`'s bare timeout with what the wait expected; any other error passes through. */
+async function withTimeoutContext({ wait, context }: { wait: Promise<void>; context: () => string }): Promise<void> {
+  try {
+    await wait;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Timeout exceeded') {
+      throw new Error(`Timeout exceeded: ${context()}`, { cause: error });
+    }
+    throw error;
+  }
+}
+
 /**
  * Waits until the mocked push service has seen `count` requests (for `endpoint` when given) and
  * returns the matching ones.
@@ -168,7 +188,11 @@ export async function waitForPushRequests({
   endpoint?: string;
   timeout?: number;
 }): Promise<CapturedPushRequest[]> {
-  await until(() => getCapturedPushRequests({ endpoint }).length >= count, { timeout, interval: 25 });
+  await withTimeoutContext({
+    wait: until(() => getCapturedPushRequests({ endpoint }).length >= count, { timeout, interval: 25 }),
+    context: () =>
+      `expected ${count} push request(s) to ${endpoint ?? 'any endpoint'}, captured ${getCapturedPushRequests({ endpoint }).length}`,
+  });
   return getCapturedPushRequests({ endpoint });
 }
 
@@ -233,14 +257,18 @@ export async function awaitSentinelPush({
   if (!notification) throw new Error('The sentinel invitation created no notification');
 
   const { endpoint } = subscription.body;
-  await until(
-    () =>
-      getCapturedPushRequests({ endpoint }).some(
-        (request) =>
-          decryptCapturedRequest({ request, subscription }).notification.data.notificationId === notification.id,
-      ),
-    { timeout: 8000, interval: 25 },
-  );
+  await withTimeoutContext({
+    wait: until(
+      () =>
+        getCapturedPushRequests({ endpoint }).some(
+          (request) =>
+            decryptCapturedRequest({ request, subscription }).notification.data.notificationId === notification.id,
+        ),
+      { timeout: 8000, interval: 25 },
+    ),
+    context: () =>
+      `expected the sentinel push ${notification.id} at ${endpoint}, captured ${getCapturedPushRequests({ endpoint }).length} request(s) there`,
+  });
 
   return { sentinelId: notification.id, requests: getCapturedPushRequests() };
 }

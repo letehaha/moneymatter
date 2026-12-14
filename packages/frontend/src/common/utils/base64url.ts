@@ -15,18 +15,3 @@ export const urlBase64ToUint8Array = ({ value }: { value: string }): Uint8Array<
 
   return bytes;
 };
-
-/** Encodes bytes as unpadded base64url, the form the VAPID key and subscription keys travel in. */
-export const arrayBufferToBase64Url = ({ buffer }: { buffer: ArrayBuffer | ArrayBufferView }): string => {
-  const bytes =
-    buffer instanceof ArrayBuffer
-      ? new Uint8Array(buffer)
-      : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  let binary = '';
-
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};

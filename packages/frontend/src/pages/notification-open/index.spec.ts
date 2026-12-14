@@ -15,6 +15,7 @@ vi.mock('@/api/notifications', () => ({
   markAsRead: vi.fn().mockResolvedValue(true),
 }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('@/i18n', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({ addErrorNotification }),
 }));
@@ -79,13 +80,13 @@ describe('notification-open page', () => {
     expect(router.currentRoute.value.name).toBe(ROUTES_NAMES.home);
   });
 
-  it('leaves for the dashboard with the same toast when the lookup rejects', async () => {
-    vi.mocked(getNotificationById).mockRejectedValue(new Error('401'));
+  it('leaves for the dashboard without a second toast when the lookup fails, since the API client already reported it', async () => {
+    vi.mocked(getNotificationById).mockRejectedValue(new Error('network'));
 
     const { router } = await mountPage();
     await flushPromises();
 
-    expect(addErrorNotification).toHaveBeenCalledWith('notifications.notFound');
+    expect(addErrorNotification).not.toHaveBeenCalled();
     expect(router.currentRoute.value.name).toBe(ROUTES_NAMES.home);
   });
 });

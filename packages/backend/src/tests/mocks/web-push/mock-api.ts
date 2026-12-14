@@ -59,6 +59,7 @@ const status = (code: number) => new HttpResponse(null, { status: code });
 export const webPushHandlers = [
   http.post(PUSH_ENDPOINT_REGEX, async ({ request }) => {
     const kind = new URL(request.url).pathname.split('/')[1] as PushMockKind;
+    if (!PUSH_MOCK_KINDS.includes(kind)) throw new Error(`Unknown push mock kind "${kind}" in ${request.url}`);
     const attempt = (attemptsByEndpoint.get(request.url) ?? 0) + 1;
     attemptsByEndpoint.set(request.url, attempt);
 

@@ -296,8 +296,8 @@ export const useAuthStore = defineStore('auth', () => {
     let providerLogoutUrl: string | undefined;
 
     if (disablePush) {
-      // Needs the session cookie for the server row, so it runs before `signOut`. It swallows its own failures.
-      await removeThisDevice({ userId: userStore.user?.id });
+      // Needs the session cookie for the server row, so it runs before `signOut`.
+      await removeThisDevice({ userId: userStore.user?.id }).catch(() => undefined);
     }
 
     try {

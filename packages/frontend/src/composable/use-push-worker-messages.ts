@@ -1,6 +1,7 @@
 import { useOpenNotification } from '@/composable/use-open-notification';
 import { useWebPush } from '@/composable/use-web-push';
 import { ROUTES_NAMES } from '@/routes/constants';
+import { PUSH_WORKER_MESSAGE_TYPES, type PushWorkerMessage } from '@/service-worker/handlers';
 import { onBeforeUnmount, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -17,24 +18,21 @@ export const usePushWorkerMessages = () => {
   const { openNotificationById } = useOpenNotification();
   const { handleEndpointChanged } = useWebPush();
 
-  const handleMessage = (event: MessageEvent) => {
-    const message: unknown = event.data;
-    if (typeof message !== 'object' || message === null) return;
+  const handleMessage = (event: MessageEvent<PushWorkerMessage | null | undefined>) => {
+    const message = event.data;
 
-    const { type, notificationId, path, endpoint } = message as Record<string, unknown>;
-
-    if (type === 'push-endpoint-changed' && typeof endpoint === 'string') {
-      void handleEndpointChanged({ endpoint });
+    if (message?.type === PUSH_WORKER_MESSAGE_TYPES.endpointChanged) {
+      if (typeof message.endpoint === 'string') void handleEndpointChanged({ endpoint: message.endpoint });
       return;
     }
 
-    if (type === 'notification-click') {
+    if (message?.type === PUSH_WORKER_MESSAGE_TYPES.notificationClick) {
       event.ports[0]?.postMessage('ack');
 
-      if (typeof notificationId === 'string' && notificationId) {
-        void openNotificationById({ id: notificationId });
-      } else if (isAppPath(path)) {
-        void router.push(path);
+      if (typeof message.notificationId === 'string' && message.notificationId) {
+        void openNotificationById({ id: message.notificationId });
+      } else if (isAppPath(message.path)) {
+        void router.push(message.path);
       } else {
         void router.push({ name: ROUTES_NAMES.home });
       }

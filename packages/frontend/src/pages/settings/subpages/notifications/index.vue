@@ -22,7 +22,7 @@
 import { useWebPush } from '@/composable/use-web-push';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
-import { computed, watch } from 'vue';
+import { computed, onMounted } from 'vue';
 
 import PushDevicesCard from './components/push-devices-card.vue';
 import ThisDeviceCard from './components/this-device-card.vue';
@@ -33,12 +33,6 @@ const { config, prepare } = useWebPush();
 
 const isWebPushEnabled = computed(() => config.value?.enabled === true);
 
-watch(
-  isWebPushEnabled,
-  (enabled) => {
-    // Registers the worker so the toggle's click can call `subscribe()` first; failures leave the toggle off.
-    if (enabled) void prepare().catch(() => undefined);
-  },
-  { immediate: true },
-);
+// Registers the worker so the toggle's click can call `subscribe()` first. A no-op when the server has push off.
+onMounted(() => void prepare());
 </script>
