@@ -20,20 +20,28 @@ export function useCategorySpendingData({
   selectedPeriod,
   categoryIds,
   includePlanned,
+  includeRecurring,
+  isScheduledConfigReady,
   showTrend,
 }: {
   selectedPeriod: () => { from: Date; to: Date };
   categoryIds: Ref<string[]>;
   includePlanned: Ref<boolean>;
+  includeRecurring: Ref<boolean>;
+  isScheduledConfigReady: Ref<boolean>;
   showTrend: Ref<boolean>;
 }) {
   const { t } = useI18n();
   const { isAppInitialized } = storeToRefs(useRootStore());
 
   const periodQueryKey = computed(() => `${selectedPeriod().from.getTime()}-${selectedPeriod().to.getTime()}`);
-  const categoryIdsQueryKey = computed(() => `${categoryIds.value.join(',')}:planned-${includePlanned.value}`);
+  const categoryIdsQueryKey = computed(
+    () => `${categoryIds.value.join(',')}:planned-${includePlanned.value}:recurring-${includeRecurring.value}`,
+  );
 
-  const isEnabled = computed(() => isAppInitialized.value && categoryIds.value.length > 0);
+  const isEnabled = computed(
+    () => isAppInitialized.value && isScheduledConfigReady.value && categoryIds.value.length > 0,
+  );
 
   const { data: spendingData, isFetching } = useQuery({
     queryKey: computed(() => [
@@ -47,6 +55,7 @@ export function useCategorySpendingData({
         to: selectedPeriod().to,
         categoryIds: categoryIds.value,
         excludePlanned: !includePlanned.value || undefined,
+        includeRecurring: includeRecurring.value || undefined,
       }),
     staleTime: Infinity,
     placeholderData: (previousData) => previousData || {},
@@ -89,6 +98,7 @@ export function useCategorySpendingData({
         ...trendRange.value,
         categoryIds: categoryIds.value,
         excludePlanned: !includePlanned.value || undefined,
+        includeRecurring: includeRecurring.value || undefined,
       }),
     staleTime: Infinity,
     placeholderData: (previousData) => previousData,

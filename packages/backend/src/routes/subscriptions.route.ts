@@ -4,6 +4,7 @@ import deleteSubscription from '@controllers/subscriptions/delete-subscription';
 import detectCandidates from '@controllers/subscriptions/detect-candidates';
 import dismissCandidate from '@controllers/subscriptions/dismiss-candidate';
 import getCandidates from '@controllers/subscriptions/get-candidates';
+import getOccurrences from '@controllers/subscriptions/get-occurrences';
 import getPayPreview from '@controllers/subscriptions/get-pay-preview';
 import getPeriods from '@controllers/subscriptions/get-periods';
 import { getSubscriptionById, getSubscriptions } from '@controllers/subscriptions/get-subscriptions';
@@ -30,6 +31,7 @@ router.use(authenticateSession);
 router.get('/', getSubscriptions);
 router.get('/summary', getSubscriptionsSummary);
 router.get('/upcoming', getUpcomingPayments);
+router.get('/occurrences', getOccurrences);
 
 // Subscription candidate detection routes (must be before /:id)
 router.get('/detect-candidates', detectCandidates);

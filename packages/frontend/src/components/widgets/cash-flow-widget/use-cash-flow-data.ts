@@ -27,17 +27,22 @@ export function useCashFlowData({
   selectedPeriod,
   excludedCategoryIds,
   includePlanned,
+  includeRecurring,
 }: {
   selectedPeriod: () => { from: Date; to: Date };
   excludedCategoryIds: Ref<string[]>;
   includePlanned: Ref<boolean>;
+  includeRecurring: Ref<boolean>;
 }) {
   const { isAppInitialized } = storeToRefs(useRootStore());
 
   const periodQueryKey = computed(() => `${selectedPeriod().from.toISOString()}-${selectedPeriod().to.toISOString()}`);
-  const excludedKey = computed(() => `${excludedCategoryIds.value.join(',')}:planned-${includePlanned.value}`);
+  const excludedKey = computed(
+    () => `${excludedCategoryIds.value.join(',')}:planned-${includePlanned.value}:recurring-${includeRecurring.value}`,
+  );
   const excludedParam = computed(() => (excludedCategoryIds.value.length > 0 ? excludedCategoryIds.value : undefined));
   const excludePlannedParam = computed(() => !includePlanned.value || undefined);
+  const includeRecurringParam = computed(() => includeRecurring.value || undefined);
 
   const { data: userSettings, isPending: isSettingsPending } = useUserSettings();
   const payday = computed(() => userSettings.value?.payday ?? 1);
@@ -74,6 +79,7 @@ export function useCashFlowData({
         alignToPayday: alignToPayday.value,
         excludedCategoryIds: excludedParam.value,
         excludePlanned: excludePlannedParam.value,
+        includeRecurring: includeRecurringParam.value,
       }),
     staleTime: Infinity,
     placeholderData: (prev) => prev,
@@ -91,6 +97,7 @@ export function useCashFlowData({
         granularity: 'monthly',
         excludedCategoryIds: excludedParam.value,
         excludePlanned: excludePlannedParam.value,
+        includeRecurring: includeRecurringParam.value,
       }),
     staleTime: Infinity,
     placeholderData: (prev) => prev,
@@ -106,6 +113,7 @@ export function useCashFlowData({
         granularity: 'monthly',
         excludedCategoryIds: excludedParam.value,
         excludePlanned: excludePlannedParam.value,
+        includeRecurring: includeRecurringParam.value,
       }),
     staleTime: Infinity,
     placeholderData: (prev) => prev,

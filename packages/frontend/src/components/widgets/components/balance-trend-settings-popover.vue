@@ -65,18 +65,10 @@
               />
             </div>
 
-            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-              <IncludePlannedLabel
-                class="max-w-45"
-                :tooltip="t('dashboard.widgets.balanceTrend.settings.includePlannedTooltip')"
-              />
-              <Switch
-                class="shrink-0"
-                data-testid="bt-include-planned-switch"
-                :model-value="persistedSettings.includePlanned"
-                @update:model-value="onIncludePlannedToggle"
-              />
-            </div>
+            <IncludeScheduledMenuItems
+              test-id-prefix="bt"
+              :planned-tooltip="t('dashboard.widgets.balanceTrend.settings.includePlannedTooltip')"
+            />
           </div>
         </div>
       </template>
@@ -244,10 +236,9 @@ import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SlidingPanels from '@/components/common/sliding-panels.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import IncludePlannedLabel from './include-planned-label.vue';
+import IncludeScheduledMenuItems from './include-scheduled-menu-items.vue';
 import WidgetSettingsPopover from './widget-settings-popover.vue';
 import { Switch } from '@/components/lib/ui/switch';
-import { readIncludePlanned, useIncludePlannedSaveError } from '@/components/widgets/use-include-planned-config';
 import { SPIKE_DEFAULTS } from '@/composable/charts/use-spike-detection';
 import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
@@ -267,7 +258,6 @@ const { getCurrencySymbol } = useFormatCurrency();
 const widgetConfigRef = inject<Ref<DashboardWidgetConfig> | null>('dashboard-widget-config', null);
 const saveWidgetConfig =
   inject<(params: { id: string; config: Record<string, unknown> }) => Promise<void>>('dashboard-save-widget-config');
-const notifyIncludePlannedSaveError = useIncludePlannedSaveError();
 
 const FIT_TO_LATEST_DATA_DEFAULT = true;
 const INCLUDE_VEHICLES_DEFAULT = true;
@@ -285,7 +275,6 @@ const persistedSettings = computed(() => {
     includeVehiclesInTotal: (cfg?.includeVehiclesInTotal as boolean | undefined) ?? INCLUDE_VEHICLES_DEFAULT,
     includeVenturesInTotal: (cfg?.includeVenturesInTotal as boolean | undefined) ?? INCLUDE_VENTURES_DEFAULT,
     includeLoansInTotal: (cfg?.includeLoansInTotal as boolean | undefined) ?? INCLUDE_LOANS_DEFAULT,
-    includePlanned: readIncludePlanned({ config: cfg }),
   };
 });
 
@@ -412,13 +401,5 @@ function onIncludeVenturesToggle(value: boolean) {
 
 function onIncludeLoansToggle(value: boolean) {
   persistConfig({ includeLoansInTotal: value });
-}
-
-async function onIncludePlannedToggle(value: boolean) {
-  try {
-    await persistConfig({ includePlanned: value });
-  } catch (error) {
-    notifyIncludePlannedSaveError({ error });
-  }
 }
 </script>

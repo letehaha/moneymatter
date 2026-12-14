@@ -3,9 +3,11 @@ import type {
   RecordId,
   RemindBeforePreset,
   SubscriptionModel,
+  SubscriptionOccurrence,
   SubscriptionPeriodModel,
   TransactionModel,
 } from '@bt/shared/types';
+import { format } from 'date-fns';
 
 /** Minimal open-period shape the list exposes for the "Due in N days" chip + quick pay. */
 export interface SubscriptionListCurrentPeriod {
@@ -232,6 +234,21 @@ export const markSubscriptionPeriodPaid = async ({
 
   return api.post(`/subscriptions/${id}/periods/${periodId}/pay`, Object.keys(payload).length ? payload : undefined);
 };
+
+export const loadSubscriptionOccurrences = async ({
+  from,
+  to,
+  excludePlanned,
+}: {
+  from: Date;
+  to: Date;
+  excludePlanned: boolean;
+}): Promise<SubscriptionOccurrence[]> =>
+  api.get('/subscriptions/occurrences', {
+    from: format(from, 'yyyy-MM-dd'),
+    to: format(to, 'yyyy-MM-dd'),
+    excludePlanned,
+  });
 
 export const skipSubscriptionPeriod = async ({
   id,

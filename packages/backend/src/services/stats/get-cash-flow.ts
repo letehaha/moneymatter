@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { computeCategoryAllocations, refundLegs } from './category-allocation';
+import { recurringLegs } from './recurring-legs';
 import { buildBucketLookup, generatePeriodBuckets } from './utils';
 
 const MAX_DAILY_BUCKETS = 366;
@@ -40,6 +41,8 @@ interface GetCashFlowParams extends StatsScopeFilters {
   excludePlanned?: boolean;
   /** Starts `monthly` buckets on the user's payday instead of the 1st. */
   alignToPayday?: boolean;
+  /** Adds projected subscription payments from today on, as if they were rows. */
+  includeRecurring?: boolean;
   /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
   decimals: number;
   /** IANA zone whose calendar days bound the range and the periods. Defaults to UTC. */
@@ -129,6 +132,7 @@ export const getCashFlow = async ({
   excludedCategoryIds,
   excludePlanned,
   alignToPayday,
+  includeRecurring,
   decimals,
   timezone = 'UTC',
 }: GetCashFlowParams): Promise<GetCashFlowResponse> => {
@@ -148,71 +152,91 @@ export const getCashFlow = async ({
     periodDataMap.set(index, { income: 0, expenses: 0, categories: new Map() });
   });
 
-  const { allCategories, categoryMap, refundPairs, legFilters, allocations } = await withTransaction(async () => {
-    // Fetch categories for every owner whose accounts the caller can see (own + shared) so
-    // shared-account transactions — which reference the owner's categoryId — render with
-    // their real name/color instead of falling out of the hierarchy map.
-    const { categories: accessibleCategories, byId: accessibleCategoryMap } = await getAccessibleCategoryMap({
-      userId,
-    });
-
-    // Determine which category IDs to filter by in the query
-    let queryFilterCategoryIds: string[] | undefined;
-
-    if (categoryIds && categoryIds.length > 0) {
-      // User selected specific categories - expand to include all descendants so selecting a
-      // parent also matches transactions filed directly under its subcategories.
-      queryFilterCategoryIds = expandCategoryIdsWithDescendants({
-        categoryIds,
-        categories: accessibleCategories,
-        byId: accessibleCategoryMap,
+  const { allCategories, categoryMap, refundPairs, legFilters, allocations, plannedIds } = await withTransaction(
+    async () => {
+      // Fetch categories for every owner whose accounts the caller can see (own + shared) so
+      // shared-account transactions — which reference the owner's categoryId — render with
+      // their real name/color instead of falling out of the hierarchy map.
+      const { categories: accessibleCategories, byId: accessibleCategoryMap } = await getAccessibleCategoryMap({
+        userId,
       });
-    }
 
-    // Fetch all transactions (both income and expense) in the date range. Refund pairs come
-    // resolved because this report nets them against income as well as expenses.
-    const { rows: transactions, refundPairs: resolvedRefundPairs } = await statsTransactions({
-      access: { accessibleTo: userId },
-      // `{ visibleTo }` rather than `'include'`: once the row scope spans a shared
-      // account, `'include'` would count the other members' plans as this caller's
-      // forecast. A plan is an intention of whoever recorded it.
-      planned: excludePlanned ? 'exclude' : { visibleTo: userId },
-      refunds: 'net',
-      includeRefundTags: Boolean(tagIds?.length || excludedTagIds?.length),
-      loanPrincipal: 'per-payment',
-      decimals,
-      window: { from, to, timezone },
-      where: {
-        [Op.and]: [
-          {
-            transactionType: {
-              [Op.in]: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense],
+      // Determine which category IDs to filter by in the query
+      let queryFilterCategoryIds: string[] | undefined;
+
+      if (categoryIds && categoryIds.length > 0) {
+        // User selected specific categories - expand to include all descendants so selecting a
+        // parent also matches transactions filed directly under its subcategories.
+        queryFilterCategoryIds = expandCategoryIdsWithDescendants({
+          categoryIds,
+          categories: accessibleCategories,
+          byId: accessibleCategoryMap,
+        });
+      }
+
+      // Fetch all transactions (both income and expense) in the date range. Refund pairs come
+      // resolved because this report nets them against income as well as expenses.
+      const { rows: transactions, refundPairs: resolvedRefundPairs } = await statsTransactions({
+        access: { accessibleTo: userId },
+        // `{ visibleTo }` rather than `'include'`: once the row scope spans a shared
+        // account, `'include'` would count the other members' plans as this caller's
+        // forecast. A plan is an intention of whoever recorded it.
+        planned: excludePlanned ? 'exclude' : { visibleTo: userId },
+        refunds: 'net',
+        includeRefundTags: Boolean(tagIds?.length || excludedTagIds?.length),
+        loanPrincipal: 'per-payment',
+        decimals,
+        window: { from, to, timezone },
+        where: {
+          [Op.and]: [
+            {
+              transactionType: {
+                [Op.in]: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense],
+              },
             },
-          },
-          ...(queryFilterCategoryIds?.length ? [legCategoryWhere({ categoryIds: queryFilterCategoryIds })] : []),
-          ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
-        ],
-      },
-      attributes: ['id', 'time', 'amount', 'refAmount', 'transactionType', 'categoryId', 'refundLinked'],
-    });
+            ...(queryFilterCategoryIds?.length ? [legCategoryWhere({ categoryIds: queryFilterCategoryIds })] : []),
+            ...buildStatsScopeWhere({ accountId, accountIds, payeeIds, excludedPayeeIds, tagIds, excludedTagIds }),
+          ],
+        },
+        attributes: ['id', 'time', 'amount', 'refAmount', 'transactionType', 'categoryId', 'refundLinked', 'isPlanned'],
+      });
 
-    // Each leg carries its transaction's type, so one call covers both directions.
-    const resolvedLegFilters = { categoryIds: queryFilterCategoryIds, tagIds, excludedTagIds };
-    const resolvedAllocations = await computeCategoryAllocations({
-      transactions,
-      applyRefunds: false,
-      decimals,
-      filters: resolvedLegFilters,
-    });
+      // Each leg carries its transaction's type, so one call covers both directions.
+      const resolvedLegFilters = { categoryIds: queryFilterCategoryIds, tagIds, excludedTagIds };
+      const resolvedAllocations = await computeCategoryAllocations({
+        transactions,
+        applyRefunds: false,
+        decimals,
+        filters: resolvedLegFilters,
+      });
 
-    return {
-      allCategories: accessibleCategories,
-      categoryMap: accessibleCategoryMap,
-      refundPairs: resolvedRefundPairs,
-      legFilters: resolvedLegFilters,
-      allocations: resolvedAllocations,
-    };
-  })();
+      return {
+        allCategories: accessibleCategories,
+        categoryMap: accessibleCategoryMap,
+        refundPairs: resolvedRefundPairs,
+        legFilters: resolvedLegFilters,
+        allocations: resolvedAllocations,
+        plannedIds: transactions.filter((tx) => tx.isPlanned).map((tx) => tx.id),
+      };
+    },
+  )();
+
+  const scheduledLegs = includeRecurring
+    ? await recurringLegs({
+        userId,
+        from,
+        to,
+        timezone,
+        decimals,
+        coveringPlannedIds: plannedIds,
+        transactionTypes: [TRANSACTION_TYPES.income, TRANSACTION_TYPES.expense],
+        accountId,
+        accountIds,
+        payeeIds,
+        excludedPayeeIds,
+        filters: legFilters,
+      })
+    : [];
 
   // Get root categories (those without a parent)
   const rootCategories = allCategories.filter((cat) => cat.parentId === null);
@@ -338,6 +362,9 @@ export const getCashFlow = async ({
     countedTxIds,
   })) {
     applyLeg({ ...leg, isExpense: false });
+  }
+  for (const leg of scheduledLegs) {
+    applyLeg({ ...leg, isExpense: leg.transactionType === TRANSACTION_TYPES.expense });
   }
 
   // Every period reports the same category set (stacked bars need a stable series list), so the

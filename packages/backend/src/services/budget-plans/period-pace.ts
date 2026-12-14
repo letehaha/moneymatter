@@ -2,6 +2,7 @@ import { BudgetPlanLinePace, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
 import BudgetPlans from '@models/budget-plans.model';
 import { unskippedScheduleDates } from '@services/subscriptions/get-upcoming-payments';
+import { convertSubscriptionAmount } from '@services/subscriptions/recurring-occurrences';
 
 import { getPlanDailyActivity } from './activity/get-plan-activity';
 import { FoldedPeriodView, lineOwnerResolver, periodMembership } from './fold/fold-plan';
@@ -14,7 +15,7 @@ import {
   schedulePercent,
 } from './fold/line-pace';
 import type { FoldInput } from './get-period-view';
-import { findPlanSubscriptions, planAccountIds, subscriptionAmountInPlanCurrency } from './get-scheduled';
+import { findPlanSubscriptions, planAccountIds } from './get-scheduled';
 
 const HISTORY_PERIODS = 3;
 
@@ -95,11 +96,13 @@ const scheduledOccurrences = async ({
 
     const dates = datesOf.get(subscription.id) ?? [];
     if (!dates.length) continue;
-    const amount = await subscriptionAmountInPlanCurrency({
-      plan,
-      subscription,
+    const amount = await convertSubscriptionAmount({
+      userId: plan.userId,
+      subscriptionId: subscription.id,
       amount: subscription.expectedAmount!,
-      today,
+      currencyCode: subscription.expectedCurrencyCode ?? plan.currencyCode,
+      quoteCode: plan.currencyCode,
+      date: today,
     });
     if (!amount) continue;
 

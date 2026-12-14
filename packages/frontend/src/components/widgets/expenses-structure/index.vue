@@ -68,7 +68,7 @@
             @update:model-value="onMetricChange"
           />
         </div>
-        <IncludePlannedMenuItem test-id-prefix="es" />
+        <IncludeScheduledMenuItems test-id-prefix="es" />
         <template v-if="isNarrow && !isDataEmpty">
           <router-link
             v-if="transactionsLink"
@@ -164,9 +164,9 @@ import DonutChart from '@/components/common/charts/donut-chart.vue';
 import { Button, buttonVariants } from '@/components/lib/ui/button';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
+import IncludeScheduledMenuItems from '@/components/widgets/components/include-scheduled-menu-items.vue';
 import { useDashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
-import { useIncludePlannedConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
+import { useScheduledConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { useFormatCurrency } from '@/composable';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
@@ -198,7 +198,7 @@ const { formatBaseCurrency } = useFormatCurrency();
 const { categoriesMap } = storeToRefs(useCategoriesStore());
 
 const { widgetConfigRef, excludedCategoryIds, persistExcludedCategories } = useCategoryExclusionsConfig();
-const { includePlanned } = useIncludePlannedConfig();
+const { includePlanned, includeRecurring, isReady: isScheduledConfigReady } = useScheduledConfig();
 const { isOn: showIncome, setFlag: setShowIncome } = useWidgetConfigFlag({
   key: 'showIncome',
   saveErrorKey: 'errors.api.unexpectedError',
@@ -253,6 +253,8 @@ const {
   selectedPeriod: () => props.selectedPeriod,
   excludedCategoryIds,
   includePlanned,
+  includeRecurring,
+  isScheduledConfigReady,
   metric,
   drilledCategoryId,
 });

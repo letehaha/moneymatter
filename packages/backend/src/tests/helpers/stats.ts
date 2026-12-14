@@ -91,6 +91,7 @@ export const getSpendingsByCategories = async ({
   type,
   groupByType,
   excludePlanned,
+  includeRecurring,
 }: {
   raw?: boolean;
   from?: string;
@@ -105,6 +106,7 @@ export const getSpendingsByCategories = async ({
   type?: TRANSACTION_TYPES;
   groupByType?: boolean;
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
 } = {}) => {
   const params = new URLSearchParams();
   if (from) params.append('from', from);
@@ -117,6 +119,7 @@ export const getSpendingsByCategories = async ({
   if (type) params.append('type', type);
   if (groupByType) params.append('groupByType', 'true');
   if (excludePlanned !== undefined) params.append('excludePlanned', String(excludePlanned));
+  if (includeRecurring !== undefined) params.append('includeRecurring', String(includeRecurring));
 
   const result = await helpers.makeRequest({
     method: 'get',
@@ -131,6 +134,7 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   to,
   categoryIds,
   excludePlanned,
+  includeRecurring,
   headers,
   raw,
 }: {
@@ -138,12 +142,14 @@ export async function getMonthlySpendingsByCategories<R extends boolean | undefi
   to: string;
   categoryIds?: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
   headers?: object;
   raw?: R;
 }) {
   const params = new URLSearchParams({ from, to });
   if (categoryIds && categoryIds.length > 0) params.append('categoryIds', categoryIds.join(','));
   if (excludePlanned !== undefined) params.append('excludePlanned', String(excludePlanned));
+  if (includeRecurring !== undefined) params.append('includeRecurring', String(includeRecurring));
 
   return helpers.makeRequest<MonthlySpendingsByCategoriesByType, R>({
     method: 'get',
@@ -210,6 +216,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   categoryIds,
   excludedCategoryIds,
   excludePlanned,
+  includeRecurring,
   alignToPayday,
   headers,
   raw,
@@ -226,6 +233,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   categoryIds?: string[];
   excludedCategoryIds?: string[];
   excludePlanned?: boolean;
+  includeRecurring?: boolean;
   alignToPayday?: boolean;
   headers?: object;
   raw?: R;
@@ -242,6 +250,7 @@ export async function getCashFlow<R extends boolean | undefined = undefined>({
   }
   if (excludePlanned !== undefined) params.append('excludePlanned', String(excludePlanned));
   if (alignToPayday !== undefined) params.append('alignToPayday', String(alignToPayday));
+  if (includeRecurring !== undefined) params.append('includeRecurring', String(includeRecurring));
 
   const result = await helpers.makeRequest<GetCashFlowResponse, R>({
     method: 'get',

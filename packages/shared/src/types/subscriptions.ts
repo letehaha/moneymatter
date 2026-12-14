@@ -240,3 +240,22 @@ export interface SubscriptionPeriodNotificationModel {
   emailSent: boolean;
   emailError: string | null;
 }
+
+/** Widest `from`..`to` span `GET /subscriptions/occurrences` accepts, both days inclusive. */
+export const MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS = 366;
+
+/** One projected payment of a subscription, from `GET /subscriptions/occurrences`. */
+export interface SubscriptionOccurrence {
+  subscriptionId: RecordId;
+  name: string;
+  /** `yyyy-MM-dd`, a calendar day in the user's timezone. */
+  date: string;
+  transactionType: TRANSACTION_TYPES;
+  accountId: RecordId | null;
+  categoryId: RecordId | null;
+  /** Positive decimal in `currencyCode`. */
+  amount: number;
+  currencyCode: string;
+  /** Positive decimal in the base currency, at today's rate. */
+  refAmount: number;
+}

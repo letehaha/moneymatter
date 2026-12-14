@@ -118,6 +118,11 @@
         "successNotification": "Upcoming transactions setting updated",
         "errorNotification": "Failed to update upcoming transactions setting"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Optional transaction fields",
         "description": "Offer a quick-add button for these fields in the transaction form. A field that already has a value is always shown.",

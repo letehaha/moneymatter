@@ -12,6 +12,19 @@
   </SettingRow>
 
   <SettingRow
+    setting-id="force-include-scheduled"
+    :label="$t('settings.general.forceIncludeScheduled.label')"
+    :description="$t('settings.general.forceIncludeScheduled.description')"
+  >
+    <Switch
+      :model-value="userSettings?.forceIncludeScheduled === true"
+      :disabled="isPatching || !userSettings"
+      data-testid="force-include-scheduled-switch"
+      @update:model-value="handleForceIncludeScheduledToggle"
+    />
+  </SettingRow>
+
+  <SettingRow
     setting-id="default-payment-type"
     :label="$t('settings.general.defaultPaymentType.label')"
     :description="$t('settings.general.defaultPaymentType.description')"
@@ -42,7 +55,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();
-const { data: userSettings, patchAsync, isPatching } = useUserSettings();
+const { data: userSettings, patch, patchAsync, isPatching } = useUserSettings();
 
 const { defaultPaymentType, setDefaultPaymentType, isUpdating: isDefaultPaymentTypeUpdating } = useDefaultPaymentType();
 
@@ -55,6 +68,13 @@ const handleShowUpcomingToggle = async (value: boolean) => {
   } catch {
     addErrorNotification(t('settings.general.showUpcomingTransactions.errorNotification'));
   }
+};
+
+const handleForceIncludeScheduledToggle = (value: boolean) => {
+  patch(
+    { forceIncludeScheduled: value },
+    { onSuccess: () => addSuccessNotification(t('settings.general.forceIncludeScheduled.successNotification')) },
+  );
 };
 
 const handleDefaultPaymentTypeChange = async (item: VerbosePaymentType | null) => {

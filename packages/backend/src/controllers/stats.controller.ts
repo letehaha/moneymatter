@@ -77,6 +77,7 @@ const spendingsByCategoriesSchema = z.object({
       // When true, ignores `type` and returns per-category income + expense buckets in one response.
       groupByType: booleanQuery().optional(),
       excludePlanned: booleanQuery().optional(),
+      includeRecurring: booleanQuery().optional(),
     }),
   ),
 });
@@ -98,6 +99,7 @@ const monthlySpendingsByCategoriesSchema = z.object({
       ...dateRange({ required: true }),
       categoryIds: optionalCommaSeparatedIds(),
       excludePlanned: booleanQuery().optional(),
+      includeRecurring: booleanQuery().optional(),
     }),
   ),
 });
@@ -105,7 +107,7 @@ const monthlySpendingsByCategoriesSchema = z.object({
 export const getMonthlySpendingsByCategories = createController(
   monthlySpendingsByCategoriesSchema,
   async ({ user, query, req }) => {
-    const { from, to, categoryIds, excludePlanned } = query;
+    const { from, to, categoryIds, excludePlanned, includeRecurring } = query;
 
     return {
       data: await getMonthlySpendingsByCategoriesReport({
@@ -114,6 +116,7 @@ export const getMonthlySpendingsByCategories = createController(
         to,
         categoryIds,
         excludePlanned,
+        includeRecurring,
         timezone: await requestTimezone({ req }),
       }),
     };
@@ -153,6 +156,7 @@ const cashFlowSchema = z.object({
       categoryIds: optionalCommaSeparatedIds(),
       excludedCategoryIds: optionalCommaSeparatedIds(),
       excludePlanned: booleanQuery().optional(),
+      includeRecurring: booleanQuery().optional(),
       alignToPayday: booleanQuery().optional(),
     }),
   ),

@@ -177,6 +177,8 @@ export interface UserSettingsSchema {
    * expense. Subcategories inherit from their parent. Empty or unset leaves cash flow unchanged.
    */
   savingsCategoryIds?: string[];
+  /** Dashboard widgets (except Spending pace) include planned transactions and recurring payments. Off when unset. */
+  forceIncludeScheduled?: boolean;
   /**
    * Categories whose spending is a tax. The money-flow chart shows it as its own branch instead
    * of as an expense. Subcategories inherit from their parent.

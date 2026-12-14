@@ -17,12 +17,16 @@ export function useExpensesStructureData({
   selectedPeriod,
   excludedCategoryIds,
   includePlanned,
+  includeRecurring,
+  isScheduledConfigReady,
   metric,
   drilledCategoryId,
 }: {
   selectedPeriod: () => { from: Date; to: Date };
   excludedCategoryIds: Ref<string[]>;
   includePlanned: Ref<boolean>;
+  includeRecurring: Ref<boolean>;
+  isScheduledConfigReady: Ref<boolean>;
   metric: Ref<MetricType>;
   drilledCategoryId: Ref<string | null>;
 }) {
@@ -57,7 +61,9 @@ export function useExpensesStructureData({
     return `${format(from, 'MMM d, yyyy')} - ${format(to, 'MMM d, yyyy')}`;
   });
 
-  const excludedKey = computed(() => `${excludedCategoryIds.value.join(',')}:planned-${includePlanned.value}`);
+  const excludedKey = computed(
+    () => `${excludedCategoryIds.value.join(',')}:planned-${includePlanned.value}:recurring-${includeRecurring.value}`,
+  );
   const excludePlannedParam = computed(() => !includePlanned.value || undefined);
   // `undefined` at the root keeps the stats endpoint's default roll-up to root categories.
   const levelCategoryIds = computed(() =>
@@ -79,6 +85,7 @@ export function useExpensesStructureData({
       categoryIds: levelCategoryIds.value,
       excludedCategoryIds: excludedCategoryIds.value.length > 0 ? excludedCategoryIds.value : undefined,
       excludePlanned: excludePlannedParam.value,
+      includeRecurring: includeRecurring.value || undefined,
     });
 
   const {
@@ -92,6 +99,7 @@ export function useExpensesStructureData({
     queryFn: () => fetchSpendings(selectedPeriod()),
     staleTime: Infinity,
     placeholderData: keepPreviousData,
+    enabled: isScheduledConfigReady,
   });
 
   // Calculate previous period. For full-month selections, use the full previous month
@@ -124,9 +132,12 @@ export function useExpensesStructureData({
     queryFn: () => fetchSpendings(prevPeriod.value),
     staleTime: Infinity,
     placeholderData: keepPreviousData,
+    enabled: isScheduledConfigReady,
   });
 
-  const isWidgetDataFetching = computed(() => isSpendingsByCategoriesFetching.value || isPrevSpendingsFetching.value);
+  const isWidgetDataFetching = computed(
+    () => isSpendingsByCategoriesFetching.value || isPrevSpendingsFetching.value || !isScheduledConfigReady.value,
+  );
 
   // Placeholder rows belong to the previous level, so slices keep that level's drill until fresh data lands.
   const dataDrillId = ref(drilledCategoryId.value);

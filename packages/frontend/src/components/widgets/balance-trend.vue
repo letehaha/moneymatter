@@ -87,7 +87,6 @@
       <i18n-t
         v-if="projection && !isShort"
         keypath="dashboard.widgets.balanceTrend.projection.summary"
-        :plural="projection.planCount"
         tag="div"
         data-testid="bt-projection-summary"
         class="max-xs:px-2 text-muted-foreground -mt-2 mb-3 text-xs"
@@ -95,9 +94,15 @@
         <template #amount>
           <span class="text-foreground text-sm font-semibold">{{ formatBaseCurrency(projection.projectedValue) }}</span>
         </template>
-        <template #count>{{ projection.planCount }}</template>
         <template #date>{{ projectionThroughDate }}</template>
       </i18n-t>
+      <p
+        v-if="isProjectionIncomplete && !isShort"
+        data-testid="bt-projection-incomplete"
+        class="max-xs:px-2 text-muted-foreground -mt-2 mb-3 text-xs"
+      >
+        {{ $t('dashboard.widgets.balanceTrend.projection.incomplete') }}
+      </p>
 
       <Transition name="chart-fade" mode="out-in">
         <div
@@ -118,34 +123,58 @@
               <ChartTooltip>
                 <ChartTooltipHeader>{{ tooltip.date }}</ChartTooltipHeader>
 
-                <ChartTooltipRow v-for="row in tooltipComponentRows" :key="row.key" :label="row.label">
-                  <template #value>
-                    {{ formatTooltipMoney(row.value)
-                    }}<span
-                      v-if="shouldDisplayBalanceDelta({ delta: row.delta })"
-                      class="ml-1 text-xs font-medium"
-                      :class="deltaColorClass(row.delta)"
-                      >({{ formatBalanceDelta({ delta: row.delta, currency: tooltipCurrency }) }})</span
-                    >
-                  </template>
-                </ChartTooltipRow>
+                <template v-if="tooltip.projectionStep">
+                  <ChartTooltipRow
+                    v-for="(plan, planIndex) in tooltip.projectionStep.planLabels"
+                    :key="planIndex"
+                    :label="plan.note || $t('dashboard.widgets.balanceTrend.projection.unnamedPayment')"
+                  >
+                    <template #value>
+                      <span :class="deltaColorClass(plan.refDelta)">{{
+                        formatBalanceDelta({ delta: plan.refDelta, currency: tooltipCurrency })
+                      }}</span>
+                    </template>
+                  </ChartTooltipRow>
 
-                <ChartTooltipDivider />
+                  <ChartTooltipDivider />
 
-                <ChartTooltipRow
-                  total
-                  :label="$t('dashboard.widgets.balanceTrend.tooltip.total')"
-                  :value="formatTooltipMoney(tooltip.totalBalance)"
-                />
+                  <ChartTooltipRow
+                    total
+                    :label="$t('dashboard.widgets.balanceTrend.projection.tooltipTotal')"
+                    :value="formatTooltipMoney(tooltip.projectionStep.value)"
+                  />
+                </template>
 
-                <div
-                  v-if="tooltip.hasDelta"
-                  class="mt-1 text-xs font-semibold tabular-nums"
-                  :class="deltaColorClass(tooltip.deltaAbsolute)"
-                >
-                  {{ formatBalanceDelta({ delta: tooltip.deltaAbsolute, currency: tooltipCurrency }) }}
-                  ({{ formatBalanceDeltaPercent({ percent: tooltip.deltaPercent }) }})
-                </div>
+                <template v-else>
+                  <ChartTooltipRow v-for="row in tooltipComponentRows" :key="row.key" :label="row.label">
+                    <template #value>
+                      {{ formatTooltipMoney(row.value)
+                      }}<span
+                        v-if="shouldDisplayBalanceDelta({ delta: row.delta })"
+                        class="ml-1 text-xs font-medium"
+                        :class="deltaColorClass(row.delta)"
+                        >({{ formatBalanceDelta({ delta: row.delta, currency: tooltipCurrency }) }})</span
+                      >
+                    </template>
+                  </ChartTooltipRow>
+
+                  <ChartTooltipDivider />
+
+                  <ChartTooltipRow
+                    total
+                    :label="$t('dashboard.widgets.balanceTrend.tooltip.total')"
+                    :value="formatTooltipMoney(tooltip.totalBalance)"
+                  />
+
+                  <div
+                    v-if="tooltip.hasDelta"
+                    class="mt-1 text-xs font-semibold tabular-nums"
+                    :class="deltaColorClass(tooltip.deltaAbsolute)"
+                  >
+                    {{ formatBalanceDelta({ delta: tooltip.deltaAbsolute, currency: tooltipCurrency }) }}
+                    ({{ formatBalanceDeltaPercent({ percent: tooltip.deltaPercent }) }})
+                  </div>
+                </template>
               </ChartTooltip>
             </div>
           </Teleport>
@@ -179,6 +208,7 @@
 </template>
 
 <script lang="ts" setup>
+import { loadSubscriptionOccurrences } from '@/api/subscriptions';
 import { loadTransactions } from '@/api/transactions';
 import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
@@ -204,15 +234,16 @@ import {
 import { useAnimatedNumber } from '@/composable/use-animated-number';
 import { themeSignature } from '@/common/utils/color-theme';
 import { localDayStart } from '@/common/utils/date';
+import { captureException } from '@/lib/sentry';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
-import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
+import { areAmountsHidden } from '@/js/helpers/formatters';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { loadCombinedBalanceTrendData } from '@/services/stats';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { SORT_DIRECTIONS } from '@bt/shared/types';
+import { MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS, SORT_DIRECTIONS } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import * as d3 from 'd3';
-import { differenceInDays, endOfDay, format, isSameMonth, min, startOfDay, subDays } from 'date-fns';
+import { addDays, differenceInDays, endOfDay, format, isSameMonth, min, startOfDay, subDays } from 'date-fns';
 import { ChartLineIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import type { Ref } from 'vue';
@@ -224,10 +255,15 @@ import { cn } from '@/lib/utils';
 import { selectProjectedTotalAccounts, usePlannedDateLabel } from '@/composable/use-projected-balance';
 
 import { formatBalanceDelta, formatBalanceDeltaPercent, shouldDisplayBalanceDelta } from './balance-trend-delta';
-import { type BalanceProjection, buildBalanceProjection } from './balance-trend-projection';
+import {
+  type BalanceProjection,
+  type ProjectionStep,
+  buildBalanceProjection,
+  buildProjectionPlans,
+} from './balance-trend-projection';
 import BalanceTrendSettingsPopover from './components/balance-trend-settings-popover.vue';
 import { useDashboardWidgetSize } from './dashboard-widget-context';
-import { readIncludePlanned } from './use-include-planned-config';
+import { useScheduledConfig } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
 import BalanceTrendSkeleton from './skeletons/balance-trend-skeleton.vue';
 import { isExchangeRateDriven, selectSpikeAccounts } from './balance-trend-spike-scope';
@@ -329,7 +365,7 @@ const compositionSettings = computed<NetWorthIncludeSettings>(() => ({
   includeVehicles: includeVehiclesInTotal.value,
   includeLoans: includeLoansInTotal.value,
 }));
-const includePlanned = computed<boolean>(() => readIncludePlanned({ config: widgetConfigRef?.value?.config }));
+const { includePlanned, includeRecurring, isReady: isScheduledConfigReady } = useScheduledConfig();
 
 const getEffectiveTotal = (point: NetWorthComponentBalances): number =>
   composeNetWorth({ point, settings: compositionSettings.value });
@@ -362,6 +398,7 @@ const tooltip = reactive({
   deltaAbsolute: 0,
   deltaPercent: 0,
   hasDelta: false,
+  projectionStep: null as ProjectionStep | null,
 });
 
 const { updateTooltipPosition } = useChartTooltipPosition({
@@ -660,7 +697,7 @@ const isPeriodEndCurrentOrFuture = computed(
 // slice the nearest plans instead of the furthest-out ones.
 const PENDING_PLANS_LIMIT = 30;
 
-const { data: pendingPlans } = useQuery({
+const { data: pendingPlans, error: pendingPlansError } = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.widgetBalanceTrendPlanned, periodQueryKey, includePlanned],
   queryFn: () =>
     loadTransactions({
@@ -672,8 +709,38 @@ const { data: pendingPlans } = useQuery({
     }),
   staleTime: Infinity,
   placeholderData: (prevData) => prevData,
-  enabled: computed(() => includePlanned.value && isPeriodEndCurrentOrFuture.value),
+  enabled: computed(() => isScheduledConfigReady.value && includePlanned.value && isPeriodEndCurrentOrFuture.value),
 });
+
+const { data: recurringOccurrences, error: recurringOccurrencesError } = useQuery({
+  queryKey: [...VUE_QUERY_CACHE_KEYS.widgetBalanceTrendOccurrences, periodQueryKey, includePlanned],
+  queryFn: () => {
+    const today = startOfDay(new Date());
+    return loadSubscriptionOccurrences({
+      from: today,
+      to: min([props.selectedPeriod.to, addDays(today, MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS - 1)]),
+      excludePlanned: !includePlanned.value,
+    });
+  },
+  staleTime: Infinity,
+  placeholderData: (prevData) => prevData,
+  enabled: computed(() => isScheduledConfigReady.value && includeRecurring.value && isPeriodEndCurrentOrFuture.value),
+});
+
+watch(pendingPlansError, (value) => {
+  if (value) captureException({ error: value, context: { scope: 'balance-trend-widget:load-planned' } });
+});
+watch(recurringOccurrencesError, (value) => {
+  if (value) captureException({ error: value, context: { scope: 'balance-trend-widget:load-recurring' } });
+});
+
+const isProjectionIncomplete = computed(
+  () =>
+    isProjectionEligible.value &&
+    isPeriodEndCurrentOrFuture.value &&
+    ((includePlanned.value && !!pendingPlansError.value) ||
+      (includeRecurring.value && !!recurringOccurrencesError.value)),
+);
 
 // The plans endpoint spans every account the user owns, archived included, while the chart's
 // lines are built from the projected-total scope — a plan outside it would move the dashed
@@ -683,23 +750,23 @@ const projectionAccountIds = computed(
 );
 
 const projection = computed<BalanceProjection | null>(() => {
-  if (!includePlanned.value || !isProjectionEligible.value) return null;
-  if (!pendingPlans.value || pendingPlans.value.length === 0) return null;
+  if (!isProjectionEligible.value) return null;
 
   const lastChartPoint = chartData.value[chartData.value.length - 1];
   if (!lastChartPoint) return null;
 
-  const scopedPlans = pendingPlans.value.filter((tx) => projectionAccountIds.value.has(tx.accountId));
-  if (scopedPlans.length === 0) return null;
+  const plans = buildProjectionPlans({
+    pendingPlans: pendingPlans.value,
+    occurrences: recurringOccurrences.value,
+    includePlanned: includePlanned.value,
+    includeRecurring: includeRecurring.value,
+    accountIds: projectionAccountIds.value,
+  });
+  if (plans.length === 0) return null;
 
   return buildBalanceProjection({
     lastRealPoint: { date: lastChartPoint.date, value: lastChartPoint.value },
-    plans: scopedPlans.map((tx) => ({
-      time: tx.time,
-      refAmount: tx.refAmount,
-      transactionType: tx.transactionType,
-      note: tx.note,
-    })),
+    plans,
     periodEnd: startOfDay(actualDataPeriod.value.to).getTime(),
     now: Date.now(),
   });
@@ -1108,6 +1175,28 @@ const renderChart = () => {
       const d = isCloserToD1 ? d1 : d0;
       const currentIndex = isCloserToD1 ? index : index - 1;
 
+      const lastRealDate = chartData.value[chartData.value.length - 1]!.date;
+      const nearestStep =
+        x0 > lastRealDate
+          ? projection.value?.steps.reduce((best, step) =>
+              Math.abs(step.date - x0) < Math.abs(best.date - x0) ? step : best,
+            )
+          : undefined;
+      if (nearestStep && Math.abs(nearestStep.date - x0) <= Math.abs(d.date - x0)) {
+        hoverDot.attr('cx', xScale(nearestStep.date)).attr('cy', yScale(nearestStep.value));
+        hoverLine.attr('x1', xScale(nearestStep.date)).attr('x2', xScale(nearestStep.date));
+        tooltip.date = new Date(nearestStep.date).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+        tooltip.projectionStep = nearestStep;
+        tooltip.visible = true;
+        updateTooltipPosition(event);
+        return;
+      }
+      tooltip.projectionStep = null;
+
       // Update hover dot position
       hoverDot.attr('cx', xScale(d.date)).attr('cy', yScale(d.value));
 
@@ -1246,18 +1335,7 @@ const renderChart = () => {
       .attr('fill', 'var(--card)')
       .attr('stroke', 'var(--primary)')
       .attr('stroke-width', 1.5)
-      .append('title')
-      .text((d) =>
-        d.planLabels
-          .map((plan) => {
-            const amount =
-              plan.refDelta > 0
-                ? maskAmountText({ text: `+${formatBaseCurrency(plan.refDelta)}` })
-                : formatBaseCurrency(plan.refDelta);
-            return plan.note ? `${amount} · ${plan.note}` : amount;
-          })
-          .join('\n'),
-      );
+      .attr('pointer-events', 'none');
   }
 };
 

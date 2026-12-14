@@ -82,3 +82,24 @@ export const buildStatsScopeWhere = ({
 
   return fragments;
 };
+
+/** `buildStatsScopeWhere`'s account and payee rules, for a row held in memory. */
+export const matchesStatsScope = ({
+  row,
+  accountId,
+  accountIds,
+  payeeIds,
+  excludedPayeeIds,
+}: Omit<StatsScopeFilters, 'tagIds' | 'excludedTagIds'> & {
+  row: { accountId: string | null; payeeId: string | null };
+}): boolean => {
+  let scopedAccountIds = accountIds ?? [];
+  if (!scopedAccountIds.length && accountId) scopedAccountIds = [accountId];
+
+  const accountInScope =
+    !scopedAccountIds.length || (row.accountId !== null && scopedAccountIds.includes(row.accountId));
+  const payeeIncluded = !payeeIds?.length || (row.payeeId !== null && payeeIds.includes(row.payeeId));
+  const payeeNotExcluded = row.payeeId === null || !excludedPayeeIds?.includes(row.payeeId);
+
+  return accountInScope && payeeIncluded && payeeNotExcluded;
+};
