@@ -314,7 +314,9 @@ describe('Subscriptions - Check Subscription Reminders (Cron Logic)', () => {
     it('sends neither the in-app notification nor the email when the user turned them off', async () => {
       await helpers.patchUserSettings({
         raw: true,
-        patch: { notifications: { subscriptionReminders: { inApp: false, push: false, email: false } } },
+        patch: {
+          notifications: { subscriptionReminders: { inApp: false, push: false, browser: false, email: false } },
+        },
       });
       const queueSpy = jest.spyOn(reminderEmailQueue, 'queueSubscriptionReminderEmail');
       const sub = await createSubscriptionWithReminder({

@@ -408,7 +408,7 @@ describe('Watchlist alerts check', () => {
       const sendSpy = mockSend();
       await helpers.patchUserSettings({
         raw: true,
-        patch: { notifications: { watchlistAlerts: { inApp: false, push: false, email: false } } },
+        patch: { notifications: { watchlistAlerts: { inApp: false, push: false, browser: false, email: false } } },
       });
       const { portfolio, item } = await seedWatch({ symbol: 'MUTED' });
       await createAlert({

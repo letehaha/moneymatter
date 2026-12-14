@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Find your notifications under the bell, mark them read or dismiss them, see what each kind means and where it takes you, and choose which alerts reach you in the app, on your iPhone or by email.
+description: Find your notifications under the bell, mark them read or dismiss them, see what each kind means and where it takes you, and choose which alerts reach you in the app, on your iPhone, in your browser or by email.
 sidebar:
   order: 25
 ---
@@ -62,18 +62,19 @@ Some kinds of notification have their own switches, so you can turn them off or 
 
 </Steps>
 
-Each kind has a switch and three channels:
+Each kind has a switch and up to four channels:
 
 - **In-app**: the notification under the bell.
 - **Push (iOS app)**: a push notification on your iPhone, if you use the MoneyMatter iPhone app. While push is on, **In-app** stays on too, because opening a push takes you to its notification in the app.
+- **Browser**: a [browser notification](/settings/browser-notifications/) on every browser where you turned them on. It only shows when your server is set up for browser notifications. Like push, it keeps **In-app** on.
 - **Email**: an email to your account's address.
 
 | Setting | Covers | Starts as |
 |---|---|---|
-| **Watchlist alerts** | Price alerts on your watchlists | On, all three channels. Each alert can also turn its own channels off. |
-| **Unrealized loss alerts** | Holdings that fell past your thresholds | Off. Once on: in-app and push, no email. |
-| **Payment reminders** | Reminders before a recurring payment is due | On, all three channels. Email also needs the email option on the payment itself. |
-| **Invitations** | Someone shares an account, tracker or household with you | On, in-app and push. **Email** is always ticked and can't be changed, because the invitation email is the invitation itself. |
+| **Watchlist alerts** | Price alerts on your watchlists | On, all channels. Each alert can also turn its own channels off. |
+| **Unrealized loss alerts** | Holdings that fell past your thresholds | Off. Once on: in-app, push and browser, no email. |
+| **Payment reminders** | Reminders before a recurring payment is due | On, all channels. Email also needs the email option on the payment itself. |
+| **Invitations** | Someone shares an account, tracker or household with you | On, in-app, push and browser. **Email** is always ticked and can't be changed, because the invitation email is the invitation itself. |
 
 Turning a switch off stops that kind of notification on every channel. Changes save straight away and you'll see "Notification settings saved".
 
@@ -117,4 +118,5 @@ The webhook announces that repository's releases. A fork's webhook only fires fo
 - [Watchlist](/investments/watchlist/)
 - [Tags: tag reminders](/transactions/tags/#tag-reminders)
 - [Household and sharing](/settings/household-and-sharing/)
+- [Browser notifications](/settings/browser-notifications/)
 - [General settings](/settings/general-settings/)

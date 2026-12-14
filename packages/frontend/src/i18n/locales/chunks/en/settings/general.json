@@ -169,7 +169,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (iOS app)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

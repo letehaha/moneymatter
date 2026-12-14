@@ -55,6 +55,31 @@ export const NOTIFICATION_TYPES = {
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
 
 /**
+ * Types the bell renders with its share content (counterpart and resource name). It excludes
+ * `shareOwnerTrackerDeleted`, which falls through to the stored `message`.
+ */
+export const SHARE_NOTIFICATION_TYPES: readonly NotificationType[] = [
+  NOTIFICATION_TYPES.shareInvitationReceived,
+  NOTIFICATION_TYPES.shareInvitationSendFailed,
+  NOTIFICATION_TYPES.shareAccepted,
+  NOTIFICATION_TYPES.shareDeclined,
+  NOTIFICATION_TYPES.shareRevoked,
+  NOTIFICATION_TYPES.shareLeft,
+  NOTIFICATION_TYPES.shareExpired,
+  NOTIFICATION_TYPES.shareOwnerAccountDeleted,
+  NOTIFICATION_TYPES.householdInvitationReceived,
+  NOTIFICATION_TYPES.householdInvitationSendFailed,
+  NOTIFICATION_TYPES.householdAccepted,
+  NOTIFICATION_TYPES.householdDeclined,
+  NOTIFICATION_TYPES.householdPermissionChanged,
+  NOTIFICATION_TYPES.householdRevoked,
+  NOTIFICATION_TYPES.householdLeft,
+  NOTIFICATION_TYPES.householdExpired,
+  NOTIFICATION_TYPES.householdOwnerAccountDeleted,
+  NOTIFICATION_TYPES.householdMemberAccountDeleted,
+];
+
+/**
  * Notification status
  */
 export const NOTIFICATION_STATUSES = {
@@ -341,7 +366,10 @@ export interface NotificationChannelPreferences {
   /** Off sends nothing on any channel. */
   enabled?: boolean;
   inApp?: boolean;
+  /** iOS app (APNs). */
   push?: boolean;
+  /** Web Push to the browsers the user enabled. */
+  browser?: boolean;
   email?: boolean;
 }
 
@@ -365,10 +393,10 @@ export type NotificationCategory = keyof NotificationPreferences;
 
 /** Email defaults on where the alert or subscription has its own email switch, so this only narrows it. */
 export const NOTIFICATION_PREFERENCE_DEFAULTS = {
-  watchlistAlerts: { enabled: true, inApp: true, push: true, email: true },
-  unrealizedLoss: { inApp: true, push: true, email: false },
-  subscriptionReminders: { enabled: true, inApp: true, push: true, email: true },
-  invitations: { enabled: true, inApp: true, push: true },
+  watchlistAlerts: { enabled: true, inApp: true, push: true, browser: true, email: true },
+  unrealizedLoss: { inApp: true, push: true, browser: true, email: false },
+  subscriptionReminders: { enabled: true, inApp: true, push: true, browser: true, email: true },
+  invitations: { enabled: true, inApp: true, push: true, browser: true },
   appUpdates: { enabled: true },
 } as const satisfies { [K in NotificationCategory]-?: Required<NonNullable<NotificationPreferences[K]>> };
 
@@ -380,14 +408,22 @@ export const NOTIFICATION_TYPE_CATEGORIES: Partial<Record<NotificationType, Noti
   [NOTIFICATION_TYPES.householdInvitationReceived]: 'invitations',
 };
 
-/** Push implies in-app: opening a push lands on its in-app notification, so turning push on keeps the row. */
+/**
+ * Push and browser imply in-app: opening either lands on its in-app notification, so turning one on keeps the row.
+ * Browser counts only where the instance has Web Push and the user has a subscribed browser (`browserAvailable`).
+ * An unset browser is on unless in-app and push are both off, so a client without a browser switch (the iOS app)
+ * can still opt out of everything.
+ */
 export const getNotificationChannels = ({
   category,
   preferences,
+  browserAvailable = false,
 }: {
   category: NotificationCategory;
   preferences: NotificationPreferences | undefined;
+  browserAvailable?: boolean;
 }): Required<Omit<NotificationChannelPreferences, 'enabled'>> => {
+  const stored: NotificationChannelPreferences | undefined = preferences?.[category];
   const {
     enabled = true,
     inApp = true,
@@ -395,7 +431,15 @@ export const getNotificationChannels = ({
     email = false,
   }: NotificationChannelPreferences = {
     ...NOTIFICATION_PREFERENCE_DEFAULTS[category],
-    ...preferences?.[category],
+    ...stored,
   };
-  return { inApp: enabled && (inApp || push), push: enabled && push, email: enabled && email };
+  // An unset browser stays off for a user who turned off both in-app and push,
+  // so the newer channel never revives that opt-out.
+  const browser = browserAvailable && (stored?.browser ?? (inApp || push));
+  return {
+    inApp: enabled && (inApp || push || browser),
+    push: enabled && push,
+    browser: enabled && browser,
+    email: enabled && email,
+  };
 };

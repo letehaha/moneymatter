@@ -43,14 +43,16 @@ const handleDeleteAccount = async () => {
   isDeleting.value = true;
   try {
     await deleteUserAccount();
-    addSuccessNotification(t('settings.security.deleteAccount.notifications.success'));
-    authStore.logout();
-    router.push({ name: ROUTES_NAMES.signIn });
   } catch {
     addErrorNotification(t('settings.security.deleteAccount.notifications.failed'));
+    return;
   } finally {
     isDeleting.value = false;
   }
+
+  addSuccessNotification(t('settings.security.deleteAccount.notifications.success'));
+  await authStore.logout({ disablePush: true });
+  router.push({ name: ROUTES_NAMES.signIn });
 };
 
 const handleOpenChange = (open: boolean) => {

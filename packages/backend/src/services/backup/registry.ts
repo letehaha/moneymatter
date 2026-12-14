@@ -693,6 +693,11 @@ export const BACKUP_EXCLUDED: readonly BackupExcludedDef[] = [
     model: models.UserFeedbackEmails,
     reason: 'Record of feedback emails this server sent; restoring it elsewhere means nothing there.',
   },
+  {
+    model: models.PushSubscriptions,
+    reason:
+      "Device-bound push endpoints and keys tied to one browser profile and this instance's VAPID key; restored elsewhere they would push to dead or foreign devices.",
+  },
 ];
 
 const unresolved = [...BACKUP_TABLES, ...REFERENCE_TABLES, ...BACKUP_EXCLUDED].filter((t) => !t.model);
