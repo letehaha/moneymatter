@@ -139,9 +139,8 @@ describe('Web Push delivery', () => {
   });
 
   describe('preferences', () => {
-    it('drops an invitation with in-app and push off and browser unset, pushes one with only browser on, keeps one with browser off in the bell without a push, drops it with invitations off, and never pushes a user-created or release notification', async () => {
+    it('drops an invitation with in-app and push off and browser unset, or browser on with no subscribed browser (before subscribing and after unsubscribing), pushes one with only browser on, keeps one with browser off in the bell without a push, drops it with invitations off, and never pushes a user-created or release notification', async () => {
       const invite = helpers.createPushInviter();
-      const { subscription, endpoint } = await subscribeDevice();
       const bystander = await setUpBystander({ invite });
 
       // Patches deep-merge, so this case runs while `browser` is still unset and later ones set every channel.
@@ -155,8 +154,14 @@ describe('Web Push delivery', () => {
         patch: { notifications: { invitations: { inApp: false, push: false, browser: true } } },
         raw: true,
       });
+      expect((await invite()).notification).toBeNull();
+
+      const { subscription, endpoint } = await subscribeDevice();
       const browserOnly = await inviteActiveUser({ invite });
       await helpers.waitForPushRequests({ count: 1, endpoint });
+
+      await helpers.unsubscribePush({ payload: { endpoint }, raw: true });
+      expect((await invite()).notification).toBeNull();
 
       await helpers.patchUserSettings({
         patch: { notifications: { invitations: { inApp: true, push: true, browser: false } } },

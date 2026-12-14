@@ -410,8 +410,9 @@ export const NOTIFICATION_TYPE_CATEGORIES: Partial<Record<NotificationType, Noti
 
 /**
  * Push and browser imply in-app: opening either lands on its in-app notification, so turning one on keeps the row.
- * Browser counts only where the instance has Web Push (`browserAvailable`). An unset browser follows push: a
- * client without a browser switch (the iOS app) that turns push off turns browser off too.
+ * Browser counts only where the instance has Web Push and the user has a subscribed browser (`browserAvailable`).
+ * An unset browser is on unless in-app and push are both off, so a client without a browser switch (the iOS app)
+ * can still opt out of everything.
  */
 export const getNotificationChannels = ({
   category,

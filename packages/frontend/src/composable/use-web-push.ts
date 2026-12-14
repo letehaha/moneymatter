@@ -54,6 +54,7 @@ const support = ref<PushSupport>('unsupported');
 const isSubscribed = ref(false);
 const thisEndpointHash = ref<string | null>(null);
 const needsTapAgain = ref(false);
+const pushServiceBlock = ref<'brave' | 'unreachable' | null>(null);
 const isPending = ref(false);
 const prepareFailed = ref(false);
 const stateOwnerId = ref<string | number | undefined>(undefined);
@@ -70,6 +71,7 @@ export const resetWebPushState = () => {
   isSubscribed.value = false;
   thisEndpointHash.value = null;
   needsTapAgain.value = false;
+  pushServiceBlock.value = null;
   isPending.value = false;
   prepareFailed.value = false;
   syncOnLoadPromise = null;
@@ -171,6 +173,7 @@ export const useWebPush = () => {
 
   const markSubscribed = async ({ subscription }: { subscription: PushSubscription }) => {
     isSubscribed.value = true;
+    pushServiceBlock.value = null;
     thisEndpointHash.value = await getEndpointHash({ endpoint: subscription.endpoint });
   };
 
@@ -359,6 +362,7 @@ export const useWebPush = () => {
 
     isPending.value = true;
     needsTapAgain.value = false;
+    pushServiceBlock.value = null;
 
     try {
       let subscription: PushSubscription;
@@ -380,6 +384,14 @@ export const useWebPush = () => {
         if (support.value === 'denied') return 'denied';
         // The prompt was closed without an answer.
         if (support.value === 'default') return 'dismissed';
+
+        // The push service refused or could not be reached. Brave refuses until "Use Google services for push
+        // messaging" is on; elsewhere it is a VPN, firewall or blocker, or a browser without a push service.
+        if (error instanceof Error && error.name === 'AbortError') {
+          const isBrave = 'brave' in navigator;
+          pushServiceBlock.value = isBrave ? 'brave' : 'unreachable';
+          if (isBrave) return 'failed';
+        }
 
         reportError({ error, scope: 'web-push:subscribe' });
         return 'failed';
@@ -450,6 +462,7 @@ export const useWebPush = () => {
     state,
     isPending,
     needsTapAgain,
+    pushServiceBlock,
     config,
     prepare,
     syncOnLoad,

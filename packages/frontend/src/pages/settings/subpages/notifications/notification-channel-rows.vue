@@ -13,12 +13,18 @@
       <label
         v-for="channel in channels"
         :key="channel"
-        :class="cn('flex cursor-pointer items-center gap-2 text-sm', isLocked(channel) && 'cursor-not-allowed')"
+        :class="
+          cn(
+            'flex cursor-pointer items-center gap-2 text-sm',
+            (isLocked(channel) || isUnavailable(channel)) && 'cursor-not-allowed',
+            isUnavailable(channel) && 'text-muted-foreground',
+          )
+        "
       >
         <Checkbox
           :data-testid="`notification-channel-${category}-${channel}`"
           :model-value="isChecked(channel)"
-          :disabled="isPatching || isLocked(channel)"
+          :disabled="isPatching || isLocked(channel) || isUnavailable(channel)"
           @update:model-value="save({ [channel]: $event === true })"
         />
         <span>{{ $t(`settings.notifications.channels.${channel}`) }}</span>
@@ -31,7 +37,7 @@
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
-import { usePushConfig } from '@/composable/data-queries/web-push';
+import { usePushConfig, usePushDevices } from '@/composable/data-queries/web-push';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { cn } from '@/lib/utils';
 import {
@@ -55,8 +61,11 @@ const { t } = useI18n();
 const { addSuccessNotification } = useNotificationCenter();
 const { data: userSettings, patch, isPatching } = useUserSettings();
 const { config: pushConfig } = usePushConfig();
+const { devices: pushDevices } = usePushDevices();
 
 const isWebPushEnabled = computed(() => pushConfig.value?.enabled === true);
+// Browser reaches only subscribed browsers; the server ignores it until one exists. Unknown while loading.
+const hasNoPushDevice = computed(() => pushDevices.value?.length === 0);
 
 const resolved = computed<NotificationChannelPreferences>(() => ({
   ...NOTIFICATION_PREFERENCE_DEFAULTS[props.category],
@@ -66,7 +75,7 @@ const channelsOn = computed(() =>
   getNotificationChannels({
     category: props.category,
     preferences: userSettings.value?.notifications,
-    browserAvailable: isWebPushEnabled.value,
+    browserAvailable: isWebPushEnabled.value && !hasNoPushDevice.value,
   }),
 );
 const channels = computed(() => ALL_CHANNELS.filter((channel) => channel !== 'browser' || isWebPushEnabled.value));
@@ -77,6 +86,7 @@ const hasChannelSettings = ALL_CHANNELS.some((channel) => channel in NOTIFICATIO
 const isLocked = (channel: Channel) =>
   !(channel in NOTIFICATION_PREFERENCE_DEFAULTS[props.category]) ||
   (channel === 'inApp' && (channelsOn.value.push || channelsOn.value.browser));
+const isUnavailable = (channel: Channel) => channel === 'browser' && hasNoPushDevice.value;
 const isChecked = (channel: Channel) => isLocked(channel) || channelsOn.value[channel];
 // Loss alerts switch on with their thresholds in `unrealizedLossAlerts`.
 const isOn = computed(() =>

@@ -12,6 +12,9 @@
     </SettingsSection>
 
     <template v-if="isWebPushEnabled">
+      <p v-if="devices?.length === 0" class="text-muted-foreground text-sm" data-testid="browser-needs-device">
+        {{ $t('settings.notifications.browserNeedsDevice') }}
+      </p>
       <ThisDeviceCard />
       <PushDevicesCard />
     </template>
@@ -19,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { usePushDevices } from '@/composable/data-queries/web-push';
 import { useWebPush } from '@/composable/use-web-push';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
@@ -30,6 +34,7 @@ import NotificationChannelRows from './notification-channel-rows.vue';
 import UnrealizedLossAlertRows from './unrealized-loss-alert-rows.vue';
 
 const { config, prepare } = useWebPush();
+const { devices } = usePushDevices();
 
 const isWebPushEnabled = computed(() => config.value?.enabled === true);
 

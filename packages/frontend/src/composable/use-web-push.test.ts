@@ -223,11 +223,35 @@ describe('useWebPush', () => {
 
       expect(await webPush.enable()).toBe('failed');
 
+      expect(webPush.pushServiceBlock.value).toBe('unreachable');
       expect(captureException).toHaveBeenCalledWith({
         error: expect.any(Error),
         context: expect.objectContaining({ name: 'AbortError', message: 'push service error' }),
       });
       expect(pushApi.subscribePush).not.toHaveBeenCalled();
+    });
+
+    it('explains the Brave setting instead of reporting when Brave refuses the subscription, and clears it on the next try', async () => {
+      const registration = buildRegistration();
+      stubServiceWorker({ registration, hasRegistration: false });
+      const webPush = mountWebPush();
+      await webPush.prepare();
+      registration.pushManager.subscribe.mockRejectedValueOnce(
+        Object.assign(new Error('push service error'), { name: 'AbortError' }),
+      );
+      support = 'granted';
+      Object.defineProperty(navigator, 'brave', { value: {}, configurable: true });
+
+      try {
+        expect(await webPush.enable()).toBe('failed');
+        expect(webPush.pushServiceBlock.value).toBe('brave');
+        expect(captureException).not.toHaveBeenCalled();
+
+        expect(await webPush.enable()).toBe('enabled');
+        expect(webPush.pushServiceBlock.value).toBeNull();
+      } finally {
+        Reflect.deleteProperty(navigator, 'brave');
+      }
     });
 
     it('fails without a prompt when the VAPID key is malformed', async () => {

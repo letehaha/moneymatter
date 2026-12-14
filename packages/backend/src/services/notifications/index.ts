@@ -10,6 +10,7 @@ import {
   getNotificationChannels,
 } from '@bt/shared/types';
 import Notifications from '@models/notifications.model';
+import PushSubscriptions from '@models/push-subscriptions.model';
 import { runAfterCommit } from '@services/common/run-after-commit';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
 import { getWebPushConfig } from '@services/web-push/config';
@@ -54,7 +55,8 @@ export const createNotification = withTransaction(
       const channels = getNotificationChannels({
         category,
         preferences: (await getUserSettings({ userId })).notifications,
-        browserAvailable: getWebPushConfig() !== null,
+        // Without a subscribed browser the Browser channel reaches nothing, so it must not keep in-app on.
+        browserAvailable: getWebPushConfig() !== null && (await PushSubscriptions.count({ where: { userId } })) > 0,
       });
       if (!channels.inApp) return null;
       pushBrowser &&= channels.browser;

@@ -28,7 +28,7 @@
     </div>
 
     <template v-else-if="TOGGLE_STATES.includes(state)">
-      <div v-if="state === 'denied' || needsTapAgain" class="flex flex-col gap-3 px-4 py-3">
+      <div v-if="state === 'denied' || needsTapAgain || pushServiceBlock" class="flex flex-col gap-3 px-4 py-3">
         <Callout v-if="state === 'denied'" variant="warning" data-testid="push-state-denied">
           <p>{{ $t('settings.notifications.thisDevice.denied') }}</p>
           <p class="mt-1">{{ $t(`settings.notifications.thisDevice.blockedHint.${blockedHintKey}`) }}</p>
@@ -36,6 +36,22 @@
 
         <Callout v-if="needsTapAgain" variant="info" data-testid="push-state-tap-again">
           {{ $t('settings.notifications.thisDevice.tapAgain') }}
+        </Callout>
+
+        <Callout v-if="pushServiceBlock === 'brave'" variant="warning" data-testid="push-state-brave-blocked">
+          <i18n-t keypath="settings.notifications.thisDevice.braveBlocked" tag="span">
+            <template #url>
+              <ClickToCopy value="brave://settings/privacy" class="align-middle" />
+            </template>
+          </i18n-t>
+        </Callout>
+
+        <Callout
+          v-if="pushServiceBlock === 'unreachable'"
+          variant="warning"
+          data-testid="push-state-push-service-unreachable"
+        >
+          {{ $t('settings.notifications.thisDevice.pushServiceUnreachable') }}
         </Callout>
       </div>
 
@@ -59,6 +75,7 @@
 
 <script setup lang="ts">
 import { getPushBlockedHintKey } from '@/common/utils/push-blocked-hint';
+import ClickToCopy from '@/components/common/click-to-copy.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Switch } from '@/components/lib/ui/switch';
@@ -73,7 +90,7 @@ import { usePushActions } from '../use-push-actions';
 // The states in which this browser can show the toggle; the others get an explanation instead.
 const TOGGLE_STATES: WebPushState[] = ['off', 'on', 'denied'];
 
-const { state, isPending, needsTapAgain, prepare } = useWebPush();
+const { state, isPending, needsTapAgain, pushServiceBlock, prepare } = useWebPush();
 const { turnOn, turnOff } = usePushActions();
 
 const blockedHintKey = getPushBlockedHintKey({

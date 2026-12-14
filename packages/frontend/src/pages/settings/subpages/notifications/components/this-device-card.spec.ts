@@ -10,7 +10,13 @@ const { mockTurnOn, mockTurnOff, webPush } = await vi.hoisted(async () => {
   return {
     mockTurnOn: vi.fn(),
     mockTurnOff: vi.fn(),
-    webPush: { state: ref('off'), isPending: ref(false), needsTapAgain: ref(false), prepare: vi.fn() },
+    webPush: {
+      state: ref('off'),
+      isPending: ref(false),
+      needsTapAgain: ref(false),
+      pushServiceBlock: ref<string | null>(null),
+      prepare: vi.fn(),
+    },
   };
 });
 
@@ -23,7 +29,13 @@ vi.mock('@/common/utils/push-blocked-hint', () => ({ getPushBlockedHintKey: () =
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: notificationsEn } });
 const T = notificationsEn.settings.notifications.thisDevice;
 
-const setState = ({ state, isPending = false, needsTapAgain = false }: Record<string, unknown>) => {
+const setState = ({
+  state,
+  isPending = false,
+  needsTapAgain = false,
+  pushServiceBlock = null,
+}: Record<string, unknown>) => {
+  webPush.pushServiceBlock.value = pushServiceBlock as string | null;
   webPush.state.value = state as string;
   webPush.isPending.value = isPending as boolean;
   webPush.needsTapAgain.value = needsTapAgain as boolean;
@@ -121,5 +133,27 @@ describe('this-device-card', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain(T.tapAgain);
+  });
+
+  it('explains the Brave setting with a copyable settings address, or an unreachable push service elsewhere, after the subscription was refused', async () => {
+    setState({ state: 'off' });
+    const wrapper = mountCard();
+    expect(wrapper.find('[data-testid="push-state-brave-blocked"]').exists()).toBe(false);
+
+    setState({ state: 'off', pushServiceBlock: 'brave' });
+    await flushPromises();
+
+    const callout = wrapper.get('[data-testid="push-state-brave-blocked"]');
+    expect(callout.text()).toContain('brave://settings/privacy');
+    expect(callout.text()).toContain('Use Google services for push messaging');
+    expect(wrapper.find('[data-testid="push-state-tap-again"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="push-state-denied"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="push-state-push-service-unreachable"]').exists()).toBe(false);
+
+    setState({ state: 'off', pushServiceBlock: 'unreachable' });
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="push-state-push-service-unreachable"]').text()).toBe(T.pushServiceUnreachable);
+    expect(wrapper.find('[data-testid="push-state-brave-blocked"]').exists()).toBe(false);
   });
 });

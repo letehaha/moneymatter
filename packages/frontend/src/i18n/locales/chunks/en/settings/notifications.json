@@ -8,6 +8,8 @@
         "unsupported": "This browser cannot receive push notifications. Open MoneyMatter in a current version of Chrome, Edge, Firefox or Safari to turn them on.",
         "needsHomeScreen": "Add MoneyMatter to your Home Screen first: Share → Add to Home Screen, then open it from there and turn this on.",
         "denied": "Notifications are blocked for this site, so the browser will not ask again.",
+        "braveBlocked": "Brave blocks browser notifications by default. Open {url}, turn on “Use Google services for push messaging”, restart Brave, then try again.",
+        "pushServiceUnreachable": "This browser's push service couldn't be reached. A VPN, firewall or ad blocker may be blocking it, or this browser may not support push notifications.",
         "blockedHint": {
           "chrome": "Click the icon left of the address bar, open Site settings and set Notifications to Allow.",
           "edge": "Click the icon left of the address bar, open Permissions for this site and set Notifications to Allow.",
@@ -57,7 +59,8 @@
           "result": "Test notification: {sent} sent, {failed} failed, {removed} removed",
           "failed": "Couldn't send the test notification."
         }
-      }
+      },
+      "browserNeedsDevice": "The Browser option works once browser notifications are turned on for at least one device. Turn them on for this device below."
     }
   }
 }
