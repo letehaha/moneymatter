@@ -733,7 +733,6 @@
     "connectionModelRequired": "Zadajte názov modelu.",
     "connectionBaseUrlRequired": "Zadajte základnú URL adresu svojho servera kompatibilného s OpenAI.",
     "connectionBaseUrlNotAllowed": "Tento poskytovateľ vždy používa svoju oficiálnu adresu API, preto základnú URL adresu nevyžaduje.",
-    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Zadajte API kľúč.",
     "connectionProviderMismatch": "Tento model AI používa iného poskytovateľa.",
     "connectionKeySourceMissing": "Model AI, z ktorého kopírujete, nemá API kľúč. Zadajte ho.",

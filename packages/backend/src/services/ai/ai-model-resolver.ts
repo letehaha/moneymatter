@@ -36,7 +36,7 @@ function toProviderModelSpec({
         model: connection.model,
         apiKey,
         baseUrl: connection.baseUrl,
-        ...(connection.reasoningEffort !== undefined ? { reasoningEffort: connection.reasoningEffort } : {}),
+        reasoningEffort: connection.reasoningEffort,
       }
     : null;
 }

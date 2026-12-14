@@ -102,7 +102,7 @@ function toConnectionInfo({ connection }: { connection: StoredConnection }): AIC
     provider: connection.provider,
     name: connection.name,
     baseUrl: connection.baseUrl,
-    ...(connection.reasoningEffort !== undefined ? { reasoningEffort: connection.reasoningEffort } : {}),
+    reasoningEffort: connection.reasoningEffort,
     model: connection.model,
     hasApiKey: Boolean(connection.keyEncrypted),
     createdAt: connection.createdAt,
@@ -214,7 +214,7 @@ function normalizeReasoningEffort({
   reasoningEffort: AIReasoningEffort | null | undefined;
 }): AIReasoningEffort | undefined {
   if (provider !== AI_PROVIDER.custom) {
-    if (reasoningEffort !== undefined && reasoningEffort !== null) {
+    if (reasoningEffort) {
       throw new ValidationError({ message: t({ key: 'ai.connectionReasoningEffortNotAllowed' }) });
     }
     return undefined;
@@ -402,9 +402,7 @@ export const updateConnection = async ({
   const normalizedModel = model === undefined ? existing.model : normalizeModel({ model });
   const normalizedBaseUrl = baseUrl === undefined ? existing.baseUrl : normalizeBaseUrl({ provider, baseUrl });
   const normalizedReasoningEffort =
-    reasoningEffort === undefined
-      ? existing.reasoningEffort
-      : normalizeReasoningEffort({ provider, reasoningEffort });
+    reasoningEffort === undefined ? existing.reasoningEffort : normalizeReasoningEffort({ provider, reasoningEffort });
 
   assertNameAvailable({ connections: storedConnections, name: normalizedName, ignoreId: connectionId });
 

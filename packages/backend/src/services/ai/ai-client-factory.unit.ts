@@ -1,6 +1,6 @@
 import { AI_NATIVE_PROVIDERS, AI_PROVIDER } from '@bt/shared/types';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { LanguageModelV3 } from '@ai-sdk/provider';
+import type { LanguageModel } from 'ai';
 
 const mockGuardedFetch = jest.fn<typeof fetch>();
 
@@ -9,6 +9,8 @@ jest.mock('@common/utils/url-guard', () => ({
 }));
 
 import { createProviderModel } from './ai-client-factory';
+
+type LanguageModelV3 = Extract<LanguageModel, { specificationVersion: 'v3' }>;
 
 function makeOkChatResponse() {
   return new Response(

@@ -227,13 +227,13 @@
           "modelPlaceholder": "Введіть або виберіть модель",
           "modelListEmpty": "Немає моделей для вибору. Введіть назву моделі, яку використовує ваш сервер.",
           "modelListNoMatch": "Жодна модель зі списку не відповідає. Ви можете використати введену назву.",
-          "reasoningEffortLabel": "Reasoning",
+          "reasoningEffortLabel": "Міркування",
           "reasoningOptions": {
-            "default": "Model default",
-            "none": "Off",
-            "low": "Low",
-            "medium": "Medium",
-            "high": "High"
+            "default": "За замовчуванням моделі",
+            "none": "Вимкнено",
+            "low": "Низьке",
+            "medium": "Середнє",
+            "high": "Високе"
           },
           "testButton": "Перевірити з'єднання",
           "saveButton": "Зберегти зміни",

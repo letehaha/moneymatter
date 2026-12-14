@@ -741,7 +741,7 @@
     "connectionModelRequired": "Введіть назву моделі.",
     "connectionBaseUrlRequired": "Введіть базовий URL вашого сервера, сумісного з OpenAI.",
     "connectionBaseUrlNotAllowed": "Цей провайдер завжди використовує свою офіційну API-адресу, тому базовий URL для нього не потрібен.",
-    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
+    "connectionReasoningEffortNotAllowed": "Рівень міркування можна налаштувати лише для власних AI-моделей, сумісних з OpenAI.",
     "connectionApiKeyRequired": "Введіть API-ключ.",
     "connectionProviderMismatch": "Ця AI-модель використовує іншого провайдера.",
     "connectionKeySourceMissing": "AI-модель, з якої ви копіюєте, не має API-ключа. Введіть його.",
