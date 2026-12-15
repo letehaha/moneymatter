@@ -451,7 +451,7 @@ multi-currency data.
 - A recurring payment's `matchingRules` (`create_recurring_payment`, `update_recurring_payment`) link imported
   transactions to it automatically: `{ rules: [...] }`, every rule must pass. A rule is a note
   keyword list (`contains_any`), an amount range (`between`, optional `currencyCode` to match
-  other currencies within 5%), a transaction type or an account (`equals`). An update replaces
+  other currencies within 5%), a transaction type, an account or a payee (`equals`). An update replaces
   the whole list, `{ rules: [] }` turns matching off, and rules cannot be combined with
   `autoRecord`. `list_recurring_payment_match_suggestions` shows what a rule set would match.
 - A recurring payment period is one billing cycle. `get_recurring_payment_periods` lists them,

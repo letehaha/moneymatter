@@ -186,7 +186,8 @@
           "note": "Примітка",
           "amount": "Сума",
           "transactionType": "Тип транзакції",
-          "account": "Рахунок"
+          "account": "Рахунок",
+          "payee": "Отримувач"
         },
         "transactionTypeOptions": {
           "income": "Дохід",

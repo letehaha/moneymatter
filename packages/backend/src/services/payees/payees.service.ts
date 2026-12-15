@@ -31,6 +31,7 @@ import {
 import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { excludeFromStatsSql } from '@services/stats/stats-transactions';
+import { rewriteSubscriptionPayeeRules } from '@services/subscriptions/rewrite-payee-rules';
 import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 import { pauseAutomationsReferencing, rewriteAutomationRef } from '@services/transaction-automations/references';
 import { Op, QueryTypes } from 'sequelize';
@@ -523,6 +524,7 @@ interface DeletePayeeParams {
 export const deletePayee = withTransaction(async ({ userId, id }: DeletePayeeParams): Promise<void> => {
   const payee = await loadPayeeOrThrow({ userId, id });
   await pauseAutomationsReferencing({ userId, refType: 'payee', refId: payee.id, label: payee.name });
+  await rewriteSubscriptionPayeeRules({ userId, payeeIds: [payee.id], replacementId: null });
   await deleteLogoImage({ id: payee.logoImageId });
   // FK `SET NULL` on `Transactions.payeeId` unlinks transactions automatically.
   // Aliases cascade-delete via FK.
@@ -565,6 +567,7 @@ export const mergePayees = withTransaction(
     // the FK SET NULL would otherwise silently drop the reference.
     await Subscriptions.update({ payeeId: target.id }, { where: { userId, payeeId: source.id } });
     await TransactionTemplates.update({ payeeId: target.id }, { where: { userId, payeeId: source.id } });
+    await rewriteSubscriptionPayeeRules({ userId, payeeIds: [source.id], replacementId: target.id });
 
     await rewriteAutomationRef({ userId, refType: 'payee', from: source.id, to: target.id });
 

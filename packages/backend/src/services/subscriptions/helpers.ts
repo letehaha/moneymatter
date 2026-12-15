@@ -3,6 +3,7 @@ import {
   ACCOUNT_TYPES,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_LIMITS,
+  SubscriptionMatchingRule,
   SubscriptionMatchingRules,
   type SubscriptionRecurrence,
 } from '@bt/shared/types';
@@ -166,6 +167,18 @@ export const validatePayeeOwnership = async ({ payeeId, userId }: { payeeId: str
     query: Payees.findOne({ where: { id: payeeId, userId } }),
     message: t({ key: 'subscriptions.payeeNotFoundOrNotBelongToUser' }),
   });
+};
+
+export const validateRulePayeesOwnership = async ({
+  rules,
+  userId,
+}: {
+  rules: SubscriptionMatchingRule[];
+  userId: number;
+}) => {
+  for (const rule of rules) {
+    if (rule.field === 'payeeId') await validatePayeeOwnership({ payeeId: rule.value as string, userId });
+  }
 };
 
 export const validateTagsOwnership = async ({ tagIds, userId }: { tagIds: string[]; userId: number }) => {

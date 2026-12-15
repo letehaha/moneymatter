@@ -129,7 +129,7 @@ Click the edit button on the **Automation** card and choose one of three modes.
 
 ### Match bank transactions
 
-MoneyMatter links new transactions that match all of the recurring payment's rules. This works for transactions from a bank sync, from a file import, and ones you add by hand. A transaction is checked again when you change its note, amount, account, type or date.
+MoneyMatter links new transactions that match all of the recurring payment's rules. This works for transactions from a bank sync, from a file import, and ones you add by hand. A transaction is checked again when you change its note, amount, account, type, date or payee.
 
 A rule checks one of these:
 
@@ -137,6 +137,7 @@ A rule checks one of these:
 - **Amount**: the amount, without its sign, is between a minimum and a maximum. If you set a **Currency code** and the transaction is in another currency, the amount is converted and gets 5% leeway on each side.
 - **Transaction type**: **Income** or **Expense**.
 - **Account**: the transaction is on a specific account.
+- **Payee**: the transaction has a specific [payee](/transactions/payees/). If you delete that payee, all of the recurring payment's rules are removed and it stops matching, so add new rules to turn matching back on. If you merge it into another payee, the rule moves to that payee. A payee used for many different charges, like a big store, can link the wrong transactions on its own, so pair it with an **Amount** rule.
 
 A transaction is only linked when it has the recurring payment's transaction type and, if the recurring payment has an account, is on that account. If it matches several recurring payments, it's linked to the one whose expected amount is closest. Transfers between your accounts are never matched.
 

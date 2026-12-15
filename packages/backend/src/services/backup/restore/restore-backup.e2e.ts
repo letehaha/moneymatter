@@ -208,13 +208,19 @@ async function seedRichData() {
     raw: true,
   });
 
-  // Subscription (generates periods).
+  // Subscription (generates periods) whose matching rules carry an account and a payee id.
   await helpers.createSubscription({
     name: 'Streaming',
     expectedAmount: 1599,
     expectedCurrencyCode: global.BASE_CURRENCY_CODE,
     frequency: SUBSCRIPTION_FREQUENCIES.monthly,
     startDate: '2025-01-01',
+    matchingRules: {
+      rules: [
+        { field: 'accountId', operator: 'equals', value: checking.id },
+        { field: 'payeeId', operator: 'equals', value: payee.id },
+      ],
+    },
     raw: true,
   });
 
@@ -814,6 +820,16 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           );
           expect(ruleAccountIds).toHaveLength(1);
           expect(targetAccountIds.has(ruleAccountIds[0]!)).toBe(true);
+
+          const restoredSubscription = (await helpers.getSubscriptions({ raw: true })).find(
+            (row) => row.name === 'Streaming',
+          );
+          const subscriptionRules = restoredSubscription!.matchingRules.rules;
+          expect(subscriptionRules.map((rule) => rule.field)).toEqual(['accountId', 'payeeId']);
+          expect(targetAccountIds.has(subscriptionRules[0]!.value as RecordId)).toBe(true);
+          expect(subscriptionRules[1]!.value).toBe(
+            (await helpers.listPayees({ raw: true })).find((row) => row.name === 'Corner Shop')!.id,
+          );
 
           const targetCategoryIds = new Set<string>((await helpers.getCategoriesList()).map((row) => row.id));
 

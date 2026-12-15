@@ -2,6 +2,7 @@
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -31,6 +32,7 @@ const FIELD_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.rules.fieldOptions.amount'), value: 'amount' },
   { label: t('planned.subscriptions.rules.fieldOptions.transactionType'), value: 'transactionType' },
   { label: t('planned.subscriptions.rules.fieldOptions.account'), value: 'accountId' },
+  { label: t('planned.subscriptions.rules.fieldOptions.payee'), value: 'payeeId' },
 ]);
 
 const TRANSACTION_TYPE_OPTIONS = computed(() => [
@@ -265,6 +267,15 @@ const updateAmountMax = ({ index, rule, v }: { index: number; rule: Subscription
           @update:model-value="
             (account: AccountModel | null) => account && updateRuleValue({ index, value: account.id })
           "
+        />
+      </template>
+
+      <template v-else-if="rule.field === 'payeeId'">
+        <PayeeSelectField
+          :model-value="(rule.value as string) || null"
+          :label="$t('planned.subscriptions.rules.fieldOptions.payee')"
+          :placeholder="$t('planned.subscriptions.form.payeePlaceholder')"
+          @update:model-value="(payeeId: string | null) => updateRuleValue({ index, value: payeeId ?? '' })"
         />
       </template>
     </div>

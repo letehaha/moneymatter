@@ -4,6 +4,7 @@ import PayeeAliases from '@models/payee-aliases.model';
 import Payees from '@models/payees.model';
 import TransactionAutomations from '@models/transaction-automations.model';
 import { deleteLogoImage } from '@services/logo-images/logo-images.service';
+import { rewriteSubscriptionPayeeRules } from '@services/subscriptions/rewrite-payee-rules';
 import { collectAutomationRefs, pauseAutomationsReferencing } from '@services/transaction-automations/references';
 
 import { withTransaction } from '../common/with-transaction';
@@ -45,6 +46,8 @@ export const bulkDeletePayees = withTransaction(
         await pauseAutomationsReferencing({ userId, refType: 'payee', refId: payee.id, label: payee.name });
       }
     }
+
+    await rewriteSubscriptionPayeeRules({ userId, payeeIds: ids, replacementId: null });
 
     const { addedCount } = ignoreFuture ? await ignorePayeeNames({ userId, payees }) : { addedCount: 0 };
 

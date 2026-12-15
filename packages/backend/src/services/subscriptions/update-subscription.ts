@@ -36,6 +36,7 @@ import {
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
+  validateRulePayeesOwnership,
   validateTagsOwnership,
 } from './helpers';
 import { assertInstallmentScheduleComplete, assertMaxOccurrencesNotBelowConsumed } from './installments';
@@ -133,6 +134,10 @@ export const updateSubscription = withTransaction(
 
     if (fields.payeeId !== undefined && fields.payeeId !== null) {
       await validatePayeeOwnership({ payeeId: fields.payeeId, userId });
+    }
+
+    if (fields.matchingRules) {
+      await validateRulePayeesOwnership({ rules: fields.matchingRules.rules, userId });
     }
 
     const uniqueTagIds = tagIds !== undefined ? [...new Set(tagIds)] : undefined;
