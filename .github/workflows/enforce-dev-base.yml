@@ -1,0 +1,32 @@
+name: Enforce dev base
+
+# pull_request_target so the token can retarget fork PRs. Safe: nothing from the PR is checked out or run.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  base-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only dev may target main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ "$HEAD_REPO" == "$GH_REPO" && "$HEAD_REF" == "dev" ]]; then
+            echo "dev -> main, allowed"
+            exit 0
+          fi
+
+          gh pr edit "$PR_NUMBER" --base dev
+          gh pr comment "$PR_NUMBER" --body "Thanks for the PR! Changes land in \`dev\` first and reach \`main\` with the next release, so I moved this PR to \`dev\`. If it now shows conflicts, please rebase it onto \`dev\`."
+          echo "::error::Only dev may target main. This PR was moved to dev."
+          exit 1
