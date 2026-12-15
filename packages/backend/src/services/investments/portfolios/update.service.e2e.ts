@@ -2,14 +2,27 @@ import { PORTFOLIO_TYPE } from '@bt/shared/types/investments';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import { PNG_1X1_DATA_URL, WEBP_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 
 describe('Update Portfolio Service E2E', () => {
   describe('PUT /investments/portfolios/:id', () => {
     describe('Logo', () => {
-      it('sets, swaps and clears the logo', async () => {
+      it('sets, swaps, recolors, keeps and clears the logo, and stores and deletes an uploaded image', async () => {
         const created = await helpers.createPortfolio({ raw: true });
         expect(created.logoDomain).toBeNull();
+
+        const noMonogram = await helpers.updatePortfolio({
+          portfolioId: created.id,
+          payload: { logoColor: '#7355be' },
+        });
+        expect(noMonogram.statusCode).toBe(ERROR_CODES.ValidationError);
+
+        const twoTypes = await helpers.updatePortfolio({
+          portfolioId: created.id,
+          payload: { logoDomain: 'vanguard.com', logoInitials: 'VG' },
+        });
+        expect(twoTypes.statusCode).toBe(ERROR_CODES.ValidationError);
 
         const withBrand = await helpers.updatePortfolio({
           portfolioId: created.id,
@@ -18,12 +31,26 @@ describe('Update Portfolio Service E2E', () => {
         });
         expect(withBrand.logoDomain).toBe('vanguard.com');
 
+        const renamed = await helpers.updatePortfolio({
+          portfolioId: created.id,
+          payload: { name: 'Renamed' },
+          raw: true,
+        });
+        expect(renamed).toMatchObject({ name: 'Renamed', logoDomain: 'vanguard.com' });
+
         const withMonogram = await helpers.updatePortfolio({
           portfolioId: created.id,
           payload: { logoInitials: 'VG', logoColor: '#7355be' },
           raw: true,
         });
         expect(withMonogram).toMatchObject({ logoDomain: null, logoInitials: 'VG', logoColor: '#7355be' });
+
+        const recolored = await helpers.updatePortfolio({
+          portfolioId: created.id,
+          payload: { logoColor: '#16a34a' },
+          raw: true,
+        });
+        expect(recolored).toMatchObject({ logoInitials: 'VG', logoColor: '#16a34a' });
 
         const cleared = await helpers.updatePortfolio({
           portfolioId: created.id,
@@ -34,49 +61,33 @@ describe('Update Portfolio Service E2E', () => {
 
         const listed = await helpers.listPortfolios({ raw: true });
         expect(listed.data.find((portfolio) => portfolio.id === created.id)?.logoDomain).toBeNull();
-      });
 
-      it('recolors a stored monogram and rejects a color with nothing to paint', async () => {
-        const created = await helpers.createPortfolio({ raw: true });
-
-        const noMonogram = await helpers.updatePortfolio({
+        await helpers.updatePortfolio({
           portfolioId: created.id,
-          payload: { logoColor: '#7355be' },
-        });
-        expect(noMonogram.statusCode).toBe(ERROR_CODES.ValidationError);
-
-        await helpers.updatePortfolio({ portfolioId: created.id, payload: { logoInitials: 'VG' }, raw: true });
-        const recolored = await helpers.updatePortfolio({
-          portfolioId: created.id,
-          payload: { logoColor: '#16a34a' },
+          payload: { logoInitials: 'VG', logoColor: '#7355be' },
           raw: true,
         });
-        expect(recolored).toMatchObject({ logoInitials: 'VG', logoColor: '#16a34a' });
-      });
-
-      it('keeps the logo on a non-logo update', async () => {
-        const created = await helpers.createPortfolio({ raw: true });
-
-        await helpers.updatePortfolio({ portfolioId: created.id, payload: { logoDomain: 'example.com' }, raw: true });
-
-        const renamed = await helpers.updatePortfolio({
+        const uploaded = await helpers.updatePortfolio({
           portfolioId: created.id,
-          payload: { name: 'Renamed' },
+          payload: { logoImage: PNG_1X1_DATA_URL },
           raw: true,
         });
+        expect(uploaded).toMatchObject({ logoDomain: null, logoInitials: null, logoColor: null, logoIcon: null });
+        expect(await helpers.isLogoImageStored({ id: uploaded.logoImageId! })).toBe(true);
 
-        expect(renamed).toMatchObject({ name: 'Renamed', logoDomain: 'example.com' });
-      });
-
-      it('rejects two logo types in one request', async () => {
-        const created = await helpers.createPortfolio({ raw: true });
-
-        const response = await helpers.updatePortfolio({
+        const replaced = await helpers.updatePortfolio({
           portfolioId: created.id,
-          payload: { logoDomain: 'vanguard.com', logoInitials: 'VG' },
+          payload: { logoImage: WEBP_1X1_DATA_URL },
+          raw: true,
         });
+        expect(replaced.logoImageId).not.toBe(uploaded.logoImageId);
+        expect(await helpers.isLogoImageStored({ id: uploaded.logoImageId! })).toBe(false);
 
-        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+        await helpers.deletePortfolio({ portfolioId: created.id, raw: true });
+        expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(true);
+
+        await helpers.deletePortfolio({ portfolioId: created.id, force: true, raw: true });
+        expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(false);
       });
     });
 

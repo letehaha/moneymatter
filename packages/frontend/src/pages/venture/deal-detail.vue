@@ -18,7 +18,7 @@ import DealStatusPill from '@/pages/venture/components/deal-status-pill.vue';
 import EventsTimeline from '@/pages/venture/components/events-timeline.vue';
 import MetricsSummary from '@/pages/venture/components/metrics-summary.vue';
 import { ROUTES_NAMES } from '@/routes';
-import { type NonImageLogoPayload, VENTURE_CASH_FLOW_MODE } from '@bt/shared/types';
+import { type EntityLogoWritePayload, VENTURE_CASH_FLOW_MODE } from '@bt/shared/types';
 import { ArrowLeftIcon, PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -42,7 +42,7 @@ const createEventOpen = ref(false);
 const deleteMutation = useDeleteVentureDeal();
 const updateMutation = useUpdateVentureDeal();
 
-const saveLogo = ({ payload }: { payload: NonImageLogoPayload }) =>
+const saveLogo = ({ payload }: { payload: EntityLogoWritePayload }) =>
   updateMutation.mutateAsync({ dealId: dealId.value, payload });
 
 const hasLinkedTransactions = computed(

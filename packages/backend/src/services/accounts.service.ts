@@ -522,16 +522,8 @@ export const updateAccount = withTransaction(
       refCreditLimit = nextCreditLimit.isZero() ? Money.zero() : await measureSpot({ amount: nextCreditLimit });
     }
 
-    // Shipped iOS builds remove a logo by nulling these three slots without sending `logoImage`.
-    const clearsEverySlot = logoDomain === null && logoInitials === null && logoIcon === null;
     const logoPatch = await applyLogoWrite({
-      write: {
-        logoDomain,
-        logoInitials,
-        logoColor,
-        logoIcon,
-        logoImage: logoImage === undefined && clearsEverySlot ? null : logoImage,
-      },
+      write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage },
       stored: accountData,
     });
 
@@ -692,7 +684,7 @@ export const deleteAccountByIdInTx = withTransaction(
       paranoid: false,
     });
 
-    if (account.logoImageId) await deleteLogoImage({ id: account.logoImageId });
+    await deleteLogoImage({ id: account.logoImageId });
     const affectedRows = await Accounts.deleteAccountById({ id, userId });
     if (affectedRows === 0) {
       // Defensive: the findOne above succeeded, so a 0-affectedRows here is a concurrency

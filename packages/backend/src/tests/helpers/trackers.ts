@@ -13,6 +13,7 @@ import {
 } from '@bt/shared/types';
 import addTransactionsToTrackerController from '@controllers/trackers/add-transactions-to-tracker';
 import removeTransactionsFromTrackerController from '@controllers/trackers/remove-transactions-from-tracker';
+import { ERROR_CODES } from '@js/errors';
 import { serializeTrackerStats } from '@root/serializers';
 import type { TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import * as createTrackerService from '@root/services/trackers/create-tracker';
@@ -320,6 +321,14 @@ export async function getLogoImage({ id }: { id: string }) {
     contentType: header({ name: 'content-type' }),
     cacheControl: header({ name: 'cache-control' }),
   };
+}
+
+export async function isLogoImageStored({ id }: { id: string }) {
+  const { statusCode } = await getLogoImage({ id });
+  if (statusCode !== 200 && statusCode !== ERROR_CODES.NotFoundError) {
+    throw new Error(`GET /logo-images/${id} returned unexpected status ${statusCode}`);
+  }
+  return statusCode === 200;
 }
 
 export async function getTrackerSuggestions<R extends boolean | undefined = undefined>({

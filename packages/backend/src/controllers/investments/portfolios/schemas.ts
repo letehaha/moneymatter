@@ -1,6 +1,6 @@
 import { PORTFOLIO_TYPE } from '@bt/shared/types/investments';
 import { dateString, isoCurrencyCode, externalUrl, positiveAmountString, recordId } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields } from '@controllers/common/logo-fields.schema';
+import { logoFieldsShape, logoImageSchema, refineLogoFields } from '@controllers/common/logo-fields.schema';
 import { z } from 'zod';
 
 /** Body of `POST /investments/portfolios/:id/transfer`; the MCP `transfer_between_portfolios` tool reads its shape. */
@@ -49,7 +49,7 @@ export const updatePortfolioBodyShape = {
 };
 
 export const updatePortfolioBodySchema = z
-  .object(updatePortfolioBodyShape)
+  .object({ ...updatePortfolioBodyShape, logoImage: logoImageSchema })
   .strict()
   .superRefine((data, ctx) => refineLogoFields({ data, ctx }))
   .refine((data) => Object.keys(data).length > 0, {

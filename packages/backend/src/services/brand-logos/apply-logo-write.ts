@@ -18,7 +18,10 @@ export const applyLogoWrite = async ({
   write: EntityLogoWritePayload;
   stored?: EntityLogoPayload;
 }): Promise<EntityLogoPayload> => {
-  const { logoImage, ...columns } = write;
+  const { logoImage: sentImage, ...columns } = write;
+  // Shipped iOS builds remove a logo by nulling these three slots without sending `logoImage`.
+  const clearsEverySlot = columns.logoDomain === null && columns.logoInitials === null && columns.logoIcon === null;
+  const logoImage = sentImage === undefined && clearsEverySlot ? null : sentImage;
   const patch = applyManualLogoPatch({
     patch: { ...columns, logoImageId: logoImage == null ? logoImage : PENDING_IMAGE_ID },
     stored,

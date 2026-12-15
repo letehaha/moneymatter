@@ -1,4 +1,4 @@
-import type { NonImageLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { VENTURE_DEAL_STATUS } from '@bt/shared/types/venture';
 import { removeUndefinedKeys } from '@js/helpers';
 import { createVentureDeal as _createVentureDeal } from '@services/venture/deals/create.service';
@@ -91,7 +91,7 @@ export async function updateVentureDeal<R extends boolean | undefined = false>({
 }: {
   dealId: string;
   payload: Partial<ReturnType<typeof buildVentureDealPayload>> &
-    NonImageLogoPayload & {
+    EntityLogoWritePayload & {
       status?: VENTURE_DEAL_STATUS;
     };
   raw?: R;

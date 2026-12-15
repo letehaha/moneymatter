@@ -5,7 +5,7 @@ export interface SampleBrand {
   domain: string | null;
 }
 
-export interface SampleRecord extends SampleBrand {
+interface SampleRecord extends SampleBrand {
   categoryKey: string;
   amount: number;
   tag?: keyof typeof SAMPLE_TAGS;

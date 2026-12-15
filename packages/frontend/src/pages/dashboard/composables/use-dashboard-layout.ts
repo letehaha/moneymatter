@@ -12,7 +12,7 @@ import { compactUpward, placeWidgets, sortByPosition, toStoredWidget } from '../
 /** `i` is the item id grid-layout-plus tracks; it mirrors `id`. */
 export type DraftDashboardWidget = PlacedDashboardWidget & { i: string };
 
-export interface DashboardLayoutSnapshot {
+interface DashboardLayoutSnapshot {
   widgets: PlacedDashboardWidget[];
   density: DashboardDensity;
   freePlacement: boolean;
@@ -227,6 +227,6 @@ export function useDashboardLayout() {
   };
 }
 
-export type DashboardLayout = ReturnType<typeof useDashboardLayout>;
+type DashboardLayout = ReturnType<typeof useDashboardLayout>;
 
 export const DASHBOARD_LAYOUT_KEY: InjectionKey<DashboardLayout> = Symbol('dashboard-layout');

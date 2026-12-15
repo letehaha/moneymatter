@@ -3,9 +3,12 @@ import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BrandLogos from '@models/brand-logos.model';
-import { PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
+import { PNG_1X1_DATA_URL, WEBP_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 import { getLogoDevSearchMock } from '@tests/mocks/logo-dev/mock-api';
+
+const upload = async ({ id }: { id: string }) =>
+  (await helpers.updatePayee({ id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true })).logoImageId!;
 
 // ---------------------------------------------------------------------------
 // GET /api/brand-logos/search?q=...  – shared brand-logo search backing the
@@ -595,36 +598,107 @@ describe('Payee monogram', () => {
 });
 
 describe('Payee logo icon and image slots', () => {
-  it('creates with logoIcon and stamps logoSource as manual', async () => {
-    const created = await helpers.createPayee({
+  it('stores icon and image logos as manual and deletes the image on replace, evict, clear, reset, delete, merge and bulk delete', async () => {
+    const iconPayee = await helpers.createPayee({
       payload: { ...helpers.buildPayeePayload({ name: 'Bakery' }), logoIcon: 'food-24-regular' },
       raw: true,
     });
+    expect(iconPayee).toMatchObject({ logoIcon: 'food-24-regular', logoSource: 'manual', logoDomain: null });
 
-    expect(created).toMatchObject({ logoIcon: 'food-24-regular', logoSource: 'manual', logoDomain: null });
-  });
-
-  it('sets logoIcon on update and evicts the domain', async () => {
-    const payee = await helpers.createPayee({
+    const coffee = await helpers.createPayee({
       payload: { ...helpers.buildPayeePayload({ name: 'Coffee' }), logoDomain: 'starbucks.com' },
       raw: true,
     });
+    const withIcon = await helpers.updatePayee({ id: coffee.id, payload: { logoIcon: 'food-24-regular' }, raw: true });
+    expect(withIcon).toMatchObject({ logoIcon: 'food-24-regular', logoDomain: null, logoSource: 'manual' });
 
-    const updated = await helpers.updatePayee({ id: payee.id, payload: { logoIcon: 'food-24-regular' }, raw: true });
-
-    expect(updated).toMatchObject({ logoIcon: 'food-24-regular', logoDomain: null, logoSource: 'manual' });
-  });
-
-  it('ignores logoImage', async () => {
-    const payee = await helpers.createPayee({ payload: helpers.buildPayeePayload({ name: 'Plain' }), raw: true });
-
-    const response = await helpers.updatePayee({
-      id: payee.id,
-      payload: { ...({ logoImage: PNG_1X1_DATA_URL } as object) },
-      raw: false,
+    const coffeeImageId = await upload({ id: coffee.id });
+    expect(await helpers.getPayeeById({ id: coffee.id, raw: true })).toMatchObject({
+      logoImageId: coffeeImageId,
+      logoIcon: null,
+      logoSource: 'manual',
     });
 
-    expect(response.statusCode).toBe(200);
-    expect((await helpers.getPayeeById({ id: payee.id, raw: true })).logoImageId).toBeNull();
-  });
+    const created = await helpers.createPayee({
+      payload: helpers.buildPayeePayload({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL }),
+      raw: true,
+    });
+    const firstId = created.logoImageId!;
+    expect(await helpers.isLogoImageStored({ id: firstId })).toBe(true);
+    expect(await helpers.getPayeeById({ id: created.id, raw: true })).toMatchObject({
+      logoDomain: null,
+      logoInitials: null,
+      logoIcon: null,
+      logoSource: 'manual',
+    });
+
+    const replaced = await helpers.updatePayee({
+      id: created.id,
+      payload: { logoImage: WEBP_1X1_DATA_URL },
+      raw: true,
+    });
+    expect(replaced.logoImageId).not.toBe(firstId);
+    expect(await helpers.isLogoImageStored({ id: firstId })).toBe(false);
+    expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(true);
+
+    const evicted = await helpers.updatePayee({
+      id: created.id,
+      payload: { logoInitials: 'UP', logoColor: '#7355be' },
+      raw: true,
+    });
+    expect(evicted).toMatchObject({ logoImageId: null, logoInitials: 'UP' });
+    expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(false);
+
+    const clearedId = await upload({ id: created.id });
+    expect(await helpers.getPayeeById({ id: created.id, raw: true })).toMatchObject({
+      logoImageId: clearedId,
+      logoInitials: null,
+      logoColor: null,
+      logoIcon: null,
+    });
+
+    // Shipped iOS builds remove a logo by nulling the three non-image slots.
+    const cleared = await helpers.updatePayee({
+      id: created.id,
+      payload: { logoDomain: null, logoInitials: null, logoIcon: null },
+      raw: true,
+    });
+    expect(cleared.logoImageId).toBeNull();
+    expect(await helpers.isLogoImageStored({ id: clearedId })).toBe(false);
+
+    const resetId = await upload({ id: created.id });
+    await helpers.resetPayeeLogo({ id: created.id, raw: true });
+    expect(await helpers.getPayeeById({ id: created.id, raw: true })).toMatchObject({ logoImageId: null });
+    expect(await helpers.isLogoImageStored({ id: resetId })).toBe(false);
+
+    // Reset enqueues a resolver pass that would write 'auto' over an upload it raced.
+    await until(async () => (await helpers.getPayeeById({ id: created.id, raw: true })).logoSource === 'auto', {
+      timeout: 10_000,
+      interval: 200,
+    });
+    const deletedId = await upload({ id: created.id });
+    const reuploaded = await helpers.getPayeeById({ id: created.id, raw: true });
+    expect(reuploaded.logoSource).toBe('manual');
+    expect(reuploaded.logoImageId).not.toBeNull();
+
+    await helpers.deletePayee({ id: created.id, raw: true });
+    expect(await helpers.isLogoImageStored({ id: deletedId })).toBe(false);
+
+    const [source, target, bulk] = await Promise.all(
+      ['Source', 'Target', 'Bulk'].map((name) =>
+        helpers.createPayee({
+          payload: helpers.buildPayeePayload({ name, logoImage: PNG_1X1_DATA_URL }),
+          raw: true,
+        }),
+      ),
+    );
+    const merged = await helpers.mergePayees({ sourceId: source!.id, targetId: target!.id, raw: true });
+    expect(merged.logoImageId).toBe(target!.logoImageId);
+    expect(await helpers.isLogoImageStored({ id: source!.logoImageId! })).toBe(false);
+    expect(await helpers.isLogoImageStored({ id: target!.logoImageId! })).toBe(true);
+
+    await helpers.bulkDeletePayees({ ids: [bulk!.id, coffee.id, iconPayee.id], raw: true });
+    expect(await helpers.isLogoImageStored({ id: bulk!.logoImageId! })).toBe(false);
+    expect(await helpers.isLogoImageStored({ id: coffeeImageId })).toBe(false);
+  }, 30000);
 });

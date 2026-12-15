@@ -40,6 +40,8 @@ const reset = () => props.save({ payload: toLogoPayload({ selection: null }) });
       :current-domain="entity.logoDomain ?? null"
       :current-initials="entity.logoInitials ?? null"
       :current-color="entity.logoColor ?? null"
+      :current-icon="entity.logoIcon ?? null"
+      :current-image-id="entity.logoImageId ?? null"
       :title="$t('common.logo.dialogTitle')"
       :description="$t('common.logo.pickerDescription')"
       :reset-label="$t('common.logo.remove')"

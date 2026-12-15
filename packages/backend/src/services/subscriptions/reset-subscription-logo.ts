@@ -17,7 +17,7 @@ import { findSubscriptionOrThrow } from './helpers';
  */
 export const resetSubscriptionLogo = withTransaction(async ({ id, userId }: { id: string; userId: number }) => {
   const subscription = await findSubscriptionOrThrow({ id, userId });
-  clearManualLogoFields({ instance: subscription });
+  await clearManualLogoFields({ instance: subscription });
   await subscription.save();
   enqueueLogoResolutionAfterCommit({ entity: 'subscription', id });
 

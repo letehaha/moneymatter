@@ -46,7 +46,7 @@ export interface SplitHistory {
   noInterest: boolean;
 }
 
-export type SplitNote = { kind: 'rateChange'; start: Date; from: number; to: number };
+type SplitNote = { kind: 'rateChange'; start: Date; from: number; to: number };
 
 export const DEFAULT_HISTORY_MONTHS = 12;
 

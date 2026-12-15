@@ -18,13 +18,7 @@ const isOpen = defineModel<boolean>('open', { default: false });
 
 const { t } = useI18n();
 
-const storedLogo = computed(() =>
-  toLogoSelection({
-    logoDomain: props.group.logoDomain,
-    logoInitials: props.group.logoInitials,
-    logoColor: props.group.logoColor,
-  }),
-);
+const storedLogo = computed(() => toLogoSelection(props.group));
 
 const name = ref('');
 const logo = ref<LogoSelection | null>(null);

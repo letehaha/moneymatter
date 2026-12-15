@@ -1,5 +1,5 @@
 import {
-  EntityLogoPayload,
+  EntityLogoWritePayload,
   RemindBeforePreset,
   SUBSCRIPTION_CANDIDATE_STATUS,
   SUBSCRIPTION_FREQUENCIES,
@@ -34,7 +34,7 @@ import type { unlinkTransactionsFromSubscription as apiUnlinkTransactions } from
 
 import { makeRequest } from './common';
 
-interface CreateSubscriptionPayload extends EntityLogoPayload {
+interface CreateSubscriptionPayload extends EntityLogoWritePayload {
   name: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;
@@ -61,7 +61,7 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   autoRecord?: boolean;
 }
 
-interface UpdateSubscriptionPayload extends EntityLogoPayload {
+interface UpdateSubscriptionPayload extends EntityLogoWritePayload {
   name?: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;

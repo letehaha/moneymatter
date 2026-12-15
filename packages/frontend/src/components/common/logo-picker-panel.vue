@@ -6,7 +6,7 @@ import LogoBrandTab from '@/components/common/logo-brand-tab.vue';
 import LogoColorPicker from '@/components/common/logo-color-picker.vue';
 import LogoLettersTab from '@/components/common/logo-letters-tab.vue';
 import {
-  DEFAULT_LOGO_TABS,
+  ALL_LOGO_TABS,
   DEFAULT_MONOGRAM_COLOR,
   type LogoSelection,
   type LogoTab,
@@ -37,7 +37,7 @@ const props = withDefaults(
     isResetting?: boolean;
     tabs?: LogoTab[];
   }>(),
-  { tabs: () => DEFAULT_LOGO_TABS, canReset: true },
+  { tabs: () => ALL_LOGO_TABS, canReset: true },
 );
 
 const emit = defineEmits<{

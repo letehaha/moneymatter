@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  ALL_LOGO_TABS,
   type LogoSelection,
   pickLogoFields,
   toLogoPatch,
@@ -248,7 +247,6 @@ const submit = async () => {
           v-model="logo"
           :name-for-search="state.name"
           :reset-label="$t('common.logo.remove')"
-          :tabs="ALL_LOGO_TABS"
           :disabled="isPending"
           align="with-labeled-field"
         >

@@ -79,7 +79,7 @@ export const rebasePriceSeries = ({
   return base ? window.map(({ date, close }) => ({ date, value: close / base - 1 })) : [];
 };
 
-export interface AllocationOther {
+interface AllocationOther {
   count: number;
   value: number;
   weight: number;

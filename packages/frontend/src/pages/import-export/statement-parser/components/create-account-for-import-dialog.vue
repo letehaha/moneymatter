@@ -17,6 +17,7 @@
           v-model="form.logo"
           :name-for-search="form.name"
           :reset-label="$t('common.logo.remove')"
+          :tabs="ACCOUNT_LOGO_TABS"
           size-class="size-10 rounded-lg"
           align="with-labeled-field"
         >
@@ -73,7 +74,7 @@
 import { createAccount as apiCreateAccount } from '@/api';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import AccountLogo from '@/components/common/account-logo.vue';
-import { type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
+import { ACCOUNT_LOGO_TABS, type LogoSelection, toOptionalLogoPayload } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';

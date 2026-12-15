@@ -1,6 +1,6 @@
 import { api } from '@/api/_api';
 import type {
-  NonImageLogoPayload,
+  EntityLogoWritePayload,
   VENTURE_DEAL_STATUS,
   VENTURE_SPV_SUBTYPE,
   VENTURE_VEHICLE_TYPE,
@@ -26,7 +26,7 @@ interface CreateVentureDealPayload {
 }
 
 type UpdateVentureDealPayload = Partial<CreateVentureDealPayload> &
-  NonImageLogoPayload & {
+  EntityLogoWritePayload & {
     status?: VENTURE_DEAL_STATUS;
   };
 

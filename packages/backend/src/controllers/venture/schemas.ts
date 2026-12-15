@@ -5,7 +5,7 @@ import {
   VENTURE_VEHICLE_TYPE,
 } from '@bt/shared/types/venture';
 import { dateString, decimalString, isoCurrencyCode, percentageFraction, recordId } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields } from '@controllers/common/logo-fields.schema';
+import { logoFieldsShape, logoImageSchema, refineLogoFields } from '@controllers/common/logo-fields.schema';
 import { z } from 'zod';
 
 /** Fields of `POST /venture/deals`; the MCP `create_venture_deal` tool reads its shape. */
@@ -54,7 +54,7 @@ export const updateVentureDealBodyShape = {
 };
 
 export const updateVentureDealBodySchema = z
-  .object(updateVentureDealBodyShape)
+  .object({ ...updateVentureDealBodyShape, logoImage: logoImageSchema })
   .strict()
   .superRefine((data, ctx) => refineLogoFields({ data, ctx }))
   .refine((data) => Object.keys(data).length > 0, {

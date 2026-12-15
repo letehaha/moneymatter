@@ -3,6 +3,7 @@ import { NotFoundError } from '@js/errors';
 import PayeeAliases from '@models/payee-aliases.model';
 import Payees from '@models/payees.model';
 import TransactionAutomations from '@models/transaction-automations.model';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import { collectAutomationRefs, pauseAutomationsReferencing } from '@services/transaction-automations/references';
 
 import { withTransaction } from '../common/with-transaction';
@@ -47,6 +48,7 @@ export const bulkDeletePayees = withTransaction(
 
     const { addedCount } = ignoreFuture ? await ignorePayeeNames({ userId, payees }) : { addedCount: 0 };
 
+    for (const payee of payees) await deleteLogoImage({ id: payee.logoImageId });
     // FK `SET NULL` on `Transactions.payeeId` unlinks transactions; aliases cascade-delete.
     await Payees.destroy({ where: { userId, id: ids } });
 

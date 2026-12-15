@@ -11,7 +11,7 @@ import type { SettingsSearchContext } from './types';
 /** Query param that tells the opened page which setting to scroll to and highlight. */
 export const SETTING_QUERY_PARAM = 'setting';
 
-export const SEARCH_RESULTS_ID = 'settings-search-results';
+const SEARCH_RESULTS_ID = 'settings-search-results';
 export const searchResultOptionId = ({ index }: { index: number }) => `${SEARCH_RESULTS_ID}-${index}`;
 
 export interface SettingsSearchItem {

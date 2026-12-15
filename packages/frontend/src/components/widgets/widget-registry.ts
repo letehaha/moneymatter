@@ -21,14 +21,14 @@ import TagAnalysisSkeleton from './skeletons/tag-analysis-skeleton.vue';
 import TaxesSkeleton from './skeletons/taxes-skeleton.vue';
 import TrackersSkeleton from './skeletons/trackers-skeleton.vue';
 
-export interface WidgetConfigOption {
+interface WidgetConfigOption {
   key: string;
   label: string;
   defaultValue?: string;
   choices: { value: string; label: string }[];
 }
 
-export interface WidgetDefinition {
+interface WidgetDefinition {
   id: string;
   name: string;
   description: string;

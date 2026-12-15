@@ -23,7 +23,7 @@ import type { PreviewFocus } from './preview/build-preview';
 
 export type QuestionId = keyof SetupAnswers;
 
-export interface SetupQuestion {
+interface SetupQuestion {
   id: QuestionId;
   columns: 1 | 2;
   focus: PreviewFocus;

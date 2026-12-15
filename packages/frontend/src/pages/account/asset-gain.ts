@@ -1,6 +1,6 @@
 import { roundToDecimals } from '@/js/helpers';
 
-export interface GainOnCost {
+interface GainOnCost {
   cost: number;
   /** Rounded to the currency's decimals, so float noise never reads as a gain or a loss. */
   gain: number;
@@ -8,7 +8,7 @@ export interface GainOnCost {
   fraction: number | null;
 }
 
-export interface AssetGain {
+interface AssetGain {
   onPrice: GainOnCost;
   /** Set only when other purchase costs are. */
   onTotalCost: GainOnCost | null;
@@ -16,7 +16,7 @@ export interface AssetGain {
 
 export type GainTone = 'up' | 'down' | 'flat';
 
-export interface AssetGainRow extends GainOnCost {
+interface AssetGainRow extends GainOnCost {
   labelKey: 'pages.account.asset.gain.vsTotalCost' | 'pages.account.asset.gain.vsPurchasePrice';
   tone: GainTone;
 }

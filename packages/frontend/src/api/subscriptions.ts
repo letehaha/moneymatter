@@ -1,5 +1,6 @@
 import { api } from '@/api/_api';
 import type {
+  EntityLogoWritePayload,
   RecordId,
   RemindBeforePreset,
   SubscriptionModel,
@@ -79,7 +80,7 @@ export const createSubscription = async (
       maxOccurrences?: number | null;
       remindBefore?: RemindBeforePreset[];
       notifyEmail?: boolean;
-    },
+    } & EntityLogoWritePayload,
 ): Promise<SubscriptionModel> => {
   return api.post('/subscriptions', payload);
 };
@@ -94,7 +95,7 @@ export const updateSubscription = async ({
     maxOccurrences?: number | null;
     remindBefore?: RemindBeforePreset[];
     notifyEmail?: boolean;
-  };
+  } & EntityLogoWritePayload;
 }): Promise<SubscriptionModel> => {
   return api.put(`/subscriptions/${id}`, payload);
 };

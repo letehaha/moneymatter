@@ -28,6 +28,7 @@ export default createController(schema, async ({ user, params, body }) => {
     logoInitials: body.logoInitials,
     logoColor: body.logoColor,
     logoIcon: body.logoIcon,
+    logoImage: body.logoImage,
   });
   return { data: serializePayee(payee) };
 });

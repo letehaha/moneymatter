@@ -22,7 +22,7 @@ import { Op } from 'sequelize';
 import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
 import { matchToleranceDays, pickNearestOpenPeriod } from './period-match-window';
 
-export interface RecurringOccurrence {
+interface RecurringOccurrence {
   subscriptionId: RecordId;
   name: string;
   /** `yyyy-MM-dd`, a calendar day in the user's timezone. */

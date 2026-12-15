@@ -277,7 +277,7 @@ const deleteCustomCurrencyInTx = withTransaction(async ({ userId, code }: { user
     where: { userId, [Op.or]: [{ baseCode: code }, { quoteCode: code }] },
   });
   await SubscriptionCandidates.destroy({ where: { userId, currencyCode: code } });
-  if (held.logoImageId) await deleteLogoImage({ id: held.logoImageId });
+  await deleteLogoImage({ id: held.logoImageId });
   await UsersCurrencies.destroy({ where: { userId, currencyCode: code } });
   await pruneUnusedCustomCurrencies();
 });

@@ -1,5 +1,6 @@
-import { EntityLogoPayload, ManualLogoWrite } from '@bt/shared/types';
+import { EntityLogoPayload, EntityLogoWritePayload, ManualLogoWrite } from '@bt/shared/types';
 
+import { applyLogoWrite } from './apply-logo-write';
 import { applyManualLogoPatch, LOGO_FIELD_KEYS } from './apply-manual-logo-patch';
 
 /**
@@ -26,3 +27,12 @@ export const resolveManualLogoFields = ({
 
   return { logoSource: 'manual', ...patch };
 };
+
+/** `applyLogoWrite` for an entity a background resolver also writes, with the ownership stamp above. */
+export const applyManualLogoWrite = async ({
+  write,
+  stored = {},
+}: {
+  write: EntityLogoWritePayload;
+  stored?: EntityLogoPayload;
+}): Promise<ManualLogoWrite> => resolveManualLogoFields({ input: await applyLogoWrite({ write, stored }), stored });

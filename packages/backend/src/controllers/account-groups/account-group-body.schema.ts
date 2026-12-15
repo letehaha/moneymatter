@@ -1,5 +1,10 @@
 import { recordId } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields, refineLogoFieldsOnCreate } from '@controllers/common/logo-fields.schema';
+import {
+  logoFieldsShape,
+  logoImageSchema,
+  refineLogoFields,
+  refineLogoFieldsOnCreate,
+} from '@controllers/common/logo-fields.schema';
 import { z } from 'zod';
 
 /**
@@ -9,8 +14,9 @@ import { z } from 'zod';
 const createAccountGroupBodyFields = {
   name: z.string().min(1),
   parentGroupId: recordId().nullable().optional(),
-  // Absent key → column stays null; a brand domain and monogram letters evict each other.
+  // Absent key → column stays null; a brand domain, monogram letters, icon and image evict each other.
   ...logoFieldsShape,
+  logoImage: logoImageSchema,
 };
 
 export const createAccountGroupBodySchema = z
@@ -22,8 +28,9 @@ const updateAccountGroupBodyFields = {
   name: z.string().min(1).optional(),
   parentGroupId: recordId().nullable().optional(),
   // Absent key → no change; a present key is written as given (null clears it), and a brand
-  // domain and monogram letters evict each other.
+  // domain, monogram letters, icon and image evict each other.
   ...logoFieldsShape,
+  logoImage: logoImageSchema,
 };
 
 export const updateAccountGroupBodySchema = z

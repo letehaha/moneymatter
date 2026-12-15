@@ -1,6 +1,6 @@
 import { normalizeRecurrence, occurrenceOnOrAfter } from '@bt/shared/subscriptions/recurrence';
 import {
-  type EntityLogoPayload,
+  type EntityLogoWritePayload,
   RemindBeforePreset,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
@@ -13,7 +13,7 @@ import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
-import { enqueueLogoResolutionAfterCommit, resolveManualLogoFields } from '@services/brand-logos';
+import { applyManualLogoWrite, enqueueLogoResolutionAfterCommit } from '@services/brand-logos';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
@@ -33,7 +33,7 @@ import { assertInstallmentScheduleComplete } from './installments';
 import { resolveOpenPeriodStatus } from './resolve-period-status';
 import { periodDateFields, scheduleRuleOf } from './schedule-rule';
 
-interface CreateSubscriptionParams extends EntityLogoPayload {
+interface CreateSubscriptionParams extends EntityLogoWritePayload {
   userId: number;
   name: string;
   type?: SUBSCRIPTION_TYPES;
@@ -85,6 +85,7 @@ export const createSubscription = withTransaction(
     logoInitials,
     logoColor,
     logoIcon,
+    logoImage,
     ...rest
   }: CreateSubscriptionParams) => {
     await assertCurrencyCodesVisible({
@@ -189,7 +190,7 @@ export const createSubscription = withTransaction(
       // A supplied logo value is a manual override (`logoSource: 'manual'` makes
       // the resolver treat it as authoritative); null keys on create change
       // nothing, so they resolve to no writes and the resolver stays in charge.
-      ...resolveManualLogoFields({ input: { logoDomain, logoInitials, logoColor, logoIcon } }),
+      ...(await applyManualLogoWrite({ write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage } })),
     });
 
     if (uniqueTagIds.length > 0) {
