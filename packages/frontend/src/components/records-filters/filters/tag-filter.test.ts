@@ -73,32 +73,33 @@ const mountTagFilter = (props: Record<string, unknown> = {}) =>
     global: { plugins: [i18n] },
   });
 
-const optionFor = (wrapper: ReturnType<typeof mountTagFilter>, id: string) => wrapper.find(`[data-tag-option="${id}"]`);
+const optionFor = ({ wrapper, id }: { wrapper: ReturnType<typeof mountTagFilter>; id: string }) =>
+  wrapper.find(`[data-tag-option="${id}"]`);
 
 describe('TagFilter', () => {
   it('toggles included tags in 2-state mode by default', async () => {
     const wrapper = mountTagFilter();
 
-    await optionFor(wrapper, 'tag-1').trigger('click');
-    await optionFor(wrapper, 'tag-1').trigger('click');
+    await optionFor({ wrapper, id: 'tag-1' }).trigger('click');
+    await optionFor({ wrapper, id: 'tag-1' }).trigger('click');
 
     expect(wrapper.emitted('update:tagIds')).toEqual([[['tag-1']], [[]]]);
-    expect(wrapper.emitted('update:excludedTagIds')).toBeUndefined();
+    expect(wrapper.emitted('update:selection')).toBeUndefined();
   });
 
   it('cycles normal tags unselected -> included -> excluded -> unselected when allowExclude is enabled', async () => {
     const wrapper = mountTagFilter({ allowExclude: true });
 
-    await optionFor(wrapper, 'tag-2').trigger('click');
+    await optionFor({ wrapper, id: 'tag-2' }).trigger('click');
     expect(wrapper.text()).toContain('1');
     expect(wrapper.text()).toContain('tag selected');
 
-    await optionFor(wrapper, 'tag-2').trigger('click');
+    await optionFor({ wrapper, id: 'tag-2' }).trigger('click');
     expect(wrapper.text()).toContain('1');
     expect(wrapper.text()).toContain('tag excluded');
-    expect(optionFor(wrapper, 'tag-2').find('span').classes()).toContain('line-through');
+    expect(optionFor({ wrapper, id: 'tag-2' }).find('span').classes()).toContain('line-through');
 
-    await optionFor(wrapper, 'tag-2').trigger('click');
+    await optionFor({ wrapper, id: 'tag-2' }).trigger('click');
     expect(wrapper.text()).toContain('All tags');
 
     expect(wrapper.emitted('update:selection')).toEqual([
@@ -111,15 +112,15 @@ describe('TagFilter', () => {
   it('supports combined included and excluded tags while keeping No tags 2-state', async () => {
     const wrapper = mountTagFilter({ allowBlank: true, allowExclude: true });
 
-    await optionFor(wrapper, BLANK_FILTER_VALUE).trigger('click');
-    expect(wrapper.text()).toContain('No tags');
+    await optionFor({ wrapper, id: BLANK_FILTER_VALUE }).trigger('click');
+    expect(wrapper.emitted('update:selection')?.at(-1)).toEqual([{ tagIds: [BLANK_FILTER_VALUE], excludedTagIds: [] }]);
 
-    await optionFor(wrapper, BLANK_FILTER_VALUE).trigger('click');
+    await optionFor({ wrapper, id: BLANK_FILTER_VALUE }).trigger('click');
     expect(wrapper.text()).toContain('All tags');
 
-    await optionFor(wrapper, 'tag-1').trigger('click');
-    await optionFor(wrapper, 'tag-2').trigger('click');
-    await optionFor(wrapper, 'tag-2').trigger('click');
+    await optionFor({ wrapper, id: 'tag-1' }).trigger('click');
+    await optionFor({ wrapper, id: 'tag-2' }).trigger('click');
+    await optionFor({ wrapper, id: 'tag-2' }).trigger('click');
 
     const emissions = wrapper.emitted('update:selection');
     expect(emissions?.at(-1)).toEqual([{ tagIds: ['tag-1'], excludedTagIds: ['tag-2'] }]);
@@ -138,5 +139,15 @@ describe('TagFilter', () => {
 
     expect(wrapper.emitted('update:selection')?.at(-1)).toEqual([{ tagIds: [], excludedTagIds: [] }]);
     expect(wrapper.text()).toContain('All tags');
+  });
+
+  it('follows tagIds and excludedTagIds props pushed by the host', async () => {
+    const wrapper = mountTagFilter({ allowExclude: true, tagIds: ['tag-1'], excludedTagIds: ['tag-2'] });
+
+    await wrapper.setProps({ tagIds: [], excludedTagIds: [] });
+    expect(wrapper.text()).toContain('All tags');
+
+    await wrapper.setProps({ excludedTagIds: ['tag-1'] });
+    expect(optionFor({ wrapper, id: 'tag-1' }).find('span').classes()).toContain('line-through');
   });
 });

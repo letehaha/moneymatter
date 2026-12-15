@@ -54,14 +54,14 @@
           <template v-if="allowBlank && !searchTerm.trim()">
             <Combobox.ComboboxItem
               :value="BLANK_FILTER_VALUE"
-              class="hover:bg-hover hover:text-accent-foreground text-muted-foreground flex-start mb-1 flex cursor-pointer items-center justify-between rounded-md px-2 py-1"
-              @select.prevent="toggleTagId(BLANK_FILTER_VALUE)"
+              class="hover:bg-hover hover:text-accent-foreground text-muted-foreground flex-start mb-1 flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1"
+              @select.prevent="toggleTagId({ tagId: BLANK_FILTER_VALUE })"
             >
-              <div class="flex items-center gap-2">
+              <div class="flex min-w-0 items-center gap-2">
                 <CircleDashedIcon class="size-4 shrink-0" />
                 <span class="truncate">{{ $t('transactions.filters.tags.blankOption') }}</span>
               </div>
-              <CheckIcon v-if="isTagSelected(BLANK_FILTER_VALUE)" />
+              <CheckIcon v-if="isTagSelected({ tagId: BLANK_FILTER_VALUE })" class="size-4 shrink-0" />
             </Combobox.ComboboxItem>
             <div class="bg-border mb-1 h-px" />
           </template>
@@ -69,18 +69,24 @@
             v-for="tag in displayedTags"
             :key="tag.id"
             :value="tag"
-            class="hover:bg-hover hover:text-accent-foreground flex-start flex cursor-pointer items-center justify-between rounded-md px-2 py-1"
-            @select.prevent="toggleTagId(tag.id)"
+            class="hover:bg-hover hover:text-accent-foreground flex-start flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1"
+            @select.prevent="toggleTagId({ tagId: tag.id })"
           >
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <div class="size-3 shrink-0 rounded-full" :style="{ backgroundColor: tag.color }" />
               <TagIcon v-if="tag.icon" :name="tag.icon" class="text-muted-foreground size-4 shrink-0" />
-              <span :class="cn('truncate', isTagExcluded(tag.id) && 'text-muted-foreground line-through')">
+              <span :class="cn('truncate', isTagExcluded({ tagId: tag.id }) && 'text-muted-foreground line-through')">
                 {{ tag.name }}
               </span>
             </div>
-            <CheckIcon v-if="isTagSelected(tag.id)" class="size-4 shrink-0" />
-            <XIcon v-else-if="isTagExcluded(tag.id)" class="text-destructive size-4 shrink-0" />
+            <template v-if="isTagSelected({ tagId: tag.id })">
+              <CheckIcon class="size-4 shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t('transactions.filters.tags.selected') }}</span>
+            </template>
+            <template v-else-if="isTagExcluded({ tagId: tag.id })">
+              <XIcon class="text-destructive-text size-4 shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ $t('transactions.filters.tags.excluded') }}</span>
+            </template>
           </Combobox.ComboboxItem>
         </Combobox.ComboboxGroup>
       </div>
@@ -122,7 +128,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:tagIds': [value: string[]];
-  'update:excludedTagIds': [value: string[]];
   'update:selection': [value: { tagIds: string[]; excludedTagIds: string[] }];
 }>();
 
@@ -161,7 +166,7 @@ watch(
 const totalSelectedCount = computed(() => selectedTagIds.value.length + excludedIds.value.length);
 const isAllSelected = computed(() => totalSelectedCount.value === 0);
 
-const tagNoun = (count: number) =>
+const tagNoun = ({ count }: { count: number }) =>
   count === 1 ? t('transactions.filters.tags.tagSingular') : t('transactions.filters.tags.tagPlural');
 
 const triggerLabel = computed(() => {
@@ -174,9 +179,9 @@ const triggerLabel = computed(() => {
     return t('transactions.filters.tags.blankOption');
   }
   if (selectedTagIds.value.length === 0 && excludedIds.value.length > 0) {
-    return `${tagNoun(excludedIds.value.length)} ${t('transactions.filters.tags.excluded')}`;
+    return `${tagNoun({ count: excludedIds.value.length })} ${t('transactions.filters.tags.excluded')}`;
   }
-  return `${tagNoun(totalSelectedCount.value)} ${t('transactions.filters.tags.selected')}`;
+  return `${tagNoun({ count: totalSelectedCount.value })} ${t('transactions.filters.tags.selected')}`;
 });
 
 const baseSortedTags = computed(() => {
@@ -208,33 +213,25 @@ const displayedTags = computed(() => {
   return orderedTags.value.filter((tag) => tag.name.toLowerCase().includes(term));
 });
 
-const isTagSelected = (tagId: string) => selectedTagIds.value.includes(tagId);
-const isTagExcluded = (tagId: string) => excludedIds.value.includes(tagId);
+const isTagSelected = ({ tagId }: { tagId: string }) => selectedTagIds.value.includes(tagId);
+const isTagExcluded = ({ tagId }: { tagId: string }) => excludedIds.value.includes(tagId);
 
 const emitSelection = () => {
-  emit('update:tagIds', selectedTagIds.value);
   if (props.allowExclude) {
-    emit('update:excludedTagIds', excludedIds.value);
     emit('update:selection', { tagIds: selectedTagIds.value, excludedTagIds: excludedIds.value });
+  } else {
+    emit('update:tagIds', selectedTagIds.value);
   }
 };
 
-const toggleTagId = (tagId: string) => {
-  if (tagId === BLANK_FILTER_VALUE || !props.allowExclude) {
-    selectedTagIds.value = isTagSelected(tagId)
-      ? selectedTagIds.value.filter((id) => id !== tagId)
-      : tagId === BLANK_FILTER_VALUE
-        ? [BLANK_FILTER_VALUE, ...selectedTagIds.value]
-        : [...selectedTagIds.value, tagId];
-    emitSelection();
-    return;
-  }
-
-  if (isTagSelected(tagId)) {
+const toggleTagId = ({ tagId }: { tagId: string }) => {
+  if (isTagSelected({ tagId })) {
     selectedTagIds.value = selectedTagIds.value.filter((id) => id !== tagId);
-    excludedIds.value = [...excludedIds.value, tagId];
-  } else if (isTagExcluded(tagId)) {
+    if (props.allowExclude && tagId !== BLANK_FILTER_VALUE) excludedIds.value = [...excludedIds.value, tagId];
+  } else if (isTagExcluded({ tagId })) {
     excludedIds.value = excludedIds.value.filter((id) => id !== tagId);
+  } else if (tagId === BLANK_FILTER_VALUE) {
+    selectedTagIds.value = [BLANK_FILTER_VALUE, ...selectedTagIds.value];
   } else {
     selectedTagIds.value = [...selectedTagIds.value, tagId];
   }
