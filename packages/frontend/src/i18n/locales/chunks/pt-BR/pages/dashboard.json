@@ -92,7 +92,6 @@
           "description": "Escolha quais componentes entram na linha do saldo total.",
           "vehicles": "Veículos",
           "ventures": "Participações",
-          "realAssets": "Real assets",
           "loans": "Empréstimos",
           "loansTooltip": "Quando ativado, os saldos devedores dos seus empréstimos são subtraídos do total (patrimônio líquido real). Quando desativado, os empréstimos são ignorados e o total mostra só os bens.",
           "allIncluded": "Todos os componentes",
@@ -187,7 +186,6 @@
         "loadFailed": "Não foi possível carregar os dados do patrimônio líquido.",
         "components": {
           "ventures": "Participações",
-          "realAssets": "Real assets",
           "vehicles": "Veículos",
           "loans": "Empréstimos"
         },
@@ -195,8 +193,7 @@
           "title": "Incluir no patrimônio líquido",
           "loans": "Empréstimos",
           "vehicles": "Veículos",
-          "ventures": "Participações",
-          "realAssets": "Real assets"
+          "ventures": "Participações"
         },
         "trendTooltip": {
           "change": "Variação",

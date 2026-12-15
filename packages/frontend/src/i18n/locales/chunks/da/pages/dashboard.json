@@ -92,7 +92,6 @@
           "description": "Choose which components count toward the Total balance line.",
           "vehicles": "Vehicles",
           "ventures": "Ventures",
-          "realAssets": "Real assets",
           "loans": "Loans",
           "loansTooltip": "When on, your outstanding loan balances are subtracted from the total (true net worth). When off, loans are ignored so the total shows assets only.",
           "allIncluded": "All components",
@@ -187,7 +186,6 @@
         "loadFailed": "Couldn't load net worth data.",
         "components": {
           "ventures": "Ventures",
-          "realAssets": "Real assets",
           "vehicles": "Vehicles",
           "loans": "Loans"
         },
@@ -195,8 +193,7 @@
           "title": "Include in net worth",
           "loans": "Loans",
           "vehicles": "Vehicles",
-          "ventures": "Ventures",
-          "realAssets": "Real assets"
+          "ventures": "Ventures"
         },
         "trendTooltip": {
           "change": "Change",

@@ -469,7 +469,7 @@ const hasRealAssetsData = computed(
 // Same gating for loans; balances are negative, so check `!== 0` (not `> 0`) to detect any active loan.
 const hasLoanData = computed(() => !!balanceHistory.value && balanceHistory.value.some((i) => i.loansBalance !== 0));
 
-// Tooltip rows for vehicles/ventures/loans show when the component contributes
+// Tooltip rows for vehicles/ventures/real assets/loans show when the component contributes
 // to what the user is currently viewing — either it's flowing into the Total
 // (and Total is the selected line), or the user explicitly picked that
 // component's line from the dropdown. Hidden when toggled out of Total to
@@ -818,7 +818,7 @@ function openSpikePanel({ event, spike }: { event: MouseEvent; spike: SpikePoint
     const curr = chartData.value[spikeIndex]!;
     spikePanel.accountsDelta = curr.cashBalance - prev.cashBalance;
     spikePanel.portfoliosDelta = curr.portfoliosBalance - prev.portfoliosBalance;
-    spikePanel.realAssetsDelta = curr.realAssetsBalance - prev.realAssetsBalance;
+    spikePanel.realAssetsDelta = showRealAssetsRow.value ? curr.realAssetsBalance - prev.realAssetsBalance : 0;
   } else {
     spikePanel.accountsDelta = 0;
     spikePanel.portfoliosDelta = 0;

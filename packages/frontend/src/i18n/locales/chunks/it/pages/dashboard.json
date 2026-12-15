@@ -92,7 +92,6 @@
           "description": "Scegliere quali componenti contano nella linea del saldo totale.",
           "vehicles": "Veicoli",
           "ventures": "Venture capital",
-          "realAssets": "Asset reali",
           "loans": "Prestiti & Finanziamenti",
           "loansTooltip": "Se attivo, i debiti residui dei prestiti vengono sottratti dal totale (patrimonio netto reale). Se disattivo, i prestiti vengono ignorati e il totale mostra solo gli asset.",
           "allIncluded": "Tutti i componenti",
@@ -187,7 +186,6 @@
         "loadFailed": "Impossibile caricare i dati del patrimonio netto.",
         "components": {
           "ventures": "Venture capital",
-          "realAssets": "Asset reali",
           "vehicles": "Veicoli",
           "loans": "Prestiti & Finanziamenti"
         },
@@ -195,8 +193,7 @@
           "title": "Includi nel patrimonio netto",
           "loans": "Prestiti & Finanziamenti",
           "vehicles": "Veicoli",
-          "ventures": "Venture capital",
-          "realAssets": "Asset reali"
+          "ventures": "Venture capital"
         },
         "trendTooltip": {
           "change": "Variazione",

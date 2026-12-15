@@ -92,7 +92,6 @@
           "description": "Elija qué componentes cuentan hacia la línea de saldo Total.",
           "vehicles": "Vehículos",
           "ventures": "Proyectos",
-          "realAssets": "Real assets",
           "loans": "Préstamos",
           "loansTooltip": "Cuando está activado, sus saldos de préstamos pendientes se restan del total (patrimonio neto real). Cuando está desactivado, los préstamos se ignoran para que el total solo muestre los activos.",
           "allIncluded": "Todos los componentes",
@@ -187,7 +186,6 @@
         "loadFailed": "No se pudieron cargar los datos del patrimonio neto.",
         "components": {
           "ventures": "Proyectos",
-          "realAssets": "Real assets",
           "vehicles": "Vehículos",
           "loans": "Préstamos"
         },
@@ -195,8 +193,7 @@
           "title": "Incluir en el patrimonio neto",
           "loans": "Préstamos",
           "vehicles": "Vehículos",
-          "ventures": "Proyectos",
-          "realAssets": "Real assets"
+          "ventures": "Proyectos"
         },
         "trendTooltip": {
           "change": "Cambio",
