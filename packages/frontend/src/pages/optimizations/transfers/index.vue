@@ -32,7 +32,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import type { Period } from '@/composable/use-period-navigation';
 import { endOfDay, endOfMonth, isValid, parseISO, startOfDay, startOfMonth, subMonths } from 'date-fns';
 import { useRoute } from 'vue-router';
-import { HistoryIcon, LinkIcon, SearchXIcon, SparklesIcon } from '@lucide/vue';
+import { HistoryIcon, LinkIcon, SearchIcon, SearchXIcon, SparklesIcon } from '@lucide/vue';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { createReusableTemplate, useLocalStorage, useResizeObserver } from '@vueuse/core';
@@ -591,6 +591,10 @@ function handleTransactionClick(tx: TransactionModel, oppositeTx: TransactionMod
               {{ $t('optimizations.transferSuggestions.initial.description') }}
             </p>
           </div>
+          <Button class="mt-2 px-6" @click="scanFromScratch">
+            <SearchIcon class="size-4" />
+            {{ $t('common.actions.scan') }}
+          </Button>
         </div>
 
         <!-- Loading state -->
