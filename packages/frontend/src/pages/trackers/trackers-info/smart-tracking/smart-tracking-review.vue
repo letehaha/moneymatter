@@ -128,7 +128,7 @@ const PILL_CLASSES = {
 </script>
 
 <template>
-  <div class="border-t px-3 pt-2 pb-3 @md/tracker-tx:px-4">
+  <div class="border-t px-3 pt-2 pb-3 @md/tx-columns:px-4">
     <div class="flex items-center gap-2 py-1">
       <span class="text-muted-foreground flex-1 text-xs font-semibold tracking-wider uppercase">
         {{
@@ -137,7 +137,7 @@ const PILL_CLASSES = {
           })
         }}
       </span>
-      <div class="flex gap-1 @xl/tracker-tx:hidden">
+      <div class="flex gap-1 @xl/tx-columns:hidden">
         <Button size="sm" variant="ghost" :disabled="isBusy" @click="reject.mutate({ suggestionIds: allIds })">
           {{ $t('budgets.smartTracking.review.skipAll') }}
         </Button>
@@ -151,18 +151,18 @@ const PILL_CLASSES = {
       <li
         v-for="row in rows"
         :key="row.id"
-        class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-2 @xl/tracker-tx:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
+        class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-2 @xl/tx-columns:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
       >
         <CategoryCircle v-if="row.category" :category="row.category" />
         <span v-else class="bg-muted size-5 rounded-full" />
 
         <div class="min-w-0">
           <div class="flex min-w-0 items-baseline gap-2 text-sm">
-            <span class="hidden truncate @xl/tracker-tx:inline">
+            <span class="hidden truncate @xl/tx-columns:inline">
               {{ row.categoryName }}<span v-if="row.payee" class="text-muted-foreground"> · {{ row.payee }}</span>
             </span>
-            <span class="min-w-0 flex-1 truncate font-medium @xl/tracker-tx:hidden">{{ row.label }}</span>
-            <span :class="cn('text-amount shrink-0 whitespace-nowrap @xl/tracker-tx:hidden', row.amountClass)">
+            <span class="min-w-0 flex-1 truncate font-medium @xl/tx-columns:hidden">{{ row.label }}</span>
+            <span :class="cn('text-amount shrink-0 whitespace-nowrap @xl/tx-columns:hidden', row.amountClass)">
               {{ row.amount }}
             </span>
           </div>
@@ -177,12 +177,12 @@ const PILL_CLASSES = {
         </div>
 
         <span
-          :class="cn('text-amount hidden text-right text-sm whitespace-nowrap @xl/tracker-tx:block', row.amountClass)"
+          :class="cn('text-amount hidden text-right text-sm whitespace-nowrap @xl/tx-columns:block', row.amountClass)"
         >
           {{ row.amount }}
         </span>
 
-        <div class="text-muted-foreground hidden text-right text-xs @xl/tracker-tx:block">
+        <div class="text-muted-foreground hidden text-right text-xs @xl/tx-columns:block">
           <div>{{ row.date }}</div>
           <div v-if="row.account" class="flex items-center justify-end gap-1">
             <AccountLogo :account="row.account" class="size-3.5 rounded-sm" />
@@ -191,7 +191,7 @@ const PILL_CLASSES = {
         </div>
 
         <div class="flex items-center gap-1">
-          <div class="hidden gap-1 @xl/tracker-tx:flex">
+          <div class="hidden gap-1 @xl/tx-columns:flex">
             <Button
               size="sm"
               variant="soft-success"
@@ -216,7 +216,7 @@ const PILL_CLASSES = {
               {{ $t('budgets.smartTracking.review.skip') }}
             </Button>
           </div>
-          <div class="flex gap-1 @xl/tracker-tx:hidden">
+          <div class="flex gap-1 @xl/tx-columns:hidden">
             <DesktopOnlyTooltip :content="$t('budgets.smartTracking.review.add')">
               <Button
                 size="icon-sm"
@@ -253,7 +253,7 @@ const PILL_CLASSES = {
       </li>
     </ul>
 
-    <div class="hidden gap-2 pt-2 @xl/tracker-tx:flex">
+    <div class="hidden gap-2 pt-2 @xl/tx-columns:flex">
       <Button size="sm" :disabled="isBusy" @click="accept.mutate({ suggestionIds: allIds })">
         {{ $t('budgets.smartTracking.review.addAll', { count: rows.length }) }}
       </Button>

@@ -220,7 +220,7 @@ const chipClass = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-
       :link-to="{ name: ROUTES_NAMES.goals }"
     />
 
-    <div v-else-if="goal && isAccountsFetched" :key="goal.id" class="max-w-5xl">
+    <div v-else-if="goal && isAccountsFetched" :key="goal.id">
       <Callout v-if="isError" class="mb-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ $t('goals.details.staleData') }}</span>
@@ -314,7 +314,7 @@ const chipClass = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-
       <GoalFormDialog v-model:open="isEditOpen" :goal="goal" :initial-values="whatIfValues" />
     </div>
 
-    <div v-else-if="isError" class="max-w-5xl">
+    <div v-else-if="isError">
       <Card>
         <ErrorState :message="$t('goals.details.loadError')" @retry="refetch()" />
       </Card>

@@ -1,2 +1,7 @@
-export const TRACKER_ROW_GRID =
-  'grid min-h-13 grid-cols-[32px_minmax(0,1fr)_84px_36px] items-center gap-2 py-3 pr-2 pl-3 @2xl/trackers:grid-cols-[32px_minmax(0,1.6fr)_minmax(0,1fr)_130px_90px_28px] @2xl/trackers:gap-3 @2xl/trackers:px-4';
+// Rows are subgrids of one list grid, so content-sized tracks line up across every row.
+// Padding lives in the logo and menu tracks: padding on a subgrid row shifts its edge items without widening fixed tracks.
+// Tracks: logo, name, progress, limit, left, status, amount, menu (progress/status from @2xl, limit/left from @6xl).
+export const TRACKER_LIST_GRID =
+  'grid grid-cols-[44px_minmax(0,1fr)_fit-content(120px)_44px] gap-x-2 @2xl/trackers:grid-cols-[48px_minmax(0,1.6fr)_minmax(0,1fr)_fit-content(180px)_fit-content(140px)_44px] @2xl/trackers:gap-x-3 @6xl/trackers:grid-cols-[48px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(88px,max-content)_minmax(88px,max-content)_fit-content(196px)_fit-content(140px)_44px] @6xl/trackers:gap-x-4';
+
+export const TRACKER_ROW_GRID = 'col-span-full grid min-h-13 grid-cols-subgrid items-center py-3';

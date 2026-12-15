@@ -32,5 +32,5 @@ export const useGoalStatusText = () => {
   const targetDateText = ({ targetDate }: { targetDate: string | null }) =>
     targetDate ? t('goals.list.row.byDate', { date: formatMonth(targetDate) }) : t('goals.list.row.noDate');
 
-  return { statusText, targetDateText };
+  return { statusText, targetDateText, formatMonth };
 };

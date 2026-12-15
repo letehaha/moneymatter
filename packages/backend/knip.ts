@@ -34,6 +34,8 @@ const config: KnipConfig = {
     'umzug', // bundled with sequelize-cli
     // A test's `@jest-environment <rootDir>/...` docblock, read as a package name
     'vitest-environment-<rootDir>',
+    // Imported by tests/helpers/web-push.ts, but resolved to the local `declare module` in src/typings
+    'http_ece',
   ],
   rules: {
     duplicates: 'off',

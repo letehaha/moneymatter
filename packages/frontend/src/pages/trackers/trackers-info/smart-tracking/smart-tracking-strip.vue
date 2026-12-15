@@ -120,7 +120,7 @@ const hideTip = () => {
 
 <template>
   <div v-if="state !== 'hidden'" class="border-b">
-    <div class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-sm @md/tracker-tx:px-4">
+    <div class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-sm @md/tx-columns:px-4">
       <Loader2Icon
         v-if="state === 'scanning'"
         class="text-primary-text size-4 shrink-0 animate-spin motion-reduce:animate-none"
