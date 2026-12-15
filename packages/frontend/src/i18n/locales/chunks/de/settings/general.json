@@ -118,6 +118,11 @@
         "successNotification": "Einstellung für anstehende Transaktionen aktualisiert",
         "errorNotification": "Einstellung für anstehende Transaktionen konnte nicht aktualisiert werden"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Optionale Transaktionsfelder",
         "description": "Bietet eine Schaltfläche zum Schnellhinzufügen für diese Felder im Transaktionsformular an. Ein Feld, das bereits einen Wert enthält, wird immer angezeigt.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-App",
         "push": "Push (iOS-App)",
-        "email": "E-Mail"
+        "email": "E-Mail",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

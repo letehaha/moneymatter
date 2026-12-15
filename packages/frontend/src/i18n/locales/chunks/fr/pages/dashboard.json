@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Inclure les opérations prévisionnelles",
         "includePlannedTooltip": "Prendre en compte les opérations prévisionnelles en attente dans les chiffres de ce widget.",
-        "includePlannedSaveError": "Impossible d'enregistrer le paramètre des opérations prévisionnelles. Veuillez réessayer."
+        "includePlannedSaveError": "Impossible d'enregistrer le paramètre des opérations prévisionnelles. Veuillez réessayer.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
       "balanceTrend": {
         "title": "Évolution du solde",
@@ -59,6 +63,7 @@
           "realAssets": "Real assets",
           "priceDrivenChange": "Variation liée au cours — détails des opérations bientôt disponibles",
           "noSignificantTransactions": "Aucune opération significative pour cette date.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Voir toutes les opérations"
         },
         "spikeSettings": {
@@ -98,7 +103,10 @@
           "excluding": "Hors {items}"
         },
         "projection": {
-          "summary": "{amount} prévus · {count} opération prévisionnelle jusqu'au {date} | {amount} prévus · {count} opérations prévisionnelles jusqu'au {date}"
+          "summary": "{amount} prévus · {count} opération prévisionnelle jusqu'au {date} | {amount} prévus · {count} opérations prévisionnelles jusqu'au {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -501,11 +509,8 @@
         "excludeOutOfWalletDescription": "Masquer les virements avec des comptes non suivis",
         "balanceAdjustmentsTitle": "Ajustements de solde",
         "excludeBalanceAdjustmentsDescription": "Masquer les opérations d'ajustement de solde",
-        "plannedTitle": "Opérations prévisionnelles",
-        "excludePlannedDescription": "Masquer les opérations prévisionnelles en attente de la liste",
-        "scheduledTitle": "Scheduled payments",
-        "excludeScheduledDescription": "Hide upcoming and overdue subscription payments from the list",
-        "scheduledSaveError": "Failed to update scheduled payments setting",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Aucune exclusion",
         "tagsStyleTitle": "Étiquettes",
         "tagsStyleNames": "Noms",

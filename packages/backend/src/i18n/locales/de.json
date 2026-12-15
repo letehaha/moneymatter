@@ -876,6 +876,7 @@
     "summaryBaseCurrencyNotSet": "Basiswährung ist nicht festgelegt. Stelle in deinen Einstellungen eine Standardwährung ein, um die Abonnement-Übersicht anzuzeigen.",
     "payeeNotFoundOrNotBelongToUser": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Nutzer.",
     "tagsNotFoundOrNotBelongToUser": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Nutzer.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatische Erfassung erfordert ein Konto, damit die gebuchte Transaktion zugewiesen werden kann.",
@@ -1030,6 +1031,16 @@
   "backgroundJobs": {
     "notFound": "Diese Aufgabe läuft nicht mehr – der Server wurde möglicherweise neu gestartet. Bitte versuche es erneut."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "Dieser Geschenkgutschein ist nicht gültig. Prüfe ihn auf Tippfehler.",
     "alreadyRedeemed": "Dieser Geschenkgutschein wurde bereits eingelöst.",
@@ -1050,5 +1061,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

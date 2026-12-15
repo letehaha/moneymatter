@@ -215,7 +215,7 @@
     "intervalOutOfRange": "Questo intervallo è troppo lungo per questa cadenza.",
     "secondAnchorDayRequired": "Un piano quindicinale richiede un secondo giorno del mese.",
     "secondAnchorDayNotAllowed": "Un secondo giorno del mese si applica solo ai piani quindicinali.",
-    "semiMonthlyDaysTooClose": "I due giorni di un piano quindicinale devono distare almeno 10 giorni.",
+    "semiMonthlyDaysTooClose": "I due giorni di un piano quindicinale devono distare almeno 10 giorni, anche a febbraio.",
     "accountNotFound": "Uno dei conti selezionati non è stato trovato.",
     "lineNotFound": "Voce di budget non trovata.",
     "goalNotFound": "Obiettivo di budget non trovato.",
@@ -768,7 +768,7 @@
       "communication": "Comunicazione, PC",
       "financial-expenses": "Spese finanziarie",
       "investments": "Investimenti",
-      "business": "Business",
+      "business": "Attività Lavorativa",
       "income": "Entrate",
       "other": "Altro"
     },
@@ -850,9 +850,9 @@
         "collections": "Collezionismo"
       },
       "business": {
-        "software-services": "Software & services",
-        "equipment": "Equipment",
-        "accounting-legal": "Accounting & legal"
+        "software-services": "Servizi & Software",
+        "equipment": "Dotazioni",
+        "accounting-legal": "Contabilità e Spese Legali"
       },
       "income": {
         "wage-invoices": "Stipendio & Fatture",
@@ -876,6 +876,7 @@
     "summaryBaseCurrencyNotSet": "La valuta di base non è impostata. Impostare una valuta predefinita nelle impostazioni per vedere il riepilogo abbonamenti.",
     "payeeNotFoundOrNotBelongToUser": "Beneficiario non trovato o non appartenente all'utente.",
     "tagsNotFoundOrNotBelongToUser": "Una o più etichette non sono state trovate o non appartengono all'utente.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "La registrazione automatica richiede un conto su cui registrare la transazione.",
@@ -891,9 +892,9 @@
         "countOutOfRange": "Il numero di intervalli deve essere compreso tra {{min}} e {{max}} per questa unità."
       },
       "semiMonthly": {
-        "daysRequired": "A twice-a-month schedule needs both payment days.",
-        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
-        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
+        "daysRequired": "Una pianificazione due volte al mese richiede entrambi i giorni di pagamento.",
+        "daysConflict": "I giorni di pagamento si possono impostare solo con una pianificazione due volte al mese.",
+        "daysTooClose": "I due giorni di pagamento devono essere distanti almeno {{days}} giorni, anche a febbraio."
       }
     }
   },
@@ -1030,6 +1031,16 @@
   "backgroundJobs": {
     "notFound": "Questa attività non è più in esecuzione: il server potrebbe essere stato riavviato. Riprovare."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "Questo codice regalo non è valido. Verificare che non contenga errori di battitura.",
     "alreadyRedeemed": "Questo codice regalo è già stato riscattato.",
@@ -1050,5 +1061,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "La configurazione è già stata completata."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

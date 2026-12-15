@@ -876,6 +876,7 @@
     "summaryBaseCurrencyNotSet": "A moeda base não está definida. Defina uma moeda padrão nas configurações para ver o resumo dos pagamentos recorrentes.",
     "payeeNotFoundOrNotBelongToUser": "Favorecido não encontrado ou não pertence ao usuário.",
     "tagsNotFoundOrNotBelongToUser": "Uma ou mais tags não foram encontradas ou não pertencem ao usuário.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "O registro automático precisa de uma conta para ter onde lançar a transação.",
@@ -1030,6 +1031,16 @@
   "backgroundJobs": {
     "notFound": "Esta tarefa não está mais em execução — o servidor pode ter sido reiniciado. Tente de novo."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "This gift code isn't valid. Check it for typos.",
     "alreadyRedeemed": "This gift code has already been redeemed.",
@@ -1050,5 +1061,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

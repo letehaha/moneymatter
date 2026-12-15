@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "notifications": {
+      "thisDevice": {
+        "title": "Oznámenia v prehliadači",
+        "toggleLabel": "Oznámenia v prehliadači na tomto zariadení",
+        "toggleDescription": "Oznámenia prichádzajú do tohto prehliadača, aj keď je karta alebo celý prehliadač zatvorený.",
+        "unsupported": "Tento prehliadač nemôže prijímať push oznámenia. Ak ich chcete zapnúť, otvorte MoneyMatter v aktuálnej verzii prehliadača Chrome, Edge, Firefox alebo Safari.",
+        "needsHomeScreen": "Najprv pridajte MoneyMatter na plochu: Zdieľať → Pridať na plochu. Potom ho otvorte odtiaľ a zapnite túto možnosť.",
+        "denied": "Oznámenia sú pre tento web zablokované, preto sa prehliadač už znova nespýta.",
+        "braveBlocked": "Brave predvolene blokuje oznámenia v prehliadači. Otvorte {url}, zapnite „Use Google services for push messaging“, reštartujte Brave a skúste to znova.",
+        "pushServiceUnreachable": "Službu push tohto prehliadača sa nepodarilo kontaktovať. Môže ju blokovať VPN, firewall alebo blokovač reklám, prípadne tento prehliadač push oznámenia nepodporuje.",
+        "blockedHint": {
+          "chrome": "Kliknite na ikonu vľavo od panela s adresou, otvorte Nastavenia webu a pri položke Upozornenia nastavte Povoliť.",
+          "edge": "Kliknite na ikonu vľavo od panela s adresou, otvorte Povolenia pre túto lokalitu a pri položke Oznámenia nastavte Povoliť.",
+          "firefox": "Kliknite na ikonu vľavo od panela s adresou, zrušte zablokované povolenie Oznámenia a potom stránku načítajte znova.",
+          "safari": "Otvorte Safari → Nastavenia → Webové stránky → Hlásenia a pre tento web nastavte Povoliť.",
+          "ios": "Otvorte Nastavenia → Hlásenia → MoneyMatter a zapnite Povoliť hlásenia.",
+          "other": "Povoľte oznámenia pre tento web v nastaveniach webu vo svojom prehliadači a potom stránku načítajte znova."
+        },
+        "tapAgain": "Prehliadač mal ešte uložený starší odber. Bol odstránený, preto túto možnosť zapnite znova.",
+        "setupFailed": "Oznámenia sa na tomto zariadení nepodarilo nastaviť. Skontrolujte pripojenie a skúste to znova.",
+        "toasts": {
+          "enabled": "Oznámenia sú na tomto zariadení zapnuté",
+          "disabled": "Oznámenia sú na tomto zariadení vypnuté",
+          "denied": "Oznámenia sú zablokované v nastaveniach prehliadača",
+          "dismissed": "Žiadosť o povolenie bola zamietnutá. Ak chcete povoliť oznámenia, zapnite túto možnosť znova.",
+          "tapAgain": "Na dokončenie túto možnosť zapnite ešte raz",
+          "failed": "Oznámenia na tomto zariadení sa nepodarilo zapnúť",
+          "disableFailed": "Oznámenia na tomto zariadení sa nepodarilo vypnúť"
+        }
+      },
+      "devices": {
+        "title": "Vaše zariadenia",
+        "description": "Prehliadače, ktoré dostávajú oznámenia pre váš účet.",
+        "loadFailed": "Zariadenia sa nepodarilo načítať.",
+        "thisDeviceBadge": "Toto zariadenie",
+        "unnamed": "Zariadenie bez názvu",
+        "lastSuccess": "Posledné doručenie: {time}",
+        "never": "Zatiaľ nedoručené",
+        "remove": "Odstrániť zariadenie",
+        "removeDialog": {
+          "title": "Odstrániť toto zariadenie?",
+          "description": "Zariadenie {device} prestane dostávať oznámenia, kým ich na ňom znova nezapnete.",
+          "thisDeviceNote": "Toto je prehliadač, ktorý práve používate. Jeho povolenie na oznámenia zostane nezmenené.",
+          "confirm": "Odstrániť"
+        },
+        "toasts": {
+          "removed": "Zariadenie bolo odstránené",
+          "removeFailed": "Zariadenie sa nepodarilo odstrániť"
+        },
+        "empty": {
+          "title": "Zatiaľ žiadne zariadenia",
+          "description": "Zapnite oznámenia v prehliadači a zobrazí sa tu.",
+          "action": "Zapnúť na tomto zariadení"
+        },
+        "test": {
+          "button": "Odoslať testovacie oznámenie",
+          "result": "Testovacie oznámenie: odoslané: {sent}, neúspešné: {failed}, odstránené: {removed}",
+          "failed": "Testovacie oznámenie sa nepodarilo odoslať."
+        }
+      },
+      "browserNeedsDevice": "Možnosť Prehliadač funguje, keď sú oznámenia v prehliadači zapnuté aspoň na jednom zariadení. Zapnite ich pre toto zariadenie nižšie."
+    }
+  }
+}
