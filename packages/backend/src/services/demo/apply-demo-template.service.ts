@@ -328,7 +328,7 @@ export async function applyDemoTemplate({
     });
   }
 
-  await setupDashboardSettings({ userId, categoryMap });
+  await setupDashboardSettings({ userId, categoryMap, tagMap });
   await setupVehicles({ userId, referenceDate });
   await setupAssets({ userId, referenceDate });
   await setupLoans({ userId, referenceDate });

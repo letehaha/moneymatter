@@ -292,14 +292,21 @@ export async function createTrackers({
 
 const DEMO_WATCHLIST_CATEGORY_KEYS = ['food', 'housing', 'transportation', 'life', 'income'];
 
+const DEMO_TAG_ANALYSIS_TAG_KEYS = ['want', 'need', 'must'];
+
 export async function setupDashboardSettings({
   userId,
   categoryMap,
+  tagMap,
 }: {
   userId: number;
   categoryMap: Map<string, string>;
+  tagMap: Map<string, string>;
 }): Promise<void> {
   const selectedCategoryIds = DEMO_WATCHLIST_CATEGORY_KEYS.map((key) => categoryMap.get(key)).filter(
+    (id): id is string => id !== undefined,
+  );
+  const tagIds = DEMO_TAG_ANALYSIS_TAG_KEYS.map((key) => tagMap.get(key)).filter(
     (id): id is string => id !== undefined,
   );
 
@@ -312,15 +319,19 @@ export async function setupDashboardSettings({
     ...(incomeCategoryId && { incomeCategoryIds: [incomeCategoryId] }),
     dashboard: {
       widgets: [
-        { widgetId: 'balance-trend', colSpan: 2, rowSpan: 1 },
-        { widgetId: 'latest-records', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'cash-flow', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'spending-categories', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'fire-progress', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'category-spending-tracker', colSpan: 1, rowSpan: 1, config: { selectedCategoryIds } },
-        { widgetId: 'credit-utilization', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'subscriptions-overview', colSpan: 1, rowSpan: 1 },
-        { widgetId: 'taxes', colSpan: 1, rowSpan: 1 },
+        { widgetId: 'balance-trend', x: 0, y: 0, w: 5, h: 7 },
+        { widgetId: 'latest-records', x: 5, y: 0, w: 4, h: 7 },
+        { widgetId: 'spending-categories', x: 9, y: 0, w: 3, h: 6 },
+        { widgetId: 'category-spending-tracker', x: 9, y: 6, w: 3, h: 5, config: { selectedCategoryIds } },
+        { widgetId: 'cash-flow', x: 0, y: 7, w: 3, h: 7 },
+        { widgetId: 'spending-pace', x: 3, y: 7, w: 3, h: 4 },
+        { widgetId: 'tag-analysis', x: 6, y: 7, w: 3, h: 5, config: { tagIds } },
+        { widgetId: 'assets-liabilities', x: 3, y: 11, w: 3, h: 7 },
+        { widgetId: 'net-worth', x: 9, y: 11, w: 3, h: 7 },
+        { widgetId: 'taxes', x: 6, y: 12, w: 3, h: 6 },
+        { widgetId: 'subscriptions-overview', x: 0, y: 14, w: 3, h: 4 },
+        { widgetId: 'fire-progress', x: 0, y: 18, w: 6, h: 6 },
+        { widgetId: 'credit-utilization', x: 6, y: 18, w: 6, h: 6 },
       ],
     },
   };
