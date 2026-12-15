@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE } from '@bt/shared/types';
+import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE, MONOBANK_HISTORY_START } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -539,7 +539,7 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
     });
 
     describe('Date range validation', () => {
-      it('should reject date range exceeding 1 year', async () => {
+      it('lets Monobank load more than 1 year, but not before Monobank existed', async () => {
         const { connectionId } = await helpers.bankDataProviders.connectProvider({
           providerType: BANK_PROVIDER_TYPE.MONOBANK,
           credentials: { apiToken: VALID_MONOBANK_TOKEN },
@@ -559,17 +559,31 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
 
         const accountId = syncedAccounts[0]!.id;
 
-        const from = subDays(new Date(), 400); // More than 1 year
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        const beforeLaunch = await helpers.bankDataProviders.loadTransactionsForPeriod({
           connectionId,
           accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
+          from: subDays(new Date(MONOBANK_HISTORY_START), 1).toISOString(),
+          to: new Date().toISOString(),
         });
+        expect(beforeLaunch.status).toEqual(ERROR_CODES.ValidationError);
 
-        expect(result.status).toEqual(ERROR_CODES.ValidationError);
+        global.mswMockServer.use(getMonobankTransactionsMock({ response: [] }));
+
+        const loadResult = await helpers.bankDataProviders.loadTransactionsForPeriod({
+          connectionId,
+          accountId,
+          from: subDays(new Date(), 400).toISOString(),
+          to: new Date().toISOString(),
+          raw: true,
+        });
+        expect(loadResult.totalBatches).toBe(13);
+
+        const jobResult = await helpers.bankDataProviders.waitForSyncJobsToComplete({
+          connectionId,
+          jobGroupId: loadResult.jobGroupId,
+          timeoutMs: 20000,
+        });
+        expect(jobResult.status).toBe('completed');
       });
 
       it('should reject invalid date range (from > to)', async () => {

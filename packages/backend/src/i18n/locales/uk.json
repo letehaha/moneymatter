@@ -435,6 +435,7 @@
     "providerNotAvailable": "Цей провайдер недоступний для нових підключень.",
     "monobank": {
       "invalidCredentialsFormat": "Недійсний формат облікових даних для Monobank",
+      "fromBeforeHistoryStart": "У Monobank немає даних до {date}. Виберіть пізнішу дату початку.",
       "invalidApiToken": "Недійсний API-токен Monobank",
       "rateLimitExceeded": "Перевищено ліміт запитів до API Monobank. Спробуйте ще раз через хвилину.",
       "accountReconnectRequired": "Цей рахунок більше не доступний у Monobank. Будь ласка, перепідключіть Monobank, щоб відновити синхронізацію.",

@@ -52,6 +52,13 @@ export enum BANK_PROVIDER_TYPE {
   PLAID = 'plaid',
 }
 
+/** Monobank launched in November 2017; nothing older exists to load. A string, so no caller can mutate a shared Date. */
+export const MONOBANK_HISTORY_START = '2017-11-01T00:00:00Z';
+/** Monobank's statement API returns at most 31 days per request, one request per minute. */
+export const MONOBANK_MAX_DAYS_PER_REQUEST = 31;
+/** A full-history load stops after this many empty requests (~months) in a row: the account's history has ended. */
+export const MONOBANK_HISTORY_END_EMPTY_REQUESTS = 6;
+
 export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES> = {
   [BANK_PROVIDER_TYPE.MONOBANK]: ACCOUNT_TYPES.monobank,
   [BANK_PROVIDER_TYPE.ENABLE_BANKING]: ACCOUNT_TYPES.enableBanking,

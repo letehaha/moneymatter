@@ -496,6 +496,8 @@ export abstract class BaseBankDataProvider {
     userId: number;
     from: Date;
     to: Date;
+    /** "All available": `from` is only a floor, so the provider may stop once the account's history ends. */
+    allHistory?: boolean;
   }): Promise<LoadTransactionsForPeriodResult>;
 
   /**
