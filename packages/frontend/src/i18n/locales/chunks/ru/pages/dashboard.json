@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Учитывать запланированные транзакции",
         "includePlannedTooltip": "Учитывать ожидающие запланированные транзакции в показателях этого виджета.",
-        "includePlannedSaveError": "Не удалось сохранить настройку запланированных транзакций. Попробуйте снова."
+        "includePlannedSaveError": "Не удалось сохранить настройку запланированных транзакций. Попробуйте снова.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
       "balanceTrend": {
         "title": "Динамика баланса",
@@ -59,6 +63,7 @@
           "realAssets": "Real assets",
           "priceDrivenChange": "Изменение из-за цены — сведения о транзакциях появятся позже",
           "noSignificantTransactions": "На эту дату нет значимых транзакций.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Показать все транзакции"
         },
         "spikeSettings": {
@@ -98,7 +103,10 @@
           "excluding": "Исключено: {items}"
         },
         "projection": {
-          "summary": "Прогноз {amount} · {count} запланированная запись до {date} | Прогноз {amount} · {count} запланированные записи до {date} | Прогноз {amount} · {count} запланированных записей до {date}"
+          "summary": "Прогноз {amount} · {count} запланированная запись до {date} | Прогноз {amount} · {count} запланированные записи до {date} | Прогноз {amount} · {count} запланированных записей до {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -249,12 +257,12 @@
         "onTrackFor": "Прогноз {amount}",
         "vsComparison": "{percent} в сравнении с {name}",
         "comparison": {
-          "average": "В среднем за {n} мес"
+          "average": "за {n} мес"
         },
         "stats": {
           "byToday": "{name} by today",
           "total": "{name} total",
-          "daysLeft": "Days left"
+          "daysLeft": "Осталось дней"
         },
         "chart": {
           "today": "Сегодня",
@@ -331,11 +339,11 @@
       "budget": {
         "spent": "израсходовано",
         "ringLabel": "{percent}% of the budget is spent",
-        "leftOf": "left of {total}",
+        "leftOf": "из {total}",
         "overOf": "over the {total} budget",
         "headerLeft": "Осталось {amount}",
         "headerOver": "{amount} over",
-        "daysLeft": "{count} day left | {count} days left",
+        "daysLeft": "ещё {count} день | ещё {count} дней",
         "lastDay": "Last day of the period",
         "empty": "Нет бюджетов",
         "create": "Составить бюджет",
@@ -349,7 +357,7 @@
         "net": "Net",
         "noLimit": "No limit",
         "empty": "No trackers yet",
-        "ended": "Ended",
+        "ended": "Завершён",
         "create": "Создать трекер"
       },
       "tagAnalysis": {
@@ -501,11 +509,8 @@
         "excludeOutOfWalletDescription": "Скрывать переводы на счета и со счетов, которые вы не отслеживаете",
         "balanceAdjustmentsTitle": "Корректировки баланса",
         "excludeBalanceAdjustmentsDescription": "Скрывать транзакции корректировки баланса",
-        "plannedTitle": "Запланированные транзакции",
-        "excludePlannedDescription": "Скрывать ожидающие запланированные транзакции из списка",
-        "scheduledTitle": "Scheduled payments",
-        "excludeScheduledDescription": "Hide upcoming and overdue subscription payments from the list",
-        "scheduledSaveError": "Failed to update scheduled payments setting",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Ничего не исключено",
         "tagsStyleTitle": "Tags",
         "tagsStyleNames": "Names",

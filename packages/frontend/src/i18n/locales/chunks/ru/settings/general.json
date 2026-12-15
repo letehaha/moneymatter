@@ -118,6 +118,11 @@
         "successNotification": "Настройка предстоящих транзакций обновлена",
         "errorNotification": "Не удалось обновить настройку предстоящих транзакций"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Необязательные поля транзакции",
         "description": "Дополнительные поля формы транзакции. Поле, в котором уже есть значение, отображается всегда.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (iOS app)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

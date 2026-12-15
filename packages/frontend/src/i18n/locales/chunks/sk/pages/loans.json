@@ -169,14 +169,16 @@
       },
       "tabs": {
         "activity": "Aktivita",
-        "payoffPlan": "Plán splácania"
+        "payoffPlan": "Plán splácania",
+        "history": "History"
       },
       "activity": {
         "filterLabel": "Zobraziť",
         "filters": {
           "all": "Všetko",
           "payments": "Platby",
-          "changes": "Zmeny"
+          "changes": "Zmeny",
+          "notSplit": "Not split"
         },
         "upcoming": "Nadchádzajúce",
         "scheduledPayment": "Naplánovaná platba",
@@ -186,7 +188,88 @@
         "loadingOlder": "Načítava sa staršia aktivita",
         "empty": {
           "title": "Zatiaľ žiadna aktivita",
-          "description": "Tu sa zobrazia platby a zmeny tohto úveru."
+          "description": "Tu sa zobrazia platby a zmeny tohto úveru.",
+          "allSplit": "All payments are split"
+        }
+      },
+      "history": {
+        "loading": "Loading payment history",
+        "loadError": "Couldn't load the payment history.",
+        "chartLabel": "How each payment splits into principal, interest and fees, {caption}",
+        "caption": {
+          "month": "{range} · by month",
+          "quarter": "{range} · average per month, by quarter",
+          "year": "{range} · average per month, by year"
+        },
+        "view": {
+          "label": "Chart type",
+          "bars": "Bars",
+          "trends": "Trends"
+        },
+        "periods": {
+          "label": "Period",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "allTime": "All time",
+          "lastYears": "Last {count} year | Last {count} years",
+          "short": {
+            "oneYear": "1Y",
+            "yearToDate": "YTD",
+            "allTime": "All",
+            "custom": "Custom",
+            "years": "{count}Y"
+          }
+        },
+        "bars": {
+          "rateUp": "Rate ↑",
+          "rateDown": "Rate ↓"
+        },
+        "tooltip": {
+          "title": "{period} · {count} payment | {period} · {count} payments",
+          "perMonth": "{amount} avg per month"
+        },
+        "drift": {
+          "single": "{part}: {value}",
+          "everyMonth": "{part}: {value} every month",
+          "sameAs": "{part}: {value}, same as {period}",
+          "since": "{part}: {change} since {period}"
+        },
+        "trends": {
+          "lastPayment": "Last payment · {period}",
+          "avgPerMonth": "{period} · avg per month",
+          "ownScale": "Each line has its own scale",
+          "lineLabel": "{part} trend",
+          "onlyOne": "Only one payment so far",
+          "sameEveryMonth": "Same every month",
+          "sameAs": "Same as {period}",
+          "since": "{change} since {period}"
+        },
+        "notes": {
+          "rateChange": "{period}: rate {from}% → {to}%",
+          "singlePayment": "Changes show from the second payment.",
+          "noInterest": "No interest on this loan."
+        },
+        "unsplit": {
+          "one": "1 payment isn't fully split yet ({period}). The changes above leave it out.",
+          "splitIt": "Split it",
+          "many": "{count} of {total} payment isn't fully split yet. The changes above use the other {rest}. | {count} of {total} payments aren't fully split yet. The changes above use the other {rest}.",
+          "showNotSplit": "Show not split payments"
+        },
+        "empty": {
+          "noPayments": {
+            "title": "No payments yet",
+            "description": "Record a payment or link past ones, and their split shows up here."
+          },
+          "nothingSplit": {
+            "title": "Split your payments to see this history",
+            "description": "The payment doesn't say how much went to principal, interest and fees yet. | None of the {count} payments say how much went to principal, interest and fees yet."
+          },
+          "noneInPeriod": {
+            "title": "No payments from {from} to {to}",
+            "firstPayment": "This loan's first payment is in {period}.",
+            "lastPayment": "This loan's last payment is in {period}.",
+            "showAllTime": "Show all time"
+          }
         }
       },
       "missingPayments": {
@@ -245,6 +328,12 @@
         "applyConfirmTitle": "Použiť ako plánovanú splátku?",
         "applyConfirmDescription": "Týmto sa plánovaná mesačná splátka pôžičky nastaví na {amount}.",
         "applySuccess": "Plánovaná splátka aktualizovaná.",
+        "monthlyPrincipalLabel": "Monthly principal",
+        "fixedPrincipalHint": "The same principal is paid off every month; interest on the remaining balance comes on top.",
+        "applyAsFixedPrincipal": "Apply as fixed principal",
+        "applyFixedConfirmTitle": "Update fixed principal?",
+        "applyFixedConfirmDescription": "Set the fixed monthly principal to {amount}?",
+        "applyFixedSuccess": "Fixed principal updated.",
         "applyError": "Plánovanú splátku sa nepodarilo aktualizovať. Skúste to znova, prosím.",
         "belowInterest": "Táto splátka nepokrýva mesačný úrok, preto zostatok nikdy neklesne.",
         "paidOff": "Táto pôžička je splatená — nie je čo projektovať.",

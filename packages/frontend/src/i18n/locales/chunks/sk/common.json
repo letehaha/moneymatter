@@ -375,6 +375,7 @@
     "title": "Upozornenia",
     "markAllAsRead": "Označiť všetky ako prečítané",
     "empty": "Zatiaľ žiadne upozornenia",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Upozornenia",
     "closeToast": "Zavrieť upozornenie",
     "dismiss": "Zavrieť oznámenie",

@@ -375,6 +375,7 @@
     "title": "Notificaciones",
     "markAllAsRead": "Marcar todas como leídas",
     "empty": "No hay notificaciones todavía",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Notificaciones",
     "closeToast": "Cerrar notificación",
     "dismiss": "Dismiss notification",

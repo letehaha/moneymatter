@@ -118,6 +118,11 @@
         "successNotification": "Impostazione delle transazioni in scadenza aggiornata",
         "errorNotification": "Impossibile aggiornare l'impostazione delle transazioni in scadenza"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Campi della transazione opzionali",
         "description": "Offrire un pulsante di aggiunta rapida per questi campi nel modulo della transazione. Un campo che contiene già un valore viene sempre mostrato.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (app iOS)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

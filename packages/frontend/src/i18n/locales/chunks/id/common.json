@@ -375,6 +375,7 @@
     "title": "Notifikasi",
     "markAllAsRead": "Tandai semua sudah dibaca",
     "empty": "Belum ada notifikasi",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Notifikasi",
     "closeToast": "Tutup notifikasi",
     "dismiss": "Dismiss notification",

@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Incluir transacciones planificadas",
         "includePlannedTooltip": "Contar las transacciones planificadas pendientes en las cifras de este widget.",
-        "includePlannedSaveError": "No se pudo guardar la configuración de transacciones planificadas. Inténtelo de nuevo."
+        "includePlannedSaveError": "No se pudo guardar la configuración de transacciones planificadas. Inténtelo de nuevo.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
       "balanceTrend": {
         "title": "Tendencia de saldo",
@@ -59,6 +63,7 @@
           "realAssets": "Real assets",
           "priceDrivenChange": "Cambio impulsado por precios — detalles de transacciones próximamente",
           "noSignificantTransactions": "No hay transacciones significativas para esta fecha.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Ver todas las transacciones"
         },
         "spikeSettings": {
@@ -98,7 +103,10 @@
           "excluding": "Excluyendo {items}"
         },
         "projection": {
-          "summary": "{amount} previsto · {count} movimiento planificado hasta {date} | {amount} previsto · {count} movimientos planificados hasta {date}"
+          "summary": "{amount} previsto · {count} movimiento planificado hasta {date} | {amount} previsto · {count} movimientos planificados hasta {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -501,11 +509,8 @@
         "excludeOutOfWalletDescription": "Ocultar ajustes de saldo y otras transferencias fuera de cartera",
         "balanceAdjustmentsTitle": "Ajustes de saldo",
         "excludeBalanceAdjustmentsDescription": "Ocultar transacciones de ajuste de saldo",
-        "plannedTitle": "Transacciones planificadas",
-        "excludePlannedDescription": "Ocultar de la lista las transacciones planificadas pendientes",
-        "scheduledTitle": "Pagos programados",
-        "excludeScheduledDescription": "Ocultar pagos de suscripción próximos y vencidos de la lista",
-        "scheduledSaveError": "No se pudo actualizar la configuración de los pagos programados",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Nada excluido",
         "tagsStyleTitle": "Etiquetas",
         "tagsStyleNames": "Nombres",

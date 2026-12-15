@@ -305,6 +305,9 @@
       "startDateTooltip": "Дата выдачи кредита — когда вы впервые его получили. Она носит информационный характер и не изменяет текущий остаток задолженности или прогноз погашения.",
       "plannedPaymentLabel": "Плановый ежемесячный платёж",
       "plannedPaymentPlaceholder": "Сколько вы фактически платите",
+      "fixedPrincipalLabel": "Fixed monthly principal",
+      "fixedPrincipalPlaceholder": "Optional",
+      "fixedPrincipalHint": "For loans that pay off the same principal every month, like Swedish mortgages. Payments pre-fill this principal and put the rest into interest.",
       "minPaymentLabel": "Минимальный ежемесячный платёж",
       "minPaymentPlaceholder": "Необязательно, от кредитора",
       "paymentDayLabel": "День платежа в месяце",
@@ -316,6 +319,7 @@
       "currentBalanceLabel": "Текущий остаток задолженности",
       "balanceAsOfLabel": "Баланс на дату",
       "balanceAsOfPlaceholder": "ДД/ММ/ГГГГ",
+      "balanceAsOfHint": "The balance on this date, before that day's payments. Linked payments from this date on reduce it.",
       "securedByLabel": "What does it pay for?",
       "securedByPlaceholder": "Not linked",
       "applyToPaymentsTitle": "Apply to existing payments?",
@@ -374,6 +378,8 @@
           "interestDescription": "Principal pays down your debt and isn't counted as spending.",
           "spendingAmount": "{amount} spending",
           "toLoanAmount": "{amount} to loan",
+          "paymentTagsLabel": "Tags for payments",
+          "paymentTagsHint": "Added to each new payment on this loan.",
           "howItWorks": "How it works",
           "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
         }

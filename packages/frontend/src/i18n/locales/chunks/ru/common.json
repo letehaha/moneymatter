@@ -375,6 +375,7 @@
     "title": "Уведомления",
     "markAllAsRead": "Отметить все как прочитанные",
     "empty": "Уведомлений пока нет",
+    "notFound": "This notification is no longer available",
     "containerAriaLabel": "Уведомления",
     "closeToast": "Закрыть уведомление",
     "dismiss": "Dismiss notification",
