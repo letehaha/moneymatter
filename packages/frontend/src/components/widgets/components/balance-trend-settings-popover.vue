@@ -110,6 +110,16 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+              <span class="text-sm font-medium">
+                {{ t('dashboard.widgets.balanceTrend.componentsSettings.realAssets') }}
+              </span>
+              <Switch
+                :model-value="persistedSettings.includeRealAssetsInTotal"
+                @update:model-value="onIncludeRealAssetsToggle"
+              />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
               <div class="flex items-center gap-1">
                 <span class="text-sm font-medium">
                   {{ t('dashboard.widgets.balanceTrend.componentsSettings.loans') }}
@@ -262,6 +272,7 @@ const saveWidgetConfig =
 const FIT_TO_LATEST_DATA_DEFAULT = true;
 const INCLUDE_VEHICLES_DEFAULT = true;
 const INCLUDE_VENTURES_DEFAULT = true;
+const INCLUDE_REAL_ASSETS_DEFAULT = true;
 const INCLUDE_LOANS_DEFAULT = true;
 
 const persistedSettings = computed(() => {
@@ -274,6 +285,7 @@ const persistedSettings = computed(() => {
     fitToLatestData: (cfg?.fitToLatestData as boolean | undefined) ?? FIT_TO_LATEST_DATA_DEFAULT,
     includeVehiclesInTotal: (cfg?.includeVehiclesInTotal as boolean | undefined) ?? INCLUDE_VEHICLES_DEFAULT,
     includeVenturesInTotal: (cfg?.includeVenturesInTotal as boolean | undefined) ?? INCLUDE_VENTURES_DEFAULT,
+    includeRealAssetsInTotal: (cfg?.includeRealAssetsInTotal as boolean | undefined) ?? INCLUDE_REAL_ASSETS_DEFAULT,
     includeLoansInTotal: (cfg?.includeLoansInTotal as boolean | undefined) ?? INCLUDE_LOANS_DEFAULT,
   };
 });
@@ -293,6 +305,9 @@ const includeInTotalSummary = computed(() => {
   }
   if (!persistedSettings.value.includeVenturesInTotal) {
     excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.ventures'));
+  }
+  if (!persistedSettings.value.includeRealAssetsInTotal) {
+    excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.realAssets'));
   }
   if (!persistedSettings.value.includeLoansInTotal) {
     excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.loans'));
@@ -397,6 +412,10 @@ function onIncludeVehiclesToggle(value: boolean) {
 
 function onIncludeVenturesToggle(value: boolean) {
   persistConfig({ includeVenturesInTotal: value });
+}
+
+function onIncludeRealAssetsToggle(value: boolean) {
+  persistConfig({ includeRealAssetsInTotal: value });
 }
 
 function onIncludeLoansToggle(value: boolean) {

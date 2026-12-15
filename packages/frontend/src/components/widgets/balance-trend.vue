@@ -355,6 +355,10 @@ const includeVenturesInTotal = computed<boolean>(() => {
   const cfg = widgetConfigRef?.value?.config;
   return (cfg?.includeVenturesInTotal as boolean | undefined) ?? true;
 });
+const includeRealAssetsInTotal = computed<boolean>(() => {
+  const cfg = widgetConfigRef?.value?.config;
+  return (cfg?.includeRealAssetsInTotal as boolean | undefined) ?? true;
+});
 const includeLoansInTotal = computed<boolean>(() => {
   const cfg = widgetConfigRef?.value?.config;
   return (cfg?.includeLoansInTotal as boolean | undefined) ?? true;
@@ -363,6 +367,7 @@ const includeLoansInTotal = computed<boolean>(() => {
 const compositionSettings = computed<NetWorthIncludeSettings>(() => ({
   includeVentures: includeVenturesInTotal.value,
   includeVehicles: includeVehiclesInTotal.value,
+  includeRealAssets: includeRealAssetsInTotal.value,
   includeLoans: includeLoansInTotal.value,
 }));
 const { includePlanned, includeRecurring, isReady: isScheduledConfigReady } = useScheduledConfig();
@@ -501,7 +506,7 @@ const hasRealAssetsData = computed(
 // Same gating for loans; balances are negative, so check `!== 0` (not `> 0`) to detect any active loan.
 const hasLoanData = computed(() => !!balanceHistory.value && balanceHistory.value.some((i) => i.loansBalance !== 0));
 
-// Tooltip rows for vehicles/ventures/loans show when the component contributes
+// Tooltip rows for vehicles/ventures/real assets/loans show when the component contributes
 // to what the user is currently viewing — either it's flowing into the Total
 // (and Total is the selected line), or the user explicitly picked that
 // component's line from the dropdown. Hidden when toggled out of Total to
@@ -515,6 +520,11 @@ const showVenturesRow = computed(() => {
   if (!hasVentureData.value) return false;
   if (selectedBalanceType.value.value === 'ventures') return true;
   return includeVenturesInTotal.value;
+});
+const showRealAssetsRow = computed(() => {
+  if (!hasRealAssetsData.value) return false;
+  if (selectedBalanceType.value.value === 'realAssets') return true;
+  return includeRealAssetsInTotal.value;
 });
 const showLoansRow = computed(() => {
   if (!hasLoanData.value) return false;
@@ -568,7 +578,7 @@ const tooltipComponentRows = computed(() =>
       label: t('dashboard.widgets.balanceTrend.tooltip.realAssets'),
       value: tooltip.realAssetsBalance,
       delta: tooltip.realAssetsDelta,
-      show: hasRealAssetsData.value,
+      show: showRealAssetsRow.value,
     },
     {
       key: 'loans',
@@ -875,7 +885,7 @@ function openSpikePanel({ event, spike }: { event: MouseEvent; spike: SpikePoint
     const curr = chartData.value[spikeIndex]!;
     spikePanel.accountsDelta = curr.cashBalance - prev.cashBalance;
     spikePanel.portfoliosDelta = curr.portfoliosBalance - prev.portfoliosBalance;
-    spikePanel.realAssetsDelta = curr.realAssetsBalance - prev.realAssetsBalance;
+    spikePanel.realAssetsDelta = showRealAssetsRow.value ? curr.realAssetsBalance - prev.realAssetsBalance : 0;
   } else {
     spikePanel.accountsDelta = 0;
     spikePanel.portfoliosDelta = 0;
