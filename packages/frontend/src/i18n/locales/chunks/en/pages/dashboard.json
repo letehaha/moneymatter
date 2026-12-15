@@ -505,6 +505,7 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Exclude transactions",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Hide transfers between your own accounts",
         "excludeOutOfWalletDescription": "Hide transfers to and from accounts you don't track",
         "balanceAdjustmentsTitle": "Balance adjustments",

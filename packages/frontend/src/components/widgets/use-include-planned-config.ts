@@ -45,7 +45,7 @@ export const readScheduledFlags = ({
  * A failed save leaves the switch snapped back to the persisted value, which reads as the
  * toggle being ignored unless the failure is surfaced.
  */
-const useConfigSaveError = ({ fallbackKey }: { fallbackKey: string }) => {
+export const useConfigSaveError = ({ fallbackKey }: { fallbackKey: string }) => {
   const { addErrorNotification } = useNotificationCenter();
 
   return ({ error }: { error: unknown }) => {

@@ -60,6 +60,9 @@ export const MAX_AI_CONNECTIONS = 20;
 
 export type AIConnectionStatus = 'valid' | 'invalid';
 
+export const AI_REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const;
+export type AIReasoningEffort = (typeof AI_REASONING_EFFORTS)[number];
+
 /** Connection info returned to frontend (never carries key material) */
 export interface AIConnectionInfo {
   id: string;
@@ -67,6 +70,8 @@ export interface AIConnectionInfo {
   name: string;
   /** Only for `custom`; normalized without a trailing slash */
   baseUrl?: string;
+  /** Only for `custom`; unset leaves the endpoint/model default unchanged */
+  reasoningEffort?: AIReasoningEffort;
   /** Model name passed to the provider verbatim */
   model: string;
   hasApiKey: boolean;
@@ -134,16 +139,19 @@ export interface CreateAIConnectionBody {
   model: string;
   /** Required for `custom`, rejected for native providers */
   baseUrl?: string;
+  /** Only for `custom`, rejected for native providers */
+  reasoningEffort?: AIReasoningEffort;
   apiKey?: string;
   /** Reuse the stored key of another connection of the same provider */
   keyFromConnectionId?: string;
 }
 
-/** PUT /user/settings/ai/connections/:id. `apiKey` omitted keeps the key, `null` clears it (`custom` only). */
+/** PUT /user/settings/ai/connections/:id. `apiKey` omitted keeps the key, `null` clears it (`custom` only); `reasoningEffort` `null` resets to default. */
 export interface UpdateAIConnectionBody {
   name?: string;
   model?: string;
   baseUrl?: string;
+  reasoningEffort?: AIReasoningEffort | null;
   apiKey?: string | null;
 }
 

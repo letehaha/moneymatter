@@ -3,7 +3,7 @@ import { createController } from '@controllers/helpers/controller-factory';
 import { createConnection } from '@services/user-settings/ai-connections';
 import { z } from 'zod';
 
-import { apiKeyField, baseUrlField, modelField, nameField } from './connection-field-schemas';
+import { apiKeyField, baseUrlField, modelField, nameField, reasoningEffortField } from './connection-field-schemas';
 
 const schema = z.object({
   body: z.object({
@@ -12,6 +12,7 @@ const schema = z.object({
     model: modelField,
     // Required for `custom`, refused for native providers
     baseUrl: baseUrlField.optional(),
+    reasoningEffort: reasoningEffortField.optional(),
     apiKey: apiKeyField.optional(),
     keyFromConnectionId: z.uuid().optional(),
   }),
