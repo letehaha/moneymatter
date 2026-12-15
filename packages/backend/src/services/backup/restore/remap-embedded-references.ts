@@ -412,6 +412,7 @@ export function remapSavedTransactionViewIds({
     accountIds: Accounts,
     categoryIds: Categories,
     tagIds: Tags,
+    excludedTagIds: Tags,
     payeeIds: Payees,
     trackerIds: Trackers,
     excludedTrackerIds: Trackers,

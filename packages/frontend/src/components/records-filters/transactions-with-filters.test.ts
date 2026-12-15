@@ -170,8 +170,18 @@ describe('buildFilterParams', () => {
       hasAttachment: true,
     });
     expect(params).not.toHaveProperty('tagIds');
+    expect(params).not.toHaveProperty('excludedTagIds');
     expect(params).not.toHaveProperty('amountGte');
     expect(params).not.toHaveProperty('to');
+  });
+
+  it('passes tagIds and excludedTagIds together when both are present', () => {
+    const params = buildFilterParams({
+      filter: makeFilters({ tagIds: ['tag-include'], excludedTagIds: ['tag-exclude'] }),
+    });
+
+    expect(params.tagIds).toEqual(['tag-include']);
+    expect(params.excludedTagIds).toEqual(['tag-exclude']);
   });
 });
 
