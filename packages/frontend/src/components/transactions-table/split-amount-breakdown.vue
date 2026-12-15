@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { getTransactionLegs } from '@/common/utils/transaction-legs';
+import { getTransactionLegs, legMatches } from '@/common/utils/transaction-legs';
 import CurrencyAmount from '@/components/common/currency-amount.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
 import { useCategoriesStore } from '@/stores';
-import { type LegFilters, legMatchesFilters } from '@bt/shared/transactions/leg-filters';
+import type { LegFilters } from '@bt/shared/transactions/leg-filters';
 import type { TransactionModel } from '@bt/shared/types';
 import { SplitIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
@@ -25,12 +25,7 @@ const parts = computed(() =>
   getTransactionLegs({ transaction: props.transaction }).map((leg) => ({
     ...leg,
     category: categoriesMap.value[leg.categoryId],
-    isMatched:
-      isFiltered.value &&
-      legMatchesFilters({
-        leg: { categoryId: leg.categoryId, tagIds: leg.tags.map((tag) => tag.id) },
-        filters: props.filters!,
-      }),
+    isMatched: isFiltered.value && legMatches({ leg, filters: props.filters! }),
   })),
 );
 </script>

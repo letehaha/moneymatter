@@ -166,9 +166,9 @@
 
       <!-- Note -->
       <template v-else-if="column.id === TABLE_COLUMN.note">
-        <DesktopOnlyTooltip v-if="tx.note">
-          <span class="text-muted-foreground block truncate"><LinkifiedText :text="tx.note" /></span>
-          <template #content><LinkifiedText :text="tx.note" /></template>
+        <DesktopOnlyTooltip v-if="note.text">
+          <span class="text-muted-foreground block truncate"><LinkifiedText :text="note.text" /></span>
+          <template #content><LinkifiedText :text="note.text" /></template>
         </DesktopOnlyTooltip>
       </template>
 
@@ -293,7 +293,7 @@ import { useAccountAccess } from '@/composable/use-account-access';
 import { useFittingChips } from '@/composable/use-fitting-chips';
 import { formatUIAmount } from '@/js/helpers';
 import { isPlanMatchWindowExpired } from '@/common/utils/planned-transactions';
-import { getTransactionTags } from '@/common/utils/transaction-legs';
+import { getMatchedNote, getTransactionTags } from '@/common/utils/transaction-legs';
 import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { cn } from '@/lib/utils';
 import { useAccountsStore, useCategoriesStore, useUserStore } from '@/stores';
@@ -439,6 +439,8 @@ const signedAmount = (amount: number) => (props.tx.transactionType === TRANSACTI
 const rowAmounts = computed(() => getPaymentRowAmounts({ transaction: props.tx }));
 const formattedRefAmount = computed(() => formatBaseCurrency(signedAmount(rowAmounts.value.refAmount)));
 
+const note = computed(() => getMatchedNote({ transaction: props.tx, filters: props.legFilters }));
+
 const txTags = computed(() => getTransactionTags({ transaction: props.tx }));
 const { setListRef: setTagsListRef, hiddenCount: hiddenTagsCount } = useFittingChips({ items: txTags });
 
@@ -456,17 +458,19 @@ const canEdit = computed(() => canMutateTx(props.tx, user.value?.id));
 
 const cellModes = computed<Partial<Record<TABLE_COLUMN, InlineCellMode>>>(() =>
   Object.fromEntries(
-    props.visibleColumns.map((column) => [
-      column.id,
-      getInlineCellMode({
+    props.visibleColumns.map((column) => {
+      const mode = getInlineCellMode({
         tx: props.tx,
         column: column.id,
         account: accountFrom.value,
         oppositeTx: oppositeTx.value ?? undefined,
         oppositeAccount: transferDestinationAccount.value,
         canEdit: canEdit.value,
-      }),
-    ]),
+      });
+      // A split's note shown here can't be edited inline: the inline editor writes the transaction's note.
+      const showsSplitNote = column.id === TABLE_COLUMN.note && note.value.hasSplitNote;
+      return [column.id, showsSplitNote && mode === 'edit' ? 'details' : mode];
+    }),
   ),
 );
 

@@ -2,7 +2,7 @@ import { legMatchesFilters } from '@bt/shared/transactions/leg-filters';
 import { BLANK_FILTER_VALUE, type RecordId, type TransactionModel, type TransactionSplitModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { type TransactionLeg, getTransactionLegs, getTransactionTags } from './transaction-legs';
+import { type TransactionLeg, getMatchedNote, getTransactionLegs, getTransactionTags } from './transaction-legs';
 
 const tag = (id: string) => ({ id: id as RecordId, name: id, color: '#000', icon: null });
 
@@ -46,8 +46,8 @@ describe('getTransactionLegs', () => {
     const legs = getTransactionLegs({ transaction: buildTx({ splits: [split({ tags: [tag('gift')] })] }) });
 
     expect(legs).toEqual([
-      { key: 'primary', categoryId: 'food', amount: 70, refAmount: 140, tags: [tag('trip')] },
-      { key: 's1', categoryId: 'home', amount: 30, refAmount: 60, tags: [tag('trip'), tag('gift')] },
+      { key: 'primary', categoryId: 'food', amount: 70, refAmount: 140, tags: [tag('trip')], note: null },
+      { key: 's1', categoryId: 'home', amount: 30, refAmount: 60, tags: [tag('trip'), tag('gift')], note: null },
     ]);
   });
 
@@ -108,5 +108,41 @@ describe('legMatchesFilters on transaction legs', () => {
   it('requires the category and the tag filter on the same part', () => {
     expect(legMatchesFilters({ leg: primary, filters: { categoryIds: ['food'], tagIds: ['gift'] } })).toBe(false);
     expect(legMatchesFilters({ leg: splitLeg, filters: { categoryIds: ['home'], tagIds: ['gift'] } })).toBe(true);
+  });
+});
+
+describe('getMatchedNote', () => {
+  const tx = buildTx({
+    tags: [],
+    note: 'weekly shop',
+    matchedAmount: 30,
+    splits: [split({ note: 'hand soap', tags: [tag('shared')] })],
+  });
+  const own = { text: 'weekly shop', hasSplitNote: false };
+
+  it('shows the notes of the matched parts once a split among them has one', () => {
+    expect(getMatchedNote({ transaction: tx, filters: { tagIds: ['shared'] } })).toEqual({
+      text: 'hand soap',
+      hasSplitNote: true,
+    });
+    expect(getMatchedNote({ transaction: tx, filters: { categoryIds: ['food', 'home'] } })).toEqual({
+      text: 'weekly shop · hand soap',
+      hasSplitNote: true,
+    });
+    const sameNotes = { ...tx, splits: [split({ note: 'weekly shop', tags: [tag('shared')] })] };
+    expect(getMatchedNote({ transaction: sameNotes, filters: { categoryIds: ['food', 'home'] } })).toEqual({
+      text: 'weekly shop',
+      hasSplitNote: true,
+    });
+  });
+
+  it('keeps the transaction note when unfiltered, only the main part matches, or matched splits have no note', () => {
+    expect(getMatchedNote({ transaction: { ...tx, matchedAmount: null }, filters: { tagIds: ['shared'] } })).toEqual(
+      own,
+    );
+    expect(getMatchedNote({ transaction: tx, filters: undefined })).toEqual(own);
+    expect(getMatchedNote({ transaction: tx, filters: { categoryIds: ['food'] } })).toEqual(own);
+    const noSplitNote = { ...tx, splits: [split({ tags: [tag('shared')] })] };
+    expect(getMatchedNote({ transaction: noSplitNote, filters: { tagIds: ['shared'] } })).toEqual(own);
   });
 });
