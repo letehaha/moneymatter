@@ -15,7 +15,7 @@ import * as Transactions from '@models/transactions.model';
 import { deleteAccountById } from '@services/accounts.service';
 import { absorbBalanceAdjustment } from '@services/accounts/absorb-balance-adjustment';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
-import { type SeamAccount, getSeamStart, isRowDeletableOnAccount } from '@services/accounts/seam';
+import { type SeamAccount, getSeamStart, isBeforeSeam } from '@services/accounts/seam';
 import { revalueBalanceHistory } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isImportBatchUnfinished } from '@services/import-export/core/unfinished-import';
@@ -176,10 +176,10 @@ const planUndo = async ({
     else bankLinkedAccountIds.push(accountId);
   }
 
-  // Rows `bulkDelete` would refuse: on a seam account, dated from its seam on.
+  // Refused: rows on a seam account dated from its seam on.
   const rowsOwnedBySeamCount = rows.filter((row) => {
     const account = seamAccounts.get(row.accountId);
-    return account && !isRowDeletableOnAccount({ account, transaction: row });
+    return account && !isBeforeSeam({ account, time: row.time });
   }).length;
 
   // `accountType` on a transaction is a creation-time snapshot, so the type comes from

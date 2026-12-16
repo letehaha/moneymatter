@@ -5,13 +5,7 @@ import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
 import { getMaxLoanPayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
-import {
-  formatBankSeamDay,
-  getBankSeamCutoff,
-  isBankAccount,
-  isBankLockedLeg,
-  isOnBankAccount,
-} from '@/common/utils/bank-row-permissions';
+import { isBankAccount, isBankLockedLeg } from '@/common/utils/bank-row-permissions';
 import { isHttpUrl } from '@/common/utils/external-url';
 import { isValuation } from '@/common/utils/valuation-dates';
 import { roundCoordinate } from '@/common/utils/coordinates';
@@ -55,7 +49,6 @@ import {
   isDedicatedFlowAccountCategory,
   isTwoLegTransfer,
   ACCOUNT_CATEGORIES,
-  ACCOUNT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type AccountModel,
@@ -65,7 +58,7 @@ import {
 import { useQuery } from '@tanstack/vue-query';
 import { between, helpers, maxLength, minValue, required } from '@vuelidate/validators';
 import { createReusableTemplate, useEventListener, watchOnce } from '@vueuse/core';
-import { endOfDay, format, isBefore, subMilliseconds } from 'date-fns';
+import { endOfDay, format } from 'date-fns';
 import {
   AlertTriangleIcon,
   CommandIcon,
@@ -93,6 +86,7 @@ import FormRow from './components/form-row.vue';
 import DestinationPanel from './components/destination-panel.vue';
 import LinkTransactionSection from './components/link-transaction-section.vue';
 import PlannedToggle from './components/planned-toggle.vue';
+import ManualMatchNotice from './components/manual-match-notice.vue';
 import PlannedUnlockHint from './components/planned-unlock-hint.vue';
 import PortfolioLinkedView from './components/portfolio-linked-view.vue';
 import ManagedValueView from './components/managed-value-view.vue';
@@ -110,7 +104,10 @@ import TemplatesDrawer from './components/templates/templates-drawer.vue';
 import TemplatesPanel from './components/templates/templates-panel.vue';
 import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
 import { useAccountAccess } from '@/composable/use-account-access';
-import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
+import {
+  resolveDefaultAccount as resolvePreselectableAccount,
+  useAccountDropdownPrefs,
+} from '@/composable/use-account-dropdown-prefs';
 import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useLoans } from '@/composable/data-queries/loans';
 import { usePortfolios } from '@/composable/data-queries/portfolios';
@@ -230,6 +227,7 @@ const {
   isAccountsFetched,
   txTargetableAccountsActiveFirst,
   txTargetableSourceAccountsActiveFirst,
+  manualSourceAccountsActiveFirst,
   ownAssetAndVehicleAccounts,
   plannedTargetableAccountsActiveFirst,
 } = storeToRefs(useAccountsStore());
@@ -428,21 +426,11 @@ const toLeg = ({ tx }: { tx: TransactionModel | undefined }) => ({
   transaction: tx,
   account: tx ? accountsRecord.value[tx.accountId] : undefined,
 });
-const isLegOnBankAccount = ({ tx }: { tx: TransactionModel | undefined }) =>
-  !!tx && isOnBankAccount({ transaction: tx, account: accountsRecord.value[tx.accountId] });
-const isRecordOnBankAccount = computed(() => isLegOnBankAccount({ tx: transaction.value }));
-const isOppositeOnBankAccount = computed(() => isLegOnBankAccount({ tx: oppositeTransaction.value }));
 const isRecordBankLocked = computed(() => isBankLockedLeg(toLeg({ tx: transaction.value })));
 const isOppositeBankLocked = computed(() => isBankLockedLeg(toLeg({ tx: oppositeTransaction.value })));
-// Both transfer legs share the date, so a pre-seam leg on either side caps it.
-const seamCutoff = computed(() =>
-  getBankSeamCutoff({ legs: [toLeg({ tx: transaction.value }), toLeg({ tx: oppositeTransaction.value })] }),
-);
-// If record is on a bank account (and not a transfer), the account field will be disabled,
-// so we need to preselect the account. For transfer cases, prepopulateForm fills
-// form.account based on which side is the source – bypassing this preselection.
+// A bank row's account field is disabled outside transfers, so it is preselected here.
 watch(
-  () => isRecordOnBankAccount.value,
+  () => isRecordBankLocked.value,
   (value) => {
     if (!value) return;
     if (transaction.value?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet) return;
@@ -484,9 +472,14 @@ const submitMutation = useSubmitTransaction({
 const unlinkMutation = useUnlinkTransactions({ onSuccess: closeModal });
 const deleteMutation = useDeleteTransaction({ onSuccess: closeModal });
 const isDeleteConfirmOpen = ref(false);
+const isUnmatchPending = ref(false);
 
 const isLoading = computed(
-  () => submitMutation.isPending.value || unlinkMutation.isPending.value || deleteMutation.isPending.value,
+  () =>
+    submitMutation.isPending.value ||
+    unlinkMutation.isPending.value ||
+    deleteMutation.isPending.value ||
+    isUnmatchPending.value,
 );
 
 // Resolve the account whose share state drives auth + category routing. In edit mode
@@ -632,8 +625,6 @@ const {
   isTransferTx,
   isRecordBankLocked,
   isOppositeBankLocked,
-  isRecordOnBankAccount,
-  isOppositeOnBankAccount,
   transaction: transaction.value,
   oppositeTransaction: oppositeTransaction.value,
   linkedTransaction,
@@ -651,14 +642,13 @@ const isEditableAsManual = computed(() =>
   isTxEditableAsManual({ transaction: transaction.value, isRecordBankLocked: isRecordBankLocked.value }),
 );
 
-// Only the bank sync confirms a plan on a connected account, so edit mode keeps the
-// toggle interactive solely for manual-account plans: turning it off books the money
-// for real on save. Plans on accounts shared *with* the caller belong to the owner only.
-const isSavedManualPlanTogglable = computed(
+// Edit mode keeps the toggle interactive only for plans: turning it off books the money for
+// real on save, and a real row never turns back into a plan from here. Plans on accounts
+// shared *with* the caller belong to the owner only.
+const isSavedPlanTogglable = computed(
   () =>
     !isFormCreation.value &&
     Boolean(transaction.value?.isPlanned) &&
-    transaction.value?.accountType === ACCOUNT_TYPES.system &&
     !isAccountSharedWithCaller.value &&
     !isLoanSet.value,
 );
@@ -666,11 +656,10 @@ const isSavedManualPlanTogglable = computed(
 // Loan and vehicle balances are recomputed by replaying transactions, and plans on
 // accounts shared *with* the caller belong to the owner only.
 const isPlannedToggleVisible = computed(() => {
-  if (!isFormCreation.value) return isSavedManualPlanTogglable.value;
+  if (!isFormCreation.value) return isSavedPlanTogglable.value;
   if (isTransferTx.value || isLoanSet.value) return false;
   if (isAccountSharedWithCaller.value) return false;
-  // The toggle is what unlocks bank-connected accounts in the picker, so an empty picker
-  // must not hide it. Only a user with no accounts at all has nothing to plan against.
+  // Only a user with no accounts at all has nothing to plan against.
   if (!allAccounts.value?.length) return false;
   const account = resolvedAccount.value;
   if (!account) return true;
@@ -678,34 +667,34 @@ const isPlannedToggleVisible = computed(() => {
 });
 
 const isPlannedBadgeVisible = computed(
-  () => !isFormCreation.value && Boolean(form.value.isPlanned) && !isSavedManualPlanTogglable.value,
+  () => !isFormCreation.value && Boolean(form.value.isPlanned) && !isSavedPlanTogglable.value,
 );
 
-// Real transactions on a bank-connected account come from the sync, so the account picker
-// only offers those once the row is a plan.
-const isSelectedAccountConnected = computed(() => {
-  const account = resolvedAccount.value;
-  if (!account) return false;
-  return isBankAccount({ account });
+const hintBankAccounts = computed(() =>
+  isFormCreation.value && !form.value.isPlanned
+    ? [form.value.account, isTransferTx.value ? form.value.toAccount : undefined].filter(
+        (account): account is AccountModel => !!account && isBankAccount({ account }),
+      )
+    : [],
+);
+// A bank row merges only into a row its account owner typed, so a share recipient's row stays apart.
+const bankBalanceHintKey = computed(() => {
+  if (!hintBankAccounts.value.length) return null;
+  return hintBankAccounts.value.every((account) => !account.share || account.share.isOwner)
+    ? 'dialogs.manageTransaction.form.bankOwnsBalanceHint'
+    : 'dialogs.manageTransaction.form.bankOwnsBalanceNoMergeHint';
 });
+
+const manualMatchLeg = computed(() => [transaction.value, oppositeTransaction.value].find((tx) => tx?.manualMatch));
 
 const nonTransferSourceAccounts = computed(() =>
   form.value.isPlanned ? plannedTargetableAccountsActiveFirst.value : txTargetableSourceAccountsActiveFirst.value,
 );
 
-const hasConnectedAccountsToOffer = computed(() =>
-  plannedTargetableAccountsActiveFirst.value.some((account) => account.type !== ACCOUNT_TYPES.system),
+// In edit mode the toggle means "the money actually moved", which deserves its own wording.
+const plannedTooltipOverride = computed(() =>
+  isFormCreation.value ? undefined : t('dialogs.manageTransaction.form.plannedConfirmTooltip'),
 );
-
-// Turning the mode off strands both fields it had unlocked, so the tooltip warns before
-// the click rather than explaining the empty account afterwards. In edit mode the toggle
-// means "the money actually moved", which deserves its own wording.
-const plannedTooltipOverride = computed(() => {
-  if (!isFormCreation.value) return t('dialogs.manageTransaction.form.plannedConfirmTooltip');
-  return isSelectedAccountConnected.value
-    ? t('dialogs.manageTransaction.form.plannedConnectedAccountTooltip')
-    : undefined;
-});
 
 watch(isPlannedToggleVisible, (isVisible) => {
   // Edit mode: visibility only shifts while shared-account access resolves; the saved
@@ -716,32 +705,18 @@ watch(isPlannedToggleVisible, (isVisible) => {
   addInfoNotification(t('dialogs.manageTransaction.form.plannedUnavailableNotification'));
 });
 
-// In edit mode `isPlanned` mirrors the saved row, so nothing here may touch it. The accounts
-// store resolves the account after mount, and stamping the flag on an already-saved
-// bank-synced row makes the update fail.
-watch(isSelectedAccountConnected, (isConnected) => {
-  if (!isFormCreation.value) return;
-  if (!isConnected || !isPlannedToggleVisible.value) return;
-  form.value.isPlanned = true;
-});
-
 // A future date is legitimate on a planned row, and plain rows in the wild already carry
 // them, so only a date the user edits after unchecking gets validated.
 const isDateUserTouched = ref(false);
 const wasPlannedUnchecked = ref(false);
 
-// Turning the mode off (or losing it to a type switch) strands the two things it had
-// unlocked: a connected account the picker no longer offers, and a future date. Clear both
-// so the user re-picks deliberately instead of submitting a shape the backend rejects.
+// Turning the mode off (or losing it to a type switch) strands a future date it had unlocked.
+// Clear it so the user re-picks deliberately instead of submitting a date the backend rejects.
 watch(
   () => form.value.isPlanned,
   (isPlanned, wasPlanned) => {
     if (isPlanned) return;
     if (wasPlanned) wasPlannedUnchecked.value = true;
-
-    if (isSelectedAccountConnected.value) {
-      form.value.account = null;
-    }
 
     if (form.value.time && form.value.time.getTime() > Date.now()) {
       form.value.time = new Date();
@@ -1017,7 +992,6 @@ const validationRules = computed(() => {
     if (loanKind === 'cross-currency') return { amountApplied: loanRules.targetAmount };
     return NO_LOAN_RULES;
   };
-  const seamCap = form.value.isPlanned ? undefined : seamCutoff.value;
 
   return {
     form: {
@@ -1047,17 +1021,6 @@ const validationRules = computed(() => {
               notFutureDate: helpers.withMessage(
                 () => t('dialogs.manageTransaction.form.validation.futureDate'),
                 (value: unknown) => !(value instanceof Date) || value.getTime() <= endOfDay(new Date()).getTime(),
-              ),
-            }
-          : {}),
-        ...(seamCap
-          ? {
-              notAfterBankSeam: helpers.withMessage(
-                () =>
-                  t('transactions.bankSeamDateError', {
-                    date: formatBankSeamDay({ seamAt: seamCap }),
-                  }),
-                (value: unknown) => !(value instanceof Date) || isBefore(value, seamCap),
               ),
             }
           : {}),
@@ -1231,7 +1194,6 @@ const submit = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
     isCurrenciesDifferent: isCurrenciesDifferent.value,
     isOriginalRefundsOverriden: isOriginalRefundsOverriden.value,
     isRecordBankLocked: isRecordBankLocked.value,
-    isRecordOnBankAccount: isRecordOnBankAccount.value,
     transaction: transaction.value,
     oppositeTransaction: oppositeTransaction.value,
     linkedTransaction: linkedTransaction.value,
@@ -1270,13 +1232,6 @@ const paymentLegsLabel = computed(() =>
     ? t('dialogs.manageTransaction.form.paymentLegs.receivedIntoLabel')
     : t('dialogs.manageTransaction.form.paymentLegs.paidFromLabel'),
 );
-// A hand-entered row dated on or after the bank seam; the bank-sync copy would be wrong for it.
-const manualAfterLinkHint = computed(() => {
-  const tx = transaction.value;
-  const seamAt = tx ? accountsRecord.value[tx.accountId]?.bankSeamAt : null;
-  if (!tx || !seamAt || isEditableAsManual.value || tx.accountType !== ACCOUNT_TYPES.system) return undefined;
-  return t('transactions.inlineEdit.manualAfterLinkDescription', { date: formatBankSeamDay({ seamAt }) });
-});
 const paymentLegsHint = computed(() => {
   if (!isEditableAsManual.value) return t('dialogs.manageTransaction.form.paymentLegs.syncedHint');
   if (isSavedMultiAccount.value) return t('dialogs.manageTransaction.form.paymentLegs.editHint');
@@ -1475,7 +1430,9 @@ const prepopulateIfReady = () => {
     const accounts = txTargetableSourceAccountsActiveFirst.value;
     // On an account page the open account wins over the favorite one.
     const pageAccount =
-      route.name === ROUTES_NAMES.account ? accounts.find((account) => account.id === route.params.id) : undefined;
+      route.name === ROUTES_NAMES.account
+        ? resolvePreselectableAccount({ accounts, defaultAccountId: String(route.params.id), fallbackToFirst: false })
+        : null;
     form.value.account = pageAccount ?? resolveDefaultAccount({ accounts, useLastUsed: true });
     Object.assign(form.value, initialPrefill);
     form.value.paymentType =
@@ -1588,7 +1545,7 @@ const isDuplicateVisible = computed(
       transferNature: transaction.value?.transferNature,
       form: form.value,
       transferDestinationType: transferDestinationType.value,
-      hasLockedLeg: !!linkedTransaction.value || isRecordOnBankAccount.value || isOppositeOnBankAccount.value,
+      hasLockedLeg: !!linkedTransaction.value || isRecordBankLocked.value || isOppositeBankLocked.value,
       hasOppositeTransaction: !!oppositeTransaction.value,
       sourceAccounts: txTargetableSourceAccountsActiveFirst.value,
       plannedAccounts: plannedTargetableAccountsActiveFirst.value,
@@ -1648,7 +1605,7 @@ onUnmounted(() => {
           :error-message="timeErrorMessage"
           :hide-input-time="isMobileView"
           :calendar-options="{
-            maxDate: form.isPlanned ? undefined : seamCutoff ? subMilliseconds(seamCutoff, 1) : new Date(),
+            maxDate: form.isPlanned ? undefined : new Date(),
           }"
           @update:model-value="onDateUpdate"
         >
@@ -2028,6 +1985,14 @@ onUnmounted(() => {
             @change-tx-type="selectTransactionType"
           />
 
+          <ManualMatchNotice
+            v-if="manualMatchLeg"
+            v-model:pending="isUnmatchPending"
+            class="mb-6"
+            :transaction="manualMatchLeg"
+            @unmatched="closeModal"
+          />
+
           <div>
             <div :class="isMobileView && 'grid grid-cols-2 gap-x-3'">
               <form-row>
@@ -2069,10 +2034,6 @@ onUnmounted(() => {
               <ReuseDateField v-if="isMobileView" />
             </div>
 
-            <p v-if="manualAfterLinkHint" class="text-muted-foreground -mt-1 px-1 text-xs">
-              {{ manualAfterLinkHint }}
-            </p>
-
             <p v-if="wouldOverdrawLoanSource" class="text-warning-text -mt-1 px-1 text-xs">
               {{ $t('dialogs.loanPayment.overdrawWarning', { account: form.account?.name ?? '' }) }}
             </p>
@@ -2089,7 +2050,7 @@ onUnmounted(() => {
               :legs="form.paymentLegs ?? []"
               :label="paymentLegsLabel"
               :main-accounts="nonTransferSourceAccounts"
-              :leg-accounts="txTargetableSourceAccountsActiveFirst"
+              :leg-accounts="manualSourceAccountsActiveFirst"
               :currency-code="currencyCode"
               :transaction-type="
                 currentTxType === FORM_TYPES.income ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense
@@ -2098,8 +2059,6 @@ onUnmounted(() => {
               :main-transaction-id="transaction?.id"
               :disabled="isFormFieldsDisabled"
               :is-main-locked="!isEditableAsManual"
-              :is-main-account-locked="isRecordOnBankAccount"
-              :main-locked-hint="manualAfterLinkHint"
               :hint="paymentLegsHint"
               :main-amount-error="amountErrorMessage"
               :show-leg-errors="showLegErrors"
@@ -2139,8 +2098,7 @@ onUnmounted(() => {
               </template>
 
               <!-- The zero-accounts fallback renders an input-field, which has no field-right
-                   slot — the toggle stays in its label row (and toggling planned there is the
-                   path that unlocks connected accounts). -->
+                   slot, so the toggle stays in its label row. -->
               <template v-if="isPlannedToggleVisible || isPlannedBadgeVisible" #account-label-right>
                 <PlannedToggle
                   :model-value="Boolean(form.isPlanned)"
@@ -2156,9 +2114,9 @@ onUnmounted(() => {
               </template>
 
               <template #account-hint>
-                <PlannedUnlockHint v-if="isFormCreation && form.isPlanned && hasConnectedAccountsToOffer">
-                  {{ $t('dialogs.manageTransaction.form.plannedAccountsUnlockedHint') }}
-                </PlannedUnlockHint>
+                <p v-if="bankBalanceHintKey" class="text-muted-foreground mt-1 px-1 text-xs">
+                  {{ $t(bankBalanceHintKey) }}
+                </p>
               </template>
 
               <template #destination-bottom>

@@ -438,10 +438,9 @@ describe('revert_recurring_payment_period', () => {
     expect(tool.config.description).toMatch(/finance:delete/);
   });
 
-  it('states the real keep rule: a booked row on a bank-connected account is kept, a planned one is not', () => {
-    // revertPeriod deletes a booked row on a bank account only when it is hand-entered before the seam.
+  it('states the real keep rule: a bank-synced row is kept, a hand-entered one is deleted', () => {
     expect(tool.config.description).toMatch(
-      /neither is a booked \(non-planned\) one on a bank-connected account, unless it was hand-entered and dated before the bankSeamAt of its account/,
+      /neither is one the bank synced onto a bank-connected account\. Deleting a hand-entered one on a bank-connected account leaves the current balance with the bank/,
     );
   });
 

@@ -124,6 +124,12 @@ const JSON_KEY_CURRENCIES: Record<string, Record<string, CurrencySource>> = {
     amount: SNAPSHOT_AMOUNT,
     refAmount: { currency: base, convertedFrom: snapshot('currencyCode') },
   },
+  'transactions.externalData': {
+    amount: OWN,
+    commissionRate: OWN,
+    cashbackAmount: OWN,
+    originalAmount: { currency: snapshot('originalCurrencyCode') },
+  },
   'accounts.externalData': { systemBalance: OWN, externalBalance: OWN, difference: OWN, absorbedResidual: OWN },
 };
 

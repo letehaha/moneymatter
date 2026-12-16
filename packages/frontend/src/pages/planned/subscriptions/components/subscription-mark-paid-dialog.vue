@@ -34,6 +34,8 @@ import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { type RecordMode, resolvePayAction } from './resolve-pay-action';
+
 /**
  * Minimal subscription shape the pay flow needs. Accepts both list items and
  * detail models since both carry these fields.
@@ -47,9 +49,6 @@ interface PayableSubscription {
   /** Account the generated expense is booked against. null = no account yet. */
   accountId: string | null;
 }
-
-/** How the payment is recorded: link an already-linked transaction, status-only, or book a new expense. */
-type RecordMode = 'existing' | 'mark' | 'transaction';
 
 const { t } = useI18n();
 const queryClient = useQueryClient();
@@ -114,8 +113,8 @@ const isAccountBankLinked = computed(() => {
 /** Recording choices offered for the active subscription; the radio is shown only when there is more than one. */
 const modeOptions = computed<RecordMode[]>(() => {
   const options: RecordMode[] = linkedPayments.value.length > 0 ? ['existing'] : [];
-  if (!hasAccount.value) return [...options, 'mark', 'transaction'];
-  return [...options, isAccountBankLinked.value ? 'mark' : 'transaction'];
+  if (!hasAccount.value || isAccountBankLinked.value) return [...options, 'mark', 'transaction'];
+  return [...options, 'transaction'];
 });
 
 const modeLabels = computed<Record<RecordMode, { title: string; description: string }>>(() => ({
@@ -217,7 +216,7 @@ const confirmLabel = computed(() => {
  * the subscription inside this period opens the dialog so the user chooses between
  * reusing it and the regular flow. Without one:
  *  - No account: dialog to choose between a plain mark-paid and booking a transaction.
- *  - Bank-connected account: status-only mark-paid; its rows come from the bank sync.
+ *  - Bank-connected account: the same dialog, on a plain mark-paid, since the bank sync usually brings the row.
  *  - Fixed same-currency amount: book in one click, no dialog.
  *  - Variable / cross-currency amount: dialog to capture the amount.
  * A failed preview cannot rule out a linked payment, so it never books in one click:
@@ -256,30 +255,19 @@ async function triggerPay({ subscription, periodId }: { subscription: PayableSub
     amount.value = String(preview.convertedAmount);
   }
 
-  if (linkedPayments.value.length > 0) {
-    recordMode.value = 'existing';
-    isDialogOpen.value = true;
-    return;
-  }
-
-  if (subscription.accountId == null) {
-    recordMode.value = 'mark';
-    isDialogOpen.value = true;
-    return;
-  }
-
-  const account = accountsRecord.value[subscription.accountId];
-  if (account && isBankAccount({ account })) {
-    markPaid({ id: subscription.id, periodId });
-    return;
-  }
-
-  if (preview && subscription.expectedAmount != null && !crossCurrency) {
+  const action = resolvePayAction({
+    hasLinkedPayment: linkedPayments.value.length > 0,
+    hasAccount: subscription.accountId != null,
+    isOnBankAccount: isAccountBankLinked.value,
+    hasPreview: !!preview,
+    hasFixedSameCurrencyAmount: subscription.expectedAmount != null && !crossCurrency,
+  });
+  if (action === 'book') {
     markPaid({ id: subscription.id, periodId, createTransaction: true, time: new Date() });
     return;
   }
 
-  recordMode.value = 'transaction';
+  recordMode.value = action;
   isDialogOpen.value = true;
 }
 

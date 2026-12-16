@@ -148,6 +148,9 @@ const createTransfer = async ({
   return { fromLeg: fromLeg!, toLeg: toLeg! };
 };
 
+const errorMessage = ({ response }: { response: unknown }) =>
+  helpers.extractResponse(response as helpers.CustomResponse<helpers.ErrorResponse>).message;
+
 const snapshot = async ({ accountId }: { accountId: string }) => {
   const [account, history] = await Promise.all([helpers.readAccount({ accountId }), readHistory({ accountId })]);
   return { account, history };
@@ -213,7 +216,7 @@ describe('Editing history before the bank seam', () => {
     },
   );
 
-  it('moves a pre-seam row to another pre-seam day and rejects moving it onto the seam day or later', async () => {
+  it('moves a pre-seam row to another pre-seam day, and onto the seam day or later out of the derived history', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -235,33 +238,39 @@ describe('Editing history before the bank seam', () => {
         expect(centsOn({ rows: after.history, daysAgo: 3 })).toBe(120_000);
 
         for (const time of [addHours(TODAY, 1), addHours(TODAY, 30)]) {
-          const rejected = await helpers.updateTransaction({
+          const fromSeam = await helpers.updateTransaction({
             id: expenseRow.id,
             payload: { time: time.toISOString() },
           });
-          expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
-        }
+          expect(fromSeam.statusCode).toBe(200);
 
-        expect(await snapshot({ accountId })).toEqual(after);
+          const outOfHistory = await snapshot({ accountId });
+          expect(outOfHistory.account.currentBalance).toBe(1200);
+          expect(outOfHistory.account.initialBalance).toBe(1150);
+          expect(rowsFromSeam({ rows: outOfHistory.history })).toEqual(rowsFromSeam({ rows: before.history }));
+          expect(centsOn({ rows: outOfHistory.history, daysAgo: 6 })).toBe(115_000);
+          expect(centsOn({ rows: outOfHistory.history, daysAgo: 5 })).toBe(120_000);
+        }
       },
     });
   });
 
-  it('rejects moving a pre-seam row to another account', async () => {
+  it('moves a pre-seam row to another account, taking it out of the derived history only', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const { accountId, expenseRow } = await setupLinkedAccount();
         const other = await createUsdAccount();
-        const before = await Promise.all([snapshot({ accountId }), snapshot({ accountId: other.id })]);
+        const before = await snapshot({ accountId });
 
         const response = await helpers.updateTransaction({ id: expenseRow.id, payload: { accountId: other.id } });
-        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response })).toBe(
-          t({ key: 'transactions.moveAcrossBankLinkedAccount', locale: 'en' }),
-        );
+        expect(response.statusCode).toBe(200);
 
-        expect(await Promise.all([snapshot({ accountId }), snapshot({ accountId: other.id })])).toEqual(before);
+        const after = await snapshot({ accountId });
+        expect(after.account.currentBalance).toBe(1200);
+        expect(after.account.initialBalance).toBe(before.account.initialBalance - 100);
+        expect(rowsFromSeam({ rows: after.history })).toEqual(rowsFromSeam({ rows: before.history }));
+        expect((await helpers.readAccount({ accountId: other.id })).currentBalance).toBe(900);
       },
     });
   });
@@ -360,7 +369,7 @@ describe('Editing history before the bank seam', () => {
     }
   });
 
-  it('keeps edits of rows from the seam day on locked and the balances unchanged', async () => {
+  it('edits a manual row from the seam day on without moving any balance, then moves it before the seam', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -370,16 +379,24 @@ describe('Editing history before the bank seam', () => {
         const before = await snapshot({ accountId });
         expect(before.account.initialBalance).toBe(1300);
 
-        for (const payload of [
-          { amount: 300 },
-          { time: dayAgo({ days: 2 }).toISOString() },
-          { transactionType: TRANSACTION_TYPES.income },
-        ]) {
+        for (const payload of [{ amount: 300 }, { transactionType: TRANSACTION_TYPES.income }]) {
           const edited = await helpers.updateTransaction({ id: expenseRow.id, payload });
-          expect(edited.statusCode).toBe(ERROR_CODES.ValidationError);
+          expect(edited.statusCode).toBe(200);
+          expect(await snapshot({ accountId })).toEqual(before);
         }
 
-        expect(await snapshot({ accountId })).toEqual(before);
+        const moved = await helpers.updateTransaction({
+          id: expenseRow.id,
+          payload: { time: dayAgo({ days: 2 }).toISOString() },
+        });
+        expect(moved.statusCode).toBe(200);
+        const after = await snapshot({ accountId });
+        expect(after.account.currentBalance).toBe(1200);
+        // S = 1300: the row predates the link, so the bank's 1200 already includes it.
+        expect(after.account.initialBalance).toBe(1000);
+        expect(rowsFromSeam({ rows: after.history })).toEqual(rowsFromSeam({ rows: before.history }));
+        expect(centsOn({ rows: after.history, daysAgo: 3 })).toBe(100_000);
+        expect(centsOn({ rows: after.history, daysAgo: 2 })).toBe(130_000);
       },
     });
   });
@@ -478,7 +495,7 @@ describe('Editing history before the bank seam', () => {
     });
   });
 
-  it('treats the last millisecond before the seam day as editable and the seam day start as locked', async () => {
+  it('rebuilds history for an edit at the last millisecond before the seam day and moves nothing for one at the seam day start', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -489,12 +506,14 @@ describe('Editing history before the bank seam', () => {
           ],
         });
 
-        const editable = await helpers.updateTransaction({ id: expenseRow.id, payload: { amount: 200 } });
-        expect(editable.statusCode).toBe(200);
+        const linked = await snapshot({ accountId });
+        const preSeam = await helpers.updateTransaction({ id: expenseRow.id, payload: { amount: 200 } });
+        expect(preSeam.statusCode).toBe(200);
 
         const before = await snapshot({ accountId });
-        const locked = await helpers.updateTransaction({ id: incomeRow.id, payload: { amount: 70 } });
-        expect(locked.statusCode).toBe(ERROR_CODES.ValidationError);
+        expect(before.account.initialBalance).toBe(linked.account.initialBalance + 100);
+        const fromSeam = await helpers.updateTransaction({ id: incomeRow.id, payload: { amount: 70 } });
+        expect(fromSeam.statusCode).toBe(200);
         expect(await snapshot({ accountId })).toEqual(before);
         expect(before.account.currentBalance).toBe(1200);
       },
@@ -502,7 +521,7 @@ describe('Editing history before the bank seam', () => {
   });
 
   describe('transfers touching a seam account', () => {
-    it('rejects moving the manual leg so the seam-side leg lands on or after the seam', async () => {
+    it('moves the manual leg so the seam-side leg lands on or after the seam, taking it out of the derived history', async () => {
       await helpers.asBaseCurrencyUser({
         currencyCode: 'USD',
         fn: async () => {
@@ -522,17 +541,22 @@ describe('Editing history before the bank seam', () => {
 
           for (const time of [addHours(TODAY, 1), addHours(TODAY, 30)]) {
             const response = await helpers.updateTransaction({ id: fromLeg.id, payload: { time: time.toISOString() } });
-            expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-          }
+            expect(response.statusCode).toBe(200);
 
-          expect(
-            await Promise.all([snapshot({ accountId: manual.id }), snapshot({ accountId: seamAccount.id })]),
-          ).toEqual(before);
+            const [manualAfter, seamAfter] = await Promise.all([
+              snapshot({ accountId: manual.id }),
+              snapshot({ accountId: seamAccount.id }),
+            ]);
+            expect(manualAfter.account).toEqual(before[0].account);
+            expect(seamAfter.account.currentBalance).toBe(1200);
+            expect(seamAfter.account.initialBalance).toBe(before[1].account.initialBalance + 100);
+            expect(rowsFromSeam({ rows: seamAfter.history })).toEqual(rowsFromSeam({ rows: before[1].history }));
+          }
         },
       });
     });
 
-    it('rejects an edit on one seam account that would push the other leg past its own earlier seam', async () => {
+    it('lets an edit push the other leg past its own earlier seam, taking it out of that account’s derived history', async () => {
       await helpers.asBaseCurrencyUser({
         currencyCode: 'USD',
         fn: async () => {
@@ -566,11 +590,15 @@ describe('Editing history before the bank seam', () => {
             id: fromLeg.id,
             payload: { time: dayAgo({ days: 3 }).toISOString() },
           });
-          expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+          expect(response.statusCode).toBe(200);
 
-          expect(
-            await Promise.all([snapshot({ accountId: usdAccount.id }), snapshot({ accountId: eurAccount.id })]),
-          ).toEqual(before);
+          const [usdAfter, eurAfter] = await Promise.all([
+            snapshot({ accountId: usdAccount.id }),
+            snapshot({ accountId: eurAccount.id }),
+          ]);
+          expect(usdAfter.account).toEqual(before[0].account);
+          expect(eurAfter.account.currentBalance).toBe(before[1].account.currentBalance);
+          expect(eurAfter.account.initialBalance).toBe(before[1].account.initialBalance + 90);
         },
       });
     });
@@ -720,7 +748,7 @@ const expectOpeningShift = async ({
 
 describe('Deleting and restoring manual rows on a seam account', () => {
   it.each([['single'], ['bulk']] as ['single' | 'bulk'][])(
-    'refuses to delete a manual row dated on the seam day (%s)',
+    'deletes a manual row dated on the seam day without moving any balance (%s)',
     async (mode) => {
       await helpers.asBaseCurrencyUser({
         currencyCode: 'USD',
@@ -730,27 +758,20 @@ describe('Deleting and restoring manual rows on a seam account', () => {
           });
           const before = await snapshot({ accountId });
 
-          if (mode === 'bulk') {
-            const response = await helpers.bulkDeleteTransactions({
-              payload: { transactionIds: [expenseRow.id as RecordId] },
-            });
-            expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-            const error = response.body.response as unknown as { details?: { disallowedIds?: string[] } };
-            expect(error.details?.disallowedIds).toEqual([expenseRow.id]);
-          } else {
-            expect((await helpers.deleteTransaction({ id: expenseRow.id })).statusCode).toBe(
-              ERROR_CODES.ValidationError,
-            );
-          }
+          const response =
+            mode === 'bulk'
+              ? await helpers.bulkDeleteTransactions({ payload: { transactionIds: [expenseRow.id as RecordId] } })
+              : await helpers.deleteTransaction({ id: expenseRow.id });
+          expect(response.statusCode).toBe(200);
 
-          expect(await helpers.getTransactionById({ id: expenseRow.id, raw: true })).not.toBeNull();
+          expect(await helpers.getTransactionById({ id: expenseRow.id, raw: true })).toBeNull();
           expect(await snapshot({ accountId })).toEqual(before);
         },
       });
     },
   );
 
-  it('refuses a bulk delete that includes a bank row or a seam-day manual row, then deletes the pre-seam row', async () => {
+  it('refuses a bulk delete that includes a bank row, then deletes the pre-seam and seam-day manual rows', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -773,20 +794,22 @@ describe('Deleting and restoring manual rows on a seam account', () => {
         });
         expect(mixed.statusCode).toBe(ERROR_CODES.ValidationError);
         const mixedError = mixed.body.response as unknown as { details?: { disallowedIds?: string[] } };
-        expect(mixedError.details?.disallowedIds?.toSorted()).toEqual([seamDayRow!, bankRow.id].toSorted());
+        expect(mixedError.details?.disallowedIds).toEqual([bankRow.id]);
         for (const id of [preSeamRow!, seamDayRow!, bankRow.id]) {
           expect(await helpers.getTransactionById({ id, raw: true })).not.toBeNull();
         }
         expect(await snapshot({ accountId })).toEqual(before);
 
-        const preSeamOnly = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [preSeamRow!] } });
-        expect(preSeamOnly.statusCode).toBe(200);
+        const manualOnly = await helpers.bulkDeleteTransactions({
+          payload: { transactionIds: [preSeamRow!, seamDayRow!] },
+        });
+        expect(manualOnly.statusCode).toBe(200);
         await expectOpeningShift({ accountId, before, shift: -100 });
       },
     });
   });
 
-  it('keeps current = initial + Σ rows after unlink, since a manual row dated on the link day cannot be deleted', async () => {
+  it('keeps current = initial + Σ rows after unlink with one adjustment for a deleted manual row dated on the link day', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -797,7 +820,7 @@ describe('Deleting and restoring manual rows on a seam account', () => {
             { amount: 30, transactionType: TRANSACTION_TYPES.expense, time: addHours(TODAY, 1) },
           ],
         });
-        expect((await helpers.deleteTransaction({ id: rows[2]!.id })).statusCode).toBe(ERROR_CODES.ValidationError);
+        expect((await helpers.deleteTransaction({ id: rows[2]!.id })).statusCode).toBe(200);
 
         expect((await helpers.unlinkAccountFromBankConnection({ id: accountId, raw: false })).statusCode).toBe(200);
 
@@ -849,8 +872,62 @@ describe('Deleting and restoring manual rows on a seam account', () => {
 
         const deleted = await helpers.deleteTransaction({ id: adjustment.id });
         expect(deleted.statusCode).toBe(ERROR_CODES.ValidationError);
+        const bulkDeleted = await helpers.bulkDeleteTransactions({
+          payload: { transactionIds: [adjustment.id as RecordId] },
+        });
+        expect(bulkDeleted.statusCode).toBe(ERROR_CODES.ValidationError);
         expect(await helpers.getTransactionById({ id: adjustment.id, raw: true })).not.toBeNull();
         expect(await snapshot({ accountId })).toEqual(before);
+      },
+    });
+
+    await helpers.asBaseCurrencyUser({
+      currencyCode: 'USD',
+      fn: async () => {
+        // An adjustment dated before the seam stays editable, but can't cross it.
+        const account = await createUsdAccount();
+        const { transaction } = await helpers.balanceAdjustment({
+          id: account.id,
+          payload: { targetBalance: asDecimal(950), time: dayAgo({ days: 3 }).toISOString() },
+          raw: true,
+        });
+        await helpers.linkToLunchFlow({ accountId: account.id });
+        const before = await snapshot({ accountId: account.id });
+
+        const edited = await helpers.updateTransaction({ id: transaction!.id, payload: { amount: 80 } });
+        expect(edited.statusCode).toBe(200);
+        await expectOpeningShift({ accountId: account.id as RecordId, before, shift: 30 });
+        const afterEdit = await snapshot({ accountId: account.id });
+
+        for (const time of [addHours(TODAY, 1), addHours(TODAY, 30)]) {
+          const crossed = await helpers.updateTransaction({
+            id: transaction!.id,
+            payload: { time: time.toISOString() },
+          });
+          expect(crossed.statusCode).toBe(ERROR_CODES.ValidationError);
+          expect(errorMessage({ response: crossed })).toBe(t({ key: 'transactions.balanceAdjustmentInBankPeriod' }));
+        }
+        expect(await snapshot({ accountId: account.id })).toEqual(afterEdit);
+
+        // Nor may an adjustment move onto the linked account from the seam on.
+        const manual = await createUsdAccount();
+        const { transaction: manualAdjustment } = await helpers.balanceAdjustment({
+          id: manual.id,
+          payload: { targetBalance: asDecimal(900) },
+          raw: true,
+        });
+        const manualBefore = await snapshot({ accountId: manual.id });
+        const moved = await helpers.updateTransaction({
+          id: manualAdjustment!.id,
+          payload: { accountId: account.id, time: addHours(TODAY, 1).toISOString() },
+        });
+        expect(moved.statusCode).toBe(ERROR_CODES.ValidationError);
+        expect(errorMessage({ response: moved })).toBe(t({ key: 'transactions.balanceAdjustmentInBankPeriod' }));
+        expect(await snapshot({ accountId: manual.id })).toEqual(manualBefore);
+        expect(await snapshot({ accountId: account.id })).toEqual(afterEdit);
+
+        expect((await helpers.deleteTransaction({ id: transaction!.id })).statusCode).toBe(200);
+        await expectOpeningShift({ accountId: account.id as RecordId, before, shift: -50 });
       },
     });
   });
@@ -956,7 +1033,7 @@ describe('Deleting and restoring manual rows on a seam account', () => {
     });
   });
 
-  it('refuses to restore a manual row dated on the link day that was trashed before the link', async () => {
+  it('restores a manual row dated on the link day that was trashed before the link without moving any balance', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -972,8 +1049,8 @@ describe('Deleting and restoring manual rows on a seam account', () => {
         const before = await snapshot({ accountId: account.id });
 
         const restored = await helpers.restoreTrash({ transactionIds: [seamDayRow.id as RecordId] });
-        expect(restored.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(await helpers.getTransactionById({ id: seamDayRow.id, raw: true })).toBeNull();
+        expect(restored.statusCode).toBe(200);
+        expect(await helpers.getTransactionById({ id: seamDayRow.id, raw: true })).not.toBeNull();
         expect(await snapshot({ accountId: account.id })).toEqual(before);
 
         await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
@@ -983,7 +1060,7 @@ describe('Deleting and restoring manual rows on a seam account', () => {
     });
   });
 
-  it('refuses to delete a transfer whose seam-day leg sits on a seam account', async () => {
+  it('deletes a transfer whose seam-day leg sits on a seam account, moving only the manual side', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -998,11 +1075,11 @@ describe('Deleting and restoring manual rows on a seam account', () => {
         await helpers.linkToLunchFlow({ accountId: seamAccount.id });
         const seamBefore = await snapshot({ accountId: seamAccount.id });
 
-        expect((await helpers.deleteTransaction({ id: fromLeg.id })).statusCode).toBe(ERROR_CODES.ValidationError);
+        expect((await helpers.deleteTransaction({ id: fromLeg.id })).statusCode).toBe(200);
         for (const id of [fromLeg.id, toLeg.id]) {
-          expect(await helpers.getTransactionById({ id, raw: true })).not.toBeNull();
+          expect(await helpers.getTransactionById({ id, raw: true })).toBeNull();
         }
-        expect((await helpers.readAccount({ accountId: manual.id })).currentBalance).toBe(900);
+        expect((await helpers.readAccount({ accountId: manual.id })).currentBalance).toBe(1000);
         expect(await snapshot({ accountId: seamAccount.id })).toEqual(seamBefore);
       },
     });
@@ -1190,7 +1267,7 @@ describe('Pre-seam rows with links to other records', () => {
     });
   });
 
-  it('moves a payment whose created leg sits on a seam account only within the pre-seam range', async () => {
+  it('moves a payment whose created leg sits on a seam account across the seam and back', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -1221,8 +1298,8 @@ describe('Pre-seam rows with links to other records', () => {
           id: main!.id,
           payload: { time: addHours(TODAY, 1).toISOString() },
         });
-        expect(pastSeam.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(await snapshot({ accountId: seamAccount.id })).toEqual(seamBefore);
+        expect(pastSeam.statusCode).toBe(200);
+        await expectOpeningShift({ accountId: seamAccount.id, before: seamBefore, shift: -30 });
 
         const moved = await helpers.updateTransaction({
           id: main!.id,
@@ -1335,15 +1412,19 @@ describe('Seam start on the account API', () => {
     });
   });
 
-  it('returns null for an account created by a bank connection', async () => {
+  it('returns the connect day for a new bank-created account, and null for an existing one without a seam', async () => {
     const { connectionId } = await helpers.lunchflow.pair();
     const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
       connectionId,
       accountExternalIds: [LUNCHFLOW_EXTERNAL_ACCOUNT_ID],
       raw: true,
     });
+    const accountId = syncedAccounts[0]!.id;
 
-    expect((await helpers.readAccount({ accountId: syncedAccounts[0]!.id })).bankSeamAt).toBeNull();
+    expect((await helpers.readAccount({ accountId })).bankSeamAt).toBe(TODAY.toISOString());
+
+    await helpers.stripBalanceHistory({ accountId });
+    expect((await helpers.readAccount({ accountId })).bankSeamAt).toBeNull();
   });
 });
 
@@ -1417,13 +1498,12 @@ describe('Linking while an import is running', () => {
 });
 
 describe('Manual rows dated from the seam on', () => {
-  it('refuses a manual row or a transfer leg dated on the seam day, naming the link day', async () => {
+  it('takes a manual row and a transfer leg dated on the seam day without moving the seam account', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const { accountId } = await setupLinkedAccount();
         const otherAccount = await createUsdAccount();
-        const seamDay = await helpers.seamDayOf({ accountId });
         const before = await snapshot({ accountId });
         const [category] = await helpers.getCategoriesList();
 
@@ -1436,8 +1516,7 @@ describe('Manual rows dated from the seam on', () => {
             categoryId: category!.id as RecordId,
           }),
         });
-        expect(manual.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response: manual })).toContain(seamDay);
+        expect(manual.statusCode).toBe(200);
 
         const transfer = await helpers.createTransaction({
           payload: helpers.buildTransactionPayload({
@@ -1451,15 +1530,15 @@ describe('Manual rows dated from the seam on', () => {
             categoryId: category!.id as RecordId,
           }),
         });
-        expect(transfer.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response: transfer })).toContain(seamDay);
+        expect(transfer.statusCode).toBe(200);
 
         expect(await snapshot({ accountId })).toEqual(before);
+        expect((await helpers.readAccount({ accountId: otherAccount.id })).currentBalance).toBe(970);
       },
     });
   });
 
-  it('names the link day when restoring a row trashed before linking and dated on it', async () => {
+  it('restores a row trashed before linking and dated on the link day without moving any balance', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -1475,13 +1554,8 @@ describe('Manual rows dated from the seam on', () => {
         const before = await snapshot({ accountId: account.id });
 
         const restored = await helpers.restoreTrash({ transactionIds: [row.id as RecordId] });
-        expect(restored.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response: restored })).toContain(
-          await helpers.seamDayOf({ accountId: account.id }),
-        );
-        expect((restored.body.response as { details?: { transactionIds?: string[] } }).details?.transactionIds).toEqual(
-          [row.id],
-        );
+        expect(restored.statusCode).toBe(200);
+        expect(await helpers.getTransactionById({ id: row.id, raw: true })).not.toBeNull();
         expect(await snapshot({ accountId: account.id })).toEqual(before);
       },
     });
@@ -1503,7 +1577,7 @@ describe('Planned rows entering the ledger of a seam account', () => {
     return { accountId: account.id as RecordId, plan: plan! };
   };
 
-  it('refuses confirming a planned row dated on the seam day, naming the link day', async () => {
+  it('confirms a planned row dated on the seam day as the user’s row without moving any balance', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -1511,10 +1585,10 @@ describe('Planned rows entering the ledger of a seam account', () => {
         const before = await snapshot({ accountId });
 
         const response = await helpers.updateTransaction({ id: plan.id, payload: { isPlanned: false } });
-        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response })).toContain(await helpers.seamDayOf({ accountId }));
+        expect(response.statusCode).toBe(200);
 
-        expect(await isStillPlanned({ accountId, id: plan.id })).toBe(true);
+        expect(await isStillPlanned({ accountId, id: plan.id })).toBe(false);
+        expect((await helpers.getTransactionById({ id: plan.id, raw: true }))!.accountType).toBe(ACCOUNT_TYPES.system);
         expect(await snapshot({ accountId })).toEqual(before);
       },
     });
@@ -1539,7 +1613,7 @@ describe('Planned rows entering the ledger of a seam account', () => {
     });
   });
 
-  it('refuses a subscription payment dated on the seam day, then books one dated before it', async () => {
+  it('books a subscription payment dated on the seam day without moving any balance, then one dated before it', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -1565,16 +1639,17 @@ describe('Planned rows entering the ledger of a seam account', () => {
         await helpers.linkToLunchFlow({ accountId: account.id });
         const before = await snapshot({ accountId: account.id });
 
-        const refused = await helpers.markSubscriptionPeriodPaid({
+        const onSeamDay = await helpers.markSubscriptionPeriodPaid({
           id: sub.id,
           periodId: period.id,
           createTransaction: true,
           time: addHours(TODAY, 1).toISOString(),
+          raw: true,
         });
-        expect(refused.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(helpers.errorMessage({ response: refused })).toContain(
-          await helpers.seamDayOf({ accountId: account.id }),
-        );
+        expect(onSeamDay.status).toBe(SUBSCRIPTION_PERIOD_STATUSES.paid);
+        expect(await snapshot({ accountId: account.id })).toEqual(before);
+        const reverted = await helpers.revertSubscriptionPeriod({ id: sub.id, periodId: period.id });
+        expect(reverted.statusCode).toBe(200);
         expect(await snapshot({ accountId: account.id })).toEqual(before);
 
         const paid = await helpers.markSubscriptionPeriodPaid({

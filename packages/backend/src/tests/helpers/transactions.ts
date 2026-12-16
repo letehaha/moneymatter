@@ -159,6 +159,14 @@ export function updateTransaction({ raw = false, id, payload = {} }) {
   });
 }
 
+export function unmatchTransaction<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<{ transaction: TransactionApiResponse; bankTransaction: TransactionApiResponse }, R>({
+    method: 'post',
+    url: `/transactions/${id}/unmatch`,
+    raw,
+  });
+}
+
 export function deleteTransaction({ id }: { id?: string } = {}): Promise<Response> {
   return makeRequest({
     method: 'delete',

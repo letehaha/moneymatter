@@ -8,6 +8,7 @@ import {
   type CreateAccountBody,
   type Decimal,
   type LinkResidualTarget,
+  type UnlinkPreview,
   type RecordId,
   TRANSACTION_TYPES,
   type TransactionModel,
@@ -153,18 +154,25 @@ export function deleteAccount({
   });
 }
 
-export function unlinkAccountFromBankConnection({
-  id,
-  raw,
-}: {
-  id: string;
-  raw: false;
-}): Promise<CustomResponse<AccountApiResponse>>;
-export function unlinkAccountFromBankConnection({ id, raw }: { id: string; raw: true }): Promise<Accounts>;
-export function unlinkAccountFromBankConnection({ id, raw = false }: { id: string; raw?: boolean }) {
+type UnlinkParams = { id: string; residualTarget?: LinkResidualTarget };
+
+export function unlinkAccountFromBankConnection(
+  params: UnlinkParams & { raw: false },
+): Promise<CustomResponse<AccountApiResponse>>;
+export function unlinkAccountFromBankConnection(params: UnlinkParams & { raw: true }): Promise<Accounts>;
+export function unlinkAccountFromBankConnection({ id, residualTarget, raw = false }: UnlinkParams & { raw?: boolean }) {
   return makeRequest({
     method: 'post',
     url: `/accounts/${id}/unlink`,
+    payload: residualTarget ? { residualTarget } : undefined,
+    raw,
+  });
+}
+
+export function getUnlinkPreview<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<UnlinkPreview, R>({
+    method: 'get',
+    url: `/accounts/${id}/unlink-preview`,
     raw,
   });
 }
@@ -260,6 +268,50 @@ export const backdateLink = async ({ accountId, linkedAt }: { accountId: string;
   );
 };
 
+export function rebuildBalanceHistory<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<AccountApiResponse, R>({
+    method: 'post',
+    url: `/accounts/${id}/rebuild-balance-history`,
+    raw,
+  });
+}
+
+/** The stored `externalData`, which no endpoint returns. */
+export const readAccountExternalData = async ({ accountId }: { accountId: string }) =>
+  (await Accounts.findByPk(accountId))!.externalData ?? {};
+
+/** Merges `patch` into the stored `externalData`; an `undefined` value removes its key. */
+export const patchAccountExternalData = async ({
+  accountId,
+  patch,
+}: {
+  accountId: string;
+  patch: Record<string, unknown>;
+}) => {
+  const removedKeys = Object.keys(patch).filter((key) => patch[key] === undefined);
+  await connection.sequelize.query(
+    `UPDATE "Accounts"
+        SET "externalData" = (COALESCE("externalData", '{}'::jsonb) || CAST(:patch AS jsonb)) - CAST(:removedKeys AS text[])
+      WHERE "id" = :accountId`,
+    { replacements: { accountId, patch: JSON.stringify(patch), removedKeys: `{${removedKeys.join(',')}}` } },
+  );
+};
+
+/** Turns a bank-created account back into one connected before balance-history seams existed. */
+export const stripBalanceHistory = async ({ accountId }: { accountId: string }) => {
+  await dropSeam({ accountId });
+  await patchAccountExternalData({ accountId, patch: { balanceHistory: undefined } });
+};
+
+/** Moves an account's creation back to `createdAt`: the first Balances row marks it, and no HTTP call can date it. */
+export const backdateAccountCreation = async ({ accountId, createdAt }: { accountId: string; createdAt: Date }) => {
+  await connection.sequelize.query(
+    `UPDATE "Balances" SET "date" = :day, "createdAt" = :createdAt
+      WHERE "id" = (SELECT "id" FROM "Balances" WHERE "accountId" = :accountId ORDER BY "createdAt" LIMIT 1)`,
+    { replacements: { accountId, createdAt, day: createdAt.toISOString().slice(0, 10) } },
+  );
+};
+
 /** Links `accountId` to a LunchFlow account reporting `balance` in `currency`. */
 export const linkToLunchFlow = async ({
   accountId,
@@ -335,9 +387,6 @@ export const createSeamAccount = async ({ currencyCode = 'USD' }: { currencyCode
 
 export const readAccount = ({ accountId }: { accountId: string }) =>
   getAccount({ id: accountId, raw: true }) as unknown as Promise<AccountApiResponse>;
-
-export const seamDayOf = async ({ accountId }: { accountId: string }) =>
-  (await readAccount({ accountId })).bankSeamAt!.slice(0, 10);
 
 type BalanceRows = Awaited<ReturnType<typeof helpers.getBalanceHistory<true>>>;
 

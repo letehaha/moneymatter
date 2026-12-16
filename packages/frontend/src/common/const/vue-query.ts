@@ -177,6 +177,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   allAccounts: [transactionChange, securityPriceChange, 'all-accounts'] as const,
 
   accountGroupForAccount: ['account-group-for-account'] as const,
+  // append the account id and the dialog's open count when using
+  accountUnlinkPreview: ['account-unlink-preview'] as const,
 
   exchangeRates: ['exchange-rates'] as const,
   accountGroups: [transactionChange, 'account-groups'] as const,

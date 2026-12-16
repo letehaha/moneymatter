@@ -33,7 +33,7 @@ import {
 import { MONOBANK_URLS_MOCK, getMonobankTransactionsMock } from '@tests/mocks/monobank/mock-api';
 import { getMockedWalutomatHistory } from '@tests/mocks/walutomat/data';
 import { getWalutomatBalancesMock, getWalutomatHistoryMock } from '@tests/mocks/walutomat/mock-api';
-import { format, subDays, subMinutes, subYears } from 'date-fns';
+import { addHours, format, startOfDay, subDays, subMinutes, subYears } from 'date-fns';
 import { HttpResponse, http } from 'msw';
 import { Op } from 'sequelize';
 
@@ -746,6 +746,106 @@ describe('Balance reconciliation when linking account to a bank connection', () 
       return { account, connectionId };
     };
 
+    it('keeps a manual row typed while the first sync is queued out of the seam, and treats one dated before the link day like one added after the sync', async () => {
+      const PRE_LINK_DAYS = [3, 2, 1];
+      // Opened at 900, linked to a bank reporting 1000; one 30 expense added over HTTP at `time`.
+      // Each run is its own user: the external account can be linked once per user.
+      const linkWithManualRow = (params: { apiToken: string; time: Date; addRow: 'while-queued' | 'after-sync' }) =>
+        helpers.asBaseCurrencyUser({ currencyCode: global.BASE_CURRENCY.code, fn: () => linkOnce(params) });
+      const linkOnce = async ({
+        apiToken,
+        time,
+        addRow,
+      }: {
+        apiToken: string;
+        time: Date;
+        addRow: 'while-queued' | 'after-sync';
+      }) => {
+        await helpers.addUserCurrencies({ currencyCodes: ['UAH'], raw: true });
+        const account = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({ currencyCode: 'UAH', initialBalance: 900 }),
+          raw: true,
+        });
+        const statement = holdStatement({ rows: [] });
+        global.mswMockServer.use(mockMonobankClientInfo({ balanceCents: 100_000 }), statement.handler);
+        const { connectionId } = await helpers.bankDataProviders.connectProvider({
+          providerType: BANK_PROVIDER_TYPE.MONOBANK,
+          credentials: { apiToken },
+          raw: true,
+        });
+        const [category] = await helpers.getCategoriesList();
+        const addManualRow = () =>
+          helpers.createTransaction({
+            payload: helpers.buildTransactionPayload({
+              accountId: account.id,
+              categoryId: category!.id,
+              amount: 30,
+              transactionType: TRANSACTION_TYPES.expense,
+              time: time.toISOString(),
+            }),
+            raw: true,
+          });
+
+        const linkResponse = await helpers.linkAccountToBankConnection({
+          id: account.id,
+          connectionId,
+          externalAccountId: MONOBANK_EXTERNAL_ID,
+          raw: false,
+        });
+        expect(linkResponse.statusCode).toBe(200);
+        try {
+          await within({
+            promise: statement.requested,
+            ms: 5_000,
+            what: 'The queued sync did not request the statement',
+          });
+          if (addRow === 'while-queued') await addManualRow();
+        } finally {
+          statement.release();
+        }
+        expect(await waitForQueuedSyncToSettle({ accountId: account.id })).toBe(SyncStatus.COMPLETED);
+        if (addRow === 'after-sync') await addManualRow();
+
+        const [linked, rows] = await Promise.all([
+          helpers.getAccount({ id: account.id, raw: true }) as unknown as Promise<AccountApiResponse>,
+          helpers.getBalanceHistory({ accountId: account.id, raw: true }),
+        ]);
+        return {
+          currentBalance: linked.currentBalance,
+          initialBalance: linked.initialBalance,
+          bankSeamAt: linked.bankSeamAt,
+          chart: PRE_LINK_DAYS.map((daysAgo) =>
+            helpers.balanceOn({ rows, date: subDays(startOfDay(new Date()), daysAgo) }),
+          ),
+        };
+      };
+
+      const onLinkDay = await linkWithManualRow({
+        apiToken: 'link-mono-token-pending-absorb-link-day',
+        time: new Date(),
+        addRow: 'while-queued',
+      });
+      expect(onLinkDay).toMatchObject({
+        currentBalance: 1000,
+        initialBalance: 1000,
+        bankSeamAt: startOfDay(new Date()).toISOString(),
+      });
+
+      const twoDaysAgo = addHours(subDays(startOfDay(new Date()), 2), 12);
+      const whileQueued = await linkWithManualRow({
+        apiToken: 'link-mono-token-pending-absorb-pre-link',
+        time: twoDaysAgo,
+        addRow: 'while-queued',
+      });
+      const afterSync = await linkWithManualRow({
+        apiToken: 'link-mono-token-pending-absorb-after-sync',
+        time: twoDaysAgo,
+        addRow: 'after-sync',
+      });
+      expect(whileQueued).toEqual(afterSync);
+      expect(afterSync).toMatchObject({ currentBalance: 1000, initialBalance: 1030 });
+    });
+
     it('updates the balance to the bank figure when the sync window returns no transactions', async () => {
       // Dormant account: the statement window returns zero rows, and the bank
       // balance must still land.
@@ -893,12 +993,34 @@ describe('Balance reconciliation when linking account to a bank connection', () 
       });
       expect(linkResponse.statusCode).toBe(200);
 
+      let previewDifference = 0;
       try {
         await within({
           promise: statement.requested,
           ms: 5_000,
           what: 'The queued sync did not request the statement',
         });
+        // Typed after the link and dated on the link day: the pending absorb leaves it out, the unlink corrects it.
+        await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({
+            accountId: account.id,
+            amount: 30,
+            transactionType: TRANSACTION_TYPES.expense,
+            time: new Date().toISOString(),
+          }),
+          raw: true,
+        });
+        const pending = await helpers.readAccountExternalData({ accountId: account.id });
+        const preview = await helpers.getUnlinkPreview({ id: account.id, raw: true });
+        // No seam yet, but the unlink stamps one first, so the adjustment is the default.
+        expect(preview).toMatchObject({
+          difference: 30,
+          manualTransactionsCount: 1,
+          defaultResidualTarget: 'adjustment',
+        });
+        previewDifference = preview.difference;
+        expect(await helpers.readAccountExternalData({ accountId: account.id })).toEqual(pending);
+        expect((await helpers.readAccount({ accountId: account.id })).initialBalance).toBe(900);
         await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
       } finally {
         statement.release();
@@ -914,9 +1036,11 @@ describe('Balance reconciliation when linking account to a bank connection', () 
       const rows = await Transactions.findAll({ where: { accountId: account.id }, raw: true });
       expect(rows.filter((tx) => tx.accountType !== ACCOUNT_TYPES.system)).toEqual([]);
       expect(rows.filter((tx) => tx.originalId !== null)).toEqual([]);
-      // The link wrote the bank's 1000 inline; unlink absorbs the gap so the ledger identity holds.
+      // The link wrote the bank's 1000 inline; unlink absorbs the gap so the ledger identity holds,
+      // and corrects the manual row the absorb left out with the difference the preview showed.
       expect(unlinked.currentBalance).toBe(1000);
       expect(unlinked.initialBalance).toBe(1050);
+      expect(filterBalanceAdjustments(rows).map((tx) => Number(tx.amount))).toEqual([previewDifference]);
       expect(Math.round(unlinked.initialBalance * 100) + sumSignedCents(rows)).toBe(
         Math.round(unlinked.currentBalance * 100),
       );

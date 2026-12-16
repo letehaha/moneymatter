@@ -119,11 +119,12 @@ describe('formToTemplate', () => {
     expect(result.amount).toBeNull();
   });
 
-  it('drops a bank-linked account and its amount', () => {
-    const result = formToTemplate({ form: createForm({ account: createAccount({ type: ACCOUNT_TYPES.monobank }) }) });
+  it('pins a bank-linked account and its amount', () => {
+    const account = createAccount({ type: ACCOUNT_TYPES.monobank });
+    const result = formToTemplate({ form: createForm({ account }) });
 
-    expect(result.accountId).toBeNull();
-    expect(result.amount).toBeNull();
+    expect(result.accountId).toBe(account.id);
+    expect(result.amount).toBe(4.5);
   });
 
   it('drops an archived account and its amount', () => {

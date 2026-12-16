@@ -12,6 +12,7 @@ import { Loader2Icon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { canKeepInMerge, getDefaultMergeSurvivorId } from '../block-reasons';
 import { useReconciliationActions } from '../use-reconciliation';
 
 const props = defineProps<{
@@ -28,8 +29,21 @@ const { merge } = useReconciliationActions();
 
 const survivorId = ref<RecordId | null>(null);
 watch(open, (value) => {
-  if (value) survivorId.value = props.defaultSurvivorId ?? null;
+  if (value) {
+    survivorId.value = getDefaultMergeSurvivorId({
+      transactions: props.transactions,
+      preferredId: props.defaultSurvivorId,
+    });
+  }
 });
+
+const keepableIds = computed(
+  () =>
+    new Set(
+      props.transactions.filter((tx) => canKeepInMerge({ tx, transactions: props.transactions })).map((tx) => tx.id),
+    ),
+);
+const hasUnkeepableRows = computed(() => keepableIds.value.size < props.transactions.length);
 
 // Fields TransactionRecord doesn't render: shown once when shared by all, otherwise under each row.
 const HIDDEN_FIELDS: {
@@ -105,6 +119,10 @@ const confirm = () => {
         </span>
       </div>
 
+      <p v-if="hasUnkeepableRows" class="text-muted-foreground text-sm">
+        {{ $t('optimizations.reconciliation.merge.keepBankRowHint') }}
+      </p>
+
       <RadioGroup v-model="survivorId" class="grid gap-3.5 pt-2">
         <Label
           v-for="tx in transactions"
@@ -113,6 +131,7 @@ const confirm = () => {
             cn(
               'hover:border-primary/50 relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1 rounded-lg border py-1.5 pr-1.5 pl-3 font-normal transition-colors',
               survivorId === tx.id && 'border-success-text/60 bg-success-text/5 hover:border-success-text/60',
+              !keepableIds.has(tx.id) && 'hover:border-border cursor-not-allowed',
             )
           "
         >
@@ -132,7 +151,7 @@ const confirm = () => {
             }}
           </span>
 
-          <RadioGroupItem :value="tx.id" />
+          <RadioGroupItem :value="tx.id" :disabled="!keepableIds.has(tx.id)" />
           <TransactionRecord
             :tx="tx"
             :as-button="false"

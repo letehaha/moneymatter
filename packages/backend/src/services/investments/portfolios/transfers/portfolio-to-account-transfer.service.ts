@@ -1,4 +1,4 @@
-import { PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, PAYMENT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -12,7 +12,6 @@ import { updatePortfolioBalance } from '@services/investments/portfolios/balance
 import { roundPositiveAmount } from '@services/transactions/round-positive-amount';
 
 import {
-  assertAccountNotBankLinked,
   computeRefAmount,
   computeRestampForExistingTransaction,
   findAccountOrThrow,
@@ -117,8 +116,6 @@ const portfolioToAccountTransferImpl = async ({
 
     linkedTransactionId = existingTransactionId;
   } else {
-    assertAccountNotBankLinked({ account });
-
     const newTx = await Transactions.createTransaction({
       userId,
       definitionOwnerUserId: userId,
@@ -127,7 +124,7 @@ const portfolioToAccountTransferImpl = async ({
       transactionType: TRANSACTION_TYPES.income,
       paymentType: PAYMENT_TYPES.bankTransfer,
       accountId,
-      accountType: account.type,
+      accountType: ACCOUNT_TYPES.system,
       currencyCode: account.currencyCode,
       refCurrencyCode,
       transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio,

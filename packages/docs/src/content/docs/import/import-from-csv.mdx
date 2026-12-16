@@ -287,7 +287,7 @@ For example, your "Everyday card" shows 1,200 EUR and its latest transaction is 
 
 If the account had no transactions at all, every imported row counts as new when the box is on.
 
-MoneyMatter remembers your choice for next time. The checkbox doesn't affect accounts the import creates, or accounts you [linked to a bank](/import/bank-connections/#accounts-you-linked-yourself): those keep the balance the bank reports, and the import adjusts their opening balance instead. Accounts the import creates use the **Current balance** you entered, or start at 0.
+MoneyMatter remembers your choice for next time. The checkbox doesn't affect accounts the import creates, or [bank-connected accounts](/import/bank-connections/#import-into-a-bank-connected-account): those keep the balance the bank reports, and the import adjusts their opening balance instead. Accounts the import creates use the **Current balance** you entered, or start at 0.
 
 ## How duplicates are detected
 
@@ -342,7 +342,7 @@ After deleting, check the balance of each affected account. If it doesn't match 
 <Aside type="note" title="Why some imports can't be undone">
 If an account from the import has since been connected to a bank, you'll see "This import can no longer be undone because its account is now connected to a bank". The bank decides that account's balance, and deleting its history could throw the synced balance off.
 
-The exception is an account you [linked to your bank yourself](/import/bank-connections/#link-an-account-you-already-have). Everything dated before the day you linked it is still your own history, so an import whose transactions are all from before that day can still be undone.
+The exception is an import whose transactions are all dated before the day your bank took over the account's balance. That one can still be undone. See [balance history](/import/bank-connections/#balance-history).
 </Aside>
 
 If you delete all of an import's transactions by hand, the import stays in the list while it still has something to undo: an adjustment it made to an account's opening balance, or an account it created. Once nothing is left to undo, it disappears from the list. Imports made before this feature was added disappear as soon as their last transaction is deleted.
@@ -352,7 +352,7 @@ If you delete all of an import's transactions by hand, the import stays in the l
 - **Leaving the page before you click Import loses your choices.** The importer resets each time you open it, so finish setting up in one go. Once the import has started, it keeps running even if you leave, and you can find it in [Import history](#undo-an-import).
 - **You can go back.** Click a completed step in the stepper at the top to change your choices.
 - **If an import fails partway,** some rows may already be saved. Importing the same file again into new accounts could create duplicates, so check [Import history](#undo-an-import) first. Failed imports aren't retried automatically.
-- **Accounts you [linked to a bank](/import/bank-connections/#link-an-account-you-already-have) can be picked too.** Only rows dated before the day you linked the account are imported. Later rows are skipped, because the bank already provides them, and you'll see how many were skipped. Accounts that were created by connecting a bank can't be picked.
+- **Bank-connected accounts can be picked too**, once your bank has taken over their balance. Only rows dated before that day are imported. Later rows are skipped, because the bank already provides them, and you'll see how many were skipped. See [import into a bank-connected account](/import/bank-connections/#import-into-a-bank-connected-account).
 - **Imports are paused while your base currency changes.** Wait for the change to finish, then try again. See [base currency and currencies](/settings/base-currency-and-currencies/#change-your-base-currency).
 - **Read-only mode blocks imports.** If your trial or plan has ended, you can export your data but not import. See [plans and billing](/settings/plans-and-billing/#read-only-mode).
 

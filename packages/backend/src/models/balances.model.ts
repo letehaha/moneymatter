@@ -293,15 +293,7 @@ export default class Balances extends Model {
    * For external bank providers (Monobank, EnableBanking), use updateAccountBalance()
    * which sets an absolute balance value without cascading.
    */
-  private static async updateBalanceIncremental({
-    accountId,
-    date,
-    amount,
-  }: {
-    accountId: string;
-    date: Date;
-    amount: Money;
-  }) {
+  static async updateBalanceIncremental({ accountId, date, amount }: { accountId: string; date: Date; amount: Money }) {
     // If there's no record for the 1st of the month, create it based on the closest record prior it
     // so it's easier to calculate stats for the period
     const firstDayOfMonth = startOfMonth(new Date(date));

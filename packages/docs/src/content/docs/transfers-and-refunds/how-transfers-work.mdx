@@ -269,7 +269,9 @@ If you only want to get rid of one side, [unlink the transfer](#unlink-a-transfe
 
 Transactions that come from a [bank connection](/import/bank-connections/) are controlled by the bank: you can't change their amount, date or account, you can't switch them between expense and income, and you can't delete them. You can still turn them into a transfer. Bank connections are part of the Plus plan, see [Plans and billing](/settings/plans-and-billing/).
 
-Bank-connected accounts don't appear in **From account** or **To account** when you add a new transfer. Start from the bank's transaction instead. The bank's side stays fixed: an imported expense stays as **From account**, an imported income stays as **To account**.
+You can pick a bank-connected account in **From account** or **To account** when you add a new transfer. The side on that account is a transaction you added yourself, so it doesn't change the balance your bank reports. When your bank reports it, the two can [merge](/transactions/add-and-edit/#when-your-bank-reports-it).
+
+If the bank's transaction is already there, start from it instead. The bank's side stays fixed: an imported expense stays as **From account**, an imported income stays as **To account**.
 
 <Steps>
 
@@ -287,7 +289,7 @@ When the bank's transaction is the income side of a transfer, don't edit and sav
 
 If the other side was also imported, for example you moved money between two banks that are both connected, [link the two transactions](/transfers-and-refunds/link-existing-transactions/) instead.
 
-A transfer that involves a bank-connected account can't be deleted from MoneyMatter, and the **Delete** button doesn't appear for it. You can still [unlink it](#unlink-a-transfer). The exception is a transaction you added by hand before you linked that account to your bank: it stays editable and can be deleted.
+A transfer with a transaction from your bank on either side can't be deleted from MoneyMatter, and the **Delete** button doesn't appear for it. You can still [unlink it](#unlink-a-transfer). A transfer whose sides you both added yourself can be edited and deleted, even on bank-connected accounts.
 
 ## Good to know
 

@@ -1245,14 +1245,33 @@ describe('Transactions reconciliation', () => {
         transactions: [booked({ ref: 'r1', amount: '10.00' }), booked({ ref: 'r2', amount: '20.00', days: 5 })],
       });
       const ids = [byAmount({ amount: 10 }).id, byAmount({ amount: 20 }).id].toSorted();
+      // The mocked bank reports 1523.45 while S (1020) and its rows (-30) add up to 990: the unlink
+      // corrects the 533.45 with one adjustment, which stays the user's row after the relink.
+      const { difference } = await helpers.getUnlinkPreview({ id: accountId, raw: true });
+      expect(difference).toBe(533.45);
+      const rowsByKind = async () => {
+        const rows = (await helpers.getTransactions({
+          accountIds: [accountId],
+          raw: true,
+        })) as unknown as TransactionModel[];
+        const isAdjustment = (tx: TransactionModel) =>
+          tx.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_out_wallet;
+        return {
+          bankRows: rows
+            .filter((tx) => !isAdjustment(tx))
+            .map((tx) => ({ id: tx.id, accountType: tx.accountType }))
+            .toSorted((a, b) => a.id.localeCompare(b.id)),
+          adjustments: rows.filter(isAdjustment).map((tx) => ({ amount: tx.amount, accountType: tx.accountType })),
+        };
+      };
+      const expectedRows = {
+        bankRows: ids.map((id) => ({ id, accountType: ACCOUNT_TYPES.enableBanking })),
+        adjustments: [{ amount: difference, accountType: ACCOUNT_TYPES.system }],
+      };
 
       await unlinkAndRelink({ connectionId, accountId });
 
-      expect(await listIds({ accountId })).toEqual(ids);
-      expect([...(await accountTypesById({ accountId })).values()]).toEqual([
-        ACCOUNT_TYPES.enableBanking,
-        ACCOUNT_TYPES.enableBanking,
-      ]);
+      expect(await rowsByKind()).toEqual(expectedRows);
 
       // Baseline is read after the first link: that link moves the opening balance
       // by the sync residual, which shifts every balance row. With no rows from the
@@ -1269,10 +1288,7 @@ describe('Transactions reconciliation', () => {
 
       await unlinkAndRelink({ connectionId, accountId });
 
-      expect([...(await accountTypesById({ accountId })).values()]).toEqual([
-        ACCOUNT_TYPES.enableBanking,
-        ACCOUNT_TYPES.enableBanking,
-      ]);
+      expect(await rowsByKind()).toEqual(expectedRows);
       expect(await pastHistory()).toEqual(historyBefore);
     });
 

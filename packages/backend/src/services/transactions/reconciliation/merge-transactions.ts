@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_TYPES,
   type ReconciliationActionResponse,
   RecordId,
   SUBSCRIPTION_LINK_STATUS,
@@ -67,8 +68,12 @@ export const mergeTransactions = withTransaction(
       throw new ValidationError({ message: t({ key: 'transactions.reconciliation.differentAccounts' }) });
     }
 
-    // Sync never upgrades a pending survivor while its soft-deleted booked twin holds the bank entry.
     const survivor = rows.find((row) => row.id === survivorId)!;
+    // Otherwise the only live copy of a bank entry would be a row the sync no longer knows.
+    if (survivor.accountType === ACCOUNT_TYPES.system && rows.some((row) => row.accountType !== ACCOUNT_TYPES.system)) {
+      throw new ValidationError({ message: t({ key: 'transactions.reconciliation.survivorMustBeBankRow' }) });
+    }
+    // Sync never upgrades a pending survivor while its soft-deleted booked twin holds the bank entry.
     if (
       isPreBookingRow({ tx: survivor }) &&
       rows.some((row) => row.id !== survivorId && hasSettledStatus({ tx: row }))

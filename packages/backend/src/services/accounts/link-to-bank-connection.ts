@@ -23,7 +23,7 @@ import { absorbLinkResidualWithRateFallback } from '@services/accounts/absorb-li
 import { assertNotDerivedBalanceAccount, assertNotValueTracked } from '@services/accounts/derived-balance-guard';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
 import { restoreRelinkedTransactionsAccountType } from '@services/accounts/restore-relinked-transactions-account-type';
-import { stampSeamBalance } from '@services/balances/revalue-balance-history.service';
+import { forgetSeamAccount, stampSeamBalance } from '@services/balances/revalue-balance-history.service';
 import { PROVIDER_TO_ACCOUNT_TYPE, bankProviderRegistry } from '@services/bank-data-providers';
 import {
   assertExternalAccountNotLinkedElsewhere,
@@ -199,6 +199,7 @@ export const linkAccountToBankConnection = withTransaction(
       externalData: updatedExternalData,
       bankDataProviderConnectionId: connectionId,
     });
+    forgetSeamAccount({ accountId });
 
     await Subscriptions.update({ autoRecord: false }, { where: { accountId, autoRecord: true } });
 

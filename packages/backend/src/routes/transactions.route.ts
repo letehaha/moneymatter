@@ -36,6 +36,7 @@ import restoreTransferSuggestion from '@controllers/transactions.controller/tran
 import unlinkTransferTransactions from '@controllers/transactions.controller/transfer-linking/unlink-transfer-transactions';
 import * as trash from '@controllers/transactions.controller/trash';
 import unlinkFromPortfolio from '@controllers/transactions.controller/unlink-from-portfolio';
+import unmatchTransaction from '@controllers/transactions.controller/unmatch-transaction';
 import updateTransaction from '@controllers/transactions.controller/update-transaction';
 import { authenticateSessionOrUploadToken } from '@middlewares/attachment-upload-auth';
 import { authenticateSession } from '@middlewares/better-auth';
@@ -140,6 +141,7 @@ router.put('/unlink', checkBaseCurrencyLock, unlinkTransferTransactions);
 router.put('/link', checkBaseCurrencyLock, linkTransactions);
 router.put('/bulk', checkBaseCurrencyLock, bulkUpdate);
 router.post('/bulk-delete', checkBaseCurrencyLock, bulkDelete);
+router.post('/:id/unmatch', checkBaseCurrencyLock, unmatchTransaction);
 router.put('/:id', checkBaseCurrencyLock, updateTransaction);
 router.delete('/:id', checkBaseCurrencyLock, deleteTransaction);
 

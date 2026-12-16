@@ -23,7 +23,7 @@ There's no separate page for planned transactions. They're in your normal transa
 1. Click **Add transaction** in the header.
 2. Keep **Expense**, or switch to **Income**.
 3. Click **Planned** next to the **Account** field to turn it on. The form gets a striped background so you can tell it's in planned mode.
-4. Pick the **Account**. With **Planned** on, bank-connected accounts appear in the list too.
+4. Pick the **Account**.
 5. Enter the **Amount**, **Category** and the **Datetime** you expect it on. With **Planned** on, you can pick a date in the future.
 6. Click **Create**.
 
@@ -38,13 +38,11 @@ There's no separate page for planned transactions. They're in your normal transa
 ### What changes when Planned is on
 
 - **Future dates.** The calendar lets you pick any date, past or future. With **Planned** off, it stops at today.
-- **Bank-connected accounts.** You can't add a real transaction to an account connected to a bank, because real ones arrive from the bank. You can add a planned one, and the bank sync confirms it later.
 - **Only plain income and expenses.** The **Transfer** tab is disabled, and you can't link a refund or pay from several accounts at once.
 - **The amount must be above 0.**
 
-### When Planned turns on by itself, or isn't offered
+### When Planned turns off, or isn't offered
 
-- If you pick a bank-connected account, **Planned** turns on automatically and stays on. Turning it off clears the account, and a future date goes back to now, since neither would be allowed for a regular transaction.
 - If you turn **Planned** off after picking a future date, the date goes back to now.
 - **Planned** isn't offered on loan and vehicle accounts. Their balances are worked out from their transactions, so a plan would count as money that already moved. Whenever **Planned** stops being available in the form, it turns off and you see a message saying so.
 - **Planned** isn't offered on an account someone shared with you. Only the account's owner can add planned transactions, and only the owner sees them.
@@ -68,7 +66,7 @@ Each planned transaction shows its note (or its category if it has no note), the
 
 The buttons on each row:
 
-- **Confirm** (the tick): the money has moved. The plan becomes a real transaction and the account balance updates. If its date is still in the future, it's set to now. Only offered for plans on manual accounts; on a bank-connected account, the bank confirms it.
+- **Confirm** (the tick): the money has moved. The plan becomes a real transaction and the account balance updates. If its date is still in the future, it's set to now. On a bank-connected account the balance doesn't change, see [by hand](#by-hand).
 - **Edit**: opens the transaction form.
 - **Delete**: moves the plan to Trash, where it stays for 30 days in case you want it back.
 
@@ -88,12 +86,12 @@ Nothing happens on its own when the date arrives. A planned transaction stays pl
 
 ### By hand
 
-For a plan on a manual account, do one of the following:
+Do one of the following:
 
 - Click **Confirm** next to it under **Upcoming**.
 - Open it, turn off **Planned**, and click **Edit** to save. The tooltip on the toggle reads "Turn off once the money has moved — saving records it in your balance."
 
-A plan on a bank-connected account can't be confirmed by hand. Wait for the bank sync, or delete it if the payment isn't coming.
+On a bank-connected account you can also wait for the bank sync to confirm it. A plan you confirm by hand there becomes a transaction you added yourself: it doesn't change the balance, and it [merges with your bank's transaction](/transactions/add-and-edit/#when-your-bank-reports-it) when that arrives.
 
 ### Automatically, from your bank or a file import
 
@@ -145,10 +143,9 @@ Planned transactions don't change balances, but some reports count them and othe
 
 ## Good to know
 
-- **Planned transactions on a bank-connected account can be edited and deleted freely.** The limits on [bank-synced transactions](/transactions/add-and-edit/#bank-synced-transactions) apply only after the plan is confirmed.
+- **Planned transactions on a bank-connected account can be edited and deleted freely.** The limits on [bank-synced transactions](/transactions/add-and-edit/#bank-synced-transactions) apply only once your bank confirms the plan.
 - **Automations don't run on planned transactions.** When the bank confirms a plan, it keeps the category you chose.
 - **Deleted plans go to Trash** for 30 days, like any transaction.
-- **Duplicating a transaction on a bank-connected account** gives you a planned copy, since only the bank can add real ones there. See [duplicate a transaction](/transactions/add-and-edit/#duplicate-a-transaction).
 - **Shared accounts:** if you share an account, the people you share it with don't see your planned transactions on it.
 
 ## Related

@@ -60,7 +60,6 @@ const mountSubmit = () => {
         isCurrenciesDifferent: false,
         isOriginalRefundsOverriden: false,
         isRecordBankLocked: false,
-        isRecordOnBankAccount: false,
         transaction: cashLeg as TransactionModel,
         oppositeTransaction: loanLeg as TransactionModel,
       })

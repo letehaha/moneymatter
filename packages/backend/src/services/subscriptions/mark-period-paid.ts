@@ -9,7 +9,7 @@ import { createTransaction } from '@services/transactions/create-transaction';
 
 import { buildTransactionFromSubscription } from './build-transaction-from-subscription';
 import { ensureNextPeriodExists } from './ensure-next-period';
-import { findSubscriptionOrThrow, validateAccountOwnership } from './helpers';
+import { assertAutoRecordAccountIsManual, findSubscriptionOrThrow, validateAccountOwnership } from './helpers';
 import { withoutPeriodSettlement } from './period-settlement-context';
 import { stampSubscriptionPayeeAndTags } from './stamp-payee-and-tags';
 
@@ -70,6 +70,7 @@ export const markPeriodPaid = withTransaction(
     // future payments default to it. No-op when it already matches.
     if (accountId != null && accountId !== subscription.accountId) {
       await validateAccountOwnership({ accountId, userId });
+      await assertAutoRecordAccountIsManual({ autoRecord: subscription.autoRecord, accountId, userId });
       await subscription.update({ accountId });
     }
 

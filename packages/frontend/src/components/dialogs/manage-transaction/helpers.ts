@@ -138,8 +138,7 @@ export const canDeleteTransaction = ({
   canMutate: boolean;
 }): boolean => {
   if (!transaction || !canMutate || isPaymentTransaction({ transaction })) return false;
-  // A planned row is never a transfer leg and stays `accountType: system` until it
-  // merges, so the backend deletes it whatever account it sits on.
+  // A planned row is never a transfer leg, so the backend deletes it whatever account it sits on.
   if (transaction.isPlanned) return true;
   return [transaction, oppositeTransaction].every((leg) => {
     if (!leg) return true;

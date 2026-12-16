@@ -16,6 +16,7 @@ import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
 import { withTransaction } from '@services/common/with-transaction';
 
@@ -391,6 +392,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
           }
 
           await runPendingLinkAbsorb({ accountId: account.id, userId });
+          await stampBankHistorySeam({ accountId: account.id });
           return ids;
         })();
 

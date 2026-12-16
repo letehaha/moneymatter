@@ -104,7 +104,7 @@ export const persistSyncedTransactions = async ({
     // post-sync listeners on the emitted ids would overwrite.
     if (createResult.mergedIntoPlanned) {
       mergedIntoPlannedCount += 1;
-    } else {
+    } else if (!createResult.mergedIntoManual) {
       createdTransactionIds.push(createResult[0].id);
     }
   }

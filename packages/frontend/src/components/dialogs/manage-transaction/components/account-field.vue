@@ -88,6 +88,8 @@
           <slot name="destination-bottom" />
         </DestinationPanel>
       </form-row>
+
+      <slot name="account-hint" />
     </template>
     <template v-else>
       <form-row>

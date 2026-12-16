@@ -18,8 +18,6 @@ vi.mock('@/stores', async () => {
 });
 
 const setup = ({
-  isRecordOnBankAccount = false,
-  isOppositeOnBankAccount = false,
   isRecordBankLocked = false,
   isOppositeBankLocked = false,
   isRecordIncome = false,
@@ -27,8 +25,6 @@ const setup = ({
   isLinked = false,
   transferNature = TRANSACTION_TRANSFER_NATURE.common_transfer,
 }: {
-  isRecordOnBankAccount?: boolean;
-  isOppositeOnBankAccount?: boolean;
   isRecordBankLocked?: boolean;
   isOppositeBankLocked?: boolean;
   isRecordIncome?: boolean;
@@ -44,8 +40,6 @@ const setup = ({
     isTransferTx: ref(isTransferTx),
     isRecordBankLocked: ref(isRecordBankLocked),
     isOppositeBankLocked: ref(isOppositeBankLocked),
-    isRecordOnBankAccount: ref(isRecordOnBankAccount),
-    isOppositeOnBankAccount: ref(isOppositeOnBankAccount),
     transaction: isRecordIncome ? incomeLeg : expenseLeg,
     oppositeTransaction: isRecordIncome ? expenseLeg : incomeLeg,
     linkedTransaction: ref(isLinked ? incomeLeg : null),
@@ -58,20 +52,16 @@ describe('useTransferFormLogic account fields', () => {
     setActivePinia(createPinia());
   });
 
-  it('keeps a pre-seam manual expense leg on its bank account but lets the destination change', () => {
-    const { fromAccountFieldDisabled, toAccountFieldDisabled } = setup({
-      isRecordOnBankAccount: true,
-      isOppositeOnBankAccount: false,
-    });
+  it('keeps a bank expense leg on its account but lets the destination change', () => {
+    const { fromAccountFieldDisabled, toAccountFieldDisabled } = setup({ isRecordBankLocked: true });
 
     expect(fromAccountFieldDisabled.value).toBe(true);
     expect(toAccountFieldDisabled.value).toBe(false);
   });
 
-  it('locks the source when the opposite expense leg sits on a bank account', () => {
+  it('locks the source when the opposite expense leg is a bank row', () => {
     const { fromAccountFieldDisabled, toAccountFieldDisabled } = setup({
-      isRecordOnBankAccount: false,
-      isOppositeOnBankAccount: true,
+      isOppositeBankLocked: true,
       isRecordIncome: true,
     });
 
@@ -79,11 +69,8 @@ describe('useTransferFormLogic account fields', () => {
     expect(toAccountFieldDisabled.value).toBe(false);
   });
 
-  it('leaves both account fields open for a plain manual pair', () => {
-    const { fromAccountFieldDisabled, toAccountFieldDisabled } = setup({
-      isRecordOnBankAccount: false,
-      isOppositeOnBankAccount: false,
-    });
+  it('leaves both account fields open when neither leg is a bank row', () => {
+    const { fromAccountFieldDisabled, toAccountFieldDisabled } = setup({});
 
     expect(fromAccountFieldDisabled.value).toBe(false);
     expect(toAccountFieldDisabled.value).toBe(false);
@@ -95,12 +82,12 @@ describe('useTransferFormLogic toAccountFieldDisabled', () => {
     setActivePinia(createPinia());
   });
 
-  it('locks the destination when the income record sits on a bank account', () => {
-    expect(setup({ isRecordOnBankAccount: true, isRecordIncome: true }).toAccountFieldDisabled.value).toBe(true);
+  it('locks the destination when the income record is a bank row', () => {
+    expect(setup({ isRecordBankLocked: true, isRecordIncome: true }).toAccountFieldDisabled.value).toBe(true);
   });
 
-  it('locks the destination when the opposite income leg sits on a bank account', () => {
-    expect(setup({ isOppositeOnBankAccount: true }).toAccountFieldDisabled.value).toBe(true);
+  it('locks the destination when the opposite income leg is a bank row', () => {
+    expect(setup({ isOppositeBankLocked: true }).toAccountFieldDisabled.value).toBe(true);
   });
 
   it('locks the destination once a transaction is linked', () => {
@@ -159,8 +146,6 @@ describe('useTransferFormLogic transferDestinationAccounts', () => {
       isTransferTx: ref(true),
       isRecordBankLocked: ref(false),
       isOppositeBankLocked: ref(false),
-      isRecordOnBankAccount: ref(false),
-      isOppositeOnBankAccount: ref(false),
       transaction: undefined,
       oppositeTransaction: undefined,
       linkedTransaction: ref(null),

@@ -316,7 +316,7 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
     );
 
     it(
-      'refuses moving the row onto or past the seam, naming the seam day',
+      'moves the row onto and past the seam, leaving the bank balance and days from the seam on as they were',
       async () => {
         await asDatasetUser({
           dataset,
@@ -324,15 +324,14 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
             const { accountId, batch, imported } = await setupImported();
             const row = findRow({ rows: batch, note: last.note });
 
+            // Out of the days before the seam, the row no longer explains S: the opening balance follows it.
             for (const time of [`${SEAM_DAY}T00:00:00.000Z`, PAST_SEAM_TIME]) {
               const response = await helpers.updateTransaction({ id: row.id, payload: { time } });
-              expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-              expect(helpers.errorMessage({ response })).toContain(SEAM_DAY);
+              expect(response.statusCode).toBe(200);
+              const moved = await helpers.getTransactionById({ id: row.id, raw: true });
+              expect(new Date(moved!.time).toISOString()).toBe(new Date(time).toISOString());
+              await expectOpeningShift({ accountId, before: imported, cents: last.cents });
             }
-
-            const unchanged = await helpers.getTransactionById({ id: row.id, raw: true });
-            expect(new Date(unchanged!.time).toISOString()).toBe(new Date(row.time).toISOString());
-            expect(await helpers.snapshotSeamAccount({ accountId })).toEqual(imported);
           },
         });
       },

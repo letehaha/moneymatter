@@ -21,7 +21,7 @@ export interface IncomingTransactionData {
   location?: TransactionLocation | null;
 }
 
-const joinNotes = ({
+export const joinNotes = ({
   plannedNote,
   bankNote,
 }: {
@@ -33,81 +33,91 @@ const joinNotes = ({
   return parts.length > 0 ? parts.join(' | ') : null;
 };
 
-/**
- * Write the bank's data into a locked planned row, in place. The instance carries the row
- * lock and firing its hooks is what applies the planned → real balance transition, so the
- * write must stay on this instance rather than going through any id-based helper.
- */
-export const mergeIntoPlanned = async ({
-  planned,
-  incoming,
+/** The row's ref amounts for `amount` and `commissionRate` dated `date`. */
+export const refAmountsAt = async ({
+  row,
+  amount,
+  commissionRate,
+  date,
 }: {
-  planned: Transactions;
+  row: Transactions;
+  amount: Money;
+  commissionRate: Money;
+  date: Date;
+}): Promise<{ refAmount: Money; refCommissionRate: Money }> => {
+  if (row.refCurrencyCode === row.currencyCode) return { refAmount: amount, refCommissionRate: commissionRate };
+
+  const definitionOwnerUserId = await getAccountOwnerUserId({ id: row.accountId });
+  const convert = ({ money }: { money: Money }) =>
+    calculateRefAmount({
+      userId: row.userId,
+      definitionOwnerUserId,
+      amount: money,
+      baseCode: row.currencyCode,
+      quoteCode: row.refCurrencyCode,
+      date,
+    });
+
+  return {
+    // A transfer leg's ref can be its twin's amount, which a rate conversion would break.
+    refAmount: row.transferId ? row.refAmount : await convert({ money: amount }),
+    refCommissionRate: await convert({ money: commissionRate }),
+  };
+};
+
+/**
+ * Write the bank's data into a locked row, in place, and stamp `marker` into its `externalData`.
+ * The instance carries the row lock and firing its hooks is what applies the balance transition,
+ * so the write must stay on this instance rather than going through any id-based helper.
+ */
+export const mergeIncomingIntoRow = async ({
+  row,
+  incoming,
+  marker,
+}: {
+  row: Transactions;
   incoming: IncomingTransactionData;
+  marker: Record<string, unknown>;
 }): Promise<Transactions> => {
   const commissionRate = incoming.commissionRate ?? Money.zero();
-  const isRefCurrency = planned.refCurrencyCode === planned.currencyCode;
-  const definitionOwnerUserId = isRefCurrency ? planned.userId : await getAccountOwnerUserId({ id: planned.accountId });
-
-  const refAmount = isRefCurrency
-    ? planned.amount
-    : await calculateRefAmount({
-        userId: planned.userId,
-        definitionOwnerUserId,
-        amount: planned.amount,
-        baseCode: planned.currencyCode,
-        quoteCode: planned.refCurrencyCode,
-        date: incoming.time,
-      });
-
-  const refCommissionRate = isRefCurrency
-    ? commissionRate
-    : await calculateRefAmount({
-        userId: planned.userId,
-        definitionOwnerUserId,
-        amount: commissionRate,
-        baseCode: planned.currencyCode,
-        quoteCode: planned.refCurrencyCode,
-        date: incoming.time,
-      });
+  const refs = await refAmountsAt({ row, amount: row.amount, commissionRate, date: incoming.time });
 
   // A locked null payee is a deliberate "no payee" choice; the bank merchant must not override it.
   // Merged rows never reach the post-sync backfill listener, so this is their only chance at a link.
   const payeeId =
-    planned.payeeId ??
-    (planned.payeeLocked
+    row.payeeId ??
+    (row.payeeLocked
       ? null
       : await resolvePayeeForIncomingRow({
-          ownerUserId: planned.userId,
+          ownerUserId: row.userId,
           rawMerchantName: incoming.rawMerchantName,
           note: incoming.note,
-          failureLogMessage: 'Failed to resolve Payee while merging into a planned transaction; leaving it unlinked',
-          logContext: { plannedTransactionId: planned.id, accountId: planned.accountId },
+          failureLogMessage: 'Failed to resolve Payee while merging an incoming transaction; leaving it unlinked',
+          logContext: { transactionId: row.id, accountId: row.accountId },
         }));
 
-  const originalSource = planned.originalCurrencyCode ? planned : incoming;
+  const originalSource = row.originalCurrencyCode ? row : incoming;
 
-  await planned.update({
-    refAmount,
-    refCommissionRate,
+  await row.update({
+    ...refs,
     commissionRate,
     cashbackAmount: incoming.cashbackAmount ?? Money.zero(),
     time: incoming.time,
     originalId: incoming.originalId ?? null,
     accountType: incoming.accountType,
-    note: joinNotes({ plannedNote: planned.note, bankNote: incoming.note }),
-    externalUrl: planned.externalUrl ?? incoming.externalUrl ?? null,
-    externalReference: planned.externalReference ?? incoming.externalReference ?? null,
-    location: planned.location ?? incoming.location ?? null,
+    note: joinNotes({ plannedNote: row.note, bankNote: incoming.note }),
+    externalUrl: row.externalUrl ?? incoming.externalUrl ?? null,
+    externalReference: row.externalReference ?? incoming.externalReference ?? null,
+    location: row.location ?? incoming.location ?? null,
     originalAmount: originalSource.originalAmount ?? null,
     originalCurrencyCode: originalSource.originalCurrencyCode ?? null,
-    externalData: {
-      ...incoming.externalData,
-      plannedMerge: { mergedAt: new Date().toISOString() },
-    },
+    externalData: { ...incoming.externalData, ...marker },
     payeeId,
     isPlanned: false,
   });
 
-  return planned;
+  return row;
 };
+
+export const mergeIntoPlanned = ({ planned, incoming }: { planned: Transactions; incoming: IncomingTransactionData }) =>
+  mergeIncomingIntoRow({ row: planned, incoming, marker: { plannedMerge: { mergedAt: new Date().toISOString() } } });

@@ -1,20 +1,79 @@
-import { ACCOUNT_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, type LinkResidualTarget, type UnlinkPreview } from '@bt/shared/types';
+import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
+import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { connection } from '@models/connection';
 import { findTransactions, updateTransactions } from '@models/transactions-query';
-import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
+import {
+  absorbLinkResidualWithRateFallback,
+  findUncountedManualRows,
+  getDefaultUnlinkResidualTarget,
+  getSeamStartAtUnlink,
+  measureUncountedDifference,
+  measureUnlinkDifference,
+  runPendingLinkAbsorb,
+} from '@services/accounts/absorb-link-residual';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
 import { getSeamStart } from '@services/accounts/seam';
-import { clearSeam } from '@services/balances/revalue-balance-history.service';
+import { clearSeam, forgetSeamAccount } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertNoUnfinishedImport } from '@services/import-export/core/unfinished-import';
 import { Sequelize } from 'sequelize';
 
+const UNLINK_PREVIEW_ROWS_LIMIT = 5;
+
+const assertBankLinked = ({ account }: { account: Accounts }) => {
+  if (!account.bankDataProviderConnectionId) {
+    throw new ValidationError({
+      message: 'Account is not linked to any bank connection.',
+    });
+  }
+};
+
+/**
+ * The difference `unlinkAccountFromBankConnection` sends to the chosen target, and the manual rows
+ * the bank balance never counted (`findUncountedManualRows`). Writes nothing, a pending link absorb included.
+ */
+export const getUnlinkPreview = async ({
+  accountId,
+  userId,
+}: {
+  accountId: string;
+  userId: number;
+}): Promise<UnlinkPreview> => {
+  const account = await findOrThrowNotFound({
+    query: Accounts.findOne({ where: { id: accountId, userId } }),
+    message: t({ key: 'errors.accountIdNotFound', variables: { accountId } }),
+  });
+  assertBankLinked({ account });
+
+  const uncountedRows = await findUncountedManualRows({ account });
+  const difference = getSeamStartAtUnlink({ account })
+    ? await measureUnlinkDifference({ account })
+    : measureUncountedDifference({ rows: uncountedRows });
+
+  return {
+    difference: difference.toNumber(),
+    manualTransactions: uncountedRows
+      .slice(0, UNLINK_PREVIEW_ROWS_LIMIT)
+      .map(({ id, time, note, amount, transactionType }) => ({
+        id,
+        time: time.toISOString(),
+        note,
+        amount: amount.toNumber(),
+        transactionType,
+      })),
+    manualTransactionsCount: uncountedRows.length,
+    defaultResidualTarget: getDefaultUnlinkResidualTarget({ account }),
+  };
+};
+
 interface UnlinkAccountFromBankConnectionPayload {
   accountId: string;
   userId: number;
+  residualTarget?: LinkResidualTarget;
 }
 
 /**
@@ -45,11 +104,12 @@ const restateImportEffectsAtSeam = async ({ accountId }: { accountId: string }) 
 
 /**
  * Converts a bank-linked account back to a manual one: settles a pending link absorb, rebuilds
- * the history before the link day and drops S, then retypes the account and its rows to `system`,
- * recording the previous connection and each synced row's original id.
+ * the history before the seam and drops S, then retypes the account and its rows to `system`,
+ * recording the previous connection and each synced row's original id. Last, the difference left
+ * by rows the bank never counted goes to `residualTarget`, so `currentBalance` stays the bank's.
  */
 export const unlinkAccountFromBankConnection = withTransaction(
-  async ({ accountId, userId }: UnlinkAccountFromBankConnectionPayload) => {
+  async ({ accountId, userId, residualTarget }: UnlinkAccountFromBankConnectionPayload) => {
     // Locked: a deferred link absorb committing mid-unlink would stamp a seam this read misses.
     let account = await lockAccountRow({ accountId, userId, noKey: true });
 
@@ -59,12 +119,7 @@ export const unlinkAccountFromBankConnection = withTransaction(
       });
     }
 
-    // Verify account is actually connected to a bank
-    if (!account.bankDataProviderConnectionId) {
-      throw new ValidationError({
-        message: 'Account is not linked to any bank connection.',
-      });
-    }
+    assertBankLinked({ account });
 
     await assertNoUnfinishedImport({ userId });
 
@@ -78,8 +133,13 @@ export const unlinkAccountFromBankConnection = withTransaction(
       account = (await lockAccountRow({ accountId, userId, noKey: true }))!;
     }
 
-    // Prepare connection history for account's externalData
-    const existingExternalData = account.externalData ?? {};
+    const correctionTarget = residualTarget ?? getDefaultUnlinkResidualTarget({ account });
+    const uncountedRows = await findUncountedManualRows({ account });
+    const splitBankGap = !getSeamStartAtUnlink({ account });
+
+    // Prepare connection history for account's externalData. `balanceHistory` goes even without
+    // a seam: a relink spreads the stored externalData and gets a link-day seam instead.
+    const { balanceHistory: _droppedBalanceHistory, ...existingExternalData } = account.externalData ?? {};
     const updatedAccountExternalData = {
       ...existingExternalData,
       connectionHistory: {
@@ -110,6 +170,7 @@ export const unlinkAccountFromBankConnection = withTransaction(
       externalId: null,
       externalData: updatedAccountExternalData,
     });
+    forgetSeamAccount({ accountId });
 
     // Capture each transaction's original bank metadata (originalId + accountType)
     // BEFORE the bulk wipe below, so the per-row externalData snapshot still has
@@ -138,6 +199,7 @@ export const unlinkAccountFromBankConnection = withTransaction(
     // hook from sneaking back in.
     // Never null `originalId` on file-imported rows (`importDetails`):
     // re-importing the same file would duplicate them.
+    // `manualMatch` goes from every row: a relink retypes the row, and an Unmatch would then drop later edits.
     await updateTransactions({
       planned: 'include',
       access: 'unscoped-internal',
@@ -147,6 +209,7 @@ export const unlinkAccountFromBankConnection = withTransaction(
         originalId: Sequelize.literal(
           `CASE WHEN "externalData"->'importDetails' IS NULL THEN NULL ELSE "originalId" END`,
         ),
+        externalData: Sequelize.literal(`"externalData" - 'manualMatch'`),
       },
       where: { accountId },
       paranoid: false,
@@ -158,7 +221,7 @@ export const unlinkAccountFromBankConnection = withTransaction(
     for (const transaction of transactions) {
       if (!transaction.originalId) continue;
 
-      const existingTxExternalData = transaction.externalData || {};
+      const { manualMatch: _droppedManualMatch, ...existingTxExternalData } = transaction.externalData || {};
       if ('importDetails' in existingTxExternalData) continue;
 
       const updatedTxExternalData = {
@@ -180,6 +243,13 @@ export const unlinkAccountFromBankConnection = withTransaction(
         hooks: false,
       });
     }
+
+    // After the retype: the adjustment row is the user's, and gets no `originalSource`.
+    await absorbLinkResidualWithRateFallback({
+      accountId,
+      userId,
+      unlink: { residualTarget: correctionTarget, uncountedRows, splitBankGap },
+    });
 
     // Fetch and return the updated account
     const updatedAccount = await Accounts.findByPk(accountId);

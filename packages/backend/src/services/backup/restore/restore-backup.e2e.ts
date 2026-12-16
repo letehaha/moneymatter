@@ -1,5 +1,6 @@
 import {
   ACCOUNT_CATEGORIES,
+  ACCOUNT_TYPES,
   AI_FEATURE,
   AI_PROVIDER,
   API_ERROR_CODES,
@@ -29,7 +30,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { PNG_1X1_BYTES, PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 import { VALID_ANTHROPIC_API_KEY } from '@tests/mocks/anthropic/mock-api';
-import { VALID_MONOBANK_TOKEN } from '@tests/mocks/monobank/mock-api';
+import { VALID_MONOBANK_TOKEN, getMonobankTransactionsMock } from '@tests/mocks/monobank/mock-api';
 import Big from 'big.js';
 import { format, subDays } from 'date-fns';
 import { randomUUID } from 'node:crypto';
@@ -563,7 +564,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       }
     });
 
-    it('keeps merged and removed bank rows in reconciliation history', async () => {
+    it('keeps merged and removed bank rows in reconciliation history, and a matched row Unmatch can split', async () => {
       const { account, transactions } = await helpers.monobank.mockTransactions({
         transactions: [{ amount: -1000 }, { amount: -2000 }, { amount: -3000 }],
       });
@@ -575,6 +576,45 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       });
       await helpers.reconciliationRemove({ transactionIds: [removed!.id], raw: true });
 
+      const [typed] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 45.67,
+          time: new Date().toISOString(),
+          note: 'Typed',
+        }),
+        raw: true,
+      });
+      global.mswMockServer.use(
+        getMonobankTransactionsMock({
+          response: [helpers.monobank.buildTransaction({ amount: -4567, cashbackAmount: 12 })],
+        }),
+      );
+      const connectionId = account.bankDataProviderConnectionId!;
+      const { jobGroupId } = await helpers.bankDataProviders.syncTransactionsForAccount({
+        connectionId,
+        accountId: account.id,
+        raw: true,
+      });
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId: jobGroupId! });
+      const matchedRow = async () => {
+        const row = (await helpers.getTransactionById({ id: typed!.id, raw: true }))!;
+        return {
+          amount: row.amount,
+          refAmount: row.refAmount,
+          cashbackAmount: row.cashbackAmount,
+          originalId: row.originalId,
+          accountType: row.accountType,
+          manualMatch: row.manualMatch,
+        };
+      };
+      const matchedBefore = await matchedRow();
+      expect(matchedBefore).toMatchObject({
+        amount: 45.67,
+        cashbackAmount: 0.12,
+        manualMatch: { matchedAt: expect.any(String) },
+      });
+
       const before = await summarizeHistory();
       expect(before).toHaveLength(2);
 
@@ -584,6 +624,22 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect((await helpers.waitForRestore({ jobId: restore.jobId! })).status).toBe('completed');
 
       expect(await summarizeHistory()).toEqual(before);
+      expect(await matchedRow()).toEqual(matchedBefore);
+
+      const { transaction, bankTransaction } = await helpers.unmatchTransaction({ id: typed!.id, raw: true });
+      expect(transaction).toMatchObject({
+        accountType: ACCOUNT_TYPES.system,
+        originalId: null,
+        amount: 45.67,
+        cashbackAmount: 0,
+        note: 'Typed',
+      });
+      expect(bankTransaction).toMatchObject({
+        originalId: matchedBefore.originalId,
+        accountType: ACCOUNT_TYPES.monobank,
+        amount: 45.67,
+        cashbackAmount: 0.12,
+      });
     }, 30000);
 
     it('keeps a rules tracker with its rule tags, rule settings and rule links', async () => {

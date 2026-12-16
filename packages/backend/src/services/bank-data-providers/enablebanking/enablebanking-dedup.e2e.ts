@@ -105,12 +105,9 @@ describe('Enable Banking dedup improvements (E2E)', () => {
   }
 
   /**
-   * Writes a real (non-planned) row straight onto the model, which is the population
-   * reconcile exists to clean up: the transactions API refuses hand-typed rows on a
-   * bank-connected account, but every importer passes `accountType: system` without
-   * checking the target, so imported rows still land here — as do rows predating the
-   * rule. `accountType: system` is what makes the balance hooks move `currentBalance`,
-   * matching what those importers produce.
+   * Writes a real (non-planned) row straight onto the model, the population reconcile
+   * exists to clean up. The bank owns this account's balance, so the row moves neither
+   * `currentBalance` nor its history.
    *
    * Currency and FX mirror an already-synced row on the account so the seeded row
    * converts to the base currency exactly like the row it duplicates.
@@ -122,6 +119,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
     categoryId,
     note,
     externalData,
+    accountType = ACCOUNT_TYPES.system,
   }: {
     accountId: RecordId;
     amount: number;
@@ -129,6 +127,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
     categoryId?: RecordId;
     note?: string;
     externalData?: Record<string, unknown>;
+    accountType?: ACCOUNT_TYPES;
   }) {
     const reference = await Transactions.findOne({ where: { accountId }, order: [['time', 'ASC']] });
     if (!reference) throw new Error('Expected a synced row on the account to mirror currency and FX from');
@@ -147,7 +146,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       transactionType: TRANSACTION_TYPES.expense,
       paymentType: PAYMENT_TYPES.bankTransfer,
       transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
-      accountType: ACCOUNT_TYPES.system,
+      accountType,
       currencyCode: reference.currencyCode,
       refCurrencyCode: reference.refCurrencyCode,
       externalData: externalData ?? null,
@@ -377,17 +376,20 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       amount,
       time,
       counterpartyIban,
+      accountType = ACCOUNT_TYPES.enableBanking,
     }: {
       accountId: RecordId;
       amount: number;
       time: string;
       counterpartyIban?: string;
+      accountType?: ACCOUNT_TYPES;
     }) {
       return insertRealRow({
         accountId,
         amount,
         time,
         externalData: counterpartyIban ? { creditorAccount: counterpartyIban } : undefined,
+        accountType,
       });
     }
 
@@ -524,11 +526,15 @@ describe('Enable Banking dedup improvements (E2E)', () => {
 
       // Orphan with no IBAN — could be an unrelated manual cash expense that
       // happens to share amount/currency/type. Must not be merged.
-      await insertManualOrphan({
-        accountId,
-        amount: 20.0,
-        time: new Date('2024-12-01').toISOString(),
+      const [orphan] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId,
+          amount: 20,
+          time: new Date('2024-12-01').toISOString(),
+        }),
+        raw: true,
       });
+      expect(orphan.accountType).toBe(ACCOUNT_TYPES.system);
 
       const result = await helpers.bankDataProviders.reconcileDuplicates({ connectionId, accountId, raw: true });
 
@@ -655,6 +661,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       note,
       counterpartyIban,
       entryReference,
+      accountType,
     }: {
       accountId: RecordId;
       amount: number;
@@ -664,12 +671,14 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       note?: string;
       counterpartyIban?: string;
       entryReference?: string;
+      accountType?: ACCOUNT_TYPES;
     }) {
       return insertRealRow({
         accountId,
         amount,
         time,
         categoryId,
+        accountType,
         note: note ?? remittanceInformation.join(' '),
         externalData: {
           isExpense: true,
@@ -1352,7 +1361,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       });
       expect((await listTransactions({ accountId })).length).toBe(2);
       expect(Number((await helpers.getAccount({ id: accountId, raw: true })).currentBalance)).toBe(
-        balanceWithCanonicalOnly - 40,
+        balanceWithCanonicalOnly,
       );
 
       const result = await helpers.bankDataProviders.reconcileDuplicates({ connectionId, accountId, raw: true });
@@ -1364,8 +1373,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       expect(finalTxs[0]!.id).toBe(canonical.id);
       expect(finalTxs[0]!.note).toBe('Dinner with Ann');
       expect(finalTxs[0]!.categoryId).toBe(userCategoryId);
-      // Deleting the duplicate must credit its amount back, or the account drifts
-      // by the orphan's amount every time reconcile runs.
+      // The bank owns the balance: removing the duplicate must not move it either.
       expect(Number((await helpers.getAccount({ id: accountId, raw: true })).currentBalance)).toBe(
         balanceWithCanonicalOnly,
       );
@@ -1392,6 +1400,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
         categoryId,
         time: new Date('2025-07-20').toISOString(),
         note: 'CARD PURCHASE',
+        accountType: ACCOUNT_TYPES.enableBanking,
         externalData: {
           isExpense: true,
           entryReference: 'cancelled_guard_ref',
@@ -1407,6 +1416,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
         categoryId,
         time: new Date('2025-07-18').toISOString(),
         remittanceInformation: ['CARD PURCHASE'],
+        accountType: ACCOUNT_TYPES.enableBanking,
       });
 
       const result = await helpers.bankDataProviders.reconcileDuplicates({ connectionId, accountId, raw: true });
@@ -1768,8 +1778,8 @@ describe('Enable Banking dedup improvements (E2E)', () => {
       const { connectionId, accountId } = await setupConnectionWithAccount();
       const syncedTx = (await listTransactions({ accountId }))[0]!;
 
-      // A real row dated past today — an imported entry, or a bank row whose value_date
-      // runs ahead. Anchoring on it would push the window past today.
+      // A bank row whose value_date runs ahead of today. Anchoring on it would push the
+      // window past today.
       const future = new Date(Date.now() + 45 * 24 * 60 * 60 * 1000);
       await insertRealRow({
         accountId,
@@ -1777,6 +1787,7 @@ describe('Enable Banking dedup improvements (E2E)', () => {
         time: future.toISOString(),
         categoryId: syncedTx.categoryId,
         note: 'FUTURE VALUE DATE',
+        accountType: ACCOUNT_TYPES.enableBanking,
       });
 
       await helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId, raw: true });

@@ -2,7 +2,6 @@ import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES } from '@/common/cons
 import type { FormattedCategory } from '@/common/types';
 import {
   ACCOUNT_STATUSES,
-  ACCOUNT_TYPES,
   type AccountModel,
   type CurrencyModel,
   TRANSACTION_TYPES,
@@ -15,7 +14,7 @@ import { FORM_TYPES, type UI_FORM_STRUCT } from '../types';
 export type TemplateMissingRef = 'category' | 'account';
 
 export interface TemplateFormSources {
-  /** The account picker's own list: writable, active, system accounts. */
+  /** The account picker's own list: writable, active accounts. */
   sourceAccounts: AccountModel[];
   categoriesMap: Record<string, FormattedCategory>;
   knownTagIds: ReadonlySet<string>;
@@ -23,16 +22,14 @@ export interface TemplateFormSources {
 }
 
 /**
- * The backend accepts a pinned account only when it is the caller's own active system
- * account; anything else comes back as a 404 on save.
+ * The backend accepts a pinned account only when it is the caller's own active account;
+ * anything else comes back as a 404 on save.
  */
 export const isPinnableTemplateAccount = ({ account }: { account: AccountModel }): boolean =>
-  account.type === ACCOUNT_TYPES.system &&
-  account.status === ACCOUNT_STATUSES.active &&
-  (!account.share || account.share.isOwner === true);
+  account.status === ACCOUNT_STATUSES.active && (!account.share || account.share.isOwner === true);
 
-// The out-of-wallet placeholder carries a null id. Connected, archived and shared accounts
-// cannot host a template, so they are dropped as well.
+// The out-of-wallet placeholder carries a null id. Archived and shared accounts cannot host a
+// template, so they are dropped as well.
 const asRealAccount = (account: AccountModel | null | undefined): AccountModel | null =>
   account && account.id !== OUT_OF_WALLET_ACCOUNT_MOCK.id && isPinnableTemplateAccount({ account }) ? account : null;
 

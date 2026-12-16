@@ -20,7 +20,7 @@ import { formatUIAmount, toLocalCurrencyNumber } from '@/js/helpers';
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
 import { useCategoriesStore } from '@/stores';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
-import { ACCOUNT_TYPES, TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
 import { addDays, isBefore, isFuture, parseISO, startOfDay } from 'date-fns';
 import { AlertCircleIcon, CalendarClockIcon, CircleCheckIcon, EyeOffIcon, PencilIcon, Trash2Icon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
@@ -155,12 +155,6 @@ const isEditDialogOpen = ref(false);
 function handleEditPlan({ plan }: { plan: TransactionModel }) {
   editedPlan.value = plan;
   isEditDialogOpen.value = true;
-}
-
-// The bank confirms plans on connected accounts (or the user deletes them); only a
-// manual-account plan needs a hand-confirm once the money actually moved.
-function canConfirmPlan({ plan }: { plan: TransactionModel }): boolean {
-  return plan.accountType === ACCOUNT_TYPES.system;
 }
 
 const queryClient = useQueryClient();
@@ -302,7 +296,7 @@ function confirmDeletePlan() {
         </span>
 
         <div class="flex shrink-0 items-center gap-1">
-          <DesktopOnlyTooltip v-if="canConfirmPlan({ plan })" :content="$t('records.upcomingSection.confirmTooltip')">
+          <DesktopOnlyTooltip :content="$t('records.upcomingSection.confirmTooltip')">
             <Button
               variant="ghost"
               size="icon-sm"

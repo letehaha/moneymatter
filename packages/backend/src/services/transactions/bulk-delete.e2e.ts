@@ -94,8 +94,10 @@ describe('POST /transactions/bulk-delete', () => {
     expect(noIds.statusCode).toBe(ERROR_CODES.ValidationError);
   });
 
-  it('refuses to delete bank-connected transactions and lists the disallowed ids', async () => {
-    const { transactions: externalTransactions } = await helpers.monobank.mockTransactions({ amount: 2 });
+  it('refuses to delete bank-connected transactions and lists the disallowed ids, but deletes a manual transaction on a bank-linked account without a seam and a planned transaction on a bank-connected account, leaving their balances alone', async () => {
+    const { account: bankAccount, transactions: externalTransactions } = await helpers.monobank.mockTransactions({
+      amount: 2,
+    });
     expect(externalTransactions.length).toBeGreaterThan(0);
 
     const account = await helpers.createAccount({ raw: true });
@@ -116,31 +118,25 @@ describe('POST /transactions/bulk-delete', () => {
     const remainingIds = remaining.map((tx) => tx.id);
     expect(remainingIds).toContain(systemTx.id);
     expect(remainingIds).toContain(externalTxId);
-  });
 
-  it('refuses to delete a manual transaction on a bank-linked account without a seam', async () => {
-    const { account } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
+    const { account: linkedAccount } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
     const [tx] = await helpers.createTransaction({
-      payload: helpers.buildTransactionPayload({ accountId: account.id }),
+      payload: helpers.buildTransactionPayload({ accountId: linkedAccount.id }),
       raw: true,
     });
-    await helpers.lunchflow.linkManualAccount({ accountId: account.id });
-    await helpers.dropSeam({ accountId: account.id });
-    const accountBefore = await helpers.getAccount({ id: account.id, raw: true });
+    await helpers.lunchflow.linkManualAccount({ accountId: linkedAccount.id });
+    await helpers.dropSeam({ accountId: linkedAccount.id });
+    const linkedBefore = await helpers.getAccount({ id: linkedAccount.id, raw: true });
 
-    const response = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [tx.id] } });
+    const manualResponse = await helpers.bulkDeleteTransactions({ payload: { transactionIds: [tx.id] } });
 
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect((await helpers.getTransactionById({ id: tx.id, raw: true }))?.accountId).toBe(account.id);
-    expect(await helpers.getAccount({ id: account.id, raw: true })).toEqual(accountBefore);
-  });
+    expect(manualResponse.statusCode).toBe(200);
+    expect(await helpers.getTransactionById({ id: tx.id, raw: true })).toBeFalsy();
+    expect(await helpers.getAccount({ id: linkedAccount.id, raw: true })).toEqual(linkedBefore);
 
-  it('deletes a planned transaction on a bank-connected account without moving the balance', async () => {
-    const { account } = await helpers.monobank.mockTransactions({ amount: 2 });
-    const balanceBefore = Number((await helpers.getAccount({ id: account.id, raw: true })).currentBalance);
-
+    const balanceBefore = Number((await helpers.getAccount({ id: bankAccount.id, raw: true })).currentBalance);
     const [planned] = await helpers.createPlannedTransaction({
-      payload: { accountId: account.id, amount: 250, time: addDays(new Date(), 5).toISOString() },
+      payload: { accountId: bankAccount.id, amount: 250, time: addDays(new Date(), 5).toISOString() },
       raw: true,
     });
 
@@ -151,6 +147,6 @@ describe('POST /transactions/bulk-delete', () => {
 
     expect(result.deletedCount).toBe(1);
     expect(await helpers.getTransactionById({ id: planned.id, raw: true })).toBe(null);
-    expect(Number((await helpers.getAccount({ id: account.id, raw: true })).currentBalance)).toBe(balanceBefore);
+    expect(Number((await helpers.getAccount({ id: bankAccount.id, raw: true })).currentBalance)).toBe(balanceBefore);
   });
 });

@@ -22,7 +22,6 @@ import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
-import { isBeforeSeam, manualRowOnBankAccountMessage, SEAM_ACCOUNT_ATTRIBUTES } from '@services/accounts/seam';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
@@ -54,7 +53,7 @@ import { withTransaction } from '../common/with-transaction';
 import { createSingleRefund } from '../tx-refunds/create-single-refund.service';
 import { assertLinkedAssetAllowed } from './assert-linked-asset-allowed';
 import { syncPaymentLegs } from './payment-legs';
-import { tryMergeIntoPlanned } from './planned-matching';
+import { tryMergeIntoManual, tryMergeIntoPlanned } from './planned-matching';
 import { assertPlannedCreateAllowed } from './planned-matching/assert-planned-invariants';
 import { roundPositiveAmount } from './round-positive-amount';
 import { manageSplits } from './splits';
@@ -70,44 +69,38 @@ export const abortsTransaction = (error: unknown) =>
   error instanceof DatabaseError || error instanceof UniqueConstraintError || error instanceof ConnectionError;
 
 /**
- * `mergedIntoPlanned` rides along on the tuple so every existing caller keeps destructuring
- * `[baseTx, oppositeTx]` untouched. It is set only when the row confirmed an existing plan,
- * which means no new row was created and post-processing jobs must leave it alone.
+ * The merge flags ride along on the tuple so every existing caller keeps destructuring
+ * `[baseTx, oppositeTx]` untouched. Either one means the row merged into an existing one (a plan,
+ * or a row the user typed by hand), so no new row was created and post-processing jobs must leave
+ * it alone.
  */
 type CreateTxResult = [baseTx: Transactions.default, oppositeTx?: Transactions.default] & {
   mergedIntoPlanned?: boolean;
+  mergedIntoManual?: boolean;
 };
 
 /**
- * The account row is the only trustworthy source for `accountType`: a caller-supplied one
- * lets a hand-typed row claim to be bank data, which then drives the balance hooks. Provider
- * and importer code passes its own type explicitly and keeps it; everything reaching this
- * without one is a user typing a transaction, and gets the account's real type.
- *
- * Only a planned row may sit on a provider account without the provider having reported it,
- * because it records an intention the sync is expected to confirm later. A manual row dated
- * before the account's bank seam is the user's own history, so it lands there as `system`.
+ * A caller-supplied `accountType` would let a hand-typed row claim to be bank data, which drives
+ * the balance hooks. Provider and importer code passes its own type explicitly and keeps it. A real
+ * row typed by the user is `system`; a planned one takes the account's type, so on a provider
+ * account it waits for the sync to confirm it.
  */
 const resolveAccountTypeForManualWrite = async ({
   accountId,
   accountOwnerUserId,
   isPlanned,
-  time,
 }: {
   accountId: string;
   accountOwnerUserId: number;
   isPlanned: boolean;
-  time: Date;
 }): Promise<ACCOUNT_TYPES> => {
+  if (!isPlanned) return ACCOUNT_TYPES.system;
+
   const account = await findOrThrowNotFound({
     query: Accounts.getAccountById({ id: accountId, userId: accountOwnerUserId }),
     message: t({ key: 'accounts.accountNotFoundForTransaction' }),
   });
-
-  if (account.type === ACCOUNT_TYPES.system || isPlanned) return account.type;
-  if (isBeforeSeam({ account, time })) return ACCOUNT_TYPES.system;
-
-  throw new ValidationError({ message: manualRowOnBankAccountMessage({ account, time }) });
+  return account.type;
 };
 
 type CreateOppositeTransactionParams = [
@@ -233,14 +226,10 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
   // caller bug — fail loudly.
   const destAccount = await Accounts.default.findOne({
     where: { id: destinationAccountId, userId: destOwnerUserId },
-    attributes: ['accountCategory', 'currencyCode', ...SEAM_ACCOUNT_ATTRIBUTES],
+    attributes: ['accountCategory', 'currencyCode'],
   });
   if (!destAccount) {
     throw new NotFoundError({ message: t({ key: 'accounts.accountNotFoundForTransaction' }) });
-  }
-  const transferTime = new Date(baseTransaction.time);
-  if (destAccount.type !== ACCOUNT_TYPES.system && !isBeforeSeam({ account: destAccount, time: transferTime })) {
-    throw new ValidationError({ message: manualRowOnBankAccountMessage({ account: destAccount, time: transferTime }) });
   }
   const isLoanDestination = destAccount.accountCategory === ACCOUNT_CATEGORIES.loan;
   // A loan payment is an outflow: the base leg is the expense, the auto-created
@@ -437,6 +426,7 @@ export const createTransaction = withTransaction(
     payeeLocked: callerPayeeLocked,
     categoryIdIsExplicit = false,
     matchPlanned = false,
+    matchManual = true,
     applyAutomations = false,
     importSource,
     paymentLegs,
@@ -528,7 +518,6 @@ export const createTransaction = withTransaction(
           accountId,
           accountOwnerUserId,
           isPlanned: Boolean(payload.isPlanned),
-          time: payload.time ?? new Date(),
         }));
 
       if (payload.categoryId !== undefined && payload.categoryId !== null) {
@@ -587,8 +576,8 @@ export const createTransaction = withTransaction(
         });
       }
 
-      if (matchPlanned && transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer && !payload.isPlanned) {
-        const merged = await tryMergeIntoPlanned({
+      if (transferNature === TRANSACTION_TRANSFER_NATURE.not_transfer && !payload.isPlanned) {
+        const matchParams = {
           accountId,
           amount,
           transactionType: payload.transactionType,
@@ -608,14 +597,24 @@ export const createTransaction = withTransaction(
             externalReference: payload.externalReference,
             location: payload.location,
           },
-        });
+        };
 
-        if (merged) {
+        const mergedIntoPlanned = matchPlanned ? await tryMergeIntoPlanned(matchParams) : null;
+        if (mergedIntoPlanned) {
           // The plan may already be linked to a subscription; confirming it is the payment.
-          await settlePeriodOnConfirm({ transaction: merged, userId: accountOwnerUserId });
+          await settlePeriodOnConfirm({ transaction: mergedIntoPlanned, userId: accountOwnerUserId });
 
-          const mergedResult: CreateTxResult = [merged];
+          const mergedResult: CreateTxResult = [mergedIntoPlanned];
           mergedResult.mergedIntoPlanned = true;
+          return mergedResult;
+        }
+
+        const isIncomingBankRow = accountType !== ACCOUNT_TYPES.system && Boolean(payload.originalId);
+        const mergedIntoManual =
+          matchManual && isIncomingBankRow ? await tryMergeIntoManual({ ...matchParams, accountOwnerUserId }) : null;
+        if (mergedIntoManual) {
+          const mergedResult: CreateTxResult = [mergedIntoManual];
+          mergedResult.mergedIntoManual = true;
           return mergedResult;
         }
       }

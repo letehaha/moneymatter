@@ -29,7 +29,7 @@ vi.mock('@/api', () => ({
   unlinkAccountFromBankConnection: vi.fn(),
 }));
 
-import { loadAccounts as apiLoadAccounts } from '@/api';
+import { loadAccounts as apiLoadAccounts, unlinkAccountFromBankConnection as apiUnlink } from '@/api';
 
 const mockLoadAccounts = vi.mocked(apiLoadAccounts);
 
@@ -181,6 +181,8 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
     const idsOf = ({ accounts }: { accounts: AccountWithRelinkStatus[] }) => accounts.map((account) => account.id);
 
     const buildFixture = () => [
+      buildAccount('acc-bank-archived', { type: ACCOUNT_TYPES.monobank, status: ACCOUNT_STATUSES.archived }),
+      buildAccount('acc-bank', { type: ACCOUNT_TYPES.enableBanking }),
       buildAccount('acc-archived', { status: ACCOUNT_STATUSES.archived }),
       buildAccount('acc-cash'),
       buildAccount('acc-house', { accountCategory: ACCOUNT_CATEGORIES.asset }),
@@ -191,21 +193,41 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       }),
     ];
 
-    it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans', async () => {
+    it('txTargetableAccountsActiveFirst drops asset and vehicle accounts but keeps loans, manual before bank', async () => {
       await seed({ accounts: buildFixture() });
 
       expect(idsOf({ accounts: store.txTargetableAccountsActiveFirst })).toEqual([
         'acc-cash',
         'acc-loan',
         'acc-read',
+        'acc-bank',
         'acc-archived',
+        'acc-bank-archived',
       ]);
     });
 
-    it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares', async () => {
+    it('txTargetableSourceAccountsActiveFirst also drops loans and read-only shares, the manual list drops bank accounts too', async () => {
       await seed({ accounts: buildFixture() });
 
-      expect(idsOf({ accounts: store.txTargetableSourceAccountsActiveFirst })).toEqual(['acc-cash', 'acc-archived']);
+      expect(idsOf({ accounts: store.txTargetableSourceAccountsActiveFirst })).toEqual([
+        'acc-cash',
+        'acc-bank',
+        'acc-archived',
+        'acc-bank-archived',
+      ]);
+      expect(idsOf({ accounts: store.manualSourceAccountsActiveFirst })).toEqual(['acc-cash', 'acc-archived']);
+    });
+  });
+
+  describe('unlinkAccountFromBankConnection', () => {
+    it('sends the chosen residual target', async () => {
+      mockLoadAccounts.mockResolvedValue([buildAccount('acc-1')]);
+      mountStore();
+      await flushPromises();
+
+      await store.unlinkAccountFromBankConnection({ id: 'acc-1', residualTarget: 'opening-balance' });
+
+      expect(apiUnlink).toHaveBeenCalledWith({ id: 'acc-1', residualTarget: 'opening-balance' });
     });
   });
 
