@@ -352,6 +352,20 @@
         "title": "Load transactions for selected period",
         "notLinked": "This account is not linked to a bank connection",
         "dateRangeExceeds": "Date range cannot exceed 1 year",
+        "allAvailable": "All available",
+        "longPeriodConfirm": {
+          "title": "Load more than 1 year of data?",
+          "allHistoryTitle": "Load your full Monobank history?",
+          "estimateUpTo": "Takes up to {minutes} min, often much less",
+          "estimateAbout": "Takes about {minutes} min",
+          "points": {
+            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
+            "backwards": "Goes back month by month from your oldest transaction.",
+            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
+            "background": "Runs in the background, so you can keep using the app."
+          },
+          "confirm": "Start loading"
+        },
         "loading": "Loading...",
         "selectPeriod": "Select period",
         "loadButton": "Load transactions",

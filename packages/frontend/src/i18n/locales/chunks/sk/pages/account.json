@@ -352,6 +352,20 @@
         "title": "Načítať transakcie za vybrané obdobie",
         "notLinked": "Tento účet nie je prepojený s bankovým pripojením",
         "dateRangeExceeds": "Rozsah dátumov nesmie presiahnuť 1 rok",
+        "allAvailable": "Všetky dostupné",
+        "longPeriodConfirm": {
+          "title": "Načítať údaje za viac ako 1 rok?",
+          "allHistoryTitle": "Načítať celú históriu z Monobank?",
+          "estimateUpTo": "Trvá najviac {minutes} min, často oveľa menej",
+          "estimateAbout": "Trvá približne {minutes} min",
+          "points": {
+            "rateLimit": "Monobank povoľuje 1 požiadavku za minútu a každá pokrýva najviac 1 mesiac.",
+            "backwards": "Postupuje dozadu po mesiacoch od vašej najstaršej transakcie.",
+            "stops": "Zastaví sa po {emptyMonths} po sebe idúcich mesiacoch bez transakcií, pretože nie je možné zistiť, kedy prebehla vaša prvá transakcia.",
+            "background": "Beží na pozadí, takže môžete aplikáciu ďalej používať."
+          },
+          "confirm": "Spustiť načítanie"
+        },
         "loading": "Načítavanie...",
         "selectPeriod": "Vyberte obdobie",
         "loadButton": "Načítať transakcie",

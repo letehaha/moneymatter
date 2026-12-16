@@ -55,6 +55,7 @@
         "tagSingular": "тег",
         "tagPlural": "теги",
         "selected": "выбрано",
+        "excluded": "excluded",
         "searchPlaceholder": "Поиск тегов...",
         "blankOption": "Без тегов"
       },

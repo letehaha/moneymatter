@@ -186,7 +186,8 @@
           "note": "Poznámka",
           "amount": "Suma",
           "transactionType": "Typ transakcie",
-          "account": "Účet"
+          "account": "Účet",
+          "payee": "Protistrana"
         },
         "transactionTypeOptions": {
           "income": "Príjem",

@@ -18,7 +18,13 @@
         "add": "Hinzufügen",
         "loadingMore": "Mehr laden...",
         "unlinkError": "Verknüpfung der Transaktionen konnte nicht aufgehoben werden",
-        "addError": "Hinzufügen der Transaktionen fehlgeschlagen"
+        "addError": "Hinzufügen der Transaktionen fehlgeschlagen",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {

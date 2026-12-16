@@ -352,6 +352,20 @@
         "title": "Carregar transações do período escolhido",
         "notLinked": "Esta conta não está vinculada a uma conexão bancária",
         "dateRangeExceeds": "O intervalo de datas não pode passar de 1 ano",
+        "allAvailable": "All available",
+        "longPeriodConfirm": {
+          "title": "Load more than 1 year of data?",
+          "allHistoryTitle": "Load your full Monobank history?",
+          "estimateUpTo": "Takes up to {minutes} min, often much less",
+          "estimateAbout": "Takes about {minutes} min",
+          "points": {
+            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
+            "backwards": "Goes back month by month from your oldest transaction.",
+            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
+            "background": "Runs in the background, so you can keep using the app."
+          },
+          "confirm": "Start loading"
+        },
         "loading": "Carregando...",
         "selectPeriod": "Escolha o período",
         "loadButton": "Carregar transações",

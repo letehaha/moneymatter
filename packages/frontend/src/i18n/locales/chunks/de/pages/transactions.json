@@ -55,6 +55,7 @@
         "tagSingular": "Tag",
         "tagPlural": "Tags",
         "selected": "ausgewählt",
+        "excluded": "excluded",
         "searchPlaceholder": "Tags suchen...",
         "blankOption": "Keine Tags"
       },

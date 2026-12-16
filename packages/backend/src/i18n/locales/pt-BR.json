@@ -429,6 +429,7 @@
     "providerNotAvailable": "Este provedor bancário não está disponível para novas conexões.",
     "monobank": {
       "invalidCredentialsFormat": "Formato de credenciais inválido para o Monobank",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Token de API do Monobank inválido",
       "rateLimitExceeded": "O limite de solicitações da API do Monobank foi atingido. Tente de novo em um minuto.",
       "accountReconnectRequired": "Esta conta não está mais disponível no Monobank. Reconecte sua conexão com o Monobank para retomar a sincronização.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Digite o nome de um modelo.",
     "connectionBaseUrlRequired": "Digite a URL base do seu servidor compatível com OpenAI.",
     "connectionBaseUrlNotAllowed": "Este provedor sempre usa o endereço oficial da API, então não aceita uma URL base.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Digite a chave de API.",
     "connectionProviderMismatch": "Esse modelo de IA usa outro provedor.",
     "connectionKeySourceMissing": "O modelo de IA que você está copiando não tem chave de API. Digite uma.",

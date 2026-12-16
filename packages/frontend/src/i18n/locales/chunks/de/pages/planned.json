@@ -186,7 +186,8 @@
           "note": "Notiz",
           "amount": "Betrag",
           "transactionType": "Transaktionstyp",
-          "account": "Konto"
+          "account": "Konto",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Einnahmen",

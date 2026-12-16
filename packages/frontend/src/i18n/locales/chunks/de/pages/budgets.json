@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Tracker konnten nicht geladen werden.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "deleteSuccess": "Tracker erfolgreich gelöscht!",

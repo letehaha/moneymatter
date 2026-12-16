@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Sledovače sa nepodarilo načítať.",
+      "columns": {
+        "tracker": "Sledovač",
+        "progress": "Priebeh",
+        "status": "Stav"
+      },
       "edit": "Upraviť",
       "delete": "Zmazať",
       "deleteSuccess": "Sledovač bol úspešne zmazaný!",

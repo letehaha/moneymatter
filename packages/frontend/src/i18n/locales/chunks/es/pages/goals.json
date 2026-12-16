@@ -17,6 +17,13 @@
         "show": "mostrar",
         "hide": "ocultar"
       },
+      "columns": {
+        "goal": "Goal",
+        "progress": "Progress",
+        "neededMonthly": "Needs / mo",
+        "targetDate": "Target date",
+        "status": "Status"
+      },
       "loadError": "No se pudieron cargar sus grupos.",
       "emptyState": {
         "title": "Aún no hay objetivos",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Los montos fijos están en la divisa de la cuenta."
     },
     "feasibility": {
-      "summary": "Tus objetivos necesitan {needed}/mes, ahorras {saving}/mes",
-      "short": "Eso es {amount} por mes menos.",
-      "showGoals": "Mostrar objetivos",
-      "hideGoals": "Ocultar objetivos",
+      "title": "Goals vs. savings",
+      "pill": "{amount}/mo short",
+      "shortBy": "{amount} a month short",
+      "needVsSave": "Goals need {needed}/mo · you save {saving}/mo",
       "perMonth": "{amount}/mes",
       "goalFits": "Ajuste",
       "goalDoesNotFit": "No es apropiado",
-      "footnote": "\"Típicamente ahorrar\" es el flujo neto medio mensual durante los últimos 12 meses completos. Las transferencias entre tus propias cuentas quedan excluidas. Los objetivos se comprueban primero la fecha más cercana.",
       "dueIn": "Vence en {count} día | Vence en {count} días",
-      "dueNote": "Los objetivos que vencen dentro de un mes o atrasados no están en el total mensual."
+      "dueNote": "Los objetivos que vencen dentro de un mes o atrasados no están en el total mensual.",
+      "dueSection": "Due within a month",
+      "howCalculated": "How is this calculated?"
     },
     "whatIf": {
       "monthly": {

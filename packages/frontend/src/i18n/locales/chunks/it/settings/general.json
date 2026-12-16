@@ -119,9 +119,9 @@
         "errorNotification": "Impossibile aggiornare l'impostazione delle transazioni in scadenza"
       },
       "forceIncludeScheduled": {
-        "label": "Include scheduled transactions in all widgets",
-        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
-        "successNotification": "Setting saved"
+        "label": "Includi le transazioni pianificate in tutti i widget",
+        "description": "I widget della dashboard conteggiano le transazioni pianificate e i pagamenti ricorrenti. Ritmo di spesa mantiene la propria impostazione.",
+        "successNotification": "Impostazione salvata"
       },
       "transactionFields": {
         "label": "Campi della transazione opzionali",

@@ -55,6 +55,7 @@
         "tagSingular": "tag",
         "tagPlural": "tag",
         "selected": "dipilih",
+        "excluded": "excluded",
         "searchPlaceholder": "Cari tag...",
         "blankOption": "No tags"
       },

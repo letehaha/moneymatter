@@ -55,6 +55,7 @@
         "tagSingular": "tag",
         "tagPlural": "tags",
         "selected": "selecionadas",
+        "excluded": "excluded",
         "searchPlaceholder": "Buscar tags…",
         "blankOption": "Sem tags"
       },

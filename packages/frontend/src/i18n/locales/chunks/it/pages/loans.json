@@ -170,7 +170,7 @@
       "tabs": {
         "activity": "Attività",
         "payoffPlan": "Piano di estinzione",
-        "history": "History"
+        "history": "Storico"
       },
       "activity": {
         "filterLabel": "Mostra",
@@ -178,7 +178,7 @@
           "all": "Tutto",
           "payments": "Pagamenti",
           "changes": "Modifiche",
-          "notSplit": "Not split"
+          "notSplit": "Non suddivisi"
         },
         "upcoming": "In scadenza",
         "scheduledPayment": "Pagamento pianificato",
@@ -189,86 +189,86 @@
         "empty": {
           "title": "Ancora nessuna attività",
           "description": "Qui compariranno i pagamenti e le modifiche a questo prestito.",
-          "allSplit": "All payments are split"
+          "allSplit": "Tutti i pagamenti sono suddivisi"
         }
       },
       "history": {
-        "loading": "Loading payment history",
-        "loadError": "Couldn't load the payment history.",
-        "chartLabel": "How each payment splits into principal, interest and fees, {caption}",
+        "loading": "Caricamento dello storico dei pagamenti",
+        "loadError": "Impossibile caricare lo storico dei pagamenti.",
+        "chartLabel": "Come ogni pagamento si suddivide tra capitale, interessi e oneri, {caption}",
         "caption": {
-          "month": "{range} · by month",
-          "quarter": "{range} · average per month, by quarter",
-          "year": "{range} · average per month, by year"
+          "month": "{range} · per mese",
+          "quarter": "{range} · media mensile, per trimestre",
+          "year": "{range} · media mensile, per anno"
         },
         "view": {
-          "label": "Chart type",
-          "bars": "Bars",
-          "trends": "Trends"
+          "label": "Tipo di grafico",
+          "bars": "Barre",
+          "trends": "Andamenti"
         },
         "periods": {
-          "label": "Period",
-          "last12Months": "Last 12 months",
-          "thisYear": "This year",
-          "allTime": "All time",
-          "lastYears": "Last {count} year | Last {count} years",
+          "label": "Periodo",
+          "last12Months": "Ultimi 12 mesi",
+          "thisYear": "Quest'anno",
+          "allTime": "Sempre",
+          "lastYears": "Ultimo {count} anno | Ultimi {count} anni",
           "short": {
-            "oneYear": "1Y",
+            "oneYear": "1A",
             "yearToDate": "YTD",
-            "allTime": "All",
-            "custom": "Custom",
-            "years": "{count}Y"
+            "allTime": "Tutto",
+            "custom": "Personalizzato",
+            "years": "{count}A"
           }
         },
         "bars": {
-          "rateUp": "Rate ↑",
-          "rateDown": "Rate ↓"
+          "rateUp": "Tasso ↑",
+          "rateDown": "Tasso ↓"
         },
         "tooltip": {
-          "title": "{period} · {count} payment | {period} · {count} payments",
-          "perMonth": "{amount} avg per month"
+          "title": "{period} · {count} pagamento | {period} · {count} pagamenti",
+          "perMonth": "{amount} in media al mese"
         },
         "drift": {
           "single": "{part}: {value}",
-          "everyMonth": "{part}: {value} every month",
-          "sameAs": "{part}: {value}, same as {period}",
-          "since": "{part}: {change} since {period}"
+          "everyMonth": "{part}: {value} ogni mese",
+          "sameAs": "{part}: {value}, uguale a {period}",
+          "since": "{part}: {change} da {period}"
         },
         "trends": {
-          "lastPayment": "Last payment · {period}",
-          "avgPerMonth": "{period} · avg per month",
-          "ownScale": "Each line has its own scale",
-          "lineLabel": "{part} trend",
-          "onlyOne": "Only one payment so far",
-          "sameEveryMonth": "Same every month",
-          "sameAs": "Same as {period}",
-          "since": "{change} since {period}"
+          "lastPayment": "Ultimo pagamento · {period}",
+          "avgPerMonth": "{period} · media mensile",
+          "ownScale": "Ogni linea ha la propria scala",
+          "lineLabel": "Andamento: {part}",
+          "onlyOne": "Un solo pagamento finora",
+          "sameEveryMonth": "Uguale ogni mese",
+          "sameAs": "Uguale a {period}",
+          "since": "{change} da {period}"
         },
         "notes": {
-          "rateChange": "{period}: rate {from}% → {to}%",
-          "singlePayment": "Changes show from the second payment.",
-          "noInterest": "No interest on this loan."
+          "rateChange": "{period}: tasso {from}% → {to}%",
+          "singlePayment": "Le variazioni compaiono dal secondo pagamento.",
+          "noInterest": "Nessun interesse su questo prestito."
         },
         "unsplit": {
-          "one": "1 payment isn't fully split yet ({period}). The changes above leave it out.",
-          "splitIt": "Split it",
-          "many": "{count} of {total} payment isn't fully split yet. The changes above use the other {rest}. | {count} of {total} payments aren't fully split yet. The changes above use the other {rest}.",
-          "showNotSplit": "Show not split payments"
+          "one": "1 pagamento non è ancora completamente suddiviso ({period}). Le variazioni qui sopra non lo includono.",
+          "splitIt": "Suddividi",
+          "many": "{count} pagamento su {total} non è ancora completamente suddiviso. Le variazioni qui sopra usano gli altri {rest}. | {count} pagamenti su {total} non sono ancora completamente suddivisi. Le variazioni qui sopra usano gli altri {rest}.",
+          "showNotSplit": "Mostra pagamenti non suddivisi"
         },
         "empty": {
           "noPayments": {
-            "title": "No payments yet",
-            "description": "Record a payment or link past ones, and their split shows up here."
+            "title": "Ancora nessun pagamento",
+            "description": "Registrare un pagamento o collegare quelli precedenti: la loro suddivisione comparirà qui."
           },
           "nothingSplit": {
-            "title": "Split your payments to see this history",
-            "description": "The payment doesn't say how much went to principal, interest and fees yet. | None of the {count} payments say how much went to principal, interest and fees yet."
+            "title": "Suddividere i pagamenti per vedere questo storico",
+            "description": "Il pagamento non indica ancora quanto è andato a capitale, interessi e oneri. | Nessuno dei {count} pagamenti indica ancora quanto è andato a capitale, interessi e oneri."
           },
           "noneInPeriod": {
-            "title": "No payments from {from} to {to}",
-            "firstPayment": "This loan's first payment is in {period}.",
-            "lastPayment": "This loan's last payment is in {period}.",
-            "showAllTime": "Show all time"
+            "title": "Nessun pagamento da {from} a {to}",
+            "firstPayment": "Primo pagamento di questo prestito: {period}.",
+            "lastPayment": "Ultimo pagamento di questo prestito: {period}.",
+            "showAllTime": "Mostra tutto il periodo"
           }
         }
       },
@@ -328,12 +328,12 @@
         "applyConfirmTitle": "Applicare come rata pianificata?",
         "applyConfirmDescription": "La rata mensile pianificata del prestito verrà impostata a {amount}.",
         "applySuccess": "Rata pianificata aggiornata.",
-        "monthlyPrincipalLabel": "Monthly principal",
-        "fixedPrincipalHint": "The same principal is paid off every month; interest on the remaining balance comes on top.",
-        "applyAsFixedPrincipal": "Apply as fixed principal",
-        "applyFixedConfirmTitle": "Update fixed principal?",
-        "applyFixedConfirmDescription": "Set the fixed monthly principal to {amount}?",
-        "applyFixedSuccess": "Fixed principal updated.",
+        "monthlyPrincipalLabel": "Quota capitale mensile",
+        "fixedPrincipalHint": "Ogni mese viene rimborsata la stessa quota di capitale; a questa si aggiungono gli interessi sul saldo residuo.",
+        "applyAsFixedPrincipal": "Applica come quota capitale fissa",
+        "applyFixedConfirmTitle": "Aggiornare la quota capitale fissa?",
+        "applyFixedConfirmDescription": "Impostare la quota capitale mensile fissa a {amount}?",
+        "applyFixedSuccess": "Quota capitale fissa aggiornata.",
         "applyError": "Impossibile aggiornare la rata pianificata. Riprovare.",
         "belowInterest": "Questa rata non copre gli interessi mensili, quindi il saldo non diminuisce mai.",
         "paidOff": "Questo prestito è estinto: non c'è nulla da proiettare.",

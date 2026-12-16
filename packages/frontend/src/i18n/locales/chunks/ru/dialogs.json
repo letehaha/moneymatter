@@ -836,7 +836,8 @@
       "badgeTooltip": "Из этого виджета исключена 1 категория | Из этого виджета исключено {count} категории | Из этого виджета исключено {count} категорий",
       "andMore": "и ещё {count}",
       "clearAll": "Очистить всё",
-      "countExcluded": "Исключена 1 категория | Исключено {count} категории | Исключено {count} категорий"
+      "countExcluded": "Исключена 1 категория | Исключено {count} категории | Исключено {count} категорий",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Отметить платёж",
