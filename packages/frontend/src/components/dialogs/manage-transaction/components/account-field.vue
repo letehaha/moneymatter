@@ -3,6 +3,7 @@
     <template v-if="isTransferTransaction && !isTransactionLinking">
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.fromAccountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
@@ -43,6 +44,7 @@
 
           <form-row v-if="destinationType === 'account'">
             <AccountSelectField
+              group-by-connection
               :label="$t('dialogs.manageTransaction.form.toAccountLabel')"
               :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
               :accounts="filteredAccounts"
@@ -94,6 +96,7 @@
     <template v-else>
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.accountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
