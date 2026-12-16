@@ -60,6 +60,12 @@ export const DISPLAY_PRICES: Record<BillingTier, Record<BillingCycle, number>> =
   plus: { month: 8, year: 55 },
 };
 
+/** One payment for a tier kept for life; a tier missing here is not sold for life. */
+export const LIFETIME_DISPLAY_PRICES: Partial<Record<BillingTier, number>> = { essential: 60 };
+
+/** The `early_adopter_50` coupon checkout applies for early adopters. */
+export const EARLY_ADOPTER_PERCENT_OFF = 50;
+
 export const yearlySavings = ({ tier }: { tier: BillingTier }): number =>
   DISPLAY_PRICES[tier].month * 12 - DISPLAY_PRICES[tier].year;
 

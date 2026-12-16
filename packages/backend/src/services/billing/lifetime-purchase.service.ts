@@ -29,10 +29,10 @@ export const isLifetimeCheckoutEvent = (event: Stripe.Event): event is LifetimeC
   (LIFETIME_EVENT_TYPES as readonly string[]).includes(event.type);
 
 /**
- * Set by hand on the Payment Link, which copies it onto every session it opens. The grant
- * stamps it, with the buyer's id, onto the PaymentIntent so a refund can find both.
+ * Set on sessions our lifetime checkout opens, and by hand on a Payment Link, which copies it onto
+ * every session. The grant stamps it, with the buyer's id, onto the PaymentIntent so a refund can find both.
  */
-const LIFETIME_PLAN_KEY = 'lifetime_plan';
+export const LIFETIME_PLAN_KEY = 'lifetime_plan';
 const LIFETIME_USER_KEY = 'userId';
 
 const parseLifetimePlan = ({ metadata }: { metadata: Stripe.Metadata | null | undefined }): BillingTier | null =>
@@ -43,7 +43,7 @@ const parseUserId = ({ value }: { value: string | null | undefined }): number | 
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-/** `client_reference_id` comes from the link URL; the checkout email is the fallback. */
+/** `client_reference_id` comes from our checkout or the link URL; the checkout email is the fallback. */
 const findBuyer = async ({ session }: { session: Stripe.Checkout.Session }): Promise<Users | null> => {
   const referencedId = parseUserId({ value: session.client_reference_id });
   if (referencedId) {

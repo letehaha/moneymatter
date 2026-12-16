@@ -41,7 +41,7 @@ const buildView = (overrides: Partial<PlanBillingViewInput> = {}) =>
   buildPlanBillingView({
     entitlements: buildEntitlements(),
     selectedCycle: 'year',
-    checkoutSucceeded: false,
+    pendingCheckout: null,
     activationOutcome: null,
     trialDaysLeft: null,
     t: (key) => key,
@@ -59,11 +59,12 @@ describe('buildPlanBillingView', () => {
   });
 
   it('stops showing the activating state once the subscription lands', () => {
-    const activating = buildView({ checkoutSucceeded: true });
+    const activating = buildView({ pendingCheckout: 'subscription' });
     expect(activating.status?.badge?.label).toBe('settings.planBilling.status.processing');
+    expect(activating.lifetimeOffer).toBeNull();
 
     const landed = buildView({
-      checkoutSucceeded: true,
+      pendingCheckout: 'subscription',
       entitlements: buildEntitlements({ subscriptions: [buildSubscription()] }),
       selectedCycle: 'month',
     });
@@ -217,6 +218,85 @@ describe('buildPlanBillingView', () => {
     expect(view.status?.tone).toBe('warning');
     expect(view.status?.badge?.label).toBe('settings.planBilling.status.paused');
     expect(view.tiers.essential.cta.action).toEqual({ kind: 'portal', tier: 'essential' });
+  });
+
+  it('offers Essential for life in the drawn states and hides it where it cannot be sold', () => {
+    const trial = buildView();
+    expect(trial.lifetimeOffer).toEqual({ tier: 'essential', price: 60, regularPrice: null, renewalWarning: null });
+
+    const plusEnds = addDays(new Date(), 40).toISOString();
+    const plusSubscriber = buildView({
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ tier: 'plus', billingCycle: 'year', currentPeriodEndsAt: plusEnds })],
+      }),
+    });
+    expect(plusSubscriber.lifetimeOffer?.renewalWarning).toBe('settings.planBilling.lifetime.stopsRenewal');
+
+    const alreadyCanceling = buildView({
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ scheduledChange: { action: 'cancel', effectiveAt: plusEnds } })],
+      }),
+    });
+    expect(alreadyCanceling.lifetimeOffer?.renewalWarning).toBeNull();
+
+    const paused = buildView({
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ status: SUBSCRIPTION_STATUSES.paused as SubscriptionStatus })],
+      }),
+    });
+    expect(paused.lifetimeOffer?.renewalWarning).toBe('settings.planBilling.lifetime.stopsRenewal');
+
+    const earlyAdopter = buildView({ entitlements: buildEntitlements({ plan: 'early_adopter' }) });
+    expect(earlyAdopter.lifetimeOffer).toMatchObject({ price: 30, regularPrice: 60 });
+
+    const owner = buildView({ entitlements: buildEntitlements({ plan: 'essential', lifetimePlan: 'essential' }) });
+    expect(owner.lifetimeOffer).toBeNull();
+    expect(owner.tiers.essential.cta).toMatchObject({ label: 'settings.planBilling.cta.ownedForLife', disabled: true });
+    expect(owner.tiers.plus.cta.action).toMatchObject({ kind: 'checkout', tier: 'plus' });
+
+    for (const entitlements of [
+      buildEntitlements({ plan: 'plus' }),
+      buildEntitlements({ plan: 'essential' }),
+      buildEntitlements({ subscriptions: [buildSubscription({ provider: 'apple' })] }),
+      buildEntitlements({
+        subscriptions: [
+          buildSubscription({ provider: 'gift', tier: 'plus' }),
+          buildSubscription({ provider: 'apple', externalSubscriptionId: '2000000000000001' }),
+        ],
+      }),
+    ]) {
+      expect(buildView({ entitlements }).lifetimeOffer).toBeNull();
+    }
+    expect(buildView({ entitlements: null }).lifetimeOffer).toBeNull();
+  });
+
+  it('waits for the lifetime grant after a lifetime checkout returns', () => {
+    const waiting = buildView({ pendingCheckout: 'lifetime' });
+    expect(waiting.isActivating).toBe(true);
+    expect(waiting.lifetimeOffer).toBeNull();
+    expect(waiting.status?.badge?.label).toBe('settings.planBilling.status.processing');
+
+    const granted = buildView({
+      pendingCheckout: 'lifetime',
+      entitlements: buildEntitlements({ plan: 'essential', lifetimePlan: 'essential' }),
+    });
+    expect(granted.isActivating).toBe(false);
+    expect(granted.tiers.essential.isCurrent).toBe(true);
+
+    const plus = buildSubscription({ tier: 'plus', billingCycle: 'year' });
+    const plusWaiting = buildView({
+      pendingCheckout: 'lifetime',
+      entitlements: buildEntitlements({ subscriptions: [plus] }),
+    });
+    expect(plusWaiting.isActivating).toBe(true);
+    expect(plusWaiting.status?.badge?.label).toBe('settings.planBilling.status.processing');
+    const plusGranted = buildView({
+      pendingCheckout: 'lifetime',
+      entitlements: buildEntitlements({ plan: 'essential', lifetimePlan: 'essential', subscriptions: [plus] }),
+    });
+    expect(plusGranted.isActivating).toBe(false);
+
+    expect(buildView({ activationOutcome: 'timedOut' }).lifetimeOffer).toBeNull();
   });
 
   it('points an unreachable activation at its own note', () => {

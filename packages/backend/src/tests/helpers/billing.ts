@@ -206,6 +206,21 @@ export function createBillingCheckout<R extends boolean | undefined = false>({
   });
 }
 
+export function createLifetimeCheckout<R extends boolean | undefined = false>({
+  payload,
+  raw,
+}: {
+  payload: { tier: string };
+  raw?: R;
+}) {
+  return makeRequest<{ url: string }, R>({
+    method: 'post',
+    url: '/billing/lifetime/checkout',
+    payload,
+    raw,
+  });
+}
+
 export function createBillingPortalSession<R extends boolean | undefined = false>({
   payload,
   raw,

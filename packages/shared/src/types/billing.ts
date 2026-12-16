@@ -210,7 +210,7 @@ export interface Entitlements {
   seats: number;
   /** Granted plan, else the lifetime tier: shipped iOS builds read a lifetime buyer's plan here. */
   plan: Plan | null;
-  /** Tier bought once with a Stripe Payment Link. */
+  /** Tier bought once, through the in-app checkout or a Stripe Payment Link. */
   lifetimePlan: BillingTier | null;
   trialEndsAt: string | null;
   /** End of the early adopter budget trial, past or future, once a first plan started it. Null outside that trial. */

@@ -1,6 +1,7 @@
 import { Status } from '@apple/app-store-server-library';
 import { PLANS, PROMOTIONS, STRIPE_PRICE_IDS } from '@bt/shared/types';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { STRIPE_LIFETIME_PRICE_IDS } from '@services/billing/checkout.service';
 import * as helpers from '@tests/helpers';
 import type { ErrorResponse } from '@tests/helpers/common';
 import { HttpResponse, http } from 'msw';
@@ -293,5 +294,72 @@ describe('Billing checkout (POST /billing/checkout)', () => {
   it('is not exposed on a self-hosted instance', async () => {
     const res = await helpers.withSelfHost(() => helpers.createBillingCheckout({ payload }));
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
+  afterEach(() => {
+    delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  it('opens a one-time checkout the webhook can grant, with the early-adopter coupon and a known customer', async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    const captured = captureCheckoutParams();
+    const { id, email } = await helpers.getUserInfo({ raw: true });
+
+    const res = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
+    expect(res.url).toBe(CHECKOUT_URL);
+    expect(captured.params.get('mode')).toBe('payment');
+    expect(captured.params.get('line_items[0][price]')).toBe(STRIPE_LIFETIME_PRICE_IDS.test.essential);
+    expect(captured.params.get('managed_payments[enabled]')).toBe('true');
+    expect(captured.params.get('client_reference_id')).toBe(String(id));
+    expect(captured.params.get('metadata[lifetime_plan]')).toBe('essential');
+    expect(captured.params.get('customer_email')).toBe(email);
+    expect(captured.params.get('success_url')).toContain(`${RETURN_PATH}?checkout=lifetime`);
+    expect(captured.params.get('allow_promotion_codes')).toBe('true');
+    expect(captured.params.get('discounts[0][coupon]')).toBeNull();
+
+    await helpers.setUserBilling({ plan: PLANS.early_adopter });
+    await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
+    expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50');
+    expect(captured.params.get('allow_promotion_codes')).toBeNull();
+
+    await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({ userId: id, customerId: 'cus_lifetime', status: 'active' }),
+    });
+    await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
+    expect(captured.params.get('customer')).toBe('cus_lifetime');
+    expect(captured.params.get('customer_email')).toBeNull();
+  });
+
+  it('rejects tiers not sold for life, tiers already owned and App Store subscribers, without calling Stripe', async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    const calls = mockCheckoutSession();
+
+    expect((await helpers.createLifetimeCheckout({ payload: { tier: 'plus' } })).statusCode).toBe(422);
+    expect((await helpers.createLifetimeCheckout({ payload: { tier: 'premium' } })).statusCode).toBe(422);
+
+    for (const owned of [
+      { plan: null, lifetimePlan: PLANS.essential },
+      { plan: PLANS.essential, lifetimePlan: null },
+      { plan: PLANS.plus, lifetimePlan: null },
+    ]) {
+      await helpers.setUserBilling(owned);
+      const res = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } });
+      expect(res.statusCode).toBe(422);
+    }
+
+    await helpers.setUserBilling({ plan: null, lifetimePlan: null });
+    await helpers.arrangeAppleSubscription();
+    const apple = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } });
+    expect(apple.statusCode).toBe(422);
+    expect((apple.body.response as unknown as ErrorResponse).message).toContain('App Store');
+
+    expect(calls.count).toBe(0);
+
+    const selfHost = await helpers.withSelfHost(() =>
+      helpers.createLifetimeCheckout({ payload: { tier: 'essential' } }),
+    );
+    expect(selfHost.statusCode).toBe(404);
   });
 });
