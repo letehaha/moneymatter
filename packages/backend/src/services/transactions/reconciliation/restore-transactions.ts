@@ -1,4 +1,4 @@
-import type { ReconciliationRestoreResponse, RecordId } from '@bt/shared/types';
+import { ACCOUNT_TYPES, type ReconciliationRestoreResponse, type RecordId } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
 import Accounts from '@models/accounts.model';
@@ -37,7 +37,12 @@ export const restoreTransactions = withTransaction(
     });
     const accountTypeById = new Map(accounts.map((account) => [account.id, account.type]));
     rejectIfAny({
-      rows: rows.filter((row) => accountTypeById.get(row.accountId) !== row.accountType),
+      rows: rows.filter((row) => {
+        const accountType = accountTypeById.get(row.accountId);
+        const isManualRowOnBankAccount =
+          row.accountType === ACCOUNT_TYPES.system && !!accountType && accountType !== ACCOUNT_TYPES.system;
+        return accountType !== row.accountType && !isManualRowOnBankAccount;
+      }),
       key: 'transactions.reconciliation.accountDisconnected',
     });
 

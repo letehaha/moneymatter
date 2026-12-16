@@ -6,13 +6,7 @@ import Accounts from '@models/accounts.model';
 import RefundTransactions from '@models/refund-transactions.model';
 import { findOneTransaction, updateTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
-import {
-  getSeamStart,
-  isManualRowOnSeamAccount,
-  isPreSeamManualRow,
-  manualRowOnOrAfterLinkDayMessage,
-  SEAM_ACCOUNT_ATTRIBUTES,
-} from '@services/accounts/seam';
+import { SEAM_ACCOUNT_ATTRIBUTES, isUserRow } from '@services/accounts/seam';
 import { runInSavepoint } from '@services/common/run-in-savepoint';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertLoanPaymentAllowed } from '@services/loans/assert-loan-payment-allowed';
@@ -26,12 +20,8 @@ import { loadTrashedLegs } from './load-trashed-legs';
 
 const ANY_ROW = { planned: 'include', access: 'unscoped-internal', balanceAdjustments: 'include' } as const;
 
-/** A planned row moves no balance, so it may come back on either side of the seam. */
 const fitsAccount = ({ account, leg }: { account: Accounts; leg: Transactions }) =>
-  account.type === leg.accountType ||
-  (leg.isPlanned
-    ? isManualRowOnSeamAccount({ account, transaction: leg })
-    : isPreSeamManualRow({ account, transaction: leg }));
+  account.type === leg.accountType || isUserRow({ account, transaction: leg });
 
 const isLoanLeg = ({ leg }: { leg: Transactions }) =>
   leg.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan &&
@@ -96,24 +86,13 @@ export const restoreTrashed = withTransaction(
 
     const accounts = await Accounts.findAll({
       where: { id: { [Op.in]: [...new Set(legs.map((leg) => leg.accountId))] } },
-      attributes: [...SEAM_ACCOUNT_ATTRIBUTES, 'id', 'userId'],
+      attributes: ['id', 'userId', ...SEAM_ACCOUNT_ATTRIBUTES],
     });
     const accountById = new Map(accounts.map((account) => [account.id, account]));
-    const misfits: Transactions[] = [];
-    const seamDayLegs: { leg: Transactions; seamStart: Date }[] = [];
-    for (const leg of legs) {
+    const misfits = legs.filter((leg) => {
       const account = accountById.get(leg.accountId);
-      if (account && fitsAccount({ account, leg })) continue;
-      misfits.push(leg);
-      const seamStart = account && isManualRowOnSeamAccount({ account, transaction: leg }) && getSeamStart({ account });
-      if (seamStart) seamDayLegs.push({ leg, seamStart });
-    }
-    if (seamDayLegs.length) {
-      throw new ValidationError({
-        message: manualRowOnOrAfterLinkDayMessage({ seamStart: seamDayLegs[0]!.seamStart, isNewRow: true }),
-        details: { transactionIds: seamDayLegs.map(({ leg }) => leg.id) },
-      });
-    }
+      return !account || !fitsAccount({ account, leg });
+    });
     rejectIfAny({ rows: misfits, key: 'transactions.trash.accountTypeChanged' });
 
     const legsPerTransfer = Map.groupBy(legs, (leg) => leg.transferId);

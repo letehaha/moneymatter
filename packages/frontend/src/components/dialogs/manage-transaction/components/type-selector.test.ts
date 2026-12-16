@@ -106,14 +106,14 @@ describe('Record TypeSelector component', () => {
       expect(disabledLabels({ transaction, account })).toEqual([]);
     });
 
-    test('the opposite type is disabled for a manual row on or after the bank seam', () => {
+    test('nothing is disabled for a manual row on or after the bank seam', () => {
       const transaction = buildSystemExpenseTransaction({ time: new Date('2026-11-01T00:00:00.000Z') });
       const account = {
         ...getUahAccount({ type: ACCOUNT_TYPES.monobank }),
         bankSeamAt: '2026-11-01T00:00:00.000Z',
       } as AccountModel;
 
-      expect(disabledLabels({ transaction, account })).toEqual(['Income']);
+      expect(disabledLabels({ transaction, account })).toEqual([]);
     });
 
     test('an unknown account falls back to the row accountType', () => {

@@ -258,17 +258,21 @@ const importRequestOf = ({ dataset, accountId, file, timezone }: DatasetFilePara
 export const reviewDataset = (params: DatasetFileParams) =>
   helpers.detectDuplicates({ payload: importRequestOf(params), raw: true });
 
+/** `skipRowIndices`: file rows left out the way the review step leaves out an unticked row. */
 export const importDataset = async ({
   skipDuplicates = false,
+  skipRowIndices = [],
   ...params
-}: DatasetFileParams & { skipDuplicates?: boolean }) => {
+}: DatasetFileParams & { skipDuplicates?: boolean; skipRowIndices?: number[] }) => {
   const request = importRequestOf(params);
   const preview = await helpers.detectDuplicates({ payload: request, raw: true });
   const { jobId } = await helpers.executeImport({
     payload: {
       ...request,
-      skipDuplicateIndices: skipDuplicates ? preview.duplicates.map((match) => match.rowIndex) : [],
-      skippedAfterBankSeam: preview.skippedAfterBankSeam,
+      skipDuplicateIndices: [
+        ...(skipDuplicates ? preview.duplicates.map((match) => match.rowIndex) : []),
+        ...skipRowIndices,
+      ],
     },
     raw: true,
   });

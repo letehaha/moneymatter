@@ -242,7 +242,7 @@ export class LunchFlowProvider extends BaseBankDataProvider {
         // Sort by date ascending
         postedTransactions.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-        // An account with nothing stored yet is a backfill: it imports the whole feed and
+        // An account without a sync anchor is a backfill: it imports the whole feed and
         // must not consume plans. Otherwise only rows since the link date are created, never
         // since the newest stored row: LunchFlow sends the whole feed every sync, and a row
         // the bank reveals later under an earlier date would be dropped for good.

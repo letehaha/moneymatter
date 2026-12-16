@@ -38,7 +38,7 @@ To record money moving between two of your own accounts, pick **Transfer** inste
 
 ### Create several transactions in a row
 
-In the **Add transaction** form you open from the header, turn on **Create more** next to the **Create** button to keep the form open after each save. You see a **Transaction created** message, and the form clears for the next one. It keeps the type, the account (and the **To account** on a transfer), the **Datetime** and the **Payment type**; everything else starts fresh. **Planned** goes back to the account's default, and on an account that isn't bank-connected a future **Datetime** resets to now. **Create more** switches off again when you close the form. To keep the form open for just one save, press **Ctrl + Shift + Enter** (**⌘ + Shift + Enter** on a Mac).
+In the **Add transaction** form you open from the header, turn on **Create more** next to the **Create** button to keep the form open after each save. You see a **Transaction created** message, and the form clears for the next one. It keeps the type, the account (and the **To account** on a transfer), the **Datetime** and the **Payment type**; everything else starts fresh. **Planned** turns off, and a future **Datetime** resets to now. **Create more** switches off again when you close the form. To keep the form open for just one save, press **Ctrl + Shift + Enter** (**⌘ + Shift + Enter** on a Mac).
 
 ## The fields
 
@@ -48,7 +48,7 @@ The main column holds the fields you need every time. Everything else lives in t
 
 The tab decides the direction of the money. An expense lowers the account balance, and income raises it. The amount itself is always a positive number, so you never type a minus sign.
 
-You can switch tabs while editing too, as long as the transaction is on a manual account. Bank-synced transactions have [some limits](#bank-synced-transactions).
+You can switch tabs while editing too. Transactions from your bank have [some limits](#bank-synced-transactions).
 
 ### Amount
 
@@ -60,11 +60,11 @@ If the account's currency isn't your base currency, MoneyMatter also works out t
 
 The account the money came from or went to. When you open the form:
 
-- On an account's page, that account is already selected.
+- On an account's page, that account is already selected, unless it's connected to a bank.
 - Otherwise, it's your **Default account** from **Settings** → **General**, if you've set one. See [default account](/settings/general-settings/#default-account).
-- If you haven't, it's the first account in the list.
+- If you haven't, it's the first manual account in the list.
 
-Only [manual accounts](/accounts/create-an-account/), the ones you keep up to date yourself, are listed. Accounts connected to a bank aren't offered, because their transactions arrive from the bank itself. Turn on [Planned](#planned) to list them too: you can add a planned transaction to a bank-connected account, and the bank confirms it later. Loan and vehicle accounts aren't listed either; see [loans](/accounts/loans/) and [vehicles](/accounts/vehicles/). [Asset accounts](/accounts/real-estate-and-valuables/) aren't listed either: link an income or expense to the asset with [**Asset or vehicle**](#more-options) instead. Archived accounts are hidden unless you turn on **Show archived accounts** in **Settings** → **General**; then they appear at the end of the list.
+Your [manual accounts](/accounts/create-an-account/) come first in the list, then the accounts connected to a bank. A bank-connected account is never picked for you. If you pick one, a hint under the field reads "Your bank sets this account's balance, so this transaction won't change it." Once you close it, the hint moves behind an info icon next to the field's label. See [your own transactions on a bank-connected account](#your-own-transactions-on-a-bank-connected-account). Loan and vehicle accounts aren't listed either; see [loans](/accounts/loans/) and [vehicles](/accounts/vehicles/). [Asset accounts](/accounts/real-estate-and-valuables/) aren't listed either: link an income or expense to the asset with [**Asset or vehicle**](#more-options) instead. Archived accounts are hidden unless you turn on **Show archived accounts** in **Settings** → **General**; then they appear at the end of the list.
 
 ### Category
 
@@ -83,10 +83,9 @@ The date and time of the transaction, in 24-hour format. It starts at the curren
 Turn on **Planned**, next to the **Account** field, for an expense or income that hasn't happened yet. A planned transaction doesn't change the account balance until it's confirmed, by you or by a matching transaction from your bank or a file import. While **Planned** is on:
 
 - You can pick a future date.
-- Bank-connected accounts are listed in **Account**. If the form opens with a bank-connected account already selected, for example on that account's page, **Planned** is turned on for you, since only the bank adds real transactions there.
 - The **Transfer** tab is disabled, and you can't link a refund. The amount must be above 0.
 
-**Planned** isn't offered on loan and vehicle accounts, on accounts shared with you, or for transfers. When you edit a planned transaction on a manual account, turn **Planned** off and save to record it for real. Read the full guide in [planned transactions](/planned/planned-transactions/).
+**Planned** isn't offered on loan and vehicle accounts, on accounts shared with you, or for transfers. When you edit a planned transaction, turn **Planned** off and save to record it for real. Read the full guide in [planned transactions](/planned/planned-transactions/).
 
 ### Payee
 
@@ -217,7 +216,7 @@ A template can store the type, account, amount, category, payee, tags, payment t
 
 </Steps>
 
-On a manual account you can change every field, including moving the transaction to another manual account or switching between **Expense**, **Income** and **Transfer**.
+On a transaction you added yourself, you can change every field, including moving it to another account or switching between **Expense**, **Income** and **Transfer**. This works on bank-connected accounts too. Transactions from your bank have [some limits](#bank-synced-transactions).
 
 A few kinds of transactions open their own view instead of the **Edit transaction** form:
 
@@ -229,7 +228,7 @@ A few kinds of transactions open their own view instead of the **Edit transactio
 | A value set on an asset ("Value set to …") | **Valuation** | The **Open** button with the asset's name, then the asset's **Value history**. See [real estate and valuables](/accounts/real-estate-and-valuables/#values-in-your-transaction-lists) |
 | Loan payment | **Edit loan payment** | That dialog. See [loans](/accounts/loans/) |
 
-A planned transaction opens the normal form. On a manual account, turn **Planned** off and save to record it for real. See [planned transactions](/planned/planned-transactions/#confirm-a-planned-transaction).
+A planned transaction opens the normal form. Turn **Planned** off and save to record it for real. See [planned transactions](/planned/planned-transactions/#confirm-a-planned-transaction).
 
 A few changes have side effects:
 
@@ -241,18 +240,18 @@ To change many transactions at once, use [bulk edit](/transactions/search-and-fi
 
 ### Duplicate a transaction
 
-To add a transaction like one you already have, open it and click **Duplicate**. The **Add transaction** form opens with everything you see in the form copied over, including changes you haven't saved, and dated now. The original stays as it was. Refund links and attachments aren't copied. A copy on a bank-connected account starts as planned, since only the bank adds real transactions there. That's also why **Duplicate** isn't offered on a bank-connected account shared with you, or for a planned transaction on any account shared with you: only the owner can add plans. It isn't offered on loan or vehicle accounts either.
+To add a transaction like one you already have, open it and click **Duplicate**. The **Add transaction** form opens with everything you see in the form copied over, including changes you haven't saved, and dated now. The original stays as it was. Refund links and attachments aren't copied. **Duplicate** isn't offered for a planned transaction on an account shared with you, since only the owner can add plans. It isn't offered on loan or vehicle accounts either.
 
 You can also duplicate a transfer between two of your own accounts, including one between accounts in different currencies, and an [out of wallet](/transfers-and-refunds/how-transfers-work/#out-of-wallet-transfers) transfer. The copy opens on the **Transfer** tab going the same way as the original, from the same **From account** to the same **To account**, whichever side you opened. It keeps both amounts, the note, the tags and the payment type, but not the external link, reference or location. On a transfer between currencies, check that the received amount still matches today's rate. **Duplicate** isn't offered for:
 
 - transfers to or from an investment portfolio, a venture or a vehicle
 - loan payments
-- transfers where either account is bank-connected
+- transfers where either side came from your bank
 - transfers involving an account shared with you that you can't add transactions to
 
 ## Bank-synced transactions
 
-Transactions that arrive through a [bank connection](/import/bank-connections/) mirror what your bank reports. Some fields are locked so your records don't drift away from the bank's. A [planned transaction](/planned/planned-transactions/) on a bank-connected account isn't locked: you can change or delete it until the bank confirms it.
+Transactions that arrive through a [bank connection](/import/bank-connections/) mirror what your bank reports. Some fields are locked so your records don't drift away from the bank's. These limits apply only to transactions from your bank. A [planned transaction](/planned/planned-transactions/), or one you added yourself, isn't locked, even on a bank-connected account. See [your own transactions on a bank-connected account](#your-own-transactions-on-a-bank-connected-account).
 
 | You can't change | You can change |
 | --- | --- |
@@ -265,13 +264,66 @@ Transactions that arrive through a [bank connection](/import/bank-connections/) 
 
 On a bank-synced expense, the **Income** tab is disabled, and the other way round. You can still turn the transaction into a transfer. See [turn an expense or income into a transfer](/transfers-and-refunds/how-transfers-work/#turn-an-expense-or-income-into-a-transfer).
 
-Bank-synced transactions **can't be deleted**, so the **Delete** button isn't shown. The bank sync owns them, and deleting one would put your balance out of step with the bank. The same goes for a transfer when either side is on a bank-connected account.
+Bank-synced transactions **can't be deleted**, so the **Delete** button isn't shown. The bank sync owns them, and deleting one would put your balance out of step with the bank. The same goes for a transfer when either side came from your bank. To get rid of a duplicate or a wrong one, use [Reconciliation](/transactions/reconciliation/).
 
 <Screenshot
   src="/screenshots/transactions/edit-bank-synced-transaction.png"
   alt="The Edit Transaction dialog for a bank-synced expense, with Amount, Account, Datetime and Payment type greyed out and no Delete button."
   hint="Desktop width. Open an expense from a bank-connected account. Show the greyed-out Amount, Account, Datetime and Payment type, the disabled Income tab, and the footer without a Delete button. Crop to the dialog."
 />
+
+## Your own transactions on a bank-connected account
+
+You can add transactions to a bank-connected account yourself, for example a payment your bank hasn't reported yet, or an older one from before you connected. Edit, move and delete them at any date, as on a manual account.
+
+Your bank sets the account's balance, so a transaction you add doesn't change it. The exception is a date before your bank took over the balance: there it changes the earlier balance history, and today's balance stays the same. See [balance history](/import/bank-connections/#balance-history).
+
+Some things still aren't possible on a bank-connected account:
+
+- Adding a balance adjustment. **Adjust balance** is greyed out. See [adjust a balance](/accounts/manage-accounts/#adjust-a-balance).
+- [Auto-recording](/planned/recurring-payments/#auto-record-payments) recurring payments into it.
+- Using it as an extra account in a payment from several accounts.
+
+### When your bank reports it
+
+When a sync brings in a transaction that matches one you added or [imported from a file](/import/bank-connections/#import-into-a-bank-connected-account), MoneyMatter merges the two instead of adding a second one. It's a match when all of these are true:
+
+- It's on the same account.
+- It's the same type (expense or income) and the same currency.
+- The amount is exactly the same.
+- The dates are no more than 7 days apart.
+
+A [planned transaction](/planned/planned-transactions/#automatically-from-your-bank-or-a-file-import) gets the first chance to match. If several of your transactions match, the one with the closest date wins.
+
+The merged transaction:
+
+- Takes the bank's date, and gets the same limits as any [transaction from your bank](#bank-synced-transactions).
+- Keeps your category, tags, payee, splits and links. If it had no payee, one is picked from the bank's merchant name.
+- Keeps both notes, joined with **|**.
+- Shows an icon in the list. Hover it to see "Merged with a bank transaction".
+
+This happens on its own, with no notification. A few transactions are never merged:
+
+- **Ones dated before your bank took over the balance**, when the bank's transaction is dated on or after that day. Your bank doesn't report payments from before it, so the two are taken as different payments. Around the day you connected, you may see the same payment twice. Merge the two in [Reconciliation](/transactions/reconciliation/#merge-duplicates).
+- **Ones added by someone the account is shared with.** Only the owner's transactions are matched.
+
+### Unmatch
+
+If MoneyMatter merged two transactions that aren't the same payment, split them again:
+
+<Steps>
+
+1. Open the merged transaction. It says "Your bank reported this transaction, so it was merged with the one you added."
+2. Click **Unmatch**.
+3. Confirm in **Unmatch this transaction?**.
+
+</Steps>
+
+You get your transaction back as you typed it, with its own date and amount. Changes you made since, such as the category or tags, stay. The bank's transaction appears next to it on its own, in your default category. The two won't be merged again.
+
+Only the account owner can unmatch, and not while the account is syncing or after it's disconnected from the bank.
+
+If your bank cancels a payment that was merged, for example a card hold it releases, your own transaction comes back the same way.
 
 ## Delete a transaction
 
@@ -303,7 +355,7 @@ These work while the transaction form is open:
 
 ## Good to know
 
-- **On a bank-connected account you can only add planned transactions.** Real transactions on those accounts come from the bank, which also confirms your plans. See [planned transactions](/planned/planned-transactions/).
+- **Transactions you add to a bank-connected account don't change its balance.** Your bank sets it. See [your own transactions on a bank-connected account](#your-own-transactions-on-a-bank-connected-account).
 - **Bank-synced transactions that nothing else categorizes land in "Other".** Open them and pick a better category any time.
 - **After a trial or plan ends, your data becomes read-only.** You can still look at everything, but you can't add or edit transactions until you subscribe. See [read-only mode](/settings/plans-and-billing/#read-only-mode).
 

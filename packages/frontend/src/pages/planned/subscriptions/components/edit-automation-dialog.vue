@@ -79,9 +79,10 @@ const selectedAccount = computed(() =>
 
 const isRecordMode = computed(() => mode.value === AUTOMATION_MODES.record);
 
+// Auto-record is refused on a bank-connected account.
 const accountOptions = computed(() =>
   isRecordMode.value
-    ? accountsStore.txTargetableSourceAccountsActiveFirst
+    ? accountsStore.manualSourceAccountsActiveFirst
     : (accountsStore.accounts ?? []).filter(
         (account) => !isDedicatedFlowAccountCategory(account.accountCategory) && !isValueTrackedAccount({ account }),
       ),

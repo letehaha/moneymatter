@@ -157,7 +157,10 @@ const addTransactions = async ({
 
     if (connection.accounts.length > 0) {
       // Accounts already connected - just get the account and sync with mocked data
-      account = await Accounts.findByPk(connection.accounts[0]!.id);
+      // Connection details list accounts in no fixed order; the first created (lowest UUIDv7)
+      // is the one the connect branches below returned.
+      const [firstAccount] = connection.accounts.toSorted((a, b) => a.id.localeCompare(b.id));
+      account = await Accounts.findByPk(firstAccount!.id);
 
       if (account && !explicitTransactions) {
         // Regenerate mocked transactions with correct initial balance

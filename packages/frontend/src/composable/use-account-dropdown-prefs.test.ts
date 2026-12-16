@@ -1,4 +1,4 @@
-import { ACCOUNT_STATUSES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES } from '@bt/shared/types';
 
 vi.mock('@/composable/data-queries/user-settings', () => ({
   useUserSettings: vi.fn(),
@@ -34,6 +34,16 @@ describe('resolveDefaultAccount', () => {
     expect(
       resolveDefaultAccount({ accounts, defaultAccountId: null, lastUsedAccountId: 'gone', fallbackToFirst: false }),
     ).toBe(null);
+  });
+
+  it('never preselects a bank-connected account, as the default, the last used or the first', () => {
+    const bank = { ...account({ id: 'bank' }), type: ACCOUNT_TYPES.monobank };
+    const manual = { ...account({ id: 'manual' }), type: ACCOUNT_TYPES.system };
+    expect(resolveDefaultAccount({ accounts: [bank, manual], defaultAccountId: 'bank' })).toBe(manual);
+    expect(resolveDefaultAccount({ accounts: [bank, manual], defaultAccountId: null, lastUsedAccountId: 'bank' })).toBe(
+      manual,
+    );
+    expect(resolveDefaultAccount({ accounts: [bank], defaultAccountId: null })).toBe(null);
   });
 
   it('returns null for an empty list', () => {

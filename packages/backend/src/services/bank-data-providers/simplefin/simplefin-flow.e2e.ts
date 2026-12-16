@@ -326,11 +326,20 @@ describe('SimpleFIN Data Provider E2E', () => {
   describe('Transaction sync', () => {
     it('syncs transactions automatically when importing accounts', async () => {
       const MOCK_AMOUNT = 5;
+      const connectDayStart = new Date();
+      connectDayStart.setUTCHours(0, 0, 0, 0);
       const { accountId } = await connectAndImport(getMockedSimplefinTransactions(MOCK_AMOUNT));
 
       const transactions = await Transactions.findAll({ where: { accountId }, raw: true });
       expect(transactions.length).toBe(MOCK_AMOUNT);
       for (const tx of transactions) expect(tx.accountType).toBe(ACCOUNT_TYPES.simplefin);
+
+      // The first sync stamps the seam at the connect day, so there is nothing left to rebuild.
+      const account = await helpers.readAccount({ accountId });
+      expect({ bankSeamAt: account.bankSeamAt, canRebuildBalanceHistory: account.canRebuildBalanceHistory }).toEqual({
+        bankSeamAt: connectDayStart.toISOString(),
+        canRebuildBalanceHistory: false,
+      });
     });
 
     it('skips pending transactions (posted = 0)', async () => {

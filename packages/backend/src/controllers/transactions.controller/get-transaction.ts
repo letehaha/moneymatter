@@ -4,6 +4,7 @@ import { createController } from '@controllers/helpers/controller-factory';
 import { serializeTransactions } from '@root/serializers';
 import { attachTransactionCurrencyMeta } from '@services/currencies/effective-currency';
 import * as transactionsService from '@services/transactions';
+import { attachLockedBalanceAdjustments } from '@services/transactions/attach-locked-balance-adjustments';
 import { z } from 'zod';
 
 import {
@@ -46,6 +47,7 @@ export default createController(schema, async ({ user, query }) => {
   });
 
   await attachTransactionCurrencyMeta({ transactions });
+  await attachLockedBalanceAdjustments({ transactions });
 
   // Serialize: Money amounts to API decimals
   return { data: serializeTransactions(transactions) };

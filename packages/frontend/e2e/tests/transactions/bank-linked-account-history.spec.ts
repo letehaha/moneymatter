@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 
 import {
   completeOnboarding,
@@ -8,24 +8,21 @@ import {
   getTransaction,
   linkTransactions,
   signInViaApi,
-  NETWORK_RETRIES,
 } from '../../helpers/api-client';
 import { loginViaUI } from '../../helpers/auth';
 import {
   type ApiTransaction,
+  BALANCE_TOGGLE_LABEL,
   BANK_TIME,
-  DAY_MS,
   POST_LINK_TIME,
   SEAM_AT,
-  SEAM_DATE_ERROR,
-  SEAM_LABEL,
   assignSingleCategory,
   assignSingleCurrency,
-  escapeRegExp,
   fakeBankLink,
   listAccountTransactions,
   openSingleAccountOptions,
   openTransactionDialog,
+  readBalance,
   toCsvDate,
   toDateTimeInput,
   uploadCsv,
@@ -51,9 +48,6 @@ const PRE_LINK_TIME = utcDaysAgo({ days: 10, hour: 12 });
 const INLINE_PRE_LINK_TIME = utcDaysAgo({ days: 11, hour: 12 });
 const BULK_DELETE_TIME = utcDaysAgo({ days: 7, hour: 12 });
 
-const SEAM_SKIPPED_MESSAGE = new RegExp(`on or after ${escapeRegExp(SEAM_LABEL)} was skipped`);
-const BALANCE_TOGGLE_LABEL = 'Update account balances from imported transactions';
-
 interface SeededIds {
   seamAccountId: string;
   plainBankAccountId: string;
@@ -72,25 +66,7 @@ const readTransaction = async ({ api, id }: { api: APIRequestContext; id: string
   return body.response ?? body;
 };
 
-// The backend sees a plain manual account and skips nothing, so the review step's skip count is injected here.
-const simulateSeamSkippedRow = async ({ page }: { page: Page }) => {
-  await page.route('**/api/v1/import/csv/detect-duplicates', async (route) => {
-    const response = await route.fetch({ maxRetries: NETWORK_RETRIES });
-    if (!response.ok() || !(response.headers()['content-type'] ?? '').includes('application/json')) {
-      return route.fulfill({ response });
-    }
-    const json = await response.json();
-    (json.response ?? json).skippedAfterBankSeam = 1;
-    await route.fulfill({ response, json });
-  });
-  // The store echoes the injected count back; the backend drops 0, so restore that to avoid `bank-link-changed`.
-  await page.route('**/api/v1/import/csv/execute', async (route) => {
-    const body = route.request().postDataJSON();
-    await route.continue({ postData: JSON.stringify({ ...body, skippedAfterBankSeam: 0 }) });
-  });
-};
-
-test.describe('Bank-linked account: history before the link day stays editable', () => {
+test.describe('Bank-linked account: hand-entered rows stay editable at any date, bank rows stay locked', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   let api: APIRequestContext;
@@ -177,9 +153,7 @@ test.describe('Bank-linked account: history before the link day stays editable',
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
-  test('dialog: a hand-entered row before the link day is editable but cannot move onto the link day', async ({
-    page,
-  }) => {
+  test('dialog: a hand-entered row before the link day moves onto a later day and saves', async ({ page }) => {
     await page.goto(`/account/${ids.seamAccountId}`);
     const ui = await openTransactionDialog({ page, rowText: DIALOG_PRE_LINK_NOTE });
 
@@ -187,35 +161,31 @@ test.describe('Bank-linked account: history before the link day stays editable',
     await expect(ui.dateInput).toBeEnabled();
     await expect(ui.incomeTab).toBeEnabled();
     await expect(ui.deleteButton).toBeVisible();
-    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeDisabled();
+    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeEnabled();
 
     await ui.dateInput.fill(toDateTimeInput({ date: POST_LINK_TIME }));
-    await ui.submitButton.click();
-    await expect(ui.dialog.getByText(SEAM_DATE_ERROR)).toBeVisible();
-    await expect(ui.dialog).toBeVisible();
-    expect(new Date((await readTransaction({ api, id: ids.dialogPreLinkTxId })).time).getTime()).toBe(
-      PRE_LINK_TIME.getTime(),
-    );
-
-    await ui.dateInput.fill(toDateTimeInput({ date: PRE_LINK_TIME }));
-    await expect(ui.dialog.getByText(SEAM_DATE_ERROR)).toHaveCount(0);
     await ui.amountInput.fill('45');
     await ui.submitButton.click();
     await expect(ui.dialog).not.toBeVisible({ timeout: 10_000 });
 
     const saved = await readTransaction({ api, id: ids.dialogPreLinkTxId });
     expect(Number(saved.amount)).toBe(45);
-    expect(new Date(saved.time).getTime()).toBe(PRE_LINK_TIME.getTime());
+    expect(new Date(saved.time).getTime()).toBe(POST_LINK_TIME.getTime());
   });
 
-  test('dialog: a hand-entered row after the link day is locked and cannot be deleted', async ({ page }) => {
+  test('dialog: a hand-entered row after the link day is editable and can be deleted', async ({ page }) => {
     await page.goto(`/account/${ids.seamAccountId}`);
     const ui = await openTransactionDialog({ page, rowText: POST_LINK_NOTE });
 
-    await expect(ui.amountInput).toBeDisabled();
-    await expect(ui.dateInput).toBeDisabled();
-    await expect(ui.incomeTab).toBeDisabled();
-    await expect(ui.deleteButton).toHaveCount(0);
+    await expect(ui.dateInput).toBeEnabled();
+    await expect(ui.incomeTab).toBeEnabled();
+    await expect(ui.deleteButton).toBeVisible();
+    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeEnabled();
+
+    await ui.amountInput.fill('19');
+    await ui.submitButton.click();
+    await expect(ui.dialog).not.toBeVisible({ timeout: 10_000 });
+    expect(Number((await readTransaction({ api, id: ids.postLinkTxId })).amount)).toBe(19);
   });
 
   test('dialog: a bank-delivered row before the link day stays locked and cannot be deleted', async ({ page }) => {
@@ -225,10 +195,11 @@ test.describe('Bank-linked account: history before the link day stays editable',
     await expect(ui.amountInput).toBeDisabled();
     await expect(ui.dateInput).toBeDisabled();
     await expect(ui.incomeTab).toBeDisabled();
+    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeDisabled();
     await expect(ui.deleteButton).toHaveCount(0);
   });
 
-  test('dialog: a transfer whose other leg is a pre-link row on the linked account is capped at the link day', async ({
+  test('dialog: a transfer whose other leg is a hand-entered row on the linked account moves past the link day', async ({
     page,
   }) => {
     await page.goto(`/account/${ids.cashAccountId}`);
@@ -236,17 +207,12 @@ test.describe('Bank-linked account: history before the link day stays editable',
 
     await expect(ui.dialog.getByRole('button', { name: /select transfer/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(ui.accountSelect({ name: CASH_ACCOUNT })).toBeEnabled();
-    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeDisabled();
+    await expect(ui.accountSelect({ name: SEAM_ACCOUNT })).toBeEnabled();
     await expect(ui.amountInput).toBeEnabled();
     await expect(ui.dateInput).toBeEnabled();
     await expect(ui.deleteButton).toBeVisible();
 
     await ui.dateInput.fill(toDateTimeInput({ date: POST_LINK_TIME }));
-    await ui.submitButton.click();
-    await expect(ui.dialog.getByText(SEAM_DATE_ERROR)).toBeVisible();
-
-    await ui.dateInput.fill(toDateTimeInput({ date: TRANSFER_TIME }));
-    await expect(ui.dialog.getByText(SEAM_DATE_ERROR)).toHaveCount(0);
     await ui.amountInput.fill('65');
     await ui.submitButton.click();
     await expect(ui.dialog).not.toBeVisible({ timeout: 10_000 });
@@ -254,57 +220,50 @@ test.describe('Bank-linked account: history before the link day stays editable',
     for (const id of [ids.transferCashTxId, ids.transferSeamTxId]) {
       const leg = await readTransaction({ api, id });
       expect(Number(leg.amount)).toBe(65);
-      expect(new Date(leg.time).getTime()).toBe(TRANSFER_TIME.getTime());
+      expect(new Date(leg.time).getTime()).toBe(POST_LINK_TIME.getTime());
     }
   });
 
-  test('inline table editor: date cell lock and seam error follow the row, a valid earlier date saves', async ({
+  test('inline table editor: a hand-entered row moves past the link day and off the linked account, a bank row stays locked', async ({
     page,
   }) => {
     await page.goto('/transactions');
     const cell = ({ txId, column }: { txId: string; column: string }) =>
       page.locator(`[data-inline-cell="${txId}:${column}"]`);
     const editor = ({ name }: { name: string }) => page.getByRole('dialog', { name, exact: true });
-    const earlierTime = new Date(INLINE_PRE_LINK_TIME.getTime() - DAY_MS);
 
     // Rows can render before accounts load; until then no cell claims its click and it opens the full dialog.
-    await expect(cell({ txId: ids.inlinePreLinkTxId, column: 'account' })).toHaveAttribute('tabindex', '0');
-    await cell({ txId: ids.inlinePreLinkTxId, column: 'account' }).click();
-    const accountLock = editor({ name: 'Connected to a bank' });
-    await expect(accountLock).toBeVisible();
-    await accountLock.getByRole('button', { name: 'Got it' }).click();
-    await expect(accountLock).toHaveCount(0);
-
+    await expect(cell({ txId: ids.inlinePreLinkTxId, column: 'date' })).toHaveAttribute('tabindex', '0');
     await cell({ txId: ids.inlinePreLinkTxId, column: 'date' }).click();
     const dateEditor = editor({ name: 'Date' });
     const dateInput = dateEditor.locator('input[type="datetime-local"]');
     const saveButton = dateEditor.getByRole('button', { name: 'Save' });
     await expect(dateInput).toBeEnabled();
     await dateInput.fill(toDateTimeInput({ date: POST_LINK_TIME }));
-    await expect(dateEditor.getByText(SEAM_DATE_ERROR)).toBeVisible();
-    await expect(saveButton).toBeDisabled();
-    await dateInput.fill(toDateTimeInput({ date: earlierTime }));
-    await expect(dateEditor.getByText(SEAM_DATE_ERROR)).toHaveCount(0);
     await expect(saveButton).toBeEnabled();
     await saveButton.click();
     await expect(dateEditor).toHaveCount(0);
     await expect
       .poll(async () => new Date((await readTransaction({ api, id: ids.inlinePreLinkTxId })).time).getTime())
-      .toBe(earlierTime.getTime());
+      .toBe(POST_LINK_TIME.getTime());
+    // The save's refetch re-sorts and remounts the row, which would close an editor opened before it lands.
+    await expect(cell({ txId: ids.inlinePreLinkTxId, column: 'date' })).not.toHaveAttribute('aria-busy');
 
-    await cell({ txId: ids.postLinkTxId, column: 'date' }).click();
-    const afterLinkLock = editor({ name: 'Locked since the bank link' });
-    await expect(afterLinkLock.getByText(SEAM_DATE_ERROR)).toBeVisible();
-    await expect(afterLinkLock.getByText(/date and amount can no longer change/)).toBeVisible();
-    await expect(afterLinkLock.locator('input')).toHaveCount(0);
-    await afterLinkLock.getByRole('button', { name: 'Got it' }).click();
-    await expect(afterLinkLock).toHaveCount(0);
+    await cell({ txId: ids.inlinePreLinkTxId, column: 'account' }).click();
+    const accountEditor = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Save' }) });
+    await accountEditor.getByRole('combobox').click();
+    await page.getByRole('option', { name: new RegExp(CASH_ACCOUNT) }).click();
+    await accountEditor.getByRole('button', { name: 'Save' }).click();
+    await expect(accountEditor).toHaveCount(0);
+    await expect
+      .poll(async () => (await readTransaction({ api, id: ids.inlinePreLinkTxId })).accountId)
+      .toBe(ids.cashAccountId);
 
     await cell({ txId: ids.bankTxId, column: 'date' }).click();
     await expect(editor({ name: 'Set by your bank' }).getByText(/sync from your bank connection/)).toBeVisible();
   });
 
-  test('bulk delete: hand-entered rows before the link day can be deleted, later ones and bank rows block the action', async ({
+  test('bulk delete: hand-entered rows before and after the link day go together, a bank row blocks the action', async ({
     page,
   }) => {
     await page.goto('/transactions');
@@ -313,74 +272,63 @@ test.describe('Bank-linked account: history before the link day stays editable',
     const deleteButton = page.getByRole('button', { name: 'Delete', exact: true });
 
     await rowCheckbox({ note: BULK_DELETE_NOTE }).click();
-    await expect(deleteButton).toBeEnabled();
-
-    await rowCheckbox({ note: POST_LINK_NOTE }).click();
-    await expect(deleteButton).toBeDisabled();
     await rowCheckbox({ note: POST_LINK_NOTE }).click();
     await expect(deleteButton).toBeEnabled();
 
     await rowCheckbox({ note: BANK_NOTE }).click();
     await expect(deleteButton).toBeDisabled();
-    await deleteButton.locator('..').hover();
-    await expect(
-      page.getByText(
-        'Selection contains transactions synced from your bank, or dated on or after the day the account was linked, which cannot be deleted.',
-      ),
-    ).toBeVisible();
-
     await rowCheckbox({ note: BANK_NOTE }).click();
     await expect(deleteButton).toBeEnabled();
+
     await deleteButton.click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-    await expect(page.getByText('1 transaction moved to Trash')).toBeVisible();
+    await expect(page.getByText('2 transactions moved to Trash')).toBeVisible();
 
     const remainingIds = (await listAccountTransactions({ api, accountId: ids.seamAccountId })).map((tx) => tx.id);
     expect(remainingIds).not.toContain(ids.bulkDeleteTxId);
+    expect(remainingIds).not.toContain(ids.postLinkTxId);
     expect(remainingIds).toContain(ids.bankTxId);
-    expect(remainingIds).toContain(ids.postLinkTxId);
   });
 
-  test('CSV import into the linked account: the account is a target, the review step shows a simulated seam skip count, the import lands', async ({
+  // The backend sees manual accounts, so the balance stays only because the browser sends recalculateBalance: false.
+  test('CSV import into a bank account without a link day: it is a target, the bank note replaces the balance checkbox, every row lands', async ({
     page,
   }) => {
-    const note = 'Old receipt';
-    await simulateSeamSkippedRow({ page });
+    const notes = ['Old receipt', 'Recent receipt'];
+    const balanceBefore = await readBalance({ api, accountId: ids.plainBankAccountId });
     await uploadCsv({
       page,
-      content: `Date,Amount,Description\n${toCsvDate({ date: PRE_LINK_TIME })},-12.5,${note}\n${toCsvDate({ date: SEAM_AT })},-3.25,Seam day receipt\n`,
+      content: `Date,Amount,Description\n${toCsvDate({ date: PRE_LINK_TIME })},-12.5,${notes[0]}\n${toCsvDate({ date: SEAM_AT })},-3.25,${notes[1]}\n`,
     });
 
     await assignSingleCategory({ page });
 
     await openSingleAccountOptions({ page });
     await expect(page.getByRole('option', { name: new RegExp(SEAM_ACCOUNT) })).toBeVisible();
-    await expect(page.getByRole('option', { name: new RegExp(PLAIN_BANK_ACCOUNT) })).toHaveCount(0);
-    await page.getByRole('option', { name: new RegExp(SEAM_ACCOUNT) }).click();
+    await page.getByRole('option', { name: new RegExp(PLAIN_BANK_ACCOUNT) }).click();
 
     await assignSingleCurrency({ page, currency: CURRENCY });
 
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText(SEAM_SKIPPED_MESSAGE)).toBeVisible();
+    await expect(page.getByTestId('bank-balance-hint')).toBeVisible();
     await expect(page.getByText(BALANCE_TOGGLE_LABEL)).toHaveCount(0);
 
     await page.getByRole('button', { name: /^Import \d+ transactions?/ }).click();
     await expect(page.getByText('Import complete!')).toBeVisible({ timeout: 60_000 });
 
-    const imported = (await listAccountTransactions({ api, accountId: ids.seamAccountId })).find(
-      (tx) => tx.note === note,
-    );
-    expect(imported, 'imported CSV row on the linked account').toBeTruthy();
-    expect(Number(imported!.amount)).toBe(12.5);
+    const imported = await listAccountTransactions({ api, accountId: ids.plainBankAccountId });
+    expect(imported.map((tx) => tx.note)).toEqual(expect.arrayContaining(notes));
+    expect(Number(imported.find((tx) => tx.note === notes[0])!.amount)).toBe(12.5);
+    await expect.poll(() => readBalance({ api, accountId: ids.plainBankAccountId })).toBe(balanceBefore);
   });
 
-  test('CSV import with an account column: the linked account is matched by name and the review step shows a simulated seam skip count', async ({
+  test('CSV import with an account column: the linked account is matched by name, rows on both sides of the link day land', async ({
     page,
   }) => {
-    await simulateSeamSkippedRow({ page });
+    const notes = ['Column receipt', 'Post-link column receipt'];
     await uploadCsv({
       page,
-      content: `Date,Amount,Description,Account,Currency\n${toCsvDate({ date: PRE_LINK_TIME })},-8.75,Column receipt,${SEAM_ACCOUNT},${CURRENCY}\n${toCsvDate({ date: SEAM_AT })},-4.5,Seam day column receipt,${SEAM_ACCOUNT},${CURRENCY}\n`,
+      content: `Date,Amount,Description,Account,Currency\n${toCsvDate({ date: PRE_LINK_TIME })},-8.75,${notes[0]},${SEAM_ACCOUNT},${CURRENCY}\n${toCsvDate({ date: POST_LINK_TIME })},-4.5,${notes[1]},${SEAM_ACCOUNT},${CURRENCY}\n`,
     });
 
     await assignSingleCategory({ page });
@@ -391,11 +339,16 @@ test.describe('Bank-linked account: history before the link day stays editable',
     await expect(targetSelect).toContainText(SEAM_ACCOUNT);
     await targetSelect.click();
     await expect(page.getByRole('option', { name: new RegExp(SEAM_ACCOUNT) })).toBeVisible();
-    await expect(page.getByRole('option', { name: new RegExp(PLAIN_BANK_ACCOUNT) })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: new RegExp(PLAIN_BANK_ACCOUNT) })).toBeEnabled();
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText(SEAM_SKIPPED_MESSAGE)).toBeVisible();
+    await expect(page.getByTestId('bank-balance-hint')).toBeVisible();
     await expect(page.getByText(BALANCE_TOGGLE_LABEL)).toHaveCount(0);
+
+    await page.getByRole('button', { name: /^Import \d+ transactions?/ }).click();
+    await expect(page.getByText('Import complete!')).toBeVisible({ timeout: 60_000 });
+    const importedNotes = (await listAccountTransactions({ api, accountId: ids.seamAccountId })).map((tx) => tx.note);
+    expect(importedNotes).toEqual(expect.arrayContaining(notes));
   });
 });

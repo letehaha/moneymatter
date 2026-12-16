@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_TYPES,
   MS_MONEY_UPLOAD_IDLE_TTL_MS,
   MS_MONEY_UPLOAD_MAX_LIFETIME_MS,
   MS_MONEY_VOID_TAG,
@@ -387,7 +388,7 @@ describeWithFixture('Microsoft Money import execution', () => {
    * second run. Only the linked account can produce duplicates, so the two
    * Woodgrove accounts are skipped to keep the run to a single row.
    */
-  it('detects the already-imported row on a second upload and skips it on request', async () => {
+  it('detects the already-imported row on a second upload and skips it on request, and a row days off a synced bank row', async () => {
     const { account } = await createAudAccount({ name: 'Dedup AUD' });
 
     const firstUpload = await helpers.uploadMsMoneyFixture({ file: FIXTURE, password: FIXTURE_PASSWORD });
@@ -407,6 +408,35 @@ describeWithFixture('Microsoft Money import execution', () => {
     });
     expect(duplicates).toHaveLength(1);
 
+    // On a bank account the row meets the bank's rows within a week, of its type only.
+    const farOrOtherType = [
+      { time: '2003-08-12T12:00:00.000Z', amount: -OUT_OF_WALLET_AMOUNT },
+      { time: '2003-08-02T12:00:00.000Z', amount: OUT_OF_WALLET_AMOUNT },
+    ];
+    const { account: bankAccount, connectionId } = await helpers.createSeamAccountWithBankRows({
+      seamDayKey: '2003-07-01',
+      bankRows: farOrOtherType,
+      currencyCode: FIXTURE_CURRENCY,
+    });
+    const detectOnBank = async () =>
+      (
+        await helpers.detectMsMoneyDuplicates({
+          payload: {
+            uploadId: secondUpload.uploadId,
+            accountMapping: onlyStocksMapping({ accountId: bankAccount.id }),
+          },
+          raw: true,
+        })
+      ).duplicates.map((match) => ({ matchType: match.matchType, bankDay: match.existingTransaction.date }));
+    expect(await detectOnBank()).toEqual([]);
+    await helpers.syncLunchFlowRows({
+      connectionId,
+      accountId: bankAccount.id,
+      bankRows: [...farOrOtherType, { time: '2003-08-04T12:00:00.000Z', amount: -OUT_OF_WALLET_AMOUNT }],
+      currencyCode: FIXTURE_CURRENCY,
+    });
+    expect(await detectOnBank()).toEqual([{ matchType: 'fuzzy', bankDay: '2003-08-04' }]);
+
     const secondRun = await runImport({
       uploadId: secondUpload.uploadId,
       accountMapping,
@@ -420,7 +450,7 @@ describeWithFixture('Microsoft Money import execution', () => {
     // The row must exist once, not twice.
     const transactions = await helpers.getTransactions({ limit: 500, raw: true });
     expect(transactions.filter((t) => t.accountId === account.id)).toHaveLength(1);
-  });
+  }, 60_000);
 
   describe('balance recalculation', () => {
     /**
@@ -1004,16 +1034,16 @@ const importCurrentAcrossSeam = async () => {
 };
 
 describeWithFixture('Microsoft Money import into an account with a bank seam', () => {
-  it('imports the rows before the seam as manual history and skips the rest', async () => {
+  it('imports the rows on both sides of the seam, only the ones before it reshape the history, undo restores the account, and a later import is refused while its first sync is pending', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: FIXTURE_CURRENCY,
       fn: async () => {
         const { account, before, progress, seamDayKey, preSeam, postSeamCount } = await importCurrentAcrossSeam();
+        expect(postSeamCount).toBeGreaterThan(0);
 
         expect(progress.summary).toMatchObject({
-          transactionsImported: preSeam.length,
+          transactionsImported: preSeam.length + postSeamCount,
           transfersImported: 0,
-          skippedAfterBankSeam: postSeamCount,
           errors: [],
         });
 
@@ -1022,8 +1052,10 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
           limit: 500,
           raw: true,
         });
-        expect(created).toHaveLength(preSeam.length);
-        expect(created.every((tx) => new Date(tx.time).toISOString().slice(0, 10) < seamDayKey)).toBe(true);
+        expect(created).toHaveLength(preSeam.length + postSeamCount);
+        expect(created.filter((tx) => new Date(tx.time).toISOString().slice(0, 10) < seamDayKey)).toHaveLength(
+          preSeam.length,
+        );
 
         await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,
@@ -1031,18 +1063,9 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
           shift: -sumAmounts({ amounts: preSeam.map((tx) => tx.amount) }),
           seamDayKey,
         });
-      },
-    });
-  }, 60_000);
-
-  it('undoing the batch returns the account to its pre-import state', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: FIXTURE_CURRENCY,
-      fn: async () => {
-        const { account, before, preSeam, seamDayKey } = await importCurrentAcrossSeam();
 
         const result = await helpers.deleteImportBatch({ batchId: await helpers.latestBatchId(), raw: true });
-        expect(result.deletedCount).toBe(preSeam.length);
+        expect(result.deletedCount).toBe(preSeam.length + postSeamCount);
 
         const after = await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,
@@ -1057,6 +1080,21 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
         );
         expect(preSeamHistory.length).toBeGreaterThan(0);
         expect(preSeamHistory.every((row) => row.amount === before.account.initialBalance)).toBe(true);
+
+        await helpers.markFirstSyncPending({ accountId: account.id });
+        const pending = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const upload = await helpers.uploadMsMoneyFixture({ file: FIXTURE, password: FIXTURE_PASSWORD });
+        const refused = await runImport({
+          uploadId: upload.uploadId,
+          accountMapping: {
+            [ACCOUNT_CURRENT]: { action: 'link-existing', accountId: account.id },
+            [ACCOUNT_CREDIT_CARD]: { action: 'skip' },
+            [ACCOUNT_STOCKS]: { action: 'skip' },
+          },
+        });
+        expectMsMoneyFailed(refused);
+        expect(refused.failure).toEqual({ code: 'target-first-sync-pending', params: { account: account.name } });
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(pending);
       },
     });
   }, 60_000);
@@ -1085,7 +1123,6 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
         expect(progress.summary).toMatchObject({
           transactionsImported: seamRows.length,
           outOfWalletImported: 1,
-          skippedAfterBankSeam: 0,
           errors: [],
         });
 
@@ -1138,7 +1175,6 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
           expectMsMoneyCompleted(progress);
           expect(progress.summary).toMatchObject({
             transfersImported: upload.result.transfers.length,
-            skippedAfterBankSeam: 0,
             errors: [],
           });
 
@@ -1160,7 +1196,7 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
     60_000,
   );
 
-  it('drops both legs of transfers dated from the seam on', async () => {
+  it('imports transfers dated from the seam on: the manual side moves and the bank side does not', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: FIXTURE_CURRENCY,
       fn: async () => {
@@ -1180,18 +1216,69 @@ describeWithFixture('Microsoft Money import into an account with a bank seam', (
             [ACCOUNT_CURRENT]: { action: 'link-existing', accountId: walletAccount.id },
             [ACCOUNT_STOCKS]: { action: 'skip' },
           },
+          recalculateBalance: true,
         });
         expectMsMoneyCompleted(progress);
         expect(progress.summary).toMatchObject({
-          transfersImported: 0,
+          transfersImported: transfers.length,
           outOfWalletImported: 0,
-          skippedAfterBankSeam: transfers.length * helpers.SKIPPED_PER_TRANSFER,
           errors: [],
         });
 
-        const walletRows = await helpers.getTransactions({ accountIds: [walletAccount.id], limit: 500, raw: true });
-        expect(walletRows.filter((tx) => tx.transferNature !== TRANSACTION_TRANSFER_NATURE.not_transfer)).toEqual([]);
-        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(before);
+        const seamLegs = await transferLegsOn({ accountId: seamAccount.id });
+        const walletLegs = await transferLegsOn({ accountId: walletAccount.id });
+        expect(seamLegs.map((tx) => tx.transferId).toSorted()).toEqual(
+          walletLegs.map((tx) => tx.transferId).toSorted(),
+        );
+        expect((await helpers.readAccount({ accountId: walletAccount.id })).currentBalance).toBe(
+          sumAmounts({ amounts: [1000, netLandingOn({ upload, accountName: ACCOUNT_CURRENT })] }),
+        );
+        const cardRowsBeforeSeam = ordinaryRowsOf({ upload, accountName: ACCOUNT_CREDIT_CARD }).filter(
+          (tx) => tx.date.slice(0, 10) < seamDayKey,
+        );
+        await helpers.expectImportOnlyMovedOpening({
+          accountId: seamAccount.id,
+          before,
+          shift: -sumAmounts({ amounts: cardRowsBeforeSeam.map((tx) => tx.amount) }),
+          seamDayKey,
+        });
+      },
+    });
+  }, 60_000);
+
+  it('imports into a bank account without a seam and moves nothing, recalculate on and off', async () => {
+    await helpers.asBaseCurrencyUser({
+      currencyCode: FIXTURE_CURRENCY,
+      fn: async () => {
+        const account = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({
+            name: 'Bank AUD',
+            currencyCode: FIXTURE_CURRENCY,
+            initialBalance: 1200,
+            type: ACCOUNT_TYPES.monobank,
+          }),
+          raw: true,
+        });
+        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+
+        for (const recalculateBalance of [false, true]) {
+          const upload = await helpers.uploadMsMoneyFixture({ file: FIXTURE, password: FIXTURE_PASSWORD });
+          const progress = await runImport({
+            uploadId: upload.uploadId,
+            accountMapping: {
+              [ACCOUNT_CURRENT]: { action: 'link-existing', accountId: account.id },
+              [ACCOUNT_CREDIT_CARD]: { action: 'skip' },
+              [ACCOUNT_STOCKS]: { action: 'skip' },
+            },
+            recalculateBalance,
+          });
+          expectMsMoneyCompleted(progress);
+          expect({ recalculateBalance, imported: progress.summary.transactionsImported }).toEqual({
+            recalculateBalance,
+            imported: ordinaryRowsOf({ upload, accountName: ACCOUNT_CURRENT }).length,
+          });
+          expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+        }
       },
     });
   }, 60_000);

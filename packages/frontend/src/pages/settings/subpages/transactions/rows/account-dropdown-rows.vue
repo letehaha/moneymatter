@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
@@ -43,15 +44,16 @@ import SettingRow from '@/pages/settings/components/setting-row.vue';
 
 const { t } = useI18n();
 const { addSuccessNotification, addErrorNotification } = useNotificationCenter();
-const { accountsRecord, txTargetableSourceAccountsActiveFirst } = storeToRefs(useAccountsStore());
+const { accountsRecord, manualSourceAccountsActiveFirst } = storeToRefs(useAccountsStore());
 const { defaultAccountId, showArchivedInDropdowns, setDefaultAccountId, setShowArchivedInDropdowns, isUpdating } =
   useAccountDropdownPrefs();
 
-const defaultAccount = computed<AccountModel | null>(() =>
-  defaultAccountId.value ? (accountsRecord.value[defaultAccountId.value] ?? null) : null,
-);
+const defaultAccount = computed<AccountModel | null>(() => {
+  const account = defaultAccountId.value ? accountsRecord.value[defaultAccountId.value] : undefined;
+  return account && !isBankAccount({ account }) ? account : null;
+});
 const activeSourceAccounts = computed(() =>
-  filterDropdownAccounts({ accounts: txTargetableSourceAccountsActiveFirst.value, showArchived: false }),
+  filterDropdownAccounts({ accounts: manualSourceAccountsActiveFirst.value, showArchived: false }),
 );
 
 const applyDropdownPref = async ({ update }: { update: () => Promise<unknown> }) => {

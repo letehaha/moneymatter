@@ -1,11 +1,12 @@
 import type { DuplicateMatch, ParsedTransactionRow } from '@bt/shared/types';
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, TRANSACTION_TYPES } from '@bt/shared/types';
 import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import * as Transactions from '@models/transactions.model';
 import { duplicateAmountKey } from '@services/transactions/duplicates-detection/amount-key';
 
 import { decimalsOfAccount, getAccountDecimals } from './get-account-decimals';
 import { importDayKey } from './import-day-key';
+import { findBankAccountSeams, matchBankRows } from './match-bank-rows';
 
 interface FindDuplicatesParams {
   userId: number;
@@ -16,10 +17,9 @@ interface FindDuplicatesParams {
 }
 
 /**
- * Find duplicate transactions using 3-tier algorithm:
- * 1. originalId match (if present)
- * 2. Exact match (accountId + date + amount)
- * 3. Fuzzy match (accountId + date + amount + similar description)
+ * Find duplicate transactions by account + day + amount + type, exact or fuzzy by how close the
+ * description is. On a bank account only the user's own rows match this way; the rows the bank
+ * synced go to `matchBankRows`, one to one within a week.
  *
  * Amounts are keyed as decimals rounded to the account currency's decimals, so a row that
  * carries more digits than the account stores meets the stored amount it would be written as.
@@ -54,6 +54,7 @@ export async function findDuplicates({
   const maxDay = importDayKey({ iso: dates.reduce((a, b) => (a > b ? a : b)), timezone });
 
   const decimalsByAccountId = await getAccountDecimals({ accountIds: Array.from(existingAccountIds) });
+  const bankSeamStartByAccountId = await findBankAccountSeams({ userId, accountIds: existingAccountIds });
 
   // Fetch existing transactions in the date range for these accounts
   const existingTransactions = await Transactions.findWithFilters({
@@ -70,6 +71,7 @@ export async function findDuplicates({
   // Build lookup maps for efficient matching
   const exactMatchMap = new Map<string, Transactions.default[]>();
   for (const tx of existingTransactions) {
+    if (bankSeamStartByAccountId.has(tx.accountId) && tx.accountType !== ACCOUNT_TYPES.system) continue;
     const decimals = decimalsOfAccount({ decimalsByAccountId, accountId: tx.accountId });
     const dateStr = importDayKey({ iso: new Date(tx.time).toISOString(), timezone });
     const key = `${tx.accountId}:${dateStr}:${duplicateAmountKey({ amount: tx.amount, decimals })}`;
@@ -174,6 +176,44 @@ export async function findDuplicates({
         confidence,
       });
     }
+  }
+
+  const flaggedRowIndices = new Set(duplicates.map((duplicate) => duplicate.rowIndex));
+  const rowByIndex = new Map(validRows.map((row) => [row.rowIndex, row]));
+  const bankMatches = await matchBankRows({
+    userId,
+    fileRows: validRows.flatMap((row) => {
+      const accountId = accountNameToId.get(row.accountName);
+      if (!accountId || flaggedRowIndices.has(row.rowIndex)) return [];
+      return [
+        {
+          key: row.rowIndex,
+          accountId,
+          transactionType: row.transactionType === 'income' ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense,
+          amount: row.amount,
+          time: new Date(row.date),
+          day: importDayKey({ iso: new Date(row.date).toISOString(), timezone }),
+        },
+      ];
+    }),
+    bankSeamStartByAccountId,
+    decimalsByAccountId,
+    timezone,
+  });
+  for (const { key, transaction, daysApart } of bankMatches) {
+    duplicates.push({
+      rowIndex: key,
+      importedTransaction: rowByIndex.get(key)!,
+      existingTransaction: {
+        id: transaction.id,
+        date: importDayKey({ iso: transaction.time.toISOString(), timezone }),
+        amount: transaction.amount.toNumber(),
+        note: transaction.note || '',
+        accountId: transaction.accountId,
+      },
+      matchType: daysApart === 0 ? 'exact' : 'fuzzy',
+      confidence: daysApart === 0 ? 100 : 70,
+    });
   }
 
   return duplicates;

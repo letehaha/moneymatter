@@ -14,6 +14,7 @@
     :clearable="clearable"
     :required="required"
     :option-disabled="optionDisabled"
+    :pinned-group="groupByConnection ? connectionGroup : undefined"
     :size="size"
     :trigger-class="embedded ? EMBEDDED_TRIGGER_CLASS : undefined"
     @update:model-value="emit('update:modelValue', $event)"
@@ -40,6 +41,10 @@
       </span>
     </template>
 
+    <template v-if="$slots['label-after']" #label-after>
+      <slot name="label-after" />
+    </template>
+
     <template v-if="$slots['label-right']" #label-right>
       <slot name="label-right" />
     </template>
@@ -58,9 +63,11 @@
 import CurrencyChip from '@/components/common/currency-chip.vue';
 import AccountOptionRow from '@/components/dialogs/manage-transaction/components/account-option-row.vue';
 import SelectField from '@/components/fields/select-field.vue';
+import type { SelectPinnedGroup } from '@/components/fields/utils/select-sections';
 import { type ControlSize } from '@/components/lib/ui/control-size';
 import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
 import { getAccountDisplayLabel } from '@/common/utils/account-display';
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { filterDropdownAccounts, useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
 import { StarIcon } from '@lucide/vue';
 import { AccountModel } from '@bt/shared/types';
@@ -89,6 +96,8 @@ const props = withDefaults(
     optionDisabled?: (account: AccountModel) => boolean;
     /** Borderless trigger for a segment of a wider field; the host shows the currency. */
     embedded?: boolean;
+    /** Splits the list into "Manual accounts" and "Connected accounts". */
+    groupByConnection?: boolean;
     size?: ControlSize;
   }>(),
   {
@@ -125,4 +134,11 @@ const visibleAccounts = computed<AccountOption[]>(() => {
   });
   return props.includeOutOfWallet ? [OUT_OF_WALLET_ACCOUNT_MOCK, ...accounts] : accounts;
 });
+
+const connectionGroup = computed<SelectPinnedGroup<AccountOption>>(() => ({
+  isPinned: (account) => !isBankAccount({ account }),
+  isLeading: (account) => !!account._isOutOfWallet,
+  pinnedLabel: t('fields.accountSelect.manualAccounts'),
+  restLabel: t('fields.accountSelect.connectedAccounts'),
+}));
 </script>

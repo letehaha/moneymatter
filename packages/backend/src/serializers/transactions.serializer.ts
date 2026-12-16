@@ -94,6 +94,10 @@ export interface TransactionApiResponse {
   interestAmount: number | null;
   /** Set when a bank transaction merged into this row while it was planned. */
   plannedMerge: { mergedAt: string } | null;
+  /** Set while a bank transaction is merged into this row the user typed by hand; Unmatch splits them. */
+  manualMatch: { matchedAt: string } | null;
+  /** List and detail reads: a balance adjustment the server refuses to edit or delete. */
+  isLockedBalanceAdjustment?: boolean;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
   isPending: boolean;
   /** On a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
@@ -269,6 +273,11 @@ function extractPlannedMerge({ externalData }: { externalData: unknown }): { mer
   return typeof mergedAt === 'string' ? { mergedAt } : null;
 }
 
+function extractManualMatch({ transaction }: { transaction: Transactions }): { matchedAt: string } | null {
+  const matchedAt = transaction.externalData?.manualMatch?.matchedAt;
+  return typeof matchedAt === 'string' ? { matchedAt } : null;
+}
+
 function extractValuation({ transaction }: { transaction: Transactions }) {
   const target = getValuationTarget({ transaction });
   return target
@@ -287,6 +296,7 @@ export function serializeTransaction(
     addedBy?: { id: number; username: string; avatar: string | null } | null;
     addedByRule?: boolean;
     canEdit?: boolean;
+    isLockedBalanceAdjustment?: boolean;
     currencyMeta?: CurrencyMeta;
     paymentParts?: PaymentPart[];
     paymentTotal?: Money;
@@ -333,6 +343,7 @@ export function serializeTransaction(
     countPrincipalAsSpending: tx.countPrincipalAsSpending ?? true,
     interestAmount: moneyToApiDecimalOrNull(tx.interestAmount),
     plannedMerge: extractPlannedMerge({ externalData: tx.externalData }),
+    manualMatch: extractManualMatch({ transaction: tx }),
     isPending: isPreBookingStatus({ status: getRawTransactionStatus({ externalData: tx.externalData }) }),
     ...extractValuation({ transaction: tx }),
     payeeId: tx.payeeId ?? null,
@@ -367,6 +378,7 @@ export function serializeTransaction(
     // `canEdit` is omitted on paths that don't compute it (write returns, internal
     // fetches). Property-existence check so an explicit `false` survives serialization.
     ...('canEdit' in tx ? { canEdit: tx.canEdit ?? false } : {}),
+    ...('isLockedBalanceAdjustment' in tx && { isLockedBalanceAdjustment: Boolean(tx.isLockedBalanceAdjustment) }),
     ...(hasAttachments !== undefined && { hasAttachments }),
     ...('matchedAmount' in tx && {
       matchedAmount: moneyToApiDecimalOrNull(tx.matchedAmount),

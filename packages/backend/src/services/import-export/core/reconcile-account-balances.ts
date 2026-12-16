@@ -1,5 +1,5 @@
 import type { AccountBalanceChange, ImportError, RecordId } from '@bt/shared/types';
-import { isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { ACCOUNT_TYPES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
@@ -11,7 +11,6 @@ import { findOneTransaction } from '@models/transactions-query';
 import { updateAccount } from '@services/accounts.service';
 import { absorbBalanceAdjustment } from '@services/accounts/absorb-balance-adjustment';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
-import { getSeamStart } from '@services/accounts/seam';
 import { withTransaction } from '@services/common/with-transaction';
 import { importDayKey } from '@services/import-export/core/duplicates/import-day-key';
 
@@ -38,10 +37,10 @@ interface AccountBalanceCapture {
    */
   boundaryDayKey: string | undefined;
   /**
-   * The account has a bank seam: every imported row is history before it, the bank owns
-   * the balance and the seam rebuild owns the opening balance, so nothing is written.
+   * The bank owns the balance, and the seam rebuild owns the opening balance when there is a seam,
+   * so nothing is written and every row counts as history.
    */
-  hasBankSeam: boolean;
+  isBankAccount: boolean;
 }
 
 /** Per-account accumulator over successfully written imported rows. */
@@ -221,7 +220,7 @@ class BalanceReconciliationSessionImpl implements BalanceReconciliationSession {
     const boundaryDayKey = capture?.boundaryDayKey;
     // YYYY-MM-DD keys compare correctly as strings; no boundary means `new`.
     const classification =
-      capture?.hasBankSeam || (boundaryDayKey !== undefined && importDayKey({ iso: rowIso }) < boundaryDayKey)
+      capture?.isBankAccount || (boundaryDayKey !== undefined && importDayKey({ iso: rowIso }) < boundaryDayKey)
         ? 'historical'
         : 'new';
 
@@ -340,8 +339,8 @@ class BalanceReconciliationSessionImpl implements BalanceReconciliationSession {
       const semanticDelta = recalculateBalance ? tally.deltaNew : Money.zero();
 
       let balanceAfter: Money;
-      if (capture.hasBankSeam || amountDelta.isZero()) {
-        // A seam account's balance is the bank's. Otherwise nothing to remove — the
+      if (capture.isBankAccount || amountDelta.isZero()) {
+        // A bank account's balance is the bank's. Otherwise nothing to remove — the
         // balance hook already left the account at its target, and ref balances derive
         // from the native balance. Skipping the write also skips a row lock.
         balanceAfter = capture.balanceBefore.add(semanticDelta);
@@ -494,7 +493,7 @@ export async function startBalanceReconciliation({
       accountName: account.name,
       balanceBefore: account.currentBalance,
       boundaryDayKey: latestTx ? importDayKey({ iso: latestTx.time.toISOString() }) : undefined,
-      hasBankSeam: !!getSeamStart({ account }),
+      isBankAccount: account.type !== ACCOUNT_TYPES.system,
     });
   }
 

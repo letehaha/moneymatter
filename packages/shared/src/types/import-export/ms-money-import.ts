@@ -21,6 +21,7 @@ import type {
   ImportError,
   ImportErrorCode,
   ImportExecuteRequestBase,
+  ImportJobFailure,
   ImportJobStatus,
   ImportSummaryBase,
 } from './core';
@@ -386,4 +387,4 @@ interface MsMoneyImportProgressBase {
 export type MsMoneyImportProgress =
   | (MsMoneyImportProgressBase & { status: 'queued' | 'running' })
   | (MsMoneyImportProgressBase & { status: 'completed'; summary: MsMoneyImportSummary })
-  | (MsMoneyImportProgressBase & { status: 'failed'; error: string });
+  | (MsMoneyImportProgressBase & { status: 'failed'; error: string; failure?: ImportJobFailure });

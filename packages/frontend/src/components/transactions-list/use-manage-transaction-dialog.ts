@@ -37,7 +37,7 @@ export function useManageTransactionDialog() {
   );
 
   // A leg whose amount and date the bank owns. The dialog opens on such a leg so the form locks it;
-  // a pre-seam manual leg is not one, so its transfer opens on the expense leg like a manual pair.
+  // a manual leg is not one, so its transfer opens on the expense leg like a manual pair.
   const isLegBankLocked = ({ tx }: { tx: TransactionModel | undefined }): boolean =>
     isBankLockedLeg({ transaction: tx, account: tx ? accountsRecord.value[tx.accountId] : undefined });
 

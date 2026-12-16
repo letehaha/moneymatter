@@ -186,6 +186,13 @@
         </p>
       </div>
 
+      <p
+        v-if="store.selectedAccount && isBankAccount({ account: store.selectedAccount })"
+        class="text-muted-foreground text-sm"
+      >
+        {{ $t('importShared.bankBalanceHint') }}
+      </p>
+
       <!-- Navigation Buttons -->
       <div class="flex gap-3">
         <Button variant="outline" @click="handleBack">
@@ -206,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
 import { Checkbox } from '@/components/lib/ui/checkbox';

@@ -73,7 +73,13 @@ describe('buildEligibilityWhere', () => {
     const [eligibility, noSplits] = buildEligibilityWhere({ bankAccountIds })[Op.and];
     const [accountClause, importClause, apiClause] = eligibility?.[Op.or] ?? [];
 
-    expect(accountClause).toEqual({ accountId: { [Op.in]: bankAccountIds } });
+    const { [Op.or]: rowOwnership, ...accountFilter } = accountClause as {
+      accountId: unknown;
+      [Op.or]: [unknown, ReturnType<typeof literal>];
+    };
+    expect(accountFilter).toEqual({ accountId: { [Op.in]: bankAccountIds } });
+    expect(rowOwnership[0]).toEqual({ accountType: { [Op.ne]: ACCOUNT_TYPES.system } });
+    expect(rowOwnership[1].val).toContain(`"externalData"->'originalSource' IS NOT NULL`);
     expect((importClause as ReturnType<typeof literal>).val).toContain(`"externalData"->'importDetails' IS NOT NULL`);
     expect((apiClause as ReturnType<typeof literal>).val).toContain(`"externalData"->'applyAutomations' IS NOT NULL`);
     expect((noSplits as ReturnType<typeof literal>).val).toContain('NOT EXISTS (SELECT 1 FROM "TransactionSplits"');

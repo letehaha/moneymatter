@@ -6,6 +6,7 @@ import { attachTransactionCurrencyMeta } from '@services/currencies/effective-cu
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { isPermissionAtLeast } from '@services/sharing/auth/permission-rank';
 import * as transactionsService from '@services/transactions';
+import { attachLockedBalanceAdjustments } from '@services/transactions/attach-locked-balance-adjustments';
 import { attachPaymentParts } from '@services/transactions/payment-legs';
 import { z } from 'zod';
 
@@ -40,6 +41,7 @@ export const getTransactionById = createController(
     // Mutate the tx instance so the serializer's property-existence check picks it up.
     Object.assign(tx, { canEdit });
     await attachTransactionCurrencyMeta({ transactions: [tx] });
+    await attachLockedBalanceAdjustments({ transactions: [tx] });
     await attachPaymentParts({
       transactions: [tx],
       collapsed: false,

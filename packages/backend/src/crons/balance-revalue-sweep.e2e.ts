@@ -221,15 +221,23 @@ describe('Nightly balance revalue sweep', () => {
     expect(await readOpening()).toEqual(before);
   });
 
-  it('leaves a bank account in the base currency alone', async () => {
+  it('leaves a bank account in the base currency alone, and rebuilds only the days before its seam', async () => {
     const today = new Date();
     const account = await connectBankAccount({ currency: global.BASE_CURRENCY.code });
+    expect((await helpers.readAccount({ accountId: account.id })).bankSeamAt).not.toBeNull();
 
     await writeBalanceRow({ accountId: account.id, date: today, cents: CORRUPTED_CENTS });
 
-    const result = await runBalanceRevalueSweep();
+    const seamed = await runBalanceRevalueSweep();
 
-    expect(result.totalProcessed).toBe(0);
+    expect(seamed).toMatchObject({ totalProcessed: 1, successfulUpdates: 1, errors: [] });
+    expect(await readBalanceRow({ accountId: account.id, date: today })).toBe(CORRUPTED_CENTS);
+
+    await helpers.stripBalanceHistory({ accountId: account.id });
+
+    const withoutSeam = await runBalanceRevalueSweep();
+
+    expect(withoutSeam.totalProcessed).toBe(0);
     expect(await readBalanceRow({ accountId: account.id, date: today })).toBe(CORRUPTED_CENTS);
   });
 

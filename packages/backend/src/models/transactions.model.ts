@@ -64,7 +64,7 @@ import {
   plannedWhere,
 } from '@models/transactions-query/where-builders';
 import Users from '@models/users.model';
-import { assertRowDeletableOnAccount, getSeamStart, SEAM_ACCOUNT_ATTRIBUTES } from '@services/accounts/seam';
+import { SEAM_ACCOUNT_ATTRIBUTES, assertRowDeletableOnAccount } from '@services/accounts/seam';
 import { updateAccountBalanceForChangedTx } from '@services/accounts/update-balance-for-changed-tx';
 import { getValuationTarget } from '@services/accounts/valuation-row';
 import {
@@ -143,6 +143,35 @@ export const fullTransactionIncludes = () => [
   groupsInclude(),
 ];
 
+/** Money is stored as exact decimal strings. */
+interface ManualMatchValues {
+  note: string | null;
+  location: TransactionLocation | null;
+  externalUrl: string | null;
+  externalReference: string | null;
+  originalAmount: string | null;
+  originalCurrencyCode: string | null;
+}
+
+/** Set when a bank row merged into a hand-typed row: what Unmatch needs to split them again. */
+export interface ManualMatchMarker {
+  matchedAt: string;
+  /** The user's row before the merge. */
+  original: ManualMatchValues & {
+    time: string;
+    amount: string;
+    transactionType: TRANSACTION_TYPES;
+    commissionRate: string;
+    cashbackAmount: string;
+    payeeId: string | null;
+    externalData: Record<string, unknown> | null;
+    /** A file-imported row's own id, such as an OFX FITID. Missing on markers stored before it was kept. */
+    originalId?: string | null;
+  };
+  /** What the bank sent for the fields the merge kept from the user's row. */
+  bank: ManualMatchValues & { rawMerchantName: string | null };
+}
+
 export interface TransactionsAttributes {
   id: string;
   amount: Money;
@@ -188,6 +217,7 @@ export interface TransactionsAttributes {
      */
     originalSource?: { originalId: string; importedFrom: string | null; accountType: ACCOUNT_TYPES };
     plaidAccountId?: string;
+    manualMatch?: ManualMatchMarker;
   } & Record<string, unknown>;
   commissionRate: Money;
   refCommissionRate: Money;
@@ -670,47 +700,69 @@ export default class Transactions extends Model {
   }
 
   /**
-   * True when the seam owns a manual row's balance effect, so the caller skips its own writes.
-   * Rows before the seam schedule its rebuild; a manual row crossing it, or `entersLedger` from
-   * the seam on, throws. Bank rows always get false. Lazy-imported to avoid a model→service cycle.
+   * True when a manual row sits on a bank account, whose balance the bank owns, so the caller skips
+   * its own writes. Times before the account's seam schedule its rebuild, for bank rows too.
+   * Lazy-imported to avoid a model→service cycle.
    */
-  private static async isBalanceOwnedBySeam({
+  private static async isBalanceOwnedByBank({
     accountId,
     accountType,
     times,
     excludeTransactionId,
-    entersLedger = false,
   }: {
     accountId: string;
     accountType: ACCOUNT_TYPES;
     times: Date[];
     excludeTransactionId?: string;
-    entersLedger?: boolean;
   }): Promise<boolean> {
     const { schedulePreSeamRebuild } = await import('@services/balances/revalue-balance-history.service');
-    if (accountType === ACCOUNT_TYPES.system) {
-      return schedulePreSeamRebuild({
-        accountId,
-        times,
-        excludeTransactionId,
-        mode: entersLedger ? 'enter-ledger' : 'edit',
-      });
-    }
-
-    await schedulePreSeamRebuild({ accountId, times, excludeTransactionId, mode: 'bank-row' });
-    return false;
+    const isBankAccount = await schedulePreSeamRebuild({ accountId, times, excludeTransactionId });
+    return isBankAccount && accountType === ACCOUNT_TYPES.system;
   }
 
-  /** A manual row moving onto or off a seam account would skip the seam's rebuild on both sides. */
-  private static async assertMoveTouchesNoSeam({ sides }: { sides: Transactions[] }): Promise<void> {
-    const { findSeamAccount } = await import('@services/balances/revalue-balance-history.service');
-    for (const { accountId, accountType } of sides) {
-      if (accountType !== ACCOUNT_TYPES.system) continue;
-      const account = await findSeamAccount({ accountId });
-      if (account && getSeamStart({ account })) {
-        throw new ValidationError({ message: t({ key: 'transactions.moveAcrossBankLinkedAccount' }) });
-      }
+  /**
+   * A manual row moving between accounts when at least one side is a bank account: each manual
+   * side moves its own balance, a bank side only rebuilds its days before the seam.
+   * False when neither side is a bank account.
+   */
+  private static async applyMoveTouchingBankAccount({
+    newData,
+    prevData,
+  }: {
+    newData: Transactions;
+    prevData: Transactions;
+  }): Promise<boolean> {
+    if (newData.accountType !== ACCOUNT_TYPES.system) return false;
+
+    const leavesBankAccount = await Transactions.isBalanceOwnedByBank({
+      accountId: prevData.accountId,
+      accountType: prevData.accountType,
+      times: [prevData.time],
+    });
+    const entersBankAccount = await Transactions.isBalanceOwnedByBank({
+      accountId: newData.accountId,
+      accountType: newData.accountType,
+      times: [newData.time],
+    });
+    if (!leavesBankAccount && !entersBankAccount) return false;
+
+    if (!leavesBankAccount) {
+      await updateAccountBalanceForChangedTx({
+        accountId: prevData.accountId,
+        prevAmount: prevData.amount,
+        transactionType: prevData.transactionType,
+      });
+      await Balances.handleTransactionChange({ data: prevData, isDelete: true });
     }
+    if (!entersBankAccount) {
+      await updateAccountBalanceForChangedTx({
+        accountId: newData.accountId,
+        amount: newData.amount,
+        transactionType: newData.transactionType,
+      });
+      await Balances.handleTransactionChange({ data: newData });
+    }
+    return true;
   }
 
   @AfterCreate
@@ -720,9 +772,7 @@ export default class Transactions extends Model {
     // A planned row records money that hasn't moved yet.
     if (instance.isPlanned) return;
 
-    if (
-      await Transactions.isBalanceOwnedBySeam({ accountId, accountType, times: [instance.time], entersLedger: true })
-    ) {
+    if (await Transactions.isBalanceOwnedByBank({ accountId, accountType, times: [instance.time] })) {
       return;
     }
 
@@ -757,11 +807,10 @@ export default class Transactions extends Model {
   }): Promise<void> {
     if (becameReal) {
       if (
-        await Transactions.isBalanceOwnedBySeam({
+        await Transactions.isBalanceOwnedByBank({
           accountId: newData.accountId,
           accountType: newData.accountType,
           times: [newData.time],
-          entersLedger: true,
         })
       ) {
         return;
@@ -780,7 +829,7 @@ export default class Transactions extends Model {
     }
 
     if (
-      await Transactions.isBalanceOwnedBySeam({
+      await Transactions.isBalanceOwnedByBank({
         accountId: prevData.accountId,
         accountType: prevData.accountType,
         times: [prevData.time],
@@ -840,9 +889,9 @@ export default class Transactions extends Model {
     const isAccountChanged = newData.accountId !== prevData.accountId;
 
     if (isAccountChanged) {
-      await Transactions.assertMoveTouchesNoSeam({ sides: [prevData, newData] });
+      if (await Transactions.applyMoveTouchingBankAccount({ newData, prevData })) return;
     } else if (
-      await Transactions.isBalanceOwnedBySeam({
+      await Transactions.isBalanceOwnedByBank({
         accountId: newData.accountId,
         accountType: newData.accountType,
         times: [prevData.time, newData.time],
@@ -923,7 +972,7 @@ export default class Transactions extends Model {
     if (
       !instance.isPlanned &&
       !instance.deletedAt &&
-      !(await Transactions.isBalanceOwnedBySeam({
+      !(await Transactions.isBalanceOwnedByBank({
         accountId,
         accountType,
         times: [instance.time],
@@ -1927,8 +1976,6 @@ export const deleteTransactionById = async ({
 
   if (!tx) return true;
 
-  // A plan on a provider account is the user's own row that the bank has never reported,
-  // so deleting it takes nothing away from the sync.
   if (!tx.isPlanned) {
     const account = await Accounts.findByPk(tx.accountId, { attributes: [...SEAM_ACCOUNT_ATTRIBUTES] });
     if (account) assertRowDeletableOnAccount({ account, transaction: tx });

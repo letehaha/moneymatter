@@ -40,6 +40,7 @@
       :key="column.id"
       :data-inline-cell="inlineCellKey({ txId: tx.id, column: column.id })"
       :tabindex="isCellClaimed({ column: column.id }) ? 0 : undefined"
+      :aria-busy="cellStateOf({ column: column.id }) === 'pending' || undefined"
       :class="
         cn(
           'group/cell relative overflow-hidden border-b px-3 text-sm whitespace-nowrap transition-colors duration-700',

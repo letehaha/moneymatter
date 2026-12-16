@@ -319,7 +319,6 @@ const submit = () => {
     isCurrenciesDifferent: isCurrenciesDifferent.value,
     isOriginalRefundsOverriden: false,
     isRecordBankLocked: false,
-    isRecordOnBankAccount: false,
     transaction: props.transaction,
     linkedTransaction: null,
   });

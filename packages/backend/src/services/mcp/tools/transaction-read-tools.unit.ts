@@ -502,13 +502,11 @@ describe('confirm_planned_transaction', () => {
     expect(data[0]).toMatchObject({ id: ID_1, isPlanned: false, payee: { id: PAYEE_ID, name: 'Starbucks' } });
   });
 
-  it('passes the refusal on a bank-connected account through with its message', async () => {
+  it('passes a refusal of the service through with its message', async () => {
     byId.mockResolvedValue(planned({ time: new Date(Date.now() - HOUR) }));
-    updateService.mockRejectedValue(new ValidationError({ message: 'Bank plans are confirmed by sync' }));
+    updateService.mockRejectedValue(new ValidationError({ message: 'Plans are owner-only' }));
 
-    await expect(call({ tool, args: { transactionId: ID_1 }, extra: WRITE })).rejects.toThrow(
-      'Bank plans are confirmed by sync',
-    );
+    await expect(call({ tool, args: { transactionId: ID_1 }, extra: WRITE })).rejects.toThrow('Plans are owner-only');
   });
 
   it('refuses a transaction that is not planned, and one that does not exist', async () => {
@@ -542,9 +540,9 @@ describe('confirm_planned_transaction', () => {
     expect(updateService).not.toHaveBeenCalled();
   });
 
-  it('says in its description that bank plans are confirmed by sync and that a linked recurring payment period settles', () => {
-    expect(tool.config.description).toMatch(/bank/i);
-    expect(tool.config.description).toMatch(/sync/i);
+  it('says in its description that the bank keeps the balance of a confirmed bank plan and that a linked recurring payment period settles', () => {
+    expect(tool.config.description).toMatch(/bank-connected/i);
+    expect(tool.config.description).toMatch(/bank keeps the balance/i);
     expect(tool.config.description).toMatch(/recurring payment/i);
   });
 });

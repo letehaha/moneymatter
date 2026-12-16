@@ -17,6 +17,7 @@ import * as Users from '@models/users.model';
 import { redisClient } from '@root/redis-client';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { isLinkedToBank, lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { runWithBalanceRevalueBatch } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -26,6 +27,7 @@ import { Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import crypto from 'crypto';
 import IORedis from 'ioredis';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { Op } from 'sequelize';
 
 import { SyncStatus, getAccountSyncStatus, setAccountSyncStatus } from '../sync/sync-status-tracker';
 import { linkAndEmitSyncedTransactions } from '../utils/link-and-emit-synced-transactions';
@@ -278,9 +280,8 @@ function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Que
                 planned: 'exclude',
                 access: { creator: userId },
                 balanceAdjustments: 'include',
-                where: {
-                  accountId,
-                },
+                // A manual row carries no bank balance.
+                where: { accountId, accountType: { [Op.ne]: ACCOUNT_TYPES.system } },
                 // When two transactions share the same `time`, prefer the one
                 // created most recently. Without ['createdAt', 'DESC'] the
                 // database can return an older row – after a re-sync that
@@ -320,6 +321,10 @@ function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Que
             }
 
             logger.info(`Account ${accountId} balance after save: ${account.currentBalance}`);
+
+            // Before the batch scope drains: its rebuild must see a seam moved back by an older chunk,
+            // or it would overwrite that chunk's own daily balances.
+            await stampBankHistorySeam({ accountId: String(accountId) });
 
             return { createdTransactionIds, mergedIntoPlannedCount };
           })();
@@ -545,7 +550,7 @@ async function recoverExistingQueues(): Promise<void> {
 /**
  * Create transaction from Monobank API response.
  * Returns the created transaction ID, or undefined if skipped (duplicate) or merged into a
- * planned row.
+ * planned or hand-typed row.
  */
 async function createMonobankTransaction({
   data,
@@ -612,6 +617,7 @@ async function createMonobankTransaction({
     logger.info(`Merged Monobank transaction ${data.id} into planned transaction ${createdTx.id}`);
     return { mergedIntoPlanned: true };
   }
+  if (createResult.mergedIntoManual) return { mergedIntoPlanned: false };
 
   logger.info(`Created Monobank transaction: ${data.id}, amount: ${data.amount}`);
   return { createdId: createdTx.id, mergedIntoPlanned: false };

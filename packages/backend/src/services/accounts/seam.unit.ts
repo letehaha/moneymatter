@@ -10,12 +10,7 @@ jest.mock('@i18n/index', () => ({
 import { ACCOUNT_TYPES, asDecimal } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 
-import {
-  assertPreSeamManualRow,
-  assertRowDeletableOnAccount,
-  isBeforeSeam,
-  manualRowOnBankAccountMessage,
-} from './seam';
+import { assertRowDeletableOnAccount, getBalanceHistoryRebuildBlocker, getSeam, isBeforeSeam, isUserRow } from './seam';
 /* eslint-enable import/first */
 
 const SEAM_ACCOUNT = {
@@ -34,107 +29,61 @@ const SEAM_ACCOUNT = {
     },
   },
 };
+const MANUAL_ACCOUNT = { type: ACCOUNT_TYPES.system, seamBalance: null, externalData: null };
+const NO_SEAM_ACCOUNT = { ...SEAM_ACCOUNT, seamBalance: null };
+const BEFORE_SEAM = '2026-11-09T23:59:59.999Z';
+const SEAM_START = '2026-11-10T00:00:00.000Z';
 const manualRow = ({ time }: { time: string }) => ({ accountType: ACCOUNT_TYPES.system, time });
+const adjustment = ({ time }: { time: string }) => ({
+  ...manualRow({ time }),
+  externalData: { balanceAdjustment: true },
+});
+const bankRow = { accountType: ACCOUNT_TYPES.lunchflow, time: BEFORE_SEAM };
 
-describe('assertPreSeamManualRow', () => {
-  it('accepts a manual row before the link day that stays before it', () => {
-    expect(() =>
-      assertPreSeamManualRow({
-        account: SEAM_ACCOUNT,
-        transaction: manualRow({ time: '2026-11-09T23:59:59.999Z' }),
-        nextTime: '2026-11-01T00:00:00.000Z',
-      }),
-    ).not.toThrow();
+describe('isUserRow', () => {
+  it('takes planned and manual rows as the user’s at any date, and a bank row as the bank’s', () => {
+    for (const account of [SEAM_ACCOUNT, NO_SEAM_ACCOUNT, MANUAL_ACCOUNT]) {
+      for (const time of [BEFORE_SEAM, SEAM_START]) {
+        expect(isUserRow({ account, transaction: manualRow({ time }) })).toBe(true);
+      }
+      expect(isUserRow({ account, transaction: { ...bankRow, isPlanned: true } })).toBe(true);
+      expect(isUserRow({ account, transaction: bankRow })).toBe(false);
+    }
   });
 
-  it('names the link day for a manual row dated on or after it', () => {
-    expect(() =>
-      assertPreSeamManualRow({ account: SEAM_ACCOUNT, transaction: manualRow({ time: '2026-11-10T00:00:00.000Z' }) }),
-    ).toThrow('transactions.manualRowOnOrAfterLinkDay {"date":"2026-11-10"}');
-  });
-
-  it('refuses moving a pre-seam row onto the link day', () => {
-    expect(() =>
-      assertPreSeamManualRow({
-        account: SEAM_ACCOUNT,
-        transaction: manualRow({ time: '2026-11-01T00:00:00.000Z' }),
-        nextTime: '2026-11-10T00:00:00.000Z',
-      }),
-    ).toThrow('transactions.preSeamTimeOnOrAfterLinkDay {"date":"2026-11-10"}');
-  });
-
-  it('keeps the generic message for a bank row and for an account without a seam', () => {
-    expect(() =>
-      assertPreSeamManualRow({
-        account: SEAM_ACCOUNT,
-        transaction: { accountType: ACCOUNT_TYPES.lunchflow, time: '2026-11-01T00:00:00.000Z' },
-      }),
-    ).toThrow('transactions.editReadonlyFields');
-    expect(() =>
-      assertPreSeamManualRow({
-        account: { ...SEAM_ACCOUNT, seamBalance: null },
-        transaction: manualRow({ time: '2026-11-01T00:00:00.000Z' }),
-      }),
-    ).toThrow('transactions.editReadonlyFields');
-  });
-
-  it('keeps the link-day limit for an opposite leg and names the other leg only for a bank row', () => {
-    const refuse =
-      ({ transaction }: { transaction: { accountType: ACCOUNT_TYPES; time: string } }) =>
-      () =>
-        assertPreSeamManualRow({
-          account: SEAM_ACCOUNT,
-          transaction,
-          nextTime: '2026-11-12T00:00:00.000Z',
-          isOppositeLeg: true,
-        });
-
-    expect(refuse({ transaction: manualRow({ time: '2026-11-10T00:00:00.000Z' }) })).toThrow(
-      'transactions.manualRowOnOrAfterLinkDay {"date":"2026-11-10"}',
-    );
-    expect(refuse({ transaction: manualRow({ time: '2026-11-01T00:00:00.000Z' }) })).toThrow(
-      'transactions.preSeamTimeOnOrAfterLinkDay {"date":"2026-11-10"}',
-    );
-    expect(refuse({ transaction: { accountType: ACCOUNT_TYPES.lunchflow, time: '2026-11-01T00:00:00.000Z' } })).toThrow(
-      'transactions.oppositeLegOnBankAccount',
-    );
+  it('locks a balance adjustment on a bank account unless it is dated before the seam', () => {
+    expect(isUserRow({ account: SEAM_ACCOUNT, transaction: adjustment({ time: BEFORE_SEAM }) })).toBe(true);
+    expect(isUserRow({ account: SEAM_ACCOUNT, transaction: adjustment({ time: SEAM_START }) })).toBe(false);
+    expect(isUserRow({ account: NO_SEAM_ACCOUNT, transaction: adjustment({ time: BEFORE_SEAM }) })).toBe(false);
+    for (const time of [BEFORE_SEAM, SEAM_START]) {
+      expect(isUserRow({ account: MANUAL_ACCOUNT, transaction: adjustment({ time }) })).toBe(true);
+    }
   });
 });
 
 describe('assertRowDeletableOnAccount', () => {
-  it('lets only a manual row dated before the link day go', () => {
+  it('lets a manual or planned row go at any date, on any account', () => {
+    for (const account of [SEAM_ACCOUNT, NO_SEAM_ACCOUNT, MANUAL_ACCOUNT]) {
+      for (const time of [BEFORE_SEAM, SEAM_START]) {
+        expect(() => assertRowDeletableOnAccount({ account, transaction: manualRow({ time }) })).not.toThrow();
+      }
+    }
     expect(() =>
-      assertRowDeletableOnAccount({
-        account: SEAM_ACCOUNT,
-        transaction: manualRow({ time: '2026-11-09T23:59:59.999Z' }),
-      }),
+      assertRowDeletableOnAccount({ account: SEAM_ACCOUNT, transaction: { ...bankRow, isPlanned: true } }),
     ).not.toThrow();
-    expect(() =>
-      assertRowDeletableOnAccount({
-        account: SEAM_ACCOUNT,
-        transaction: manualRow({ time: '2026-11-10T00:00:00.000Z' }),
-      }),
-    ).toThrow('transactions.manualRowOnOrAfterLinkDay {"date":"2026-11-10"}');
   });
 
-  it('refuses a bank row and any row on a bank account without a seam, and opens a manual account', () => {
+  it('refuses a bank row and a locked adjustment on a bank account, and opens both on a manual account', () => {
+    for (const transaction of [bankRow, adjustment({ time: SEAM_START })]) {
+      for (const account of [SEAM_ACCOUNT, NO_SEAM_ACCOUNT]) {
+        expect(() => assertRowDeletableOnAccount({ account, transaction })).toThrow(
+          'transactions.cannotDeleteExternal',
+        );
+      }
+      expect(() => assertRowDeletableOnAccount({ account: MANUAL_ACCOUNT, transaction })).not.toThrow();
+    }
     expect(() =>
-      assertRowDeletableOnAccount({
-        account: SEAM_ACCOUNT,
-        transaction: { accountType: ACCOUNT_TYPES.lunchflow, time: '2026-11-01T00:00:00.000Z' },
-      }),
-    ).toThrow('transactions.cannotDeleteExternal');
-    expect(() =>
-      assertRowDeletableOnAccount({
-        account: { ...SEAM_ACCOUNT, seamBalance: null },
-        transaction: manualRow({ time: '2026-11-01T00:00:00.000Z' }),
-      }),
-    ).toThrow('transactions.cannotDeleteExternal');
-    expect(() =>
-      assertRowDeletableOnAccount({
-        account: { type: ACCOUNT_TYPES.system, externalData: null, seamBalance: null },
-        transaction: manualRow({ time: '2026-11-12T00:00:00.000Z' }),
-      }),
+      assertRowDeletableOnAccount({ account: SEAM_ACCOUNT, transaction: adjustment({ time: BEFORE_SEAM }) }),
     ).not.toThrow();
   });
 });
@@ -149,19 +98,37 @@ describe('isBeforeSeam', () => {
   });
 });
 
-describe('manualRowOnBankAccountMessage', () => {
-  it('names the link day only for a seam account and a time from the seam on', () => {
-    expect(manualRowOnBankAccountMessage({ account: SEAM_ACCOUNT, time: '2026-11-10T00:00:00.000Z' })).toBe(
-      'transactions.manualRowOnOrAfterLinkDayCreate {"date":"2026-11-10"}',
-    );
-    expect(manualRowOnBankAccountMessage({ account: SEAM_ACCOUNT, time: '2026-11-01T00:00:00.000Z' })).toBe(
-      'transactions.manualOnConnectedAccount',
-    );
+describe('getSeam and getBalanceHistoryRebuildBlocker', () => {
+  const BANK_CREATED = {
+    type: ACCOUNT_TYPES.monobank,
+    bankDataProviderConnectionId: 'conn-1',
+    seamBalance: Money.fromDecimal(1000),
+    externalData: { balanceHistory: { startsOn: '2026-11-05', connectedAt: '2026-11-12T10:00:00.000Z' } },
+  };
+
+  it('starts a bank-created seam at `startsOn`, and a link day wins over it', () => {
+    expect(getSeam({ account: BANK_CREATED })?.seamStart.toISOString()).toBe('2026-11-05T00:00:00.000Z');
+    expect(getSeam({ account: { ...BANK_CREATED, seamBalance: null } })).toBeNull();
     expect(
-      manualRowOnBankAccountMessage({
-        account: { ...SEAM_ACCOUNT, seamBalance: null },
-        time: '2026-11-12T00:00:00.000Z',
-      }),
-    ).toBe('transactions.manualOnConnectedAccount');
+      getSeam({
+        account: { ...BANK_CREATED, externalData: { ...BANK_CREATED.externalData, ...SEAM_ACCOUNT.externalData } },
+      })?.seamStart.toISOString(),
+    ).toBe('2026-11-10T00:00:00.000Z');
+  });
+
+  it('accepts only a bank account with no seam, link, pending stamp or earlier disconnect', () => {
+    const blocker = (account: Record<string, unknown>) =>
+      getBalanceHistoryRebuildBlocker({
+        account: { ...BANK_CREATED, seamBalance: null, externalData: null, ...account } as never,
+      });
+
+    expect(blocker({})).toBeNull();
+    expect(blocker({ type: ACCOUNT_TYPES.system, bankDataProviderConnectionId: undefined })).toBe('not-bank-account');
+    expect(blocker({ seamBalance: Money.fromDecimal(1), externalData: BANK_CREATED.externalData })).toBe('has-seam');
+    expect(blocker({ externalData: SEAM_ACCOUNT.externalData })).toBe('linked-by-user');
+    expect(blocker({ externalData: { balanceHistory: { startsOn: null, connectedAt: '2026-11-12' } } })).toBe(
+      'awaiting-first-sync',
+    );
+    expect(blocker({ externalData: { connectionHistory: {} } })).toBe('reconnected');
   });
 });

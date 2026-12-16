@@ -1,4 +1,4 @@
-import { ACCOUNT_STATUSES, ACCOUNT_TYPES, type RecordId } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, type RecordId } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -34,13 +34,10 @@ export const assertTemplateConsistent = async ({
   if (accountId) {
     const account = await Accounts.findOne({
       where: { id: accountId, userId },
-      attributes: ['id', 'type', 'status', 'currencyCode'],
+      attributes: ['id', 'status', 'currencyCode'],
     });
     if (!account) {
       throw new NotFoundError({ message: t({ key: 'transactionTemplates.accountNotFound' }) });
-    }
-    if (account.type !== ACCOUNT_TYPES.system) {
-      throw new ValidationError({ message: t({ key: 'transactionTemplates.accountMustBeSystem' }) });
     }
     if (account.status !== ACCOUNT_STATUSES.active) {
       throw new ValidationError({ message: t({ key: 'transactionTemplates.accountArchived' }) });

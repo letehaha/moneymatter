@@ -1,4 +1,4 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -186,9 +186,10 @@ describe('Portfolio to Account Transfer (POST /investments/portfolios/:id/transf
     expect(transactions[0]!.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
   }, 30000);
 
-  it('should reject a bank-linked destination account when no existing transaction is linked', async () => {
+  it('should book a transfer into a bank-linked account as the user’s row without moving its balance', async () => {
     const { account: bankAccount } = await helpers.lunchflow.mockTransactions();
     const rowsBefore = (await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).length;
+    const balanceBefore = (await helpers.readAccount({ accountId: bankAccount.id })).currentBalance;
 
     const response = await helpers.portfolioToAccountTransfer({
       portfolioId: portfolio.id,
@@ -200,9 +201,14 @@ describe('Portfolio to Account Transfer (POST /investments/portfolios/:id/transf
       },
     });
 
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect(await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).toHaveLength(rowsBefore);
-    expect((await helpers.listPortfolioTransfers({ portfolioId: portfolio.id, raw: true })).data).toEqual([]);
+    expect(response.statusCode).toBe(200);
+    const rows = await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true });
+    expect(rows).toHaveLength(rowsBefore + 1);
+    expect(rows.find((tx) => tx.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_portfolio)).toMatchObject({
+      accountType: ACCOUNT_TYPES.system,
+    });
+    expect((await helpers.readAccount({ accountId: bankAccount.id })).currentBalance).toBe(balanceBefore);
+    expect((await helpers.listPortfolioTransfers({ portfolioId: portfolio.id, raw: true })).data).toHaveLength(1);
   });
 
   it('should set refCurrencyCode to base currency when account currency differs from base', async () => {

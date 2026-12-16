@@ -7,7 +7,7 @@ import { findSyncAnchor } from './find-sync-anchor';
 /**
  * Anchors an incremental sync at `findSyncAnchor`, clamped to the link date.
  * A future-dated row must not anchor: it pushes `from` past `to` and every sync becomes a no-op.
- * An account with no history backfills `backfillDays` instead, and a backfill must not consume plans.
+ * Without an anchor the account backfills `backfillDays` instead, and a backfill must not consume plans.
  */
 export async function resolveSyncStart({
   account,

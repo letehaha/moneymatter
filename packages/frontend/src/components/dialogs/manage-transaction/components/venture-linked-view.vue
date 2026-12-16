@@ -8,6 +8,8 @@ import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
+import ManualMatchNotice from './manual-match-notice.vue';
+
 const props = defineProps<{
   transaction: TransactionModel;
 }>();
@@ -44,6 +46,12 @@ const ventureRoute = computed(() =>
     </div>
 
     <div class="px-6 pb-6">
+      <ManualMatchNotice
+        v-if="transaction.manualMatch"
+        class="mb-4"
+        :transaction="transaction"
+        @unmatched="emit('close-modal')"
+      />
       <div class="bg-muted/30 border-border rounded-lg border p-4">
         <p v-if="ventureLink" class="mb-2 flex items-center gap-1.5 font-medium">
           <VentureDealLogo :deal="{ ...ventureLink, name: ventureLink.dealName }" class="size-5" />

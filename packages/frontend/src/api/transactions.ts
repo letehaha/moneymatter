@@ -15,6 +15,7 @@ import {
   type GetPlannedSummaryResponse,
   type LinkTransactionsBody,
   type UnlinkTransferTransactionsBody,
+  type UnmatchTransactionResponse,
   type BulkUpdateTransactionsBody,
   type BulkUpdateTransactionsResponse,
   type BulkDeleteTransactionsBody,
@@ -188,6 +189,9 @@ export const editTransaction = async ({ txId, ...rest }: UpdateTransactionBody &
 export const deleteTransaction = async (txId: string): Promise<void> => {
   await api.delete(`/transactions/${txId}`);
 };
+
+export const unmatchTransaction = async ({ id }: { id: string }): Promise<UnmatchTransactionResponse> =>
+  api.post(`/transactions/${id}/unmatch`);
 
 export const linkTransactions = async (payload: LinkTransactionsBody): Promise<void> => {
   await api.put('/transactions/link', payload);

@@ -1,10 +1,12 @@
+import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
-import { ACCOUNT_STATUSES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { useLocalStorage } from '@vueuse/core';
 import { computed } from 'vue';
 
-type DropdownAccount = { id: string; status?: ACCOUNT_STATUSES };
+type DropdownAccount = { id: string; status?: ACCOUNT_STATUSES; type?: ACCOUNT_TYPES };
 
+/** Bank-connected accounts are offered in pickers but never preselected. */
 export const resolveDefaultAccount = <T extends DropdownAccount>({
   accounts,
   defaultAccountId,
@@ -15,10 +17,14 @@ export const resolveDefaultAccount = <T extends DropdownAccount>({
   defaultAccountId: string | null;
   lastUsedAccountId?: string | null;
   fallbackToFirst?: boolean;
-}): T | null =>
-  accounts.find((account) => account.id === defaultAccountId) ??
-  accounts.find((account) => account.id === lastUsedAccountId) ??
-  (fallbackToFirst ? (accounts[0] ?? null) : null);
+}): T | null => {
+  const candidates = accounts.filter((account) => !isBankAccount({ account }));
+  return (
+    candidates.find((account) => account.id === defaultAccountId) ??
+    candidates.find((account) => account.id === lastUsedAccountId) ??
+    (fallbackToFirst ? (candidates[0] ?? null) : null)
+  );
+};
 
 /** Options without a `status` (the out-of-wallet mock) are never archivable, so they always stay visible. */
 export const filterDropdownAccounts = <T extends DropdownAccount>({

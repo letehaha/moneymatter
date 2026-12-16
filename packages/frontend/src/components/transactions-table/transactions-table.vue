@@ -277,7 +277,6 @@
       v-if="editTarget"
       :key="inlineCellKey({ txId: editTarget.tx.id, column: editTarget.column })"
       :tx="editTarget.tx"
-      :opposite-tx="editTarget.oppositeTx"
       :column="editTarget.column"
       :label="editTarget.label"
       :mode="editTarget.mode"

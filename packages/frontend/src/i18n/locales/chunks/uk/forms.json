@@ -418,6 +418,10 @@
       "yourCurrencies": "Ваші валюти",
       "otherCurrencies": "Інші валюти"
     },
+    "accountSelect": {
+      "manualAccounts": "Ручні рахунки",
+      "connectedAccounts": "Підключені рахунки"
+    },
     "comboboxAccounts": {
       "allAccounts": "Всі рахунки",
       "account": "рахунок",

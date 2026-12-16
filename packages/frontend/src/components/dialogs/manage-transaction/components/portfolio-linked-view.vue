@@ -13,6 +13,8 @@ import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
+import ManualMatchNotice from './manual-match-notice.vue';
+
 const props = defineProps<{
   transaction: TransactionModel;
 }>();
@@ -58,6 +60,12 @@ const handleUnlink = () => {
     </div>
 
     <div class="px-6 pb-6">
+      <ManualMatchNotice
+        v-if="transaction.manualMatch"
+        class="mb-4"
+        :transaction="transaction"
+        @unmatched="emit('close-modal')"
+      />
       <template v-if="isLoading">
         <div class="text-muted-foreground py-8 text-center text-sm">
           {{ $t('common.loading') }}

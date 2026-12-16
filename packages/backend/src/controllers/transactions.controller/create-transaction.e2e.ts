@@ -156,7 +156,7 @@ describe('Create transaction controller', () => {
     expect(baseTx.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.not_transfer);
     expect(transactions![0]).toMatchObject({ ...baseTx });
   });
-  it('should successfully create a transfer transaction between accounts with same currency', async () => {
+  it('creates a same-currency transfer between manual accounts, then one into a bank-linked account as a manual leg there that moves only the manual side', async () => {
     const accountA = await helpers.createAccount({ raw: true });
     const accountB = await helpers.createAccount({ raw: true });
 
@@ -202,26 +202,27 @@ describe('Create transaction controller', () => {
 
     expect(transactions).toContainEqual(expect.objectContaining({ ...baseTx }));
     expect(transactions).toContainEqual(expect.objectContaining({ ...oppositeTx }));
-  });
-  it('rejects a transfer whose destination is a bank-linked account and creates neither leg', async () => {
+
     const { account: bankAccount } = await helpers.lunchflow.mockTransactions();
     const manualAccount = await helpers.createAccount({ raw: true });
-    const listIds = async ({ accountId }: { accountId: RecordId }) =>
-      (await helpers.getTransactions({ accountIds: [accountId], raw: true })).map((tx) => tx.id).toSorted();
-    const bankIdsBefore = await listIds({ accountId: bankAccount.id });
+    const balanceOf = async ({ accountId }: { accountId: RecordId }) =>
+      (await helpers.readAccount({ accountId })).currentBalance;
+    const bankBalanceBefore = await balanceOf({ accountId: bankAccount.id });
+    const manualBalanceBefore = await balanceOf({ accountId: manualAccount.id });
 
-    const response = await helpers.createTransaction({
+    const [, bankLeg] = await helpers.createTransaction({
       payload: {
         ...helpers.buildTransactionPayload({ accountId: manualAccount.id, amount: 10 }),
         transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
         destinationAccountId: bankAccount.id,
         destinationAmount: 10,
       },
+      raw: true,
     });
 
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect(await listIds({ accountId: bankAccount.id })).toEqual(bankIdsBefore);
-    expect(await listIds({ accountId: manualAccount.id })).toEqual([]);
+    expect(bankLeg).toMatchObject({ accountId: bankAccount.id, accountType: ACCOUNT_TYPES.system });
+    expect(await balanceOf({ accountId: bankAccount.id })).toBe(bankBalanceBefore);
+    expect(await balanceOf({ accountId: manualAccount.id })).toBe(manualBalanceBefore - 10);
   });
 
   it('should successfully create a transfer transaction between account with base and non-base currency', async () => {
@@ -755,23 +756,24 @@ describe('Manual rows on an account with a bank seam', () => {
     });
   });
 
-  it('rejects an expense dated at the seam start', async () => {
+  it('creates an expense dated at the seam start without moving any balance', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const account = await helpers.createSeamAccount();
         const before = await helpers.snapshotSeamAccount({ accountId: account.id });
 
-        const response = await helpers.createTransaction({
+        const [tx] = await helpers.createTransaction({
           payload: helpers.buildTransactionPayload({
             accountId: account.id,
             categoryId: await firstCategoryId(),
             amount: 30,
             time: before.account.bankSeamAt!,
           }),
+          raw: true,
         });
 
-        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+        expect(tx.accountType).toBe(ACCOUNT_TYPES.system);
         expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
       },
     });
@@ -806,7 +808,7 @@ describe('Manual rows on an account with a bank seam', () => {
     });
   });
 
-  it('still rejects manual rows and transfers on a bank-linked account without a seam', async () => {
+  it('creates manual rows and transfers on a bank-linked account without a seam, moving only the manual side', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -835,10 +837,16 @@ describe('Manual rows on an account with a bank seam', () => {
           }),
         });
 
-        expect(expense.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(transfer.statusCode).toBe(ERROR_CODES.ValidationError);
-        const rows = await helpers.getTransactions({ accountIds: [account.id, manualAccount.id], raw: true });
-        expect(rows.map((tx) => tx.note)).toEqual(['Manual row']);
+        expect(expense.statusCode).toBe(200);
+        expect(transfer.statusCode).toBe(200);
+        const rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+        expect(rows.map((tx) => tx.accountType)).toEqual([
+          ACCOUNT_TYPES.system,
+          ACCOUNT_TYPES.system,
+          ACCOUNT_TYPES.system,
+        ]);
+        expect((await helpers.readAccount({ accountId: account.id })).currentBalance).toBe(1200);
+        expect((await helpers.readAccount({ accountId: manualAccount.id })).currentBalance).toBe(480);
       },
     });
   });

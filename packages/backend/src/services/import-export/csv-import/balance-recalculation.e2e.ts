@@ -909,7 +909,7 @@ describe('CSV import balance recalculation', () => {
   });
 
   describe('non-system (bank-connected) linked account', () => {
-    it('rejects the import and writes no row', async () => {
+    it('imports every row onto a bank account without a seam and moves neither its balance nor its history, recalculate on and off, and refuses one whose first sync is pending', async () => {
       // POST /accounts permits a non-system `type` outside production.
       const account = await helpers.createAccount({
         payload: helpers.buildAccountPayload({
@@ -920,29 +920,46 @@ describe('CSV import balance recalculation', () => {
         }),
         raw: true,
       });
-
-      const progress = await runImport({
-        fileContent: buildCsv(threeRows({ account: 'Bank Acc', currency: account.currencyCode })),
-        accountMapping: { 'Bank Acc': { action: 'link-existing', accountId: account.id } },
-        recalculateBalance: true,
-      });
-      expect(progress.status).toBe('failed');
-      if (progress.status === 'failed') {
-        expect(progress.error).toContain(account.name);
-      }
-
-      const after = await helpers.getAccount({ id: account.id, raw: true });
-      expect(Number(after.currentBalance)).toBe(Number(account.currentBalance));
-      expect(Number(after.initialBalance)).toBe(Number(account.initialBalance));
-      expect(await helpers.getTransactions({ raw: true })).toHaveLength(0);
-    });
-
-    it('creates no account when another source account of the same import links to a bank-connected one', async () => {
-      const bankAccount = await helpers.createAccount({
-        payload: helpers.buildAccountPayload({ type: ACCOUNT_TYPES.monobank }),
+      // A manual row on Jan 16 is the boundary: the Jan 15 row counts as historical, the others as new.
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 10,
+          time: '2024-01-16T12:00:00.000Z',
+        }),
         raw: true,
       });
+      const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+
+      for (const recalculateBalance of [true, false]) {
+        const progress = await runImport({
+          fileContent: buildCsv(threeRows({ account: 'Bank Acc', currency: account.currencyCode })),
+          accountMapping: { 'Bank Acc': { action: 'link-existing', accountId: account.id } },
+          recalculateBalance,
+        });
+        expectCsvImportCompleted(progress);
+        expect({ recalculateBalance, imported: progress.summary.imported }).toEqual({
+          recalculateBalance,
+          imported: 3,
+        });
+        expect(progress.summary.accountBalanceChanges).toEqual([
+          expect.objectContaining({ accountId: account.id, delta: 0, balanceBefore: 1000, balanceAfter: 1000 }),
+        ]);
+        expect({ recalculateBalance, ...(await helpers.snapshotSeamAccount({ accountId: account.id })) }).toEqual({
+          recalculateBalance,
+          ...before,
+        });
+      }
+
+      const rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+      expect(rows).toHaveLength(7);
+      expect(rows.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
+
+      const bankAccount = await helpers.createAccount({ raw: true });
+      await helpers.linkToLunchFlow({ accountId: bankAccount.id, currency: bankAccount.currencyCode });
+      await helpers.markFirstSyncPending({ accountId: bankAccount.id });
       const currency = bankAccount.currencyCode;
+      const pendingBefore = await helpers.snapshotSeamAccount({ accountId: bankAccount.id });
 
       const progress = await runImport({
         fileContent: buildCsv([
@@ -955,9 +972,21 @@ describe('CSV import balance recalculation', () => {
         },
       });
       expect(progress.status).toBe('failed');
+      if (progress.status === 'failed') {
+        expect(progress.error).toBe(
+          t({ key: 'importExport.importTargetFirstSyncPending', variables: { accountName: bankAccount.name } }),
+        );
+        expect(progress.error).toContain(bankAccount.name);
+        expect(progress.failure).toEqual({
+          code: 'target-first-sync-pending',
+          params: { account: bankAccount.name },
+        });
+      }
 
       const accounts = await helpers.getAccounts();
       expect(accounts.find((a) => a.name === 'Fresh Acc')).toBeUndefined();
+      expect(await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).toHaveLength(0);
+      expect(await helpers.snapshotSeamAccount({ accountId: bankAccount.id })).toEqual(pendingBefore);
     });
   });
 

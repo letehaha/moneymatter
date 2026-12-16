@@ -30,7 +30,7 @@ const props = defineProps<{
   selectedCount: number;
   isLoading: boolean;
   isAllSelected: boolean;
-  /** Selection contains bank-connected transactions, which the backend refuses to delete. */
+  /** Selection contains bank rows, which the backend refuses to delete. */
   hasUndeletableSelected?: boolean;
   selectedTotals: SelectedTotals;
   /** Totals of the whole filtered set, shown while nothing is selected. */

@@ -9,7 +9,7 @@ import {
 } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { getReconciliationBlockReasons } from './block-reasons';
+import { canKeepInMerge, getDefaultMergeSurvivorId, getReconciliationBlockReasons } from './block-reasons';
 
 const ACCOUNT_A = 'acc-a' as RecordId;
 const ACCOUNT_B = 'acc-b' as RecordId;
@@ -40,9 +40,26 @@ describe('getReconciliationBlockReasons', () => {
     expect(getReconciliationBlockReasons({ action: 'remove', transactions, accountsRecord })).toEqual([]);
   });
 
+  it('allows a manual row on a bank account, and blocks one on a manual account or a locked balance adjustment', () => {
+    const manualOnBank = buildTx({ accountType: ACCOUNT_TYPES.system });
+    const manualOnManual = buildTx({ accountType: ACCOUNT_TYPES.system, accountId: 'system' as RecordId });
+    const adjustment = buildTx({ accountType: ACCOUNT_TYPES.system, isLockedBalanceAdjustment: true });
+
+    expect(
+      getReconciliationBlockReasons({ action: 'merge', transactions: [buildTx(), manualOnBank], accountsRecord }),
+    ).toEqual([]);
+    expect(getReconciliationBlockReasons({ action: 'remove', transactions: [manualOnManual], accountsRecord })).toEqual(
+      ['notBankConnected'],
+    );
+    expect(getReconciliationBlockReasons({ action: 'remove', transactions: [adjustment], accountsRecord })).toEqual([
+      'balanceAdjustment',
+    ]);
+  });
+
   it('collects every blocking rule', () => {
     const transactions = [
       buildTx({ accountId: 'system' as RecordId }),
+      buildTx({ accountType: ACCOUNT_TYPES.system, isLockedBalanceAdjustment: true }),
       buildTx({ isPlanned: true }),
       buildTx({ transferId: 'link' as RecordId }),
       buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
@@ -51,6 +68,7 @@ describe('getReconciliationBlockReasons', () => {
 
     expect(getReconciliationBlockReasons({ action: 'merge', transactions, accountsRecord })).toEqual([
       'notBankConnected',
+      'balanceAdjustment',
       'planned',
       'linkedTransfer',
       'refundLinked',
@@ -59,6 +77,7 @@ describe('getReconciliationBlockReasons', () => {
     ]);
     expect(getReconciliationBlockReasons({ action: 'remove', transactions, accountsRecord })).toEqual([
       'notBankConnected',
+      'balanceAdjustment',
       'planned',
       'linkedTransfer',
       'refundLinked',
@@ -100,5 +119,35 @@ describe('getReconciliationBlockReasons', () => {
     expect(getReconciliationBlockReasons({ action: 'remove', transactions, accountsRecord })).toEqual([
       'linkedTransfer',
     ]);
+  });
+});
+
+describe('merge survivor', () => {
+  const manual = buildTx({ id: 'manual' as RecordId, accountType: ACCOUNT_TYPES.system });
+  const pending = buildTx({ id: 'pending' as RecordId, isPending: true });
+  const booked = buildTx({ id: 'booked' as RecordId });
+
+  it('keeps only a bank row when the selection holds one, and any row otherwise', () => {
+    const transactions = [manual, pending, booked];
+    expect(transactions.map((tx) => canKeepInMerge({ tx, transactions }))).toEqual([false, true, true]);
+
+    const manualOnly = [manual, buildTx({ id: 'manual-2' as RecordId, accountType: ACCOUNT_TYPES.system })];
+    expect(manualOnly.map((tx) => canKeepInMerge({ tx, transactions: manualOnly }))).toEqual([true, true]);
+  });
+
+  it('preselects a booked bank row, then any bank row, only when bank and manual rows are mixed', () => {
+    expect(getDefaultMergeSurvivorId({ transactions: [manual, pending, booked] })).toBe('booked');
+    expect(getDefaultMergeSurvivorId({ transactions: [manual, pending] })).toBe('pending');
+    expect(getDefaultMergeSurvivorId({ transactions: [pending, booked] })).toBeNull();
+    expect(getDefaultMergeSurvivorId({ transactions: [manual, { ...manual, id: 'manual-2' as RecordId }] })).toBeNull();
+  });
+
+  it('keeps a preferred survivor only when it may be kept', () => {
+    const transactions = [manual, pending, booked];
+    expect(getDefaultMergeSurvivorId({ transactions, preferredId: 'pending' as RecordId })).toBe('pending');
+    expect(getDefaultMergeSurvivorId({ transactions, preferredId: 'manual' as RecordId })).toBe('booked');
+    expect(getDefaultMergeSurvivorId({ transactions: [pending, booked], preferredId: 'pending' as RecordId })).toBe(
+      'pending',
+    );
   });
 });

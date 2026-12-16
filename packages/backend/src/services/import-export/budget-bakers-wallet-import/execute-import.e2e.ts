@@ -1157,60 +1157,35 @@ const createWalletAccount = () =>
   });
 
 describe('Budget Bakers Wallet import into an account with a bank seam', () => {
-  it('imports the rows before the seam as manual history and skips the rest', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-
-        const summary = await importWallet({
-          rows: SPANNING_WALLET_ROWS,
-          accountMapping: { Seam: { action: 'link-existing', accountId: account.id } },
-        });
-        expect(summary).toMatchObject({ transactionsImported: 3, skippedAfterBankSeam: 2, errors: [] });
-
-        const created = await helpers.getTransactions({ batchId: await helpers.latestBatchId(), raw: true });
-        expect(created).toHaveLength(3);
-        expect(created.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
-        expect(created.every((tx) => new Date(tx.time).toISOString().slice(0, 10) < TODAY_KEY)).toBe(true);
-
-        await helpers.expectImportOnlyMovedOpening({
-          accountId: account.id,
-          before,
-          shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
-        });
-      },
-    });
-  });
-
-  it('undoing the batch returns the account to its pre-import state', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        await importWallet({
-          rows: SPANNING_WALLET_ROWS,
-          accountMapping: { Seam: { action: 'link-existing', accountId: account.id } },
-        });
-
-        const result = await helpers.deleteImportBatch({ batchId: await helpers.latestBatchId(), raw: true });
-        expect(result.deletedCount).toBe(3);
-
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
-      },
-    });
-  });
-
-  it('ignores recalculateBalance for the seam account and applies it to a manual account in the same file', async () => {
+  it('imports the rows on both sides of the seam with only the pre-seam ones reshaping the history, undoes to the pre-import state, and ignores recalculateBalance for the seam account but not for a manual one', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const seamAccount = await helpers.createSeamAccount();
-        const walletAccount = await createWalletAccount();
         const seamBefore = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
 
+        const seamOnly = await importWallet({
+          rows: SPANNING_WALLET_ROWS,
+          accountMapping: { Seam: { action: 'link-existing', accountId: seamAccount.id } },
+        });
+        expect(seamOnly).toMatchObject({ transactionsImported: 5, errors: [] });
+
+        const created = await helpers.getTransactions({ batchId: await helpers.latestBatchId(), raw: true });
+        expect(created).toHaveLength(5);
+        expect(created.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
+        expect(created.filter((tx) => new Date(tx.time).toISOString().slice(0, 10) < TODAY_KEY)).toHaveLength(3);
+
+        await helpers.expectImportOnlyMovedOpening({
+          accountId: seamAccount.id,
+          before: seamBefore,
+          shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
+        });
+
+        const result = await helpers.deleteImportBatch({ batchId: await helpers.latestBatchId(), raw: true });
+        expect(result.deletedCount).toBe(5);
+        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(seamBefore);
+
+        const walletAccount = await createWalletAccount();
         const summary = await importWallet({
           rows: [
             ...SPANNING_WALLET_ROWS,
@@ -1222,7 +1197,7 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
           },
           recalculateBalance: true,
         });
-        expect(summary).toMatchObject({ transactionsImported: 4, skippedAfterBankSeam: 2, errors: [] });
+        expect(summary).toMatchObject({ transactionsImported: 6, errors: [] });
 
         await helpers.expectImportOnlyMovedOpening({
           accountId: seamAccount.id,
@@ -1232,13 +1207,13 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
         expect((await helpers.readAccount({ accountId: walletAccount.id })).currentBalance).toBe(970);
         expect(summary.accountBalanceChanges).toEqual(
           expect.arrayContaining([
-            expect.objectContaining({ accountId: seamAccount.id, delta: 0, movedCount: 0, historicalCount: 3 }),
+            expect.objectContaining({ accountId: seamAccount.id, delta: 0, movedCount: 0, historicalCount: 5 }),
             expect.objectContaining({ accountId: walletAccount.id, delta: -30, movedCount: 1 }),
           ]),
         );
 
         const undone = await helpers.deleteImportBatch({ batchId: await helpers.latestBatchId(), raw: true });
-        expect(undone.deletedCount).toBe(4);
+        expect(undone.deletedCount).toBe(6);
         expect(await helpers.readAccount({ accountId: walletAccount.id })).toMatchObject({
           currentBalance: 1000,
           initialBalance: 1000,
@@ -1266,7 +1241,7 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
             Wallet: { action: 'link-existing', accountId: walletAccount.id },
           },
         });
-        expect(summary).toMatchObject({ transfersImported: 1, outOfWalletImported: 0, skippedAfterBankSeam: 0 });
+        expect(summary).toMatchObject({ transfersImported: 1, outOfWalletImported: 0 });
 
         const legs = await helpers.getTransactions({ batchId: await helpers.latestBatchId(), raw: true });
         expect(legs.map((tx) => tx.accountId).toSorted()).toEqual([seamAccount.id, walletAccount.id].toSorted());
@@ -1279,14 +1254,71 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
     });
   });
 
-  it('drops both legs of a transfer dated from the seam on', async () => {
+  it('undoes with deleteLinkedTransfers a transfer whose bank leg a sync merged, leaving the bank leg unlinked, and imports a transfer dated from the seam on that moves only the manual side', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
-        const seamAccount = await helpers.createSeamAccount();
+        const { account: seamAccount, connectionId } = await helpers.createSeamAccountWithBankRows({
+          seamDayKey: format(subDays(TODAY, 1), 'yyyy-MM-dd'),
+          bankRows: [],
+          externalAccountId: '1002',
+        });
         const walletAccount = await createWalletAccount();
-        const seamBefore = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
-        const walletBefore = await helpers.snapshotSeamAccount({ accountId: walletAccount.id });
+        const transferTime = walletDate({ daysAgo: 0, time: '00:00:00' });
+
+        await importWallet({
+          rows: transferRows({ from: 'Wallet', to: 'Seam', amount: 100, date: transferTime }),
+          accountMapping: {
+            Seam: { action: 'link-existing', accountId: seamAccount.id },
+            Wallet: { action: 'link-existing', accountId: walletAccount.id },
+          },
+          recalculateBalance: true,
+        });
+        const batchId = await helpers.latestBatchId();
+        const legs = await helpers.getTransactions({ batchId, raw: true });
+        const walletLeg = legs.find((tx) => tx.accountId === walletAccount.id)!;
+        const seamLeg = legs.find((tx) => tx.accountId === seamAccount.id)!;
+
+        await helpers.syncLunchFlowRows({
+          connectionId,
+          accountId: seamAccount.id,
+          bankRows: [{ time: transferTime, amount: 100 }],
+          externalAccountId: '1002',
+        });
+        const [bankLeg] = await helpers.getTransactions({ accountIds: [seamAccount.id], raw: true });
+        expect(bankLeg).toMatchObject({
+          id: seamLeg.id,
+          accountType: ACCOUNT_TYPES.lunchflow,
+          transferId: walletLeg.transferId,
+        });
+        expect((await helpers.getTransactions({ batchId, raw: true })).map((tx) => tx.id)).toEqual([walletLeg.id]);
+        expect((await helpers.getBatchesHistory({ raw: true })).items).toEqual([
+          expect.objectContaining({ batchId, transactionCount: 1, linkedTransferCount: 1 }),
+        ]);
+        const seamBeforeUndo = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
+
+        const response = await helpers.deleteImportBatch({ batchId, deleteLinkedTransfers: true });
+        expect({ status: response.statusCode, body: response.body.response }).toEqual({
+          status: 200,
+          body: { deletedCount: 1, deletedIds: [walletLeg.id] },
+        });
+
+        expect(await helpers.getTransactions({ accountIds: [walletAccount.id], raw: true })).toEqual([]);
+        expect((await helpers.readAccount({ accountId: walletAccount.id })).currentBalance).toBe(1000);
+        const [bankLegAfter, ...others] = await helpers.getTransactions({ accountIds: [seamAccount.id], raw: true });
+        expect(others).toEqual([]);
+        expect(bankLegAfter).toMatchObject({
+          id: seamLeg.id,
+          accountType: ACCOUNT_TYPES.lunchflow,
+          transferId: null,
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+        });
+        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(seamBeforeUndo);
+        expect(await helpers.getBatchesHistory({ raw: true })).toEqual({ items: [], totalCount: 0 });
+
+        const todaySeamAccount = await helpers.createSeamAccount();
+        const todayWalletAccount = await createWalletAccount();
+        const todaySeamBefore = await helpers.snapshotSeamAccount({ accountId: todaySeamAccount.id });
 
         const summary = await importWallet({
           rows: transferRows({
@@ -1296,20 +1328,85 @@ describe('Budget Bakers Wallet import into an account with a bank seam', () => {
             date: walletDate({ daysAgo: 0, time: '00:00:00' }),
           }),
           accountMapping: {
-            Seam: { action: 'link-existing', accountId: seamAccount.id },
-            Wallet: { action: 'link-existing', accountId: walletAccount.id },
+            Seam: { action: 'link-existing', accountId: todaySeamAccount.id },
+            Wallet: { action: 'link-existing', accountId: todayWalletAccount.id },
           },
+          recalculateBalance: true,
         });
-        expect(summary).toMatchObject({
-          transfersImported: 0,
-          outOfWalletImported: 0,
-          transactionsImported: 0,
-          skippedAfterBankSeam: helpers.SKIPPED_PER_TRANSFER,
-        });
+        expect(summary).toMatchObject({ transfersImported: 1, outOfWalletImported: 0, transactionsImported: 0 });
 
-        expect(await helpers.getTransactions({ accountIds: [walletAccount.id], raw: true })).toEqual([]);
-        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(seamBefore);
-        expect(await helpers.snapshotSeamAccount({ accountId: walletAccount.id })).toEqual(walletBefore);
+        const todayLegs = await helpers.getTransactions({ batchId: await helpers.latestBatchId(), raw: true });
+        expect(todayLegs.map((tx) => tx.accountId).toSorted()).toEqual(
+          [todaySeamAccount.id, todayWalletAccount.id].toSorted(),
+        );
+        expect(todayLegs[0]!.transferId).toBe(todayLegs[1]!.transferId);
+        expect((await helpers.readAccount({ accountId: todayWalletAccount.id })).currentBalance).toBe(900);
+        expect(await helpers.snapshotSeamAccount({ accountId: todaySeamAccount.id })).toEqual(todaySeamBefore);
+      },
+    });
+  });
+
+  it('imports into a bank account without a seam and moves nothing, refuses while its first sync is pending, and flags a row days off a synced bank row', async () => {
+    await helpers.asBaseCurrencyUser({
+      currencyCode: 'USD',
+      fn: async () => {
+        const account = await helpers.createSeamAccount();
+        await helpers.dropSeam({ accountId: account.id });
+        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const accountMapping: BudgetBakersWalletAccountMapping = {
+          Seam: { action: 'link-existing', accountId: account.id },
+        };
+
+        for (const recalculateBalance of [false, true]) {
+          const summary = await importWallet({ rows: SPANNING_WALLET_ROWS, accountMapping, recalculateBalance });
+          expect({ recalculateBalance, imported: summary.transactionsImported }).toEqual({
+            recalculateBalance,
+            imported: 5,
+          });
+          expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+        }
+
+        await helpers.markFirstSyncPending({ accountId: account.id });
+        const pending = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const { jobId } = await helpers.executeBudgetBakersWallet({
+          payload: { fileContent: buildWalletCsv({ rows: SPANNING_WALLET_ROWS }), accountMapping },
+          raw: true,
+        });
+        const refused = await waitForBudgetBakersWalletCompletion({ jobId });
+        expect(refused.status).toBe('failed');
+        expect(refused.status === 'failed' && refused.failure).toEqual({
+          code: 'target-first-sync-pending',
+          params: { account: account.name },
+        });
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(pending);
+        expect(await helpers.getTransactions({ accountIds: [account.id], raw: true })).toHaveLength(
+          1 + 2 * SPANNING_WALLET_ROWS.length,
+        );
+
+        const { account: bankAccount } = await helpers.createSeamAccountWithBankRows({
+          seamDayKey: format(subDays(TODAY, 10), 'yyyy-MM-dd'),
+          bankRows: [{ time: walletDate({ daysAgo: 4 }), amount: -30 }],
+          externalAccountId: '1002',
+        });
+        const { duplicates } = await helpers.detectBudgetBakersWalletDuplicates({
+          payload: {
+            fileContent: buildWalletCsv({
+              rows: [
+                { account: 'Bank', amount: 30, type: 'Expense', date: walletDate({ daysAgo: 2 }) },
+                { account: 'Bank', amount: 55, type: 'Expense', date: walletDate({ daysAgo: 4 }) },
+              ],
+            }),
+            accountMapping: { Bank: { action: 'link-existing', accountId: bankAccount.id } },
+          },
+          raw: true,
+        });
+        expect(
+          duplicates.map((match) => ({
+            amount: match.importedTransaction.amount,
+            matchType: match.matchType,
+            bankDay: match.existingTransaction.date,
+          })),
+        ).toEqual([{ amount: 30, matchType: 'fuzzy', bankDay: format(subDays(TODAY, 4), 'yyyy-MM-dd') }]);
       },
     });
   });
