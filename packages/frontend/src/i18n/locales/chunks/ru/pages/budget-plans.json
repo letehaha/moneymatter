@@ -93,7 +93,7 @@
       "title": "Recently deleted budgets",
       "description": "Kept for {days} days, then removed for good.",
       "deletedOn": "Deleted {date}",
-      "daysLeft": "{n} day left | {n} days left",
+      "daysLeft": "остался {n} день | осталось {n} дней",
       "restore": "Restore",
       "restorePlan": "Restore {name}",
       "restored": "Budget restored",

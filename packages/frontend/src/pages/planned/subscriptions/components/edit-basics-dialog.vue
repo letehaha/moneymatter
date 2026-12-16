@@ -51,12 +51,7 @@ interface BasicsForm {
   logo: LogoSelection | null;
 }
 
-const toSelection = () =>
-  toLogoSelection({
-    logoDomain: props.subscription.logoDomain,
-    logoInitials: props.subscription.logoInitials,
-    logoColor: props.subscription.logoColor,
-  });
+const toSelection = () => toLogoSelection(props.subscription);
 
 /**
  * Logo snapshot taken when the dialog opens. The payload carries logo keys only

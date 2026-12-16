@@ -429,6 +429,7 @@
     "providerNotAvailable": "This bank provider is not available for new connections.",
     "monobank": {
       "invalidCredentialsFormat": "Invalid credentials format for Monobank",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Invalid Monobank API token",
       "rateLimitExceeded": "Monobank API rate limit exceeded. Please try again in a minute.",
       "accountReconnectRequired": "This account is no longer available at Monobank. Please reconnect your Monobank connection to resume syncing.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Enter a model name.",
     "connectionBaseUrlRequired": "Enter the base URL of your OpenAI-compatible server.",
     "connectionBaseUrlNotAllowed": "This provider always uses its official API address, so it doesn't take a base URL.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Enter the API key.",
     "connectionProviderMismatch": "That AI model uses a different provider.",
     "connectionKeySourceMissing": "The AI model you're copying from has no API key. Enter one.",
@@ -876,6 +878,7 @@
     "summaryBaseCurrencyNotSet": "Base currency is not set. Set a default currency in your settings to view the subscriptions summary.",
     "payeeNotFoundOrNotBelongToUser": "Payee not found or does not belong to user.",
     "tagsNotFoundOrNotBelongToUser": "One or more tags were not found or do not belong to user.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Auto-record requires an account so the booked transaction has somewhere to land.",
@@ -1030,6 +1033,16 @@
   "backgroundJobs": {
     "notFound": "This task is no longer running – the server may have restarted. Please try again."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "This gift code isn't valid. Check it for typos.",
     "alreadyRedeemed": "This gift code has already been redeemed.",
@@ -1050,5 +1063,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

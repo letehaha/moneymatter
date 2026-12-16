@@ -22,7 +22,7 @@ vi.mock('@/composable/data-queries/subscriptions', () => ({
 
 vi.mock('@/composable/data-queries/user-settings', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/composable/data-queries/user-settings')>()),
-  useUserSettings: () => ({ data: ref({}), isUpdating: ref(false) }),
+  useUserSettings: () => ({ data: ref({}), isUpdating: ref(false), isPending: ref(false) }),
 }));
 
 vi.mock('@/stores', async (importOriginal) => ({

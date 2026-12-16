@@ -429,6 +429,7 @@
     "providerNotAvailable": "Dieser Bankanbieter ist für neue Verbindungen nicht verfügbar.",
     "monobank": {
       "invalidCredentialsFormat": "Ungültiges Format der Zugangsdaten für Monobank",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Ungültiger Monobank API-Schlüssel",
       "rateLimitExceeded": "Monobank API-Ratenbegrenzung überschritten. Bitte versuche es in einer Minute erneut.",
       "accountReconnectRequired": "Dieses Konto ist bei Monobank nicht mehr verfügbar. Bitte verbinde deine Monobank-Verbindung erneut, um die Synchronisierung fortzusetzen.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Gib einen Modellnamen ein.",
     "connectionBaseUrlRequired": "Gib die Basis-URL deines OpenAI-kompatiblen Servers ein.",
     "connectionBaseUrlNotAllowed": "Dieser Anbieter nutzt immer seine offizielle API-Adresse, daher wird keine Basis-URL benötigt.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Gib den API-Schlüssel ein.",
     "connectionProviderMismatch": "Dieses KI-Modell nutzt einen anderen Anbieter.",
     "connectionKeySourceMissing": "Das KI-Modell, von dem du kopierst, hat keinen API-Schlüssel. Gib einen ein.",
@@ -876,6 +878,7 @@
     "summaryBaseCurrencyNotSet": "Basiswährung ist nicht festgelegt. Stelle in deinen Einstellungen eine Standardwährung ein, um die Abonnement-Übersicht anzuzeigen.",
     "payeeNotFoundOrNotBelongToUser": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Nutzer.",
     "tagsNotFoundOrNotBelongToUser": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Nutzer.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatische Erfassung erfordert ein Konto, damit die gebuchte Transaktion zugewiesen werden kann.",
@@ -1030,6 +1033,16 @@
   "backgroundJobs": {
     "notFound": "Diese Aufgabe läuft nicht mehr – der Server wurde möglicherweise neu gestartet. Bitte versuche es erneut."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "Dieser Geschenkgutschein ist nicht gültig. Prüfe ihn auf Tippfehler.",
     "alreadyRedeemed": "Dieser Geschenkgutschein wurde bereits eingelöst.",
@@ -1050,5 +1063,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

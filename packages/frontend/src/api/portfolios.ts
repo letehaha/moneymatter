@@ -1,5 +1,5 @@
 import { api } from '@/api/_api';
-import type { EntityLogoFields, NonImageLogoPayload } from '@bt/shared/types';
+import type { EntityLogoFields, EntityLogoWritePayload } from '@bt/shared/types';
 import {
   PORTFOLIO_TYPE,
   type PortfolioActivityFilter,
@@ -52,7 +52,7 @@ export const getPortfolio = async ({ portfolioId }: { portfolioId: string }): Pr
 type UpdatePortfolioParams = {
   portfolioId: string;
 } & Partial<Omit<CreatePortfolioRequest, 'portfolioType'> & { portfolioType: PORTFOLIO_TYPE }> &
-  NonImageLogoPayload;
+  EntityLogoWritePayload;
 
 export const updatePortfolio = async ({ portfolioId, ...params }: UpdatePortfolioParams): Promise<PortfolioModel> => {
   const result = await api.put(`/investments/portfolios/${portfolioId}`, params);

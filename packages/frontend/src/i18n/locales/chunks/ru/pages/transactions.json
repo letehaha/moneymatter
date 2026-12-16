@@ -55,6 +55,7 @@
         "tagSingular": "тег",
         "tagPlural": "теги",
         "selected": "выбрано",
+        "excluded": "excluded",
         "searchPlaceholder": "Поиск тегов...",
         "blankOption": "Без тегов"
       },
@@ -326,7 +327,7 @@
       "loadError": "Couldn't load the Trash",
       "emptyTitle": "Trash is empty",
       "emptyDescription": "Deleted transactions stay here for {days} days before they're removed for good.",
-      "daysLeft": "1 day left | {count} days left",
+      "daysLeft": "остался 1 день | осталось {count} дней",
       "deletedOn": "deleted {date}",
       "transferTitle": "Transfer from {from} to {to}",
       "unknownAccount": "Unknown account",

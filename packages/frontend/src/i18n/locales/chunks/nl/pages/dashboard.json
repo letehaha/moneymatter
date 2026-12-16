@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Include planned transactions",
         "includePlannedTooltip": "Count pending planned transactions in this widget's numbers.",
-        "includePlannedSaveError": "Couldn't save the planned transactions setting. Please try again."
+        "includePlannedSaveError": "Couldn't save the planned transactions setting. Please try again.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
       "balanceTrend": {
         "title": "Balance trend",
@@ -59,6 +63,7 @@
           "realAssets": "Real assets",
           "priceDrivenChange": "Price-driven change — transaction details coming soon",
           "noSignificantTransactions": "No significant transactions for this date.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "See all transactions"
         },
         "spikeSettings": {
@@ -92,13 +97,17 @@
           "description": "Choose which components count toward the Total balance line.",
           "vehicles": "Vehicles",
           "ventures": "Ventures",
+          "realAssets": "Real assets",
           "loans": "Loans",
           "loansTooltip": "When on, your outstanding loan balances are subtracted from the total (true net worth). When off, loans are ignored so the total shows assets only.",
           "allIncluded": "All components",
           "excluding": "Excluding {items}"
         },
         "projection": {
-          "summary": "{amount} projected · {count} planned entry through {date} | {amount} projected · {count} planned entries through {date}"
+          "summary": "{amount} projected by {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -186,6 +195,7 @@
         "loadFailed": "Couldn't load net worth data.",
         "components": {
           "ventures": "Ventures",
+          "realAssets": "Real assets",
           "vehicles": "Vehicles",
           "loans": "Loans"
         },
@@ -193,7 +203,8 @@
           "title": "Include in net worth",
           "loans": "Loans",
           "vehicles": "Vehicles",
-          "ventures": "Ventures"
+          "ventures": "Ventures",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Change",
@@ -497,15 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Exclude transactions",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Hide transfers between your own accounts",
         "excludeOutOfWalletDescription": "Hide transfers to and from accounts you don't track",
         "balanceAdjustmentsTitle": "Balance adjustments",
         "excludeBalanceAdjustmentsDescription": "Hide balance adjustment transactions",
-        "plannedTitle": "Planned transactions",
-        "excludePlannedDescription": "Hide pending planned transactions from the list",
-        "scheduledTitle": "Scheduled payments",
-        "excludeScheduledDescription": "Hide upcoming and overdue subscription payments from the list",
-        "scheduledSaveError": "Failed to update scheduled payments setting",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Nothing excluded",
         "tagsStyleTitle": "Tags",
         "tagsStyleNames": "Names",

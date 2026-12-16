@@ -199,12 +199,14 @@ export function loadTransactionsForPeriod<R extends boolean | undefined = false>
   accountId,
   from,
   to,
+  allHistory,
   raw,
 }: {
   connectionId: string;
   accountId: string;
   from: string;
   to: string;
+  allHistory?: boolean;
   raw?: R;
 }) {
   return makeRequest<
@@ -222,6 +224,7 @@ export function loadTransactionsForPeriod<R extends boolean | undefined = false>
       accountId,
       from,
       to,
+      allHistory,
     },
     raw,
   });

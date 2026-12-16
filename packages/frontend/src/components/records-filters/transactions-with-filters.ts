@@ -93,6 +93,7 @@ export const buildFilterParams = ({ filter }: { filter: FiltersStruct }): Transa
       accountIds: filter.accountIds.length ? filter.accountIds : undefined,
       categoryIds: filter.categoryIds.length ? filter.categoryIds : undefined,
       tagIds: filter.tagIds.length ? filter.tagIds : undefined,
+      excludedTagIds: filter.excludedTagIds.length ? filter.excludedTagIds : undefined,
       payeeIds: filter.payeeIds.length ? filter.payeeIds : undefined,
       categorizationSource: filter.categorizationSource ?? undefined,
       batchId: filter.batchId ?? undefined,

@@ -16,9 +16,6 @@ export type LogoTab = 'brand' | 'letters' | 'icon' | 'custom';
 
 export const ALL_LOGO_TABS: LogoTab[] = ['brand', 'letters', 'icon', 'custom'];
 
-/** Some endpoints (payees) drop `logoImage`, so the custom tab is opt-in. */
-export const DEFAULT_LOGO_TABS: LogoTab[] = ['brand', 'letters'];
-
 export const ACCOUNT_LOGO_TABS: LogoTab[] = ['brand', 'letters', 'custom'];
 
 /** Default swatch of the Letters tab – the app's primary violet. */
@@ -45,10 +42,8 @@ export const toLogoSelection = ({
 
 /**
  * Maps a selection onto mutation fields. Null clears the domain, initials and
- * icon columns – the stored color goes with them. Clearing an image needs
- * `logoImage: null`, which not every endpoint accepts, so `toLogoPatch` adds it
- * only when an image is stored. A stored image contributes nothing because it is
- * already on the server.
+ * icon columns – the stored color and image go with them. A stored image
+ * contributes nothing because it is already on the server.
  */
 export const toLogoPayload = ({ selection }: { selection: LogoSelection | null }): EntityLogoWritePayload => {
   if (!selection) return { logoDomain: null, logoInitials: null, logoIcon: null };

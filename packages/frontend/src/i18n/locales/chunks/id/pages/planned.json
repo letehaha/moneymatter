@@ -186,7 +186,8 @@
           "note": "Catatan",
           "amount": "Jumlah",
           "transactionType": "Jenis Transaksi",
-          "account": "Akun"
+          "account": "Akun",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Pemasukan",

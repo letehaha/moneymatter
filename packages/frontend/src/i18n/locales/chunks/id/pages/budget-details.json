@@ -18,7 +18,13 @@
         "add": "Tambah",
         "loadingMore": "Memuat lebih banyak...",
         "unlinkError": "Failed to unlink transactions",
-        "addError": "Failed to add transactions"
+        "addError": "Failed to add transactions",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {

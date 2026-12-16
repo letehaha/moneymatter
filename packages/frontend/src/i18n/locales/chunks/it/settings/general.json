@@ -118,6 +118,11 @@
         "successNotification": "Impostazione delle transazioni in scadenza aggiornata",
         "errorNotification": "Impossibile aggiornare l'impostazione delle transazioni in scadenza"
       },
+      "forceIncludeScheduled": {
+        "label": "Includi le transazioni pianificate in tutti i widget",
+        "description": "I widget della dashboard conteggiano le transazioni pianificate e i pagamenti ricorrenti. Ritmo di spesa mantiene la propria impostazione.",
+        "successNotification": "Impostazione salvata"
+      },
       "transactionFields": {
         "label": "Campi della transazione opzionali",
         "description": "Offrire un pulsante di aggiunta rapida per questi campi nel modulo della transazione. Un campo che contiene già un valore viene sempre mostrato.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (app iOS)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

@@ -4,7 +4,7 @@ import type { Decimal } from './money';
 import type { RecordId } from './record-id';
 import type { ResourceShareInfo } from './sharing';
 import type { NetWorthAssetKind, NetWorthLiabilityKind } from './stats/net-worth';
-import type { PAYMENT_TYPES } from './transactions';
+import type { PAYMENT_TYPES, TRANSACTION_TYPES } from './transactions';
 
 export enum ACCOUNT_TYPES {
   system = 'system',
@@ -51,6 +51,13 @@ export enum BANK_PROVIDER_TYPE {
   AKAHU = 'akahu',
   PLAID = 'plaid',
 }
+
+/** Monobank launched in November 2017; nothing older exists to load. A string, so no caller can mutate a shared Date. */
+export const MONOBANK_HISTORY_START = '2017-11-01T00:00:00Z';
+/** Monobank's statement API returns at most 31 days per request, one request per minute. */
+export const MONOBANK_MAX_DAYS_PER_REQUEST = 31;
+/** A full-history load stops after this many empty requests (~months) in a row: the account's history has ended. */
+export const MONOBANK_HISTORY_END_EMPTY_REQUESTS = 6;
 
 export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES> = {
   [BANK_PROVIDER_TYPE.MONOBANK]: ACCOUNT_TYPES.monobank,
@@ -263,6 +270,22 @@ export const classifyNetWorthBalance = ({
 export const LINK_RESIDUAL_TARGETS = ['opening-balance', 'adjustment'] as const;
 export type LinkResidualTarget = (typeof LINK_RESIDUAL_TARGETS)[number];
 
+/** `GET /accounts/:id/unlink-preview`: what an unlink corrects, and the manual rows the bank never counted. */
+export interface UnlinkPreview {
+  difference: number;
+  manualTransactionsCount: number;
+  /** Newest first, at most 200 of the `manualTransactionsCount` rows. */
+  manualTransactions: {
+    id: RecordId;
+    time: string;
+    note: string | null;
+    amount: number;
+    transactionType: TRANSACTION_TYPES;
+  }[];
+  /** The target the unlink uses when none is sent. */
+  defaultResidualTarget: LinkResidualTarget;
+}
+
 /**
  * Known structure for account externalData field.
  * This is a JSONB field that can contain additional custom data.
@@ -288,6 +311,17 @@ export interface AccountExternalData {
        */
       pendingAbsorb?: boolean;
     };
+  };
+  /**
+   * Set on accounts created by a bank connection. Days before `startsOn` (`YYYY-MM-DD`) are derived
+   * backwards from the seam balance; null until the first successful sync stamps it.
+   */
+  balanceHistory?: {
+    startsOn: string | null;
+    /** ISO moment the bank connection created the account. */
+    connectedAt: string;
+    /** The provider reported a balance when the account was created. */
+    connectBalanceReported?: boolean;
   };
   // Allow any additional custom fields
   [key: string]: unknown;
@@ -324,6 +358,7 @@ export interface AccountModel extends EntityLogoFields {
    */
   bankProviderType?: BANK_PROVIDER_TYPE | null;
   bankSeamAt: string | null;
+  canRebuildBalanceHistory?: boolean;
   /** Present on user-facing list/detail responses; absent on internal serializations. */
   share?: ResourceShareInfo;
   /** Decimals, symbol and kind of the account currency as the account owner defines them. */
@@ -363,8 +398,10 @@ export interface AccountApiResponse extends EntityLogoFields {
    *  bank logo without a per-account connection-details lookup (which is owner-scoped
    *  and unreachable for share recipients). */
   bankProviderType: BANK_PROVIDER_TYPE | null;
-  /** Start of the day a manual account was linked to a bank: rows before it stay editable. */
+  /** Start of the day the bank owns the balance from (a manual account's link day, or where a bank-created account's own history starts): manual rows before it move the derived history before it. */
   bankSeamAt: string | null;
+  /** Owner-only: a bank account `POST /accounts/:id/rebuild-balance-history` would accept, a running sync aside. */
+  canRebuildBalanceHistory: boolean;
   needsRelink?: boolean;
   /** Present on user-facing list/detail responses; absent on internal serializations. */
   share?: ResourceShareInfo;

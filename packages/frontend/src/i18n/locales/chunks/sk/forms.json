@@ -305,6 +305,9 @@
       "startDateTooltip": "Dátum, kedy ste si pôžičku zobrali. História vášho čistého majetku zohľadňuje dlh od tohto dňa. Nemení aktuálny nesplatený zostatok ani projekciu splatenia.",
       "plannedPaymentLabel": "Plánovaná mesačná splátka",
       "plannedPaymentPlaceholder": "Len istina a úrok",
+      "fixedPrincipalLabel": "Pevná mesačná istina",
+      "fixedPrincipalPlaceholder": "Voliteľné",
+      "fixedPrincipalHint": "Pre úvery, pri ktorých sa každý mesiac spláca rovnaká istina, napríklad švédske hypotéky. Do platieb sa vopred vyplní táto istina a zvyšok sa zaradí do úroku.",
       "minPaymentLabel": "Minimálna mesačná splátka",
       "minPaymentPlaceholder": "Voliteľné, od vášho veriteľa",
       "paymentDayLabel": "Deň splátky v mesiaci",
@@ -316,6 +319,7 @@
       "currentBalanceLabel": "Aktuálny nesplatený zostatok",
       "balanceAsOfLabel": "Zostatok k",
       "balanceAsOfPlaceholder": "DD/MM/YYYY",
+      "balanceAsOfHint": "Zostatok k tomuto dátumu pred platbami v daný deň. Prepojené platby od tohto dátumu ho znižujú.",
       "securedByLabel": "Čo sa z úveru financuje?",
       "securedByPlaceholder": "Neprepojené",
       "applyToPaymentsTitle": "Použiť aj na existujúce platby?",
@@ -374,6 +378,8 @@
           "interestDescription": "Istina znižuje váš dlh a nepočíta sa do výdavkov.",
           "spendingAmount": "{amount} výdavky",
           "toLoanAmount": "{amount} na úver",
+          "paymentTagsLabel": "Značky pre platby",
+          "paymentTagsHint": "Pridajú sa ku každej novej platbe tohto úveru.",
           "howItWorks": "Ako to funguje",
           "howItWorksDetails": "<p>Splátka úveru má takmer vždy dve časti:</p><ul><li><strong>Úrok</strong> je to, čo platíte za používanie úveru. Tieto peniaze sú nenávratne preč.</li><li><strong>Istina</strong> je samotný úver. Jej splácanie je v podstate presun peňazí z jedného vrecka do druhého: z vášho dlhu do hodnoty vášho majetku, takže váš čistý majetok zostáva rovnaký.</li></ul><p>Čo si vybrať:</p><ul><li><strong>Započítať celú platbu</strong>, ak chcete, aby sa celá splátka počítala ako mesačný výdavok a ovplyvňovala vaše štatistiky.</li><li><strong>Započítať len úrok</strong>, ak chcete, aby sa do výdavkov počítal len úrok a ostatné poplatky. Istina sa v mesačných výdavkoch nezobrazí, pretože ide do vlastného podielu na majetku.</li></ul>"
         }

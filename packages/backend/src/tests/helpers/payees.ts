@@ -1,6 +1,6 @@
 import {
   CATEGORIZATION_MODE,
-  EntityLogoPayload,
+  EntityLogoWritePayload,
   PayeeLookupItem,
   PayeeModel,
   PayeeSortBy,
@@ -11,7 +11,7 @@ import {
 
 import { makeRequest } from './common';
 
-export interface CreatePayeePayload extends EntityLogoPayload {
+export interface CreatePayeePayload extends EntityLogoWritePayload {
   name: string;
   defaultCategoryId?: string | null;
   categorizationMode?: CATEGORIZATION_MODE;
@@ -19,7 +19,7 @@ export interface CreatePayeePayload extends EntityLogoPayload {
   defaultLocation?: TransactionLocation | null;
 }
 
-export interface UpdatePayeePayload extends EntityLogoPayload {
+export interface UpdatePayeePayload extends EntityLogoWritePayload {
   name?: string;
   defaultCategoryId?: string | null;
   categorizationMode?: CATEGORIZATION_MODE;

@@ -3,6 +3,7 @@
     <template v-if="isTransferTransaction && !isTransactionLinking">
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.fromAccountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
@@ -12,6 +13,9 @@
           :model-value="account"
           @update:model-value="updateFormAccount"
         >
+          <template v-if="$slots['account-label-after']" #label-after>
+            <slot name="account-label-after" />
+          </template>
           <template v-if="account?.id === OUT_OF_WALLET_ACCOUNT_MOCK.id" #label-right>
             <DocsLink :path="OUT_OF_WALLET_DOCS_PATH" class="text-xs">
               {{ $t('dialogs.manageTransaction.form.outOfWalletDocsLink') }}
@@ -43,6 +47,7 @@
 
           <form-row v-if="destinationType === 'account'">
             <AccountSelectField
+              group-by-connection
               :label="$t('dialogs.manageTransaction.form.toAccountLabel')"
               :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
               :accounts="filteredAccounts"
@@ -51,6 +56,9 @@
               :model-value="toAccount"
               @update:model-value="updateToAccount"
             >
+              <template v-if="$slots['to-account-label-after']" #label-after>
+                <slot name="to-account-label-after" />
+              </template>
               <template v-if="toAccount?.id === OUT_OF_WALLET_ACCOUNT_MOCK.id" #label-right>
                 <DocsLink :path="OUT_OF_WALLET_DOCS_PATH" class="text-xs">
                   {{ $t('dialogs.manageTransaction.form.outOfWalletDocsLink') }}
@@ -88,10 +96,13 @@
           <slot name="destination-bottom" />
         </DestinationPanel>
       </form-row>
+
+      <slot name="account-hint" />
     </template>
     <template v-else>
       <form-row>
         <AccountSelectField
+          group-by-connection
           data-test="account-select-field"
           :label="$t('dialogs.manageTransaction.form.accountLabel')"
           :placeholder="$t('dialogs.manageTransaction.form.selectAccountPlaceholder')"
@@ -100,6 +111,9 @@
           :model-value="account"
           @update:model-value="updateFormAccount"
         >
+          <template v-if="$slots['account-label-after']" #label-after>
+            <slot name="account-label-after" />
+          </template>
           <template
             v-if="$slots['account-label-pill'] || ($slots['account-label-right'] && !$slots['account-field-right'])"
             #label-right

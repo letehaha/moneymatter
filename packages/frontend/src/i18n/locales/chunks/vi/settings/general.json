@@ -118,6 +118,11 @@
         "successNotification": "Đã cập nhật cài đặt giao dịch sắp tới",
         "errorNotification": "Không cập nhật được cài đặt giao dịch sắp tới"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Trường giao dịch tùy chọn",
         "description": "Các trường bổ sung hiển thị trong biểu mẫu giao dịch. Trường đã có giá trị sẽ luôn được hiển thị.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (iOS app)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

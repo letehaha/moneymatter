@@ -1,6 +1,7 @@
 import VentureDeals from '@models/venture/venture-deals.model';
 import VentureEventLinks from '@models/venture/venture-event-links.model';
 import { withTransaction } from '@services/common/with-transaction';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 
 import { unlinkEventLinks } from '../linking/unlink-tx-from-event.service';
 
@@ -32,6 +33,7 @@ const deleteVentureDealImpl = async ({
   });
   await unlinkEventLinks({ userId, links, deleteLinkedTransactions });
 
+  if (force) await deleteLogoImage({ id: deal.logoImageId });
   await deal.destroy({ force });
   return { success: true };
 };

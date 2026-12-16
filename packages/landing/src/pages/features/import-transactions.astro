@@ -74,7 +74,7 @@ const SECTIONS = [
 ];
 
 const GOOD_TO_KNOW = [
-  'You cannot import into an account connected to a bank.',
+  'You can import into a bank-connected account too, for example history from before you connected. Rows that match a transaction your bank already synced are flagged as duplicates.',
   'Each CSV import is limited to about 10 MB and 50,000 rows, so split a very long history into several imports.',
   'AI can miss lines in a statement, so compare the imported count with the original.',
   'When a trial or plan ends, your account becomes read-only. You can still export your data, but you cannot import.',
@@ -114,7 +114,7 @@ const FAQ = [
   {
     question: 'Can I undo an import?',
     answer:
-      'Yes, from Import History, as long as its accounts have not been connected to a bank since. Deleting is permanent. Categories, payees and tags the import created stay, and you can delete them yourself.',
+      'Yes, from Import History. Deleting is permanent. On a bank-connected account, transactions your bank has since merged with are kept. Categories, payees and tags the import created stay, and you can delete them yourself.',
   },
 ];
 

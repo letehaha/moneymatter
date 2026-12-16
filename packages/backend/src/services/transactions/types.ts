@@ -55,6 +55,8 @@ export type CreateTransactionParams = Omit<
    * Set by incremental bank sync and imports; never by manual creation or historical backfill.
    */
   matchPlanned?: boolean;
+  /** Service-only, default true: lets an incoming bank row merge into a hand-typed row it reports. */
+  matchManual?: boolean;
   /**
    * Run the user's automations on a system-account row. Off by default so a hand-typed
    * entry is never overridden; API integrations posting bank data opt in per request.

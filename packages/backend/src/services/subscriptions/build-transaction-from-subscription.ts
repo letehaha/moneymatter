@@ -15,8 +15,8 @@ import { getSubscriptionTagIds } from './subscription-tags';
  *
  * The booked direction (expense or income) comes from the subscription's own
  * `transactionType`, against its stored account. `transferNature` is fixed to
- * `not_transfer`; `accountType` is omitted so `createTransaction` resolves it
- * and rejects a manual write onto a bank-connected account.
+ * `not_transfer`; `accountType` is omitted so `createTransaction` books it as
+ * the user's own (`system`) row, also on a bank-connected account.
  *
  * `categoryId` falls back to the user's `defaultCategoryId` when the
  * subscription has none. `createTransaction` accepts a null/undefined category,

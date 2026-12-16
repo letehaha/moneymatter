@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Couldn't load trackers.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Chỉnh sửa",
       "delete": "Delete",
       "deleteSuccess": "Đã xóa ngân sách thành công!",

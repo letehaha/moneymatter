@@ -100,6 +100,7 @@
                     :transactions="rawTransactionsList"
                     :isFetchingNextPage="isFetchingNextPage"
                     :scroll-area-id="SCROLL_AREA_IDS.accountTransactions"
+                    day-headers
                     @fetch-next-page="fetchNextPage"
                   />
                 </ScrollArea>

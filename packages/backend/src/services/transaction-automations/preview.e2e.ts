@@ -16,6 +16,7 @@ import type { LunchFlowApiTransaction } from '@services/bank-data-providers/lunc
 import * as helpers from '@tests/helpers';
 import { expectCsvImportCompleted, waitForCsvImportCompletion } from '@tests/helpers/import-export';
 import { getLunchFlowBalanceMock, getLunchFlowTransactionsMock } from '@tests/mocks/lunchflow/mock-api';
+import { getWalutomatBalancesMock, getWalutomatHistoryMock } from '@tests/mocks/walutomat/mock-api';
 import { subDays } from 'date-fns';
 
 const now = new Date();
@@ -251,21 +252,42 @@ describe('POST /automations/preview', () => {
     expect(byDay.matches.map((match) => match.note)).toEqual(['Refund']);
   }, 20000);
 
-  it('still scans synced rows after the account was unlinked and relinked', async () => {
+  it('still scans synced rows after the account was unlinked and relinked, to the same provider or another', async () => {
     const { account, connectionId, externalAccountId } = await syncBankRows({
       transactions: [bankRow({ amount: -10, date: daysAgo(1), description: 'Survivor' })],
     });
+    const previewAccount = () =>
+      preview({ match: 'all', items: [{ field: 'account', operator: 'in', value: [account.id] }] });
 
     await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
-    await helpers.linkAccountToBankConnection({ id: account.id, connectionId, externalAccountId, raw: true });
+    expect((await previewAccount()).scannedCount).toBe(0);
 
-    const result = await preview({
-      match: 'all',
-      items: [{ field: 'account', operator: 'in', value: [account.id] }],
+    await helpers.linkAccountToBankConnection({ id: account.id, connectionId, externalAccountId, raw: true });
+    const sameProvider = await previewAccount();
+    expect({ scanned: sameProvider.scannedCount, matched: sameProvider.matchedCount }).toEqual({
+      scanned: 1,
+      matched: 1,
     });
 
-    expect(result.scannedCount).toBe(1);
-    expect(result.matchedCount).toBe(1);
+    // Another provider leaves the old rows `system`, marked only by `originalSource`.
+    await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
+    global.mswMockServer.use(getWalutomatBalancesMock(), getWalutomatHistoryMock({ response: [] }));
+    const { connectionId: walutomatConnectionId } = await helpers.walutomat.pair();
+    await helpers.linkAccountToBankConnection({
+      id: account.id,
+      connectionId: walutomatConnectionId,
+      externalAccountId: 'wallet-usd',
+      raw: true,
+    });
+    await helpers.bankDataProviders.waitForAccountsSyncToSettle();
+    await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: account.id, note: 'Typed after the relink' }),
+      raw: true,
+    });
+
+    const otherProvider = await previewAccount();
+    expect(otherProvider.scannedCount).toBe(1);
+    expect(otherProvider.matches.map((match) => match.note)).toEqual(['Survivor']);
   });
 
   it('returns zeros for a user with no eligible rows and rejects an empty condition list', async () => {
@@ -282,7 +304,7 @@ describe('POST /automations/preview', () => {
   });
 
   it('scans the synced and imported rows only, skipping manual, planned, transfer and adjustment rows', async () => {
-    await syncBankRows({
+    const { account: bankAccount } = await syncBankRows({
       transactions: [
         bankRow({ amount: -10, date: daysAgo(1), description: 'Synced one' }),
         bankRow({ amount: -20, date: daysAgo(2), description: 'Synced two' }),
@@ -307,6 +329,10 @@ describe('POST /automations/preview', () => {
 
     await helpers.createTransaction({
       payload: helpers.buildTransactionPayload({ accountId: systemAccount.id, note: 'Manual' }),
+      raw: true,
+    });
+    await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: bankAccount.id, note: 'Manual on a bank account' }),
       raw: true,
     });
     await helpers.createPlannedTransaction({

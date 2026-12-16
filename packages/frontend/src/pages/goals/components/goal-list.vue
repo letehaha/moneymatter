@@ -11,7 +11,8 @@ import { computed, ref } from 'vue';
 
 import { GOAL_SECTION_ORDER, type GoalSection, isGoalBehind, splitGoalSections } from '../helpers';
 import GoalRow from './goal-row.vue';
-import { GOAL_ROW_GRID } from './goal-row-grid';
+import { GOAL_LIST_GRID, GOAL_ROW_GRID } from './goal-row-grid';
+import GoalsFeasibilityPill from './goals-feasibility-pill.vue';
 
 const SKELETON_SECTIONS = [3, 2];
 
@@ -66,8 +67,8 @@ const chipClass = ({ active }: { active: boolean }) =>
 
 <template>
   <Card class="@container/goals overflow-hidden rounded-xl">
-    <div class="divide-border divide-y">
-      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 @2xl/goals:px-4">
+    <div :class="cn(GOAL_LIST_GRID, 'divide-border divide-y')">
+      <div class="col-span-full flex flex-wrap items-center gap-2 px-3 py-2.5 @2xl/goals:px-4">
         <div class="min-w-40 flex-1">
           <InputField
             v-model="search"
@@ -109,34 +110,40 @@ const chipClass = ({ active }: { active: boolean }) =>
           >
             {{ $t('goals.list.filters.archived') }}{{ formatCount(counts.archived) }}
           </Button>
+          <GoalsFeasibilityPill v-if="!isError && goals.length" :goals="goals" />
         </div>
       </div>
 
       <template v-if="isPending">
         <template v-for="(rowCount, sectionIndex) in SKELETON_SECTIONS" :key="sectionIndex">
-          <div class="bg-muted/40 px-4 py-2.5">
+          <div class="bg-muted/40 col-span-full px-4 py-2.5">
             <div class="bg-muted h-3 w-20 animate-pulse rounded" />
           </div>
           <div v-for="row in rowCount" :key="row" :class="cn(GOAL_ROW_GRID, 'animate-pulse')" aria-hidden="true">
-            <div class="bg-muted size-8 rounded-lg" />
+            <div class="bg-muted size-8 justify-self-end rounded-lg" />
             <div class="grid gap-1.5">
               <div class="bg-muted h-4 w-2/5 rounded" />
               <div class="bg-muted h-3 w-1/4 rounded" />
             </div>
             <div class="bg-muted hidden h-1.5 rounded-full @2xl/goals:block" />
+            <div class="bg-muted ml-auto hidden h-4 w-14 rounded @6xl/goals:block" />
+            <div class="bg-muted hidden h-4 w-16 rounded @6xl/goals:block" />
             <div class="bg-muted hidden h-4.5 w-16 rounded-full @2xl/goals:block" />
             <div class="grid justify-items-end gap-1.5">
               <div class="bg-muted h-4 w-14 rounded" />
               <div class="bg-muted h-3 w-10 rounded" />
             </div>
-            <div class="bg-muted mx-auto size-4 rounded" />
+            <div class="bg-muted ml-1.5 size-4 justify-self-start rounded" />
           </div>
         </template>
       </template>
 
-      <ErrorState v-else-if="isError" :message="$t('goals.list.loadError')" @retry="refetch()" />
+      <ErrorState v-else-if="isError" class="col-span-full" :message="$t('goals.list.loadError')" @retry="refetch()" />
 
-      <div v-else-if="!hasVisibleRows && !isFiltering" class="grid justify-items-center gap-1.5 px-4 py-7 text-center">
+      <div
+        v-else-if="!hasVisibleRows && !isFiltering"
+        class="col-span-full grid justify-items-center gap-1.5 px-4 py-7 text-center"
+      >
         <div class="bg-muted text-muted-foreground mb-1 grid size-11 place-items-center rounded-full">
           <FlagIcon class="size-5" />
         </div>
@@ -150,7 +157,7 @@ const chipClass = ({ active }: { active: boolean }) =>
         </Button>
       </div>
 
-      <div v-else-if="!hasVisibleRows" class="grid justify-items-center gap-1.5 px-4 py-7 text-center">
+      <div v-else-if="!hasVisibleRows" class="col-span-full grid justify-items-center gap-1.5 px-4 py-7 text-center">
         <div class="bg-muted text-muted-foreground mb-1 grid size-11 place-items-center rounded-full">
           <SearchIcon class="size-5" />
         </div>
@@ -176,13 +183,23 @@ const chipClass = ({ active }: { active: boolean }) =>
       </div>
 
       <template v-else>
+        <div
+          class="bg-table-header text-muted-foreground col-span-full hidden grid-cols-subgrid py-2 text-xs font-medium @6xl/goals:grid"
+        >
+          <span class="col-start-2">{{ $t('goals.list.columns.goal') }}</span>
+          <span>{{ $t('goals.list.columns.progress') }}</span>
+          <span class="text-right">{{ $t('goals.list.columns.neededMonthly') }}</span>
+          <span>{{ $t('goals.list.columns.targetDate') }}</span>
+          <span class="pl-4">{{ $t('goals.list.columns.status') }}</span>
+          <span class="text-right">{{ $t('goals.list.row.saved') }}</span>
+        </div>
         <template v-for="section in sections" :key="section.key">
           <Button
             v-if="section.key === 'archived'"
             variant="ghost"
             :class="
               cn(
-                'bg-muted/40 text-muted-foreground hover:bg-muted/60 h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase',
+                'bg-muted/40 text-muted-foreground hover:bg-muted/60 col-span-full h-auto w-full justify-start gap-2 rounded-none px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase',
                 !showArchived && 'opacity-60',
               )
             "
@@ -197,7 +214,7 @@ const chipClass = ({ active }: { active: boolean }) =>
           </Button>
           <div
             v-else
-            class="bg-muted/40 text-muted-foreground flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase"
+            class="bg-muted/40 text-muted-foreground col-span-full flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-[0.08em] uppercase"
           >
             {{ $t(SECTION_LABEL_KEYS[section.key]) }}
             <span class="font-medium tracking-normal normal-case">· {{ section.items.length }}</span>

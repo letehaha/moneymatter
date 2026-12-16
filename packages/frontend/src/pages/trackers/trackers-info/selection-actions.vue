@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/lib/ui/checkbox';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { UnlinkIcon, XIcon } from '@lucide/vue';
 
-defineProps<{ count: number; isAllSelected: boolean; isUnlinking: boolean }>();
+defineProps<{ count: number; isAllSelected: boolean; isUnlinking: boolean; checkboxClass?: string }>();
 
 const emit = defineEmits<{
   toggleAll: [];
@@ -15,6 +15,7 @@ const emit = defineEmits<{
 
 <template>
   <Checkbox
+    :class="checkboxClass"
     :model-value="isAllSelected ? true : 'indeterminate'"
     :aria-label="$t('pages.budgets.transactionsList.selectAll')"
     @update:model-value="emit('toggleAll')"

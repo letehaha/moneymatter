@@ -182,7 +182,7 @@ describe('Transaction templates', () => {
       expect(invalid.statusCode).toBe(ERROR_CODES.ValidationError);
     });
 
-    it('rejects an amount without an account, a negative amount, a bank-connected account and an archived account with 422', async () => {
+    it('rejects an amount without an account, a negative amount and an archived account with 422, and accepts a bank-connected account', async () => {
       const account = await helpers.createAccount({ raw: true });
       const bankAccount = await helpers.createAccount({
         payload: { ...helpers.buildAccountPayload(), type: ACCOUNT_TYPES.monobank },
@@ -210,9 +210,11 @@ describe('Transaction templates', () => {
 
       expect(amountWithoutAccountRes.statusCode).toBe(ERROR_CODES.ValidationError);
       expect(negativeAmountRes.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect(bankAccountRes.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(bankAccountRes.statusCode).toBe(201);
       expect(archivedAccountRes.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect(await helpers.getTransactionTemplates({ raw: true })).toEqual([]);
+      expect((await helpers.getTransactionTemplates({ raw: true })).map((template) => template.accountId)).toEqual([
+        bankAccount.id,
+      ]);
     });
 
     it('create rejects every foreign reference with 404', async () => {

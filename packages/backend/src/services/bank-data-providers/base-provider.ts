@@ -8,6 +8,7 @@ import BankDataProviderConnections from '@models/bank-data-provider-connections.
 import { connection as dbConnection, runOutsideTransaction } from '@models/connection';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { isDeadlockError } from '@services/common/retry-on-deadlock';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -339,6 +340,7 @@ export abstract class BaseBankDataProvider {
       });
 
       await runPendingLinkAbsorb({ accountId: systemAccountId, userId });
+      await stampBankHistorySeam({ accountId: systemAccountId });
 
       await setAccountSyncStatus({ accountId: systemAccountId, status: SyncStatus.COMPLETED, userId });
 
@@ -496,6 +498,8 @@ export abstract class BaseBankDataProvider {
     userId: number;
     from: Date;
     to: Date;
+    /** "All available": `from` is only a floor, so the provider may stop once the account's history ends. */
+    allHistory?: boolean;
   }): Promise<LoadTransactionsForPeriodResult>;
 
   /**

@@ -2,11 +2,6 @@ import { ACCOUNT_TYPES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-jest.mock('@i18n/index', () => ({
-  __esModule: true,
-  t: ({ key, variables }: { key: string; variables?: Record<string, unknown> }) =>
-    variables ? `${key} ${JSON.stringify(variables)}` : key,
-}));
 jest.mock('@models/accounts.model', () => ({ __esModule: true, default: { findByPk: jest.fn() } }));
 jest.mock('@models/connection', () => ({
   __esModule: true,
@@ -64,38 +59,29 @@ const ACCOUNT_ID = 'account-1';
 
 // The batch scope defers the rebuild, so a pre-seam time needs no DB.
 const schedule = (params: Omit<Parameters<typeof schedulePreSeamRebuild>[0], 'accountId'>) =>
-  runWithBalanceRevalueBatch(() => schedulePreSeamRebuild({ accountId: ACCOUNT_ID, ...params })).catch(
-    (error: Error) => error,
-  );
+  runWithBalanceRevalueBatch(() => schedulePreSeamRebuild({ accountId: ACCOUNT_ID, ...params }));
 
 describe('schedulePreSeamRebuild', () => {
   beforeEach(() => {
     jest.mocked(Accounts.findByPk).mockResolvedValue(SEAM_ACCOUNT as never);
   });
 
-  it('refuses a manual row entering the ledger on or after the link day, naming the day', async () => {
-    const result = await schedule({ times: [new Date('2026-11-10T00:00:00.000Z')], mode: 'enter-ledger' });
-    expect(result).toBeInstanceOf(Error);
-    expect((result as Error).message).toBe('transactions.manualRowOnOrAfterLinkDayCreate {"date":"2026-11-10"}');
+  it('reports a seam account as bank-owned for times on either side of the seam, and across it', async () => {
+    const beforeSeam = new Date('2026-11-09T23:59:59.999Z');
+    const seamDay = new Date('2026-11-10T00:00:00.000Z');
+    for (const times of [[beforeSeam], [seamDay], [beforeSeam, seamDay], []]) {
+      expect(await schedule({ times })).toBe(true);
+    }
   });
 
-  it('lets a row before the link day through, and keeps a seam-day row seam-owned on edit', async () => {
-    expect(await schedule({ times: [new Date('2026-11-09T23:59:59.999Z')], mode: 'enter-ledger' })).toBe(true);
-    expect(await schedule({ times: [new Date('2026-11-10T00:00:00.000Z')] })).toBe(true);
-  });
-
-  it('refuses a manual edit crossing the seam, but lets a bank row cross it', async () => {
-    const times = [new Date('2026-11-09T12:00:00.000Z'), new Date('2026-11-10T12:00:00.000Z')];
-    expect(await schedule({ times })).toBeInstanceOf(Error);
-    expect(await schedule({ times, mode: 'bank-row' })).toBe(true);
-  });
-
-  it('does not throw on empty times', async () => {
-    expect(await schedule({ times: [], mode: 'enter-ledger' })).toBe(true);
-  });
-
-  it('returns false on an account without a seam', async () => {
+  it('reports a bank account without a seam as bank-owned, and leaves a manual account to the hooks', async () => {
+    const times = [new Date('2026-11-12T00:00:00.000Z')];
     jest.mocked(Accounts.findByPk).mockResolvedValue({ ...SEAM_ACCOUNT, seamBalance: null } as never);
-    expect(await schedule({ times: [new Date('2026-11-12T00:00:00.000Z')], mode: 'enter-ledger' })).toBe(false);
+    expect(await schedule({ times })).toBe(true);
+
+    jest
+      .mocked(Accounts.findByPk)
+      .mockResolvedValue({ ...SEAM_ACCOUNT, type: ACCOUNT_TYPES.system, seamBalance: null } as never);
+    expect(await schedule({ times })).toBe(false);
   });
 });

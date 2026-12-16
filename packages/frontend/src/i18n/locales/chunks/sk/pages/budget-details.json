@@ -18,7 +18,13 @@
         "add": "Pridať",
         "loadingMore": "Načítavanie ďalších...",
         "unlinkError": "Režim výberu — vyberte transakcie na odpojenie",
-        "addError": "Transakcie sa nepodarilo pridať do skupiny"
+        "addError": "Transakcie sa nepodarilo pridať do skupiny",
+        "columns": {
+          "date": "Dátum",
+          "transaction": "Transakcia",
+          "account": "Účet",
+          "amount": "Suma"
+        }
       }
     },
     "budgetDetails": {

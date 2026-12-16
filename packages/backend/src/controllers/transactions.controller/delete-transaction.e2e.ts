@@ -102,38 +102,23 @@ describe('Delete transaction controller', () => {
     });
   });
   describe('transactions from external accounts', () => {
-    it('cannot delete transactions from external account', async () => {
+    it('cannot delete a bank transaction, but deletes a manual transaction and a manual transfer leg on a bank-linked account without a seam, moving only the manual side', async () => {
       await helpers.monobank.pair();
       const { transactions } = await helpers.monobank.mockTransactions();
       const incomeTransaction = transactions.find((item) => item.transactionType === TRANSACTION_TYPES.income);
 
-      const res = await helpers.deleteTransaction({
+      const bankRes = await helpers.deleteTransaction({
         id: incomeTransaction!.id,
       });
 
-      expect(res.statusCode).toEqual(ERROR_CODES.ValidationError);
-    });
+      expect(bankRes.statusCode).toEqual(ERROR_CODES.ValidationError);
 
-    it('cannot delete a manual transaction on a bank-linked account without a seam', async () => {
-      const { account } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
-      const [tx] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({ accountId: account.id }),
-        raw: true,
-      });
-      await helpers.lunchflow.linkManualAccount({ accountId: account.id });
-      await helpers.dropSeam({ accountId: account.id });
-      const accountBefore = await helpers.getAccount({ id: account.id, raw: true });
-
-      const res = await helpers.deleteTransaction({ id: tx.id });
-
-      expect(res.statusCode).toEqual(ERROR_CODES.ValidationError);
-      expect((await helpers.getTransactionById({ id: tx.id, raw: true }))?.accountId).toBe(account.id);
-      expect(await helpers.getAccount({ id: account.id, raw: true })).toEqual(accountBefore);
-    });
-
-    it('cannot delete a transfer leg whose twin sits on a bank-linked account without a seam', async () => {
       const { account: linkedAccount } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
       const manualAccount = await helpers.createAccount({ raw: true });
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: linkedAccount.id }),
+        raw: true,
+      });
       const [linkedLeg, manualLeg] = await helpers.createTransaction({
         payload: {
           ...helpers.buildTransactionPayload({ accountId: linkedAccount.id, amount: 10 }),
@@ -145,16 +130,26 @@ describe('Delete transaction controller', () => {
       });
       await helpers.lunchflow.linkManualAccount({ accountId: linkedAccount.id });
       await helpers.dropSeam({ accountId: linkedAccount.id });
+      const accountBefore = await helpers.getAccount({ id: linkedAccount.id, raw: true });
+
+      const txRes = await helpers.deleteTransaction({ id: tx.id });
+
+      expect(txRes.statusCode).toEqual(200);
+      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).toBeFalsy();
+      expect(await helpers.getAccount({ id: linkedAccount.id, raw: true })).toEqual(accountBefore);
+
       const linkedBefore = await helpers.getAccount({ id: linkedAccount.id, raw: true });
-      const manualBefore = await helpers.getAccount({ id: manualAccount.id, raw: true });
+      const manualBefore = await helpers.readAccount({ accountId: manualAccount.id });
 
-      const res = await helpers.deleteTransaction({ id: manualLeg!.id });
+      const transferRes = await helpers.deleteTransaction({ id: manualLeg!.id });
 
-      expect(res.statusCode).toEqual(ERROR_CODES.ValidationError);
-      expect((await helpers.getTransactionById({ id: linkedLeg.id, raw: true }))?.accountId).toBe(linkedAccount.id);
-      expect((await helpers.getTransactionById({ id: manualLeg!.id, raw: true }))?.accountId).toBe(manualAccount.id);
+      expect(transferRes.statusCode).toEqual(200);
+      expect(await helpers.getTransactionById({ id: linkedLeg.id, raw: true })).toBeFalsy();
+      expect(await helpers.getTransactionById({ id: manualLeg!.id, raw: true })).toBeFalsy();
       expect(await helpers.getAccount({ id: linkedAccount.id, raw: true })).toEqual(linkedBefore);
-      expect(await helpers.getAccount({ id: manualAccount.id, raw: true })).toEqual(manualBefore);
+      expect((await helpers.readAccount({ accountId: manualAccount.id })).currentBalance).toBe(
+        manualBefore.currentBalance - 10,
+      );
     });
   });
   describe('refunded transactions', () => {

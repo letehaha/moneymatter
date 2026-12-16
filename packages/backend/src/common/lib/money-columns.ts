@@ -112,6 +112,21 @@ export const MONEY_JSON_FIELDS: readonly MoneyJsonFieldSpec[] = [
     path: ['originalTransactionState'],
     keys: ['amount', 'refAmount'],
   },
+  // What a merge with a bank row replaced on a hand-typed row, and what the bank sent, kept for Unmatch.
+  {
+    table: 'Transactions',
+    column: 'externalData',
+    shape: 'object',
+    path: ['manualMatch', 'original'],
+    keys: ['amount', 'commissionRate', 'cashbackAmount', 'originalAmount'],
+  },
+  {
+    table: 'Transactions',
+    column: 'externalData',
+    shape: 'object',
+    path: ['manualMatch', 'bank'],
+    keys: ['originalAmount'],
+  },
   // The balances compared when an account was linked to a bank.
   {
     table: 'Accounts',

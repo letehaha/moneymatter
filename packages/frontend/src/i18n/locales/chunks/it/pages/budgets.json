@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Impossibile caricare i tracker.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Avanzamento",
+        "status": "Stato"
+      },
       "edit": "Modifica",
       "delete": "Elimina",
       "deleteSuccess": "Tracker eliminato con successo!",

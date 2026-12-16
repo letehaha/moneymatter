@@ -47,9 +47,15 @@ describe('isUndeletableTx', () => {
     expect(check({ tx, account: seamAccount })).toBe(true);
   });
 
-  it('blocks deleting a hand-entered row after the bank seam, but not one before it', () => {
-    expect(check({ tx: buildTx({ time: afterSeam }), account: seamAccount })).toBe(true);
+  it('allows deleting a hand-entered row on a bank account at any date, with or without a seam', () => {
+    expect(check({ tx: buildTx({ time: afterSeam }), account: seamAccount })).toBe(false);
     expect(check({ tx: buildTx({ time: new Date('2026-10-31T12:00:00.000Z') }), account: seamAccount })).toBe(false);
+    expect(check({ tx: buildTx({ time: afterSeam }), account: buildAccount(ACCOUNT_TYPES.monobank) })).toBe(false);
+  });
+
+  it('blocks deleting a balance adjustment the server locks', () => {
+    const tx = buildTx({ isLockedBalanceAdjustment: true, time: afterSeam });
+    expect(check({ tx, account: seamAccount })).toBe(true);
   });
 
   it('allows deleting a planned row on a bank account', () => {
@@ -79,7 +85,7 @@ describe('isUndeletableTx', () => {
         tx,
         account: buildAccount(ACCOUNT_TYPES.system),
         oppositeTx: { ...oppositeTx, accountType: ACCOUNT_TYPES.system },
-        oppositeAccount: buildAccount(ACCOUNT_TYPES.system),
+        oppositeAccount: seamAccount,
       }),
     ).toBe(false);
   });

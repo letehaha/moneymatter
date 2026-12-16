@@ -13,7 +13,7 @@ import {
 } from '../utils/place-widgets';
 import type { DraftDashboardWidget } from './use-dashboard-layout';
 
-export const widgetMinSize = ({ widgetId }: { widgetId: string }) => ({
+const widgetMinSize = ({ widgetId }: { widgetId: string }) => ({
   minW: WIDGET_REGISTRY[widgetId]?.minW ?? DEFAULT_WIDGET_MIN_SIZE.w,
   minH: WIDGET_REGISTRY[widgetId]?.minH ?? DEFAULT_WIDGET_MIN_SIZE.h,
 });

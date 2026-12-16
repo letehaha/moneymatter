@@ -216,6 +216,8 @@
       :current-domain="payeeData.logoDomain ?? null"
       :current-initials="payeeData.logoInitials ?? null"
       :current-color="payeeData.logoColor ?? null"
+      :current-icon="payeeData.logoIcon ?? null"
+      :current-image-id="payeeData.logoImageId ?? null"
     />
 
     <PayeeFormDialog v-model:open="renameOpen" :payee="payeeData ?? null" @saved="refetch()" />

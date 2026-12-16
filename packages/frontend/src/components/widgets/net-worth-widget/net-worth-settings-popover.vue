@@ -32,6 +32,15 @@
             @update:model-value="(value: boolean) => emit('save', { patch: { includeVentures: value } })"
           />
         </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
+          <span class="text-sm font-medium">{{ $t('dashboard.widgets.netWorth.settings.realAssets') }}</span>
+          <Switch
+            :model-value="settings.includeRealAssets"
+            :disabled="isUpdating"
+            @update:model-value="(value: boolean) => emit('save', { patch: { includeRealAssets: value } })"
+          />
+        </div>
       </div>
     </div>
   </WidgetSettingsPopover>

@@ -278,49 +278,60 @@ describe('DELETE /import/batch/:batchId', () => {
     expect(stillThere).toHaveLength(2);
   });
 
-  it('rejects undoing a batch whose account was later connected to a bank without a seam', async () => {
-    await helpers.addUserCurrencies({ currencyCodes: ['USD'], raw: true });
-    const account = await helpers.createAccount({
-      payload: helpers.buildAccountPayload({ currencyCode: 'USD' }),
-      raw: true,
-    });
-    const summary = await helpers.runCsvImport({ accountId: account.id, currencyCode: 'USD' });
-
-    await helpers.linkToLunchFlow({ accountId: account.id, balance: 0 });
-    await helpers.dropSeam({ accountId: account.id });
-
-    const response = await helpers.deleteImportBatch({ batchId: summary.batchId });
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-
-    // Blocked before deletion, not partially applied.
-    const stillThere = await helpers.getTransactions({ batchId: summary.batchId, raw: true });
-    expect(stillThere).toHaveLength(2);
-  });
-
-  it('refuses up front to undo a batch holding a row dated from the seam of an account linked after the import', async () => {
-    await helpers.addUserCurrencies({ currencyCodes: ['USD'], raw: true });
-    const account = await helpers.createAccount({
-      payload: helpers.buildAccountPayload({ currencyCode: 'USD' }),
-      raw: true,
-    });
-    const today = new Date().toISOString().slice(0, 10);
-    const summary = await helpers.runCsvImport({
-      accountId: account.id,
+  it('undoes a batch on an account linked after the import, with or without a seam, and refuses while its first sync is pending', async () => {
+    await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
-      extraRows: [`${today},5.00,Today,,A,USD,expense`],
+      fn: async () => {
+        const seamAccount = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({ currencyCode: 'USD' }),
+          raw: true,
+        });
+        const today = new Date().toISOString().slice(0, 10);
+        const summary = await helpers.runCsvImport({
+          accountId: seamAccount.id,
+          currencyCode: 'USD',
+          extraRows: [`${today},5.00,Today,,A,USD,expense`],
+        });
+
+        const { connectionId } = await helpers.linkToLunchFlow({ accountId: seamAccount.id, balance: 0 });
+        const before = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
+
+        expect((await helpers.deleteImportBatch({ batchId: summary.batchId, raw: true })).deletedCount).toBe(3);
+
+        expect(await helpers.getTransactions({ batchId: summary.batchId, raw: true })).toEqual([]);
+        // Only the two rows before the seam (−10, −20) leave the derived history.
+        await helpers.expectImportOnlyMovedOpening({ accountId: seamAccount.id, before, shift: -30 });
+
+        const account = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({ currencyCode: 'USD' }),
+          raw: true,
+        });
+        const undone = await helpers.runCsvImport({ accountId: account.id, currencyCode: 'USD' });
+        const pending = await helpers.runCsvImport({ accountId: account.id, currencyCode: 'USD' });
+
+        await helpers.linkToLunchFlow({ accountId: account.id, connectionId, externalAccountId: '1002', balance: 0 });
+        await helpers.dropSeam({ accountId: account.id });
+        const linked = await helpers.snapshotSeamAccount({ accountId: account.id });
+
+        expect((await helpers.deleteImportBatch({ batchId: undone.batchId, raw: true })).deletedCount).toBe(2);
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(linked);
+
+        await helpers.markFirstSyncPending({ accountId: account.id });
+        const pendingState = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const response = await helpers.deleteImportBatch({ batchId: pending.batchId });
+        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+        expect((response.body.response as unknown as { message: string }).message).toBe(
+          t({ key: 'importExport.batchDeleteFirstSyncPending', locale: 'en' }),
+        );
+        expect((response.body.response as unknown as { message: string }).message).not.toContain(
+          'batchDeleteFirstSyncPending',
+        );
+
+        // Blocked before deletion, not partially applied.
+        expect(await helpers.getTransactions({ batchId: pending.batchId, raw: true })).toHaveLength(2);
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(pendingState);
+      },
     });
-
-    await helpers.linkToLunchFlow({ accountId: account.id, balance: 0 });
-    const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-
-    const response = await helpers.deleteImportBatch({ batchId: summary.batchId });
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-    expect((response.body.response as unknown as { message: string }).message).toBe(
-      t({ key: 'importExport.batchDeleteBankLinkedAccount', locale: 'en' }),
-    );
-
-    expect(await helpers.getTransactions({ batchId: summary.batchId, raw: true })).toHaveLength(3);
-    expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
   });
 
   it('undoes an emptied batch whose created account was later connected to a bank, keeping the account', async () => {
@@ -544,7 +555,7 @@ describe('background delete for batches above the sync cap', () => {
   );
 
   it(
-    'rejects an oversized batch on a now bank-linked account without a seam immediately instead of queueing it',
+    'rejects an oversized batch on a bank-linked account awaiting its first sync immediately instead of queueing it',
     async () => {
       await helpers.addUserCurrencies({ currencyCodes: ['USD'], raw: true });
       const account = await helpers.createAccount({
@@ -563,7 +574,7 @@ describe('background delete for batches above the sync cap', () => {
       expect(summary.newTransactionIds).toHaveLength(OVERSIZED_BATCH_ROWS);
 
       await helpers.linkToLunchFlow({ accountId: account.id, balance: 0 });
-      await helpers.dropSeam({ accountId: account.id });
+      await helpers.markFirstSyncPending({ accountId: account.id });
 
       const response = await helpers.deleteImportBatch({ batchId: summary.batchId });
       expect(response.statusCode).toBe(ERROR_CODES.ValidationError);

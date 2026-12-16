@@ -17,6 +17,13 @@
         "show": "mostrar",
         "hide": "ocultar"
       },
+      "columns": {
+        "goal": "Goal",
+        "progress": "Progress",
+        "neededMonthly": "Needs / mo",
+        "targetDate": "Target date",
+        "status": "Status"
+      },
       "loadError": "Não foi possível carregar suas metas.",
       "emptyState": {
         "title": "Nenhuma meta ainda",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Os valores fixos estão na moeda da conta."
     },
     "feasibility": {
-      "summary": "Suas metas precisam de {needed}/mês, e você guarda uma mediana de {saving}/mês",
-      "short": "Faltam {amount} por mês.",
-      "showGoals": "Mostrar metas",
-      "hideGoals": "Ocultar metas",
+      "title": "Goals vs. savings",
+      "pill": "{amount}/mo short",
+      "shortBy": "{amount} a month short",
+      "needVsSave": "Goals need {needed}/mo · you save {saving}/mo",
       "perMonth": "{amount}/mês",
       "goalFits": "Cabe",
       "goalDoesNotFit": "Não cabe",
-      "footnote": "“Você costuma guardar” é a mediana do fluxo líquido mensal dos últimos 12 meses completos. Transferências entre suas próprias contas ficam de fora. As metas são verificadas a partir da data mais próxima.",
       "dueIn": "Vence em {count} dia | Vence em {count} dias",
-      "dueNote": "Metas que vencem em até um mês ou já vencidas não entram no total mensal."
+      "dueNote": "Metas que vencem em até um mês ou já vencidas não entram no total mensal.",
+      "dueSection": "Due within a month",
+      "howCalculated": "How is this calculated?"
     },
     "whatIf": {
       "monthly": {

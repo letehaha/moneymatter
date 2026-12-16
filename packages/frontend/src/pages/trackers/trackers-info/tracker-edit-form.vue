@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { editTracker } from '@/api/trackers';
-import { ALL_LOGO_TABS, type LogoSelection, toLogoPatch, toLogoSelection } from '@/components/common/logo-selection';
+import { type LogoSelection, toLogoPatch, toLogoSelection } from '@/components/common/logo-selection';
 import LogoSquareField from '@/components/common/logo-square-field.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
@@ -160,7 +160,6 @@ const handleSubmit = () => {
         v-model="logo"
         :name-for-search="form.name"
         :reset-label="$t('common.logo.remove')"
-        :tabs="ALL_LOGO_TABS"
         :disabled="isPending"
         align="with-labeled-field"
       >

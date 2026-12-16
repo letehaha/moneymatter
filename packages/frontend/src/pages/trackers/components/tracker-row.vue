@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from '@/components/lib/ui/button/Button.vue';
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useTrackerAccess } from '@/composable/use-tracker-access';
 import { cn } from '@/lib/utils';
@@ -15,6 +16,7 @@ import {
   getTrackerTimeStatus,
   shouldSuggestArchive,
 } from '../tracker-time-status';
+import { getTrackerLimitSummary } from '../trackers-info/tracker-summary';
 import { utilizationClasses } from '../utilization-classes';
 import CategoryChips from './category-chips.vue';
 import TrackerLogo from './tracker-logo.vue';
@@ -56,6 +58,19 @@ const timeStatus = computed(() =>
     ? null
     : getTrackerTimeStatus({ startDate: props.tracker.startDate, endDate: props.tracker.endDate }),
 );
+
+const limitLeft = computed(() => {
+  const { limitAmount, limitKind } = props.tracker;
+  if (!limitAmount || !props.stats) return null;
+  const { left } = getTrackerLimitSummary({
+    limitAmount,
+    limitKind,
+    summary: props.stats,
+    timeStatus: timeStatus.value ?? { kind: 'noDates' },
+  });
+  const overClass = limitKind === TRACKER_LIMIT_KINDS.incomeTarget ? 'text-success-text' : 'text-app-expense-color';
+  return { text: formatShortBaseCurrency({ amount: left }), class: left < 0 ? overClass : undefined };
+});
 
 const statusText = computed(() => {
   const label = timeStatus.value && getTrackerStatusLabel({ status: timeStatus.value });
@@ -105,7 +120,7 @@ const showArchiveSuggestion = computed(() => canManage.value && shouldSuggestArc
       )
     "
   >
-    <TrackerLogo :tracker="tracker" class="size-8 rounded-lg" />
+    <TrackerLogo :tracker="tracker" class="size-8 justify-self-end rounded-lg" />
 
     <div class="min-w-0">
       <div class="flex min-w-0 items-center gap-2 font-medium">
@@ -156,7 +171,17 @@ const showArchiveSuggestion = computed(() => canManage.value && shouldSuggestArc
       </div>
     </div>
 
-    <div class="hidden @2xl/trackers:block">
+    <div class="hidden text-right text-sm whitespace-nowrap tabular-nums @6xl/trackers:block">
+      {{ tracker.limitAmount ? formatShortBaseCurrency({ amount: tracker.limitAmount }) : '—' }}
+    </div>
+
+    <div class="hidden min-w-16 text-right text-sm whitespace-nowrap tabular-nums @6xl/trackers:block">
+      <div v-if="isStatsLoading && tracker.limitAmount" class="bg-muted ml-auto h-4 w-14 animate-pulse rounded" />
+      <span v-else-if="limitLeft" :class="cn('font-medium', limitLeft.class)">{{ limitLeft.text }}</span>
+      <span v-else class="text-muted-foreground">—</span>
+    </div>
+
+    <div class="hidden min-w-0 @2xl/trackers:block @6xl/trackers:pl-4">
       <Button
         v-if="showArchiveSuggestion"
         variant="ghost"
@@ -165,20 +190,27 @@ const showArchiveSuggestion = computed(() => canManage.value && shouldSuggestArc
       >
         {{ $t('budgets.list.row.archiveSuggestion') }}
       </Button>
-      <span
+      <DesktopOnlyTooltip
         v-else-if="statusText && timeStatus?.kind !== 'ended'"
-        :class="
-          cn(
-            'inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-            timeStatus?.kind === 'active' ? 'bg-success-text/15 text-success-text' : 'bg-primary/15 text-primary-text',
-          )
-        "
+        :content="statusText"
+        only-when-truncated
       >
-        {{ statusText }}
-      </span>
+        <span
+          :class="
+            cn(
+              'relative z-10 inline-block max-w-full truncate rounded-full px-2 py-0.5 align-middle text-xs font-medium',
+              timeStatus?.kind === 'active'
+                ? 'bg-success-text/15 text-success-text'
+                : 'bg-primary/15 text-primary-text',
+            )
+          "
+        >
+          {{ statusText }}
+        </span>
+      </DesktopOnlyTooltip>
     </div>
 
-    <div class="text-right">
+    <div class="min-w-16 text-right">
       <div v-if="isStatsLoading" class="bg-muted ml-auto h-4 w-14 animate-pulse rounded" />
       <span
         v-else-if="stats"
@@ -194,6 +226,6 @@ const showArchiveSuggestion = computed(() => canManage.value && shouldSuggestArc
       <span v-else-if="isStatsError" class="text-muted-foreground text-sm">—</span>
     </div>
 
-    <TrackerRowMenu :tracker="tracker" class="relative z-10" />
+    <TrackerRowMenu :tracker="tracker" class="relative z-10 justify-self-start" />
   </div>
 </template>

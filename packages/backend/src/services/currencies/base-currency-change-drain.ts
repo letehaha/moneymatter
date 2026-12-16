@@ -111,7 +111,7 @@ export async function drainUserWriters({ userId }: { userId: number }): Promise<
 
     // Once no unfinished monobank job remains, no worker will ever settle the
     // statuses of the accounts we removed jobs from — settle them ourselves.
-    // Waiting for the pending count to hit zero first avoids racing a batch-0
+    // Waiting for the pending count to hit zero first avoids racing a batch's
     // SYNCING write. COMPLETED (not FAILED) mirrors the worker's lock-abort:
     // the skipped, deduped date range is re-fetched by the next auto-sync.
     if (monobankPending === 0 && orphanedAccountIds.size > 0) {

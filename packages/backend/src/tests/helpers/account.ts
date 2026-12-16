@@ -8,6 +8,7 @@ import {
   type CreateAccountBody,
   type Decimal,
   type LinkResidualTarget,
+  type UnlinkPreview,
   type RecordId,
   TRANSACTION_TYPES,
   type TransactionModel,
@@ -153,18 +154,25 @@ export function deleteAccount({
   });
 }
 
-export function unlinkAccountFromBankConnection({
-  id,
-  raw,
-}: {
-  id: string;
-  raw: false;
-}): Promise<CustomResponse<AccountApiResponse>>;
-export function unlinkAccountFromBankConnection({ id, raw }: { id: string; raw: true }): Promise<Accounts>;
-export function unlinkAccountFromBankConnection({ id, raw = false }: { id: string; raw?: boolean }) {
+type UnlinkParams = { id: string; residualTarget?: LinkResidualTarget };
+
+export function unlinkAccountFromBankConnection(
+  params: UnlinkParams & { raw: false },
+): Promise<CustomResponse<AccountApiResponse>>;
+export function unlinkAccountFromBankConnection(params: UnlinkParams & { raw: true }): Promise<Accounts>;
+export function unlinkAccountFromBankConnection({ id, residualTarget, raw = false }: UnlinkParams & { raw?: boolean }) {
   return makeRequest({
     method: 'post',
     url: `/accounts/${id}/unlink`,
+    payload: residualTarget ? { residualTarget } : undefined,
+    raw,
+  });
+}
+
+export function getUnlinkPreview<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<UnlinkPreview, R>({
+    method: 'get',
+    url: `/accounts/${id}/unlink-preview`,
     raw,
   });
 }
@@ -250,6 +258,17 @@ export const dropSeam = async ({ accountId }: { accountId: string }) => {
   });
 };
 
+/** A user-linked account as a queued provider leaves it until its first sync runs the link absorb. */
+export const markFirstSyncPending = async ({ accountId }: { accountId: string }) => {
+  await connection.sequelize.query(
+    `UPDATE "Accounts"
+        SET "seamBalance" = NULL,
+            "externalData" = jsonb_set("externalData", '{bankConnection,balanceReconciliation,pendingAbsorb}', 'true')
+      WHERE "id" = :accountId`,
+    { replacements: { accountId } },
+  );
+};
+
 /** No HTTP call can date a link in the past, so the test moves the stored link moment. */
 export const backdateLink = async ({ accountId, linkedAt }: { accountId: string; linkedAt: Date }) => {
   await connection.sequelize.query(
@@ -257,6 +276,50 @@ export const backdateLink = async ({ accountId, linkedAt }: { accountId: string;
         SET "externalData" = jsonb_set("externalData", '{bankConnection,linkedAt}', to_jsonb(CAST(:linkedAt AS text)))
       WHERE "id" = :accountId`,
     { replacements: { accountId, linkedAt: linkedAt.toISOString() } },
+  );
+};
+
+export function rebuildBalanceHistory<R extends boolean | undefined = undefined>({ id, raw }: { id: string; raw?: R }) {
+  return makeRequest<AccountApiResponse, R>({
+    method: 'post',
+    url: `/accounts/${id}/rebuild-balance-history`,
+    raw,
+  });
+}
+
+/** The stored `externalData`, which no endpoint returns. */
+export const readAccountExternalData = async ({ accountId }: { accountId: string }) =>
+  (await Accounts.findByPk(accountId))!.externalData ?? {};
+
+/** Merges `patch` into the stored `externalData`; an `undefined` value removes its key. */
+export const patchAccountExternalData = async ({
+  accountId,
+  patch,
+}: {
+  accountId: string;
+  patch: Record<string, unknown>;
+}) => {
+  const removedKeys = Object.keys(patch).filter((key) => patch[key] === undefined);
+  await connection.sequelize.query(
+    `UPDATE "Accounts"
+        SET "externalData" = (COALESCE("externalData", '{}'::jsonb) || CAST(:patch AS jsonb)) - CAST(:removedKeys AS text[])
+      WHERE "id" = :accountId`,
+    { replacements: { accountId, patch: JSON.stringify(patch), removedKeys: `{${removedKeys.join(',')}}` } },
+  );
+};
+
+/** Turns a bank-created account back into one connected before balance-history seams existed. */
+export const stripBalanceHistory = async ({ accountId }: { accountId: string }) => {
+  await dropSeam({ accountId });
+  await patchAccountExternalData({ accountId, patch: { balanceHistory: undefined } });
+};
+
+/** Moves an account's creation back to `createdAt`: the first Balances row marks it, and no HTTP call can date it. */
+export const backdateAccountCreation = async ({ accountId, createdAt }: { accountId: string; createdAt: Date }) => {
+  await connection.sequelize.query(
+    `UPDATE "Balances" SET "date" = :day, "createdAt" = :createdAt
+      WHERE "id" = (SELECT "id" FROM "Balances" WHERE "accountId" = :accountId ORDER BY "createdAt" LIMIT 1)`,
+    { replacements: { accountId, createdAt, day: createdAt.toISOString().slice(0, 10) } },
   );
 };
 
@@ -307,8 +370,6 @@ export const linkToLunchFlow = async ({
 
 /** The spanning import fixtures take 40 + 25 − 15 = 50 out before the seam; their other rows start at it. */
 export const SPANNING_PRE_SEAM_NET_OUT = 50;
-/** A transfer dropped at the seam counts both of its legs. */
-export const SKIPPED_PER_TRANSFER = 2;
 
 /** Opened at 1000 with a 100 expense ten days back, then linked to a bank reporting 1200: the seam is today. */
 export const createSeamAccount = async ({ currencyCode = 'USD' }: { currencyCode?: string } = {}) => {
@@ -333,11 +394,72 @@ export const createSeamAccount = async ({ currencyCode = 'USD' }: { currencyCode
   return account;
 };
 
+/** Syncs a LunchFlow feed of `bankRows` (signed amounts); a row keeps its id across syncs. */
+export const syncLunchFlowRows = async ({
+  connectionId,
+  accountId,
+  bankRows,
+  currencyCode = 'USD',
+  externalAccountId = LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+}: {
+  connectionId: string;
+  accountId: string;
+  bankRows: { time: string; amount: number }[];
+  currencyCode?: string;
+  externalAccountId?: string;
+}) => {
+  global.mswMockServer.use(
+    getLunchFlowTransactionsMock({
+      accountId: externalAccountId,
+      response: {
+        transactions: bankRows.map(({ time, amount }) => ({
+          id: `bank-${time}-${amount}`,
+          accountId: Number(externalAccountId),
+          amount: asDecimal(amount),
+          currency: currencyCode,
+          date: time,
+          merchant: 'Bank row',
+          description: 'Bank row',
+          isPending: false,
+        })),
+        total: bankRows.length,
+      },
+    }),
+    getLunchFlowBalanceMock({
+      accountId: externalAccountId,
+      response: { balance: { amount: asDecimal(1200), currency: currencyCode } },
+    }),
+  );
+  await helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId, raw: true });
+};
+
+/**
+ * A manual account linked to LunchFlow with its link day moved back to `seamDayKey`, then synced with
+ * `bankRows`. A user links each external account once, so a test already holding 1001 passes another one.
+ */
+export const createSeamAccountWithBankRows = async ({
+  seamDayKey,
+  bankRows,
+  currencyCode = 'USD',
+  externalAccountId = LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+}: {
+  seamDayKey: string;
+  bankRows: { time: string; amount: number }[];
+  currencyCode?: string;
+  externalAccountId?: string;
+}) => {
+  const account = await createAccount({
+    payload: buildAccountPayload({ name: 'Bank account', currencyCode, initialBalance: 1000 }),
+    raw: true,
+  });
+  const { connectionId } = await linkToLunchFlow({ accountId: account.id, currency: currencyCode, externalAccountId });
+  await backdateLink({ accountId: account.id, linkedAt: new Date(`${seamDayKey}T00:00:00.000Z`) });
+  await syncLunchFlowRows({ connectionId, accountId: account.id, bankRows, currencyCode, externalAccountId });
+  return { account, connectionId };
+};
+
 export const readAccount = ({ accountId }: { accountId: string }) =>
   getAccount({ id: accountId, raw: true }) as unknown as Promise<AccountApiResponse>;
-
-export const seamDayOf = async ({ accountId }: { accountId: string }) =>
-  (await readAccount({ accountId })).bankSeamAt!.slice(0, 10);
 
 type BalanceRows = Awaited<ReturnType<typeof helpers.getBalanceHistory<true>>>;
 

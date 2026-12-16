@@ -1,5 +1,5 @@
-import type { AccountExternalData } from '@bt/shared/types';
 import type Accounts from '@models/accounts.model';
+import { getLinkedAt } from '@services/accounts/seam';
 
 /**
  * Clamps a sync-window start to `bankConnection.linkedAt`: forward-only
@@ -10,11 +10,6 @@ import type Accounts from '@models/accounts.model';
  * created directly from the provider), `from` passes through unchanged.
  */
 export function clampSyncStartToLink({ account, from }: { account: Accounts; from: Date }): Date {
-  const linkedAtIso = (account.externalData as AccountExternalData | null)?.bankConnection?.linkedAt;
-  if (!linkedAtIso) return from;
-
-  const linkedAt = new Date(linkedAtIso);
-  if (Number.isNaN(linkedAt.getTime())) return from;
-
-  return linkedAt > from ? linkedAt : from;
+  const linkedAt = getLinkedAt({ externalData: account.externalData });
+  return linkedAt && linkedAt > from ? linkedAt : from;
 }

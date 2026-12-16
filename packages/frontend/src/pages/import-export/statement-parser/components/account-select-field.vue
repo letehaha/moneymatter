@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import AccountLogo from '@/components/common/account-logo.vue';
 import CurrencyChip from '@/components/common/currency-chip.vue';
-import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import * as Select from '@/components/lib/ui/select';
 import type { AccountModel } from '@bt/shared/types';
-import { InfoIcon, XIcon } from '@lucide/vue';
+import { XIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -28,9 +27,6 @@ const emit = defineEmits<{
 const searchQuery = ref('');
 const isOpen = ref(false);
 
-// Helper to check if account is linked to a bank
-const isLinkedToBank = (account: AccountModel) => !!account.externalId;
-
 const filteredAccounts = computed(() => {
   const query = searchQuery.value.toLowerCase();
   if (!query) return props.accounts;
@@ -39,14 +35,9 @@ const filteredAccounts = computed(() => {
   );
 });
 
-// Selectable accounts: matching currency AND not linked to bank
 const selectableAccounts = computed(() => {
-  if (!props.detectedCurrency) {
-    return filteredAccounts.value.filter((account) => !isLinkedToBank(account));
-  }
-  return filteredAccounts.value.filter(
-    (account) => account.currencyCode === props.detectedCurrency && !isLinkedToBank(account),
-  );
+  if (!props.detectedCurrency) return filteredAccounts.value;
+  return filteredAccounts.value.filter((account) => account.currencyCode === props.detectedCurrency);
 });
 
 // Different currency accounts (disabled)
@@ -54,14 +45,7 @@ const differentCurrencyAccounts = computed(() => {
   if (!props.detectedCurrency) {
     return [];
   }
-  return filteredAccounts.value.filter(
-    (account) => account.currencyCode !== props.detectedCurrency && !isLinkedToBank(account),
-  );
-});
-
-// Bank-linked accounts (disabled)
-const linkedToBankAccounts = computed(() => {
-  return filteredAccounts.value.filter((account) => isLinkedToBank(account));
+  return filteredAccounts.value.filter((account) => account.currencyCode !== props.detectedCurrency);
 });
 
 const selectedKey = computed({
@@ -121,7 +105,7 @@ watch(isOpen, (open) => {
         </InputField>
       </div>
 
-      <!-- Selectable accounts (matching currency, not linked to bank) -->
+      <!-- Selectable accounts (matching currency) -->
       <Select.SelectGroup v-if="selectableAccounts.length > 0">
         <Select.SelectLabel v-if="detectedCurrency" class="text-muted-foreground text-xs">
           {{ t('pages.statementParser.accountSelect.currencyAccounts', { currency: detectedCurrency }) }}
@@ -164,38 +148,9 @@ watch(isOpen, (open) => {
         </Select.SelectGroup>
       </template>
 
-      <!-- Bank-linked accounts (disabled) -->
-      <template v-if="linkedToBankAccounts.length > 0">
-        <Select.SelectSeparator v-if="selectableAccounts.length > 0 || differentCurrencyAccounts.length > 0" />
-        <Select.SelectGroup>
-          <Select.SelectLabel class="text-muted-foreground flex items-center gap-1 text-xs">
-            {{ t('pages.statementParser.accountSelect.linkedToBanks') }}
-            <ResponsiveTooltip :content="t('pages.statementParser.accountSelect.linkedToBanksTooltip')">
-              <InfoIcon class="size-3 cursor-help" />
-            </ResponsiveTooltip>
-          </Select.SelectLabel>
-          <Select.SelectItem
-            v-for="account in linkedToBankAccounts"
-            :key="account.id"
-            :value="String(account.id)"
-            disabled
-          >
-            <span class="flex min-w-0 items-center gap-2">
-              <AccountLogo :account="account" class="size-6 shrink-0" />
-              <span>
-                {{ account.name }}
-                <CurrencyChip class="ml-1" :code="account.currencyCode" />
-              </span>
-            </span>
-          </Select.SelectItem>
-        </Select.SelectGroup>
-      </template>
-
       <!-- No accounts found -->
       <div
-        v-if="
-          selectableAccounts.length === 0 && differentCurrencyAccounts.length === 0 && linkedToBankAccounts.length === 0
-        "
+        v-if="selectableAccounts.length === 0 && differentCurrencyAccounts.length === 0"
         class="text-muted-foreground py-4 text-center text-sm"
       >
         {{ t('pages.statementParser.accountSelect.noAccountsFound') }}

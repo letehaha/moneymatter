@@ -6,7 +6,8 @@ import {
   occurrenceOnOrAfter,
 } from '@bt/shared/subscriptions/recurrence';
 import {
-  type EntityLogoPayload,
+  type EntityLogoWritePayload,
+  type ManualLogoWrite,
   RemindBeforePreset,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
@@ -18,7 +19,7 @@ import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money, moneyToApiDecimalOrNull } from '@common/types/money';
 import SubscriptionPeriods from '@models/subscription-periods.model';
 import Subscriptions from '@models/subscriptions.model';
-import { enqueueLogoResolutionAfterCommit, resolveManualLogoFields } from '@services/brand-logos';
+import { applyManualLogoWrite, enqueueLogoResolutionAfterCommit } from '@services/brand-logos';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
@@ -35,6 +36,7 @@ import {
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
+  validateRulePayeesOwnership,
   validateTagsOwnership,
 } from './helpers';
 import { assertInstallmentScheduleComplete, assertMaxOccurrencesNotBelowConsumed } from './installments';
@@ -42,7 +44,7 @@ import { resolveOpenPeriodStatus } from './resolve-period-status';
 import { periodDateFields, periodNominalDate, scheduleRuleOf } from './schedule-rule';
 import { getSubscriptionTagIds } from './subscription-tags';
 
-interface UpdateSubscriptionParams extends EntityLogoPayload {
+interface UpdateSubscriptionParams extends EntityLogoWritePayload {
   id: string;
   userId: number;
   name?: string;
@@ -132,6 +134,10 @@ export const updateSubscription = withTransaction(
 
     if (fields.payeeId !== undefined && fields.payeeId !== null) {
       await validatePayeeOwnership({ payeeId: fields.payeeId, userId });
+    }
+
+    if (fields.matchingRules) {
+      await validateRulePayeesOwnership({ rules: fields.matchingRules.rules, userId });
     }
 
     const uniqueTagIds = tagIds !== undefined ? [...new Set(tagIds)] : undefined;
@@ -247,14 +253,14 @@ export const updateSubscription = withTransaction(
     // that just re-states the stored values resolves to no writes, keeping the
     // resolver's ownership. Raw logo keys are stripped so only the resolved patch
     // reaches `subscription.update`.
-    const { logoDomain, logoInitials, logoColor, logoIcon, ...nonLogoFields } = fields;
+    const { logoDomain, logoInitials, logoColor, logoIcon, logoImage, ...nonLogoFields } = fields;
     fields = {
       ...nonLogoFields,
-      ...resolveManualLogoFields({
-        input: { logoDomain, logoInitials, logoColor, logoIcon },
+      ...(await applyManualLogoWrite({
+        write: { logoDomain, logoInitials, logoColor, logoIcon, logoImage },
         stored: subscription,
-      }),
-    } as typeof fields & { logoSource?: 'manual' };
+      })),
+    } as typeof fields & ManualLogoWrite;
 
     // Remember the pre-edit type and dueDate before `update` overwrites them. The
     // type lets a change away from installment be detected below; the dueDate lets

@@ -1,5 +1,5 @@
 import { type SubscriptionListItem, loadSubscriptions, resetSubscriptionLogo } from '@/api/subscriptions';
-import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { type MaybeRefOrGetter, computed, toValue } from 'vue';
 
@@ -46,13 +46,17 @@ export const useSubscriptionsList = ({
   return { ...query, list };
 };
 
-/** Invalidates every query that renders subscription data (details, list, summary, dashboard widget). */
+export const isSubscriptionChangeQuery = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+  queryKey.includes(VUE_QUERY_GLOBAL_PREFIXES.subscriptionChange);
+
+/** Invalidates every query that renders subscription data (details, list, summary, dashboard widgets). */
 export const useInvalidateSubscriptionQueries = () => {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionDetails });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsList });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
+    queryClient.invalidateQueries({ predicate: isSubscriptionChangeQuery });
   };
 };
 

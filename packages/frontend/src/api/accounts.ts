@@ -6,6 +6,7 @@ import {
   type AssetLinkedTotalsResponse,
   type LinkResidualTarget,
   TransactionModel,
+  type UnlinkPreview,
   type CreateAccountBody,
   type UpdateAccountBody,
 } from '@bt/shared/types';
@@ -55,6 +56,7 @@ export const deleteAccount = async ({ id, removePortfolioTransfers }: DeleteAcco
 
 export interface UnlinkAccountFromBankConnectionPayload {
   id: string;
+  residualTarget?: LinkResidualTarget;
 }
 export const balanceAdjustment = async ({
   id,
@@ -75,9 +77,16 @@ export const balanceAdjustment = async ({
 
 export const unlinkAccountFromBankConnection = async ({
   id,
+  residualTarget,
 }: UnlinkAccountFromBankConnectionPayload): Promise<AccountModel> => {
-  return api.post(`/accounts/${id}/unlink`);
+  return api.post(`/accounts/${id}/unlink`, residualTarget ? { residualTarget } : undefined);
 };
+
+export const getUnlinkPreview = async ({ id }: { id: string }): Promise<UnlinkPreview> =>
+  api.get(`/accounts/${id}/unlink-preview`);
+
+export const rebuildBalanceHistory = async ({ id }: { id: string }): Promise<AccountModel> =>
+  api.post(`/accounts/${id}/rebuild-balance-history`);
 
 interface LinkAccountToBankConnectionPayload {
   accountId: string;

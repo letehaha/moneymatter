@@ -98,14 +98,12 @@ const executeCsv = async ({
   currencyCode = 'USD',
   recalculateBalance,
   skipDuplicateIndices = [],
-  skippedAfterBankSeam,
 }: {
   rows: CsvRow[];
   accountMapping: AccountMappingConfig;
   currencyCode?: string;
   recalculateBalance?: boolean;
   skipDuplicateIndices?: number[];
-  skippedAfterBankSeam?: number;
 }) => {
   const { jobId } = await helpers.executeImport({
     payload: {
@@ -116,7 +114,6 @@ const executeCsv = async ({
       categoryMapping: {},
       skipDuplicateIndices,
       recalculateBalance,
-      skippedAfterBankSeam,
     },
     raw: true,
   });
@@ -138,7 +135,7 @@ const SPANNING_ROWS: CsvRow[] = [
 ];
 
 describe('CSV import into an account with a bank seam', () => {
-  it('imports the rows before the seam as manual history and skips the rest', async () => {
+  it('imports the rows on both sides of the seam, only the ones before it reshape the history, and an account unlinked after the review takes them as a manual account', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -147,14 +144,12 @@ describe('CSV import into an account with a bank seam', () => {
         const accountMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: account.id } };
 
         const preview = await detectCsv({ rows: SPANNING_ROWS, accountMapping });
-        expect(preview.skippedAfterBankSeam).toBe(2);
-        expect(preview.validRows).toHaveLength(3);
+        expect(preview.validRows).toHaveLength(SPANNING_ROWS.length);
         expect(preview.duplicates).toEqual([]);
 
         const summary = await importInto({ rows: SPANNING_ROWS, accountMapping });
 
-        expect(summary.imported).toBe(3);
-        expect(summary.skippedAfterBankSeam).toBe(2);
+        expect(summary.imported).toBe(SPANNING_ROWS.length);
         expect(summary.errors).toEqual([]);
         expect(summary.accountBalanceChanges).toEqual([
           expect.objectContaining({
@@ -163,85 +158,53 @@ describe('CSV import into an account with a bank seam', () => {
             balanceAfter: 1200,
             delta: 0,
             movedCount: 0,
-            historicalCount: 3,
+            historicalCount: SPANNING_ROWS.length,
             isNewAccount: false,
           }),
         ]);
 
         const created = await helpers.getTransactions({ batchId: summary.batchId, raw: true });
-        expect(created).toHaveLength(3);
+        expect(created).toHaveLength(SPANNING_ROWS.length);
         expect(created.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
-        expect(created.every((tx) => helpers.dateKey({ date: tx.time }) < TODAY_KEY)).toBe(true);
+        expect(created.filter((tx) => helpers.dateKey({ date: tx.time }) < TODAY_KEY)).toHaveLength(3);
 
         await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,
           before,
           shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
         });
-      },
-    });
-  });
 
-  it('fails without importing anything when the account was unlinked after the review, and imports once reviewed again', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const accountMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: account.id } };
-        const preview = await detectCsv({ rows: SPANNING_ROWS, accountMapping });
-        expect(preview.skippedAfterBankSeam).toBe(2);
+        const fromSeamRows = SPANNING_ROWS.slice(3);
+        const fromSeamBefore = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const fromSeamPreview = await detectCsv({ rows: fromSeamRows, accountMapping });
+        expect(fromSeamPreview.validRows).toHaveLength(2);
 
+        for (const recalculateBalance of [false, true]) {
+          const fromSeamSummary = await importInto({ rows: fromSeamRows, accountMapping, recalculateBalance });
+          expect({ recalculateBalance, imported: fromSeamSummary.imported }).toEqual({
+            recalculateBalance,
+            imported: 2,
+          });
+          expect(await helpers.getTransactions({ batchId: fromSeamSummary.batchId, raw: true })).toHaveLength(2);
+          expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(fromSeamBefore);
+        }
+
+        await detectCsv({ rows: SPANNING_ROWS, accountMapping });
         const unlinked = await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: false });
         expect(unlinked.statusCode).toBe(200);
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const manualBefore = await helpers.readAccount({ accountId: account.id });
 
-        const progress = await executeCsv({
-          rows: SPANNING_ROWS,
-          accountMapping,
-          skippedAfterBankSeam: preview.skippedAfterBankSeam,
-        });
-        expect(progress.status).toBe('failed');
-        if (progress.status !== 'failed') throw new Error('unreachable');
-        expect(progress.failure?.code).toBe('bank-link-changed');
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
-        expect(await helpers.getTransactions({ accountIds: [account.id], raw: true })).toHaveLength(1);
-
-        const reviewedAgain = await detectCsv({ rows: SPANNING_ROWS, accountMapping });
-        expect(reviewedAgain.skippedAfterBankSeam).toBe(0);
-        const summary = await importInto({
-          rows: SPANNING_ROWS,
-          accountMapping,
-          skippedAfterBankSeam: reviewedAgain.skippedAfterBankSeam,
-        });
-        expect(summary.imported).toBe(SPANNING_ROWS.length);
+        const manualSummary = await importInto({ rows: SPANNING_ROWS, accountMapping });
+        expect(manualSummary.imported).toBe(SPANNING_ROWS.length);
+        // Every row nets −48 into the opening balance, the ones from the old seam on included.
+        const manualAfter = await helpers.readAccount({ accountId: account.id });
+        expect(manualAfter.currentBalance).toBe(manualBefore.currentBalance);
+        expect(manualAfter.initialBalance).toBe(manualBefore.initialBalance + 48);
       },
     });
   });
 
-  it('creates nothing and touches no balance for a file dated from the seam on', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const rows = SPANNING_ROWS.slice(3);
-        const accountMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: account.id } };
-
-        const preview = await detectCsv({ rows, accountMapping });
-        expect(preview.skippedAfterBankSeam).toBe(2);
-        expect(preview.validRows).toEqual([]);
-
-        const summary = await importInto({ rows, accountMapping });
-
-        expect(summary.imported).toBe(0);
-        expect(summary.skippedAfterBankSeam).toBe(2);
-        expect(await helpers.getTransactions({ batchId: summary.batchId, raw: true })).toEqual([]);
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
-      },
-    });
-  });
-
-  it('detects duplicates of existing pre-seam rows like on a manual account', async () => {
+  it('detects duplicates of pre-seam rows like on a manual account, and flags file rows a few local days off the bank rows synced from the seam on, one to one and nearest first', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -265,6 +228,121 @@ describe('CSV import into an account with a bank seam', () => {
         expect(summary.imported).toBe(1);
         expect(summary.skipped).toBe(1);
         await helpers.expectImportOnlyMovedOpening({ accountId: account.id, before, shift: 30 });
+
+        // A manual account still matches on the same day only, every file row on its own.
+        const manualAccount = await createAccount({ name: 'Wallet' });
+        await createManualRow({ accountId: manualAccount.id, amount: 30, date: dayKey({ daysAgo: 5 }) });
+        const manualPreview = await detectCsv({
+          rows: [5, 6, 5].map((daysAgo) => ({ date: dayKey({ daysAgo }), amount: 30, type: 'expense' as const })),
+          accountMapping: { A: { action: 'link-existing', accountId: manualAccount.id } },
+        });
+        expect(manualPreview.duplicates.map((match) => match.rowIndex).toSorted()).toEqual(
+          [0, 2].map((index) => manualPreview.validRows[index]!.rowIndex),
+        );
+
+        const bankRowAt = ({ daysAgo, amount }: { daysAgo: number; amount: number }) => ({
+          time: `${dayKey({ daysAgo })}T12:00:00.000Z`,
+          amount,
+        });
+        // Kyiv is UTC+2 or UTC+3: 22:30Z falls early on the next local day, 20:30Z late on the same one.
+        const kyivBankRows = [
+          { time: `${dayKey({ daysAgo: 1 })}T20:30:00.000Z`, amount: -71 },
+          { time: `${dayKey({ daysAgo: 2 })}T22:30:00.000Z`, amount: -72 },
+          { time: `${dayKey({ daysAgo: 3 })}T20:30:00.000Z`, amount: -73 },
+        ];
+        const { account: bankAccount } = await helpers.createSeamAccountWithBankRows({
+          seamDayKey: dayKey({ daysAgo: 10 }),
+          bankRows: [
+            bankRowAt({ daysAgo: 5, amount: -30 }),
+            bankRowAt({ daysAgo: 3, amount: -45 }),
+            bankRowAt({ daysAgo: 9, amount: -60 }),
+            bankRowAt({ daysAgo: 1, amount: -20 }),
+            ...kyivBankRows,
+          ],
+          externalAccountId: '1002',
+        });
+        const bankMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: bankAccount.id } };
+        const bankFileRows: CsvRow[] = [
+          // Two days off the −30 bank row, which goes to the same-day row below.
+          { date: dayKey({ daysAgo: 7 }), amount: 30, type: 'expense' },
+          { date: dayKey({ daysAgo: 5 }), amount: 30, type: 'expense' },
+          { date: dayKey({ daysAgo: 4 }), amount: 45, type: 'expense' },
+          // Before the seam: never the −60 bank row from the seam on.
+          { date: dayKey({ daysAgo: 11 }), amount: 60, type: 'expense' },
+          { date: dayKey({ daysAgo: 2 }), amount: 20, type: 'expense' },
+          { date: dayKey({ daysAgo: 2 }), amount: 20, type: 'expense' },
+          { date: dayKey({ daysAgo: 4 }), amount: 45, type: 'income' },
+        ];
+
+        const bankPreview = await detectCsv({ rows: bankFileRows, accountMapping: bankMapping });
+        const rowIndexOf = ({ index }: { index: number }) => bankPreview.validRows[index]!.rowIndex;
+        expect(
+          bankPreview.duplicates
+            .map((match) => ({
+              rowIndex: match.rowIndex,
+              matchType: match.matchType,
+              bankDay: match.existingTransaction.date,
+              amount: match.existingTransaction.amount,
+            }))
+            .toSorted((a, b) => a.rowIndex - b.rowIndex),
+        ).toEqual([
+          { rowIndex: rowIndexOf({ index: 1 }), matchType: 'exact', bankDay: dayKey({ daysAgo: 5 }), amount: 30 },
+          { rowIndex: rowIndexOf({ index: 2 }), matchType: 'fuzzy', bankDay: dayKey({ daysAgo: 3 }), amount: 45 },
+          { rowIndex: rowIndexOf({ index: 4 }), matchType: 'fuzzy', bankDay: dayKey({ daysAgo: 1 }), amount: 20 },
+        ]);
+
+        // The user imports the 45 row anyway.
+        const bankSummary = await importInto({
+          rows: bankFileRows,
+          accountMapping: bankMapping,
+          skipDuplicateIndices: [rowIndexOf({ index: 1 }), rowIndexOf({ index: 4 })],
+        });
+        expect({ imported: bankSummary.imported, skipped: bankSummary.skipped }).toEqual({ imported: 5, skipped: 2 });
+        const created = await helpers.getTransactions({ batchId: bankSummary.batchId, raw: true });
+        expect(created.map((tx) => tx.note).toSorted()).toEqual(['Row 0', 'Row 2', 'Row 3', 'Row 5', 'Row 6']);
+
+        const kyivAmounts = kyivBankRows.map((row) => -row.amount);
+        expect(
+          (await helpers.getTransactions({ accountIds: [bankAccount.id], limit: 100, raw: true }))
+            .filter((tx) => kyivAmounts.includes(Number(tx.amount)))
+            .map((tx) => new Date(tx.time).toISOString())
+            .toSorted(),
+        ).toEqual(kyivBankRows.map((row) => row.time).toSorted());
+
+        // The week window and the exact match count local days: UTC days would flip all three outcomes.
+        await helpers.patchUserSettings({ patch: { timezone: 'Europe/Kyiv' } });
+        const kyivPreview = await detectCsv({
+          rows: [
+            { date: `${dayKey({ daysAgo: 9 })}T22:30:00.000Z`, amount: 71, type: 'expense' },
+            { date: `${dayKey({ daysAgo: 9 })}T20:30:00.000Z`, amount: 72, type: 'expense' },
+            { date: `${dayKey({ daysAgo: 4 })}T22:30:00.000Z`, amount: 73, type: 'expense' },
+          ],
+          accountMapping: bankMapping,
+        });
+        const kyivRowIndexOf = ({ index }: { index: number }) => kyivPreview.validRows[index]!.rowIndex;
+        expect(
+          kyivPreview.duplicates
+            .map((match) => ({
+              rowIndex: match.rowIndex,
+              matchType: match.matchType,
+              confidence: match.confidence,
+              bankDay: match.existingTransaction.date,
+            }))
+            .toSorted((a, b) => a.rowIndex - b.rowIndex),
+        ).toEqual([
+          {
+            rowIndex: kyivRowIndexOf({ index: 0 }),
+            matchType: 'fuzzy',
+            confidence: 70,
+            bankDay: dayKey({ daysAgo: 1 }),
+          },
+          {
+            rowIndex: kyivRowIndexOf({ index: 2 }),
+            matchType: 'exact',
+            confidence: 100,
+            bankDay: dayKey({ daysAgo: 3 }),
+          },
+        ]);
       },
     });
   });
@@ -314,7 +392,7 @@ describe('CSV import into an account with a bank seam', () => {
     });
   });
 
-  it('keeps the seam split for a foreign-currency account', async () => {
+  it('moves only the opening balance of a foreign-currency account', async () => {
     const seededDays = Array.from({ length: 14 }, (_, daysAgo) => subDays(TODAY, daysAgo));
     try {
       // 0.5 EUR per USD: every EUR amount converts to exactly twice as many USD.
@@ -336,8 +414,7 @@ describe('CSV import into an account with a bank seam', () => {
             accountMapping: { A: { action: 'link-existing', accountId: account.id } },
           });
 
-          expect(summary.imported).toBe(3);
-          expect(summary.skippedAfterBankSeam).toBe(2);
+          expect(summary.imported).toBe(SPANNING_ROWS.length);
           const after = await helpers.expectImportOnlyMovedOpening({
             accountId: account.id,
             before,
@@ -352,7 +429,7 @@ describe('CSV import into an account with a bank seam', () => {
     }
   });
 
-  it('skips the rows from the seam on when the whole file goes to the seam account without an account column', async () => {
+  it('imports every row when the whole file goes to the seam account without an account column', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -374,8 +451,7 @@ describe('CSV import into an account with a bank seam', () => {
         };
 
         const preview = await helpers.detectDuplicates({ payload: request, raw: true });
-        expect(preview.skippedAfterBankSeam).toBe(2);
-        expect(preview.validRows).toHaveLength(3);
+        expect(preview.validRows).toHaveLength(SPANNING_ROWS.length);
 
         const { jobId } = await helpers.executeImport({
           payload: { ...request, skipDuplicateIndices: [] },
@@ -384,8 +460,7 @@ describe('CSV import into an account with a bank seam', () => {
         const progress = await waitForCsvImportCompletion({ jobId, timeoutMs: 120_000 });
         expectCsvImportCompleted(progress);
 
-        expect(progress.summary.imported).toBe(3);
-        expect(progress.summary.skippedAfterBankSeam).toBe(2);
+        expect(progress.summary.imported).toBe(SPANNING_ROWS.length);
         const after = await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,
           before,
@@ -396,7 +471,7 @@ describe('CSV import into an account with a bank seam', () => {
     });
   });
 
-  it('lets the statement importer into a seam account, and rejects both importers once the seam is dropped or never set', async () => {
+  it('lets both importers into any bank account, and refuses both while its first sync is pending', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -421,23 +496,52 @@ describe('CSV import into an account with a bank seam', () => {
         expect(statement.imported).toBe(1);
 
         await helpers.dropSeam({ accountId: seamAccount.id });
-        const { jobId } = await helpers.statementExecuteImport({
+        const tea = await helpers.statementExecuteImportAndWait({
           payload: { accountId: seamAccount.id, transactions: [{ ...coffee, description: 'Tea' }], skipIndices: [] },
-          raw: true,
         });
-        expect((await helpers.waitForStatementImportCompletion({ jobId })).status).toBe('failed');
+        expect(tea.imported).toBe(1);
 
         for (const accountId of [providerAccount.id, seamAccount.id]) {
-          const progress = await executeCsv({
+          const before = await helpers.readAccount({ accountId });
+          const summary = await importInto({
             rows: SPANNING_ROWS,
             accountMapping: { A: { action: 'link-existing', accountId } },
           });
-          expect(progress.status).toBe('failed');
+          expect(summary.imported).toBe(SPANNING_ROWS.length);
+          expect(await helpers.readAccount({ accountId })).toEqual(before);
         }
 
-        expect(await helpers.getTransactions({ accountIds: [providerAccount.id], raw: true })).toEqual([]);
+        await helpers.markFirstSyncPending({ accountId: seamAccount.id });
+        const pending = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
+        const { jobId } = await helpers.statementExecuteImport({
+          payload: { accountId: seamAccount.id, transactions: [{ ...coffee, description: 'Juice' }], skipIndices: [] },
+          raw: true,
+        });
+        const statementProgress = await helpers.waitForStatementImportCompletion({ jobId });
+        expect(statementProgress.status).toBe('failed');
+        if (statementProgress.status !== 'failed') throw new Error('unreachable');
+        const pendingFailure = { code: 'target-first-sync-pending', params: { account: seamAccount.name } };
+        expect(statementProgress.failure).toEqual(pendingFailure);
+        const progress = await executeCsv({
+          rows: SPANNING_ROWS,
+          accountMapping: { A: { action: 'link-existing', accountId: seamAccount.id } },
+        });
+        expect(progress.status).toBe('failed');
+        if (progress.status !== 'failed') throw new Error('unreachable');
+        expect(progress.failure).toEqual(pendingFailure);
+        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(pending);
+
+        expect(await helpers.getTransactions({ accountIds: [providerAccount.id], raw: true })).toHaveLength(
+          SPANNING_ROWS.length,
+        );
         const seamRows = await helpers.getTransactions({ accountIds: [seamAccount.id], raw: true });
-        expect(seamRows.map((tx) => tx.note).toSorted()).toEqual(['Coffee', 'Manual row']);
+        expect(
+          seamRows
+            .filter((tx) => !tx.note?.startsWith('Row '))
+            .map((tx) => tx.note)
+            .toSorted(),
+        ).toEqual(['Coffee', 'Manual row', 'Tea']);
+        expect(seamRows).toHaveLength(3 + SPANNING_ROWS.length);
       },
     });
   });
@@ -454,37 +558,23 @@ const reshapeBatchRows = async ({ batchId }: { batchId: string }) => {
 const RESHAPED_BATCH_NET = -5;
 
 describe('Undoing a CSV import on an account with a bank seam', () => {
-  it('returns every balance to its pre-import value while still linked', async () => {
+  it('returns every balance to its pre-import value while still linked, and after an unlink keeps the current balance and ends as if never imported, rows reshaped or not', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const account = await helpers.createSeamAccount();
         const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const summary = await importInto({
-          rows: SPANNING_ROWS,
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
-        });
+        const accountMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: account.id } };
+        const linkedSummary = await importInto({ rows: SPANNING_ROWS, accountMapping });
 
-        const result = await helpers.deleteImportBatch({ batchId: summary.batchId, raw: true });
-        expect(result.deletedCount).toBe(3);
+        const linkedResult = await helpers.deleteImportBatch({ batchId: linkedSummary.batchId, raw: true });
+        expect(linkedResult.deletedCount).toBe(SPANNING_ROWS.length);
 
-        const after = await helpers.snapshotSeamAccount({ accountId: account.id });
-        expect(after.account).toEqual(before.account);
-        expect(after.history).toEqual(before.history);
-      },
-    });
-  });
+        const restored = await helpers.snapshotSeamAccount({ accountId: account.id });
+        expect(restored.account).toEqual(before.account);
+        expect(restored.history).toEqual(before.history);
 
-  it('keeps the current balance and removes the rows from history after the account was unlinked', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const summary = await importInto({
-          rows: SPANNING_ROWS,
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
-        });
+        const summary = await importInto({ rows: SPANNING_ROWS.slice(0, 3), accountMapping });
         await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
         const unlinked = await helpers.snapshotSeamAccount({ accountId: account.id });
 
@@ -496,14 +586,52 @@ describe('Undoing a CSV import on an account with a bank seam', () => {
         expect(after.account.initialBalance).toBe(before.account.initialBalance);
         expect(after.account.refInitialBalance).toBe(before.account.refInitialBalance);
         expect(chartCents({ rows: after.history })).toEqual(chartCents({ rows: before.history }));
+
+        const reshapedAccount = await createAccount({ name: 'Reshaped account' });
+        await createManualRow({ accountId: reshapedAccount.id, amount: 100, date: dayKey({ daysAgo: 10 }) });
+        await helpers.linkToLunchFlow({ accountId: reshapedAccount.id, externalAccountId: '1002' });
+        const reshapedBefore = await helpers.snapshotSeamAccount({ accountId: reshapedAccount.id });
+        const reshapedSummary = await importInto({
+          rows: SPANNING_ROWS.slice(0, 3),
+          accountMapping: { A: { action: 'link-existing', accountId: reshapedAccount.id } },
+        });
+        await reshapeBatchRows({ batchId: reshapedSummary.batchId });
+        await helpers.unlinkAccountFromBankConnection({ id: reshapedAccount.id, raw: true });
+        const reshapedUnlinked = await helpers.snapshotSeamAccount({ accountId: reshapedAccount.id });
+
+        await helpers.deleteImportBatch({ batchId: reshapedSummary.batchId, raw: true });
+
+        const reshapedAfter = await helpers.snapshotSeamAccount({ accountId: reshapedAccount.id });
+        expect(reshapedAfter.account.currentBalance).toBe(reshapedUnlinked.account.currentBalance);
+        expect(reshapedAfter.account.initialBalance).toBe(reshapedBefore.account.initialBalance);
+        expect(reshapedAfter.account.refInitialBalance).toBe(reshapedBefore.account.refInitialBalance);
+        expect(chartCents({ rows: reshapedAfter.history })).toEqual(chartCents({ rows: reshapedBefore.history }));
       },
     });
   });
 
-  it('undoes a batch imported while the account was manual once the account has a seam', async () => {
+  it('undoes a batch imported while the account was manual once it has a seam, rows on or after the link day included, ends as if never imported when reshaped while linked, then unlinked, and on a bank account without a seam, refusing while its first sync is pending', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
+        const reshapedAccount = await createAccount({ name: 'Reshaped account' });
+        await createManualRow({ accountId: reshapedAccount.id, amount: 100, date: dayKey({ daysAgo: 10 }) });
+        const reshapedSummary = await importInto({
+          rows: SPANNING_ROWS.slice(0, 3),
+          accountMapping: { A: { action: 'link-existing', accountId: reshapedAccount.id } },
+        });
+        await helpers.linkToLunchFlow({ accountId: reshapedAccount.id });
+        await reshapeBatchRows({ batchId: reshapedSummary.batchId });
+        // The unlink frees external account 1001 for the next link.
+        await helpers.unlinkAccountFromBankConnection({ id: reshapedAccount.id, raw: true });
+        const reshapedUnlinked = await helpers.snapshotSeamAccount({ accountId: reshapedAccount.id });
+
+        await helpers.deleteImportBatch({ batchId: reshapedSummary.batchId, raw: true });
+
+        const reshapedAfter = await helpers.snapshotSeamAccount({ accountId: reshapedAccount.id });
+        expect(reshapedAfter.account.currentBalance).toBe(reshapedUnlinked.account.currentBalance);
+        expect(reshapedAfter.account.initialBalance).toBe(reshapedUnlinked.account.initialBalance + RESHAPED_BATCH_NET);
+
         const account = await createAccount();
         await createManualRow({ accountId: account.id, amount: 100, date: dayKey({ daysAgo: 10 }) });
         const summary = await importInto({
@@ -521,96 +649,48 @@ describe('Undoing a CSV import on an account with a bank seam', () => {
           before: linked,
           shift: -helpers.SPANNING_PRE_SEAM_NET_OUT,
         });
-      },
-    });
-  });
 
-  it('refuses to undo a batch imported while manual that holds rows dated on or after the link day', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await createAccount();
-        const summary = await importInto({
+        const spanningAccount = await createAccount({ name: 'Spanning account' });
+        const spanningSummary = await importInto({
           rows: SPANNING_ROWS,
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
+          accountMapping: { A: { action: 'link-existing', accountId: spanningAccount.id } },
         });
-        await helpers.linkToLunchFlow({ accountId: account.id });
-        const linked = await helpers.snapshotSeamAccount({ accountId: account.id });
+        await helpers.linkToLunchFlow({ accountId: spanningAccount.id, externalAccountId: '1002' });
+        const spanningLinked = await helpers.snapshotSeamAccount({ accountId: spanningAccount.id });
 
-        const response = await helpers.deleteImportBatch({ batchId: summary.batchId });
+        const spanningResult = await helpers.deleteImportBatch({ batchId: spanningSummary.batchId, raw: true });
+        expect(spanningResult.deletedCount).toBe(SPANNING_ROWS.length);
+        expect(await helpers.getTransactions({ batchId: spanningSummary.batchId, raw: true })).toEqual([]);
+        await helpers.expectImportOnlyMovedOpening({
+          accountId: spanningAccount.id,
+          before: spanningLinked,
+          shift: -helpers.SPANNING_PRE_SEAM_NET_OUT,
+        });
+        // The unlink frees external account 1002 for the next link.
+        await helpers.unlinkAccountFromBankConnection({ id: spanningAccount.id, raw: true });
+
+        const noSeamAccount = await createAccount({ name: 'No seam account' });
+        const noSeamMapping: AccountMappingConfig = { A: { action: 'link-existing', accountId: noSeamAccount.id } };
+        const manualBatch = await importInto({ rows: SPANNING_ROWS.slice(0, 3), accountMapping: noSeamMapping });
+        await helpers.linkToLunchFlow({ accountId: noSeamAccount.id, externalAccountId: '1002' });
+        await helpers.dropSeam({ accountId: noSeamAccount.id });
+        const noSeamLinked = await helpers.snapshotSeamAccount({ accountId: noSeamAccount.id });
+        const linkedBatch = await importInto({ rows: SPANNING_ROWS, accountMapping: noSeamMapping });
+        expect(await helpers.snapshotSeamAccount({ accountId: noSeamAccount.id })).toEqual(noSeamLinked);
+
+        for (const { batchId } of [manualBatch, linkedBatch]) {
+          await helpers.deleteImportBatch({ batchId, raw: true });
+          expect(await helpers.getTransactions({ batchId, raw: true })).toEqual([]);
+          expect(await helpers.snapshotSeamAccount({ accountId: noSeamAccount.id })).toEqual(noSeamLinked);
+        }
+
+        const pendingBatch = await importInto({ rows: SPANNING_ROWS.slice(0, 3), accountMapping: noSeamMapping });
+        await helpers.markFirstSyncPending({ accountId: noSeamAccount.id });
+        const pending = await helpers.snapshotSeamAccount({ accountId: noSeamAccount.id });
+        const response = await helpers.deleteImportBatch({ batchId: pendingBatch.batchId });
         expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(await helpers.getTransactions({ batchId: summary.batchId, raw: true })).toHaveLength(
-          SPANNING_ROWS.length,
-        );
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(linked);
-      },
-    });
-  });
-
-  it('ends as if never imported when rows were deleted and edited while linked, then unlinked', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const summary = await importInto({
-          rows: SPANNING_ROWS,
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
-        });
-        await reshapeBatchRows({ batchId: summary.batchId });
-        await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
-        const unlinked = await helpers.snapshotSeamAccount({ accountId: account.id });
-
-        await helpers.deleteImportBatch({ batchId: summary.batchId, raw: true });
-
-        const after = await helpers.snapshotSeamAccount({ accountId: account.id });
-        expect(after.account.currentBalance).toBe(unlinked.account.currentBalance);
-        expect(after.account.initialBalance).toBe(before.account.initialBalance);
-        expect(after.account.refInitialBalance).toBe(before.account.refInitialBalance);
-        expect(chartCents({ rows: after.history })).toEqual(chartCents({ rows: before.history }));
-      },
-    });
-  });
-
-  it('ends as if never imported for a batch imported while manual, reshaped while linked, then unlinked', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await createAccount();
-        await createManualRow({ accountId: account.id, amount: 100, date: dayKey({ daysAgo: 10 }) });
-        const summary = await importInto({
-          rows: SPANNING_ROWS.slice(0, 3),
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
-        });
-        await helpers.linkToLunchFlow({ accountId: account.id });
-        await reshapeBatchRows({ batchId: summary.batchId });
-        await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
-        const unlinked = await helpers.snapshotSeamAccount({ accountId: account.id });
-
-        await helpers.deleteImportBatch({ batchId: summary.batchId, raw: true });
-
-        const after = await helpers.snapshotSeamAccount({ accountId: account.id });
-        expect(after.account.currentBalance).toBe(unlinked.account.currentBalance);
-        expect(after.account.initialBalance).toBe(unlinked.account.initialBalance + RESHAPED_BATCH_NET);
-      },
-    });
-  });
-
-  it('still refuses to undo a batch on a bank account without a seam', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await createAccount();
-        const summary = await importInto({
-          rows: SPANNING_ROWS.slice(0, 3),
-          accountMapping: { A: { action: 'link-existing', accountId: account.id } },
-        });
-        await helpers.linkToLunchFlow({ accountId: account.id });
-        await helpers.dropSeam({ accountId: account.id });
-
-        const response = await helpers.deleteImportBatch({ batchId: summary.batchId });
-        expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-        expect(await helpers.getTransactions({ batchId: summary.batchId, raw: true })).toHaveLength(3);
+        expect(await helpers.getTransactions({ batchId: pendingBatch.batchId, raw: true })).toHaveLength(3);
+        expect(await helpers.snapshotSeamAccount({ accountId: noSeamAccount.id })).toEqual(pending);
       },
     });
   });

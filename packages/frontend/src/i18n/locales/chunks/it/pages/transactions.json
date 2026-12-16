@@ -24,11 +24,11 @@
         "allTypes": "Tutti i tipi"
       },
       "amountRange": {
-        "label": "Amount",
+        "label": "Importo",
         "compactFrom": "Importo minimo",
         "compactTo": "Importo massimo",
-        "baseCurrencyTitle": "Base currency",
-        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
+        "baseCurrencyTitle": "Valuta base",
+        "baseCurrencyHint": "Se attivo, gli importi vengono filtrati in base al controvalore nella valuta base."
       },
       "refundsFilter": {
         "label": "Rimborsi"
@@ -55,6 +55,7 @@
         "tagSingular": "etichetta",
         "tagPlural": "etichette",
         "selected": "selezionate",
+        "excluded": "escluse",
         "searchPlaceholder": "Cerca etichette...",
         "blankOption": "Nessuna etichetta"
       },
@@ -232,8 +233,8 @@
         "split": "Suddivisione"
       },
       "splitBreakdown": {
-        "label": "Show split breakdown",
-        "total": "Total"
+        "label": "Mostra dettaglio suddivisione",
+        "total": "Totale"
       },
       "outOfWallet": "Fuori dai conti",
       "hint": "Fare clic su una cella per modificarla, oppure su ↗ per aprire la transazione completa. Selezionare le righe per la modifica multipla.",

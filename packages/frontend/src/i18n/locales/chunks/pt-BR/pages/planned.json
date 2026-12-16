@@ -186,7 +186,8 @@
           "note": "Observação",
           "amount": "Valor",
           "transactionType": "Tipo de transação",
-          "account": "Conta"
+          "account": "Conta",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Receita",

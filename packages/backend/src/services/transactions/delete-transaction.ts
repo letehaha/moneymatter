@@ -108,7 +108,7 @@ export const deleteTransaction = withTransaction(
           where: { transferId },
         });
 
-        // Sequential: a leg on a bank-linked account rejects the delete, and the rollback
+        // Sequential: a bank-synced leg rejects the delete, and the rollback
         // must not race the other leg's queries.
         for (const transferTx of transferTransactions) {
           await Transactions.deleteTransactionById({ id: transferTx.id, userId: transferTx.userId });

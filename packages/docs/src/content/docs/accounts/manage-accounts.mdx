@@ -178,7 +178,7 @@ If the account isn't in your base currency, the amounts in the account's currenc
 
 Only the owner of a manual account can change its initial balance. It isn't available for:
 
-- **Accounts connected to a bank.** The bank sets their balance. If you unlink an account from its bank, it becomes a manual account and you can edit it.
+- **Accounts connected to a bank.** The bank sets their balance. If you unlink an account from its bank, it becomes a manual account and you can edit it. Unlinking can also change it for you, see [unlink just one account](/import/bank-connections/#unlink-just-one-account).
 - **Loans.** Use the loan's own edit options instead.
 - **Vehicles.** Their value comes from [depreciation](/accounts/vehicles/#how-the-value-is-estimated) and [value overrides](/accounts/vehicles/#override-the-value).
 - **Assets.** Their value comes from the values you set. See [set the value](/accounts/real-estate-and-valuables/#set-the-value).
@@ -326,7 +326,7 @@ Archive an account you no longer use but want to keep the history of, like a clo
 - It's removed from its [account group](/accounts/account-groups/).
 - [Transaction templates](/transactions/add-and-edit/#templates) that used it lose the account, along with their saved amount.
 - [Recurring payments](/planned/recurring-payments/) that used it lose the account, and **Auto-record payments** is turned off for them.
-- If it was synced with a bank, it's disconnected from the bank and becomes a manual account.
+- If it was synced with a bank, it's disconnected from the bank and becomes a manual account. Its balance stays what your bank last reported. If its transactions don't add up to it, MoneyMatter adds a balance adjustment. On an account connected a while ago whose [balance history](/import/bank-connections/#balance-history) you haven't rebuilt, it changes the initial balance instead.
 
 You can still filter your transactions by an archived account.
 

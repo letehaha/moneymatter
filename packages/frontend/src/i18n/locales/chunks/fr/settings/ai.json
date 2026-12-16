@@ -227,6 +227,14 @@
           "modelPlaceholder": "Saisissez ou choisissez un modèle",
           "modelListEmpty": "Aucun modèle disponible. Saisissez le nom du modèle utilisé par votre serveur.",
           "modelListNoMatch": "Aucun modèle correspondant dans la liste. Vous pouvez tout de même utiliser le nom saisi.",
+          "reasoningEffortLabel": "Reasoning",
+          "reasoningOptions": {
+            "default": "Model default",
+            "none": "Off",
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High"
+          },
           "testButton": "Tester la connexion",
           "saveButton": "Enregistrer les modifications",
           "localNetworkOnly": "MoneyMatter ne peut pas accéder à un serveur situé sur votre propre ordinateur, tel que {hostname} ou {ip}. Rendez-le accessible via un tunnel comme ngrok ou Cloudflare Tunnel, puis collez l'URL du tunnel ici.",

@@ -12,25 +12,61 @@ export const SEAM_ACCOUNT_ATTRIBUTES = [
 
 export type SeamAccount = Pick<Accounts, (typeof SEAM_ACCOUNT_ATTRIBUTES)[number]>;
 
+/** `bankConnection.linkedAt`; null when missing or unreadable, as on an account created from the provider. */
+export const getLinkedAt = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
+  const linkedAt = new Date(externalData?.bankConnection?.linkedAt ?? Number.NaN);
+  return Number.isNaN(linkedAt.getTime()) ? null : linkedAt;
+};
+
 /** UTC midnight of the day the account was linked forward-only to a bank feed. */
 export const getLinkDayStart = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
-  const bankConnection = externalData?.bankConnection;
-  if (!bankConnection?.linkedAt || bankConnection.linkingStrategy !== 'forward-only') return null;
+  const linkedAt =
+    externalData?.bankConnection?.linkingStrategy === 'forward-only' ? getLinkedAt({ externalData }) : null;
+  return linkedAt && new Date(Date.UTC(linkedAt.getUTCFullYear(), linkedAt.getUTCMonth(), linkedAt.getUTCDate()));
+};
 
-  const linkedAt = new Date(bankConnection.linkedAt);
-  if (Number.isNaN(linkedAt.getTime())) return null;
-
-  return new Date(Date.UTC(linkedAt.getUTCFullYear(), linkedAt.getUTCMonth(), linkedAt.getUTCDate()));
+/** UTC midnight of the day a bank-created account's own balance history starts. */
+const getBalanceHistoryStart = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
+  const startsOn = externalData?.balanceHistory?.startsOn;
+  return startsOn ? new Date(`${startsOn}T00:00:00.000Z`) : null;
 };
 
 /**
- * Rows dated before `seamStart` are the user's own history; the bank owns the rest.
- * Null until the seam balance is stored, which keeps the account fully locked.
+ * Days before `seamStart` are derived backwards from the seam balance; the bank owns the rest.
+ * Null until the seam balance is stored.
  */
 export const getSeam = ({ account }: { account: SeamAccount }): { seamStart: Date; seamBalance: Money } | null => {
   if (account.type === ACCOUNT_TYPES.system || account.seamBalance == null) return null;
-  const seamStart = getLinkDayStart({ externalData: account.externalData });
+  const seamStart =
+    getLinkDayStart({ externalData: account.externalData }) ??
+    getBalanceHistoryStart({ externalData: account.externalData });
   return seamStart ? { seamStart, seamBalance: account.seamBalance } : null;
+};
+
+export type BalanceHistoryRebuildBlocker =
+  | 'not-bank-account'
+  | 'has-seam'
+  | 'linked-by-user'
+  | 'awaiting-first-sync'
+  | 'reconnected';
+
+/**
+ * Why `POST /accounts/:id/rebuild-balance-history` refuses the account, or null when it accepts it.
+ * A reconnected account's Balances rows and opening balance come from its manual period, so the
+ * earliest Balances row no longer marks the connect moment.
+ */
+export const getBalanceHistoryRebuildBlocker = ({
+  account,
+}: {
+  account: SeamAccount & Pick<Accounts, 'bankDataProviderConnectionId'>;
+}): BalanceHistoryRebuildBlocker | null => {
+  const { externalData } = account;
+  if (account.type === ACCOUNT_TYPES.system || !account.bankDataProviderConnectionId) return 'not-bank-account';
+  if (getSeam({ account })) return 'has-seam';
+  if (externalData?.bankConnection) return 'linked-by-user';
+  if (externalData?.balanceHistory) return 'awaiting-first-sync';
+  if (externalData?.connectionHistory) return 'reconnected';
+  return null;
 };
 
 export const getSeamStart = ({ account }: { account: SeamAccount }): Date | null =>
@@ -44,103 +80,37 @@ export const isBeforeSeam = ({ account, time }: { account: SeamAccount; time: Da
   return !!seamStart && isBeforeSeamStart({ seamStart, time });
 };
 
-const linkDay = ({ seamStart }: { seamStart: Date }) => ({ date: seamStart.toISOString().slice(0, 10) });
-
-/** `isNewRow` for a row entering the account (create, restore, planned flip, move), not an edit or delete. */
-export const manualRowOnOrAfterLinkDayMessage = ({
-  seamStart,
-  isNewRow = false,
-}: {
-  seamStart: Date;
-  isNewRow?: boolean;
-}): string =>
-  t({
-    key: isNewRow ? 'transactions.manualRowOnOrAfterLinkDayCreate' : 'transactions.manualRowOnOrAfterLinkDay',
-    variables: linkDay({ seamStart }),
-  });
-
-export const preSeamTimeOnOrAfterLinkDayMessage = ({ seamStart }: { seamStart: Date }): string =>
-  t({ key: 'transactions.preSeamTimeOnOrAfterLinkDay', variables: linkDay({ seamStart }) });
-
-/** Why a real manual row can't land on a bank account at `time`. */
-export const manualRowOnBankAccountMessage = ({
-  account,
-  time,
-}: {
-  account: SeamAccount;
+export type RowRuleRow = {
+  accountType: ACCOUNT_TYPES;
+  isPlanned?: boolean | null;
   time: Date | string;
-}): string => {
-  const seamStart = getSeamStart({ account });
-  return seamStart && !isBeforeSeam({ account, time })
-    ? manualRowOnOrAfterLinkDayMessage({ seamStart, isNewRow: true })
-    : t({ key: 'transactions.manualOnConnectedAccount' });
-};
-
-export const isManualRowOnSeamAccount = ({
-  account,
-  transaction,
-}: {
-  account: SeamAccount;
-  transaction: { accountType: ACCOUNT_TYPES };
-}): boolean => !!getSeamStart({ account }) && transaction.accountType === ACCOUNT_TYPES.system;
-
-export const isPreSeamManualRow = ({
-  account,
-  transaction,
-}: {
-  account: SeamAccount;
-  transaction: { accountType: ACCOUNT_TYPES; time: Date | string };
-}): boolean => transaction.accountType === ACCOUNT_TYPES.system && isBeforeSeam({ account, time: transaction.time });
-
-/** A row from the seam on counts in the bank-owned balance, so removing it would break `current = initial + Σ rows`. */
-export const isRowDeletableOnAccount = ({
-  account,
-  transaction,
-}: {
-  account: SeamAccount;
-  transaction: { accountType: ACCOUNT_TYPES; time: Date | string };
-}): boolean => account.type === ACCOUNT_TYPES.system || isPreSeamManualRow({ account, transaction });
-
-export const assertRowDeletableOnAccount = ({
-  account,
-  transaction,
-}: {
-  account: SeamAccount;
-  transaction: { accountType: ACCOUNT_TYPES; time: Date | string };
-}): void => {
-  if (isRowDeletableOnAccount({ account, transaction })) return;
-
-  const seamStart = isManualRowOnSeamAccount({ account, transaction }) ? getSeamStart({ account }) : null;
-  throw new ValidationError({
-    message: seamStart
-      ? manualRowOnOrAfterLinkDayMessage({ seamStart })
-      : t({ key: 'transactions.cannotDeleteExternal' }),
-  });
+  externalData?: { balanceAdjustment?: boolean } | null;
 };
 
 /**
- * Throws unless `transaction` is a manual row dated before the seam, the only row a
- * bank-linked account lets the user change. A new `nextTime` must stay before it.
+ * A planned or `system` row is the user's; a real row of a provider type is the bank's. On a bank
+ * account a balance adjustment counts as the bank's unless it is dated before the seam.
  */
-export const assertPreSeamManualRow = ({
+export const isUserRow = ({ account, transaction }: { account: SeamAccount; transaction: RowRuleRow }): boolean => {
+  if (transaction.isPlanned) return true;
+  if (transaction.accountType !== ACCOUNT_TYPES.system) return false;
+  return (
+    account.type === ACCOUNT_TYPES.system ||
+    transaction.externalData?.balanceAdjustment !== true ||
+    isBeforeSeam({ account, time: transaction.time })
+  );
+};
+
+export const isUserRowOnAccount = ({
   account,
   transaction,
-  nextTime,
-  isOppositeLeg = false,
 }: {
   account: SeamAccount;
-  transaction: { accountType: ACCOUNT_TYPES; time: Date | string };
-  nextTime?: Date | string;
-  isOppositeLeg?: boolean;
-}): void => {
-  const seamStart = getSeamStart({ account });
-  let message: string | undefined;
-  if (!seamStart || transaction.accountType !== ACCOUNT_TYPES.system) {
-    message = t({ key: isOppositeLeg ? 'transactions.oppositeLegOnBankAccount' : 'transactions.editReadonlyFields' });
-  } else if (!isBeforeSeam({ account, time: transaction.time })) {
-    message = manualRowOnOrAfterLinkDayMessage({ seamStart });
-  } else if (nextTime !== undefined && !isBeforeSeam({ account, time: nextTime })) {
-    message = preSeamTimeOnOrAfterLinkDayMessage({ seamStart });
+  transaction: RowRuleRow;
+}): boolean => account.type === ACCOUNT_TYPES.system || isUserRow({ account, transaction });
+
+export const assertRowDeletableOnAccount = (params: Parameters<typeof isUserRowOnAccount>[0]): void => {
+  if (!isUserRowOnAccount(params)) {
+    throw new ValidationError({ message: t({ key: 'transactions.cannotDeleteExternal' }) });
   }
-  if (message) throw new ValidationError({ message });
 };

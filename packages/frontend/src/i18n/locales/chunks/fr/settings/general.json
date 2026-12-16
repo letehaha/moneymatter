@@ -118,6 +118,11 @@
         "successNotification": "Paramètre des opérations à venir mis à jour",
         "errorNotification": "Échec de la mise à jour du paramètre des opérations à venir"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Champs facultatifs de l'opération",
         "description": "Champs supplémentaires affichés dans le formulaire d'opération. Un champ contenant déjà une valeur reste toujours visible.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (iOS app)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

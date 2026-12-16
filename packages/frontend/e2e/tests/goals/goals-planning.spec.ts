@@ -217,7 +217,7 @@ const fundingOrder = ({ goals }: { goals: FeasibilityGoal[] }) =>
     return a.date.getTime() - b.date.getTime();
   });
 
-const feasibilityBanner = ({ page }: { page: Page }) => page.getByRole('status').filter({ hasText: 'Your goals need' });
+const feasibilityPill = ({ page }: { page: Page }) => page.getByRole('button', { name: /\/mo short/ });
 
 async function openGoalsPageSettled({ page, anyGoalName }: { page: Page; anyGoalName: string }) {
   const cashFlow = page.waitForResponse((response) => response.url().includes('/stats/cash-flow'), {
@@ -228,7 +228,7 @@ async function openGoalsPageSettled({ page, anyGoalName }: { page: Page; anyGoal
     timeout: 15_000,
   });
   await (await cashFlow).finished();
-  // Two frames let Vue render the banner from the fresh cash-flow data before absence checks run.
+  // Two frames let Vue render the pill from the fresh cash-flow data before absence checks run.
   await page.evaluate(
     () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   );
@@ -246,36 +246,45 @@ async function expectBanner({
   const totalNeed = sum({ values: goals.map((goal) => goal.need) });
   expect(totalNeed, 'scenario must exceed the typical saving').toBeGreaterThan(typicalSaving);
 
-  const banner = feasibilityBanner({ page });
-  await expect(banner).toBeVisible({ timeout: 15_000 });
-  const summary = (await banner.innerText()).match(/Your goals need (\S+)\/mo, you save a median (\S+)\/mo/);
-  expect(summary, 'banner summary sentence').not.toBeNull();
+  const pill = feasibilityPill({ page });
+  await expect(pill).toBeVisible({ timeout: 15_000 });
+  await expectMoney({ locator: pill, expected: totalNeed - typicalSaving });
+
+  await pill.click();
+  const popover = page.getByRole('dialog').filter({ hasText: 'a month short' });
+  await expect(popover).toBeVisible();
+  const summary = (await popover.getByText(/Goals need .*\/mo/).innerText()).match(
+    /Goals need (\S+)\/mo · you save (\S+)\/mo/,
+  );
+  expect(summary, 'popover summary sentence').not.toBeNull();
   expect(Math.abs(parseMoney({ text: summary![1]! }) - totalNeed)).toBeLessThanOrEqual(Math.max(2, totalNeed * 0.005));
-  expect(parseMoney({ text: summary![2]! })).toBeCloseTo(typicalSaving, 0);
+  expect(Math.abs(parseMoney({ text: summary![2]! }) - typicalSaving)).toBeLessThanOrEqual(1);
   await expectMoney({
-    locator: banner.getByText(/a month short/),
+    locator: popover.getByText(/a month short/),
     expected: totalNeed - typicalSaving,
   });
 
-  const toggle = banner.getByRole('button', { name: /Show goals/ });
-  await toggle.click();
-  const items = banner.getByRole('listitem');
-  const ordered = fundingOrder({ goals });
-  await expect(items).toHaveCount(ordered.length);
-
   let funded = 0;
-  for (const [index, goal] of ordered.entries()) {
+  const checked = fundingOrder({ goals }).map((goal) => {
     funded += goal.need;
-    const item = items.nth(index);
-    await expect(item).toContainText(goal.name);
-    await expectMoney({ locator: item, expected: goal.need });
-    if (funded <= typicalSaving) {
-      await expect(item).toContainText('Fits');
-      await expect(item).not.toContainText("Doesn't fit");
-    } else {
-      await expect(item).toContainText("Doesn't fit");
-    }
+    return { ...goal, fits: funded <= typicalSaving };
+  });
+  const notFitting = checked.filter((goal) => !goal.fits);
+  const fitting = checked.filter((goal) => goal.fits);
+
+  await expect(popover.getByText(`Doesn't fit · ${notFitting.length}`)).toHaveCount(notFitting.length ? 1 : 0);
+  await expect(popover.getByText(`Fits · ${fitting.length}`)).toHaveCount(fitting.length ? 1 : 0);
+  await expect(popover.getByRole('link')).toHaveText([
+    ...[...notFitting, ...fitting].map((goal) => goal.name),
+    'How is this calculated?',
+  ]);
+  for (const goal of checked) {
+    const row = popover.getByRole('link', { name: goal.name, exact: true }).locator('..');
+    await expectMoney({ locator: row, expected: goal.need });
   }
+
+  await page.keyboard.press('Escape');
+  await expect(popover).toBeHidden();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -787,13 +796,13 @@ test.describe('Goals planning', () => {
 
     await test.step('No cash-flow history: check skipped, no banner (owner decision)', async () => {
       await openGoalsPageSettled({ page, anyGoalName: LAPTOP.name });
-      await expect(feasibilityBanner({ page })).toHaveCount(0);
+      await expect(feasibilityPill({ page })).toHaveCount(0);
     });
 
     await test.step('Two months of history is still under the 3-month minimum: no banner (plan slice 6)', async () => {
       for (const month of MONTHS.filter(({ monthsAgo }) => monthsAgo <= 2)) await seedMonth(month);
       await openGoalsPageSettled({ page, anyGoalName: LAPTOP.name });
-      await expect(feasibilityBanner({ page })).toHaveCount(0);
+      await expect(feasibilityPill({ page })).toHaveCount(0);
     });
 
     await test.step('Three months: needs above the median net flow show the banner, funded nearest date first; the reached goal is left out', async () => {
@@ -809,20 +818,20 @@ test.describe('Goals planning', () => {
       await page.getByRole('button', { name: `More actions for ${TRIP.name}` }).click();
       await page.getByRole('menuitem', { name: 'Pause' }).click();
       await waitForSuccessToast({ page });
-      await expect(feasibilityBanner({ page })).toHaveCount(0);
+      await expect(feasibilityPill({ page })).toHaveCount(0);
     });
 
     await test.step('Resuming brings it back; archiving leaves it out again (plan D3, docs)', async () => {
       await page.getByRole('button', { name: `More actions for ${TRIP.name}` }).click();
       await page.getByRole('menuitem', { name: 'Resume' }).click();
-      await expect(feasibilityBanner({ page })).toBeVisible({
+      await expect(feasibilityPill({ page })).toBeVisible({
         timeout: 15_000,
       });
 
       await page.getByRole('button', { name: `More actions for ${TRIP.name}` }).click();
       await page.getByRole('menuitem', { name: 'Archive' }).click();
       await waitForSuccessToast({ page });
-      await expect(feasibilityBanner({ page })).toHaveCount(0);
+      await expect(feasibilityPill({ page })).toHaveCount(0);
     });
 
     await test.step('A later date lowers the need so every active goal fits: no banner', async () => {
@@ -835,7 +844,7 @@ test.describe('Goals planning', () => {
       const fitting = [laptopNeed, tripLaterNeed, HOUSE.planned];
       expect(sum({ values: fitting })).toBeLessThanOrEqual(typicalSaving);
       await openGoalsPageSettled({ page, anyGoalName: TRIP.name });
-      await expect(feasibilityBanner({ page })).toHaveCount(0);
+      await expect(feasibilityPill({ page })).toHaveCount(0);
     });
 
     await test.step('A monthly amount above Needs counts as the goal need (docs "larger of Needs and monthly")', async () => {

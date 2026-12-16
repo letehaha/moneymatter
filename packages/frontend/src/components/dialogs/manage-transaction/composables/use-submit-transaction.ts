@@ -31,7 +31,6 @@ interface SubmitTransactionParams {
   isCurrenciesDifferent: boolean;
   isOriginalRefundsOverriden: boolean;
   isRecordBankLocked: boolean;
-  isRecordOnBankAccount: boolean;
   transaction?: TransactionModel;
   oppositeTransaction?: TransactionModel | null;
   linkedTransaction?: TransactionModel | null;
@@ -61,7 +60,6 @@ export function useSubmitTransaction({
         isCurrenciesDifferent,
         isOriginalRefundsOverriden,
         isRecordBankLocked,
-        isRecordOnBankAccount,
         transaction,
         oppositeTransaction,
         linkedTransaction,
@@ -132,7 +130,6 @@ export function useSubmitTransaction({
           linkedTransaction,
           isTransferTx,
           isRecordBankLocked,
-          isRecordOnBankAccount,
           isCurrenciesDifferent,
           isOriginalRefundsOverriden,
         });

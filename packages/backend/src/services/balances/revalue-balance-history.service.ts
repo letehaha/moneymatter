@@ -2,7 +2,7 @@ import { ACCOUNT_TYPES, isDedicatedFlowAccountCategory, TRANSACTION_TYPES } from
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { toMoneyColumnValue } from '@common/types/money-column';
-import { ExchangeRateUnavailableError, ValidationError } from '@js/errors';
+import { ExchangeRateUnavailableError } from '@js/errors';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import { connection } from '@models/connection';
@@ -17,8 +17,6 @@ import {
   getSeam,
   getSeamStart,
   isBeforeSeamStart,
-  manualRowOnOrAfterLinkDayMessage,
-  preSeamTimeOnOrAfterLinkDayMessage,
   SEAM_ACCOUNT_ATTRIBUTES,
   type SeamAccount,
 } from '@services/accounts/seam';
@@ -65,7 +63,7 @@ const excludeSql = ({ excludeTransactionId }: { excludeTransactionId?: string })
 const sumDeltas = ({ dailyDeltas }: { dailyDeltas: Map<string, Money> }) =>
   [...dailyDeltas.values()].reduce((sum, delta) => sum.add(delta), Money.zero());
 
-const lockAccountHistory = async ({ accountId }: { accountId: string }) => {
+export const lockAccountHistory = async ({ accountId }: { accountId: string }) => {
   // Two rebuilds of the same account would otherwise interleave their writes and
   // leave the grid mixing rows from different runs.
   await connection.sequelize.query(`SELECT pg_advisory_xact_lock(hashtext(:accountId))`, {
@@ -374,7 +372,7 @@ const writeSeamOpeningBalance = async ({
  * the pre-seam rows dated after it. `currentBalance` and every `Balances` row from
  * the seam day on belong to the bank and are never touched.
  */
-const rebuildPreSeamHistoryImpl = async ({
+export const rebuildPreSeamHistoryImpl = async ({
   accountId,
   excludeTransactionId,
 }: {
@@ -536,7 +534,7 @@ const openBatch = (): RevalueBatch | undefined => {
   return batch && !batch.closed ? batch : undefined;
 };
 
-const forgetSeamAccount = ({ accountId }: { accountId: string }) => {
+export const forgetSeamAccount = ({ accountId }: { accountId: string }) => {
   revalueBatchStorage.getStore()?.seamAccounts.delete(accountId);
 };
 
@@ -574,7 +572,7 @@ export const stampSeamBalance = withTransaction(async ({ accountId }: { accountI
 });
 
 /**
- * Drops S, first rebuilding the history before the link day from it one last time when the
+ * Drops S, first rebuilding the history before the seam from it one last time when the
  * account has a seam: once S is gone a rebuild is a no-op.
  */
 export const clearSeam = withTransaction(async ({ accountId }: { accountId: string }): Promise<void> => {
@@ -638,35 +636,24 @@ export const scheduleBalanceRevalue = async ({
 };
 
 /**
- * True when the account has a bank seam, which owns the balance from the seam on. Times
- * before the seam schedule its rebuild. A manual row may not cross the seam (`edit`), nor
- * land from the seam on (`enter-ledger`); a `bank-row` may do both.
+ * True for a bank account: the bank owns its balance, so the hooks write none of it for a
+ * manual row. Times before its seam schedule the rebuild of the days before it.
  */
 export const schedulePreSeamRebuild = async ({
   accountId,
   times,
   excludeTransactionId,
-  mode = 'edit',
 }: {
   accountId: string;
   times: (Date | string)[];
   excludeTransactionId?: string;
-  mode?: 'edit' | 'enter-ledger' | 'bank-row';
 }): Promise<boolean> => {
   const account = await findSeamAccount({ accountId });
-  const seamStart = account && getSeamStart({ account });
-  if (!seamStart) return false;
+  if (!account || account.type === ACCOUNT_TYPES.system) return false;
 
-  const preSeamCount = times.filter((time) => isBeforeSeamStart({ seamStart, time })).length;
-  if (preSeamCount === 0) {
-    if (mode === 'enter-ledger' && times.length)
-      throw new ValidationError({ message: manualRowOnOrAfterLinkDayMessage({ seamStart, isNewRow: true }) });
-    return true;
+  const seamStart = getSeamStart({ account });
+  if (seamStart && times.some((time) => isBeforeSeamStart({ seamStart, time }))) {
+    await scheduleBalanceRevalue({ accountId, excludeTransactionId });
   }
-  if (preSeamCount < times.length && mode !== 'bank-row') {
-    throw new ValidationError({ message: preSeamTimeOnOrAfterLinkDayMessage({ seamStart }) });
-  }
-
-  await scheduleBalanceRevalue({ accountId, excludeTransactionId });
   return true;
 };

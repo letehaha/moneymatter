@@ -28,12 +28,12 @@ import LatestRecordsSettingsPopover from './components/latest-records-settings-p
 import LatestRecordsSkeleton from './skeletons/latest-records-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {
+  LATEST_RECORDS_RECURRING_DEFAULT,
   buildLatestRecordsTransferNatures,
   readLatestRecordsExclusions,
-  readLatestRecordsIncludeScheduled,
   readLatestRecordsTagsVariant,
 } from './latest-records-config';
-import { useIncludePlannedConfig, useWidgetConfigFlag } from './use-include-planned-config';
+import { useScheduledConfig, useWidgetConfigFlag } from './use-include-planned-config';
 
 // Days ahead threshold for "upcoming" payments shown in the widget.
 const UPCOMING_DAYS_WINDOW = 3;
@@ -43,11 +43,14 @@ const { isAppInitialized } = storeToRefs(useRootStore());
 const { formatAmountByCurrencyCode, formatBaseCurrency } = useFormatCurrency();
 const { widgetConfigRef, excludedCategoryIds } = useCategoryExclusionsConfig();
 
-const includeScheduled = computed(() => readLatestRecordsIncludeScheduled({ widgetConfig: widgetConfigRef?.value }));
 const exclusions = computed(() => readLatestRecordsExclusions({ widgetConfig: widgetConfigRef?.value }));
 const transferNatures = computed(() => buildLatestRecordsTransferNatures(exclusions.value));
 const excludeBalanceAdjustments = computed(() => exclusions.value.excludeBalanceAdjustments);
-const { includePlanned } = useIncludePlannedConfig();
+const {
+  includePlanned,
+  includeRecurring,
+  isReady: isScheduledConfigReady,
+} = useScheduledConfig({ recurringDefault: LATEST_RECORDS_RECURRING_DEFAULT });
 const tagsVariant = computed(() => readLatestRecordsTagsVariant({ widgetConfig: widgetConfigRef?.value }));
 const { isOn: showAccount } = useWidgetConfigFlag({
   key: 'showAccount',
@@ -76,18 +79,18 @@ const { data: transactions, isFetching: isTxFetching } = useQuery({
     }),
   staleTime: Infinity,
   placeholderData: [],
-  enabled: isAppInitialized,
+  enabled: computed(() => isAppInitialized.value && isScheduledConfigReady.value),
 });
 
 // Fetched in parallel with transactions; only active when the toggle is on.
 const { data: subscriptions, isFetching: isScheduledFetching } = useSubscriptionsList({
   filter: { isActive: true },
-  enabled: computed(() => isAppInitialized.value && includeScheduled.value),
+  enabled: computed(() => isAppInitialized.value && isScheduledConfigReady.value && includeRecurring.value),
 });
 
 // Subscriptions whose current period is overdue or due within the next UPCOMING_DAYS_WINDOW days.
 const scheduledItems = computed<SubscriptionListItem[]>(() => {
-  if (!includeScheduled.value || !subscriptions.value) return [];
+  if (!includeRecurring.value || !subscriptions.value) return [];
   const today = new Date();
   return subscriptions.value.filter((sub) => {
     const period = sub.currentPeriod;
@@ -145,8 +148,10 @@ function formatDueDate({ dueDate }: { dueDate: string }): string {
   return format(parseISO(dueDate), 'MMM d');
 }
 
-const isFetching = computed(() => isTxFetching.value || (includeScheduled.value && isScheduledFetching.value));
-const isInitialLoading = computed(() => isTxFetching.value && (transactions.value?.length ?? 0) === 0);
+const isFetching = computed(() => isTxFetching.value || (includeRecurring.value && isScheduledFetching.value));
+const isInitialLoading = computed(
+  () => (isTxFetching.value || !isScheduledConfigReady.value) && (transactions.value?.length ?? 0) === 0,
+);
 const isDataEmpty = computed(
   () => !isFetching.value && pastTransactions.value.length === 0 && scheduledRows.value.length === 0,
 );
@@ -199,7 +204,7 @@ const isDataEmpty = computed(
     </template>
     <ScrollArea v-else class="-mx-2 min-h-0 flex-1" viewport-class="px-2 md:overscroll-contain-if-scrollable">
       <!-- Scheduled payment rows: one row per item, overdue first, sorted by dueDate -->
-      <template v-if="includeScheduled && scheduledRows.length > 0">
+      <template v-if="includeRecurring && scheduledRows.length > 0">
         <div
           v-for="sub in scheduledRows"
           :key="sub.id"

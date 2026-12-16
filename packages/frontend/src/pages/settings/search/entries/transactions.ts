@@ -46,6 +46,12 @@ export const TRANSACTIONS_ENTRIES: SettingsSearchEntry[] = [
     descriptionKey: 'settings.general.showUpcomingTransactions.description',
   },
   {
+    id: 'force-include-scheduled',
+    page,
+    labelKey: 'settings.general.forceIncludeScheduled.label',
+    descriptionKey: 'settings.general.forceIncludeScheduled.description',
+  },
+  {
     id: 'default-payment-type',
     page,
     labelKey: 'settings.general.defaultPaymentType.label',

@@ -129,7 +129,7 @@ Click the edit button on the **Automation** card and choose one of three modes.
 
 ### Match bank transactions
 
-MoneyMatter links new transactions that match all of the recurring payment's rules. This works for transactions from a bank sync, from a file import, and ones you add by hand. A transaction is checked again when you change its note, amount, account, type or date.
+MoneyMatter links new transactions that match all of the recurring payment's rules. This works for transactions from a bank sync, from a file import, and ones you add by hand. A transaction is checked again when you change its note, amount, account, type, date or payee.
 
 A rule checks one of these:
 
@@ -137,6 +137,7 @@ A rule checks one of these:
 - **Amount**: the amount, without its sign, is between a minimum and a maximum. If you set a **Currency code** and the transaction is in another currency, the amount is converted and gets 5% leeway on each side.
 - **Transaction type**: **Income** or **Expense**.
 - **Account**: the transaction is on a specific account.
+- **Payee**: the transaction has a specific [payee](/transactions/payees/). If you delete that payee, all of the recurring payment's rules are removed and it stops matching, so add new rules to turn matching back on. If you merge it into another payee, the rule moves to that payee. A payee used for many different charges, like a big store, can link the wrong transactions on its own, so pair it with an **Amount** rule.
 
 A transaction is only linked when it has the recurring payment's transaction type and, if the recurring payment has an account, is on that account. If it matches several recurring payments, it's linked to the one whose expected amount is closest. Transfers between your accounts are never matched.
 
@@ -151,7 +152,7 @@ MoneyMatter books the payment for you on each due date: it adds the transaction 
 Auto-record needs:
 
 - An amount and currency, set in **Basics**, because it always books the same amount.
-- A manual account. Bank-connected accounts can't be used, since their transactions come from the bank.
+- A manual account. Bank-connected accounts can't be used, since your bank sets their balance.
 - A schedule. Payments are only booked when they come due, so a recurring payment without a next payment date has nothing to book.
 
 Auto-record and matching rules don't mix: choosing this mode removes the rules, so the same payment isn't recorded twice. Payments that were already overdue when you turned auto-record on aren't booked. Mark those yourself.
@@ -185,14 +186,14 @@ What **Mark paid** does depends on the recurring payment:
 
 - **A transaction already linked in this period**: you can choose **Use the existing payment**, so nothing new is added, or **Record a new payment**.
 - **No account set**: choose **Just mark as paid**, which only updates the schedule, or **Create a transaction** in an account you pick.
-- **A bank-connected account**: the payment is marked paid without a new transaction. The real one comes from your bank.
+- **A bank-connected account**: choose **Just mark as paid**, which only updates the schedule, or **Record a new payment**. **Just mark as paid** is selected, since your bank usually brings the transaction. A payment you record doesn't change the account's balance, and it [merges with your bank's transaction](/transactions/add-and-edit/#when-your-bank-reports-it) when that arrives.
 - **A manual account and a fixed amount in the account's currency**: the transaction is booked straight away, no dialog.
 - **A varying amount or another currency**: a dialog asks for the **Amount** and **Payment date**. For another currency, the converted amount is filled in as an estimate you can correct.
 
 The other actions:
 
 - **Skip**: you didn't pay this time. The period is marked **Skipped** and the next one opens.
-- **Revert**: the period becomes unpaid again. A transaction MoneyMatter created, when you marked it paid or by auto-record, is deleted. A transaction you linked stays, and is just detached.
+- **Revert**: the period becomes unpaid again. A transaction MoneyMatter created, when you marked it paid or by auto-record, is deleted. A transaction you linked stays, and is just detached. So does a created one that has merged with your bank's transaction since.
 - **Unlink transaction** (on a paid period with a transaction): detaches the transaction from the period. The period stays paid and the transaction is kept.
 
 If the paying transaction was moved to Trash, the period shows **Payment in Trash**.

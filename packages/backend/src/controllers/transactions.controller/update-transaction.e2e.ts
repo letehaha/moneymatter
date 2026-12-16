@@ -1,4 +1,4 @@
-import { type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ACCOUNT_TYPES, type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { faker } from '@faker-js/faker';
 import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
@@ -7,7 +7,6 @@ import Transactions from '@models/transactions.model';
 import { EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS } from '@services/transactions/update-transaction';
 import * as helpers from '@tests/helpers';
 import { subDays } from 'date-fns';
-import type { Response } from 'express';
 
 describe('Update transaction controller', () => {
   it('should reject negative amount', async () => {
@@ -598,16 +597,30 @@ describe('Update transaction controller', () => {
     const accountIdOf = async ({ id }: { id: RecordId }) =>
       (await helpers.getTransactionById({ id, raw: true }))?.accountId;
 
-    it('rejects converting a transaction into a transfer whose destination is a bank-linked account', async () => {
-      const { account: bankAccount } = await helpers.lunchflow.mockTransactions();
-      const manualAccount = await helpers.createAccount({ raw: true });
+    const balanceOf = async ({ accountId }: { accountId: RecordId }) =>
+      (await helpers.readAccount({ accountId })).currentBalance;
+
+    it('converts a transaction into a transfer to a bank-linked account and moves a transfer destination onto it, leaving the bank balance alone, and rejects moving a linked bank transaction off its account through the manual leg', async () => {
+      const { account: bankAccount, transactions } = await helpers.lunchflow.mockTransactions();
+      const bankTx = transactions.find((row) => row.accountId === bankAccount.id)!;
+      expect(bankTx).toBeDefined();
+      const [manualAccount, accountA, accountB, legAccount, accountC] = await Promise.all([
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+      ]);
+
       const [tx] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({ accountId: manualAccount.id, amount: 10 }),
         raw: true,
       });
       const bankRowsBefore = (await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).length;
+      const bankBalanceBefore = await balanceOf({ accountId: bankAccount.id });
+      const manualBalanceBefore = await balanceOf({ accountId: manualAccount.id });
 
-      const response = await helpers.updateTransaction({
+      const convertResponse = await helpers.updateTransaction({
         id: tx.id,
         payload: {
           transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
@@ -616,19 +629,15 @@ describe('Update transaction controller', () => {
         },
       });
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect(await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true })).toHaveLength(bankRowsBefore);
-      expect((await helpers.getTransactionById({ id: tx.id, raw: true }))!.transferNature).toBe(
-        TRANSACTION_TRANSFER_NATURE.not_transfer,
-      );
-    });
+      expect(convertResponse.statusCode).toBe(200);
+      const bankRows = await helpers.getTransactions({ accountIds: [bankAccount.id], raw: true });
+      expect(bankRows).toHaveLength(bankRowsBefore + 1);
+      expect(bankRows.find((row) => row.transferNature === TRANSACTION_TRANSFER_NATURE.common_transfer)).toMatchObject({
+        accountType: ACCOUNT_TYPES.system,
+      });
+      expect(await balanceOf({ accountId: bankAccount.id })).toBe(bankBalanceBefore);
+      expect(await balanceOf({ accountId: manualAccount.id })).toBe(manualBalanceBefore);
 
-    it('rejects changing a transfer destination to a bank-linked account', async () => {
-      const { account: bankAccount } = await helpers.lunchflow.mockTransactions();
-      const [accountA, accountB] = await Promise.all([
-        helpers.createAccount({ raw: true }),
-        helpers.createAccount({ raw: true }),
-      ]);
       const [baseTx, oppositeTx] = await helpers.createTransaction({
         payload: {
           ...helpers.buildTransactionPayload({ accountId: accountA.id, amount: 10 }),
@@ -638,27 +647,22 @@ describe('Update transaction controller', () => {
         },
         raw: true,
       });
+      const bankBalanceBeforeMove = await balanceOf({ accountId: bankAccount.id });
+      const accountBBalanceBefore = await balanceOf({ accountId: accountB.id });
 
-      const response = await helpers.updateTransaction({
+      const moveResponse = await helpers.updateTransaction({
         id: baseTx.id,
-        payload: { destinationAccountId: bankAccount.id },
+        payload: { destinationAccountId: bankAccount.id, destinationAmount: 10 },
       });
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect(await accountIdOf({ id: oppositeTx!.id })).toBe(accountB.id);
-    });
+      expect(moveResponse.statusCode).toBe(200);
+      expect(await accountIdOf({ id: oppositeTx!.id })).toBe(bankAccount.id);
+      expect(await balanceOf({ accountId: bankAccount.id })).toBe(bankBalanceBeforeMove);
+      expect(await balanceOf({ accountId: accountB.id })).toBe(accountBBalanceBefore - 10);
 
-    it('rejects moving a linked bank transaction off its account through the manual leg', async () => {
-      const { account: bankAccount, transactions } = await helpers.lunchflow.mockTransactions();
-      const bankTx = transactions.find((tx) => tx.accountId === bankAccount.id)!;
-      expect(bankTx).toBeDefined();
-      const [accountA, accountC] = await Promise.all([
-        helpers.createAccount({ raw: true }),
-        helpers.createAccount({ raw: true }),
-      ]);
       const [manualLeg] = await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
-          accountId: accountA.id,
+          accountId: legAccount.id,
           amount: 50,
           transactionType:
             bankTx.transactionType === TRANSACTION_TYPES.expense ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense,
@@ -668,12 +672,12 @@ describe('Update transaction controller', () => {
         raw: true,
       });
 
-      const response = await helpers.updateTransaction({
+      const rejectResponse = await helpers.updateTransaction({
         id: manualLeg.id,
         payload: { destinationAccountId: accountC.id },
       });
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(rejectResponse.statusCode).toBe(ERROR_CODES.ValidationError);
       expect(await accountIdOf({ id: bankTx.id })).toBe(bankAccount.id);
     });
   });
@@ -1481,51 +1485,52 @@ const createManualAccount = () =>
     raw: true,
   });
 const firstCategoryId = async () => (await helpers.getCategoriesList())[0]!.id as RecordId;
-const expectMoveRefused = (response: Response) => {
-  expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-  expect(helpers.errorMessage({ response })).toBe(t({ key: 'transactions.moveAcrossBankLinkedAccount', locale: 'en' }));
-};
-
 describe('moving a row onto an account with a bank seam', () => {
-  it.each([
-    ['before the seam', ({ seamStart }: { seamStart: Date }) => subDays(seamStart, 3).toISOString()],
-    ['from the seam on', ({ seamStart }: { seamStart: Date }) => seamStart.toISOString()],
-  ])('refuses moving a manual row onto the seam account %s', async (_label, timeOf) => {
+  it('moves a manual row onto the seam account before the seam and from the seam on, and changes a transfer destination to it, moving only the days before the seam there', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
         const seamAccount = await helpers.createSeamAccount();
-        const manualAccount = await createManualAccount();
-        const time = timeOf({ seamStart: await seamStartOf({ accountId: seamAccount.id }) });
-        const [tx] = await helpers.createTransaction({
-          payload: helpers.buildTransactionPayload({
-            accountId: manualAccount.id,
-            amount: 10,
-            time,
-            categoryId: await firstCategoryId(),
-          }),
-          raw: true,
-        });
+        const seamStart = await seamStartOf({ accountId: seamAccount.id });
+        const categoryId = await firstCategoryId();
 
-        expectMoveRefused(await helpers.updateTransaction({ id: tx.id, payload: { accountId: seamAccount.id, time } }));
-        expect((await helpers.getTransactionById({ id: tx.id, raw: true }))!.accountId).toBe(manualAccount.id);
-      },
-    });
-  });
+        for (const { name, time, shift } of [
+          { name: 'before the seam', time: subDays(seamStart, 3).toISOString(), shift: 10 },
+          { name: 'from the seam on', time: seamStart.toISOString(), shift: 0 },
+        ]) {
+          const manualAccount = await createManualAccount();
+          const [tx] = await helpers.createTransaction({
+            payload: helpers.buildTransactionPayload({ accountId: manualAccount.id, amount: 10, time, categoryId }),
+            raw: true,
+          });
+          const before = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
 
-  it('refuses changing a transfer destination to the seam account', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const seamAccount = await helpers.createSeamAccount();
+          const response = await helpers.updateTransaction({ id: tx.id, payload: { accountId: seamAccount.id, time } });
+
+          expect({ case: name, status: response.statusCode }).toEqual({ case: name, status: 200 });
+          expect({ case: name, ...(await helpers.getTransactionById({ id: tx.id, raw: true })) }).toMatchObject({
+            case: name,
+            accountId: seamAccount.id,
+            accountType: ACCOUNT_TYPES.system,
+          });
+          expect({
+            case: name,
+            balance: (await helpers.readAccount({ accountId: manualAccount.id })).currentBalance,
+          }).toEqual({
+            case: name,
+            balance: 500,
+          });
+          await helpers.expectImportOnlyMovedOpening({ accountId: seamAccount.id, before, shift });
+        }
+
         const [accountA, accountB] = [await createManualAccount(), await createManualAccount()];
         const [baseTx, oppositeTx] = await helpers.createTransaction({
           payload: {
             ...helpers.buildTransactionPayload({
               accountId: accountA.id,
               amount: 10,
-              time: subDays(await seamStartOf({ accountId: seamAccount.id }), 3).toISOString(),
-              categoryId: await firstCategoryId(),
+              time: subDays(seamStart, 3).toISOString(),
+              categoryId,
             }),
             transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
             destinationAccountId: accountB.id,
@@ -1533,11 +1538,18 @@ describe('moving a row onto an account with a bank seam', () => {
           },
           raw: true,
         });
+        const before = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
 
-        expectMoveRefused(
-          await helpers.updateTransaction({ id: baseTx.id, payload: { destinationAccountId: seamAccount.id } }),
-        );
-        expect((await helpers.getTransactionById({ id: oppositeTx!.id, raw: true }))!.accountId).toBe(accountB.id);
+        const response = await helpers.updateTransaction({
+          id: baseTx.id,
+          payload: { destinationAccountId: seamAccount.id },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect((await helpers.getTransactionById({ id: oppositeTx!.id, raw: true }))!.accountId).toBe(seamAccount.id);
+        expect((await helpers.readAccount({ accountId: accountA.id })).currentBalance).toBe(490);
+        expect((await helpers.readAccount({ accountId: accountB.id })).currentBalance).toBe(500);
+        await helpers.expectImportOnlyMovedOpening({ accountId: seamAccount.id, before, shift: -10 });
       },
     });
   });

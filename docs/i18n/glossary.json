@@ -3769,6 +3769,14 @@
     "ukAvoid": ["від'єднати"]
   },
   {
+    "term": "unmatch",
+    "partOfSpeech": "verb",
+    "definition": "Undo the automatic merge of a bank transaction with one the user added, so both appear separately again.",
+    "translatable": true,
+    "uk": "роз'єднати",
+    "ukAvoid": ["відв'язати"]
+  },
+  {
     "term": "unpriceable",
     "partOfSpeech": "adjective",
     "definition": "Describes an import row whose currency has no stored exchange rate, so it can't be converted to the base currency. About exchange rates, not item prices.",

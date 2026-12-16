@@ -70,7 +70,7 @@ flowchart TD
 
 A "system" account is a manual account the user types into. Anything else (`monobank`, `enable-banking`, `lunchflow`, `walutomat`) is a synced external account whose transactions are fetched from a third-party provider.
 
-External-account transactions are heavily locked because the source of truth is the bank, not us. The backend explicitly forbids changing any of:
+Transactions the bank synced (a provider `accountType`) are heavily locked because the source of truth is the bank, not us. The backend explicitly forbids changing any of:
 
 ```
 amount, time, transactionType, accountId
@@ -78,7 +78,7 @@ amount, time, transactionType, accountId
 
 (`EXTERNAL_ACCOUNT_RESTRICTED_UPDATION_FIELDS`)
 
-What the user **can** change on an external transaction:
+What the user **can** change on a bank-synced transaction:
 
 - `note`
 - `paymentType`
@@ -89,6 +89,10 @@ What the user **can** change on an external transaction:
 - Splits
 
 The frontend mirrors these rules by disabling the corresponding form fields and hiding the Delete button.
+
+The lock follows the row, not the account. A planned row, or a row the user typed (`accountType = system`), stays fully editable on an external account at any date: it can be created, edited, moved to or from another account, deleted and restored. The bank still owns the balance there, so such a row never changes `currentBalance` or the balance history from the account's seam on; before the seam it reshapes the derived history. Confirming a plan by hand on an external account makes it a `system` row; turning a real row back into a plan stays refused there.
+
+When the bank later reports a payment the user already typed on that account (same type, currency and amount, within `PLANNED_MATCH_WINDOW_DAYS`, and not before the seam when the bank row is from the seam on, since the bank never reports a payment from before it), the sync merges it into the user's row instead of adding a second one, after any planned row had its chance. The row becomes the bank's: bank date, provider type, locked like any bank row; category, tags, payee, splits and links stay. `manualMatch` on the transaction marks it. Unmatch (`POST /transactions/:id/unmatch`) splits them again: the user's row goes back to what they typed, keeping later edits, and the bank row is created beside it. If the bank withdraws the row (a cancelled pending payment, a Plaid removal), the user's row comes back the same way.
 
 ---
 
@@ -151,12 +155,12 @@ The type axis is **independent** of nature. On any Regular or Out-of-Wallet tran
 
 ```mermaid
 stateDiagram-v2
-    Expense --> Income: flip (system account only)
-    Income --> Expense: flip (system account only)
+    Expense --> Income: flip (not on a bank-synced row)
+    Income --> Expense: flip (not on a bank-synced row)
 ```
 
 - On **system accounts**, flipping is free.
-- On **external accounts** (monobank, enable-banking, lunchflow, walutomat), the type is **locked** — it reflects what the bank reported.
+- On **bank-synced rows** (monobank, enable-banking, lunchflow, walutomat), the type is **locked** — it reflects what the bank reported. A row the user typed on such an account flips freely.
 - On a **Transfer**, the type of each leg is determined by which leg you're looking at; flipping a leg's type does not behave intuitively today and is the topic of [§5.2](#52-why-the-asymmetry-feels-confusing).
 
 | State                 | `transactionType` | `transferNature`        | Notes                                             |
@@ -364,6 +368,7 @@ For engineers extending these rules, the canonical files are:
 | Concern                                       | File                                                                                                             |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Backend update entry                          | `packages/backend/src/services/transactions/update-transaction/update-transaction.ts`                            |
+| Bank row merged into a typed row, Unmatch     | `packages/backend/src/services/transactions/planned-matching/{manual-match,unmatch-transaction}.ts`              |
 | Transfer link/unlink                          | `packages/backend/src/services/transactions/link-transfer/`, `.../unlink-transfer/`                              |
 | External-account guard                        | `update-transaction.ts:51–84` (`validateTransaction`)                                                            |
 | Portfolio-link guard                          | `update-transaction.ts:92`                                                                                       |

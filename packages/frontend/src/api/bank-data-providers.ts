@@ -229,16 +229,25 @@ export const reconcileDuplicates = async ({
   return response;
 };
 
-export const loadTransactionsForPeriod = async (
-  connectionId: string,
-  accountId: string,
-  from: string,
-  to: string,
-): Promise<SyncJobResult> => {
+export const loadTransactionsForPeriod = async ({
+  connectionId,
+  accountId,
+  from,
+  to,
+  allHistory,
+}: {
+  connectionId: string;
+  accountId: string;
+  from: string;
+  to: string;
+  /** Load backwards from `to` and stop once the account's history ends. */
+  allHistory?: boolean;
+}): Promise<SyncJobResult> => {
   const response = await api.post(`/bank-data-providers/connections/${connectionId}/load-transactions-for-period`, {
     accountId,
     from,
     to,
+    allHistory,
   });
   return response;
 };

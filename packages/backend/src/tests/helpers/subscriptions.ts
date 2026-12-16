@@ -1,5 +1,5 @@
 import {
-  EntityLogoPayload,
+  EntityLogoWritePayload,
   RemindBeforePreset,
   SUBSCRIPTION_CANDIDATE_STATUS,
   SUBSCRIPTION_FREQUENCIES,
@@ -24,6 +24,7 @@ import type {
 import type { getSubscriptionsSummary as apiGetSubscriptionsSummary } from '@services/subscriptions/get-subscriptions-summary';
 import type { linkTransactionsToSubscription as apiLinkTransactions } from '@services/subscriptions/link-transactions';
 import type { markPeriodPaid as apiMarkPeriodPaid } from '@services/subscriptions/mark-period-paid';
+import type { getSubscriptionOccurrences as apiGetSubscriptionOccurrences } from '@services/subscriptions/recurring-occurrences';
 import type { resolveCandidate as apiResolveCandidate } from '@services/subscriptions/resolve-candidate';
 import type { revertPeriod as apiRevertPeriod } from '@services/subscriptions/revert-period';
 import type { skipPeriod as apiSkipPeriod } from '@services/subscriptions/skip-period';
@@ -33,7 +34,7 @@ import type { unlinkTransactionsFromSubscription as apiUnlinkTransactions } from
 
 import { makeRequest } from './common';
 
-interface CreateSubscriptionPayload extends EntityLogoPayload {
+interface CreateSubscriptionPayload extends EntityLogoWritePayload {
   name: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;
@@ -60,7 +61,7 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   autoRecord?: boolean;
 }
 
-interface UpdateSubscriptionPayload extends EntityLogoPayload {
+interface UpdateSubscriptionPayload extends EntityLogoWritePayload {
   name?: string;
   type?: SUBSCRIPTION_TYPES;
   transactionType?: TRANSACTION_TYPES;
@@ -285,6 +286,28 @@ export async function getUpcomingPayments<R extends boolean | undefined = undefi
     method: 'get',
     url: '/subscriptions/upcoming',
     payload: Object.keys(query).length ? query : undefined,
+    raw,
+  });
+}
+
+export async function getSubscriptionOccurrences<R extends boolean | undefined = undefined>({
+  from,
+  to,
+  excludePlanned,
+  raw,
+}: {
+  from: string;
+  to: string;
+  excludePlanned?: boolean;
+  raw?: R;
+}) {
+  const query: Record<string, string> = { from, to };
+  if (excludePlanned !== undefined) query.excludePlanned = String(excludePlanned);
+
+  return makeRequest<Awaited<ReturnType<typeof apiGetSubscriptionOccurrences>>, R>({
+    method: 'get',
+    url: '/subscriptions/occurrences',
+    payload: query,
     raw,
   });
 }

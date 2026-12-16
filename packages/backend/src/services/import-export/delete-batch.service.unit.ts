@@ -28,6 +28,9 @@ interface AbsorbParams {
 
 const findWithFiltersMock = jest.fn<() => Promise<MockRow[]>>();
 const transactionsFindAllMock = jest.fn<() => Promise<{ id: string; transferId: string }[]>>();
+const mergedRowsMock = jest.fn<() => Promise<{ id: string; accountId: string }[]>>();
+const rowRecheckMock = jest.fn<() => Promise<{ id: string; accountId: string; accountType: string; time: Date }[]>>();
+const accountsFindAllMock = jest.fn<() => Promise<{ id: string; type: string }[]>>();
 const updateTransactionsMock = jest.fn<(params: unknown) => Promise<unknown>>();
 const batchFindOneMock = jest.fn<(params: unknown) => Promise<MockBatch | null>>();
 const effectsFindAllMock = jest.fn<(params: unknown) => Promise<MockEffect[]>>();
@@ -53,9 +56,18 @@ jest.mock('@models/transactions.model', () => ({
 jest.mock('@models/transactions-query', () => ({
   __esModule: true,
   countTransactions: async () => 0,
-  findTransactions: async (params: { paranoid?: boolean }) =>
-    params.paranoid === false ? [] : transactionsFindAllMock(),
+  findTransactions: async (params: { paranoid?: boolean; attributes?: unknown }) => {
+    if (params.paranoid !== false) {
+      return JSON.stringify(params.attributes).includes('transferId') ? transactionsFindAllMock() : rowRecheckMock();
+    }
+    return JSON.stringify(params.attributes) === '["id","accountId"]' ? mergedRowsMock() : [];
+  },
   updateTransactions: (params: unknown) => updateTransactionsMock(params),
+}));
+
+jest.mock('@models/accounts.model', () => ({
+  __esModule: true,
+  default: { findAll: () => accountsFindAllMock() },
 }));
 
 jest.mock('@models/import-batches.model', () => ({
@@ -104,6 +116,7 @@ jest.mock('@services/common/with-transaction', () => ({
 import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { LockedError, ValidationError } from '@js/errors';
+import { Op } from 'sequelize';
 
 import { ImportBatchTooLargeError, deleteImportBatch } from './delete-batch.service';
 /* eslint-enable import/first */
@@ -123,10 +136,10 @@ function mockRows(count: number) {
   return rows;
 }
 
-/** The row-by-row path re-reads the batch for its closing pass, which finds it emptied. */
+/** The plan reads the rows before and after the locks; the closing pass finds the batch emptied. */
 function mockRowsDeletedOneByOne(rows: MockRow[]) {
   findWithFiltersMock.mockReset();
-  findWithFiltersMock.mockResolvedValueOnce(rows).mockResolvedValue([]);
+  findWithFiltersMock.mockResolvedValueOnce(rows).mockResolvedValueOnce(rows).mockResolvedValue([]);
 }
 
 function mockBatch({ importedAt, finishedAt }: { importedAt: Date; finishedAt: Date | null }): MockBatch {
@@ -141,6 +154,9 @@ describe('deleteImportBatch', () => {
     lockAccountRowMock.mockImplementation(async ({ accountId }) => ({ id: accountId, type: ACCOUNT_TYPES.system }));
     batchFindOneMock.mockResolvedValue(null);
     effectsFindAllMock.mockResolvedValue([]);
+    mergedRowsMock.mockResolvedValue([]);
+    rowRecheckMock.mockResolvedValue([]);
+    accountsFindAllMock.mockResolvedValue([]);
   });
 
   it('throws ImportBatchTooLargeError above the sync cap without deleting anything', async () => {
@@ -316,7 +332,17 @@ describe('deleteImportBatch', () => {
 
     await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID });
 
-    expect(batchFindOneMock).toHaveBeenCalledWith({ where: { userId: USER_ID, batchId: BATCH_ID }, lock: true });
+    // Accounts locked in sorted order before the batch row, and the rows re-read under both locks.
+    expect(batchFindOneMock.mock.calls).toEqual([
+      [{ where: { userId: USER_ID, batchId: BATCH_ID } }],
+      [{ where: { id: batch.id }, lock: true }],
+    ]);
+    const [unlockedBatchRead, batchLock] = batchFindOneMock.mock.invocationCallOrder;
+    const accountLocks = lockAccountRowMock.mock.invocationCallOrder;
+    expect(unlockedBatchRead!).toBeLessThan(accountLocks[0]!);
+    expect(accountLocks[1]!).toBeLessThan(batchLock!);
+    expect(batchLock!).toBeLessThan(findWithFiltersMock.mock.invocationCallOrder[1]!);
+    expect(batchLock!).toBeLessThan(effectsFindAllMock.mock.invocationCallOrder[1]!);
 
     const bulkDeleteOrder = bulkDeleteMock.mock.invocationCallOrder[0]!;
     const accountsLockedBeforeDelete = lockAccountRowMock.mock.calls
@@ -333,6 +359,81 @@ describe('deleteImportBatch', () => {
     expect(deleteAccountByIdMock.mock.calls).toEqual([[{ id: 'acc-3', userId: USER_ID }]]);
   });
 
+  it('refuses, without taking a lock out of order, when the locked re-read finds the batch on another account', async () => {
+    findWithFiltersMock.mockResolvedValueOnce([{ id: 'tx-0', accountId: 'acc-2' }]).mockResolvedValueOnce([
+      { id: 'tx-0', accountId: 'acc-2' },
+      { id: 'tx-1', accountId: 'acc-1' },
+    ]);
+
+    await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(LockedError);
+
+    expect(lockAccountRowMock.mock.calls).toEqual([[{ accountId: 'acc-2' }]]);
+    expect(updateTransactionsMock).not.toHaveBeenCalled();
+    expect(bulkDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it('ends as an empty undo when a concurrent undo removed the batch while this one waited for the locks', async () => {
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+    batchFindOneMock.mockResolvedValueOnce(batch).mockResolvedValueOnce(null);
+    effectsFindAllMock.mockResolvedValue([
+      { accountId: 'acc-1', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
+    ]);
+    findWithFiltersMock.mockResolvedValueOnce([{ id: 'tx-0', accountId: 'acc-1' }]).mockResolvedValue([]);
+
+    await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).resolves.toEqual({
+      deletedCount: 0,
+      deletedIds: [],
+    });
+
+    expect(bulkDeleteMock).not.toHaveBeenCalled();
+    expect(absorbMock).not.toHaveBeenCalled();
+    expect(batch.destroy).not.toHaveBeenCalled();
+  });
+
+  it('leaves a row a sync merged mid-job to the bank and drops its marker in the closing pass (background path)', async () => {
+    mockRowsDeletedOneByOne(mockRows(3));
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+    bulkDeleteMock
+      .mockResolvedValueOnce({ deletedCount: 1, deletedIds: ['tx-0'] })
+      .mockRejectedValueOnce(new ValidationError({ message: 'bank row' }));
+    mergedRowsMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: 'tx-1', accountId: 'acc-1' }]);
+    rowRecheckMock.mockResolvedValue([
+      { id: 'tx-1', accountId: 'acc-1', accountType: ACCOUNT_TYPES.monobank, time: new Date() },
+    ]);
+    accountsFindAllMock.mockResolvedValue([{ id: 'acc-1', type: ACCOUNT_TYPES.monobank }]);
+
+    const result = await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID, maxRows: Infinity });
+
+    expect(bulkDeleteMock.mock.calls.map(([params]) => params.transactionIds)).toEqual([['tx-0'], ['tx-1'], ['tx-2']]);
+    expect(updateTransactionsMock.mock.calls).toEqual([
+      [expect.objectContaining({ where: { id: { [Op.in]: ['tx-1'] } }, hooks: false })],
+    ]);
+    expect(batch.destroy).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ deletedCount: 2, deletedIds: ['tx-0', 'tx-2'] });
+  });
+
+  it('fails the background undo, without the closing pass, on a refusal for a row that is still a user row', async () => {
+    mockRowsDeletedOneByOne(mockRows(3));
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+    bulkDeleteMock
+      .mockResolvedValueOnce({ deletedCount: 1, deletedIds: ['tx-0'] })
+      .mockRejectedValueOnce(new ValidationError({ message: 'refused' }));
+    rowRecheckMock.mockResolvedValue([
+      { id: 'tx-1', accountId: 'acc-1', accountType: ACCOUNT_TYPES.system, time: new Date() },
+    ]);
+    accountsFindAllMock.mockResolvedValue([{ id: 'acc-1', type: ACCOUNT_TYPES.monobank }]);
+
+    await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID, maxRows: Infinity })).rejects.toThrow(
+      'refused',
+    );
+
+    expect(bulkDeleteMock).toHaveBeenCalledTimes(2);
+    expect(batch.destroy).not.toHaveBeenCalled();
+  });
+
   it('still resolves with the deleted rows when deleting a created account fails after commit', async () => {
     mockRows(2);
     mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
@@ -346,15 +447,35 @@ describe('deleteImportBatch', () => {
     expect(deleteAccountByIdMock).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects, without deleting or reversing anything, when a locked affected account is bank-linked', async () => {
+  it('deletes the rows but reverses no absorb on an account that is bank-linked now', async () => {
     mockRows(2);
     const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
     effectsFindAllMock.mockResolvedValue([
+      { accountId: 'acc-1', absorbedAmount: Money.fromDecimal(10), createdByImport: false },
       { accountId: 'acc-2', absorbedAmount: Money.fromDecimal(15), createdByImport: false },
     ]);
     lockAccountRowMock.mockImplementation(async ({ accountId }) => ({
       id: accountId,
       type: accountId === 'acc-2' ? ACCOUNT_TYPES.monobank : ACCOUNT_TYPES.system,
+    }));
+
+    await deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID });
+
+    expect(bulkDeleteMock).toHaveBeenCalledTimes(1);
+    expect(absorbMock.mock.calls.map(([params]) => params.accountId)).toEqual(['acc-1']);
+    expect(revalueMock).not.toHaveBeenCalled();
+    expect(batch.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects, without deleting or reversing anything, while a linked account awaits its first sync', async () => {
+    findWithFiltersMock.mockResolvedValue(
+      Array.from({ length: 101 }, (_, i) => ({ id: `tx-${i}`, accountId: 'acc-1' })),
+    );
+    const batch = mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
+    lockAccountRowMock.mockImplementation(async ({ accountId }) => ({
+      id: accountId,
+      type: ACCOUNT_TYPES.lunchflow,
+      externalData: { bankConnection: { balanceReconciliation: { pendingAbsorb: true } } },
     }));
 
     await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(ValidationError);
@@ -388,19 +509,16 @@ describe('deleteImportBatch', () => {
       expect(absorbMock).not.toHaveBeenCalled();
     });
 
-    it('refuses a batch holding a row dated from the seam on before the size cap queues it', async () => {
+    it('queues an oversized batch holding rows dated from the seam on', async () => {
       findWithFiltersMock.mockResolvedValue(
-        Array.from({ length: 101 }, (_, i) => ({
-          id: `tx-${i}`,
-          accountId: 'acc-1',
-          accountType: ACCOUNT_TYPES.system,
-          time: new Date(),
-        })),
+        Array.from({ length: 101 }, (_, i) => ({ id: `tx-${i}`, accountId: 'acc-1', time: new Date() })),
       );
       mockBatch({ importedAt: new Date(Date.now() - HOUR_MS), finishedAt: new Date() });
       mockSeamAccount();
 
-      await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(ValidationError);
+      await expect(deleteImportBatch({ userId: USER_ID, batchId: BATCH_ID })).rejects.toBeInstanceOf(
+        ImportBatchTooLargeError,
+      );
 
       expect(bulkDeleteMock).not.toHaveBeenCalled();
     });

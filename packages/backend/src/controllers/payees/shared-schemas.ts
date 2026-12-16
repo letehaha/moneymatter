@@ -1,6 +1,6 @@
 import { CATEGORIZATION_MODE } from '@bt/shared/types';
 import { recordId, uniqueRecordIds } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields } from '@controllers/common/logo-fields.schema';
+import { logoFieldsShape, logoImageSchema, refineLogoFields } from '@controllers/common/logo-fields.schema';
 import { locationSchema } from '@controllers/transactions.controller/schemas';
 import { z } from 'zod';
 
@@ -21,7 +21,7 @@ export const updatePayeeBodyShape = {
 };
 
 export const updatePayeeBodySchema = z
-  .object(updatePayeeBodyShape)
+  .object({ ...updatePayeeBodyShape, logoImage: logoImageSchema })
   .superRefine((data, ctx) => refineLogoFields({ data, ctx }));
 
 export const bulkUpdateCategorizationModeBodySchema = z.object({

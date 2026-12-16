@@ -49,37 +49,40 @@ describe('Attachments orphan sweep', () => {
     expect(await storedIds()).toEqual([live.attachmentId]);
   });
 
-  it('deletes a logo image blob no row references and keeps a referenced one', async () => {
-    const tracker = await helpers.createTracker({ name: 'Logo', logoImage: PNG_1X1_DATA_URL, raw: true });
+  it('deletes a logo image blob no row references and keeps every referenced one, trashed owners included', async () => {
+    const [tracker, goal, currency, portfolio, deal] = await Promise.all([
+      helpers.createTracker({ name: 'Logo', logoImage: PNG_1X1_DATA_URL, raw: true }),
+      helpers.createGoal({ payload: { logoImage: PNG_1X1_DATA_URL }, raw: true }),
+      helpers.createCustomCurrency({
+        payload: { code: 'SAT', name: 'Satoshi', decimals: 8, rate: { value: 1 }, logoImage: PNG_1X1_DATA_URL },
+        raw: true,
+      }),
+      helpers.createPortfolio({ raw: true }),
+      helpers.createVentureDeal({ payload: helpers.buildVentureDealPayload(), raw: true }),
+    ]);
+    expect(goal.logoImageId).not.toBeNull();
+    expect(currency.logoImageId).not.toBeNull();
+
+    const [withPortfolioLogo, withDealLogo] = await Promise.all([
+      helpers.updatePortfolio({ portfolioId: portfolio.id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true }),
+      helpers.updateVentureDeal({ dealId: deal.id, payload: { logoImage: PNG_1X1_DATA_URL }, raw: true }),
+    ]);
+    await helpers.deletePortfolio({ portfolioId: portfolio.id, raw: true });
+    await helpers.deleteVentureDeal({ dealId: deal.id, raw: true });
     await putObject({ key: `logos/${uuidv7()}`, body: PNG_BYTES, contentType: 'image/png' });
 
     const result = await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 });
 
-    expect(result).toEqual({ deleted: 1, scanned: 2 });
-    expect(await storedIds()).toEqual([tracker.logoImageId]);
-  });
-
-  it("keeps a goal's custom logo", async () => {
-    const goal = await helpers.createGoal({ payload: { logoImage: PNG_1X1_DATA_URL }, raw: true });
-    expect(goal.logoImageId).not.toBeNull();
-
-    const result = await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 });
-
-    expect(result).toEqual({ deleted: 0, scanned: 1 });
-    expect(await storedIds()).toEqual([goal.logoImageId]);
-  });
-
-  it("keeps a custom currency's logo", async () => {
-    const currency = await helpers.createCustomCurrency({
-      payload: { code: 'SAT', name: 'Satoshi', decimals: 8, rate: { value: 1 }, logoImage: PNG_1X1_DATA_URL },
-      raw: true,
-    });
-    expect(currency.logoImageId).not.toBeNull();
-
-    const result = await attachmentsOrphanSweepCron.triggerManualSync({ minAgeMs: 0 });
-
-    expect(result).toEqual({ deleted: 0, scanned: 1 });
-    expect(await storedIds()).toEqual([currency.logoImageId]);
+    expect(result).toEqual({ deleted: 1, scanned: 6 });
+    expect((await storedIds()).toSorted()).toEqual(
+      [
+        tracker.logoImageId,
+        goal.logoImageId,
+        currency.logoImageId,
+        withPortfolioLogo.logoImageId,
+        withDealLogo.logoImageId,
+      ].toSorted(),
+    );
   });
 
   it('leaves a fresh orphan alone under the default minimum age', async () => {

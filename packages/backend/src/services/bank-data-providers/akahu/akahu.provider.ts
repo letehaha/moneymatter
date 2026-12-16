@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BANK_PROVIDER_TYPE, type RecordId } from '@bt/shared/types';
+import { ACCOUNT_TYPES, BANK_PROVIDER_TYPE, type RecordId } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { BadRequestError, ForbiddenError, ValidationError } from '@js/errors';
@@ -177,7 +177,7 @@ export class AkahuProvider extends BaseBankDataProvider {
         const credentials = await this.getValidatedCredentials(connectionId);
         const apiClient = new AkahuApiClient(credentials);
 
-        // An account with nothing stored yet is a backfill: fetch everything
+        // An account without a sync anchor is a backfill: fetch everything
         // Akahu serves for a personal app (730 days) and don't consume plans.
         const hasHistory = (await findSyncAnchor({ account, to: new Date() })) !== null;
         const newestImported =
@@ -186,7 +186,12 @@ export class AkahuProvider extends BaseBankDataProvider {
             planned: 'exclude',
             access: 'unscoped-internal',
             balanceAdjustments: 'include',
-            where: { accountId: account.id, originalId: { [Op.ne]: null }, time: { [Op.lte]: new Date() } },
+            where: {
+              accountId: account.id,
+              accountType: { [Op.ne]: ACCOUNT_TYPES.system },
+              originalId: { [Op.ne]: null },
+              time: { [Op.lte]: new Date() },
+            },
             order: [['time', 'DESC']],
           }));
         const start = newestImported

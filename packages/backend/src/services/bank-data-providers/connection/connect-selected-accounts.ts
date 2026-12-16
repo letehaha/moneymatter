@@ -367,7 +367,15 @@ const createAccountsForConnection = withTransaction(
           creditLimit,
           refCreditLimit,
           externalId: providerAccount.externalId,
-          externalData: { ...providerAccount.metadata, ...(currencyFallback && { currencyFallback }) },
+          externalData: {
+            ...providerAccount.metadata,
+            ...(currencyFallback && { currencyFallback }),
+            balanceHistory: {
+              startsOn: null,
+              connectedAt: now.toISOString(),
+              connectBalanceReported: providerAccount.balance !== null,
+            },
+          },
           bankDataProviderConnectionId: connectionId,
         });
         createdAccounts.push(newAccount);

@@ -9,6 +9,7 @@ import {
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import { PNG_1X1_DATA_URL, WEBP_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 
 const createDealWithLinkedTx = async () => {
@@ -335,9 +336,21 @@ describe('Venture Deals E2E', () => {
   });
 
   describe('deal logo', () => {
-    it('sets, swaps and clears the logo', async () => {
+    it('sets, swaps, recolors, keeps and clears the logo, and stores and deletes an uploaded image', async () => {
       const deal = await helpers.createVentureDeal({ payload: helpers.buildVentureDealPayload(), raw: true });
       expect(deal.logoDomain).toBeNull();
+
+      const noMonogram = await helpers.updateVentureDeal({
+        dealId: deal.id,
+        payload: { logoColor: '#7355be' },
+      });
+      expect(noMonogram.statusCode).toBe(ERROR_CODES.ValidationError);
+
+      const twoTypes = await helpers.updateVentureDeal({
+        dealId: deal.id,
+        payload: { logoDomain: 'stripe.com', logoInitials: 'ST' },
+      });
+      expect(twoTypes.statusCode).toBe(ERROR_CODES.ValidationError);
 
       const withBrand = await helpers.updateVentureDeal({
         dealId: deal.id,
@@ -346,6 +359,9 @@ describe('Venture Deals E2E', () => {
       });
       expect(withBrand.logoDomain).toBe('stripe.com');
 
+      const renamed = await helpers.updateVentureDeal({ dealId: deal.id, payload: { name: 'Renamed' }, raw: true });
+      expect(renamed).toMatchObject({ name: 'Renamed', logoDomain: 'stripe.com' });
+
       const withMonogram = await helpers.updateVentureDeal({
         dealId: deal.id,
         payload: { logoInitials: 'ST', logoColor: '#7355be' },
@@ -353,51 +369,46 @@ describe('Venture Deals E2E', () => {
       });
       expect(withMonogram).toMatchObject({ logoDomain: null, logoInitials: 'ST', logoColor: '#7355be' });
 
+      const recolored = await helpers.updateVentureDeal({
+        dealId: deal.id,
+        payload: { logoColor: '#16a34a' },
+        raw: true,
+      });
+      expect(recolored).toMatchObject({ logoInitials: 'ST', logoColor: '#16a34a' });
+
       const cleared = await helpers.updateVentureDeal({
         dealId: deal.id,
         payload: { logoDomain: null, logoInitials: null, logoIcon: null },
         raw: true,
       });
       expect(cleared).toMatchObject({ logoDomain: null, logoInitials: null, logoColor: null, logoIcon: null });
-    });
 
-    it('recolors a stored monogram and rejects a color with nothing to paint', async () => {
-      const created = await helpers.createVentureDeal({ payload: helpers.buildVentureDealPayload(), raw: true });
-
-      const noMonogram = await helpers.updateVentureDeal({
-        dealId: created.id,
-        payload: { logoColor: '#7355be' },
-      });
-      expect(noMonogram.statusCode).toBe(ERROR_CODES.ValidationError);
-
-      await helpers.updateVentureDeal({ dealId: created.id, payload: { logoInitials: 'ST' }, raw: true });
-      const recolored = await helpers.updateVentureDeal({
-        dealId: created.id,
-        payload: { logoColor: '#16a34a' },
+      await helpers.updateVentureDeal({
+        dealId: deal.id,
+        payload: { logoInitials: 'ST', logoColor: '#7355be' },
         raw: true,
       });
-      expect(recolored).toMatchObject({ logoInitials: 'ST', logoColor: '#16a34a' });
-    });
-
-    it('keeps the logo on a non-logo update', async () => {
-      const created = await helpers.createVentureDeal({ payload: helpers.buildVentureDealPayload(), raw: true });
-
-      await helpers.updateVentureDeal({ dealId: created.id, payload: { logoDomain: 'example.com' }, raw: true });
-
-      const renamed = await helpers.updateVentureDeal({ dealId: created.id, payload: { name: 'Renamed' }, raw: true });
-
-      expect(renamed).toMatchObject({ name: 'Renamed', logoDomain: 'example.com' });
-    });
-
-    it('rejects two logo types in one request', async () => {
-      const deal = await helpers.createVentureDeal({ payload: helpers.buildVentureDealPayload(), raw: true });
-
-      const response = await helpers.updateVentureDeal({
+      const uploaded = await helpers.updateVentureDeal({
         dealId: deal.id,
-        payload: { logoDomain: 'stripe.com', logoInitials: 'ST' },
+        payload: { logoImage: PNG_1X1_DATA_URL },
+        raw: true,
       });
+      expect(uploaded).toMatchObject({ logoDomain: null, logoInitials: null, logoColor: null, logoIcon: null });
+      expect(await helpers.isLogoImageStored({ id: uploaded.logoImageId! })).toBe(true);
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+      const replaced = await helpers.updateVentureDeal({
+        dealId: deal.id,
+        payload: { logoImage: WEBP_1X1_DATA_URL },
+        raw: true,
+      });
+      expect(replaced.logoImageId).not.toBe(uploaded.logoImageId);
+      expect(await helpers.isLogoImageStored({ id: uploaded.logoImageId! })).toBe(false);
+
+      await helpers.deleteVentureDeal({ dealId: deal.id, raw: true });
+      expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(true);
+
+      await helpers.deleteVentureDeal({ dealId: deal.id, force: true, raw: true });
+      expect(await helpers.isLogoImageStored({ id: replaced.logoImageId! })).toBe(false);
     });
   });
 

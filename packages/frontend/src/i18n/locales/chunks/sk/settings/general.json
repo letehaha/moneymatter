@@ -118,6 +118,11 @@
         "successNotification": "Nastavenie nadchádzajúcich transakcií aktualizované",
         "errorNotification": "Nastavenie nadchádzajúcich transakcií sa nepodarilo aktualizovať"
       },
+      "forceIncludeScheduled": {
+        "label": "Zahrnúť naplánované transakcie do všetkých widgetov",
+        "description": "Widgety na nástenke započítavajú plánované transakcie a opakované platby. Tempo výdavkov má vlastné nastavenie.",
+        "successNotification": "Nastavenie uložené"
+      },
       "transactionFields": {
         "label": "Voliteľné polia transakcie",
         "description": "Pre tieto polia ponúknite vo formulári transakcie tlačidlo na rýchle pridanie. Pole, ktoré už má hodnotu, sa zobrazuje vždy.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "V aplikácíí",
         "push": "Push (aplikácia pre iOS)",
-        "email": "E-mail"
+        "email": "E-mail",
+        "browser": "Prehliadač"
       },
       "categories": {
         "watchlistAlerts": {

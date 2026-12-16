@@ -836,7 +836,8 @@
       "badgeTooltip": "1 categoría excluida de este widget | {count} categorías excluidas de este widget",
       "andMore": "y {count} más",
       "clearAll": "Borrar todo",
-      "countExcluded": "1 categoría excluida | {count} categorías excluidas"
+      "countExcluded": "1 categoría excluida | {count} categorías excluidas",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Registrar pago",

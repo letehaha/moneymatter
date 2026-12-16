@@ -9,9 +9,9 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { Separator } from '@/components/lib/ui/separator';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
-import IncludePlannedMenuItem from '@/components/widgets/components/include-planned-menu-item.vue';
+import IncludeScheduledMenuItems from '@/components/widgets/components/include-scheduled-menu-items.vue';
 import { useDashboardWidgetSize } from '@/components/widgets/dashboard-widget-context';
-import { useIncludePlannedConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
+import { useScheduledConfig, useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { useFormatCurrency } from '@/composable/formatters';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { cn } from '@/lib/utils';
@@ -76,7 +76,7 @@ const TALL_MIN_H = 12;
 
 const visibleSlots = computed(() => ((widgetConfigRef?.value?.h ?? 0) >= TALL_MIN_H ? 16 : 7));
 
-const { includePlanned } = useIncludePlannedConfig();
+const { includePlanned, includeRecurring, isReady: isScheduledConfigReady } = useScheduledConfig();
 
 const { isOn: showTrend, setFlag: setShowTrend } = useWidgetConfigFlag({
   key: 'showTrend',
@@ -87,6 +87,8 @@ const { spendingByCategory, trendByCategory, isTrendFetching, isFetching, hasDat
   selectedPeriod: () => props.selectedPeriod,
   categoryIds: selectedCategoryIds,
   includePlanned,
+  includeRecurring,
+  isScheduledConfigReady,
   showTrend,
 });
 
@@ -144,7 +146,9 @@ const ghostSlotCount = computed(() => {
   if (count < visibleSlots.value) return visibleSlots.value - count;
   return count > visibleSlots.value && canAddCategory.value ? 1 : 0;
 });
-const isInitialLoading = computed(() => isFetching.value && !hasData.value && selectedCategoryIds.value.length > 0);
+const isInitialLoading = computed(
+  () => (isFetching.value || !isScheduledConfigReady.value) && !hasData.value && selectedCategoryIds.value.length > 0,
+);
 
 const pickerOpen = ref(false);
 // Category ID being replaced, or null for "add new"
@@ -360,7 +364,7 @@ const navigateToTransactions = ({ categoryId }: { categoryId: string }) => {
                   @update:model-value="(value: boolean) => setShowTrend({ value })"
                 />
               </div>
-              <IncludePlannedMenuItem test-id-prefix="cst" />
+              <IncludeScheduledMenuItems test-id-prefix="cst" />
             </div>
           </template>
 

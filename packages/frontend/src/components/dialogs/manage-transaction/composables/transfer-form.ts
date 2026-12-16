@@ -13,8 +13,6 @@ export const useTransferFormLogic = ({
   isTransferTx,
   isRecordBankLocked,
   isOppositeBankLocked,
-  isRecordOnBankAccount,
-  isOppositeOnBankAccount,
   transaction,
   oppositeTransaction,
   linkedTransaction,
@@ -22,12 +20,9 @@ export const useTransferFormLogic = ({
 }: {
   form: Ref<UI_FORM_STRUCT>;
   isTransferTx: Ref<boolean>;
-  /** The leg's amount is bank-owned. */
+  /** The leg is a bank row: its amount and account are bank-owned. */
   isRecordBankLocked: Ref<boolean>;
   isOppositeBankLocked: Ref<boolean>;
-  /** The leg sits on a bank-linked account, so it can never move to another one. */
-  isRecordOnBankAccount: Ref<boolean>;
-  isOppositeOnBankAccount: Ref<boolean>;
   transaction: TransactionModel | undefined;
   oppositeTransaction: TransactionModel | undefined;
   linkedTransaction: Ref<TransactionModel | null>;
@@ -75,12 +70,11 @@ export const useTransferFormLogic = ({
   );
 
   const fromAccountFieldDisabled = computed(() => {
-    if (isRecordOnBankAccount.value) {
+    if (isRecordBankLocked.value) {
       if (!isTransferTx.value) return true;
       if (transaction?.transactionType === TRANSACTION_TYPES.expense) return true;
     }
-    if (isOppositeOnBankAccount.value && oppositeTransaction?.transactionType === TRANSACTION_TYPES.expense)
-      return true;
+    if (isOppositeBankLocked.value && oppositeTransaction?.transactionType === TRANSACTION_TYPES.expense) return true;
     if (isTransferTx.value && linkedTransaction.value) return true;
     return false;
   });
@@ -88,11 +82,11 @@ export const useTransferFormLogic = ({
   const toAccountFieldDisabled = computed(() => {
     // A loan payment reaches the Transfer tab only when its loan account or loan leg is unknown here.
     if (transaction?.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan) return true;
-    if (isRecordOnBankAccount.value) {
+    if (isRecordBankLocked.value) {
       if (!isTransferTx.value) return true;
       if (transaction?.transactionType === TRANSACTION_TYPES.income) return true;
     }
-    if (isOppositeOnBankAccount.value) {
+    if (isOppositeBankLocked.value) {
       if (oppositeTransaction?.transactionType === TRANSACTION_TYPES.income) return true;
     }
     if (isTransferTx.value && linkedTransaction.value) return true;

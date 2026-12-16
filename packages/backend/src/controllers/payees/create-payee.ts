@@ -1,6 +1,6 @@
 import { CATEGORIZATION_MODE } from '@bt/shared/types';
 import { recordId } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields } from '@controllers/common/logo-fields.schema';
+import { logoFieldsShape, logoImageSchema, refineLogoFields } from '@controllers/common/logo-fields.schema';
 import { createController } from '@controllers/helpers/controller-factory';
 import { locationSchema } from '@controllers/transactions.controller/schemas';
 import * as payeesService from '@services/payees';
@@ -19,6 +19,7 @@ const schema = z.object({
       // A key that sets a value stamps logoSource 'manual' on the new Payee;
       // absent keys leave the logo unset for the background resolver to fill in.
       ...logoFieldsShape,
+      logoImage: logoImageSchema,
     })
     .superRefine((data, ctx) => refineLogoFields({ data, ctx })),
 });
@@ -35,6 +36,7 @@ export default createController(schema, async ({ user, body }) => {
     logoInitials: body.logoInitials,
     logoColor: body.logoColor,
     logoIcon: body.logoIcon,
+    logoImage: body.logoImage,
   });
   return { data: serializePayee(payee), statusCode: 201 };
 });

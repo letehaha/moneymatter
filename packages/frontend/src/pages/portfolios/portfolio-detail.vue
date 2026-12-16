@@ -204,7 +204,7 @@ import { useScrollAreaContainer } from '@/composable/scroll-area-container';
 import { isResourceMissingError } from '@/js/errors';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
-import { FEATURES, type Feature, type NonImageLogoPayload } from '@bt/shared/types';
+import { FEATURES, type Feature, type EntityLogoWritePayload } from '@bt/shared/types';
 import { useElementSize } from '@vueuse/core';
 import {
   AlertCircleIcon,
@@ -236,7 +236,7 @@ const { data: portfolio, isLoading, isError, error, refetch } = usePortfolio(por
 const { data: holdings } = useHoldings(portfolioId);
 
 const updatePortfolio = useUpdatePortfolio();
-const saveLogo = ({ payload }: { payload: NonImageLogoPayload }) =>
+const saveLogo = ({ payload }: { payload: EntityLogoWritePayload }) =>
   updatePortfolio.mutateAsync({ portfolioId: portfolioId.value, ...payload });
 
 const isNotFound = computed(() => isError.value && isResourceMissingError(error.value));

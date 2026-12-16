@@ -11,7 +11,7 @@ import {
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
 import { currencyCode, dateBound, recordId, withDateOrder } from '@common/lib/zod/custom-types';
-import { logoFieldsShape, refineLogoFields } from '@controllers/common/logo-fields.schema';
+import { logoFieldsShape, logoImageSchema, refineLogoFields } from '@controllers/common/logo-fields.schema';
 import { t } from '@i18n/index';
 import {
   findRecurrenceProblem,
@@ -39,6 +39,11 @@ const matchingRuleSchema = z.discriminatedUnion('field', [
   }),
   z.object({
     field: z.literal('accountId'),
+    operator: z.literal('equals'),
+    value: recordId(),
+  }),
+  z.object({
+    field: z.literal('payeeId'),
     operator: z.literal('equals'),
     value: recordId(),
   }),
@@ -183,7 +188,7 @@ export const createSubscriptionBodyShape = {
 };
 
 export const createSubscriptionBodySchema = withDateOrder(
-  z.object(createSubscriptionBodyShape).superRefine((data, ctx) => {
+  z.object({ ...createSubscriptionBodyShape, logoImage: logoImageSchema }).superRefine((data, ctx) => {
     refineLogoFields({ data, ctx });
     refineRecurrence({ data, ctx, partial: false });
 
@@ -285,7 +290,7 @@ export const updateSubscriptionBodyShape = {
 };
 
 export const updateSubscriptionBodySchema = withDateOrder(
-  z.object(updateSubscriptionBodyShape).superRefine((data, ctx) => {
+  z.object({ ...updateSubscriptionBodyShape, logoImage: logoImageSchema }).superRefine((data, ctx) => {
     refineLogoFields({ data, ctx });
     refineRecurrence({ data, ctx, partial: true });
 

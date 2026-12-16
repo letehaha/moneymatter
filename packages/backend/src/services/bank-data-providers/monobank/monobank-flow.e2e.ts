@@ -1,4 +1,12 @@
-import { ACCOUNT_STATUSES, API_ERROR_CODES, API_RESPONSE_STATUS, BANK_PROVIDER_TYPE, asCents } from '@bt/shared/types';
+import {
+  ACCOUNT_STATUSES,
+  API_ERROR_CODES,
+  API_RESPONSE_STATUS,
+  BANK_PROVIDER_TYPE,
+  MONOBANK_HISTORY_END_EMPTY_REQUESTS,
+  MONOBANK_HISTORY_START,
+  asCents,
+} from '@bt/shared/types';
 import { NONEXISTENT_ID, generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
@@ -24,6 +32,7 @@ import {
   getMonobankTransactionsMock,
 } from '@tests/mocks/monobank/mock-api';
 import { Job } from 'bullmq';
+import { addDays, addYears, subDays } from 'date-fns';
 import { HttpResponse, http } from 'msw';
 import { Op } from 'sequelize';
 
@@ -1354,6 +1363,99 @@ describe('Monobank Data Provider E2E', () => {
       expect(syncStatus.status).toBe(SyncStatus.FAILED);
       expect(syncStatus.error).toBe(t({ key: 'bankDataProviders.monobank.accountReconnectRequired' }));
       expect(syncStatus.error).not.toContain("invalid 'account'");
+    });
+  });
+
+  describe('Load transactions for period', () => {
+    it('loads more than 1 year in 31-day batches, but nothing before Monobank existed', async () => {
+      const { connectionId } = await helpers.bankDataProviders.connectProvider({
+        providerType: BANK_PROVIDER_TYPE.MONOBANK,
+        credentials: { apiToken: VALID_MONOBANK_TOKEN },
+        raw: true,
+      });
+      const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
+        connectionId,
+        raw: true,
+      });
+      const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+        connectionId,
+        accountExternalIds: [externalAccounts[0]!.externalId],
+        raw: true,
+      });
+      const accountId = syncedAccounts[0]!.id;
+
+      const beforeLaunch = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId,
+        from: subDays(new Date(MONOBANK_HISTORY_START), 1).toISOString(),
+        to: new Date().toISOString(),
+      });
+      expect(beforeLaunch.status).toEqual(ERROR_CODES.ValidationError);
+
+      let statementCalls = 0;
+      let nonEmptyCall = 0;
+      const [historicalTx] = helpers.monobank.mockedTransactionData(1);
+      global.mswMockServer.use(
+        http.get(MONOBANK_URLS_MOCK.personalStatement, () => {
+          statementCalls++;
+          return HttpResponse.json(statementCalls === nonEmptyCall ? [historicalTx] : []);
+        }),
+      );
+
+      // "All available" sends exactly MONOBANK_HISTORY_START as `from`.
+      const atLaunch = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId,
+        from: MONOBANK_HISTORY_START,
+        to: addDays(new Date(MONOBANK_HISTORY_START), 5).toISOString(),
+        raw: true,
+      });
+      expect(atLaunch.totalBatches).toBe(1);
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({
+        connectionId,
+        jobGroupId: atLaunch.jobGroupId!,
+        timeoutMs: 10000,
+      });
+
+      const loadResult = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId,
+        from: subDays(new Date(), 400).toISOString(),
+        // A future `to` is clamped to now, so it can't add batches.
+        to: addYears(new Date(), 1).toISOString(),
+        raw: true,
+      });
+      expect(loadResult.totalBatches).toBe(13);
+
+      const jobResult = await helpers.bankDataProviders.waitForSyncJobsToComplete({
+        connectionId,
+        jobGroupId: loadResult.jobGroupId!,
+        timeoutMs: 20000,
+      });
+      expect(jobResult.status).toBe('completed');
+      expect(statementCalls).toBe(14); // 1 at launch + 13; a plain period load never stops early
+
+      // "All available": 13 batches newest first, data only in the 2nd, so the 6-empty streak starts after it.
+      statementCalls = 0;
+      nonEmptyCall = 2;
+      const allHistory = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId,
+        from: subDays(new Date(), 400).toISOString(),
+        to: new Date().toISOString(),
+        allHistory: true,
+        raw: true,
+      });
+      expect(allHistory.totalBatches).toBe(13);
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({
+        connectionId,
+        jobGroupId: allHistory.jobGroupId!,
+        timeoutMs: 20000,
+      });
+      await helpers.bankDataProviders.waitForAccountsSyncToSettle({ timeoutMs: 20000 });
+      expect(statementCalls).toBe(2 + MONOBANK_HISTORY_END_EMPTY_REQUESTS);
+      const { accounts } = await helpers.bankDataProviders.getAccountsSyncStatus({ raw: true });
+      expect(accounts.find((a: { accountId: string }) => a.accountId === accountId)?.status).toBe('completed');
     });
   });
 });

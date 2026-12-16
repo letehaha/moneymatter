@@ -160,6 +160,10 @@ export interface TransactionModel {
   interestAmount: number | null;
   /** Serializer-derived: set when a bank transaction merged into this row while it was planned. */
   plannedMerge?: { mergedAt: string } | null;
+  /** Serializer-derived: set while a bank transaction is merged into this row the user typed by hand. Null after an unlink. */
+  manualMatch?: { matchedAt: string } | null;
+  /** List and detail reads: a balance adjustment the server refuses to edit or delete (bank account, from the seam on). */
+  isLockedBalanceAdjustment?: boolean;
   /** Serializer-derived: the bank has not booked this row yet. */
   isPending?: boolean;
   /** Serializer-derived, on a valuation: the value, in the account currency, the account holds at the end of `valueDate`. */
@@ -448,7 +452,13 @@ export interface BulkDeleteTransactionsResponse {
 export type GetRefundRecommendationsResponse = TransactionModel[];
 
 /**
- * A bank transaction merges into a planned one only when their dates are at most
- * this many days apart. The frontend uses it to flag plans whose window has passed.
+ * A bank transaction merges into a planned or hand-typed one only when their dates are at
+ * most this many days apart. The frontend uses it to flag plans whose window has passed.
  */
 export const PLANNED_MATCH_WINDOW_DAYS = 7;
+
+/** `POST /transactions/:id/unmatch`: the user's row as they typed it, and the bank row created again beside it. */
+export interface UnmatchTransactionResponse {
+  transaction: TransactionModel;
+  bankTransaction: TransactionModel;
+}

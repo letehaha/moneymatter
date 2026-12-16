@@ -3,6 +3,7 @@ import { connection } from '@models/index';
 import { getExchangeRatesForDate } from '@root/services/exchange-rates';
 import { editUserExchangeRates, removeUserExchangeRates } from '@root/services/user-exchange-rate';
 import { format, startOfDay } from 'date-fns';
+import { QueryTypes } from 'sequelize';
 
 import { makeRequest } from './common';
 
@@ -90,14 +91,28 @@ export async function syncExchangeRates() {
   });
 }
 
+const deleteRatesForDays = async ({ days }: { days: string[] }) => {
+  await connection.sequelize.query(`DELETE FROM "ExchangeRates" WHERE "date"::date = ANY(ARRAY[:days]::date[])`, {
+    replacements: { days },
+  });
+};
+
+/** Rows a day held before the first seed of it in this file: the historical seed lives on one past day. */
+const originalRatesByDay = new Map<string, Record<string, unknown>[]>();
+
 /**
  * `ExchangeRates` survives the between-test truncation and the global cleanup only
  * drops today and later, so past dates a test seeded must be cleared by the test.
+ * A day seeded through `seedUsdExchangeRates` gets back the rows it held before.
  */
 export async function clearExchangeRatesForDates({ dates }: { dates: Date[] }) {
-  await connection.sequelize.query(`DELETE FROM "ExchangeRates" WHERE "date"::date = ANY(ARRAY[:days]::date[])`, {
-    replacements: { days: dates.map((date) => format(date, 'yyyy-MM-dd')) },
-  });
+  const days = dates.map((date) => format(date, 'yyyy-MM-dd'));
+  await deleteRatesForDays({ days });
+
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const original = days.flatMap((day) => (day < today ? (originalRatesByDay.get(day) ?? []) : []));
+  for (const day of days) originalRatesByDay.delete(day);
+  if (original.length) await connection.sequelize.getQueryInterface().bulkInsert('ExchangeRates', original);
 }
 
 /**
@@ -107,7 +122,15 @@ export async function clearExchangeRatesForDates({ dates }: { dates: Date[] }) {
  */
 export async function seedUsdExchangeRates({ date, ratesPerUsd }: { date: Date; ratesPerUsd: Record<string, number> }) {
   const day = startOfDay(date);
-  await clearExchangeRatesForDates({ dates: [day] });
+  const dayKey = format(day, 'yyyy-MM-dd');
+  if (!originalRatesByDay.has(dayKey)) {
+    const rows: Record<string, unknown>[] = await connection.sequelize.query(
+      `SELECT "baseCode", "quoteCode", "date", "rate", "source" FROM "ExchangeRates" WHERE "date"::date = :day::date`,
+      { replacements: { day: dayKey }, type: QueryTypes.SELECT },
+    );
+    originalRatesByDay.set(dayKey, rows);
+  }
+  await deleteRatesForDays({ days: [dayKey] });
 
   for (const [quoteCode, rate] of Object.entries(ratesPerUsd)) {
     await connection.sequelize.query(

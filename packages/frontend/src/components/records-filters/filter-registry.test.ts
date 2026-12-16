@@ -49,6 +49,14 @@ describe('FILTER_REGISTRY', () => {
     it('treats a whitespace-only search as inactive', () => {
       expect(FILTER_REGISTRY.search.isActive(makeFilters({ search: '   ' }))).toBe(false);
     });
+
+    it('treats excludedTagIds alone as active tags filter and clears them in defaultSlice', () => {
+      const narrowed = makeFilters({ excludedTagIds: ['tag-1'] });
+      expect(EXTRA_FILTERS.tags.isActive(narrowed)).toBe(true);
+
+      const reset = { ...narrowed, ...EXTRA_FILTERS.tags.defaultSlice() };
+      expect(EXTRA_FILTERS.tags.isActive(reset)).toBe(false);
+    });
   });
 
   describe('defaultSlice', () => {

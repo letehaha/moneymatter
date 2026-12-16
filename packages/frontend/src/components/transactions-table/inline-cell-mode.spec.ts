@@ -11,7 +11,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { TABLE_COLUMN } from './columns';
-import { type InlineCellMode, getBankLockCopy, getInlineCellMode } from './inline-cell-mode';
+import { type InlineCellMode, getInlineCellMode } from './inline-cell-mode';
 
 const manual = { type: ACCOUNT_TYPES.system, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
 const bank = { type: ACCOUNT_TYPES.monobank, accountCategory: ACCOUNT_CATEGORIES.general } as AccountModel;
@@ -65,8 +65,14 @@ describe('getInlineCellMode', () => {
     ['manual row', { tx: buildTx(), account: manual }, 'e e e e e e e'],
     ['bank-connected row', { tx: buildTx(), account: bank }, 'b b e e b e e'],
     ['planned row on a bank account', { tx: buildTx({ isPlanned: true }), account: bank }, 'e e e e e e e'],
-    ['manual row before the bank seam', { tx: buildTx(preSeam), account: seamBank }, 'e b e e e e e'],
-    ['manual row at the bank seam', { tx: buildTx(atSeam), account: seamBank }, 'b b e e b e e'],
+    ['manual row before the bank seam', { tx: buildTx(preSeam), account: seamBank }, 'e e e e e e e'],
+    ['manual row at the bank seam', { tx: buildTx(atSeam), account: seamBank }, 'e e e e e e e'],
+    [
+      'locked balance adjustment',
+      { tx: buildTx({ ...atSeam, isLockedBalanceAdjustment: true }), account: seamBank },
+      'b b e e b e e',
+    ],
+    ['manual row on a bank account without a seam', { tx: buildTx(atSeam), account: bank }, 'e e e e e e e'],
     [
       'bank row before the bank seam',
       { tx: buildTx({ ...preSeam, accountType: ACCOUNT_TYPES.monobank }), account: seamBank },
@@ -80,7 +86,7 @@ describe('getInlineCellMode', () => {
         oppositeTx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         oppositeAccount: seamBank,
       },
-      'd b n n d e e',
+      'd d n n d e e',
     ],
     [
       'transfer leg to a manual row at the seam',
@@ -90,7 +96,7 @@ describe('getInlineCellMode', () => {
         oppositeTx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         oppositeAccount: seamBank,
       },
-      'b b n n b e e',
+      'd d n n d e e',
     ],
     [
       'pre-seam manual leg on the linked account, other leg on a manual account',
@@ -100,7 +106,7 @@ describe('getInlineCellMode', () => {
         oppositeTx: buildTx({ ...preSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         oppositeAccount: manual,
       },
-      'd b n n d e e',
+      'd d n n d e e',
     ],
     [
       'manual leg at the seam on the linked account, other leg on a manual account',
@@ -110,7 +116,7 @@ describe('getInlineCellMode', () => {
         oppositeTx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         oppositeAccount: manual,
       },
-      'b b n n b e e',
+      'd d n n d e e',
     ],
     [
       'transfer leg whose other leg on a linked account is not loaded',
@@ -120,7 +126,7 @@ describe('getInlineCellMode', () => {
         oppositeTx: undefined,
         oppositeAccount: seamBank,
       },
-      'b b n n b e e',
+      'd d n n d e e',
     ],
     [
       'transfer leg whose other leg is a bank row on an account that is not loaded',
@@ -146,10 +152,24 @@ describe('getInlineCellMode', () => {
       'd d n n d e e',
     ],
     [
-      'manual leg of a transfer to a bank account',
+      'manual leg of a transfer to a bank account whose other leg is not loaded',
       {
         tx: buildTx({ transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
         account: manual,
+        oppositeAccount: bank,
+      },
+      'd d n n d e e',
+    ],
+    [
+      'manual leg of a transfer whose other leg is a bank row',
+      {
+        tx: buildTx({ ...atSeam, transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer }),
+        account: manual,
+        oppositeTx: buildTx({
+          ...atSeam,
+          accountType: ACCOUNT_TYPES.monobank,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        }),
         oppositeAccount: bank,
       },
       'b b n n b e e',
@@ -248,123 +268,5 @@ describe('getInlineCellMode', () => {
     );
 
     expect(modes).toEqual<InlineCellMode[]>(['na', 'na', 'na']);
-  });
-});
-
-describe('getBankLockCopy', () => {
-  const AFTER_LINK = {
-    title: 'transactions.inlineEdit.manualAfterLinkTitle',
-    description: 'transactions.inlineEdit.manualAfterLinkDescription',
-    seamAt: SEAM,
-  };
-  const BANK_ACCOUNT = {
-    title: 'transactions.inlineEdit.bankAccountTitle',
-    description: 'transactions.inlineEdit.bankAccountDescription',
-  };
-  const transfer = { transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer };
-  const bankRowPreSeam = { ...preSeam, accountType: ACCOUNT_TYPES.monobank };
-
-  it.each<[string, Parameters<typeof getBankLockCopy>[0], ReturnType<typeof getBankLockCopy>]>([
-    [
-      'date of a manual row at the seam',
-      {
-        tx: buildTx(atSeam),
-        column: TABLE_COLUMN.date,
-        account: seamBank,
-        oppositeTx: undefined,
-        oppositeAccount: undefined,
-      },
-      AFTER_LINK,
-    ],
-    [
-      'account of a manual row at the seam',
-      {
-        tx: buildTx(atSeam),
-        column: TABLE_COLUMN.account,
-        account: seamBank,
-        oppositeTx: undefined,
-        oppositeAccount: undefined,
-      },
-      AFTER_LINK,
-    ],
-    [
-      'account of a manual row before the seam',
-      {
-        tx: buildTx(preSeam),
-        column: TABLE_COLUMN.account,
-        account: seamBank,
-        oppositeTx: undefined,
-        oppositeAccount: undefined,
-      },
-      BANK_ACCOUNT,
-    ],
-    [
-      'date of a bank-delivered row',
-      {
-        tx: buildTx(bankRowPreSeam),
-        column: TABLE_COLUMN.date,
-        account: seamBank,
-        oppositeTx: undefined,
-        oppositeAccount: undefined,
-      },
-      null,
-    ],
-    [
-      'date of a manual row on a bank account without a seam',
-      {
-        tx: buildTx(preSeam),
-        column: TABLE_COLUMN.date,
-        account: bank,
-        oppositeTx: undefined,
-        oppositeAccount: undefined,
-      },
-      null,
-    ],
-    [
-      'date of a manual leg whose other leg is a manual row at the seam',
-      {
-        tx: buildTx({ ...atSeam, ...transfer }),
-        column: TABLE_COLUMN.date,
-        account: manual,
-        oppositeTx: buildTx({ ...atSeam, ...transfer }),
-        oppositeAccount: seamBank,
-      },
-      AFTER_LINK,
-    ],
-    [
-      'date of a manual row at the seam whose other leg is on a manual account',
-      {
-        tx: buildTx({ ...atSeam, ...transfer }),
-        column: TABLE_COLUMN.date,
-        account: seamBank,
-        oppositeTx: buildTx({ ...atSeam, ...transfer }),
-        oppositeAccount: manual,
-      },
-      AFTER_LINK,
-    ],
-    [
-      'date of a manual leg whose other leg is bank-delivered',
-      {
-        tx: buildTx({ ...preSeam, ...transfer }),
-        column: TABLE_COLUMN.date,
-        account: manual,
-        oppositeTx: buildTx({ ...bankRowPreSeam, ...transfer }),
-        oppositeAccount: seamBank,
-      },
-      null,
-    ],
-    [
-      'date of a manual leg whose other leg is not loaded',
-      {
-        tx: buildTx({ ...preSeam, ...transfer }),
-        column: TABLE_COLUMN.date,
-        account: manual,
-        oppositeTx: undefined,
-        oppositeAccount: seamBank,
-      },
-      null,
-    ],
-  ])('%s', (_, input, expected) => {
-    expect(getBankLockCopy(input)).toEqual(expected);
   });
 });

@@ -24,6 +24,7 @@ import {
   resolveRefundPairs,
 } from '../category-allocation';
 import { getExpensesHistory } from '../get-expenses-history';
+import { recurringLegs } from '../recurring-legs';
 import { type BucketLookupFn, buildBucketLookup, generatePeriodBuckets } from '../utils';
 
 interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
@@ -40,6 +41,8 @@ interface GetSpendingsByCategoriesParams extends StatsScopeFilters {
   excludedCategoryIds?: string[];
   /** Drops pending planned rows, leaving only money that actually moved. */
   excludePlanned?: boolean;
+  /** Adds projected subscription payments from today on, as if they were rows. Needs `to`. */
+  includeRecurring?: boolean;
   /** Decimals of the base currency: the scale the returned amounts are summed at (minor units). */
   decimals: number;
   /** IANA zone whose calendar days bound the range and the months. Defaults to UTC. */
@@ -53,16 +56,17 @@ const loadCategoryAllocationsByType = async <T extends TRANSACTION_TYPES>({
 }: Omit<GetSpendingsByCategoriesParams, 'transactionType'> & {
   transactionTypes: readonly [T, ...T[]];
 }) => {
-  const { categoryIds, ...historyParams } = params;
+  const { categoryIds, includeRecurring, ...historyParams } = params;
 
   let categories: AccessibleCategoryInfo[];
   let byId: Map<RecordId, AccessibleCategoryInfo>;
   let transactions: Awaited<ReturnType<typeof getExpensesHistory>>;
+  let expandedCategoryIds: string[] | undefined;
 
   if (categoryIds && categoryIds.length > 0) {
     // Load categories first so selected parents can be expanded to descendants and pushed into SQL.
     ({ categories, byId } = await getAccessibleCategoryMap({ userId: params.userId }));
-    const expandedCategoryIds = expandCategoryIdsWithDescendants({ categoryIds, categories, byId });
+    expandedCategoryIds = expandCategoryIdsWithDescendants({ categoryIds, categories, byId });
     transactions = await getExpensesHistory({
       ...historyParams,
       expandedCategoryIds,
@@ -87,31 +91,47 @@ const loadCategoryAllocationsByType = async <T extends TRANSACTION_TYPES>({
     transactionTypes.map((type) => [type, { base: [], refunds: [] } as CategoryAllocations]),
   ) as Record<T, CategoryAllocations>;
 
-  if (transactions.length === 0) {
-    return { allocationsByType, categories, excludedCategoryIds };
-  }
-
   const filters = { tagIds: params.tagIds, excludedTagIds: params.excludedTagIds };
-  const needsTxTags = Boolean(filters.tagIds?.length || filters.excludedTagIds?.length);
 
-  // Single pass for split legs and refund pairs across all requested transaction types.
-  const [{ base }, refundPairs] = await Promise.all([
-    computeCategoryAllocations({ transactions, applyRefunds: false, decimals, filters }),
-    resolveRefundPairs({ transactions, decimals, includeTags: needsTxTags }),
-  ]);
+  if (transactions.length > 0) {
+    const needsTxTags = Boolean(filters.tagIds?.length || filters.excludedTagIds?.length);
 
-  for (const leg of base) {
-    const entry = allocationsByType[leg.transactionType as T];
-    if (entry) entry.base.push(leg);
+    // Single pass for split legs and refund pairs across all requested transaction types.
+    const [{ base }, refundPairs] = await Promise.all([
+      computeCategoryAllocations({ transactions, applyRefunds: false, decimals, filters }),
+      resolveRefundPairs({ transactions, decimals, includeTags: needsTxTags }),
+    ]);
+
+    for (const leg of base) {
+      const entry = allocationsByType[leg.transactionType as T];
+      if (entry) entry.base.push(leg);
+    }
+
+    for (const type of transactionTypes) {
+      const entry = allocationsByType[type];
+      const countedTxIds = new Set(entry.base.map((leg) => leg.transactionId));
+      entry.refunds = refundLegs({ pairs: refundPairs, side: type, filters, countedTxIds }).map((leg) => ({
+        ...leg,
+        transactionType: type,
+      }));
+    }
   }
 
-  for (const type of transactionTypes) {
-    const entry = allocationsByType[type];
-    const countedTxIds = new Set(entry.base.map((leg) => leg.transactionId));
-    entry.refunds = refundLegs({ pairs: refundPairs, side: type, filters, countedTxIds }).map((leg) => ({
-      ...leg,
-      transactionType: type,
-    }));
+  // An open-ended range has no last day to project to, so it gets no recurring legs.
+  if (includeRecurring && params.to) {
+    const legs = await recurringLegs({
+      ...params,
+      to: params.to,
+      timezone: params.timezone ?? 'UTC',
+      decimals,
+      coveringPlannedIds: transactions.filter((tx) => tx.isPlanned).map((tx) => tx.id),
+      transactionTypes,
+      filters: { ...filters, categoryIds: expandedCategoryIds },
+    });
+    for (const leg of legs) {
+      const entry = allocationsByType[leg.transactionType as T];
+      if (entry) entry.base.push(leg);
+    }
   }
 
   return { allocationsByType, categories, excludedCategoryIds };

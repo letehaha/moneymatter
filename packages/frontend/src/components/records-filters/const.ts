@@ -34,6 +34,7 @@ export interface FiltersStruct {
   attachmentFilter: FILTER_OPERATION;
   categoryIds: string[];
   tagIds: string[];
+  excludedTagIds: string[];
   payeeIds: string[];
   categorizationSource: CATEGORIZATION_SOURCE | null;
   /** Exact import batch to scope to (deep link from Import History). Not user-editable via the filter UI. */
@@ -58,6 +59,7 @@ export const DEFAULT_FILTERS: FiltersStruct = {
   attachmentFilter: FILTER_OPERATION.all,
   categoryIds: [],
   tagIds: [],
+  excludedTagIds: [],
   payeeIds: [],
   categorizationSource: null,
   batchId: null,

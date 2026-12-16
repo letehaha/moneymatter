@@ -169,14 +169,16 @@
       },
       "tabs": {
         "activity": "Aktivita",
-        "payoffPlan": "Plán splácania"
+        "payoffPlan": "Plán splácania",
+        "history": "História"
       },
       "activity": {
         "filterLabel": "Zobraziť",
         "filters": {
           "all": "Všetko",
           "payments": "Platby",
-          "changes": "Zmeny"
+          "changes": "Zmeny",
+          "notSplit": "Nerozdelené"
         },
         "upcoming": "Nadchádzajúce",
         "scheduledPayment": "Naplánovaná platba",
@@ -186,7 +188,88 @@
         "loadingOlder": "Načítava sa staršia aktivita",
         "empty": {
           "title": "Zatiaľ žiadna aktivita",
-          "description": "Tu sa zobrazia platby a zmeny tohto úveru."
+          "description": "Tu sa zobrazia platby a zmeny tohto úveru.",
+          "allSplit": "Všetky platby sú rozdelené"
+        }
+      },
+      "history": {
+        "loading": "Načítava sa história platieb",
+        "loadError": "Históriu platieb sa nepodarilo načítať.",
+        "chartLabel": "Ako sa každá platba delí na istinu, úrok a poplatky, {caption}",
+        "caption": {
+          "month": "{range} · po mesiacoch",
+          "quarter": "{range} · mesačný priemer, po štvrťrokoch",
+          "year": "{range} · mesačný priemer, po rokoch"
+        },
+        "view": {
+          "label": "Typ grafu",
+          "bars": "Stĺpce",
+          "trends": "Trendy"
+        },
+        "periods": {
+          "label": "Obdobie",
+          "last12Months": "Posledných 12 mesiacov",
+          "thisYear": "Tento rok",
+          "allTime": "Celé obdobie",
+          "lastYears": "Posledný {count} rok | Posledné {count} roky | Posledných {count} rokov",
+          "short": {
+            "oneYear": "1R",
+            "yearToDate": "YTD",
+            "allTime": "Všetko",
+            "custom": "Vlastné",
+            "years": "{count} r."
+          }
+        },
+        "bars": {
+          "rateUp": "Sadzba ↑",
+          "rateDown": "Sadzba ↓"
+        },
+        "tooltip": {
+          "title": "{period} · {count} platba | {period} · {count} platby | {period} · {count} platieb",
+          "perMonth": "{amount} priemerne za mesiac"
+        },
+        "drift": {
+          "single": "{part}: {value}",
+          "everyMonth": "{part}: {value} každý mesiac",
+          "sameAs": "{part}: {value}, rovnako ako {period}",
+          "since": "{part}: {change} od {period}"
+        },
+        "trends": {
+          "lastPayment": "Posledná platba · {period}",
+          "avgPerMonth": "{period} · mesačný priemer",
+          "ownScale": "Každá čiara má vlastnú mierku",
+          "lineLabel": "Trend: {part}",
+          "onlyOne": "Zatiaľ len jedna platba",
+          "sameEveryMonth": "Každý mesiac rovnako",
+          "sameAs": "Rovnako ako {period}",
+          "since": "{change} od {period}"
+        },
+        "notes": {
+          "rateChange": "{period}: sadzba {from} % → {to} %",
+          "singlePayment": "Zmeny sa zobrazujú od druhej platby.",
+          "noInterest": "Tento úver je bez úroku."
+        },
+        "unsplit": {
+          "one": "1 platba ešte nie je úplne rozdelená ({period}). Zmeny vyššie ju nezahŕňajú.",
+          "splitIt": "Rozdeliť",
+          "many": "{count} z {total} platieb ešte nie je úplne rozdelená. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}). | {count} z {total} platieb ešte nie sú úplne rozdelené. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}). | {count} z {total} platieb ešte nie je úplne rozdelených. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}).",
+          "showNotSplit": "Zobraziť nerozdelené platby"
+        },
+        "empty": {
+          "noPayments": {
+            "title": "Zatiaľ žiadne platby",
+            "description": "Zaznamenajte platbu alebo prepojte minulé platby a ich rozdelenie sa zobrazí tu."
+          },
+          "nothingSplit": {
+            "title": "Ak chcete vidieť túto históriu, rozdeľte platby",
+            "description": "Pri platbe zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky. | Pri žiadnej z {count} platieb zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky. | Pri žiadnej z {count} platieb zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky."
+          },
+          "noneInPeriod": {
+            "title": "Žiadne platby od {from} do {to}",
+            "firstPayment": "Prvá platba tohto úveru je v období {period}.",
+            "lastPayment": "Posledná platba tohto úveru je v období {period}.",
+            "showAllTime": "Zobraziť celé obdobie"
+          }
         }
       },
       "missingPayments": {
@@ -245,6 +328,12 @@
         "applyConfirmTitle": "Použiť ako plánovanú splátku?",
         "applyConfirmDescription": "Týmto sa plánovaná mesačná splátka pôžičky nastaví na {amount}.",
         "applySuccess": "Plánovaná splátka aktualizovaná.",
+        "monthlyPrincipalLabel": "Mesačná istina",
+        "fixedPrincipalHint": "Každý mesiac sa spláca rovnaká istina; úrok zo zostávajúceho zostatku sa pripočíta navyše.",
+        "applyAsFixedPrincipal": "Použiť ako pevnú istinu",
+        "applyFixedConfirmTitle": "Aktualizovať pevnú istinu?",
+        "applyFixedConfirmDescription": "Nastaviť pevnú mesačnú istinu na {amount}?",
+        "applyFixedSuccess": "Pevná istina bola aktualizovaná.",
         "applyError": "Plánovanú splátku sa nepodarilo aktualizovať. Skúste to znova, prosím.",
         "belowInterest": "Táto splátka nepokrýva mesačný úrok, preto zostatok nikdy neklesne.",
         "paidOff": "Táto pôžička je splatená — nie je čo projektovať.",

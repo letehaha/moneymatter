@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Couldn't load trackers.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Изменить",
       "delete": "Удалить",
       "deleteSuccess": "Бюджет успешно удалён!",
@@ -66,7 +71,7 @@
         "ended": "Завершён",
         "lastDay": "Последний день",
         "oneDayLeft": "Остался 1 день",
-        "daysLeft": "Осталось {count} дней",
+        "daysLeft": "ещё {count} дней",
         "startsToday": "Начинается сегодня",
         "startsTomorrow": "Начинается завтра",
         "startsInDays": "Начнётся через {count} дней"

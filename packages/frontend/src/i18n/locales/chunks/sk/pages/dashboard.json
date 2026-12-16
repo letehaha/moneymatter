@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Zahrnúť plánované transakcie",
         "includePlannedTooltip": "Do čísel v tomto widgete započítať aj čakajúce plánované transakcie.",
-        "includePlannedSaveError": "Nastavenie plánovaných transakcií sa nepodarilo uložiť. Skúste to znova, prosím."
+        "includePlannedSaveError": "Nastavenie plánovaných transakcií sa nepodarilo uložiť. Skúste to znova, prosím.",
+        "includeRecurring": "Zahrnúť opakované platby",
+        "includeRecurringTooltip": "Započítať nadchádzajúce opakované platby od dnes do konca obdobia do čísel tohto widgetu.",
+        "includeRecurringSaveError": "Nastavenie opakovaných platieb sa nepodarilo uložiť. Skúste to znova, prosím.",
+        "scheduledForcedHint": "Používa sa globálne nastavenie"
       },
       "balanceTrend": {
         "title": "Vývoj zostatku",
@@ -59,6 +63,7 @@
           "realAssets": "Hmotný majetok",
           "priceDrivenChange": "Zmena spôsobená pohybom ceny — podrobnosti o transakcii budú čoskoro k dispozícii",
           "noSignificantTransactions": "Pre tento dátum nie sú žiadne významné transakcie.",
+          "exchangeRateChange": "Žiadne významné transakcie v tento deň. Pohyby výmenných kurzov zmenili hodnotu vašich účtov v cudzej mene.",
           "seeAllTransactions": "Zobraziť všetky transakcie"
         },
         "spikeSettings": {
@@ -92,13 +97,17 @@
           "description": "Vyberte, ktoré zložky sa počítajú do súčtovej krivky zostatku.",
           "vehicles": "Vozidlá",
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "loans": "Pôžičky",
           "loansTooltip": "Keď je zapnuté, nesplatené zostatky pôžičiek sa od súčtu odpočítajú (skutočná čistá hodnota majetku). Keď je vypnuté, pôžičky sa ignorujú a súčet ukazuje len aktíva.",
           "allIncluded": "Všetky zložky",
           "excluding": "Bez: {items}"
         },
         "projection": {
-          "summary": "Výhľad: {amount} · {count} plánovaný záznam do {date} | Výhľad: {amount} · {count} plánované záznamy do {date} | Výhľad: {amount} · {count} plánovaných záznamov do {date}"
+          "summary": "Výhľad k {date}: {amount}",
+          "incomplete": "Niektoré opakované platby sa nepodarilo načítať, preto výhľad nemusí byť úplný.",
+          "tooltipTotal": "Projekcia",
+          "unnamedPayment": "Naplánovaná transakcia"
         }
       },
       "expensesStructure": {
@@ -186,6 +195,7 @@
         "loadFailed": "Údaje o čistej hodnote majetku sa nepodarilo načítať.",
         "components": {
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "vehicles": "Vozidlá",
           "loans": "Pôžičky"
         },
@@ -193,7 +203,8 @@
           "title": "Zahrnúť do čistej hodnoty majetku",
           "loans": "Pôžičky",
           "vehicles": "Vozidlá",
-          "ventures": "Rizikové kapitály"
+          "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok"
         },
         "trendTooltip": {
           "change": "Zmena",
@@ -497,15 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Vylúčiť transakcie",
+        "excludeCategoriesDescription": "Nezobrazujú sa v zozname tohto widgetu",
         "excludeTransfersDescription": "Skryť prevody medzi vlastnými účtami",
         "excludeOutOfWalletDescription": "Skryť prevody z a do účtov, ktoré nesledujete",
         "balanceAdjustmentsTitle": "Úpravy zostatku",
         "excludeBalanceAdjustmentsDescription": "Skryť transakcie na úpravu zostatku",
-        "plannedTitle": "Plánované transakcie",
-        "excludePlannedDescription": "Skryť čakajúce plánované transakcie zo zoznamu",
-        "scheduledTitle": "Pravidelné platby",
-        "excludeScheduledDescription": "Skryť zo zoznamu nadchádzajúce a po termíne splatnosti platby predplatného",
-        "scheduledSaveError": "Nastavenie plánovaných platieb sa nepodarilo aktualizovať",
+        "includePlannedTooltip": "Zobraziť v zozname plánované transakcie s dnešným alebo starším dátumom.",
+        "includeRecurringTooltip": "Zobraziť navrchu zoznamu oneskorené opakované platby a tie, ktoré sú splatné v najbližších 3 dňoch.",
         "nothingExcluded": "Nič nie je vylúčené",
         "tagsStyleTitle": "Značky",
         "tagsStyleNames": "Názvy",

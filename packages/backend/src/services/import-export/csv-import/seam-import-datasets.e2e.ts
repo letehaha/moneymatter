@@ -22,8 +22,8 @@ type Scenario = {
   file: string;
   timezone: string;
   utcOffsetHours: number;
-  imported: number;
-  skipped: number;
+  beforeSeam: number;
+  fromSeam: number;
   netCents: number;
 };
 
@@ -32,45 +32,73 @@ const LOCAL_TIME_FILE = '3b-seam-edges-local-time.csv';
 /** Warsaw is UTC+1 and Kyiv UTC+2 on both seam days. */
 const SCENARIOS: Record<SeamDatasetKey, Scenario[]> = {
   uah: [
-    { file: '1-pre-link-clean.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 10, skipped: 0, netCents: 4_120_020 },
-    { file: '2-mixed.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 5, skipped: 5, netCents: 147_775 },
-    { file: '3-seam-edges.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 2, skipped: 3, netCents: -43_620 },
-    { file: LOCAL_TIME_FILE, timezone: 'UTC', utcOffsetHours: 0, imported: 1, skipped: 4, netCents: -25_000 },
+    {
+      file: '1-pre-link-clean.csv',
+      timezone: 'UTC',
+      utcOffsetHours: 0,
+      beforeSeam: 10,
+      fromSeam: 0,
+      netCents: 4_120_020,
+    },
+    { file: '2-mixed.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 5, fromSeam: 5, netCents: 147_775 },
+    { file: '3-seam-edges.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 2, fromSeam: 3, netCents: -43_620 },
+    { file: LOCAL_TIME_FILE, timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 1, fromSeam: 4, netCents: -25_000 },
     {
       file: LOCAL_TIME_FILE,
       timezone: 'Europe/Warsaw',
       utcOffsetHours: 1,
-      imported: 2,
-      skipped: 3,
+      beforeSeam: 2,
+      fromSeam: 3,
       netCents: -56_000,
     },
-    { file: LOCAL_TIME_FILE, timezone: 'Europe/Kyiv', utcOffsetHours: 2, imported: 3, skipped: 2, netCents: -63_550 },
+    {
+      file: LOCAL_TIME_FILE,
+      timezone: 'Europe/Kyiv',
+      utcOffsetHours: 2,
+      beforeSeam: 3,
+      fromSeam: 2,
+      netCents: -63_550,
+    },
     {
       file: '3c-seam-edges-date-only.csv',
       timezone: 'UTC',
       utcOffsetHours: 0,
-      imported: 2,
-      skipped: 2,
+      beforeSeam: 2,
+      fromSeam: 2,
       netCents: -43_620,
     },
-    { file: '5-post-link-only.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 0, skipped: 8, netCents: 0 },
+    { file: '5-post-link-only.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 0, fromSeam: 8, netCents: 0 },
   ],
   pln: [
-    { file: '1-pre-link-clean.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 10, skipped: 0, netCents: 527_041 },
-    { file: '2-mixed.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 5, skipped: 5, netCents: 593_351 },
-    { file: '3-seam-edges.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 2, skipped: 3, netCents: -6_120 },
-    { file: LOCAL_TIME_FILE, timezone: 'UTC', utcOffsetHours: 0, imported: 1, skipped: 4, netCents: -2_500 },
-    { file: LOCAL_TIME_FILE, timezone: 'Europe/Warsaw', utcOffsetHours: 1, imported: 2, skipped: 3, netCents: -5_600 },
-    { file: LOCAL_TIME_FILE, timezone: 'Europe/Kyiv', utcOffsetHours: 2, imported: 3, skipped: 2, netCents: -6_350 },
+    {
+      file: '1-pre-link-clean.csv',
+      timezone: 'UTC',
+      utcOffsetHours: 0,
+      beforeSeam: 10,
+      fromSeam: 0,
+      netCents: 527_041,
+    },
+    { file: '2-mixed.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 5, fromSeam: 5, netCents: 593_351 },
+    { file: '3-seam-edges.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 2, fromSeam: 3, netCents: -6_120 },
+    { file: LOCAL_TIME_FILE, timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 1, fromSeam: 4, netCents: -2_500 },
+    {
+      file: LOCAL_TIME_FILE,
+      timezone: 'Europe/Warsaw',
+      utcOffsetHours: 1,
+      beforeSeam: 2,
+      fromSeam: 3,
+      netCents: -5_600,
+    },
+    { file: LOCAL_TIME_FILE, timezone: 'Europe/Kyiv', utcOffsetHours: 2, beforeSeam: 3, fromSeam: 2, netCents: -6_350 },
     {
       file: '3c-seam-edges-date-only.csv',
       timezone: 'UTC',
       utcOffsetHours: 0,
-      imported: 2,
-      skipped: 2,
+      beforeSeam: 2,
+      fromSeam: 2,
       netCents: -6_120,
     },
-    { file: '5-post-link-only.csv', timezone: 'UTC', utcOffsetHours: 0, imported: 0, skipped: 8, netCents: 0 },
+    { file: '5-post-link-only.csv', timezone: 'UTC', utcOffsetHours: 0, beforeSeam: 0, fromSeam: 8, netCents: 0 },
   ],
 };
 
@@ -90,32 +118,32 @@ describe.each(DATASET_KEYS)('CSV import of the %s dataset into its bank-linked a
   const config = SEAM_DATASETS[dataset];
 
   it.each(SCENARIOS[dataset])(
-    '$file in $timezone: imports $imported rows before the seam and skips $skipped',
-    async ({ file, timezone, utcOffsetHours, imported, skipped, netCents }) => {
+    '$file in $timezone: imports every row, and only the $beforeSeam before the seam move the opening balance',
+    async ({ file, timezone, utcOffsetHours, beforeSeam, fromSeam, netCents }) => {
       await asDatasetUser({
         dataset,
         fn: async () => {
           const { accountId } = await setupDatasetAccount({ dataset });
           const before = await helpers.snapshotSeamAccount({ accountId });
           expect(before.account.bankSeamAt).toBe(`${config.seamDay}T00:00:00.000Z`);
+          const rowsBefore = (await listAccountRows({ accountId })).map(ledgerFields);
 
           const fileRows = parseDatasetRows({ csv: loadDatasetCsv({ dataset, file }) });
           const expectedRows = rowsBeforeSeam({ dataset, rows: fileRows, utcOffsetHours });
-          expect(expectedRows).toHaveLength(imported);
+          expect(expectedRows).toHaveLength(beforeSeam);
           expect(sumCents({ rows: expectedRows })).toBe(netCents);
 
           const { preview, summary } = await importDataset({ dataset, accountId, file, timezone });
 
-          expect(preview.skippedAfterBankSeam).toBe(skipped);
-          expect(preview.validRows.map((row) => row.rowIndex)).toEqual(expectedRows.map((row) => row.rowIndex));
+          expect(fileRows).toHaveLength(beforeSeam + fromSeam);
+          expect(preview.validRows.map((row) => row.rowIndex)).toEqual(fileRows.map((row) => row.rowIndex));
           expect(preview.invalidRows).toEqual([]);
           expect(preview.duplicates).toEqual([]);
 
-          expect(summary.imported).toBe(imported);
-          expect(summary.skippedAfterBankSeam).toBe(skipped);
+          expect(summary.imported).toBe(fileRows.length);
           expect(summary.errors).toEqual([]);
 
-          await expectBatchMatchesRows({ dataset, batchId: summary.batchId, rows: expectedRows, utcOffsetHours });
+          await expectBatchMatchesRows({ dataset, batchId: summary.batchId, rows: fileRows, utcOffsetHours });
           const after = await helpers.expectImportOnlyMovedOpening({
             accountId,
             before,
@@ -128,28 +156,17 @@ describe.each(DATASET_KEYS)('CSV import of the %s dataset into its bank-linked a
             centsToDecimal({ cents: Math.round(after.account.initialBalance * 100) * config.refRate }),
           );
           await expectPreSeamHistoryMatchesRows({ accountId, seamDay: config.seamDay, refRate: config.refRate });
+
+          const imported = new Set(summary.newTransactionIds);
+          expect((await listAccountRows({ accountId })).filter((tx) => !imported.has(tx.id)).map(ledgerFields)).toEqual(
+            rowsBefore,
+          );
+          if (beforeSeam === 0) expect(await helpers.snapshotSeamAccount({ accountId })).toEqual(before);
         },
       });
     },
     30_000,
   );
-
-  it('leaves the account, its rows and its history untouched when every row is from the seam on', async () => {
-    await asDatasetUser({
-      dataset,
-      fn: async () => {
-        const { accountId } = await setupDatasetAccount({ dataset });
-        const before = await helpers.snapshotSeamAccount({ accountId });
-        const rowsBefore = (await listAccountRows({ accountId })).map(ledgerFields);
-
-        const { summary } = await importDataset({ dataset, accountId, file: '5-post-link-only.csv' });
-
-        expect(summary.imported).toBe(0);
-        expect(await helpers.snapshotSeamAccount({ accountId })).toEqual(before);
-        expect((await listAccountRows({ accountId })).map(ledgerFields)).toEqual(rowsBefore);
-      },
-    });
-  }, 30_000);
 });
 
 /** Rows 1-6 of each duplicates file copy the dataset's existing pre-seam rows; row 7 is one minor unit off. */
@@ -171,7 +188,6 @@ describe.each(DATASET_KEYS)('Duplicate review of the %s dataset on its bank-link
         const preview = await reviewDataset({ dataset, accountId, file });
 
         expect(preview.validRows).toHaveLength(rows.length);
-        expect(preview.skippedAfterBankSeam).toBe(0);
         const existingIdOf = ({ day, cents }: { day: string; cents: number }) =>
           existingRows.find(
             (tx) => String(tx.time).slice(0, 10) === day && Math.round(Number(tx.amount) * 100) === Math.abs(cents),
@@ -215,7 +231,6 @@ describe.each(DATASET_KEYS)('Duplicate review of the %s dataset on its bank-link
 
           expect(summary.imported).toBe(importedRows.length);
           expect(summary.skipped).toBe(skipDuplicates ? DUPLICATE_COPIES : 0);
-          expect(summary.skippedAfterBankSeam).toBe(0);
           await expectBatchMatchesRows({ dataset, batchId: summary.batchId, rows: importedRows });
           await helpers.expectImportOnlyMovedOpening({
             accountId,

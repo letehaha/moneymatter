@@ -1,4 +1,5 @@
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { localDayStart } from '@/common/utils/date';
+import { type RecordId, type SubscriptionOccurrence, TRANSACTION_TYPES, type TransactionModel } from '@bt/shared/types';
 import { startOfDay } from 'date-fns';
 
 export interface ProjectionPlanInput {
@@ -28,6 +29,36 @@ export interface BalanceProjection {
   /** Original (unclamped) time of the furthest plan in scope, for the "through {date}" label. */
   latestPlanTime: string | null;
 }
+
+/**
+ * Merges the enabled scheduled sources into projection plans, keeping only the chart's accounts.
+ * A recurring payment without an account still leaves the user's money, so it stays in scope.
+ */
+export const buildProjectionPlans = ({
+  pendingPlans,
+  occurrences,
+  includePlanned,
+  includeRecurring,
+  accountIds,
+}: {
+  pendingPlans: Pick<TransactionModel, 'time' | 'refAmount' | 'transactionType' | 'note' | 'accountId'>[] | undefined;
+  occurrences: SubscriptionOccurrence[] | undefined;
+  includePlanned: boolean;
+  includeRecurring: boolean;
+  accountIds: Set<RecordId>;
+}): ProjectionPlanInput[] => [
+  ...(includePlanned ? (pendingPlans ?? []) : [])
+    .filter((tx) => accountIds.has(tx.accountId))
+    .map((tx) => ({ time: tx.time, refAmount: tx.refAmount, transactionType: tx.transactionType, note: tx.note })),
+  ...(includeRecurring ? (occurrences ?? []) : [])
+    .filter((occurrence) => occurrence.accountId === null || accountIds.has(occurrence.accountId))
+    .map((occurrence) => ({
+      time: localDayStart({ day: occurrence.date }),
+      refAmount: occurrence.refAmount,
+      transactionType: occurrence.transactionType,
+      note: occurrence.name,
+    })),
+];
 
 /**
  * Builds the dashed continuation of the balance line out of pending plans.

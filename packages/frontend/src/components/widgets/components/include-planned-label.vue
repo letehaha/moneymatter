@@ -16,12 +16,12 @@ import { InfoIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps<{ tooltip: string }>();
+const props = defineProps<{ tooltip: string; label?: string }>();
 
 const { t } = useI18n();
 
 // The last word and the icon share a no-wrap span, so the icon never lands alone on a new line.
-const words = computed(() => t('dashboard.widgets.common.includePlanned').split(' '));
+const words = computed(() => (props.label ?? t('dashboard.widgets.common.includePlanned')).split(' '));
 const head = computed(() => words.value.slice(0, -1).join(' '));
 const lastWord = computed(() => words.value.at(-1));
 </script>

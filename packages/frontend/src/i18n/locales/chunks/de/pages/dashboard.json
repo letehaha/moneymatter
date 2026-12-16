@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Geplante Transaktionen einbeziehen",
         "includePlannedTooltip": "Berücksichtigt ausstehende geplante Transaktionen in den Zahlen dieses Widgets.",
-        "includePlannedSaveError": "Einstellung für geplante Transaktionen konnte nicht gespeichert werden. Bitte versuche es erneut."
+        "includePlannedSaveError": "Einstellung für geplante Transaktionen konnte nicht gespeichert werden. Bitte versuche es erneut.",
+        "includeRecurring": "Include recurring payments",
+        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
+        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
+        "scheduledForcedHint": "Global setting is applied"
       },
       "balanceTrend": {
         "title": "Saldoverlauf",
@@ -59,6 +63,7 @@
           "realAssets": "Sachwerte",
           "priceDrivenChange": "Preisbedingte Änderung – Transaktionsdetails demnächst verfügbar",
           "noSignificantTransactions": "Keine wesentlichen Transaktionen für dieses Datum.",
+          "exchangeRateChange": "No significant transactions on this date. Exchange rate movements changed the value of your foreign-currency accounts.",
           "seeAllTransactions": "Alle Transaktionen anzeigen"
         },
         "spikeSettings": {
@@ -92,13 +97,17 @@
           "description": "Wähle, welche Komponenten zur Gesamtsaldo-Linie zählen.",
           "vehicles": "Fahrzeuge",
           "ventures": "Beteiligungen",
+          "realAssets": "Real assets",
           "loans": "Kredite",
           "loansTooltip": "Wenn aktiviert, werden offene Kreditsalden vom Gesamtwert abgezogen (echtes Nettovermögen). Wenn deaktiviert, werden Kredite ignoriert, sodass nur Vermögenswerte angezeigt werden.",
           "allIncluded": "Alle Komponenten",
           "excluding": "Ohne {items}"
         },
         "projection": {
-          "summary": "{amount} prognostiziert · {count} geplanter Eintrag bis {date} | {amount} prognostiziert · {count} geplante Einträge bis {date}"
+          "summary": "{amount} prognostiziert · {count} geplanter Eintrag bis {date} | {amount} prognostiziert · {count} geplante Einträge bis {date}",
+          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
+          "tooltipTotal": "Projected",
+          "unnamedPayment": "Planned transaction"
         }
       },
       "expensesStructure": {
@@ -186,6 +195,7 @@
         "loadFailed": "Daten zum Nettovermögen konnten nicht geladen werden.",
         "components": {
           "ventures": "Beteiligungen",
+          "realAssets": "Real assets",
           "vehicles": "Fahrzeuge",
           "loans": "Kredite"
         },
@@ -193,7 +203,8 @@
           "title": "In Nettovermögen einbeziehen",
           "loans": "Kredite",
           "vehicles": "Fahrzeuge",
-          "ventures": "Beteiligungen"
+          "ventures": "Beteiligungen",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Änderung",
@@ -497,15 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Transaktionen ausschließen",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Umbuchungen zwischen eigenen Konten ausblenden",
         "excludeOutOfWalletDescription": "Umbuchungen von/zu nicht nachverfolgten Konten ausblenden",
         "balanceAdjustmentsTitle": "Saldokorrekturen",
         "excludeBalanceAdjustmentsDescription": "Saldokorrektur-Transaktionen ausblenden",
-        "plannedTitle": "Geplante Transaktionen",
-        "excludePlannedDescription": "Ausstehende geplante Transaktionen aus der Liste ausblenden",
-        "scheduledTitle": "Geplante Zahlungen",
-        "excludeScheduledDescription": "Kommende und überfällige Abo-Zahlungen aus der Liste ausblenden",
-        "scheduledSaveError": "Einstellung für geplante Zahlungen konnte nicht aktualisiert werden",
+        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
+        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
         "nothingExcluded": "Nichts ausgeschlossen",
         "tagsStyleTitle": "Tags",
         "tagsStyleNames": "Namen",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,7 @@ const emit = defineEmits<{ edit: [] }>();
 const { t } = useI18n();
 const { format } = useDateLocale();
 const { formatWholeOrCompactAmount } = useFormatCurrency();
-const { statusText: getStatusText, targetDateText } = useGoalStatusText();
+const { statusText: getStatusText, targetDateText, formatMonth } = useGoalStatusText();
 const { accountsRecord } = storeToRefs(useAccountsStore());
 
 const formatAmount = (amount: number) => formatWholeOrCompactAmount({ amount, currencyCode: props.goal.currencyCode });
@@ -69,15 +70,24 @@ const timingText = computed(() =>
     : targetDateText(props.goal),
 );
 
-const neededText = computed(() => {
+const neededAmount = computed(() => {
   const insights = props.goal.insights;
   if (!insights?.neededMonthly || kind.value === 'reached' || isArchived.value) return null;
-  return t('goals.list.row.neededMonthly', {
-    amount: formatAmount(toGoalCurrency({ amount: insights.neededMonthly, insights })),
-  });
+  return formatAmount(toGoalCurrency({ amount: insights.neededMonthly, insights }));
 });
 
+const neededText = computed(() =>
+  neededAmount.value ? t('goals.list.row.neededMonthly', { amount: neededAmount.value }) : null,
+);
+
+const targetMonth = computed(() =>
+  props.goal.targetDate ? formatMonth(props.goal.targetDate) : t('goals.status.noDate'),
+);
+
 const desktopCaption = computed(() => compact([accountsText.value, timingText.value, neededText.value]).join(' · '));
+const wideCaption = computed(() =>
+  kind.value === 'reached' ? compact([accountsText.value, timingText.value]).join(' · ') : accountsText.value,
+);
 
 const phoneStatusText = computed(() => (kind.value === 'reached' ? timingText.value : statusText.value));
 
@@ -94,7 +104,7 @@ const showStatusPill = computed(() => kind.value !== 'reached' && !isArchived.va
       )
     "
   >
-    <GoalLogo :goal="goal" class="size-8 rounded-lg" />
+    <GoalLogo :goal="goal" class="size-8 justify-self-end rounded-lg" />
 
     <div class="min-w-0">
       <RouterLink
@@ -103,8 +113,11 @@ const showStatusPill = computed(() => kind.value !== 'reached' && !isArchived.va
       >
         {{ goal.name }}
       </RouterLink>
-      <div class="text-muted-foreground mt-0.5 hidden truncate text-xs @2xl/goals:block">
+      <div class="text-muted-foreground mt-0.5 hidden truncate text-xs @2xl/goals:block @6xl/goals:hidden">
         {{ desktopCaption }}
+      </div>
+      <div class="text-muted-foreground mt-0.5 hidden truncate text-xs @6xl/goals:block">
+        {{ wideCaption }}
       </div>
       <div class="text-muted-foreground mt-0.5 truncate text-xs @2xl/goals:hidden">
         <span v-if="progress" :class="cn('font-medium', tone.textClass)">{{ progress.percent }}%</span>
@@ -128,23 +141,37 @@ const showStatusPill = computed(() => kind.value !== 'reached' && !isArchived.va
       <span v-else class="text-muted-foreground text-sm">—</span>
     </div>
 
-    <div class="hidden @2xl/goals:block">
-      <span
-        v-if="showStatusPill"
-        :class="cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', tone.pillClass)"
-      >
-        {{ statusText }}
-      </span>
+    <div class="hidden text-right text-sm whitespace-nowrap tabular-nums @6xl/goals:block">
+      {{ neededAmount ?? '—' }}
     </div>
 
-    <div class="text-right whitespace-nowrap tabular-nums">
-      <div class="text-sm font-medium">{{ progress ? formatAmount(progress.saved) : '—' }}</div>
-      <div class="text-muted-foreground text-xs">
+    <div class="text-muted-foreground hidden text-sm whitespace-nowrap @6xl/goals:block">
+      {{ targetMonth }}
+    </div>
+
+    <div class="hidden min-w-0 @2xl/goals:block @6xl/goals:pl-4">
+      <DesktopOnlyTooltip v-if="showStatusPill" :content="statusText" only-when-truncated>
+        <span
+          :class="
+            cn(
+              'relative z-10 inline-block max-w-full truncate rounded-full px-2 py-0.5 align-middle text-xs font-medium',
+              tone.pillClass,
+            )
+          "
+        >
+          {{ statusText }}
+        </span>
+      </DesktopOnlyTooltip>
+    </div>
+
+    <div class="min-w-0 text-right tabular-nums">
+      <div class="truncate text-sm font-medium">{{ progress ? formatAmount(progress.saved) : '—' }}</div>
+      <div class="text-muted-foreground truncate text-xs">
         {{ $t('goals.list.row.ofTarget', { amount: formatAmount(goal.targetAmount) }) }}
       </div>
     </div>
 
-    <GoalRowMenu v-if="canWrite" :goal="goal" class="relative z-10" @edit="emit('edit')" />
+    <GoalRowMenu v-if="canWrite" :goal="goal" class="relative z-10 justify-self-start" @edit="emit('edit')" />
     <div v-else />
   </div>
 </template>

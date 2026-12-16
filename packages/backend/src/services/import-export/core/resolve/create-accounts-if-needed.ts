@@ -8,7 +8,7 @@ import { assertNotDerivedBalanceAccount, assertNotValueTracked } from '@services
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
-import { assertImportTargetNotBankLinked } from '@services/import-export/core/assert-import-target-not-bank-linked';
+import { assertImportTargetSyncSettled } from '@services/import-export/core/assert-import-target-sync-settled';
 
 interface CreateAccountsIfNeededParams {
   userId: number;
@@ -41,8 +41,6 @@ interface CreateAccountsIfNeededParams {
    * account name is empty and per-name mapping is absent.
    */
   defaultAccountId?: string;
-  /** Lets an existing account with a bank seam be a target; see `assertImportTargetNotBankLinked`. */
-  allowSeamTargets?: boolean;
 }
 
 interface CreateAccountsIfNeededResult {
@@ -78,7 +76,6 @@ export async function createAccountsIfNeeded({
   resolveAccountName,
   alwaysCreate = false,
   defaultAccountId,
-  allowSeamTargets = false,
 }: CreateAccountsIfNeededParams): Promise<CreateAccountsIfNeededResult> {
   const accountNameToId = new Map<string, string>();
 
@@ -152,7 +149,7 @@ export async function createAccountsIfNeeded({
     }
     assertNotDerivedBalanceAccount({ account, actionPhrase: 'be an import target' });
     assertNotValueTracked({ category: account.accountCategory, errorKey: 'transactions.assetAccountReadonly' });
-    assertImportTargetNotBankLinked({ account, allowSeam: allowSeamTargets });
+    assertImportTargetSyncSettled({ account });
     return account;
   };
 

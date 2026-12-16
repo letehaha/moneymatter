@@ -59,6 +59,13 @@
                 @update:model-value="(value) => setShowAccount({ value: !!value })"
               />
             </div>
+
+            <IncludeScheduledMenuItems
+              test-id-prefix="lr"
+              :recurring-default="LATEST_RECORDS_RECURRING_DEFAULT"
+              :planned-tooltip="$t('widgets.latestRecords.settings.includePlannedTooltip')"
+              :recurring-tooltip="$t('widgets.latestRecords.settings.includeRecurringTooltip')"
+            />
           </div>
         </div>
       </template>
@@ -124,36 +131,6 @@
                 @update:model-value="(value) => persistConfig({ excludeBalanceAdjustments: !!value })"
               />
             </div>
-
-            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-              <span class="flex flex-col">
-                <span class="text-sm font-medium">{{ $t('widgets.latestRecords.settings.plannedTitle') }}</span>
-                <span class="text-muted-foreground text-xs">
-                  {{ $t('widgets.latestRecords.settings.excludePlannedDescription') }}
-                </span>
-              </span>
-              <Switch
-                data-testid="lr-exclude-planned-switch"
-                :model-value="!includePlanned"
-                :disabled="isUpdating"
-                @update:model-value="onExcludePlannedToggle"
-              />
-            </div>
-
-            <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
-              <span class="flex flex-col">
-                <span class="text-sm font-medium">{{ $t('widgets.latestRecords.settings.scheduledTitle') }}</span>
-                <span class="text-muted-foreground text-xs">
-                  {{ $t('widgets.latestRecords.settings.excludeScheduledDescription') }}
-                </span>
-              </span>
-              <Switch
-                data-testid="lr-exclude-scheduled-switch"
-                :model-value="!includeScheduled"
-                :disabled="isUpdating"
-                @update:model-value="(value) => setIncludeScheduled({ value: !value })"
-              />
-            </div>
           </div>
         </div>
       </template>
@@ -177,21 +154,18 @@ import { PillTabs, type PillTabItem } from '@/components/lib/ui/pill-tabs';
 import WidgetSettingsPopover from './widget-settings-popover.vue';
 import { Switch } from '@/components/lib/ui/switch';
 import { useNotificationCenter } from '@/components/notification-center';
-import {
-  useIncludePlannedConfig,
-  useIncludePlannedSaveError,
-  useWidgetConfigFlag,
-} from '@/components/widgets/use-include-planned-config';
+import { useWidgetConfigFlag } from '@/components/widgets/use-include-planned-config';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { ArrowLeftIcon, ChevronRightIcon, CircleOffIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
+  LATEST_RECORDS_RECURRING_DEFAULT,
   readLatestRecordsExclusions,
-  readLatestRecordsIncludeScheduled,
   readLatestRecordsTagsVariant,
 } from '../latest-records-config';
+import IncludeScheduledMenuItems from './include-scheduled-menu-items.vue';
 
 const PANEL_TRANSITION_DURATION = 320;
 
@@ -207,11 +181,6 @@ const view = ref<View>('main');
 
 const exclusions = computed(() => readLatestRecordsExclusions({ widgetConfig: widgetConfigRef?.value }));
 const tagsVariant = computed(() => readLatestRecordsTagsVariant({ widgetConfig: widgetConfigRef?.value }));
-const includeScheduled = computed(() => readLatestRecordsIncludeScheduled({ widgetConfig: widgetConfigRef?.value }));
-const { setFlag: setIncludeScheduled } = useWidgetConfigFlag({
-  key: 'includeScheduled',
-  saveErrorKey: 'widgets.latestRecords.settings.scheduledSaveError',
-});
 const { isOn: showAccount, setFlag: setShowAccount } = useWidgetConfigFlag({
   key: 'showAccount',
   saveErrorKey: 'widgets.latestRecords.settings.showAccountSaveError',
@@ -220,8 +189,6 @@ const tagsVariantItems = computed<PillTabItem[]>(() => [
   { value: 'chips', label: t('widgets.latestRecords.settings.tagsStyleNames') },
   { value: 'rails', label: t('widgets.latestRecords.settings.tagsStyleBars') },
 ]);
-const { includePlanned } = useIncludePlannedConfig();
-const notifyIncludePlannedSaveError = useIncludePlannedSaveError();
 const { addErrorNotification } = useNotificationCenter();
 
 const exclusionsSummary = computed(() => {
@@ -234,12 +201,6 @@ const exclusionsSummary = computed(() => {
   }
   if (exclusions.value.excludeBalanceAdjustments) {
     excluded.push(t('widgets.latestRecords.settings.balanceAdjustmentsTitle'));
-  }
-  if (!includePlanned.value) {
-    excluded.push(t('widgets.latestRecords.settings.plannedTitle'));
-  }
-  if (!includeScheduled.value) {
-    excluded.push(t('widgets.latestRecords.settings.scheduledTitle'));
   }
   return excluded.length === 0 ? t('widgets.latestRecords.settings.nothingExcluded') : excluded.join(', ');
 });
@@ -272,14 +233,6 @@ async function onTagsVariantChange(value: string) {
     await persistConfig({ tagsVariant: value });
   } catch {
     addErrorNotification(t('widgets.latestRecords.settings.tagsStyleSaveError'));
-  }
-}
-
-async function onExcludePlannedToggle(value: boolean) {
-  try {
-    await persistConfig({ includePlanned: !value });
-  } catch (error) {
-    notifyIncludePlannedSaveError({ error });
   }
 }
 </script>

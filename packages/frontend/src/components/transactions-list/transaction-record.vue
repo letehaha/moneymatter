@@ -8,6 +8,7 @@
           ? 'grid-cols-[minmax(0,1fr)_max-content] items-end gap-3'
           : 'grid-cols-[minmax(0,1fr)_max-content] items-center gap-2',
       shouldShowGroupedTransfer && compact && '@container/tx-record',
+      columns && (showCheckbox ? TX_COLUMNS_GRID_WITH_CHECKBOX : TX_COLUMNS_GRID),
     ]"
     aria-haspopup="true"
     @click="transactionEmit"
@@ -25,6 +26,13 @@
       </ResponsiveTooltip>
       <div v-else class="size-4" />
     </label>
+
+    <div
+      v-if="columns"
+      class="text-muted-foreground hidden text-sm whitespace-nowrap tabular-nums @3xl/tx-columns:block"
+    >
+      {{ hideDate ? '' : formattedRowDate }}
+    </div>
 
     <div class="flex items-center gap-2 overflow-x-clip">
       <template v-if="!isTransferTransaction && !linkTarget && category">
@@ -103,7 +111,10 @@
                 :amount="transferDestinationLeg.amount"
                 :owner="transferDestinationLeg"
             /></span>
-            <span v-if="!hideDate" class="text-muted-foreground ml-auto text-xs whitespace-nowrap">
+            <span
+              v-if="!hideDate"
+              :class="cn('text-muted-foreground ml-auto text-xs whitespace-nowrap', columnsDateClass)"
+            >
               {{ formattedRowDate }}
             </span>
           </div>
@@ -283,11 +294,18 @@
         </span>
       </div>
     </div>
+    <div v-if="columns" class="text-muted-foreground hidden min-w-0 items-center gap-1.5 text-sm @3xl/tx-columns:flex">
+      <AccountLogo v-if="accountFrom" :account="accountFrom" class="size-4 shrink-0" />
+      <span class="truncate">{{ transferFromLabel }}</span>
+    </div>
     <div
       v-if="shouldShowGroupedTransfer && compact"
       class="flex items-center justify-end gap-2 self-end @lg/tx-record:self-center"
     >
-      <div v-if="!hideDate" class="text-muted-foreground hidden text-xs whitespace-nowrap @lg/tx-record:block">
+      <div
+        v-if="!hideDate"
+        :class="cn('text-muted-foreground hidden text-xs whitespace-nowrap @lg/tx-record:block', columnsDateClass)"
+      >
         {{ formattedRowDate }}
       </div>
       <div class="hidden items-center gap-1.5 text-sm whitespace-nowrap @lg/tx-record:flex">
@@ -304,12 +322,15 @@
       </div>
     </div>
     <div v-else-if="shouldShowGroupedTransfer || isLoadingGroupedTransfer" class="flex items-start pt-0.5">
-      <div v-if="!hideDate" class="text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums">
+      <div
+        v-if="!hideDate"
+        :class="cn('text-muted-foreground text-right text-xs whitespace-nowrap tabular-nums', columnsDateClass)"
+      >
         {{ formattedRowDate }}
       </div>
     </div>
     <div v-else-if="compact" class="flex items-baseline justify-end gap-2">
-      <div v-if="!hideDate" class="text-muted-foreground text-xs whitespace-nowrap">
+      <div v-if="!hideDate" :class="cn('text-muted-foreground text-xs whitespace-nowrap', columnsDateClass)">
         {{ formattedRowDate }}
       </div>
       <div :class="['text-amount text-right text-sm whitespace-nowrap', amountColorClass]">
@@ -323,7 +344,7 @@
       <div v-if="formattedPaymentShare" class="text-muted-foreground text-amount text-right text-xs">
         ≈ {{ formattedPaymentShare }}
       </div>
-      <div v-if="!hideDate" class="text-muted-foreground text-right text-xs">
+      <div v-if="!hideDate" :class="cn('text-muted-foreground text-right text-xs', columnsDateClass)">
         {{ formattedRowDate }}
       </div>
     </div>
@@ -340,6 +361,7 @@ import CurrencyAmount from '@/components/common/currency-amount.vue';
 import LinkifiedText from '@/components/common/linkified-text.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
+import { cn } from '@/lib/utils';
 import { isHttpUrl } from '@/common/utils/external-url';
 import { getTransactionRowDate, isValuation } from '@/common/utils/valuation-dates';
 import { buildMapUrl } from '@/common/utils/map-url';
@@ -381,6 +403,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ExcludeFromStatsIndicator from './indicators/exclude-from-stats-indicator.vue';
+import { TX_COLUMNS_GRID, TX_COLUMNS_GRID_WITH_CHECKBOX } from './transaction-columns';
 import PlannedIndicator from './indicators/planned-indicator.vue';
 import AttachmentIndicator from './indicators/attachment-indicator.vue';
 import PaymentIndicator from './indicators/payment-indicator.vue';
@@ -410,6 +433,10 @@ const props = withDefaults(
     compact?: boolean;
     /** Set where a parent already shows the date, e.g. a single-day group. */
     hideDate?: boolean;
+    /** Set when every row in the list falls in one year. */
+    hideYear?: boolean;
+    /** Date, account and amount get their own columns once the nearest `tx-columns` container is wide enough. */
+    columns?: boolean;
     /** Set where planned rows already sit under their own collapsible header. */
     hidePlannedMarker?: boolean;
     hideRefundMarker?: boolean;
@@ -570,7 +597,10 @@ const transferToLabel = computed(() => {
   return accountTo.value?.name ?? t('common.transactions.record.hiddenAccount');
 });
 
-const formattedRowDate = computed(() => format(getTransactionRowDate({ transaction: transaction.value }), 'd MMM y'));
+const formattedRowDate = computed(() =>
+  format(getTransactionRowDate({ transaction: transaction.value }), props.hideYear ? 'd MMM' : 'd MMM y'),
+);
+const columnsDateClass = computed(() => (props.columns ? '@3xl/tx-columns:hidden' : undefined));
 
 const transactionEmit = () => {
   emit('record-click', [transaction.value, oppositeTransferTransaction.value ?? undefined]);

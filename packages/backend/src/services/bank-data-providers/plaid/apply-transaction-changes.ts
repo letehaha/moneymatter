@@ -11,6 +11,7 @@ import { reconciliationRemovedWhere } from '@models/transactions-query/deletion-
 import type Transactions from '@models/transactions.model';
 import { getLinkDayStart } from '@services/accounts/seam';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { restoreMatchedRow } from '@services/transactions/planned-matching/manual-match';
 import { findNonTrashableIds } from '@services/transactions/trash/find-non-trashable-ids';
 import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { Op } from 'sequelize';
@@ -117,6 +118,11 @@ export const applyPlaidChanges = async ({
     for (const row of existing) {
       // Existing rows, including tombstones and manually reconciled rows, are never re-created.
       inserts.delete(row.originalId);
+      // A withdrawn merged row hands the payment back to the row the user typed, links and all.
+      if (!row.deletedAt && removed.has(row.originalId) && row.externalData?.manualMatch) {
+        await restoreMatchedRow({ row });
+        continue;
+      }
       if (
         !row.deletedAt &&
         row.accountType === ACCOUNT_TYPES.plaid &&

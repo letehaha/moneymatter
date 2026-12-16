@@ -32,7 +32,7 @@
       "principalPlaceholder": "Inserire il capitale",
       "principalEstimate": "Stima: {amount}",
       "interestEstimateLine": "Interessi {interest} (stima) · Altro {other}",
-      "principalRangeError": "Deve essere maggiore di 0 e al massimo {amount}",
+      "principalRangeError": "Deve essere almeno 0 e al massimo {amount}",
       "applyAllEstimates": "Applica la stima a tutti",
       "fillPrincipals": "Inserire {count} capitale o applicare le stime | Inserire {count} capitali o applicare le stime",
       "estimatesUnavailable": "Impossibile caricare lo storico del saldo del prestito: le stime del capitale non sono disponibili."
@@ -169,14 +169,16 @@
       },
       "tabs": {
         "activity": "Attività",
-        "payoffPlan": "Piano di estinzione"
+        "payoffPlan": "Piano di estinzione",
+        "history": "Storico"
       },
       "activity": {
         "filterLabel": "Mostra",
         "filters": {
           "all": "Tutto",
           "payments": "Pagamenti",
-          "changes": "Modifiche"
+          "changes": "Modifiche",
+          "notSplit": "Non suddivisi"
         },
         "upcoming": "In scadenza",
         "scheduledPayment": "Pagamento pianificato",
@@ -186,7 +188,88 @@
         "loadingOlder": "Caricamento delle attività precedenti",
         "empty": {
           "title": "Ancora nessuna attività",
-          "description": "Qui compariranno i pagamenti e le modifiche a questo prestito."
+          "description": "Qui compariranno i pagamenti e le modifiche a questo prestito.",
+          "allSplit": "Tutti i pagamenti sono suddivisi"
+        }
+      },
+      "history": {
+        "loading": "Caricamento dello storico dei pagamenti",
+        "loadError": "Impossibile caricare lo storico dei pagamenti.",
+        "chartLabel": "Come ogni pagamento si suddivide tra capitale, interessi e oneri, {caption}",
+        "caption": {
+          "month": "{range} · per mese",
+          "quarter": "{range} · media mensile, per trimestre",
+          "year": "{range} · media mensile, per anno"
+        },
+        "view": {
+          "label": "Tipo di grafico",
+          "bars": "Barre",
+          "trends": "Andamenti"
+        },
+        "periods": {
+          "label": "Periodo",
+          "last12Months": "Ultimi 12 mesi",
+          "thisYear": "Quest'anno",
+          "allTime": "Sempre",
+          "lastYears": "Ultimo {count} anno | Ultimi {count} anni",
+          "short": {
+            "oneYear": "1A",
+            "yearToDate": "YTD",
+            "allTime": "Tutto",
+            "custom": "Personalizzato",
+            "years": "{count}A"
+          }
+        },
+        "bars": {
+          "rateUp": "Tasso ↑",
+          "rateDown": "Tasso ↓"
+        },
+        "tooltip": {
+          "title": "{period} · {count} pagamento | {period} · {count} pagamenti",
+          "perMonth": "{amount} in media al mese"
+        },
+        "drift": {
+          "single": "{part}: {value}",
+          "everyMonth": "{part}: {value} ogni mese",
+          "sameAs": "{part}: {value}, uguale a {period}",
+          "since": "{part}: {change} da {period}"
+        },
+        "trends": {
+          "lastPayment": "Ultimo pagamento · {period}",
+          "avgPerMonth": "{period} · media mensile",
+          "ownScale": "Ogni linea ha la propria scala",
+          "lineLabel": "Andamento: {part}",
+          "onlyOne": "Un solo pagamento finora",
+          "sameEveryMonth": "Uguale ogni mese",
+          "sameAs": "Uguale a {period}",
+          "since": "{change} da {period}"
+        },
+        "notes": {
+          "rateChange": "{period}: tasso {from}% → {to}%",
+          "singlePayment": "Le variazioni compaiono dal secondo pagamento.",
+          "noInterest": "Nessun interesse su questo prestito."
+        },
+        "unsplit": {
+          "one": "1 pagamento non è ancora completamente suddiviso ({period}). Le variazioni qui sopra non lo includono.",
+          "splitIt": "Suddividi",
+          "many": "{count} pagamento su {total} non è ancora completamente suddiviso. Le variazioni qui sopra usano gli altri {rest}. | {count} pagamenti su {total} non sono ancora completamente suddivisi. Le variazioni qui sopra usano gli altri {rest}.",
+          "showNotSplit": "Mostra pagamenti non suddivisi"
+        },
+        "empty": {
+          "noPayments": {
+            "title": "Ancora nessun pagamento",
+            "description": "Registrare un pagamento o collegare quelli precedenti: la loro suddivisione comparirà qui."
+          },
+          "nothingSplit": {
+            "title": "Suddividere i pagamenti per vedere questo storico",
+            "description": "Il pagamento non indica ancora quanto è andato a capitale, interessi e oneri. | Nessuno dei {count} pagamenti indica ancora quanto è andato a capitale, interessi e oneri."
+          },
+          "noneInPeriod": {
+            "title": "Nessun pagamento da {from} a {to}",
+            "firstPayment": "Primo pagamento di questo prestito: {period}.",
+            "lastPayment": "Ultimo pagamento di questo prestito: {period}.",
+            "showAllTime": "Mostra tutto il periodo"
+          }
         }
       },
       "missingPayments": {
@@ -245,6 +328,12 @@
         "applyConfirmTitle": "Applicare come rata pianificata?",
         "applyConfirmDescription": "La rata mensile pianificata del prestito verrà impostata a {amount}.",
         "applySuccess": "Rata pianificata aggiornata.",
+        "monthlyPrincipalLabel": "Quota capitale mensile",
+        "fixedPrincipalHint": "Ogni mese viene rimborsata la stessa quota di capitale; a questa si aggiungono gli interessi sul saldo residuo.",
+        "applyAsFixedPrincipal": "Applica come quota capitale fissa",
+        "applyFixedConfirmTitle": "Aggiornare la quota capitale fissa?",
+        "applyFixedConfirmDescription": "Impostare la quota capitale mensile fissa a {amount}?",
+        "applyFixedSuccess": "Quota capitale fissa aggiornata.",
         "applyError": "Impossibile aggiornare la rata pianificata. Riprovare.",
         "belowInterest": "Questa rata non copre gli interessi mensili, quindi il saldo non diminuisce mai.",
         "paidOff": "Questo prestito è estinto: non c'è nulla da proiettare.",

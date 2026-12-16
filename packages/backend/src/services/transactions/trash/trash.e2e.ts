@@ -478,37 +478,32 @@ describe('Transactions Trash', () => {
       expect(await balanceOf({ id: checking.id })).toBe(900);
     });
 
-    it('rejects a link-day row whose account was connected to a bank since, and keeps it in the trash', async () => {
+    it('restores a link-day row and a row without a seam whose account was connected to a bank since, leaving the bank balance alone', async () => {
       const { account } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
-      const tx = await createExpense({ accountId: account.id });
-      await trash({ id: tx.id });
+      const linkDayTx = await createExpense({ accountId: account.id });
+      const noSeamTx = await createExpense({ accountId: account.id });
+      await trash({ id: linkDayTx.id });
+      await trash({ id: noSeamTx.id });
 
       await helpers.lunchflow.linkManualAccount({ accountId: account.id });
       const accountBefore = await helpers.getAccount({ id: account.id, raw: true });
 
-      const response = await helpers.restoreTrash({ transactionIds: [tx.id] });
+      const linkDayResponse = await helpers.restoreTrash({ transactionIds: [linkDayTx.id] });
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect((await helpers.getTrash({ raw: true })).map((entry) => entry.id)).toEqual([tx.id]);
-      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).toBeNull();
+      expect(linkDayResponse.statusCode).toBe(200);
+      expect((await helpers.getTrash({ raw: true })).map((entry) => entry.id)).toEqual([noSeamTx.id]);
+      expect((await helpers.getTransactionById({ id: linkDayTx.id, raw: true }))?.accountId).toBe(account.id);
       expect(await helpers.getAccount({ id: account.id, raw: true })).toEqual(accountBefore);
-    });
 
-    it('rejects a row whose account was connected to a bank since without a seam, and keeps it in the trash', async () => {
-      const { account } = await helpers.createAccountWithNewCurrency({ currency: 'USD' });
-      const tx = await createExpense({ accountId: account.id });
-      await trash({ id: tx.id });
-
-      await helpers.lunchflow.linkManualAccount({ accountId: account.id });
       await helpers.dropSeam({ accountId: account.id });
-      const accountBefore = await helpers.getAccount({ id: account.id, raw: true });
+      const accountWithoutSeam = await helpers.getAccount({ id: account.id, raw: true });
 
-      const response = await helpers.restoreTrash({ transactionIds: [tx.id] });
+      const noSeamResponse = await helpers.restoreTrash({ transactionIds: [noSeamTx.id] });
 
-      expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
-      expect((await helpers.getTrash({ raw: true })).map((entry) => entry.id)).toEqual([tx.id]);
-      expect(await helpers.getTransactionById({ id: tx.id, raw: true })).toBeNull();
-      expect(await helpers.getAccount({ id: account.id, raw: true })).toEqual(accountBefore);
+      expect(noSeamResponse.statusCode).toBe(200);
+      expect(await helpers.getTrash({ raw: true })).toEqual([]);
+      expect((await helpers.getTransactionById({ id: noSeamTx.id, raw: true }))?.accountId).toBe(account.id);
+      expect(await helpers.getAccount({ id: account.id, raw: true })).toEqual(accountWithoutSeam);
     });
 
     it('rejects an unknown id and an empty body', async () => {

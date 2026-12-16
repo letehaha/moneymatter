@@ -59,7 +59,7 @@
       "frequency": {
         "weekly": "Settimanale",
         "biweekly": "Bisettimanale",
-        "semiMonthly": "Twice a month",
+        "semiMonthly": "Due volte al mese",
         "monthly": "Mensile",
         "quarterly": "Trimestrale",
         "semiAnnual": "Semestrale",
@@ -106,19 +106,19 @@
         "intervalUnitPlaceholder": "Selezionare un'unità",
         "validationIntervalCount": "Inserire un numero intero da 1 a {max}",
         "semiMonthly": {
-          "firstDayLabel": "First payment day",
-          "secondDayLabel": "Second payment day",
-          "dayPlaceholder": "Select a day",
-          "lastDay": "Last day",
-          "validationTooClose": "Pick days at least {days} days apart, even in February"
+          "firstDayLabel": "Primo giorno di pagamento",
+          "secondDayLabel": "Secondo giorno di pagamento",
+          "dayPlaceholder": "Selezionare un giorno",
+          "lastDay": "Ultimo giorno",
+          "validationTooClose": "Scegliere giorni distanti almeno {days} giorni, anche a febbraio"
         },
         "weekendShift": {
-          "toggleLabel": "Move weekend payments to a weekday",
-          "directionLabel": "Move to",
-          "directionPlaceholder": "Select a weekday",
-          "before": "Friday before",
-          "after": "Monday after",
-          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+          "toggleLabel": "Spostare i pagamenti del fine settimana a un giorno feriale",
+          "directionLabel": "Spostare a",
+          "directionPlaceholder": "Selezionare un giorno feriale",
+          "before": "Venerdì precedente",
+          "after": "Lunedì successivo",
+          "hint": "Una scadenza di sabato o domenica viene spostata al giorno feriale scelto."
         },
         "startDateLabel": "Data di inizio",
         "endDateLabel": "Data di fine",
@@ -186,7 +186,8 @@
           "note": "Nota",
           "amount": "Importo",
           "transactionType": "Tipo di transazione",
-          "account": "Conto"
+          "account": "Conto",
+          "payee": "Beneficiario"
         },
         "transactionTypeOptions": {
           "income": "Entrata",

@@ -145,6 +145,7 @@
                   :scroll-area-id="SCROLL_AREA_IDS.transactionsPage"
                   :selection-scope-key="selectionScopeKey"
                   :matching="matching"
+                  :day-headers="isNewestFirst"
                   @fetch-next-page="fetchNextPage"
                 />
               </div>
@@ -219,6 +220,7 @@
                   :scroll-area-id="SCROLL_AREA_IDS.transactionsPage"
                   :selection-scope-key="selectionScopeKey"
                   :matching="matching"
+                  :day-headers="isNewestFirst"
                   @fetch-next-page="fetchNextPage"
                 />
               </div>
@@ -432,6 +434,7 @@ import FiltersToolbar from './components/filters-toolbar.vue';
 import SavedViewsMenu from './components/saved-views-menu.vue';
 import ColumnConfigPopover from '@/components/common/column-config-popover.vue';
 import { DEFAULT_SORTING, type TableSorting } from '@/components/transactions-table/columns';
+import { SORT_DIRECTIONS, TRANSACTION_SORT_FIELD } from '@bt/shared/types';
 import TransactionsTable from '@/components/transactions-table/transactions-table.vue';
 import { useTableColumns } from '@/components/transactions-table/use-table-columns';
 import { useTransactionsView } from './components/use-transactions-view';
@@ -439,6 +442,9 @@ import UpcomingSection from './components/upcoming-section.vue';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 
 const sorting = ref<TableSorting>({ ...DEFAULT_SORTING });
+const isNewestFirst = computed(
+  () => sorting.value.sortBy === TRANSACTION_SORT_FIELD.time && sorting.value.order === SORT_DIRECTIONS.desc,
+);
 
 const {
   isResetButtonDisabled,

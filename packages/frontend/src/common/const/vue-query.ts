@@ -24,13 +24,23 @@ export const VUE_QUERY_GLOBAL_PREFIXES = Object.freeze({
   // venture-aware queries) need to refresh.
   ventureChange: 'global-query-venture-change',
 
+  // Widgets that can count recurring payments (`includeRecurring`) refresh when a
+  // subscription changes. Never first in a key, so invalidate with a `queryKey.includes` predicate.
+  subscriptionChange: 'global-query-subscription-change',
+
   currencies: 'currencies',
 
   notifications: 'notifications',
 });
 
-const { transactionChange, securityPriceChange, bankConnectionChange, ventureChange, notifications } =
-  VUE_QUERY_GLOBAL_PREFIXES;
+const {
+  transactionChange,
+  securityPriceChange,
+  bankConnectionChange,
+  ventureChange,
+  subscriptionChange,
+  notifications,
+} = VUE_QUERY_GLOBAL_PREFIXES;
 
 const budgetPlans = [transactionChange, 'budget-plans'] as const;
 const goals = [transactionChange, 'goals'] as const;
@@ -58,6 +68,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   widgetBalanceTrend: [transactionChange, securityPriceChange, ventureChange, 'widget-balance-trend'] as const,
   widgetBalanceTrendPrev: [transactionChange, securityPriceChange, ventureChange, 'widget-balance-trend-prev'] as const,
   widgetBalanceTrendPlanned: [transactionChange, 'widget-balance-trend-planned'] as const,
+  widgetBalanceTrendOccurrences: [transactionChange, subscriptionChange, 'widget-balance-trend-occurrences'] as const,
   widgetBalanceTotalBalance: [
     transactionChange,
     securityPriceChange,
@@ -72,8 +83,12 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   ] as const,
 
   // widget expenses structure
-  widgetExpensesStructureTotal: [transactionChange, 'widget-expenses-structure-total'] as const,
-  widgetExpensesStructurePrevTotal: [transactionChange, 'widget-expenses-structure-prev-total'] as const,
+  widgetExpensesStructureTotal: [transactionChange, subscriptionChange, 'widget-expenses-structure-total'] as const,
+  widgetExpensesStructurePrevTotal: [
+    transactionChange,
+    subscriptionChange,
+    'widget-expenses-structure-prev-total',
+  ] as const,
 
   // widget tag analysis
   widgetTagAnalysis: [transactionChange, 'widget-tag-analysis'] as const,
@@ -87,13 +102,13 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   pendingPlannedTransactions: [transactionChange, 'pending-planned-transactions'] as const,
 
   // widget category spending tracker
-  widgetCategorySpendingTracker: [transactionChange, 'widget-category-spending-tracker'] as const,
-  widgetCategorySpendingTrend: [transactionChange, 'widget-category-spending-trend'] as const,
+  widgetCategorySpendingTracker: [transactionChange, subscriptionChange, 'widget-category-spending-tracker'] as const,
+  widgetCategorySpendingTrend: [transactionChange, subscriptionChange, 'widget-category-spending-trend'] as const,
 
   // widget cash flow
-  widgetCashFlow: [transactionChange, 'widget-cash-flow'] as const,
-  widgetCashFlowPrev: [transactionChange, 'widget-cash-flow-prev'] as const,
-  widgetCashFlowTrend: [transactionChange, 'widget-cash-flow-trend'] as const,
+  widgetCashFlow: [transactionChange, subscriptionChange, 'widget-cash-flow'] as const,
+  widgetCashFlowPrev: [transactionChange, subscriptionChange, 'widget-cash-flow-prev'] as const,
+  widgetCashFlowTrend: [transactionChange, subscriptionChange, 'widget-cash-flow-trend'] as const,
   widgetTaxes: [transactionChange, 'widget-taxes'] as const,
 
   // widget net worth
@@ -162,6 +177,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   allAccounts: [transactionChange, securityPriceChange, 'all-accounts'] as const,
 
   accountGroupForAccount: ['account-group-for-account'] as const,
+  // append the account id and the dialog's open count when using
+  accountUnlinkPreview: ['account-unlink-preview'] as const,
 
   exchangeRates: ['exchange-rates'] as const,
   accountGroups: [transactionChange, 'account-groups'] as const,

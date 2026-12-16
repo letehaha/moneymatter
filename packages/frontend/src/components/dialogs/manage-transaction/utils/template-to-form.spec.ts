@@ -192,14 +192,15 @@ describe('templateToForm', () => {
     expect(form.account).toBeNull();
   });
 
-  it('drops a bank-connected current account: the form only offers those under "Planned"', () => {
+  it('keeps a bank-connected current account, which the form offers', () => {
+    const account = createAccount({ type: ACCOUNT_TYPES.monobank });
     const { form } = templateToForm({
       template: createTemplate({ accountId: null, amount: null }),
-      current: createCurrentForm({ account: createAccount({ type: ACCOUNT_TYPES.monobank }) }),
+      current: createCurrentForm({ account }),
       sources: createSources(),
     });
 
-    expect(form.account).toBeNull();
+    expect(form.account).toBe(account);
   });
 
   it('drops an archived current account', () => {

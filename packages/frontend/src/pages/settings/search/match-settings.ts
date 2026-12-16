@@ -9,7 +9,7 @@ export interface SettingMatch<T extends SearchableSetting> {
   matchedIn: 'label' | 'description';
 }
 
-export interface TextSegment {
+interface TextSegment {
   text: string;
   isMatch: boolean;
 }

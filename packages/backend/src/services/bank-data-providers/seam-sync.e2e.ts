@@ -10,7 +10,7 @@ import { getMockedLunchFlowTransactions } from '@tests/mocks/lunchflow/data';
 import { LUNCHFLOW_BASE_URL, getLunchFlowTransactionsMock } from '@tests/mocks/lunchflow/mock-api';
 import { getMonobankTransactionsMock } from '@tests/mocks/monobank/mock-api';
 import { getMockedWalutomatHistory } from '@tests/mocks/walutomat/data';
-import { getWalutomatBalancesMock } from '@tests/mocks/walutomat/mock-api';
+import { getWalutomatBalancesMock, getWalutomatHistoryMock } from '@tests/mocks/walutomat/mock-api';
 import { addMinutes, format, startOfDay, subDays } from 'date-fns';
 import { HttpResponse, http } from 'msw';
 
@@ -612,5 +612,118 @@ describe('Bank sync on a manual account linked forward-only', () => {
       expect(await helpers.readAccount({ accountId: account.id })).toEqual(accountBefore);
       expect(await helpers.getBalanceHistory({ accountId: account.id, raw: true })).toEqual(rows);
     });
+  });
+});
+
+describe('Manual rows on an account created from the bank without a seam', () => {
+  const noonDaysAgo = ({ daysAgo }: { daysAgo: number }) => addMinutes(subDays(TODAY, daysAgo), 12 * 60);
+  const createManualRow = async ({ accountId, amount, time }: { accountId: string; amount: number; time: Date }) => {
+    const [tx] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({ accountId: accountId as RecordId, amount, time: time.toISOString() }),
+      raw: true,
+    });
+    return tx!;
+  };
+
+  it('leaves the bank balance and history alone, and still backfills an account holding only manual rows', async () => {
+    const { connectionId } = await helpers.walutomat.pair();
+    global.mswMockServer.use(
+      getWalutomatBalancesMock(),
+      getWalutomatHistoryMock({ response: [], respectDateRange: true }),
+    );
+    const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+      connectionId,
+      accountExternalIds: ['wallet-eur'],
+      raw: true,
+    });
+    const accountId = syncedAccounts[0]!.id;
+    await helpers.stripBalanceHistory({ accountId });
+
+    const snapshot = async () => {
+      const [account, history] = await Promise.all([
+        helpers.readAccount({ accountId }),
+        helpers.getBalanceHistory({ accountId, raw: true }),
+      ]);
+      return { currentBalance: account.currentBalance, refCurrentBalance: account.refCurrentBalance, history };
+    };
+    const bankOwned = await snapshot();
+
+    const row = await createManualRow({ accountId, amount: 40, time: noonDaysAgo({ daysAgo: 1 }) });
+    expect(await snapshot()).toEqual(bankOwned);
+    const edited = await helpers.updateTransaction({
+      id: row.id,
+      payload: { amount: 70, time: noonDaysAgo({ daysAgo: 2 }).toISOString() },
+    });
+    expect(edited.statusCode).toBe(200);
+    expect(await snapshot()).toEqual(bankOwned);
+    for (const time of [addMinutes(TODAY, 60), noonDaysAgo({ daysAgo: -1 })]) {
+      await createManualRow({ accountId, amount: 15, time });
+      expect(await snapshot()).toEqual(bankOwned);
+    }
+
+    const [planned] = await helpers.createPlannedTransaction({
+      payload: { accountId: accountId as RecordId, amount: 30, time: noonDaysAgo({ daysAgo: 1 }).toISOString() },
+      raw: true,
+    });
+    expect((await helpers.updateTransaction({ id: planned.id, payload: { isPlanned: false } })).statusCode).toBe(200);
+    expect(await snapshot()).toEqual(bankOwned);
+    expect((await helpers.deleteTransaction({ id: planned.id })).statusCode).toBe(200);
+    expect(await snapshot()).toEqual(bankOwned);
+
+    const history = getMockedWalutomatHistory({
+      amount: 1,
+      currency: 'EUR',
+      overrides: [{ ts: subDays(new Date(), 5).toISOString() }],
+    });
+    global.mswMockServer.use(getWalutomatHistoryMock({ response: history, respectDateRange: true }));
+    await syncAccount({ connectionId, accountId });
+
+    expect((await bankRowsOf({ accountId })).map((tx) => tx.originalId)).toEqual([history[0]!.transactionId]);
+  });
+
+  it('resumes the sync after the newest bank row and takes the balance from it when a manual row is newer', async () => {
+    // Own token: the token hash keys the queue lane, which other files' leftover jobs share.
+    const { connectionId } = await helpers.monobank.pair('seam-sync-manual-row-token');
+    const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
+      connectionId,
+      raw: true,
+    });
+    const usdAccount = externalAccounts.find((external) => external.currency === 'USD')!;
+    const synced = helpers.monobank.buildTransaction({ time: subDays(new Date(), 5), amount: -100, balance: 900 });
+    global.mswMockServer.use(getMonobankTransactionsMock({ response: [synced], respectDateRange: true }));
+    const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+      connectionId,
+      accountExternalIds: [usdAccount.externalId],
+      raw: true,
+    });
+    const accountId = syncedAccounts[0]!.id;
+    await helpers.stripBalanceHistory({ accountId });
+    expect((await bankRowsOf({ accountId })).map((tx) => tx.originalId)).toEqual([synced.id]);
+    expect((await helpers.readAccount({ accountId })).currentBalance).toBe(9);
+
+    const manualRows = [
+      await createManualRow({ accountId, amount: 40, time: noonDaysAgo({ daysAgo: 1 }) }),
+      await createManualRow({ accountId, amount: 25, time: addMinutes(TODAY, 60) }),
+      await createManualRow({ accountId, amount: 35, time: noonDaysAgo({ daysAgo: -1 }) }),
+    ];
+    expect((await helpers.readAccount({ accountId })).currentBalance).toBe(9);
+
+    const between = helpers.monobank.buildTransaction({ time: subDays(new Date(), 3), amount: -200, balance: 700 });
+    global.mswMockServer.use(getMonobankTransactionsMock({ response: [synced, between], respectDateRange: true }));
+    const { jobGroupId } = await helpers.bankDataProviders.syncTransactionsForAccount({
+      connectionId,
+      accountId,
+      raw: true,
+    });
+    await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId: jobGroupId! });
+
+    expect((await bankRowsOf({ accountId })).map((tx) => tx.originalId)).toEqual(
+      expect.arrayContaining([synced.id, between.id]),
+    );
+    expect((await helpers.readAccount({ accountId })).currentBalance).toBe(7);
+    const kept = (await helpers.getTransactions({ accountIds: [accountId], raw: true })).filter(
+      (tx) => tx.accountType === ACCOUNT_TYPES.system,
+    );
+    expect(kept.map((tx) => tx.id).toSorted()).toEqual(manualRows.map((tx) => tx.id).toSorted());
   });
 });

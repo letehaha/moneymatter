@@ -429,6 +429,7 @@
     "providerNotAvailable": "Ce fournisseur bancaire n'est plus disponible pour de nouvelles connexions.",
     "monobank": {
       "invalidCredentialsFormat": "Format des identifiants Monobank non valide",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Jeton d'API Monobank non valide",
       "rateLimitExceeded": "Limite de requêtes atteinte pour l'API Monobank. Veuillez réessayer dans une minute.",
       "accountReconnectRequired": "Ce compte n'est plus disponible sur Monobank. Veuillez reconnecter votre compte Monobank pour reprendre la synchronisation.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Saisissez un nom de modèle.",
     "connectionBaseUrlRequired": "Saisissez l'URL de base de votre serveur compatible OpenAI.",
     "connectionBaseUrlNotAllowed": "Ce fournisseur utilise toujours son adresse d'API officielle ; il ne prend donc pas d'URL de base.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Saisissez la clé d'API.",
     "connectionProviderMismatch": "Ce modèle d'IA utilise un fournisseur différent.",
     "connectionKeySourceMissing": "Le modèle d'IA copié ne possède pas de clé d'API. Veuillez en saisir une.",
@@ -876,6 +878,7 @@
     "summaryBaseCurrencyNotSet": "La devise par défaut n'est pas définie. Choisissez une devise par défaut dans vos paramètres pour afficher le récapitulatif des abonnements.",
     "payeeNotFoundOrNotBelongToUser": "Tiers introuvable ou n'appartenant pas à cet utilisateur.",
     "tagsNotFoundOrNotBelongToUser": "Une ou plusieurs étiquettes sont introuvables ou n'appartiennent pas à cet utilisateur.",
+    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "L'enregistrement automatique nécessite un compte sur lequel imputer l'opération enregistrée.",
@@ -1030,6 +1033,16 @@
   "backgroundJobs": {
     "notFound": "This task is no longer running – the server may have restarted. Please try again."
   },
+  "webPush": {
+    "notConfigured": "Browser notifications are not configured on this server",
+    "endpointNotAllowed": "This push endpoint is not allowed",
+    "invalidKeys": "The push subscription keys are invalid",
+    "subscriptionNotFound": "Push subscription not found",
+    "endpointInUse": "This push endpoint already belongs to another account",
+    "testTitle": "MoneyMatter",
+    "testBody": "Browser notifications are working on this device.",
+    "fallbackTitle": "MoneyMatter"
+  },
   "gifts": {
     "invalidCode": "This gift code isn't valid. Check it for typos.",
     "alreadyRedeemed": "This gift code has already been redeemed.",
@@ -1050,5 +1063,11 @@
   },
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
+  },
+  "emails": {
+    "footer": {
+      "notificationSettings": "Notification settings",
+      "help": "Help"
+    }
   }
 }

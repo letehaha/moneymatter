@@ -29,7 +29,11 @@
       "common": {
         "includePlanned": "Includi transazioni pianificate",
         "includePlannedTooltip": "Conteggiare nei numeri di questo widget le transazioni pianificate in sospeso.",
-        "includePlannedSaveError": "Impossibile salvare l'impostazione delle transazioni pianificate. Riprovare."
+        "includePlannedSaveError": "Impossibile salvare l'impostazione delle transazioni pianificate. Riprovare.",
+        "includeRecurring": "Includi pagamenti ricorrenti",
+        "includeRecurringTooltip": "Conteggiare nei numeri di questo widget i pagamenti ricorrenti in scadenza, da oggi alla fine del periodo.",
+        "includeRecurringSaveError": "Impossibile salvare l'impostazione dei pagamenti ricorrenti. Riprovare.",
+        "scheduledForcedHint": "È applicata l'impostazione globale"
       },
       "balanceTrend": {
         "title": "Andamento del saldo",
@@ -59,6 +63,7 @@
           "realAssets": "Asset reali",
           "priceDrivenChange": "Variazione dovuta ai prezzi: dettagli delle transazioni in arrivo",
           "noSignificantTransactions": "Nessuna transazione significativa per questa data.",
+          "exchangeRateChange": "Nessuna transazione significativa in questa data. Le variazioni dei tassi di cambio hanno modificato il valore dei conti in valuta estera.",
           "seeAllTransactions": "Vedi tutte le transazioni"
         },
         "spikeSettings": {
@@ -92,13 +97,17 @@
           "description": "Scegliere quali componenti contano nella linea del saldo totale.",
           "vehicles": "Veicoli",
           "ventures": "Venture capital",
+          "realAssets": "Asset reali",
           "loans": "Prestiti & Finanziamenti",
           "loansTooltip": "Se attivo, i debiti residui dei prestiti vengono sottratti dal totale (patrimonio netto reale). Se disattivo, i prestiti vengono ignorati e il totale mostra solo gli asset.",
           "allIncluded": "Tutti i componenti",
           "excluding": "Esclusi {items}"
         },
         "projection": {
-          "summary": "{amount} previsti · {count} voce pianificata fino al {date} | {amount} previsti · {count} voci pianificate fino al {date}"
+          "summary": "{amount} previsti al {date}",
+          "incomplete": "Impossibile caricare alcuni pagamenti pianificati: la proiezione potrebbe essere incompleta.",
+          "tooltipTotal": "Previsto",
+          "unnamedPayment": "Transazione pianificata"
         }
       },
       "expensesStructure": {
@@ -186,6 +195,7 @@
         "loadFailed": "Impossibile caricare i dati del patrimonio netto.",
         "components": {
           "ventures": "Venture capital",
+          "realAssets": "Asset reali",
           "vehicles": "Veicoli",
           "loans": "Prestiti & Finanziamenti"
         },
@@ -193,7 +203,8 @@
           "title": "Includi nel patrimonio netto",
           "loans": "Prestiti & Finanziamenti",
           "vehicles": "Veicoli",
-          "ventures": "Venture capital"
+          "ventures": "Venture capital",
+          "realAssets": "Asset reali"
         },
         "trendTooltip": {
           "change": "Variazione",
@@ -497,15 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Escludi transazioni",
+        "excludeCategoriesDescription": "Nascoste dall'elenco di questo widget",
         "excludeTransfersDescription": "Nascondi i trasferimenti tra i propri conti",
         "excludeOutOfWalletDescription": "Nascondi i trasferimenti da e verso conti non monitorati",
         "balanceAdjustmentsTitle": "Rettifiche del saldo",
         "excludeBalanceAdjustmentsDescription": "Nascondi le transazioni di rettifica del saldo",
-        "plannedTitle": "Transazioni pianificate",
-        "excludePlannedDescription": "Nascondi dall'elenco le transazioni pianificate in sospeso",
-        "scheduledTitle": "Pagamenti pianificati",
-        "excludeScheduledDescription": "Nascondi dall'elenco i pagamenti di abbonamenti in scadenza e scaduti",
-        "scheduledSaveError": "Impossibile aggiornare l'impostazione dei pagamenti pianificati",
+        "includePlannedTooltip": "Mostrare nell'elenco le transazioni pianificate con data odierna o precedente.",
+        "includeRecurringTooltip": "Mostrare in cima all'elenco i pagamenti ricorrenti scaduti e quelli in scadenza nei prossimi 3 giorni.",
         "nothingExcluded": "Nessuna esclusione",
         "tagsStyleTitle": "Etichette",
         "tagsStyleNames": "Nomi",

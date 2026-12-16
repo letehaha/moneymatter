@@ -995,7 +995,6 @@ describe('Enable Banking Data Provider E2E', () => {
       });
 
       expect(account.currentBalance).toBe(selectedExternal.balance);
-      expect(account.initialBalance).toBe(selectedExternal.balance);
       expect(account.currencyCode).toBe(selectedExternal.currency);
     });
 
@@ -2053,7 +2052,24 @@ describe('Enable Banking Data Provider E2E', () => {
         const { balances, storedTransactions } = await connectAccountWithLadder();
 
         expect(storedTransactions).toHaveLength(4);
-        expect(balances.map((balance) => balance.date)).toEqual([BOOKING_DATE]);
+        // The seam sits on the booking day, so it is the only row the bank's ladder writes. The days
+        // before it are derived backwards from -50.00 by display date: 5000 opens, then -1000.00,
+        // -2000.00, -2550.00 and +500.00.
+        const fromSeam = balances.filter((balance) => String(balance.date) >= BOOKING_DATE);
+        expect(fromSeam.map((balance) => balance.date)).toEqual([BOOKING_DATE]);
+        const derived = balances
+          .filter((balance) => String(balance.date) < BOOKING_DATE)
+          .toSorted((a, b) => String(a.date).localeCompare(String(b.date)));
+        expect(derived.map((balance) => balance.date)).toEqual([
+          utcDaysAgo(25),
+          utcDaysAgo(24),
+          utcDaysAgo(23),
+          utcDaysAgo(22),
+          utcDaysAgo(21),
+        ]);
+        for (const [index, nativeBalance] of [5000, 4000, 2000, -550, -50].entries()) {
+          expect(derived[index]!.amount).toEqualRefValue(nativeBalance * EUR_TO_AED);
+        }
       });
 
       it('stores the balance of the row that closes the day, converted to base currency', async () => {

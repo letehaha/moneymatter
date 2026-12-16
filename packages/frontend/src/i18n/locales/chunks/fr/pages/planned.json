@@ -186,7 +186,8 @@
           "note": "Note",
           "amount": "Montant",
           "transactionType": "Type d'opération",
-          "account": "Compte"
+          "account": "Compte",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Revenu",

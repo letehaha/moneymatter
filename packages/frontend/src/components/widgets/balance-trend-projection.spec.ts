@@ -1,8 +1,8 @@
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, type SubscriptionOccurrence, TRANSACTION_TYPES } from '@bt/shared/types';
 import { startOfDay } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { type ProjectionPlanInput, buildBalanceProjection } from './balance-trend-projection';
+import { type ProjectionPlanInput, buildBalanceProjection, buildProjectionPlans } from './balance-trend-projection';
 
 // Local-time constructors keep the day boundaries stable in every timezone.
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
@@ -157,5 +157,81 @@ describe('buildBalanceProjection', () => {
 
     expect(projection!.points[0]).toEqual(LAST_REAL);
     expect(projection!.points[projection!.points.length - 1]).toEqual({ date: PERIOD_END, value: 12400 });
+  });
+});
+
+describe('buildProjectionPlans', () => {
+  const ACCOUNT_IN = 'acc-in' as RecordId;
+  const ACCOUNT_OUT = 'acc-out' as RecordId;
+  const accountIds = new Set([ACCOUNT_IN]);
+
+  const pendingPlans = [
+    {
+      time: new Date(2026, 7, 20),
+      refAmount: 100,
+      transactionType: TRANSACTION_TYPES.income,
+      note: 'Salary',
+      accountId: ACCOUNT_IN,
+    },
+  ];
+  const occurrence = ({
+    accountId,
+    name,
+    date = '2026-08-25',
+  }: {
+    accountId: RecordId | null;
+    name: string;
+    date?: string;
+  }): SubscriptionOccurrence => ({
+    subscriptionId: `sub-${name}` as RecordId,
+    name,
+    date,
+    transactionType: TRANSACTION_TYPES.expense,
+    accountId,
+    categoryId: null,
+    amount: 10,
+    currencyCode: 'USD',
+    refAmount: 10,
+  });
+
+  it('includes only the enabled sources and keeps occurrences in scope', () => {
+    const occurrences = [
+      occurrence({ accountId: ACCOUNT_IN, name: 'Scoped' }),
+      occurrence({ accountId: null, name: 'No account' }),
+      occurrence({ accountId: ACCOUNT_OUT, name: 'Other account' }),
+    ];
+
+    const recurringOnly = buildProjectionPlans({
+      pendingPlans,
+      occurrences,
+      includePlanned: false,
+      includeRecurring: true,
+      accountIds,
+    });
+    expect(recurringOnly.map((plan) => plan.note)).toEqual(['Scoped', 'No account']);
+
+    expect(
+      buildProjectionPlans({ pendingPlans, occurrences, includePlanned: false, includeRecurring: false, accountIds }),
+    ).toEqual([]);
+
+    expect(
+      buildProjectionPlans({ pendingPlans, occurrences, includePlanned: true, includeRecurring: true, accountIds }).map(
+        (plan) => plan.note,
+      ),
+    ).toEqual(['Salary', 'Scoped', 'No account']);
+  });
+
+  it('places an occurrence on its local calendar day', () => {
+    const [plan] = buildProjectionPlans({
+      pendingPlans: undefined,
+      occurrences: [occurrence({ accountId: null, name: 'Rent', date: '2026-12-01' })],
+      includePlanned: true,
+      includeRecurring: true,
+      accountIds,
+    });
+    const time = new Date(plan!.time);
+
+    expect([time.getFullYear(), time.getMonth(), time.getDate(), time.getHours()]).toEqual([2026, 11, 1, 0]);
+    expect(startOfDay(time).getTime()).toBe(time.getTime());
   });
 });

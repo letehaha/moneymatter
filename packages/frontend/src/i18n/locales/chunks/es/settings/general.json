@@ -118,6 +118,11 @@
         "successNotification": "Ajuste de transacciones próximas actualizado",
         "errorNotification": "Error al actualizar el ajuste de transacciones próximas"
       },
+      "forceIncludeScheduled": {
+        "label": "Include scheduled transactions in all widgets",
+        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
+        "successNotification": "Setting saved"
+      },
       "transactionFields": {
         "label": "Campos de transacción opcionales",
         "description": "Campos adicionales mostrados en el formulario de transacción. Un campo que ya tiene un valor siempre se muestra.",
@@ -169,7 +174,8 @@
       "channels": {
         "inApp": "In-app",
         "push": "Push (iOS app)",
-        "email": "Email"
+        "email": "Email",
+        "browser": "Browser"
       },
       "categories": {
         "watchlistAlerts": {

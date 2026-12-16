@@ -2,7 +2,7 @@ import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BrandLogos from '@models/brand-logos.model';
-import { PNG_1X1_DATA_URL } from '@tests/fixtures/logo-images';
+import { PNG_1X1_DATA_URL, WEBP_1X1_DATA_URL } from '@tests/fixtures/logo-images';
 import * as helpers from '@tests/helpers';
 
 async function findGroupInList({ id }: { id: string }) {
@@ -579,75 +579,87 @@ describe('AccountGroup logo read path', () => {
 });
 
 describe('AccountGroup logo icon and image slots', () => {
-  it('creates with logoIcon + logoColor', async () => {
-    const group = await helpers.createAccountGroup({
+  it('stores icon and image logos and deletes the image on replace, clear and delete', async () => {
+    const iconGroup = await helpers.createAccountGroup({
       name: 'Icon Group',
       logoIcon: 'food-24-regular',
       logoColor: '#7355be',
       raw: true,
     });
-
-    expect(group).toMatchObject({
+    expect(iconGroup).toMatchObject({
       logoIcon: 'food-24-regular',
       logoColor: '#7355be',
       logoInitials: null,
     });
-  });
 
-  it('sets logoIcon on update and evicts the monogram', async () => {
-    const group = await helpers.createAccountGroup({
+    const monoGroup = await helpers.createAccountGroup({
       name: 'Mono Group',
       logoInitials: 'MG',
       raw: true,
     });
-
-    const [updated] = await helpers.updateAccountGroup({
-      groupId: group.id,
+    const [withIcon] = await helpers.updateAccountGroup({
+      groupId: monoGroup.id,
       logoIcon: 'food-24-regular',
       raw: true,
     });
-
-    expect(updated).toMatchObject({
+    expect(withIcon).toMatchObject({
       logoIcon: 'food-24-regular',
       logoInitials: null,
     });
-  });
 
-  it('clears every slot with the three-null payload', async () => {
-    const group = await helpers.createAccountGroup({
-      name: 'Reset Icon',
-      logoIcon: 'food-24-regular',
-      raw: true,
-    });
-
-    const response = await helpers.updateAccountGroup({
-      groupId: group.id,
+    const threeNull = await helpers.updateAccountGroup({
+      groupId: monoGroup.id,
       logoDomain: null,
       logoInitials: null,
       logoIcon: null,
       raw: false,
     });
-
-    expect(response.statusCode).toBe(200);
-    expect(await findGroupInList({ id: group.id })).toMatchObject({
+    expect(threeNull.statusCode).toBe(200);
+    expect(await findGroupInList({ id: monoGroup.id })).toMatchObject({
       logoDomain: null,
       logoInitials: null,
       logoIcon: null,
     });
-  });
 
-  it('rejects logoImage because the body is strict', async () => {
-    const group = await helpers.createAccountGroup({
-      name: 'Strict Group',
+    const [iconReplaced] = await helpers.updateAccountGroup({
+      groupId: iconGroup.id,
+      logoImage: PNG_1X1_DATA_URL,
       raw: true,
     });
+    expect(iconReplaced).toMatchObject({ logoIcon: null, logoColor: null, logoInitials: null });
+    expect(await helpers.isLogoImageStored({ id: iconReplaced!.logoImageId! })).toBe(true);
 
-    const response = await helpers.updateAccountGroup({
+    const group = await helpers.createAccountGroup({ name: 'Uploaded', logoImage: PNG_1X1_DATA_URL, raw: true });
+    expect(group).toMatchObject({ logoDomain: null, logoInitials: null, logoIcon: null });
+    expect(await helpers.isLogoImageStored({ id: group.logoImageId! })).toBe(true);
+
+    const [replaced] = await helpers.updateAccountGroup({
       groupId: group.id,
-      ...({ logoImage: PNG_1X1_DATA_URL } as object),
-      raw: false,
+      logoImage: WEBP_1X1_DATA_URL,
+      raw: true,
     });
+    expect(replaced!.logoImageId).not.toBe(group.logoImageId);
+    expect(await helpers.isLogoImageStored({ id: group.logoImageId! })).toBe(false);
 
-    expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
+    // Shipped iOS builds remove a logo by nulling the three non-image slots.
+    const [cleared] = await helpers.updateAccountGroup({
+      groupId: group.id,
+      logoDomain: null,
+      logoInitials: null,
+      logoIcon: null,
+      raw: true,
+    });
+    expect(cleared!.logoImageId).toBeNull();
+    expect(await helpers.isLogoImageStored({ id: replaced!.logoImageId! })).toBe(false);
+
+    await helpers.updateAccountGroup({ groupId: group.id, logoInitials: 'UP', logoColor: '#7355be', raw: true });
+    const [reuploaded] = await helpers.updateAccountGroup({
+      groupId: group.id,
+      logoImage: PNG_1X1_DATA_URL,
+      raw: true,
+    });
+    expect(reuploaded).toMatchObject({ logoInitials: null, logoColor: null, logoIcon: null });
+    await helpers.deleteAccountGroup({ groupId: group.id, raw: true });
+    expect(await helpers.isLogoImageStored({ id: reuploaded!.logoImageId! })).toBe(false);
   });
 });

@@ -18,7 +18,7 @@ interface DetectMsMoneyDuplicatesParams {
 
 /**
  * Duplicate detection for a Money import, reusing the generic CSV importer's
- * `findDuplicates` (3-tier exact/fuzzy matching by account + day + amount).
+ * `findDuplicates` (account + day + amount; on a bank account the bank's rows within a week).
  *
  * Only `link-existing` accounts can have duplicates — a freshly created account
  * has no prior transactions to match against, and a skipped account imports

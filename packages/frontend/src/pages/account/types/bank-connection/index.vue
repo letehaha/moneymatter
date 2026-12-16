@@ -13,6 +13,7 @@ import AccountArchiveSection from '@/pages/account/components/account-archive-se
 import AccountDeletionSection from '@/pages/account/components/account-deletion-section.vue';
 import AccountDetailsTab from '@/pages/account/components/account-details-tab.vue';
 import SettingAccountGroup from '@/pages/account/components/account-group.vue';
+import AccountRebuildHistorySection from '@/pages/account/components/account-rebuild-history-section.vue';
 import AccountUnlinkSection from '@/pages/account/components/account-unlink-section.vue';
 import SettingToggleVisibility from '@/pages/account/components/setting-toggle-visibility.vue';
 import SharingPanel from '@/pages/account/components/sharing-panel/sharing-panel.vue';
@@ -148,6 +149,12 @@ const tabItems = computed<PillTabItem[]>(() => {
           <Separator />
 
           <ReconcileDuplicates :account="account" />
+        </template>
+
+        <template v-if="account.canRebuildBalanceHistory">
+          <Separator />
+
+          <AccountRebuildHistorySection :account="account" />
         </template>
 
         <div class="border-destructive @container/danger-zone mt-2 grid gap-4 rounded-xl border p-4 sm:-mx-4">

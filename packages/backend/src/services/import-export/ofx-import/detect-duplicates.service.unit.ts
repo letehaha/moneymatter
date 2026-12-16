@@ -23,6 +23,12 @@ jest.mock('@models/transactions.model', () => ({
   findWithFilters: () => findWithFilters(),
 }));
 
+jest.mock('@services/import-export/core/duplicates/match-bank-rows', () => ({
+  __esModule: true,
+  findBankAccountSeams: () => Promise.resolve(new Map()),
+  matchBankRows: () => Promise.resolve([]),
+}));
+
 // eslint-disable-next-line import/first
 import { detectOfxDuplicates } from './detect-duplicates.service';
 

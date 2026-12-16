@@ -41,7 +41,7 @@ export const getSplitDrift = ({ buckets, part }: { buckets: SplitBucket[]; part:
   return { kind: 'change', direction, pct, since };
 };
 
-export interface TrendLine {
+interface TrendLine {
   /** SVG polyline `points`, one per run of consecutive known buckets. */
   segments: string[];
   /** Dashed links over the buckets whose value isn't known. */

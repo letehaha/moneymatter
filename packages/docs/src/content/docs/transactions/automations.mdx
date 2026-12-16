@@ -25,6 +25,7 @@ Rules never run on:
 - **Transactions you add by hand** in the app. Whatever you enter is kept as you entered it.
 - **Transfers** of any kind, including **Out of wallet** ones.
 - **[Planned transactions](/planned/planned-transactions/)**, including a bank or imported transaction that's merged into one of your planned transactions. The planned transaction keeps what you set on it.
+- **A bank transaction [merged into one you added yourself](/transactions/add-and-edit/#when-your-bank-reports-it).** Yours keeps what you set on it.
 - **Edits.** Changing an existing transaction doesn't run your rules again. To run a rule on transactions you already have, use [Apply to past transactions](#apply-a-rule-to-past-transactions).
 
 ### How rules fit with recurring payments and payees
@@ -140,7 +141,7 @@ A rule has 1 to 5 actions, and each kind can be used once.
 
 In the editor, once every condition is filled in, click **Preview matches**. MoneyMatter checks your last 1,000 transactions that rules can apply to and shows how many match, with the first few listed. If you change the conditions afterwards, the preview says so; run it again to refresh it.
 
-The preview only looks at transactions rules can run on: ones on bank-connected accounts and imported ones. Transfers, planned transactions, balance adjustments and [split](/transactions/split-a-transaction/) transactions are left out.
+The preview only looks at transactions rules can run on: ones from your bank and imported ones. Transfers, planned transactions, balance adjustments and [split](/transactions/split-a-transaction/) transactions are left out.
 
 ## Apply a rule to past transactions
 

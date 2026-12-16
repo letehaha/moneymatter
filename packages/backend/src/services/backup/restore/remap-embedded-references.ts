@@ -229,7 +229,7 @@ export async function remapEmbeddedReferences({
     },
   });
 
-  // 3. Subscriptions.matchingRules → rules[] with field 'accountId', value → Accounts.
+  // 3. Subscriptions.matchingRules → rules[] with field 'accountId' / 'payeeId', value → Accounts / Payees.
   await rewriteColumn({
     model: Subscriptions,
     fileName: 'subscriptions',
@@ -244,6 +244,8 @@ export async function remapEmbeddedReferences({
       for (const rule of rules) {
         if (rule && rule.field === 'accountId' && typeof rule.value === 'string')
           rule.value = remapId({ insertedIds, targetTable: tables.accounts, oldId: rule.value });
+        if (rule && rule.field === 'payeeId' && typeof rule.value === 'string')
+          rule.value = remapId({ insertedIds, targetTable: tables.payees, oldId: rule.value });
       }
     },
   });
@@ -410,6 +412,7 @@ export function remapSavedTransactionViewIds({
     accountIds: Accounts,
     categoryIds: Categories,
     tagIds: Tags,
+    excludedTagIds: Tags,
     payeeIds: Payees,
     trackerIds: Trackers,
     excludedTrackerIds: Trackers,

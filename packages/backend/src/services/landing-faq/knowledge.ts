@@ -77,7 +77,8 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 - A broken connection is flagged and you reconnect it.
 - You can connect several banks, providers and countries at once, and several accounts per bank.
 - Bank-synced transactions: category, note, tags, payee and splits are editable; amount, date,
-  type and account are locked.
+  type and account are locked. Transactions you add yourself to a bank-connected account stay fully
+  editable at any date, but your bank keeps setting the account's balance.
 - Not supported: PayPal, Stripe or broker connections.
 - If a bank is missing: import CSV, OFX/QFX or statement files instead.
 
@@ -165,11 +166,11 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
   payments send reminders in the app and by email.
 - Planned transactions: mark an income or expense as planned for money you expect to move. A plan
   does not count in the balance, budgets or reports until confirmed; accounts show the balance
-  with pending plans added. On a manual account you confirm a plan by hand. A bank sync, or a
+  with pending plans added. You can confirm a plan by hand. A bank sync, or a
   CSV, OFX, Wallet, MS Money or statement import, confirms it by itself: a transaction on the same
   account with the same type, currency and amount, within ${PLANNED_MATCH_WINDOW_DAYS} days of the
-  plan's date, merges into the plan instead of adding a duplicate. On a bank-connected account
-  only the sync can confirm a plan, and the first sync after connecting does not merge. YNAB
+  plan's date, merges into the plan instead of adding a duplicate. The first sync after connecting
+  does not merge. YNAB
   imports do not merge. Each plan is one transaction; for repeating payments use subscriptions.
   Only the account owner can create plans; transfers and loan or vehicle accounts cannot be planned.
 - Not supported: hiding a single transaction from reports (a whole account can be excluded),

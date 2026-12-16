@@ -1,5 +1,10 @@
-import { ACCOUNT_TYPES, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
-import type { RecordId } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  MONOBANK_MAX_DAYS_PER_REQUEST,
+  type RecordId,
+  TRANSACTION_TRANSFER_NATURE,
+  TRANSACTION_TYPES,
+} from '@bt/shared/types';
 import { ExternalMonobankTransactionResponse } from '@bt/shared/types/external-services';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils/logger';
@@ -12,6 +17,7 @@ import * as Users from '@models/users.model';
 import { redisClient } from '@root/redis-client';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { isLinkedToBank, lockLinkedBankAccount } from '@services/accounts/lock-account-row';
+import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
 import { runWithBalanceRevalueBatch } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -21,8 +27,9 @@ import { Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import crypto from 'crypto';
 import IORedis from 'ioredis';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { Op } from 'sequelize';
 
-import { SyncStatus, setAccountSyncStatus } from '../sync/sync-status-tracker';
+import { SyncStatus, getAccountSyncStatus, setAccountSyncStatus } from '../sync/sync-status-tracker';
 import { linkAndEmitSyncedTransactions } from '../utils/link-and-emit-synced-transactions';
 import { notifyPlannedConfirmations } from '../utils/notify-planned-confirmations';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
@@ -40,6 +47,8 @@ interface TransactionSyncJobData extends SentryTraceData {
   totalBatches: number;
   /** Only the incremental sync opts in; a historical period load must never consume a plan. */
   matchPlanned?: boolean;
+  /** Full-history load: cancel the group's remaining (older) batches once this many in a row come back empty. */
+  stopAfterEmptyBatches?: number;
 }
 
 // Redis connection configuration for BullMQ
@@ -121,7 +130,7 @@ const queueDefaultJobOptions = {
   },
 };
 
-function buildJobProcessor(queueName: string) {
+function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Queue<TransactionSyncJobData> }) {
   return async (job: Job<TransactionSyncJobData>) => {
     return withQueueProcessSpan({
       queueName,
@@ -137,6 +146,7 @@ function buildJobProcessor(queueName: string) {
           toTimestamp,
           batchIndex,
           totalBatches,
+          stopAfterEmptyBatches,
         } = job.data;
 
         logger.info(
@@ -172,8 +182,9 @@ function buildJobProcessor(queueName: string) {
             return await skipUnlinkedBatch();
           }
 
-          // Set status to SYNCING when worker starts (only for first batch)
-          if (batchIndex === 0) {
+          // Later batches refresh startedAt so a multi-hour load doesn't go stale after 20 minutes,
+          // but never cover a FAILED batch: the group never finalizes, so that error would vanish.
+          if (batchIndex === 0 || (await getAccountSyncStatus(accountId))?.status !== SyncStatus.FAILED) {
             await setAccountSyncStatus({ accountId, status: SyncStatus.SYNCING, userId });
           }
 
@@ -269,9 +280,8 @@ function buildJobProcessor(queueName: string) {
                 planned: 'exclude',
                 access: { creator: userId },
                 balanceAdjustments: 'include',
-                where: {
-                  accountId,
-                },
+                // A manual row carries no bank balance.
+                where: { accountId, accountType: { [Op.ne]: ACCOUNT_TYPES.system } },
                 // When two transactions share the same `time`, prefer the one
                 // created most recently. Without ['createdAt', 'DESC'] the
                 // database can return an older row – after a re-sync that
@@ -312,6 +322,10 @@ function buildJobProcessor(queueName: string) {
 
             logger.info(`Account ${accountId} balance after save: ${account.currentBalance}`);
 
+            // Before the batch scope drains: its rebuild must see a seam moved back by an older chunk,
+            // or it would overwrite that chunk's own daily balances.
+            await stampBankHistorySeam({ accountId: String(accountId) });
+
             return { createdTransactionIds, mergedIntoPlannedCount };
           })();
           if (!persisted) return await skipUnlinkedBatch();
@@ -328,6 +342,18 @@ function buildJobProcessor(queueName: string) {
 
           logger.info(`[WORKER] Completed batch ${batchIndex + 1}/${totalBatches} for account ${accountId}`);
 
+          if (stopAfterEmptyBatches) {
+            // Best effort: on failure the older batches simply run, so the persisted batch must not fail.
+            await stopGroupWhenHistoryEnds({
+              job,
+              queue,
+              isEmpty: transactions.length === 0,
+              stopAfterEmptyBatches,
+            }).catch((error) =>
+              logger.error({ message: '[WORKER] Stopping a finished history load failed', error: error as Error }),
+            );
+          }
+
           return {
             success: true,
             batchIndex,
@@ -340,20 +366,27 @@ function buildJobProcessor(queueName: string) {
             error: error as Error,
           });
 
-          // Set status to FAILED
-          await setAccountSyncStatus({
-            accountId,
-            status: SyncStatus.FAILED,
-            error: (error as Error).message,
-            userId,
-          });
+          const isUnrecoverable =
+            error instanceof MonobankGeoBlockedError || error instanceof MonobankAccountNotFoundError;
+          const willRetry = !isUnrecoverable && job.attemptsMade + 1 < (job.opts.attempts ?? 1);
+          // A batch that will retry isn't failed yet; later batches would otherwise keep a stale FAILED.
+          if (!willRetry) {
+            await setAccountSyncStatus({
+              accountId,
+              status: SyncStatus.FAILED,
+              error: (error as Error).message,
+              userId,
+            });
+          }
+          // An unknown window breaks the empty streak: it can't count toward "history ended".
+          if (stopAfterEmptyBatches) await redisClient.del(emptyStreakKey(jobGroupIdOf({ jobId: job.id! })));
 
           // Neither a geo-block from Monobank's edge nor an account id Monobank
           // no longer recognises clears up by retrying 60s later — the server's
           // IP and the stored external id are both unchanged between attempts.
           // Mark unrecoverable so BullMQ stops the retry cascade and we don't
           // burn the per-token rate-limit slot for the next genuine request.
-          if (error instanceof MonobankGeoBlockedError || error instanceof MonobankAccountNotFoundError) {
+          if (isUnrecoverable) {
             throw new UnrecoverableError((error as Error).message);
           }
 
@@ -379,7 +412,7 @@ function createBundle(tokenHash: string): QueueBundle {
     }
   });
 
-  const processJob = buildJobProcessor(queueName);
+  const processJob = buildJobProcessor({ queueName, queue });
   const worker = new Worker<TransactionSyncJobData>(
     queueName,
     (job) => runWithBalanceRevalueBatch(() => processJob(job)),
@@ -517,7 +550,7 @@ async function recoverExistingQueues(): Promise<void> {
 /**
  * Create transaction from Monobank API response.
  * Returns the created transaction ID, or undefined if skipped (duplicate) or merged into a
- * planned row.
+ * planned or hand-typed row.
  */
 async function createMonobankTransaction({
   data,
@@ -584,6 +617,7 @@ async function createMonobankTransaction({
     logger.info(`Merged Monobank transaction ${data.id} into planned transaction ${createdTx.id}`);
     return { mergedIntoPlanned: true };
   }
+  if (createResult.mergedIntoManual) return { mergedIntoPlanned: false };
 
   logger.info(`Created Monobank transaction: ${data.id}, amount: ${data.amount}`);
   return { createdId: createdTx.id, mergedIntoPlanned: false };
@@ -595,6 +629,56 @@ const JOB_GROUP_COMPLETIONS_TTL_SECONDS = 24 * 60 * 60;
 
 function jobGroupCompletionsKey(jobGroupId: string): string {
   return `jobgroup:${jobGroupId}:completions`;
+}
+
+function emptyStreakKey(jobGroupId: string): string {
+  return `jobgroup:${jobGroupId}:empty-streak`;
+}
+
+function jobGroupIdOf({ jobId }: { jobId: string }): string {
+  return jobId.substring(0, jobId.lastIndexOf('-'));
+}
+
+/**
+ * Batches run newest first, so a run of empty batches means the account's history has ended.
+ * Removing the older batches and counting them as completed lets this batch's completion finalize the group.
+ */
+async function stopGroupWhenHistoryEnds({
+  job,
+  queue,
+  isEmpty,
+  stopAfterEmptyBatches,
+}: {
+  job: Job<TransactionSyncJobData>;
+  queue: Queue<TransactionSyncJobData>;
+  isEmpty: boolean;
+  stopAfterEmptyBatches: number;
+}): Promise<void> {
+  const jobGroupId = jobGroupIdOf({ jobId: job.id! });
+  const streakKey = emptyStreakKey(jobGroupId);
+
+  if (!isEmpty) {
+    await redisClient.del(streakKey);
+    return;
+  }
+
+  const streak = await redisClient.incr(streakKey);
+  await redisClient.expire(streakKey, JOB_GROUP_COMPLETIONS_TTL_SECONDS);
+  if (streak < stopAfterEmptyBatches) return;
+
+  await redisClient.del(streakKey);
+  const { batchIndex, totalBatches } = job.data;
+  let removed = 0;
+  for (let index = batchIndex + 1; index < totalBatches; index++) {
+    const jobId = `${jobGroupId}-${index}`;
+    if (!['waiting', 'prioritized', 'delayed'].includes(await queue.getJobState(jobId))) continue;
+    // Counted per removal, so a failure midway still leaves the counter matching the removed jobs.
+    if (await queue.remove(jobId)) {
+      await redisClient.incr(jobGroupCompletionsKey(jobGroupId));
+      removed++;
+    }
+  }
+  logger.info(`[WORKER] History ended for group ${jobGroupId}: ${removed} older batch(es) cancelled`);
 }
 
 /**
@@ -638,7 +722,7 @@ export async function handleCompletedBatch(job: Job<TransactionSyncJobData>): Pr
 
   const jobId = job.id;
   if (!jobId) return;
-  const jobGroupId = jobId.substring(0, jobId.lastIndexOf('-'));
+  const jobGroupId = jobGroupIdOf({ jobId });
   const { totalBatches, accountId, userId, connectionId } = job.data;
 
   const counterKey = jobGroupCompletionsKey(jobGroupId);
@@ -665,19 +749,20 @@ export async function handleCompletedBatch(job: Job<TransactionSyncJobData>): Pr
 }
 
 /**
- * Split date range into 31-day chunks (Monobank API limitation)
+ * Split date range into MONOBANK_MAX_DAYS_PER_REQUEST-day chunks (Monobank API limitation)
  * Returns chunks in DESCENDING order (newest first) for better UX
  */
 function splitDateRangeIntoChunks(from: Date, to: Date): Array<{ from: Date; to: Date }> {
   const chunks: Array<{ from: Date; to: Date }> = [];
-  const MAX_DAYS = 31;
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
   let currentFrom = new Date(from);
   const endDate = new Date(to);
 
   while (currentFrom < endDate) {
-    const currentTo = new Date(Math.min(currentFrom.getTime() + MAX_DAYS * MS_PER_DAY, endDate.getTime()));
+    const currentTo = new Date(
+      Math.min(currentFrom.getTime() + MONOBANK_MAX_DAYS_PER_REQUEST * MS_PER_DAY, endDate.getTime()),
+    );
 
     chunks.push({
       from: new Date(currentFrom),
@@ -691,6 +776,9 @@ function splitDateRangeIntoChunks(from: Date, to: Date): Array<{ from: Date; to:
   return chunks.toReversed();
 }
 
+/** BullMQ's largest priority value; larger runs later. */
+export const LOWEST_SYNC_PRIORITY = 2 ** 21 - 1;
+
 /**
  * All accounts on one token share a single rate-limited lane, so a stale
  * account's multi-chunk backfill must not delay an active account's one chunk.
@@ -700,7 +788,7 @@ function splitDateRangeIntoChunks(from: Date, to: Date): Array<{ from: Date; to:
 export function syncPriorityForAccount({ latestTransactionTime }: { latestTransactionTime?: Date | null }): number {
   if (!latestTransactionTime) return 1;
   const days = Math.ceil((Date.now() - latestTransactionTime.getTime()) / 86_400_000);
-  return Math.min(Math.max(1, days), 2 ** 21 - 1);
+  return Math.min(Math.max(1, days), LOWEST_SYNC_PRIORITY);
 }
 
 /**
@@ -718,6 +806,7 @@ export async function queueTransactionSync(params: {
   matchPlanned?: boolean;
   /** BullMQ priority (lower runs sooner). Omitted = 0 = ahead of every prioritized job. */
   priority?: number;
+  stopAfterEmptyBatches?: number;
 }): Promise<{ jobGroupId: string; totalBatches: number; estimatedMinutes: number }> {
   const {
     userId,
@@ -729,6 +818,7 @@ export async function queueTransactionSync(params: {
     to,
     matchPlanned = false,
     priority,
+    stopAfterEmptyBatches,
   } = params;
 
   const bundle = getOrCreateBundle(apiToken);
@@ -767,6 +857,7 @@ export async function queueTransactionSync(params: {
           batchIndex: index,
           totalBatches: chunks.length,
           matchPlanned,
+          stopAfterEmptyBatches,
           ...traceData,
         },
         opts: {
@@ -818,7 +909,7 @@ export async function getJobGroupProgress({ jobGroupId, userId }: { jobGroupId: 
   const perBundle = await Promise.all(
     allBundles.map(async (bundle) => {
       const [waitingJobs, activeJobs, completedJobs, failedJobs] = await Promise.all([
-        bundle.queue.getJobs(['waiting']),
+        bundle.queue.getJobs(['waiting', 'prioritized']),
         bundle.queue.getJobs(['active']),
         bundle.queue.getJobs(['completed']),
         bundle.queue.getJobs(['failed']),
@@ -902,7 +993,7 @@ export async function getActiveJobsForUser(userId: number): Promise<
   await ensureMonobankQueueRecovery();
 
   const allBundles = getAllMonobankQueueBundles();
-  const jobsPerBundle = await Promise.all(allBundles.map((b) => b.queue.getJobs(['waiting', 'active'])));
+  const jobsPerBundle = await Promise.all(allBundles.map((b) => b.queue.getJobs(['waiting', 'prioritized', 'active'])));
   const jobs = jobsPerBundle.flat();
 
   // Group jobs by jobGroupId
@@ -983,7 +1074,9 @@ export async function refreshMonobankBundleDiscovery(): Promise<void> {
  */
 export async function countUnfinishedMonobankJobsForUser({ userId }: { userId: number }): Promise<number> {
   const allBundles = getAllMonobankQueueBundles();
-  const jobsPerBundle = await Promise.all(allBundles.map((b) => b.queue.getJobs(['active', 'waiting', 'delayed'])));
+  const jobsPerBundle = await Promise.all(
+    allBundles.map((b) => b.queue.getJobs(['active', 'waiting', 'prioritized', 'delayed'])),
+  );
   return jobsPerBundle.flat().filter((job) => job.data.userId === userId).length;
 }
 
@@ -1000,7 +1093,9 @@ export async function removePendingJobsForUser({
   await ensureMonobankQueueRecovery();
 
   const allBundles = getAllMonobankQueueBundles();
-  const jobsPerBundle = await Promise.all(allBundles.map((b) => b.queue.getJobs(['waiting', 'delayed'])));
+  const jobsPerBundle = await Promise.all(
+    allBundles.map((b) => b.queue.getJobs(['waiting', 'prioritized', 'delayed'])),
+  );
   const userJobs = jobsPerBundle.flat().filter((job) => job.data.userId === userId);
 
   const removedAccountIds = new Set<string>();

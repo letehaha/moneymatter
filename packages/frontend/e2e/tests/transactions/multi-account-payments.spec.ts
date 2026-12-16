@@ -233,7 +233,7 @@ test.describe('Multi-account payments', () => {
     await page.keyboard.press('Escape');
 
     await page.goto(`/account/${accountIds[SECOND]}`);
-    await page.getByRole('tabpanel', { name: 'Transactions' }).getByText('-$5.25').click();
+    await listRows({ page }).filter({ hasText: '-$5.25' }).click();
     ui = getDialog({ page });
     await expect(ui.accounts.nth(0)).toContainText(MAIN);
     await expect(ui.accounts.nth(1)).toContainText(SECOND);

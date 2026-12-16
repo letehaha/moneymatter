@@ -54,6 +54,7 @@ const subscription = ({
   categoryId?: string;
   expectedAmount?: number;
   expectedCurrencyCode?: string;
+  maxOccurrences?: number;
 }) =>
   helpers.createSubscription({
     expectedAmount: 20,
@@ -237,7 +238,7 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
     expect(result.items[0]!.accountId).toBeNull();
   });
 
-  it("shows a planned transaction linked to a subscription in place of that day's occurrence", async () => {
+  it("shows a planned transaction linked to a subscription in place of that day's occurrence, unless it is on an unattached account", async () => {
     const { planId, account, next } = await setup();
     const startDate = plusDays({ date: next.startDate, days: 2 });
     const sub = await subscription({
@@ -256,6 +257,17 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
       raw: true,
     });
     await helpers.linkTransactionsToSubscription({ id: sub.id, transactionIds: [planned.id], raw: true });
+    const outside = await helpers.createAccount({ raw: true });
+    const [plannedOutside] = await helpers.createPlannedTransaction({
+      payload: {
+        accountId: outside.id,
+        amount: 20,
+        transactionType: TRANSACTION_TYPES.expense,
+        time: `${plusDays({ date: startDate, days: 7 })}T12:00:00.000Z`,
+      },
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: sub.id, transactionIds: [plannedOutside.id], raw: true });
 
     const expected: string[] = [];
     for (let date = startDate; date < next.endDate; date = plusDays({ date, days: 7 })) expected.push(date);
@@ -337,13 +349,41 @@ describe('GET /budget-plans/:planId/periods/:periodId/scheduled', () => {
     });
   });
 
-  it('returns an empty result when nothing is scheduled', async () => {
-    const { planId, current } = await setup();
+  it('returns an empty result when nothing is scheduled, puts an overdue payment on today and honours maxOccurrences', async () => {
+    const { planId, account, current, next } = await setup();
 
     const result = await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true });
 
     expect(result.items).toEqual([]);
     expect(result.nextDate).toBeNull();
+
+    const today = toUtcDateString(new Date());
+    const overdueDate = plusDays({ date: today, days: -3 });
+    await subscription({
+      name: 'Late',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: overdueDate,
+      dueDate: overdueDate,
+      accountId: account.id,
+    });
+    const cappedStart = plusDays({ date: next.startDate, days: 1 });
+    await subscription({
+      name: 'Capped',
+      frequency: SUBSCRIPTION_FREQUENCIES.weekly,
+      startDate: cappedStart,
+      dueDate: cappedStart,
+      accountId: account.id,
+      maxOccurrences: 2,
+    });
+
+    const currentItems = (await helpers.getBudgetPlanScheduled({ planId, periodId: current.id, raw: true })).items;
+    expect(currentItems.find((item) => item.name === 'Late')).toMatchObject({ source: 'subscription', date: today });
+
+    const nextItems = (await helpers.getBudgetPlanScheduled({ planId, periodId: next.id, raw: true })).items;
+    expect(nextItems.filter((item) => item.name === 'Capped').map((item) => item.date)).toEqual([
+      cappedStart,
+      plusDays({ date: cappedStart, days: 7 }),
+    ]);
   });
 
   it('404s on an unknown plan or a period outside the plan', async () => {

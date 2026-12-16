@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EntityLogoPicker from '@/components/common/entity-logo-picker.vue';
 import { useResetPayeeLogo, useUpdatePayee } from '@/composable/data-queries/payees';
-import type { EntityLogoPayload } from '@bt/shared/types';
+import type { EntityLogoWritePayload } from '@bt/shared/types';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -11,6 +11,8 @@ const props = defineProps<{
   currentDomain: string | null;
   currentInitials?: string | null;
   currentColor?: string | null;
+  currentIcon?: string | null;
+  currentImageId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -25,7 +27,8 @@ const isOpen = computed({
 const updateMut = useUpdatePayee();
 const resetMut = useResetPayeeLogo();
 
-const save = ({ payload }: { payload: EntityLogoPayload }) => updateMut.mutateAsync({ id: props.payeeId, payload });
+const save = ({ payload }: { payload: EntityLogoWritePayload }) =>
+  updateMut.mutateAsync({ id: props.payeeId, payload });
 const reset = () => resetMut.mutateAsync({ id: props.payeeId });
 </script>
 
@@ -36,6 +39,8 @@ const reset = () => resetMut.mutateAsync({ id: props.payeeId });
     :current-domain="currentDomain"
     :current-initials="currentInitials"
     :current-color="currentColor"
+    :current-icon="currentIcon"
+    :current-image-id="currentImageId"
     :title="$t('payees.logo.dialogTitle')"
     :description="$t('payees.logo.dialogDescription')"
     :reset-label="$t('payees.logo.resetToAuto')"

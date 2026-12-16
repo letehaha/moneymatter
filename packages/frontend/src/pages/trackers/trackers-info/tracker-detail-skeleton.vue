@@ -3,7 +3,7 @@ import Card from '@/components/lib/ui/card/Card.vue';
 </script>
 
 <template>
-  <div class="max-w-5xl" aria-busy="true">
+  <div aria-busy="true">
     <Card class="divide-border @container/tracker divide-y overflow-hidden">
       <div class="flex items-center gap-3 px-3 py-3 @md/tracker:px-4">
         <div class="bg-muted size-9 shrink-0 animate-pulse rounded-lg" />
