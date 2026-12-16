@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Impossible de charger les suivis.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Modifier",
       "delete": "Supprimer",
       "deleteSuccess": "Suivi supprimé avec succès !",

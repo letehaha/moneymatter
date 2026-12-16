@@ -18,7 +18,13 @@
         "add": "Adicionar",
         "loadingMore": "Carregando mais...",
         "unlinkError": "Não foi possível desvincular as transações",
-        "addError": "Não foi possível adicionar as transações"
+        "addError": "Não foi possível adicionar as transações",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {

@@ -836,7 +836,8 @@
       "badgeTooltip": "1 kategória vylúčená z tohto widgetu | {count} kategórie vylúčené z tohto widgetu | {count} kategórií vylúčených z tohto widgetu",
       "andMore": "a ďalších {count}",
       "clearAll": "Vymazať všetko",
-      "countExcluded": "1 kategória vylúčená | {count} kategórie vylúčené | {count} kategórií vylúčených"
+      "countExcluded": "1 kategória vylúčená | {count} kategórie vylúčené | {count} kategórií vylúčených",
+      "saveError": "Vylúčené kategórie sa nepodarilo uložiť"
     },
     "subscriptionMarkPaid": {
       "title": "Označiť platbu",

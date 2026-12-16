@@ -97,6 +97,7 @@
           "description": "Choisissez les éléments pris en compte dans la courbe du solde total.",
           "vehicles": "Véhicules",
           "ventures": "Projets & investissements",
+          "realAssets": "Real assets",
           "loans": "Emprunts",
           "loansTooltip": "Lorsque cette option est activée, le capital restant dû de vos emprunts est déduit du total (patrimoine net réel). Lorsqu'elle est désactivée, les emprunts sont ignorés pour n'afficher que les actifs.",
           "allIncluded": "Tous les éléments",
@@ -194,6 +195,7 @@
         "loadFailed": "Impossible de charger les données du patrimoine net.",
         "components": {
           "ventures": "Participations",
+          "realAssets": "Real assets",
           "vehicles": "Véhicules",
           "loans": "Emprunts"
         },
@@ -201,7 +203,8 @@
           "title": "Inclure dans le patrimoine net",
           "loans": "Emprunts",
           "vehicles": "Véhicules",
-          "ventures": "Participations"
+          "ventures": "Participations",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Variation",
@@ -505,6 +508,7 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Exclure des opérations",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Masquer les virements entre vos comptes",
         "excludeOutOfWalletDescription": "Masquer les virements avec des comptes non suivis",
         "balanceAdjustmentsTitle": "Ajustements de solde",

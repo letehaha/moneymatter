@@ -836,7 +836,8 @@
       "badgeTooltip": "1 Kategorie von diesem Widget ausgeschlossen | {count} Kategorien von diesem Widget ausgeschlossen",
       "andMore": "und {count} weitere",
       "clearAll": "Alle entfernen",
-      "countExcluded": "1 Kategorie ausgeschlossen | {count} Kategorien ausgeschlossen"
+      "countExcluded": "1 Kategorie ausgeschlossen | {count} Kategorien ausgeschlossen",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Zahlung erfassen",

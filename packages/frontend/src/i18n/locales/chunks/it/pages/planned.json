@@ -186,7 +186,8 @@
           "note": "Nota",
           "amount": "Importo",
           "transactionType": "Tipo di transazione",
-          "account": "Conto"
+          "account": "Conto",
+          "payee": "Beneficiario"
         },
         "transactionTypeOptions": {
           "income": "Entrata",

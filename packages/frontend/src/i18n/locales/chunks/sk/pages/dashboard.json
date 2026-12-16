@@ -30,10 +30,10 @@
         "includePlanned": "Zahrnúť plánované transakcie",
         "includePlannedTooltip": "Do čísel v tomto widgete započítať aj čakajúce plánované transakcie.",
         "includePlannedSaveError": "Nastavenie plánovaných transakcií sa nepodarilo uložiť. Skúste to znova, prosím.",
-        "includeRecurring": "Include recurring payments",
-        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
-        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
-        "scheduledForcedHint": "Global setting is applied"
+        "includeRecurring": "Zahrnúť opakované platby",
+        "includeRecurringTooltip": "Započítať nadchádzajúce opakované platby od dnes do konca obdobia do čísel tohto widgetu.",
+        "includeRecurringSaveError": "Nastavenie opakovaných platieb sa nepodarilo uložiť. Skúste to znova, prosím.",
+        "scheduledForcedHint": "Používa sa globálne nastavenie"
       },
       "balanceTrend": {
         "title": "Vývoj zostatku",
@@ -97,16 +97,17 @@
           "description": "Vyberte, ktoré zložky sa počítajú do súčtovej krivky zostatku.",
           "vehicles": "Vozidlá",
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "loans": "Pôžičky",
           "loansTooltip": "Keď je zapnuté, nesplatené zostatky pôžičiek sa od súčtu odpočítajú (skutočná čistá hodnota majetku). Keď je vypnuté, pôžičky sa ignorujú a súčet ukazuje len aktíva.",
           "allIncluded": "Všetky zložky",
           "excluding": "Bez: {items}"
         },
         "projection": {
-          "summary": "Výhľad: {amount} · {count} plánovaný záznam do {date} | Výhľad: {amount} · {count} plánované záznamy do {date} | Výhľad: {amount} · {count} plánovaných záznamov do {date}",
-          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
-          "tooltipTotal": "Projected",
-          "unnamedPayment": "Planned transaction"
+          "summary": "Výhľad k {date}: {amount}",
+          "incomplete": "Niektoré opakované platby sa nepodarilo načítať, preto výhľad nemusí byť úplný.",
+          "tooltipTotal": "Projekcia",
+          "unnamedPayment": "Naplánovaná transakcia"
         }
       },
       "expensesStructure": {
@@ -194,6 +195,7 @@
         "loadFailed": "Údaje o čistej hodnote majetku sa nepodarilo načítať.",
         "components": {
           "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok",
           "vehicles": "Vozidlá",
           "loans": "Pôžičky"
         },
@@ -201,7 +203,8 @@
           "title": "Zahrnúť do čistej hodnoty majetku",
           "loans": "Pôžičky",
           "vehicles": "Vozidlá",
-          "ventures": "Rizikové kapitály"
+          "ventures": "Rizikové kapitály",
+          "realAssets": "Hmotný majetok"
         },
         "trendTooltip": {
           "change": "Zmena",
@@ -505,12 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Vylúčiť transakcie",
+        "excludeCategoriesDescription": "Nezobrazujú sa v zozname tohto widgetu",
         "excludeTransfersDescription": "Skryť prevody medzi vlastnými účtami",
         "excludeOutOfWalletDescription": "Skryť prevody z a do účtov, ktoré nesledujete",
         "balanceAdjustmentsTitle": "Úpravy zostatku",
         "excludeBalanceAdjustmentsDescription": "Skryť transakcie na úpravu zostatku",
-        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
-        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
+        "includePlannedTooltip": "Zobraziť v zozname plánované transakcie s dnešným alebo starším dátumom.",
+        "includeRecurringTooltip": "Zobraziť navrchu zoznamu oneskorené opakované platby a tie, ktoré sú splatné v najbližších 3 dňoch.",
         "nothingExcluded": "Nič nie je vylúčené",
         "tagsStyleTitle": "Značky",
         "tagsStyleNames": "Názvy",

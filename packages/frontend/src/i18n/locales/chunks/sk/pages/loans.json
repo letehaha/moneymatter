@@ -170,7 +170,7 @@
       "tabs": {
         "activity": "Aktivita",
         "payoffPlan": "Plán splácania",
-        "history": "History"
+        "history": "História"
       },
       "activity": {
         "filterLabel": "Zobraziť",
@@ -178,7 +178,7 @@
           "all": "Všetko",
           "payments": "Platby",
           "changes": "Zmeny",
-          "notSplit": "Not split"
+          "notSplit": "Nerozdelené"
         },
         "upcoming": "Nadchádzajúce",
         "scheduledPayment": "Naplánovaná platba",
@@ -189,86 +189,86 @@
         "empty": {
           "title": "Zatiaľ žiadna aktivita",
           "description": "Tu sa zobrazia platby a zmeny tohto úveru.",
-          "allSplit": "All payments are split"
+          "allSplit": "Všetky platby sú rozdelené"
         }
       },
       "history": {
-        "loading": "Loading payment history",
-        "loadError": "Couldn't load the payment history.",
-        "chartLabel": "How each payment splits into principal, interest and fees, {caption}",
+        "loading": "Načítava sa história platieb",
+        "loadError": "Históriu platieb sa nepodarilo načítať.",
+        "chartLabel": "Ako sa každá platba delí na istinu, úrok a poplatky, {caption}",
         "caption": {
-          "month": "{range} · by month",
-          "quarter": "{range} · average per month, by quarter",
-          "year": "{range} · average per month, by year"
+          "month": "{range} · po mesiacoch",
+          "quarter": "{range} · mesačný priemer, po štvrťrokoch",
+          "year": "{range} · mesačný priemer, po rokoch"
         },
         "view": {
-          "label": "Chart type",
-          "bars": "Bars",
-          "trends": "Trends"
+          "label": "Typ grafu",
+          "bars": "Stĺpce",
+          "trends": "Trendy"
         },
         "periods": {
-          "label": "Period",
-          "last12Months": "Last 12 months",
-          "thisYear": "This year",
-          "allTime": "All time",
-          "lastYears": "Last {count} year | Last {count} years",
+          "label": "Obdobie",
+          "last12Months": "Posledných 12 mesiacov",
+          "thisYear": "Tento rok",
+          "allTime": "Celé obdobie",
+          "lastYears": "Posledný {count} rok | Posledné {count} roky | Posledných {count} rokov",
           "short": {
-            "oneYear": "1Y",
+            "oneYear": "1R",
             "yearToDate": "YTD",
-            "allTime": "All",
-            "custom": "Custom",
-            "years": "{count}Y"
+            "allTime": "Všetko",
+            "custom": "Vlastné",
+            "years": "{count} r."
           }
         },
         "bars": {
-          "rateUp": "Rate ↑",
-          "rateDown": "Rate ↓"
+          "rateUp": "Sadzba ↑",
+          "rateDown": "Sadzba ↓"
         },
         "tooltip": {
-          "title": "{period} · {count} payment | {period} · {count} payments",
-          "perMonth": "{amount} avg per month"
+          "title": "{period} · {count} platba | {period} · {count} platby | {period} · {count} platieb",
+          "perMonth": "{amount} priemerne za mesiac"
         },
         "drift": {
           "single": "{part}: {value}",
-          "everyMonth": "{part}: {value} every month",
-          "sameAs": "{part}: {value}, same as {period}",
-          "since": "{part}: {change} since {period}"
+          "everyMonth": "{part}: {value} každý mesiac",
+          "sameAs": "{part}: {value}, rovnako ako {period}",
+          "since": "{part}: {change} od {period}"
         },
         "trends": {
-          "lastPayment": "Last payment · {period}",
-          "avgPerMonth": "{period} · avg per month",
-          "ownScale": "Each line has its own scale",
-          "lineLabel": "{part} trend",
-          "onlyOne": "Only one payment so far",
-          "sameEveryMonth": "Same every month",
-          "sameAs": "Same as {period}",
-          "since": "{change} since {period}"
+          "lastPayment": "Posledná platba · {period}",
+          "avgPerMonth": "{period} · mesačný priemer",
+          "ownScale": "Každá čiara má vlastnú mierku",
+          "lineLabel": "Trend: {part}",
+          "onlyOne": "Zatiaľ len jedna platba",
+          "sameEveryMonth": "Každý mesiac rovnako",
+          "sameAs": "Rovnako ako {period}",
+          "since": "{change} od {period}"
         },
         "notes": {
-          "rateChange": "{period}: rate {from}% → {to}%",
-          "singlePayment": "Changes show from the second payment.",
-          "noInterest": "No interest on this loan."
+          "rateChange": "{period}: sadzba {from} % → {to} %",
+          "singlePayment": "Zmeny sa zobrazujú od druhej platby.",
+          "noInterest": "Tento úver je bez úroku."
         },
         "unsplit": {
-          "one": "1 payment isn't fully split yet ({period}). The changes above leave it out.",
-          "splitIt": "Split it",
-          "many": "{count} of {total} payment isn't fully split yet. The changes above use the other {rest}. | {count} of {total} payments aren't fully split yet. The changes above use the other {rest}.",
-          "showNotSplit": "Show not split payments"
+          "one": "1 platba ešte nie je úplne rozdelená ({period}). Zmeny vyššie ju nezahŕňajú.",
+          "splitIt": "Rozdeliť",
+          "many": "{count} z {total} platieb ešte nie je úplne rozdelená. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}). | {count} z {total} platieb ešte nie sú úplne rozdelené. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}). | {count} z {total} platieb ešte nie je úplne rozdelených. Zmeny vyššie vychádzajú zo zvyšných platieb ({rest}).",
+          "showNotSplit": "Zobraziť nerozdelené platby"
         },
         "empty": {
           "noPayments": {
-            "title": "No payments yet",
-            "description": "Record a payment or link past ones, and their split shows up here."
+            "title": "Zatiaľ žiadne platby",
+            "description": "Zaznamenajte platbu alebo prepojte minulé platby a ich rozdelenie sa zobrazí tu."
           },
           "nothingSplit": {
-            "title": "Split your payments to see this history",
-            "description": "The payment doesn't say how much went to principal, interest and fees yet. | None of the {count} payments say how much went to principal, interest and fees yet."
+            "title": "Ak chcete vidieť túto históriu, rozdeľte platby",
+            "description": "Pri platbe zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky. | Pri žiadnej z {count} platieb zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky. | Pri žiadnej z {count} platieb zatiaľ nie je uvedené, koľko išlo na istinu, úrok a poplatky."
           },
           "noneInPeriod": {
-            "title": "No payments from {from} to {to}",
-            "firstPayment": "This loan's first payment is in {period}.",
-            "lastPayment": "This loan's last payment is in {period}.",
-            "showAllTime": "Show all time"
+            "title": "Žiadne platby od {from} do {to}",
+            "firstPayment": "Prvá platba tohto úveru je v období {period}.",
+            "lastPayment": "Posledná platba tohto úveru je v období {period}.",
+            "showAllTime": "Zobraziť celé obdobie"
           }
         }
       },
@@ -328,12 +328,12 @@
         "applyConfirmTitle": "Použiť ako plánovanú splátku?",
         "applyConfirmDescription": "Týmto sa plánovaná mesačná splátka pôžičky nastaví na {amount}.",
         "applySuccess": "Plánovaná splátka aktualizovaná.",
-        "monthlyPrincipalLabel": "Monthly principal",
-        "fixedPrincipalHint": "The same principal is paid off every month; interest on the remaining balance comes on top.",
-        "applyAsFixedPrincipal": "Apply as fixed principal",
-        "applyFixedConfirmTitle": "Update fixed principal?",
-        "applyFixedConfirmDescription": "Set the fixed monthly principal to {amount}?",
-        "applyFixedSuccess": "Fixed principal updated.",
+        "monthlyPrincipalLabel": "Mesačná istina",
+        "fixedPrincipalHint": "Každý mesiac sa spláca rovnaká istina; úrok zo zostávajúceho zostatku sa pripočíta navyše.",
+        "applyAsFixedPrincipal": "Použiť ako pevnú istinu",
+        "applyFixedConfirmTitle": "Aktualizovať pevnú istinu?",
+        "applyFixedConfirmDescription": "Nastaviť pevnú mesačnú istinu na {amount}?",
+        "applyFixedSuccess": "Pevná istina bola aktualizovaná.",
         "applyError": "Plánovanú splátku sa nepodarilo aktualizovať. Skúste to znova, prosím.",
         "belowInterest": "Táto splátka nepokrýva mesačný úrok, preto zostatok nikdy neklesne.",
         "paidOff": "Táto pôžička je splatená — nie je čo projektovať.",

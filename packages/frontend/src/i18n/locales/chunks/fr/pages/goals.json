@@ -17,6 +17,13 @@
         "show": "show",
         "hide": "hide"
       },
+      "columns": {
+        "goal": "Goal",
+        "progress": "Progress",
+        "neededMonthly": "Needs / mo",
+        "targetDate": "Target date",
+        "status": "Status"
+      },
       "loadError": "Impossible de charger vos objectifs.",
       "emptyState": {
         "title": "Aucun objectif pour le moment",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Les montants fixes sont exprimés dans la devise du compte."
     },
     "feasibility": {
-      "summary": "Vos objectifs nécessitent {needed}/mois ; vous épargnez une médiane de {saving}/mois",
-      "short": "Il manque {amount} par mois.",
-      "showGoals": "Afficher les objectifs",
-      "hideGoals": "Masquer les objectifs",
+      "title": "Goals vs. savings",
+      "pill": "{amount}/mo short",
+      "shortBy": "{amount} a month short",
+      "needVsSave": "Goals need {needed}/mo · you save {saving}/mo",
       "perMonth": "{amount}/mo",
       "goalFits": "Réalisable",
       "goalDoesNotFit": "Non réalisable",
-      "footnote": "« Épargne habituelle » correspond au flux net mensuel médian des 12 derniers mois complets. Les virements entre vos propres comptes sont exclus. Les objectifs sont vérifiés par date d'échéance, de la plus proche à la plus lointaine.",
       "dueIn": "Échéance dans {count} jour | Échéance dans {count} jours",
-      "dueNote": "Les objectifs en retard ou arrivant à échéance dans moins d'un mois ne sont pas inclus dans le total mensuel."
+      "dueNote": "Les objectifs en retard ou arrivant à échéance dans moins d'un mois ne sont pas inclus dans le total mensuel.",
+      "dueSection": "Due within a month",
+      "howCalculated": "How is this calculated?"
     },
     "whatIf": {
       "monthly": {

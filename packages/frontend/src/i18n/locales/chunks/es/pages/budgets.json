@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "No se han podido cargar los rastreadores.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Editar",
       "delete": "Eliminar",
       "deleteSuccess": "¡Rastreador eliminado correctamente!",

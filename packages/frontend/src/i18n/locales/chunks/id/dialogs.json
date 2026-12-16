@@ -836,7 +836,8 @@
       "badgeTooltip": "1 kategori dikecualikan dari widget ini | {count} kategori dikecualikan dari widget ini",
       "andMore": "dan {count} lainnya",
       "clearAll": "Bersihkan semua",
-      "countExcluded": "1 kategori dikecualikan | {count} kategori dikecualikan"
+      "countExcluded": "1 kategori dikecualikan | {count} kategori dikecualikan",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "Tandai Pembayaran",

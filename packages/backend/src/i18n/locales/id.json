@@ -429,6 +429,7 @@
     "providerNotAvailable": "This bank provider is not available for new connections.",
     "monobank": {
       "invalidCredentialsFormat": "Format kredensial tidak valid untuk Monobank",
+      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
       "invalidApiToken": "Token API Monobank tidak valid",
       "rateLimitExceeded": "Batas kecepatan API Monobank terlampaui. Silakan coba lagi dalam satu menit.",
       "accountReconnectRequired": "Akun ini tidak lagi tersedia di Monobank. Silakan hubungkan kembali koneksi Monobank Anda untuk melanjutkan sinkronisasi.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Enter a model name.",
     "connectionBaseUrlRequired": "Enter the base URL of your OpenAI-compatible server.",
     "connectionBaseUrlNotAllowed": "This provider always uses its official API address, so it doesn't take a base URL.",
+    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
     "connectionApiKeyRequired": "Enter the API key.",
     "connectionProviderMismatch": "That AI model uses a different provider.",
     "connectionKeySourceMissing": "The AI model you're copying from has no API key. Enter one.",

@@ -352,6 +352,20 @@
         "title": "Muat transaksi untuk periode yang dipilih",
         "notLinked": "Akun ini tidak terhubung ke koneksi bank",
         "dateRangeExceeds": "Rentang tanggal tidak boleh melebihi 1 tahun",
+        "allAvailable": "All available",
+        "longPeriodConfirm": {
+          "title": "Load more than 1 year of data?",
+          "allHistoryTitle": "Load your full Monobank history?",
+          "estimateUpTo": "Takes up to {minutes} min, often much less",
+          "estimateAbout": "Takes about {minutes} min",
+          "points": {
+            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
+            "backwards": "Goes back month by month from your oldest transaction.",
+            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
+            "background": "Runs in the background, so you can keep using the app."
+          },
+          "confirm": "Start loading"
+        },
         "loading": "Memuat...",
         "selectPeriod": "Pilih periode",
         "loadButton": "Muat transaksi",

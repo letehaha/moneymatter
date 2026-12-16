@@ -55,6 +55,7 @@
         "tagSingular": "étiquette",
         "tagPlural": "étiquettes",
         "selected": "sélectionnée(s)",
+        "excluded": "excluded",
         "searchPlaceholder": "Rechercher des étiquettes...",
         "blankOption": "Sans étiquette"
       },

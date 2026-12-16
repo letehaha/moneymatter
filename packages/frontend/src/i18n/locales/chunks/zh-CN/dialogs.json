@@ -836,7 +836,8 @@
       "badgeTooltip": "此组件已排除 1 项分类 | 此组件已排除 {count} 项分类",
       "andMore": "以及其他 {count} 项",
       "clearAll": "全部清除",
-      "countExcluded": "此已排除 1 项分类 | 已排除 {count} 项分类"
+      "countExcluded": "此已排除 1 项分类 | 已排除 {count} 项分类",
+      "saveError": "Couldn't save excluded categories"
     },
     "subscriptionMarkPaid": {
       "title": "标记付款",

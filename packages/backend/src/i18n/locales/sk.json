@@ -429,6 +429,7 @@
     "providerNotAvailable": "Tento bankový poskytovateľ nie je pre nové pripojenia dostupný.",
     "monobank": {
       "invalidCredentialsFormat": "Neplatný formát prístupových údajov pre Monobank",
+      "fromBeforeHistoryStart": "Monobank nemá údaje pred {date}. Vyberte neskorší dátum začiatku.",
       "invalidApiToken": "Neplatný API token pre Monobank",
       "rateLimitExceeded": "Prekročený limit požiadaviek API Monobank. Skúste to znova o minútu, prosím.",
       "accountReconnectRequired": "Tento účet už v Monobank nie je dostupný. Ak chcete obnoviť synchronizáciu, pripojte svoje pripojenie Monobank znova, prosím.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Zadajte názov modelu.",
     "connectionBaseUrlRequired": "Zadajte základnú URL adresu svojho servera kompatibilného s OpenAI.",
     "connectionBaseUrlNotAllowed": "Tento poskytovateľ vždy používa svoju oficiálnu adresu API, preto základnú URL adresu nevyžaduje.",
+    "connectionReasoningEffortNotAllowed": "Úroveň uvažovania sa dá nastaviť len pri vlastných pripojeniach kompatibilných s OpenAI.",
     "connectionApiKeyRequired": "Zadajte API kľúč.",
     "connectionProviderMismatch": "Tento model AI používa iného poskytovateľa.",
     "connectionKeySourceMissing": "Model AI, z ktorého kopírujete, nemá API kľúč. Zadajte ho.",
@@ -876,7 +878,7 @@
     "summaryBaseCurrencyNotSet": "Základná mena nie je nastavená. Ak chcete zobraziť súhrn predplatných, nastavte si predvolenú menu.",
     "payeeNotFoundOrNotBelongToUser": "Protistrana sa nenašla, alebo nepatrí používateľovi.",
     "tagsNotFoundOrNotBelongToUser": "Jedna alebo viac značiek sa nenašli, alebo nepatria používateľovi.",
-    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "occurrencesRangeTooWide": "Rozsah dátumov je príliš široký. Vyberte kratší rozsah.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatické zaznamenávanie vyžaduje účet, na ktorý sa zaúčtovaná transakcia zapíše.",
@@ -1032,13 +1034,13 @@
     "notFound": "Táto úloha už nebeží – server sa mohol reštartovať. Skúste to znova, prosím."
   },
   "webPush": {
-    "notConfigured": "Browser notifications are not configured on this server",
-    "endpointNotAllowed": "This push endpoint is not allowed",
-    "invalidKeys": "The push subscription keys are invalid",
-    "subscriptionNotFound": "Push subscription not found",
-    "endpointInUse": "This push endpoint already belongs to another account",
+    "notConfigured": "Oznámenia v prehliadači nie sú na tomto serveri nastavené",
+    "endpointNotAllowed": "Tento push endpoint nie je povolený",
+    "invalidKeys": "Kľúče push odberu sú neplatné",
+    "subscriptionNotFound": "Push odber sa nenašiel",
+    "endpointInUse": "Tento push endpoint už patrí inému účtu",
     "testTitle": "MoneyMatter",
-    "testBody": "Browser notifications are working on this device.",
+    "testBody": "Oznámenia v prehliadači na tomto zariadení fungujú.",
     "fallbackTitle": "MoneyMatter"
   },
   "gifts": {
@@ -1064,8 +1066,8 @@
   },
   "emails": {
     "footer": {
-      "notificationSettings": "Notification settings",
-      "help": "Help"
+      "notificationSettings": "Nastavenia oznámení",
+      "help": "Pomocník"
     }
   }
 }

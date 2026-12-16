@@ -18,7 +18,13 @@
         "add": "Aggiungi",
         "loadingMore": "Caricamento di altri risultati...",
         "unlinkError": "Scollegamento delle transazioni non riuscito",
-        "addError": "Aggiunta delle transazioni non riuscita"
+        "addError": "Aggiunta delle transazioni non riuscita",
+        "columns": {
+          "date": "Data",
+          "transaction": "Transazione",
+          "account": "Conto",
+          "amount": "Importo"
+        }
       }
     },
     "budgetDetails": {

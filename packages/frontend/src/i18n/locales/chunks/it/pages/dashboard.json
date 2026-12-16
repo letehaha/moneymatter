@@ -30,10 +30,10 @@
         "includePlanned": "Includi transazioni pianificate",
         "includePlannedTooltip": "Conteggiare nei numeri di questo widget le transazioni pianificate in sospeso.",
         "includePlannedSaveError": "Impossibile salvare l'impostazione delle transazioni pianificate. Riprovare.",
-        "includeRecurring": "Include recurring payments",
-        "includeRecurringTooltip": "Count upcoming recurring payments, from today to the end of the period, in this widget's numbers.",
-        "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
-        "scheduledForcedHint": "Global setting is applied"
+        "includeRecurring": "Includi pagamenti ricorrenti",
+        "includeRecurringTooltip": "Conteggiare nei numeri di questo widget i pagamenti ricorrenti in scadenza, da oggi alla fine del periodo.",
+        "includeRecurringSaveError": "Impossibile salvare l'impostazione dei pagamenti ricorrenti. Riprovare.",
+        "scheduledForcedHint": "È applicata l'impostazione globale"
       },
       "balanceTrend": {
         "title": "Andamento del saldo",
@@ -97,16 +97,17 @@
           "description": "Scegliere quali componenti contano nella linea del saldo totale.",
           "vehicles": "Veicoli",
           "ventures": "Venture capital",
+          "realAssets": "Asset reali",
           "loans": "Prestiti & Finanziamenti",
           "loansTooltip": "Se attivo, i debiti residui dei prestiti vengono sottratti dal totale (patrimonio netto reale). Se disattivo, i prestiti vengono ignorati e il totale mostra solo gli asset.",
           "allIncluded": "Tutti i componenti",
           "excluding": "Esclusi {items}"
         },
         "projection": {
-          "summary": "{amount} previsti · {count} voce pianificata fino al {date} | {amount} previsti · {count} voci pianificate fino al {date}",
-          "incomplete": "Some scheduled payments couldn't be loaded, so the projection may be incomplete.",
-          "tooltipTotal": "Projected",
-          "unnamedPayment": "Planned transaction"
+          "summary": "{amount} previsti al {date}",
+          "incomplete": "Impossibile caricare alcuni pagamenti pianificati: la proiezione potrebbe essere incompleta.",
+          "tooltipTotal": "Previsto",
+          "unnamedPayment": "Transazione pianificata"
         }
       },
       "expensesStructure": {
@@ -194,6 +195,7 @@
         "loadFailed": "Impossibile caricare i dati del patrimonio netto.",
         "components": {
           "ventures": "Venture capital",
+          "realAssets": "Asset reali",
           "vehicles": "Veicoli",
           "loans": "Prestiti & Finanziamenti"
         },
@@ -201,7 +203,8 @@
           "title": "Includi nel patrimonio netto",
           "loans": "Prestiti & Finanziamenti",
           "vehicles": "Veicoli",
-          "ventures": "Venture capital"
+          "ventures": "Venture capital",
+          "realAssets": "Asset reali"
         },
         "trendTooltip": {
           "change": "Variazione",
@@ -505,12 +508,13 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Escludi transazioni",
+        "excludeCategoriesDescription": "Nascoste dall'elenco di questo widget",
         "excludeTransfersDescription": "Nascondi i trasferimenti tra i propri conti",
         "excludeOutOfWalletDescription": "Nascondi i trasferimenti da e verso conti non monitorati",
         "balanceAdjustmentsTitle": "Rettifiche del saldo",
         "excludeBalanceAdjustmentsDescription": "Nascondi le transazioni di rettifica del saldo",
-        "includePlannedTooltip": "Show planned transactions dated today or earlier in the list.",
-        "includeRecurringTooltip": "Show overdue recurring payments and those due in the next 3 days at the top of the list.",
+        "includePlannedTooltip": "Mostrare nell'elenco le transazioni pianificate con data odierna o precedente.",
+        "includeRecurringTooltip": "Mostrare in cima all'elenco i pagamenti ricorrenti scaduti e quelli in scadenza nei prossimi 3 giorni.",
         "nothingExcluded": "Nessuna esclusione",
         "tagsStyleTitle": "Etichette",
         "tagsStyleNames": "Nomi",

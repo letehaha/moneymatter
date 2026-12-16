@@ -46,6 +46,11 @@
     },
     "list": {
       "loadError": "Couldn't load trackers.",
+      "columns": {
+        "tracker": "Tracker",
+        "progress": "Progress",
+        "status": "Status"
+      },
       "edit": "Sunting",
       "delete": "Hapus",
       "deleteSuccess": "Anggaran berhasil dihapus!",

@@ -97,6 +97,7 @@
           "description": "Wähle, welche Komponenten zur Gesamtsaldo-Linie zählen.",
           "vehicles": "Fahrzeuge",
           "ventures": "Beteiligungen",
+          "realAssets": "Real assets",
           "loans": "Kredite",
           "loansTooltip": "Wenn aktiviert, werden offene Kreditsalden vom Gesamtwert abgezogen (echtes Nettovermögen). Wenn deaktiviert, werden Kredite ignoriert, sodass nur Vermögenswerte angezeigt werden.",
           "allIncluded": "Alle Komponenten",
@@ -194,6 +195,7 @@
         "loadFailed": "Daten zum Nettovermögen konnten nicht geladen werden.",
         "components": {
           "ventures": "Beteiligungen",
+          "realAssets": "Real assets",
           "vehicles": "Fahrzeuge",
           "loans": "Kredite"
         },
@@ -201,7 +203,8 @@
           "title": "In Nettovermögen einbeziehen",
           "loans": "Kredite",
           "vehicles": "Fahrzeuge",
-          "ventures": "Beteiligungen"
+          "ventures": "Beteiligungen",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Änderung",
@@ -505,6 +508,7 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Transaktionen ausschließen",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Umbuchungen zwischen eigenen Konten ausblenden",
         "excludeOutOfWalletDescription": "Umbuchungen von/zu nicht nachverfolgten Konten ausblenden",
         "balanceAdjustmentsTitle": "Saldokorrekturen",

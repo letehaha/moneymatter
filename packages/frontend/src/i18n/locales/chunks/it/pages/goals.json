@@ -17,6 +17,13 @@
         "show": "mostra",
         "hide": "nascondi"
       },
+      "columns": {
+        "goal": "Obiettivo",
+        "progress": "Progressi",
+        "neededMonthly": "Necessario / mese",
+        "targetDate": "Data obiettivo",
+        "status": "Stato"
+      },
       "loadError": "Impossibile caricare gli obiettivi.",
       "emptyState": {
         "title": "Ancora nessun obiettivo",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Gli importi fissi sono nella valuta del conto."
     },
     "feasibility": {
-      "summary": "Gli obiettivi richiedono {needed}/mese, il risparmio mediano è di {saving}/mese",
-      "short": "Mancano {amount} al mese.",
-      "showGoals": "Mostra obiettivi",
-      "hideGoals": "Nascondi obiettivi",
+      "title": "Obiettivi e risparmi a confronto",
+      "pill": "Mancano {amount}/mese",
+      "shortBy": "Mancano {amount} al mese",
+      "needVsSave": "Necessari per gli obiettivi: {needed}/mese · risparmiati: {saving}/mese",
       "perMonth": "{amount}/mese",
       "goalFits": "Rientra",
       "goalDoesNotFit": "Non rientra",
-      "footnote": "\"Risparmio tipico\" è il flusso netto mensile mediano degli ultimi 12 mesi completi. I trasferimenti tra i propri conti sono esclusi. Gli obiettivi vengono verificati a partire dalla data più vicina.",
       "dueIn": "Scade tra {count} giorno | Scade tra {count} giorni",
-      "dueNote": "Gli obiettivi in scadenza entro un mese o scaduti non rientrano nel totale mensile."
+      "dueNote": "Gli obiettivi in scadenza entro un mese o scaduti non rientrano nel totale mensile.",
+      "dueSection": "In scadenza entro un mese",
+      "howCalculated": "Come viene calcolato?"
     },
     "whatIf": {
       "monthly": {

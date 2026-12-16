@@ -17,6 +17,13 @@
         "show": "zobraziť",
         "hide": "skryť"
       },
+      "columns": {
+        "goal": "Cieľ",
+        "progress": "Priebeh",
+        "neededMonthly": "Potrebné / mes.",
+        "targetDate": "Cieľový dátum",
+        "status": "Stav"
+      },
       "loadError": "Vaše ciele sa nepodarilo načítať.",
       "emptyState": {
         "title": "Zatiaľ žiadne ciele",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Pevné sumy sú v mene účtu."
     },
     "feasibility": {
-      "summary": "Vaše ciele si vyžadujú {needed}/mes., vy ušetríte v priemere {saving}/mes.",
-      "short": "To je o {amount} za mesiac menej, než treba.",
-      "showGoals": "Zobraziť ciele",
-      "hideGoals": "Skryť ciele",
+      "title": "Ciele vs. úspory",
+      "pill": "chýba {amount}/mes.",
+      "shortBy": "Mesačne chýba {amount}",
+      "needVsSave": "Ciele potrebujú {needed}/mes. · ušetríte {saving}/mes.",
       "perMonth": "{amount}/mes.",
       "goalFits": "Vychádza",
       "goalDoesNotFit": "Nevychádza",
-      "footnote": "„Obvykle ušetríte“ je medián mesačného čistého toku za posledných 12 celých mesiacov. Prevody medzi vašimi vlastnými účtami sa do toho nezapočítavajú. Ciele sa kontrolujú podľa najbližšieho dátumu.",
       "dueIn": "Termín za {count} deň | Termín za {count} dni | Termín za {count} dní",
-      "dueNote": "Ciele s termínom do mesiaca alebo po termíne nie sú zahrnuté v mesačnom súčte."
+      "dueNote": "Ciele s termínom do mesiaca alebo po termíne nie sú zahrnuté v mesačnom súčte.",
+      "dueSection": "Splatné do mesiaca",
+      "howCalculated": "Ako sa to počíta?"
     },
     "whatIf": {
       "monthly": {

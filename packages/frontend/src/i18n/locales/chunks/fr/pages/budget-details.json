@@ -18,7 +18,13 @@
         "add": "Ajouter",
         "loadingMore": "Chargement...",
         "unlinkError": "Échec de la dissociation des opérations",
-        "addError": "Échec de l'ajout des opérations"
+        "addError": "Échec de l'ajout des opérations",
+        "columns": {
+          "date": "Date",
+          "transaction": "Transaction",
+          "account": "Account",
+          "amount": "Amount"
+        }
       }
     },
     "budgetDetails": {

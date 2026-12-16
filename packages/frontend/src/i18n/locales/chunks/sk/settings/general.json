@@ -119,9 +119,9 @@
         "errorNotification": "Nastavenie nadchádzajúcich transakcií sa nepodarilo aktualizovať"
       },
       "forceIncludeScheduled": {
-        "label": "Include scheduled transactions in all widgets",
-        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
-        "successNotification": "Setting saved"
+        "label": "Zahrnúť naplánované transakcie do všetkých widgetov",
+        "description": "Widgety na nástenke započítavajú plánované transakcie a opakované platby. Tempo výdavkov má vlastné nastavenie.",
+        "successNotification": "Nastavenie uložené"
       },
       "transactionFields": {
         "label": "Voliteľné polia transakcie",
@@ -175,7 +175,7 @@
         "inApp": "V aplikácíí",
         "push": "Push (aplikácia pre iOS)",
         "email": "E-mail",
-        "browser": "Browser"
+        "browser": "Prehliadač"
       },
       "categories": {
         "watchlistAlerts": {

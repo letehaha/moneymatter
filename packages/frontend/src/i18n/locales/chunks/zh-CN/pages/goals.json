@@ -17,6 +17,13 @@
         "show": "show",
         "hide": "hide"
       },
+      "columns": {
+        "goal": "Goal",
+        "progress": "Progress",
+        "neededMonthly": "Needs / mo",
+        "targetDate": "Target date",
+        "status": "Status"
+      },
       "loadError": "Couldn't load your goals.",
       "emptyState": {
         "title": "No goals yet",
@@ -281,16 +288,17 @@
       "fixedCurrencyNote": "Fixed amounts are in the account's currency."
     },
     "feasibility": {
-      "summary": "Your goals need {needed}/mo, you save a median {saving}/mo",
-      "short": "That's {amount} a month short.",
-      "showGoals": "Show goals",
-      "hideGoals": "Hide goals",
+      "title": "Goals vs. savings",
+      "pill": "{amount}/mo short",
+      "shortBy": "{amount} a month short",
+      "needVsSave": "Goals need {needed}/mo · you save {saving}/mo",
       "perMonth": "{amount}/mo",
       "goalFits": "Fits",
       "goalDoesNotFit": "Doesn't fit",
-      "footnote": "\"Typically save\" is the median monthly net flow over the last 12 complete months. Transfers between your own accounts are left out. Goals are checked nearest date first.",
       "dueIn": "Due in {count} day | Due in {count} days",
-      "dueNote": "Goals due within a month or overdue aren't in the monthly total."
+      "dueNote": "Goals due within a month or overdue aren't in the monthly total.",
+      "dueSection": "Due within a month",
+      "howCalculated": "How is this calculated?"
     },
     "whatIf": {
       "monthly": {

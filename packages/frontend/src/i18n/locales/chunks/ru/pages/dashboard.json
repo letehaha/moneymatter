@@ -97,6 +97,7 @@
           "description": "Выберите компоненты, учитываемые в линии общего баланса.",
           "vehicles": "Транспорт",
           "ventures": "Венчурные инвестиции",
+          "realAssets": "Real assets",
           "loans": "Кредиты",
           "loansTooltip": "Если включено, непогашенные кредиты вычитаются из общего баланса (реальный чистый капитал). Если отключено, кредиты игнорируются и итог показывает только активы.",
           "allIncluded": "Все компоненты",
@@ -194,6 +195,7 @@
         "loadFailed": "Не удалось загрузить данные чистого капитала.",
         "components": {
           "ventures": "Венчурные инвестиции",
+          "realAssets": "Real assets",
           "vehicles": "Транспорт",
           "loans": "Кредиты"
         },
@@ -201,7 +203,8 @@
           "title": "Учитывать в чистом капитале",
           "loans": "Кредиты",
           "vehicles": "Транспорт",
-          "ventures": "Венчурные инвестиции"
+          "ventures": "Венчурные инвестиции",
+          "realAssets": "Real assets"
         },
         "trendTooltip": {
           "change": "Изменение",
@@ -505,6 +508,7 @@
     "latestRecords": {
       "settings": {
         "excludeTitle": "Исключить транзакции",
+        "excludeCategoriesDescription": "Hidden from this widget's list",
         "excludeTransfersDescription": "Скрывать переводы между собственными счетами",
         "excludeOutOfWalletDescription": "Скрывать переводы на счета и со счетов, которые вы не отслеживаете",
         "balanceAdjustmentsTitle": "Корректировки баланса",

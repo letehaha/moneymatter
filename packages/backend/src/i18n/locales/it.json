@@ -429,6 +429,7 @@
     "providerNotAvailable": "Questo provider bancario non è disponibile per nuove connessioni.",
     "monobank": {
       "invalidCredentialsFormat": "Formato delle credenziali Monobank non valido",
+      "fromBeforeHistoryStart": "Monobank non ha dati precedenti al {date}. Scegliere una data di inizio successiva.",
       "invalidApiToken": "Token API di Monobank non valido",
       "rateLimitExceeded": "Superato il limite di richieste dell'API Monobank. Riprovare tra un minuto.",
       "accountReconnectRequired": "Questo conto non è più disponibile su Monobank. Ricollegare la connessione Monobank per riprendere la sincronizzazione.",
@@ -733,6 +734,7 @@
     "connectionModelRequired": "Inserire il nome di un modello.",
     "connectionBaseUrlRequired": "Inserire l'URL di base del server compatibile con OpenAI.",
     "connectionBaseUrlNotAllowed": "Questo provider usa sempre l'indirizzo della propria API ufficiale, quindi non accetta un URL di base.",
+    "connectionReasoningEffortNotAllowed": "Il livello di ragionamento può essere configurato solo per le connessioni personalizzate compatibili con OpenAI.",
     "connectionApiKeyRequired": "Inserire la chiave API.",
     "connectionProviderMismatch": "Quel modello IA usa un provider diverso.",
     "connectionKeySourceMissing": "Il modello IA da cui si sta copiando non ha una chiave API. Inserirne una.",
@@ -876,7 +878,7 @@
     "summaryBaseCurrencyNotSet": "La valuta di base non è impostata. Impostare una valuta predefinita nelle impostazioni per vedere il riepilogo abbonamenti.",
     "payeeNotFoundOrNotBelongToUser": "Beneficiario non trovato o non appartenente all'utente.",
     "tagsNotFoundOrNotBelongToUser": "Una o più etichette non sono state trovate o non appartengono all'utente.",
-    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "occurrencesRangeTooWide": "L'intervallo di date è troppo ampio. Scegliere un intervallo più breve.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "La registrazione automatica richiede un conto su cui registrare la transazione.",
@@ -1032,13 +1034,13 @@
     "notFound": "Questa attività non è più in esecuzione: il server potrebbe essere stato riavviato. Riprovare."
   },
   "webPush": {
-    "notConfigured": "Browser notifications are not configured on this server",
-    "endpointNotAllowed": "This push endpoint is not allowed",
-    "invalidKeys": "The push subscription keys are invalid",
-    "subscriptionNotFound": "Push subscription not found",
-    "endpointInUse": "This push endpoint already belongs to another account",
+    "notConfigured": "Le notifiche del browser non sono configurate su questo server",
+    "endpointNotAllowed": "Questo endpoint push non è consentito",
+    "invalidKeys": "Le chiavi della sottoscrizione push non sono valide",
+    "subscriptionNotFound": "Sottoscrizione push non trovata",
+    "endpointInUse": "Questo endpoint push appartiene già a un altro profilo",
     "testTitle": "MoneyMatter",
-    "testBody": "Browser notifications are working on this device.",
+    "testBody": "Le notifiche del browser funzionano su questo dispositivo.",
     "fallbackTitle": "MoneyMatter"
   },
   "gifts": {
@@ -1064,8 +1066,8 @@
   },
   "emails": {
     "footer": {
-      "notificationSettings": "Notification settings",
-      "help": "Help"
+      "notificationSettings": "Impostazioni delle notifiche",
+      "help": "Aiuto"
     }
   }
 }

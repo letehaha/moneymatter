@@ -55,6 +55,7 @@
         "tagSingular": "značka",
         "tagPlural": "značky",
         "selected": "vybrané",
+        "excluded": "vylúčené",
         "searchPlaceholder": "Hľadať značky...",
         "blankOption": "Bez značiek"
       },
