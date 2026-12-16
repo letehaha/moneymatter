@@ -131,7 +131,20 @@ describe('Billing checkout (POST /billing/checkout)', () => {
 
     const res = await helpers.createBillingCheckout({ payload: { tier: 'essential', cycle: 'year' } });
     expect(res.statusCode).toBe(422);
+
+    await helpers.setUserBilling({ plan: PLANS.early_adopter, lifetimePlan: PLANS.essential });
+    const bought = await helpers.createBillingCheckout({ payload: { tier: 'essential', cycle: 'month' } });
+    expect(bought.statusCode).toBe(422);
+
+    await helpers.setUserBilling({ plan: null, lifetimePlan: PLANS.plus });
+    const coveredByPlus = await helpers.createBillingCheckout({ payload: { tier: 'essential', cycle: 'year' } });
+    expect(coveredByPlus.statusCode).toBe(422);
     expect(calls.count).toBe(0);
+
+    await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
+    const upgrade = await helpers.createBillingCheckout({ payload: { tier: 'plus', cycle: 'year' } });
+    expect(upgrade.statusCode).toBe(200);
+    expect(calls.count).toBe(1);
   });
 
   it('applies the lifetime early-adopter coupon without opening a promotion-code field', async () => {

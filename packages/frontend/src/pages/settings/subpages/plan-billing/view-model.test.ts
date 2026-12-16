@@ -17,6 +17,7 @@ const buildEntitlements = (overrides: Partial<Entitlements> = {}): Entitlements 
   readOnly: false,
   seats: 1,
   plan: null,
+  lifetimePlan: null,
   trialEndsAt: null,
   budgetPlanTrialEndsAt: null,
   subscriptions: [],
@@ -169,6 +170,12 @@ describe('buildPlanBillingView', () => {
     expect(view.tiers.plus.isCurrent).toBe(false);
     expect(view.tiers.plus.cta.action).toEqual({ kind: 'checkout', tier: 'plus', cycle: 'year' });
     expect(view.tiers.plus.cta.note).toBe('settings.planBilling.ctaNote.earlyAdopter');
+    expect(view.tiers.essential.isCurrent).toBe(false);
+
+    const bought = buildView({ entitlements: buildEntitlements({ plan: 'early_adopter', lifetimePlan: 'essential' }) });
+    expect(bought.status?.badge?.label).toBe('settings.planBilling.status.earlyAdopter');
+    expect(bought.tiers.essential.isCurrent).toBe(true);
+    expect(bought.tiers.plus.cta.action).toEqual({ kind: 'checkout', tier: 'plus', cycle: 'year' });
   });
 
   it('marks a comped tier as current and sells the other one at full price', () => {

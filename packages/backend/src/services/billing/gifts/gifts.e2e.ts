@@ -234,7 +234,13 @@ describe('Gift subscriptions', () => {
       await helpers.setUserBilling({ plan: PLANS.essential });
       expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
 
-      await helpers.setUserBilling({ plan: PLANS.early_adopter });
+      await helpers.setUserBilling({ plan: null, lifetimePlan: PLANS.plus });
+      expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
+
+      await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
+      expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
+
+      await helpers.setUserBilling({ plan: PLANS.early_adopter, lifetimePlan: null });
       expect((await helpers.redeemGift({ code })).statusCode).toBe(200);
     });
 

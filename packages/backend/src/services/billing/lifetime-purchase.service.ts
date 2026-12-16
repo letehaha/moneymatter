@@ -1,4 +1,10 @@
-import { BILLING_PROVIDERS, type BillingTier, isTerminalSubscription, parseBillingTier } from '@bt/shared/types';
+import {
+  BILLING_PROVIDERS,
+  type BillingTier,
+  isTerminalSubscription,
+  ownsTierForLife,
+  parseBillingTier,
+} from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import { captureException } from '@js/utils/sentry';
 import { invalidateAppUserCache } from '@middlewares/better-auth';
@@ -64,11 +70,11 @@ export const stopRenewals = async ({ userId, stripe }: { userId: number; stripe:
   }
 };
 
-const grantPlan = withTransaction(
+const grantLifetimePlan = withTransaction(
   async ({ eventId, userId, plan }: { eventId: string; userId: number; plan: BillingTier }): Promise<boolean> => {
     const [, created] = await BillingWebhookEvents.findOrCreate({ where: { eventId } });
     if (!created) return false;
-    await Users.update({ plan }, { where: { id: userId } });
+    await Users.update({ lifetimePlan: plan }, { where: { id: userId } });
     return true;
   },
 );
@@ -102,12 +108,17 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
     });
     return 'unmatched';
   }
-  // Any existing plan: overwriting `early_adopter` drops its Plus features, and a repeat purchase
-  // would let a refund of either payment revoke the plan the other still pays for.
-  if (user.plan) {
+  // A repeat purchase would let a refund of either payment revoke the plan the other still pays for.
+  if (user.lifetimePlan || ownsTierForLife({ plans: [user.plan], tier: plan })) {
     captureException({
-      error: new Error('Lifetime buyer already holds a plan'),
-      context: { eventId: event.id, sessionId: session.id, userId: user.id, plan: user.plan },
+      error: new Error('Lifetime buyer already owns this tier for life'),
+      context: {
+        eventId: event.id,
+        sessionId: session.id,
+        userId: user.id,
+        plan: user.plan,
+        lifetimePlan: user.lifetimePlan,
+      },
     });
     return 'conflict';
   }
@@ -126,7 +137,7 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
   }
   await stopRenewals({ userId: user.id, stripe });
 
-  if (!(await grantPlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
+  if (!(await grantLifetimePlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
   await sendSubscriptionWelcomeEmail({ userId: user.id, tier: plan, closing: { kind: 'lifetime' } });
   return 'granted';
@@ -145,12 +156,12 @@ export async function revokeLifetimePurchase({
   const userId = parseUserId({ value: metadata[LIFETIME_USER_KEY] });
   if (!plan || !userId) return false;
 
-  const user = await Users.findOne({ where: { id: userId, plan } });
+  const user = await Users.findOne({ where: { id: userId, lifetimePlan: plan } });
   if (!user) {
     logger.warn(`Lifetime ${plan} payment ${paymentIntentId} lost, but user ${userId} no longer holds it`);
     return false;
   }
-  await user.update({ plan: null });
+  await user.update({ lifetimePlan: null });
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
   logger.info(`Lifetime ${plan} revoked for user ${userId} after losing ${paymentIntentId}`);
   return true;

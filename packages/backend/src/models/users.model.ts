@@ -1,5 +1,5 @@
 import type { RecordId } from '@bt/shared/types';
-import { Plan, UserModel, USER_ROLES, UserRole } from '@bt/shared/types';
+import { BillingTier, Plan, UserModel, USER_ROLES, UserRole } from '@bt/shared/types';
 import { Table, Column, Model, BelongsToMany, Length, DataType } from 'sequelize-typescript';
 
 import Currencies from './currencies.model';
@@ -74,9 +74,13 @@ export default class Users extends Model {
   })
   declare createdAt: Date;
 
-  /** Lifetime plan grant. Subscriptions live in BillingSubscriptions. */
+  /** Granted plan, e.g. `early_adopter`. Subscriptions live in BillingSubscriptions. */
   @Column({ allowNull: true, type: DataType.STRING(20) })
   plan!: Plan | null;
+
+  /** Tier bought once; held alongside `plan`, so an early adopter can buy it too. */
+  @Column({ allowNull: true, type: DataType.STRING(20) })
+  lifetimePlan!: BillingTier | null;
 
   /** Cloud only. Null means the user predates trials and resolves as Plus until the grandfather script runs. */
   @Column({ allowNull: true, type: DataType.DATE })

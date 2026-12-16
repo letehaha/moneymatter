@@ -20,6 +20,7 @@ export const createCheckout = createController(
     const data = await createCheckoutSession({
       userId: user.id,
       plan: user.plan ?? null,
+      lifetimePlan: user.lifetimePlan ?? null,
       tier: body.tier,
       cycle: body.cycle,
     });

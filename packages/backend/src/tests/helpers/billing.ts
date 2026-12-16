@@ -13,6 +13,7 @@ import {
   type DayTrialableFeature,
   type Entitlements,
   FEATURE_TRIAL_DAYS,
+  type BillingTier,
   type Plan,
   type RedeemGiftResponse,
   STRIPE_PRICE_IDS,
@@ -44,17 +45,20 @@ export const STRIPE_TEST_WEBHOOK_SECRET = 'whsec_test_secret';
 export async function setUserBilling({
   authUserId = 'test-user-id',
   plan,
+  lifetimePlan,
   trialEndsAt,
   firstBudgetPlanAt,
 }: {
   authUserId?: string;
   plan?: Plan | null;
+  lifetimePlan?: BillingTier | null;
   trialEndsAt?: Date | null;
   firstBudgetPlanAt?: Date | null;
 }): Promise<void> {
   await Users.update(
     {
       ...(plan !== undefined && { plan }),
+      ...(lifetimePlan !== undefined && { lifetimePlan }),
       ...(trialEndsAt !== undefined && { trialEndsAt }),
       ...(firstBudgetPlanAt !== undefined && { firstBudgetPlanAt }),
     },

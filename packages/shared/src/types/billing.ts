@@ -208,8 +208,10 @@ export interface Entitlements {
   features: readonly Feature[];
   readOnly: boolean;
   seats: number;
-  /** Non-null means a lifetime grant of that plan. */
+  /** Granted plan, else the lifetime tier: shipped iOS builds read a lifetime buyer's plan here. */
   plan: Plan | null;
+  /** Tier bought once with a Stripe Payment Link. */
+  lifetimePlan: BillingTier | null;
   trialEndsAt: string | null;
   /** End of the early adopter budget trial, past or future, once a first plan started it. Null outside that trial. */
   budgetPlanTrialEndsAt: string | null;
@@ -240,10 +242,15 @@ export const isEntitledSubscription = ({
 export const hasPaidPlus = ({
   entitlements,
 }: {
-  entitlements: Pick<Entitlements, 'plan' | 'subscriptions'>;
+  entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
 }): boolean =>
   entitlements.plan === PLANS.plus ||
+  entitlements.lifetimePlan === PLANS.plus ||
   entitlements.subscriptions.some((s) => s.tier === PLANS.plus && isEntitledSubscription(s));
+
+/** Lifetime Plus covers every tier. */
+export const ownsTierForLife = ({ plans, tier }: { plans: readonly (Plan | null)[]; tier: BillingTier }): boolean =>
+  plans.includes(PLANS.plus) || plans.includes(tier);
 
 export type StripeEnvironment = 'test' | 'live';
 

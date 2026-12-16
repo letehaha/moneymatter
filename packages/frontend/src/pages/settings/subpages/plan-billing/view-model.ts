@@ -126,7 +126,9 @@ export const buildPlanBillingView = ({
   // Monthly and yearly are separate plans in the picker; only the exact one the user pays for is current.
   // A gift is not bought per cycle, so its tier is current on both tabs.
   const isCurrent = (tier: BillingTier) =>
-    plan === tier || (activeTier === tier && (activeGift !== null || subscription?.billingCycle === selectedCycle));
+    plan === tier ||
+    entitlements?.lifetimePlan === tier ||
+    (activeTier === tier && (activeGift !== null || subscription?.billingCycle === selectedCycle));
   const isRecommended = (tier: BillingTier) => !activeTier && !plan && tier === (lastTier ?? RECOMMENDED_TIER);
 
   // App Store prices are set per storefront in App Store Connect, so the web price would be wrong.

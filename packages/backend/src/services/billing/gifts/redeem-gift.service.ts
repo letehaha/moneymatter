@@ -1,10 +1,10 @@
 import {
   BILLING_CYCLES,
   BILLING_PROVIDERS,
-  PLANS,
   type RedeemGiftResponse,
   SUBSCRIPTION_STATUSES,
   isEntitledSubscription,
+  ownsTierForLife,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
@@ -65,10 +65,9 @@ const grantGift = withTransaction(
 export async function redeemGift({ userId, code }: { userId: number; code: string }): Promise<RedeemGiftResponse> {
   const gift = assertRedeemable({ gift: await Gifts.findOne({ where: { code: normalizeGiftCode({ code }) } }) });
 
-  const user = await Users.findByPk(userId, { attributes: ['id', 'plan', 'authUserId'] });
+  const user = await Users.findByPk(userId, { attributes: ['id', 'plan', 'lifetimePlan', 'authUserId'] });
   if (!user) throw new NotFoundError({ message: t({ key: 'gifts.invalidCode' }) });
-  // Lifetime Plus covers every gift; lifetime Essential covers an Essential one.
-  if (user.plan === PLANS.plus || user.plan === gift.tier) {
+  if (ownsTierForLife({ plans: [user.plan, user.lifetimePlan], tier: gift.tier })) {
     throw new ConflictError({ message: t({ key: 'gifts.coveredByLifetime' }) });
   }
 

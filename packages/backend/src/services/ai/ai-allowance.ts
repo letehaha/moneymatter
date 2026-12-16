@@ -30,7 +30,7 @@ const monthlyCapUsd = ({ paidPlus }: { paidPlus: boolean }): number | null => {
 const capFor = ({
   entitlements,
 }: {
-  entitlements: Pick<Entitlements, 'plan' | 'subscriptions'>;
+  entitlements: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
 }): { capUsd: number | null; plan: AIAllowance['plan'] } => {
   const paidPlus = hasPaidPlus({ entitlements });
   return { capUsd: monthlyCapUsd({ paidPlus }), plan: paidPlus ? 'plus' : 'trial' };
@@ -99,7 +99,7 @@ export const getAiAllowance = async ({
   entitlements,
 }: {
   userId: number;
-  entitlements?: Pick<Entitlements, 'plan' | 'subscriptions'>;
+  entitlements?: Pick<Entitlements, 'plan' | 'lifetimePlan' | 'subscriptions'>;
 }): Promise<AIAllowance | null> => {
   const { capUsd, plan } = capFor({ entitlements: entitlements ?? (await getEntitlementsByUserId({ userId })) });
   if (capUsd === null) return null;

@@ -20,6 +20,7 @@ const buildEntitlements = (overrides: Partial<Entitlements> = {}): Entitlements 
   readOnly: false,
   seats: 1,
   plan: null,
+  lifetimePlan: null,
   trialEndsAt: null,
   budgetPlanTrialEndsAt: null,
   subscriptions: [],

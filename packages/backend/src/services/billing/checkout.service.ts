@@ -9,6 +9,7 @@ import {
   isEntitledSubscription,
   isTerminalStripeStatus,
   isTerminalSubscription,
+  ownsTierForLife,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
@@ -48,16 +49,18 @@ const pickCouponId = ({
 export async function createCheckoutSession({
   userId,
   plan,
+  lifetimePlan,
   tier,
   cycle,
 }: {
   userId: number;
   plan: Plan | null;
+  lifetimePlan: BillingTier | null;
   tier: BillingTier;
   cycle: BillingCycle;
 }): Promise<{ url: string }> {
   // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life.
-  if (plan === tier) {
+  if (ownsTierForLife({ plans: [plan, lifetimePlan], tier })) {
     throw new ValidationError({ message: 'You already own this plan for life.' });
   }
 
