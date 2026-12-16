@@ -165,6 +165,8 @@ export interface ManualMatchMarker {
     cashbackAmount: string;
     payeeId: string | null;
     externalData: Record<string, unknown> | null;
+    /** A file-imported row's own id, such as an OFX FITID. Missing on markers stored before it was kept. */
+    originalId?: string | null;
   };
   /** What the bank sent for the fields the merge kept from the user's row. */
   bank: ManualMatchValues & { rawMerchantName: string | null };

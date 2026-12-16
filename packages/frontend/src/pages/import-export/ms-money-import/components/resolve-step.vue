@@ -17,6 +17,7 @@ import RecalculateBalanceToggle from '@/pages/import-export/components/recalcula
 import AccountMappingTable from '@/pages/import-export/components/resolve-values-step/account-mapping-table.vue';
 import CategoryMappingTable from '@/pages/import-export/components/resolve-values-step/category-mapping-table.vue';
 import { type QuickAction } from '@/pages/import-export/components/resolve-values-step/quick-action-toolbar.vue';
+import { getBankTargets } from '@/pages/import-export/utils/bank-targets';
 import { useAccountsStore } from '@/stores/accounts';
 import { useCategoriesStore } from '@/stores/categories/categories';
 import { useCurrenciesStore } from '@/stores/currencies';
@@ -35,6 +36,10 @@ const categoriesStore = useCategoriesStore();
 const { importLinkableAccounts } = storeToRefs(accountsStore);
 const { formattedCategories } = storeToRefs(categoriesStore);
 const { systemCurrencies } = storeToRefs(useCurrenciesStore());
+
+const bankTargets = computed(() =>
+  getBankTargets({ accountMapping: store.accountMapping, accountsRecord: accountsStore.accountsRecord }),
+);
 
 // ---- Table items ----
 
@@ -255,6 +260,7 @@ async function handleContinue() {
       v-model="store.recalculateBalance"
       :settings-loading="store.recalculateBalanceSettingLoading"
       :settings-load-failed="store.recalculateBalanceSettingLoadFailed"
+      :bank-targets="bankTargets"
     />
 
     <!-- Detect error from store (e.g. network failure during detectDuplicates) -->

@@ -130,6 +130,7 @@ describe('AccountUnlinkSection', () => {
     vi.clearAllMocks();
     getUnlinkPreview.mockResolvedValue({
       difference: 0,
+      manualTransactionsCount: 0,
       manualTransactions: [],
       defaultResidualTarget: 'adjustment',
     });
@@ -149,6 +150,7 @@ describe('AccountUnlinkSection', () => {
   it('shows the difference and the manual rows, preselects the default from the preview and sends either choice', async () => {
     getUnlinkPreview.mockResolvedValue({
       difference: 70,
+      manualTransactionsCount: 7,
       manualTransactions: [1, 2, 3, 4, 5, 6, 7].map(manualRow),
       defaultResidualTarget: 'adjustment',
     });
@@ -168,6 +170,7 @@ describe('AccountUnlinkSection', () => {
       [1, 2, 3, 4, 5, 6, 7].map((index) => expect.stringContaining(`Row ${index}`)),
     );
     expect(wrapper.text()).toContain('-10 USD');
+    expect(wrapper.text()).not.toContain('pages.account.unlink.residual.andMore');
     expect(wrapper.findComponent(RadioGroup).props('modelValue')).toBe('adjustment');
 
     await accept(wrapper);
@@ -184,9 +187,29 @@ describe('AccountUnlinkSection', () => {
     });
   });
 
+  it('counts every manual row in the summary and says how many the dialog leaves out', async () => {
+    getUnlinkPreview.mockResolvedValue({
+      difference: 70,
+      manualTransactionsCount: 250,
+      manualTransactions: Array.from({ length: 200 }, (_, index) => manualRow(index)),
+      defaultResidualTarget: 'adjustment',
+    });
+    const wrapper = await openDialog();
+
+    expect(wrapper.text()).toContain('pages.account.unlink.residual.manualRowsSummary {"count":250}');
+
+    const viewRows = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('pages.account.unlink.residual.viewManualRows'))!;
+    await viewRows.trigger('click');
+    expect(wrapper.findAll('li')).toHaveLength(200);
+    expect(wrapper.text()).toContain('pages.account.unlink.residual.andMore {"count":50}');
+  });
+
   it('preselects the default the preview names, whatever bankSeamAt says, and lists no rows when there are none', async () => {
     getUnlinkPreview.mockResolvedValue({
       difference: -25,
+      manualTransactionsCount: 0,
       manualTransactions: [],
       defaultResidualTarget: 'opening-balance',
     });
@@ -223,6 +246,7 @@ describe('AccountUnlinkSection', () => {
   it("keeps the user's choice when the answer from an earlier open arrives late", async () => {
     const preview: UnlinkPreview = {
       difference: 70,
+      manualTransactionsCount: 0,
       manualTransactions: [],
       defaultResidualTarget: 'adjustment',
     };

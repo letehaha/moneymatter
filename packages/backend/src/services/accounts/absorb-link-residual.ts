@@ -243,13 +243,18 @@ export const absorbLinkResidual = withTransaction(
     }
 
     // The restamp shifted every stored day by the gap, but bank days after an uncounted
-    // manual row already held the bank's figure: from each such row's day on, take it back out.
+    // manual row already held the bank's figure: from each such row's day on, take it back out,
+    // summed per day so thousands of rows cost one cascade per day.
     const todayStart = startOfDay(new Date());
+    const signedByDay = new Map<number, Money>();
     for (const row of unlink?.uncountedRows ?? []) {
-      const day = startOfDay(new Date(row.time));
-      if (day >= todayStart) continue;
+      const day = startOfDay(new Date(row.time)).getTime();
+      if (day >= todayStart.getTime()) continue;
       const signed = row.transactionType === TRANSACTION_TYPES.income ? row.refAmount : row.refAmount.negate();
-      await Balances.updateBalanceIncremental({ accountId, date: day, amount: signed });
+      signedByDay.set(day, (signedByDay.get(day) ?? Money.zero()).add(signed));
+    }
+    for (const [day, amount] of signedByDay) {
+      await Balances.updateBalanceIncremental({ accountId, date: new Date(day), amount });
     }
 
     // The restamp cascade shifts every Balances row, including today's, which the

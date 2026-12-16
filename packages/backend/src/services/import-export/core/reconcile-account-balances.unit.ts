@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -71,7 +71,7 @@ function buildAccount({
   currentBalance?: Money;
   accountCategory?: ACCOUNT_CATEGORIES;
 }): AccountRow {
-  return { id, name, currentBalance, accountCategory } as unknown as AccountRow;
+  return { id, name, currentBalance, accountCategory, type: ACCOUNT_TYPES.system } as unknown as AccountRow;
 }
 
 /**

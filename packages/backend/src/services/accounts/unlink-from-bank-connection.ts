@@ -30,6 +30,8 @@ const assertBankLinked = ({ account }: { account: Accounts }) => {
   }
 };
 
+const UNLINK_PREVIEW_MAX_ROWS = 200;
+
 /**
  * The difference `unlinkAccountFromBankConnection` sends to the chosen target, and the manual rows
  * the bank balance never counted (`findUncountedManualRows`). Writes nothing, a pending link absorb included.
@@ -54,13 +56,16 @@ export const getUnlinkPreview = async ({
 
   return {
     difference: difference.toNumber(),
-    manualTransactions: uncountedRows.map(({ id, time, note, amount, transactionType }) => ({
-      id,
-      time: time.toISOString(),
-      note,
-      amount: amount.toNumber(),
-      transactionType,
-    })),
+    manualTransactionsCount: uncountedRows.length,
+    manualTransactions: uncountedRows
+      .slice(0, UNLINK_PREVIEW_MAX_ROWS)
+      .map(({ id, time, note, amount, transactionType }) => ({
+        id,
+        time: time.toISOString(),
+        note,
+        amount: amount.toNumber(),
+        transactionType,
+      })),
     defaultResidualTarget: getDefaultUnlinkResidualTarget({ account }),
   };
 };
@@ -72,10 +77,11 @@ interface UnlinkAccountFromBankConnectionPayload {
 }
 
 /**
- * Under a seam every live import row sits in the opening balance. Restating each batch's
- * effect as −Σ its live rows lets an undo after unlink leave `currentBalance` where the bank left it.
+ * After the unlink every live import row counts in `initialBalance + Σ rows = currentBalance`.
+ * Restating each batch's effect as −Σ its live rows lets an undo after unlink leave
+ * `currentBalance` where the bank left it.
  */
-const restateImportEffectsAtSeam = async ({ accountId }: { accountId: string }) => {
+const restateImportEffectsAtUnlink = async ({ accountId }: { accountId: string }) => {
   await connection.sequelize.query(
     `UPDATE "ImportBatchAccountEffects" SET "absorbedAmount" = 0 WHERE "accountId" = :accountId`,
     {
@@ -152,11 +158,9 @@ export const unlinkAccountFromBankConnection = withTransaction(
     // account-type strings, so the account type stands in for a missing connection row.
     const importedFrom = bankConnection?.providerType || account.type;
 
+    await restateImportEffectsAtUnlink({ accountId });
     // Before the retype: a `system` account may not hold S.
-    if (account.seamBalance != null) {
-      if (getSeamStart({ account })) await restateImportEffectsAtSeam({ accountId });
-      await clearSeam({ accountId });
-    }
+    if (account.seamBalance != null) await clearSeam({ accountId });
 
     // Update the account: convert to system type and clear bank-related fields
     await account.update({

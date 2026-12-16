@@ -127,14 +127,9 @@ export const useAccountsStore = defineStore('accounts', () => {
   });
 
   // Vehicle and loan balances are derived (depreciation model / loan anchor), so imports never touch them.
-  // A bank-linked account is a target only once it has a seam: the backend imports its pre-seam rows
-  // and skips the rest, which the provider sync owns.
   const importLinkableAccounts = computed(() =>
     (accounts.value ?? []).filter(
-      (item) =>
-        !isDedicatedFlowAccountCategory(item.accountCategory) &&
-        !isValueTrackedAccount({ account: item }) &&
-        (!isBankAccount({ account: item }) || !!item.bankSeamAt),
+      (item) => !isDedicatedFlowAccountCategory(item.accountCategory) && !isValueTrackedAccount({ account: item }),
     ),
   );
 

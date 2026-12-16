@@ -101,6 +101,7 @@ vi.mock('@/composable/data-queries/user-settings', () => ({
 
 import * as apiModule from '@/api/import-export';
 import {
+  ACCOUNT_TYPES,
   AccountOptionValue,
   type CategoryMappingPreset,
   CategoryOptionValue,
@@ -187,7 +188,6 @@ const BASE_RESPONSE: DetectDuplicatesResponse = {
   validRows: [],
   invalidRows: [],
   duplicates: [],
-  skippedAfterBankSeam: 0,
 };
 
 // Minimum column mapping to satisfy store's non-null assertions
@@ -382,13 +382,12 @@ describe('useImportExportStore – unpriceableRows', () => {
   });
 });
 
-describe('useImportExportStore – bank seam', () => {
-  const SEAM = '2026-11-01T00:00:00.000Z';
-  const seamAccount = { id: 'acc-1', bankSeamAt: SEAM };
-  const otherSeamAccount = { id: 'acc-2', bankSeamAt: '2026-11-05T00:00:00.000Z' };
-  const manualAccount = { id: 'acc-3', bankSeamAt: null };
+describe('useImportExportStore – bank accounts', () => {
+  const seamAccount = { id: 'acc-1', type: ACCOUNT_TYPES.monobank, bankSeamAt: '2026-11-01T00:00:00.000Z' };
+  const bankAccount = { id: 'acc-2', type: ACCOUNT_TYPES.enableBanking, bankSeamAt: null };
+  const manualAccount = { id: 'acc-3', type: ACCOUNT_TYPES.system, bankSeamAt: null };
 
-  const withAccounts = (accounts: { id: string; bankSeamAt: string | null }[]) => {
+  const withAccounts = (accounts: { id: string; type: ACCOUNT_TYPES; bankSeamAt: string | null }[]) => {
     vi.mocked(useAccountsStore).mockReturnValue({
       importLinkableAccounts: accounts,
       accountsRecord: Object.fromEntries(accounts.map((account) => [account.id, account])),
@@ -411,7 +410,7 @@ describe('useImportExportStore – bank seam', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mountWithPlugins();
-    withAccounts([seamAccount, otherSeamAccount, manualAccount]);
+    withAccounts([seamAccount, bankAccount, manualAccount]);
   });
 
   afterEach(() => {
@@ -419,31 +418,7 @@ describe('useImportExportStore – bank seam', () => {
     withAccounts([]);
   });
 
-  it('stores skippedAfterBankSeam from the detect response and reset clears it', async () => {
-    mockDetectDuplicatesApi.mockResolvedValue({ ...BASE_RESPONSE, skippedAfterBankSeam: 3 });
-    const store = useImportExportStore();
-    seedStore(store);
-
-    await store.detectDuplicates();
-    expect(store.skippedAfterBankSeam).toBe(3);
-
-    store.reset();
-    expect(store.skippedAfterBankSeam).toBe(0);
-  });
-
-  it('echoes the reviewed skippedAfterBankSeam in the execute payload', async () => {
-    mockDetectDuplicatesApi.mockResolvedValue({ ...BASE_RESPONSE, skippedAfterBankSeam: 3 });
-    mockExecuteImportApi.mockResolvedValue(EXECUTE_RESPONSE);
-    const store = useImportExportStore();
-    seedStore(store);
-
-    await store.detectDuplicates();
-    await store.executeImport();
-
-    expect(mockExecuteImportApi).toHaveBeenCalledWith(expect.objectContaining({ skippedAfterBankSeam: 3 }));
-  });
-
-  it('sends recalculateBalance: false when every target is a seam account, keeping the saved preference', async () => {
+  it('sends recalculateBalance: false when every target is a bank account, keeping the saved preference', async () => {
     mockExecuteImportApi.mockResolvedValue(EXECUTE_RESPONSE);
     const store = useImportExportStore();
     seedStore(store);
@@ -453,9 +428,14 @@ describe('useImportExportStore – bank seam', () => {
 
     expect(mockExecuteImportApi).toHaveBeenCalledWith(expect.objectContaining({ recalculateBalance: false }));
     expect(mockPatchUserSettingsAsync).toHaveBeenCalledWith({ import: { recalculateAccountBalance: true } });
+
+    mapSourceAccounts({ store, accountIds: [seamAccount.id, bankAccount.id] });
+    await store.executeImport();
+
+    expect(mockExecuteImportApi).toHaveBeenLastCalledWith(expect.objectContaining({ recalculateBalance: false }));
   });
 
-  it('keeps recalculateBalance when only some targets are seam accounts', async () => {
+  it('keeps recalculateBalance when only some targets are bank accounts', async () => {
     mockExecuteImportApi.mockResolvedValue(EXECUTE_RESPONSE);
     const store = useImportExportStore();
     seedStore(store);
@@ -802,7 +782,6 @@ describe('useImportExportStore – execute error handling', () => {
     store.validRows = [{ rowIndex: 0 }] as never;
     store.invalidRows = [{ rowIndex: 1 }] as never;
     store.duplicates = [{ rowIndex: 0 }] as never;
-    store.skippedAfterBankSeam = 3;
   };
 
   const failedPayloadWithCode = (code: string) => ({
@@ -814,19 +793,7 @@ describe('useImportExportStore – execute error handling', () => {
     failure: { code },
   });
 
-  it('clears review data on a bank-link-changed failure so returning to review re-runs detection', async () => {
-    const store = useImportExportStore();
-    seedReviewData(store);
-
-    await capturedJobProgressConfig!.onFailure(failedPayloadWithCode('bank-link-changed') as never);
-
-    expect(store.validRows).toEqual([]);
-    expect(store.invalidRows).toEqual([]);
-    expect(store.duplicates).toEqual([]);
-    expect(store.skippedAfterBankSeam).toBe(0);
-  });
-
-  it('keeps review data on other job failures', async () => {
+  it('keeps review data on a job failure', async () => {
     const store = useImportExportStore();
     seedReviewData(store);
 
@@ -835,7 +802,6 @@ describe('useImportExportStore – execute error handling', () => {
     expect(store.validRows).toHaveLength(1);
     expect(store.invalidRows).toHaveLength(1);
     expect(store.duplicates).toHaveLength(1);
-    expect(store.skippedAfterBankSeam).toBe(3);
   });
 
   it('reset clears the watchdog error and stops the watchdog', () => {

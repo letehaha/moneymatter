@@ -283,11 +283,10 @@ Some things still aren't possible on a bank-connected account:
 - Adding a balance adjustment. **Adjust balance** is greyed out. See [adjust a balance](/accounts/manage-accounts/#adjust-a-balance).
 - [Auto-recording](/planned/recurring-payments/#auto-record-payments) recurring payments into it.
 - Using it as an extra account in a payment from several accounts.
-- Importing rows dated from the day your bank took over the balance. Earlier rows can be imported. See [import into a bank-connected account](/import/bank-connections/#import-into-a-bank-connected-account).
 
 ### When your bank reports it
 
-When a sync brings in a transaction that matches one you added, MoneyMatter merges the two instead of adding a second one. It's a match when all of these are true:
+When a sync brings in a transaction that matches one you added or [imported from a file](/import/bank-connections/#import-into-a-bank-connected-account), MoneyMatter merges the two instead of adding a second one. It's a match when all of these are true:
 
 - It's on the same account.
 - It's the same type (expense or income) and the same currency.
@@ -306,7 +305,6 @@ The merged transaction:
 This happens on its own, with no notification. A few transactions are never merged:
 
 - **Ones dated before your bank took over the balance**, when the bank's transaction is dated on or after that day. Your bank doesn't report payments from before it, so the two are taken as different payments. Around the day you connected, you may see the same payment twice. Merge the two in [Reconciliation](/transactions/reconciliation/#merge-duplicates).
-- **Ones from a file import.**
 - **Ones added by someone the account is shared with.** Only the owner's transactions are matched.
 
 ### Unmatch

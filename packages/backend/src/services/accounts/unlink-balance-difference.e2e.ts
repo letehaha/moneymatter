@@ -1,9 +1,13 @@
 import {
   ACCOUNT_STATUSES,
+  AccountOptionValue,
   BANK_PROVIDER_TYPE,
+  CategoryOptionValue,
+  CurrencyOptionValue,
   type RecordId,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  TransactionTypeOptionValue,
   asDecimal,
 } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
@@ -11,6 +15,7 @@ import { ERROR_CODES } from '@js/errors';
 import { connection } from '@models/connection';
 import { runBalanceRevalueSweep } from '@root/crons/balance-revalue-sweep';
 import * as helpers from '@tests/helpers';
+import { expectCsvImportCompleted, waitForCsvImportCompletion } from '@tests/helpers/import-export';
 import {
   LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
   VALID_LUNCHFLOW_API_KEY,
@@ -18,7 +23,7 @@ import {
   getLunchFlowTransactionsMock,
 } from '@tests/mocks/lunchflow/mock-api';
 import { getMonobankTransactionsMock } from '@tests/mocks/monobank/mock-api';
-import { addHours, addMinutes, eachDayOfInterval, startOfDay, subDays } from 'date-fns';
+import { addHours, addMinutes, eachDayOfInterval, format, startOfDay, subDays } from 'date-fns';
 
 /**
  * Manual rows typed while the bank owned the balance never moved it. Unlinking corrects the gap they
@@ -56,7 +61,7 @@ const createRow = async ({
 const ledgerOf = async ({ accountId }: { accountId: string }) => {
   const [account, rows] = await Promise.all([
     helpers.readAccount({ accountId }),
-    helpers.getTransactions({ accountIds: [accountId], raw: true }),
+    helpers.getTransactions({ accountIds: [accountId], limit: 1000, raw: true }),
   ]);
   const signed = (tx: (typeof rows)[number]) =>
     (tx.transactionType === TRANSACTION_TYPES.income ? 1 : -1) * Number(tx.amount);
@@ -71,6 +76,52 @@ const ledgerOf = async ({ accountId }: { accountId: string }) => {
 const expectIdentity = async ({ accountId }: { accountId: string }) => {
   const ledger = await ledgerOf({ accountId });
   expect(ledger.currentBalance).toBeCloseTo(ledger.initialBalance + ledger.signedSum, 8);
+};
+
+/** CSV rows on `accountId`, dated at UTC midnight `daysAgo` days back. Signed: income positive. */
+const importRows = async ({
+  accountId,
+  rows,
+  currencyCode = 'UAH',
+}: {
+  accountId: string;
+  rows: { daysAgo: number; amount: number }[];
+  currencyCode?: string;
+}) => {
+  const { jobId } = await helpers.executeImport({
+    payload: {
+      fileContent: [
+        'Date,Amount,Description,Account,Currency,Type',
+        ...rows.map(
+          ({ daysAgo, amount }) =>
+            `${format(subDays(TODAY, daysAgo), 'yyyy-MM-dd')},${Math.abs(amount).toFixed(2)},Imported,A,${currencyCode},${amount > 0 ? 'income' : 'expense'}`,
+        ),
+      ].join('\n'),
+      delimiter: ',',
+      columnMapping: {
+        date: 'Date',
+        dateFieldOrder: 'month-first',
+        amount: 'Amount',
+        description: 'Description',
+        category: { option: CategoryOptionValue.mapDataSourceColumn, columnName: 'Category' },
+        currency: { option: CurrencyOptionValue.dataSourceColumn, columnName: 'Currency' },
+        transactionType: {
+          option: TransactionTypeOptionValue.dataSourceColumn,
+          columnName: 'Type',
+          incomeValues: ['income'],
+          expenseValues: ['expense'],
+        },
+        account: { option: AccountOptionValue.dataSourceColumn, columnName: 'Account' },
+      },
+      accountMapping: { A: { action: 'link-existing', accountId } },
+      categoryMapping: {},
+      skipDuplicateIndices: [],
+    },
+    raw: true,
+  });
+  const progress = await waitForCsvImportCompletion({ jobId });
+  expectCsvImportCompleted(progress);
+  return progress.summary;
 };
 
 describe('Correcting the balance difference on unlink', () => {
@@ -93,6 +144,7 @@ describe('Correcting the balance difference on unlink', () => {
         const preview = await helpers.getUnlinkPreview({ id: account.id, raw: true });
         expect(preview).toMatchObject({
           difference: 210,
+          manualTransactionsCount: 6,
           defaultResidualTarget: 'adjustment',
         });
         expect(preview.manualTransactions.map((tx) => tx.amount)).toEqual([60, 50, 40, 30, 20, 10]);
@@ -124,6 +176,7 @@ describe('Correcting the balance difference on unlink', () => {
         await helpers.linkToLunchFlow({ accountId: account.id });
         expect(await helpers.getUnlinkPreview({ id: account.id, raw: true })).toEqual({
           difference: 0,
+          manualTransactionsCount: 0,
           manualTransactions: [],
           defaultResidualTarget: 'adjustment',
         });
@@ -138,12 +191,27 @@ describe('Correcting the balance difference on unlink', () => {
         const clean = await helpers.createSeamAccount();
         expect(await helpers.getUnlinkPreview({ id: clean.id, raw: true })).toEqual({
           difference: 0,
+          manualTransactionsCount: 0,
           manualTransactions: [],
           defaultResidualTarget: 'adjustment',
         });
         const cleanBefore = await ledgerOf({ accountId: clean.id });
         await helpers.unlinkAccountFromBankConnection({ id: clean.id, residualTarget: 'opening-balance', raw: true });
         expect(await ledgerOf({ accountId: clean.id })).toEqual(cleanBefore);
+
+        // The preview lists the newest 200 rows; the count and the difference take every row.
+        const crowded = await helpers.createSeamAccount();
+        await importRows({
+          accountId: crowded.id,
+          currencyCode: 'USD',
+          rows: Array.from({ length: 201 }, (_, index) => ({ daysAgo: 0, amount: -(index + 1) })),
+        });
+        const crowdedPreview = await helpers.getUnlinkPreview({ id: crowded.id, raw: true });
+        expect({
+          difference: crowdedPreview.difference,
+          manualTransactionsCount: crowdedPreview.manualTransactionsCount,
+          listed: crowdedPreview.manualTransactions.length,
+        }).toEqual({ difference: (201 * 202) / 2, manualTransactionsCount: 201, listed: 200 });
 
         const manual = await helpers.createAccount({ raw: true });
         expect((await helpers.getUnlinkPreview({ id: manual.id, raw: false })).statusCode).toBe(
@@ -349,12 +417,17 @@ describe('Stored bank days on unlink', () => {
   const FOREIGN_ADJUSTMENT_CHART = [900, 900, 850, 820, 620, 620, 650];
 
   it('moves only the days before an uncounted manual row when the opening balance takes the difference', async () => {
-    const cases = [
+    const cases: {
+      stripSeam: boolean;
+      residualTarget: 'opening-balance' | 'adjustment' | undefined;
+      chart: number[];
+      initialBalance: number;
+    }[] = [
       { stripSeam: false, residualTarget: 'opening-balance', chart: OPENING_CHART, initialBalance: 1030 },
       { stripSeam: false, residualTarget: 'adjustment', chart: BANK_CHART, initialBalance: 1000 },
       { stripSeam: true, residualTarget: undefined, chart: OPENING_CHART, initialBalance: 1030 },
       { stripSeam: true, residualTarget: 'adjustment', chart: BANK_CHART, initialBalance: 1000 },
-    ] as const;
+    ];
     const results: { currentBalance: number; initialBalance: number; chart: number[] }[] = [];
     for (const [index, { stripSeam, residualTarget }] of cases.entries()) {
       results.push(
@@ -363,6 +436,60 @@ describe('Stored bank days on unlink', () => {
           fn: async () => {
             const accountId = await connectWithManualRow({ token: `unlink-bank-days-${index}`, stripSeam });
             expect(await chartOf({ accountId })).toEqual(BANK_CHART);
+
+            await helpers.unlinkAccountFromBankConnection({ id: accountId, residualTarget, raw: true });
+            await expectIdentity({ accountId });
+            const { currentBalance, initialBalance } = await ledgerOf({ accountId });
+            return { currentBalance, initialBalance, chart: await chartOf({ accountId }) };
+          },
+        }),
+      );
+    }
+    expect(results).toEqual(cases.map(({ chart, initialBalance }) => ({ currentBalance: 650, initialBalance, chart })));
+  });
+
+  it('takes hundreds of imported rows out of the stored days one day at a time', async () => {
+    // 60 rows a day from the seam on: −60 five days ago, +30 three days ago (netting to zero with the
+    // manual 30 expense there), −120 yesterday and −60 today. The difference grows from 30 to 240.
+    const importedRows = [
+      { daysAgo: 5, amount: -1 },
+      { daysAgo: 3, amount: 0.5 },
+      { daysAgo: 1, amount: -2 },
+      { daysAgo: 0, amount: -1 },
+    ].flatMap((row) => Array.from({ length: 60 }, () => row));
+    const LISTED_DAYS = [
+      ...Array.from({ length: 60 }, () => 0),
+      ...Array.from({ length: 60 }, () => 1),
+      ...Array.from({ length: 61 }, () => 3),
+      ...Array.from({ length: 19 }, () => 5),
+    ].map((daysAgo) => helpers.dateKey({ date: subDays(TODAY, daysAgo) }));
+    // Each day keeps the bank's figure plus the imported and manual rows after it.
+    const IMPORTED_OPENING_CHART = [1140, 1080, 1030, 1030, 830, 710, 650];
+    const cases: {
+      stripSeam: boolean;
+      residualTarget: 'opening-balance' | 'adjustment';
+      chart: number[];
+      initialBalance: number;
+    }[] = [
+      { stripSeam: false, residualTarget: 'opening-balance', chart: IMPORTED_OPENING_CHART, initialBalance: 1240 },
+      { stripSeam: true, residualTarget: 'adjustment', chart: BANK_CHART, initialBalance: 1000 },
+    ];
+    const results: { currentBalance: number; initialBalance: number; chart: number[] }[] = [];
+    for (const [index, { stripSeam, residualTarget }] of cases.entries()) {
+      results.push(
+        await helpers.asBaseCurrencyUser({
+          currencyCode: 'UAH',
+          fn: async () => {
+            const accountId = await connectWithManualRow({ token: `unlink-bank-days-import-${index}`, stripSeam });
+            await importRows({ accountId, rows: importedRows });
+            expect(await chartOf({ accountId })).toEqual(BANK_CHART);
+
+            const preview = await helpers.getUnlinkPreview({ id: accountId, raw: true });
+            expect({
+              difference: preview.difference,
+              manualTransactionsCount: preview.manualTransactionsCount,
+              listedDays: preview.manualTransactions.map((tx) => helpers.dateKey({ date: tx.time })),
+            }).toEqual({ difference: 240, manualTransactionsCount: 241, listedDays: LISTED_DAYS });
 
             await helpers.unlinkAccountFromBankConnection({ id: accountId, residualTarget, raw: true });
             await expectIdentity({ accountId });
@@ -550,6 +677,169 @@ describe('Stored bank days on unlink', () => {
           };
     };
     expect(results).toEqual(cases.map(expected));
+  });
+
+  it('accepts an import before the first stamp, which then stores the seam it stores without the import', async () => {
+    await helpers.asBaseCurrencyUser({
+      currencyCode: 'UAH',
+      fn: async () => {
+        const { connectionId, accountId } = await connectMonobank({ token: 'import-before-first-stamp' });
+        const stamped = await helpers.readAccount({ accountId });
+        expect({ bankSeamAt: stamped.bankSeamAt, initialBalance: stamped.initialBalance }).toEqual({
+          bankSeamAt: `${helpers.dateKey({ date: subDays(TODAY, 6) })}T00:00:00.000Z`,
+          initialBalance: 1000,
+        });
+        // Back to the state a bank-created account holds until its first sync stamps the seam.
+        const { balanceHistory } = await helpers.readAccountExternalData({ accountId });
+        await helpers.dropSeam({ accountId });
+        await helpers.patchAccountExternalData({
+          accountId,
+          patch: { balanceHistory: { ...balanceHistory, startsOn: null } },
+        });
+        expect((await helpers.readAccount({ accountId })).bankSeamAt).toBeNull();
+
+        const { imported } = await importRows({
+          accountId,
+          rows: [
+            { daysAgo: 8, amount: -40 },
+            { daysAgo: 3, amount: -30 },
+            { daysAgo: 1, amount: 20 },
+          ],
+        });
+        expect(imported).toBe(3);
+        expect((await ledgerOf({ accountId })).currentBalance).toBe(650);
+
+        const { jobGroupId } = await helpers.bankDataProviders.syncTransactionsForAccount({
+          connectionId,
+          accountId,
+          raw: true,
+        });
+        await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId: jobGroupId! });
+
+        // The seam balance is still 1000; the row before the seam moves only the opening balance.
+        const restamped = await helpers.readAccount({ accountId });
+        expect({
+          bankSeamAt: restamped.bankSeamAt,
+          currentBalance: restamped.currentBalance,
+          initialBalance: restamped.initialBalance,
+          chart: await chartOf({ accountId }),
+        }).toEqual({ bankSeamAt: stamped.bankSeamAt, currentBalance: 650, initialBalance: 1040, chart: BANK_CHART });
+      },
+    });
+  });
+
+  it('keeps the current balance when an import is undone while linked or after unlink, and ends as if never imported with the opening balance target', async () => {
+    // One row before the bank-history seam (6 days ago) and two after it: the batch nets −50.
+    const IMPORTED = [
+      { daysAgo: 8, amount: -40 },
+      { daysAgo: 3, amount: -30 },
+      { daysAgo: 1, amount: 20 },
+    ];
+    const cases = [
+      { state: 'bank-history seam', residualTarget: 'opening-balance' },
+      { state: 'bank-history seam', residualTarget: 'adjustment' },
+      { state: 'no seam', residualTarget: 'opening-balance' },
+      { state: 'no seam', residualTarget: 'adjustment' },
+      { state: 'reconnected', residualTarget: undefined },
+      { state: 'manual import, no seam', residualTarget: 'opening-balance' },
+    ] as const;
+    const results: unknown[] = [];
+    for (const [index, { state, residualTarget }] of cases.entries()) {
+      results.push(
+        await helpers.asBaseCurrencyUser({
+          currencyCode: 'UAH',
+          fn: async () => {
+            if (state === 'manual import, no seam') {
+              const account = await helpers.createAccount({
+                payload: helpers.buildAccountPayload({ currencyCode: 'UAH', initialBalance: 1000 }),
+                raw: true,
+              });
+              const { batchId } = await importRows({ accountId: account.id, rows: IMPORTED });
+              const imported = await ledgerOf({ accountId: account.id });
+              // The absorb (+50) now exceeds −Σ live rows (+10): only a restated effect keeps the undo exact.
+              const handDeleted = (await helpers.getTransactions({ batchId, raw: true })).find(
+                (tx) => Number(tx.amount) === 40,
+              )!;
+              await helpers.bulkDeleteTransactions({ payload: { transactionIds: [handDeleted.id] } });
+              await helpers.linkToLunchFlow({ accountId: account.id, currency: 'UAH', balance: 650 });
+              await helpers.dropSeam({ accountId: account.id });
+
+              await helpers.unlinkAccountFromBankConnection({ id: account.id, residualTarget, raw: true });
+              const beforeUndo = await ledgerOf({ accountId: account.id });
+              const undone = await helpers.deleteImportBatch({ batchId, raw: true });
+              await expectIdentity({ accountId: account.id });
+              const after = await ledgerOf({ accountId: account.id });
+              return {
+                case: { state, residualTarget },
+                imported: { currentBalance: imported.currentBalance, initialBalance: imported.initialBalance },
+                beforeUndo: { currentBalance: beforeUndo.currentBalance, initialBalance: beforeUndo.initialBalance },
+                deletedCount: undone.deletedCount,
+                currentBalance: after.currentBalance,
+                initialBalance: after.initialBalance,
+              };
+            }
+
+            const token = `unlink-undo-import-${index}`;
+            const { accountId } =
+              state === 'reconnected' ? await connectOldAccount({ token }) : await connectMonobank({ token });
+            if (state === 'no seam') await helpers.stripBalanceHistory({ accountId });
+            if (state === 'reconnected') {
+              await helpers.patchAccountExternalData({
+                accountId,
+                patch: { connectionHistory: { lastDisconnectedAt: subDays(TODAY, 30).toISOString() } },
+              });
+            }
+            const linkedUndo = await importRows({ accountId, rows: IMPORTED });
+            await helpers.deleteImportBatch({ batchId: linkedUndo.batchId, raw: true });
+            const undoneWhileLinked = {
+              currentBalance: (await ledgerOf({ accountId })).currentBalance,
+              chart: await chartOf({ accountId }),
+            };
+
+            const { batchId, imported } = await importRows({ accountId, rows: IMPORTED });
+            const imports = { imported, ...(await ledgerOf({ accountId })), chart: await chartOf({ accountId }) };
+
+            await helpers.unlinkAccountFromBankConnection({ id: accountId, residualTarget, raw: true });
+            const undone = await helpers.deleteImportBatch({ batchId, raw: true });
+            await expectIdentity({ accountId });
+            const after = await ledgerOf({ accountId });
+            return {
+              case: { state, residualTarget },
+              undoneWhileLinked,
+              imports: { imported: imports.imported, currentBalance: imports.currentBalance, chart: imports.chart },
+              deletedCount: undone.deletedCount,
+              currentBalance: after.currentBalance,
+              ...(residualTarget === 'opening-balance'
+                ? { initialBalance: after.initialBalance, chart: await chartOf({ accountId }) }
+                : {}),
+            };
+          },
+        }),
+      );
+    }
+    expect(results).toEqual(
+      cases.map(({ state, residualTarget }) =>
+        state === 'manual import, no seam'
+          ? {
+              case: { state, residualTarget },
+              imported: { currentBalance: 1000, initialBalance: 1050 },
+              beforeUndo: { currentBalance: 650, initialBalance: 660 },
+              deletedCount: 3,
+              currentBalance: 650,
+              // As if never imported: opened at 1000, linked to the bank's 650.
+              initialBalance: 650,
+            }
+          : {
+              case: { state, residualTarget },
+              undoneWhileLinked: { currentBalance: 650, chart: BANK_CHART },
+              imports: { imported: 3, currentBalance: 650, chart: BANK_CHART },
+              deletedCount: 3,
+              currentBalance: 650,
+              // As if never imported.
+              ...(residualTarget === 'opening-balance' ? { initialBalance: 1000, chart: BANK_CHART } : {}),
+            },
+      ),
+    );
   });
 
   it('states the bank part of an older foreign-currency account in the base currency', async () => {

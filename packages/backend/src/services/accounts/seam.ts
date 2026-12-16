@@ -80,7 +80,7 @@ export const isBeforeSeam = ({ account, time }: { account: SeamAccount; time: Da
   return !!seamStart && isBeforeSeamStart({ seamStart, time });
 };
 
-type RowRuleRow = {
+export type RowRuleRow = {
   accountType: ACCOUNT_TYPES;
   isPlanned?: boolean | null;
   time: Date | string;

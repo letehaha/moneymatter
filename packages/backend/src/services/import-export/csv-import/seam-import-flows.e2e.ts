@@ -97,10 +97,18 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
 
   const toRef = ({ amount }: { amount: number }) => Money.fromDecimal(amount).multiply(CONFIG.refRate).toNumber();
 
-  const setupImported = async ({ file = MIXED_FILE }: { file?: string } = {}) => {
+  /** Unless `fromSeam`, the rows from the seam on are left out at review, as the user can untick them. */
+  const setupImported = async ({ file = MIXED_FILE, fromSeam = false }: { file?: string; fromSeam?: boolean } = {}) => {
     const { accountId, connectionId, existingRows } = await setupDatasetAccount({ dataset });
     const beforeImport = await helpers.snapshotSeamAccount({ accountId });
-    const { summary } = await importDataset({ dataset, accountId, file });
+    const fileRows = parseDatasetRows({ csv: loadDatasetCsv({ dataset, file }) });
+    const beforeSeam = new Set(rowsBeforeSeam({ dataset, rows: fileRows }).map((row) => row.rowIndex));
+    const { summary } = await importDataset({
+      dataset,
+      accountId,
+      file,
+      skipRowIndices: fromSeam ? [] : fileRows.flatMap((row) => (beforeSeam.has(row.rowIndex) ? [] : [row.rowIndex])),
+    });
     const batch = await listBatchRows({ batchId: summary.batchId });
     const imported = await helpers.snapshotSeamAccount({ accountId });
     return { accountId, connectionId, existingRows, batchId: summary.batchId, batch, beforeImport, imported };
@@ -779,12 +787,16 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
 
   describe('Bank sync after a dataset import', () => {
     it(
-      'adds only the bank rows from the seam on and leaves the imported rows and pre-seam history alone',
+      'merges each bank row into the imported row it reports, and the undo leaves the merged rows to the bank',
       async () => {
         await asDatasetUser({
           dataset,
           fn: async () => {
-            const { accountId, connectionId, batchId, batch, imported } = await setupImported();
+            const { accountId, connectionId, batchId, batch, imported, beforeImport } = await setupImported({
+              fromSeam: true,
+            });
+            expect(batch).toHaveLength(preSeamRows.length + postSeam.length);
+            expect(imported.account.currentBalance).toBe(beforeImport.account.currentBalance);
             const syncedBalanceCents =
               Math.round(CONFIG.bankBalance * 100) +
               sumCents({ rows: BANK_ROWS_FROM_SEAM.map(({ cents }) => ({ cents })) });
@@ -813,12 +825,16 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
                 transactionType: row.cents >= 0 ? TRANSACTION_TYPES.income : TRANSACTION_TYPES.expense,
               })),
             );
+            const mergedIds = BANK_ROWS_FROM_SEAM.map((row) => findRow({ rows: batch, note: row.description }).id);
+            expect(bankRows.map((tx) => tx.id).toSorted()).toEqual(mergedIds.toSorted());
+            expect(rows).toHaveLength(CONFIG.existingRows.length + batch.length);
             expect(rows.filter((tx) => tx.note === first.note).map((tx) => tx.id)).toEqual([
               findRow({ rows: batch, note: first.note }).id,
             ]);
 
+            const unmerged = batch.filter((tx) => !mergedIds.includes(tx.id));
             expect((await listBatchRows({ batchId })).map(batchFields).toSorted(byId)).toEqual(
-              batch.map(batchFields).toSorted(byId),
+              unmerged.map(batchFields).toSorted(byId),
             );
 
             const after = await helpers.snapshotSeamAccount({ accountId });
@@ -834,6 +850,36 @@ describe.each(DATASETS)('%s dataset', (dataset) => {
             expect((await listAccountRows({ accountId })).map((tx) => tx.id).toSorted()).toEqual(
               rows.map((tx) => tx.id).toSorted(),
             );
+
+            // Unmatched, the row is the imported one again and back in its batch.
+            const unmatchedId = mergedIds[2]!;
+            await helpers.unmatchTransaction({ id: unmatchedId, raw: true });
+            expect((await listBatchRows({ batchId })).map((tx) => tx.id).toSorted()).toEqual(
+              [...unmerged.map((tx) => tx.id), unmatchedId].toSorted(),
+            );
+            const { items } = await helpers.getBatchesHistory({ raw: true });
+            expect(items.find((item) => item.batchId === batchId)?.transactionCount).toBe(unmerged.length + 1);
+
+            const undone = await helpers.deleteImportBatch({ batchId, raw: true });
+            expect(undone.deletedCount).toBe(unmerged.length + 1);
+            const left = await listAccountRows({ accountId });
+            expect(notesOf({ rows: left.filter((tx) => tx.accountType === ACCOUNT_TYPES.system) })).toEqual(
+              CONFIG.existingRows.map((row) => row.description).toSorted(),
+            );
+            expect(
+              left
+                .filter((tx) => tx.accountType !== ACCOUNT_TYPES.system)
+                .map((tx) => tx.originalId)
+                .toSorted(),
+            ).toEqual(BANK_ROWS_FROM_SEAM.map((row) => row.id).toSorted());
+            // The merged rows lost their merge marker, so no Unmatch brings an undone row back.
+            for (const id of mergedIds.slice(0, 2)) {
+              expect((await helpers.unmatchTransaction({ id })).statusCode).toBe(ERROR_CODES.ValidationError);
+            }
+            const undoneState = await helpers.snapshotSeamAccount({ accountId });
+            expect(undoneState.account.currentBalance).toBe(centsToDecimal({ cents: syncedBalanceCents }));
+            expect(undoneState.account.initialBalance).toBe(beforeImport.account.initialBalance);
+            expect(preSeam(undoneState)).toEqual(preSeam(beforeImport));
           },
         });
       },

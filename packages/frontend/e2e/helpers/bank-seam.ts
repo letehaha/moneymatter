@@ -1,5 +1,5 @@
 import { type APIRequestContext, type Page, expect } from '@playwright/test';
-import { format, startOfDay } from 'date-fns';
+import { format } from 'date-fns';
 
 import { NETWORK_RETRIES, apiGet } from './api-client';
 
@@ -12,22 +12,13 @@ export const utcDaysAgo = ({ days, hour }: { days: number; hour: number }) => {
   return new Date(date.getTime() - days * DAY_MS);
 };
 
-export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 export const SEAM_AT = utcDaysAgo({ days: 3, hour: 0 });
 export const BANK_TIME = utcDaysAgo({ days: 12, hour: 12 });
 export const POST_LINK_TIME = utcDaysAgo({ days: 1, hour: 12 });
 
-export const SEAM_LABEL = format(
-  SEAM_AT,
-  startOfDay(SEAM_AT).getTime() === SEAM_AT.getTime() ? 'dd MMM yyyy' : 'dd MMM yyyy, HH:mm',
-);
-export const SEAM_DATE_ERROR = new RegExp(`synced with your bank since ${escapeRegExp(SEAM_LABEL)}`);
-export const MANUAL_AFTER_LINK_HINT = `This account has been synced with your bank since ${SEAM_LABEL}, so this transaction can't be deleted and its date and amount can no longer change.`;
 export const SYNCED_LOCK = "Synced from your bank – this amount can't be changed";
 export const SYNCED_LEGS_HINT = 'Only accounts you manage by hand can be added here.';
-export const BANK_ACCOUNT_HINT =
-  "This account is connected to a bank, so the transaction can't be moved to another account. Everything else on it is yours to change.";
+export const BALANCE_TOGGLE_LABEL = 'Update account balances from imported transactions';
 
 export const toDateTimeInput = ({ date }: { date: Date }) => format(date, "yyyy-MM-dd'T'HH:mm");
 
@@ -35,6 +26,7 @@ export const toCsvDate = ({ date }: { date: Date }) => date.toISOString().slice(
 
 export interface ApiTransaction {
   id: string;
+  accountId: string;
   amount: number;
   note: string | null;
   time: string;
@@ -45,10 +37,15 @@ export const listAccountTransactions = async ({ api, accountId }: { api: APIRequ
   return (body.response ?? body) as ApiTransaction[];
 };
 
+export const readBalance = async ({ api, accountId }: { api: APIRequestContext; accountId: string }) => {
+  const body = await apiGet({ request: api, path: `/api/v1/accounts/${accountId}` });
+  return Number((body.response ?? body).currentBalance);
+};
+
 interface FakeBankLinkIds {
   seamAccountId: string;
   bankTxId: string;
-  /** Marked bank-linked with no seam, so none of its history is editable. */
+  /** Marked bank-linked with no link day yet. */
   plainBankAccountId?: string;
 }
 

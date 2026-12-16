@@ -289,16 +289,19 @@ You also can't:
 
 - **Delete** these transactions. The **Delete** button doesn't appear. To get rid of a duplicate or a wrong one, use [Reconciliation](/transactions/reconciliation/), where you can merge or remove it and undo that later.
 - **Add a balance adjustment.** **Adjust balance** is greyed out, because your bank sets the balance.
-- **Import** rows dated from the day your bank took over the balance. See [import into a bank-connected account](#import-into-a-bank-connected-account).
 
-You can add your own transactions, though, and [plan future ones](#planned-transactions-on-bank-accounts). They don't change the balance. When your bank reports one of them, the two are merged. See [your own transactions on a bank-connected account](/transactions/add-and-edit/#your-own-transactions-on-a-bank-connected-account).
+You can add your own transactions, though, [import them from a file](#import-into-a-bank-connected-account), and [plan future ones](#planned-transactions-on-bank-accounts). They don't change the balance. When your bank reports one of them, the two are merged. See [your own transactions on a bank-connected account](/transactions/add-and-edit/#your-own-transactions-on-a-bank-connected-account).
 
 ### Import into a bank-connected account
 
-You can import a file into a bank-connected account. Only rows dated before the day your bank took over the balance (see [balance history](#balance-history)) are imported. Later ones are skipped, because your bank already provides them. See [Import from CSV](/import/import-from-csv/#good-to-know).
+Every importer except YNAB, which always creates new accounts, lets you pick a bank-connected account: [CSV](/import/import-from-csv/), [text source](/import/other-import-sources/#import-from-any-text-source), OFX/QFX, Microsoft Money and Wallet by BudgetBakers. Rows of any date are imported.
 
-- The importers offer the account once your bank has taken over its balance. If one doesn't, check the account's **Data connection** tab for **Rebuild balance history**.
-- An import whose transactions are all dated before that day can still be [undone](/import/import-from-csv/#undo-an-import).
+- **The balance stays your bank's.** The import doesn't change today's balance, so the **Update account balances from imported transactions** checkbox doesn't apply to these accounts. Rows dated before your bank took over the balance change the earlier part of the [balance history](#balance-history).
+- **Rows your bank already synced are flagged.** On the review step, a row with the same amount and direction as a synced transaction, dated up to 7 days apart, is marked as a duplicate. It's skipped unless you tick it. Each synced transaction matches one row at most. Transfers in Microsoft Money and Wallet files aren't checked this way, so an overlapping transfer can show up twice. Delete the extra one.
+- **Later syncs merge with imported rows.** When your bank reports a payment you imported, the two become one, as with [a transaction you added](/transactions/add-and-edit/#when-your-bank-reports-it).
+- **An imported row can confirm a [planned transaction](/planned/planned-transactions/#automatically-from-your-bank-or-a-file-import)** if it's dated on or after the day your bank took over the balance. Older rows don't. If the account has no such day, any imported row can.
+- **You can [undo the import](/import/import-from-csv/#undo-an-import)** whatever its dates.
+- **Right after you [link an account](#link-an-account-you-already-have), wait for its first sync.** Until it finishes, you can't import into the account or undo an import that touched it.
 
 ### Planned transactions on bank accounts
 
@@ -317,7 +320,7 @@ You can still make a synced transaction part of a transfer. See [transfers with 
 ## Why you won't see duplicates
 
 - **Bank transaction IDs are checked.** MoneyMatter remembers the bank's own ID for every transaction and skips ones it already has. A fresh Plaid Item can have different IDs, so use the [Plaid recovery steps](#plaid-for-self-hosted-moneymatter) to preserve existing history. With Monobank, the most recent transaction from before you disconnected can come in a second time.
-- **Transactions you added are merged, not duplicated.** When your bank reports a payment you added yourself, the two become one. See [when your bank reports it](/transactions/add-and-edit/#when-your-bank-reports-it). A [linked account](#link-an-account-you-already-have) also doesn't download the history you already entered.
+- **Transactions you added or imported are merged, not duplicated.** When your bank reports a payment you added yourself or imported from a file, the two become one. See [when your bank reports it](/transactions/add-and-edit/#when-your-bank-reports-it). A [linked account](#link-an-account-you-already-have) also doesn't download the history you already entered.
 - **Pending payments merge with the booked ones** (Enable Banking only), so a card payment doesn't appear twice when the bank books it a few days later.
 - **Planned transactions are confirmed, not duplicated.** A synced transaction that matches a [planned one](#planned-transactions-on-bank-accounts) replaces it instead of appearing next to it.
 
@@ -421,7 +424,7 @@ To stop syncing one account but keep the rest of the connection:
 
 1. Open the account and select the **Data connection** tab.
 2. In the **Danger zone**, click **Unlink from bank**.
-3. If your transactions don't add up to your bank's balance, the dialog shows the difference and up to 5 transactions you added while the bank was connected. Under **How should we fix it?**, pick one:
+3. If your transactions don't add up to your bank's balance, the dialog shows the difference and how many transactions you added or imported that your bank never counted. Click **View all** to see them, newest first (up to 200). Under **How should we fix it?**, pick one:
    - **Add a balance adjustment**: one balance adjustment transaction is added, so today's balance matches.
    - **Change the initial balance**: past balances shift so today's balance matches. Days after a transaction you added keep your bank's figures.
 
@@ -441,7 +444,6 @@ You can still unlink individual accounts: open the account, select **Data connec
 ## Good to know
 
 - **Pick the currency carefully** when the bank doesn't report one. It can't be changed afterwards.
-- **Some imports can't be undone once an account is connected.** An [import](/import/import-from-csv/#undo-an-import) into an account that's now connected to a bank can only be undone if everything it added is dated before the day your bank took over the balance. See [balance history](#balance-history).
 - **The demo can't connect banks.** See [Try the demo](/getting-started/quick-start/#try-the-demo).
 
 <TryMoneyMatter />

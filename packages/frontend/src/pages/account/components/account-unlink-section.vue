@@ -95,6 +95,9 @@ const residualTarget = computed<LinkResidualTarget>({
   },
 });
 const hasDifference = computed(() => !!preview.value && preview.value.difference !== 0);
+const hiddenManualRowsCount = computed(() =>
+  preview.value ? preview.value.manualTransactionsCount - preview.value.manualTransactions.length : 0,
+);
 
 const signedAmount = ({ amount, transactionType }: UnlinkPreview['manualTransactions'][number]) =>
   transactionType === TRANSACTION_TYPES.income ? amount : -amount;
@@ -185,13 +188,13 @@ const unlinkAccount = async () => {
             }}
           </p>
 
-          <div v-if="preview.manualTransactions.length" class="flex items-baseline justify-between gap-3">
+          <div v-if="preview.manualTransactionsCount" class="flex items-baseline justify-between gap-3">
             <p>
               {{
                 t(
                   'pages.account.unlink.residual.manualRowsSummary',
-                  { count: preview.manualTransactions.length },
-                  preview.manualTransactions.length,
+                  { count: preview.manualTransactionsCount },
+                  preview.manualTransactionsCount,
                 )
               }}
             </p>
@@ -225,6 +228,11 @@ const unlinkAccount = async () => {
                   </span>
                 </li>
               </ul>
+              <p v-if="hiddenManualRowsCount > 0" class="text-muted-foreground mt-2 text-sm">
+                {{
+                  t('pages.account.unlink.residual.andMore', { count: hiddenManualRowsCount }, hiddenManualRowsCount)
+                }}
+              </p>
             </ResponsiveDialog>
           </div>
 

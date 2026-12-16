@@ -23,6 +23,13 @@ jest.mock('./get-account-decimals', () => ({
     Promise.resolve(new Map(accountIds.map((id) => [id, mockAccountDecimals]))),
 }));
 
+// Every account is a manual one.
+jest.mock('./match-bank-rows', () => ({
+  __esModule: true,
+  findBankAccountSeams: () => Promise.resolve(new Map()),
+  matchBankRows: () => Promise.resolve([]),
+}));
+
 // eslint-disable-next-line import/first
 import { findDuplicates } from './find-duplicates';
 

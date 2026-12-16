@@ -1,10 +1,22 @@
-import { ACCOUNT_TYPES, ImportSource, OFX_MAX_FILE_BYTES, PAYMENT_TYPES, type RecordId } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  ImportSource,
+  OFX_MAX_FILE_BYTES,
+  PAYMENT_TYPES,
+  type RecordId,
+  asDecimal,
+} from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 import { asUser, provisionSecondUserWithBaseCurrency } from '@tests/helpers/share';
-import { format, startOfDay, subDays } from 'date-fns';
+import {
+  LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+  getLunchFlowBalanceMock,
+  getLunchFlowTransactionsMock,
+} from '@tests/mocks/lunchflow/mock-api';
+import { addDays, format, startOfDay, subDays } from 'date-fns';
 
 const createNewMapping = ({
   upload,
@@ -429,7 +441,8 @@ type OfxRow = { daysAgo: number; amount: number; time?: string };
 const ofxDate = ({ daysAgo, time = '120000' }: { daysAgo: number; time?: string }) =>
   `${format(subDays(TODAY, daysAgo), 'yyyyMMdd')}${time}[0:GMT]`;
 
-const buildOfx = ({ rows }: { rows: OfxRow[] }) =>
+/** A null `fitidPrefix` leaves the rows without a FITID. */
+const buildOfx = ({ rows, fitidPrefix = 'seam' }: { rows: OfxRow[]; fitidPrefix?: string | null }) =>
   Buffer.from(
     [
       'OFXHEADER:100',
@@ -447,7 +460,7 @@ const buildOfx = ({ rows }: { rows: OfxRow[] }) =>
       '<BANKTRANLIST>',
       ...rows.map(
         (row, index) =>
-          `<STMTTRN><TRNTYPE>${row.amount < 0 ? 'DEBIT' : 'CREDIT'}<DTPOSTED>${ofxDate(row)}<TRNAMT>${row.amount.toFixed(2)}<FITID>seam-${index}<NAME>Row ${index}</STMTTRN>`,
+          `<STMTTRN><TRNTYPE>${row.amount < 0 ? 'DEBIT' : 'CREDIT'}<DTPOSTED>${ofxDate(row)}<TRNAMT>${row.amount.toFixed(2)}${fitidPrefix === null ? '' : `<FITID>${fitidPrefix}-${index}`}<NAME>Row ${index}</STMTTRN>`,
       ),
       '</BANKTRANLIST>',
       `<LEDGERBAL><BALAMT>0.00<DTASOF>${ofxDate({ daysAgo: 0 })}</LEDGERBAL>`,
@@ -468,12 +481,14 @@ const importOfxInto = async ({
   accountId,
   rows,
   recalculateBalance,
+  fitidPrefix,
 }: {
   accountId: string;
   rows: OfxRow[];
   recalculateBalance?: boolean;
+  fitidPrefix?: string;
 }) => {
-  const upload = await helpers.uploadOfx({ file: buildOfx({ rows }) });
+  const upload = await helpers.uploadOfx({ file: buildOfx({ rows, fitidPrefix }) });
   expect(upload.statusCode).toBe(200);
   const sourceKey = upload.response!.result.accounts[0]!.sourceAccountKey;
   return runImport({
@@ -485,7 +500,7 @@ const importOfxInto = async ({
 };
 
 describe('OFX import into an account with a bank seam', () => {
-  it('imports the rows before the seam as manual history and skips the rest', async () => {
+  it('imports the rows on both sides of the seam with recalculate on or off, only the ones before it reshape the history, and an undo restores the opening balance while linked and after unlinking', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -494,23 +509,63 @@ describe('OFX import into an account with a bank seam', () => {
 
         const progress = await importOfxInto({ accountId: account.id, rows: SPANNING_OFX_ROWS });
         helpers.expectOfxCompleted(progress);
-        expect(progress.summary).toMatchObject({ transactionsImported: 3, skippedAfterBankSeam: 2, errors: [] });
+        expect(progress.summary).toMatchObject({ transactionsImported: 5, errors: [] });
 
         const created = await helpers.getTransactions({ batchId: progress.summary.batchId, raw: true });
-        expect(created).toHaveLength(3);
+        expect(created).toHaveLength(5);
         expect(created.every((tx) => tx.accountType === ACCOUNT_TYPES.system)).toBe(true);
-        expect(created.every((tx) => new Date(tx.time).toISOString().slice(0, 10) < TODAY_KEY)).toBe(true);
+        expect(created.filter((tx) => new Date(tx.time).toISOString().slice(0, 10) < TODAY_KEY)).toHaveLength(3);
 
         await helpers.expectImportOnlyMovedOpening({
           accountId: account.id,
           before,
           shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
         });
+
+        const undone = await helpers.deleteImportBatch({ batchId: progress.summary.batchId, raw: true });
+        expect(undone.deletedCount).toBe(5);
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+
+        const recalculated = await importOfxInto({
+          accountId: account.id,
+          rows: SPANNING_OFX_ROWS,
+          recalculateBalance: true,
+          fitidPrefix: 'recalc',
+        });
+        helpers.expectOfxCompleted(recalculated);
+        expect(recalculated.summary).toMatchObject({ transactionsImported: 5, errors: [] });
+        expect(recalculated.summary.accountBalanceChanges).toEqual([
+          expect.objectContaining({ accountId: account.id, delta: 0, movedCount: 0, historicalCount: 5 }),
+        ]);
+        await helpers.expectImportOnlyMovedOpening({
+          accountId: account.id,
+          before,
+          shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
+        });
+        await helpers.deleteImportBatch({ batchId: recalculated.summary.batchId, raw: true });
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+
+        const preSeam = await importOfxInto({
+          accountId: account.id,
+          rows: SPANNING_OFX_ROWS.slice(0, 3),
+          fitidPrefix: 'unlink',
+        });
+        helpers.expectOfxCompleted(preSeam);
+        await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
+        const unlinked = await helpers.snapshotSeamAccount({ accountId: account.id });
+
+        const result = await helpers.deleteImportBatch({ batchId: preSeam.summary.batchId, raw: true });
+        expect(result.deletedCount).toBe(3);
+
+        const after = await helpers.snapshotSeamAccount({ accountId: account.id });
+        expect(after.account.currentBalance).toBe(unlinked.account.currentBalance);
+        expect(after.account.initialBalance).toBe(before.account.initialBalance);
+        expect(after.account.refInitialBalance).toBe(before.account.refInitialBalance);
       },
     });
   });
 
-  it('still rejects a bank-linked account without a seam', async () => {
+  it('imports into a bank-linked account without a seam and moves nothing, recalculate on and off, and refuses while its first sync is pending', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
@@ -518,56 +573,33 @@ describe('OFX import into an account with a bank seam', () => {
         await helpers.dropSeam({ accountId: account.id });
         const before = await helpers.snapshotSeamAccount({ accountId: account.id });
 
-        const progress = await importOfxInto({ accountId: account.id, rows: SPANNING_OFX_ROWS });
-
-        expect(progress.status).toBe('failed');
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+        for (const recalculateBalance of [false, true]) {
+          const progress = await importOfxInto({
+            accountId: account.id,
+            rows: SPANNING_OFX_ROWS,
+            recalculateBalance,
+            fitidPrefix: `recalc-${recalculateBalance}`,
+          });
+          helpers.expectOfxCompleted(progress);
+          expect({ recalculateBalance, imported: progress.summary.transactionsImported }).toEqual({
+            recalculateBalance,
+            imported: 5,
+          });
+          expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
+        }
         const rows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
-        expect(rows.map((tx) => tx.note)).toEqual(['Manual row']);
-      },
-    });
-  });
+        expect(rows).toHaveLength(1 + 2 * SPANNING_OFX_ROWS.length);
 
-  it('undoing the batch while linked returns the account to its pre-import state', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const progress = await importOfxInto({ accountId: account.id, rows: SPANNING_OFX_ROWS });
-        helpers.expectOfxCompleted(progress);
-
-        const result = await helpers.deleteImportBatch({ batchId: progress.summary.batchId, raw: true });
-        expect(result.deletedCount).toBe(3);
-
-        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
-      },
-    });
-  });
-
-  it('ignores recalculateBalance for the seam account', async () => {
-    await helpers.asBaseCurrencyUser({
-      currencyCode: 'USD',
-      fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-
-        const progress = await importOfxInto({
-          accountId: account.id,
-          rows: SPANNING_OFX_ROWS,
-          recalculateBalance: true,
+        await helpers.markFirstSyncPending({ accountId: account.id });
+        const pending = await helpers.snapshotSeamAccount({ accountId: account.id });
+        const refused = await importOfxInto({ accountId: account.id, rows: SPANNING_OFX_ROWS, fitidPrefix: 'pending' });
+        expect(refused.status).toBe('failed');
+        expect(refused.status === 'failed' && refused.failure).toEqual({
+          code: 'target-first-sync-pending',
+          params: { account: account.name },
         });
-        helpers.expectOfxCompleted(progress);
-        expect(progress.summary).toMatchObject({ transactionsImported: 3, skippedAfterBankSeam: 2, errors: [] });
-        expect(progress.summary.accountBalanceChanges).toEqual([
-          expect.objectContaining({ accountId: account.id, delta: 0, movedCount: 0, historicalCount: 3 }),
-        ]);
-
-        await helpers.expectImportOnlyMovedOpening({
-          accountId: account.id,
-          before,
-          shift: helpers.SPANNING_PRE_SEAM_NET_OUT,
-        });
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(pending);
+        expect(await helpers.getTransactions({ accountIds: [account.id], raw: true })).toHaveLength(rows.length);
       },
     });
   });
@@ -607,35 +639,236 @@ describe('OFX import into an account with a bank seam', () => {
         const before = await helpers.snapshotSeamAccount({ accountId: seamAccount.id });
         const progress = await importOfxInto({ accountId: seamAccount.id, rows });
         helpers.expectOfxCompleted(progress);
-        expect(progress.summary).toMatchObject({ merged: 0, transactionsImported: 1, skippedAfterBankSeam: 0 });
+        expect(progress.summary).toMatchObject({ merged: 0, transactionsImported: 1 });
 
         const seamRows = await helpers.getTransactions({ accountIds: [seamAccount.id], raw: true });
         expect(seamRows.find((tx) => tx.id === seamPlan.id)!.isPlanned).toBe(true);
         expect(progress.summary.newTransactionIds).toHaveLength(1);
         expect(progress.summary.newTransactionIds[0]).not.toBe(seamPlan.id);
-        await helpers.expectImportOnlyMovedOpening({ accountId: seamAccount.id, before, shift: 25 });
+        const afterPreSeamRow = await helpers.expectImportOnlyMovedOpening({
+          accountId: seamAccount.id,
+          before,
+          shift: 25,
+        });
+
+        const futurePlan = (
+          await helpers.createPlannedTransaction({
+            payload: {
+              accountId: seamAccount.id as RecordId,
+              amount: 12,
+              time: addDays(TODAY, 1).toISOString(),
+              categoryId: category!.id as RecordId,
+            },
+            raw: true,
+          })
+        )[0]!;
+        const fromSeam = await importOfxInto({
+          accountId: seamAccount.id,
+          rows: [{ daysAgo: 0, amount: -12, time: '000000' }],
+          fitidPrefix: 'from-seam',
+        });
+        helpers.expectOfxCompleted(fromSeam);
+        expect(fromSeam.summary).toMatchObject({ merged: 1, transactionsImported: 0 });
+        const confirmed = (await helpers.getTransactions({ accountIds: [seamAccount.id], raw: true })).find(
+          (tx) => tx.id === futurePlan.id,
+        )!;
+        expect({ isPlanned: confirmed.isPlanned, accountType: confirmed.accountType }).toEqual({
+          isPlanned: false,
+          accountType: ACCOUNT_TYPES.system,
+        });
+        expect(await helpers.snapshotSeamAccount({ accountId: seamAccount.id })).toEqual(afterPreSeamRow);
       },
     });
   });
 
-  it('undoing the batch after unlinking keeps the current balance and restores the opening balance', async () => {
+  it('sends a FITID that matches nothing on to the bank rows synced within a week, and imports a flagged row on request', async () => {
     await helpers.asBaseCurrencyUser({
       currencyCode: 'USD',
       fn: async () => {
-        const account = await helpers.createSeamAccount();
-        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
-        const progress = await importOfxInto({ accountId: account.id, rows: SPANNING_OFX_ROWS });
+        const { account } = await helpers.createSeamAccountWithBankRows({
+          seamDayKey: format(subDays(TODAY, 10), 'yyyy-MM-dd'),
+          bankRows: [{ time: `${format(subDays(TODAY, 4), 'yyyy-MM-dd')}T12:00:00.000Z`, amount: -30 }],
+        });
+        const withoutFitid = await helpers.uploadOfx({
+          file: buildOfx({
+            rows: [
+              { daysAgo: 4, amount: -30 },
+              { daysAgo: 4, amount: -30 },
+            ],
+            fitidPrefix: null,
+          }),
+        });
+        const sameDay = await helpers.detectOfxDuplicates({
+          payload: {
+            uploadId: withoutFitid.response!.uploadId,
+            accountMapping: {
+              [withoutFitid.response!.result.accounts[0]!.sourceAccountKey]: {
+                action: 'link-existing' as const,
+                accountId: account.id,
+              },
+            },
+          },
+          raw: true,
+        });
+        expect(
+          sameDay.duplicates.map((match) => ({
+            rowIndex: match.rowIndex,
+            matchType: match.matchType,
+            bankDay: match.existingTransaction.date,
+          })),
+        ).toEqual([{ rowIndex: 0, matchType: 'exact', bankDay: format(subDays(TODAY, 4), 'yyyy-MM-dd') }]);
+
+        const upload = await helpers.uploadOfx({
+          file: buildOfx({
+            rows: [
+              { daysAgo: 6, amount: -30 },
+              { daysAgo: 4, amount: -55 },
+              { daysAgo: 4, amount: 30 },
+            ],
+            fitidPrefix: 'near-bank',
+          }),
+        });
+        const { uploadId, result } = upload.response!;
+        const accountMapping = {
+          [result.accounts[0]!.sourceAccountKey]: { action: 'link-existing' as const, accountId: account.id },
+        };
+        const { duplicates } = await helpers.detectOfxDuplicates({ payload: { uploadId, accountMapping }, raw: true });
+        expect(
+          duplicates.map((match) => ({
+            rowIndex: match.rowIndex,
+            matchType: match.matchType,
+            bankDay: match.existingTransaction.date,
+          })),
+        ).toEqual([
+          {
+            rowIndex: result.transactions.find((tx) => Number(tx.amount) === -30)!.rowIndex,
+            matchType: 'fuzzy',
+            bankDay: format(subDays(TODAY, 4), 'yyyy-MM-dd'),
+          },
+        ]);
+
+        const progress = await runImport({ uploadId, accountMapping, skipDuplicateIndices: [] });
         helpers.expectOfxCompleted(progress);
-        await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
-        const unlinked = await helpers.snapshotSeamAccount({ accountId: account.id });
+        expect(progress.summary).toMatchObject({ transactionsImported: 3, duplicatesSkipped: 0 });
+      },
+    });
+  });
 
-        const result = await helpers.deleteImportBatch({ batchId: progress.summary.batchId, raw: true });
-        expect(result.deletedCount).toBe(3);
+  it('lets a later sync merge into an imported row, recognises a re-import by the FITID the merge kept and gives it back on Unmatch', async () => {
+    await helpers.asBaseCurrencyUser({
+      currencyCode: 'USD',
+      fn: async () => {
+        const account = await helpers.createAccount({
+          payload: helpers.buildAccountPayload({ name: 'Manual account', currencyCode: 'USD', initialBalance: 1000 }),
+          raw: true,
+        });
+        const { connectionId } = await helpers.linkToLunchFlow({ accountId: account.id, balance: 1000 });
+        const rows: OfxRow[] = [
+          { daysAgo: 0, amount: -7, time: '060000' },
+          { daysAgo: 0, amount: 9, time: '070000' },
+        ];
+        const imported = await importOfxInto({ accountId: account.id, rows });
+        helpers.expectOfxCompleted(imported);
+        const { batchId } = imported.summary;
+        const expenseRow = (await helpers.getTransactions({ batchId, raw: true })).find(
+          (tx) => Number(tx.amount) === 7,
+        )!;
+        const fileId = expenseRow.originalId;
+        expect(fileId).toEqual(expect.any(String));
+        const syncBank = async ({ id, amount }: { id: string; amount: number }) => {
+          global.mswMockServer.use(
+            getLunchFlowTransactionsMock({
+              accountId: LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+              response: {
+                transactions: [
+                  {
+                    id,
+                    accountId: Number(LUNCHFLOW_EXTERNAL_ACCOUNT_ID),
+                    amount: asDecimal(amount),
+                    currency: 'USD',
+                    // After the link moment: the sync skips bank rows from before it.
+                    date: new Date(Date.now() + 60_000).toISOString(),
+                    merchant: 'Shop',
+                    description: 'Shop',
+                    isPending: false,
+                  },
+                ],
+                total: 1,
+              },
+            }),
+            getLunchFlowBalanceMock({
+              accountId: LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+              response: { balance: { amount: asDecimal(1000 + amount), currency: 'USD' } },
+            }),
+          );
+          await helpers.bankDataProviders.syncTransactionsForAccount({
+            connectionId,
+            accountId: account.id,
+            raw: true,
+          });
+        };
+        const rowById = async ({ id }: { id: string }) =>
+          (await helpers.getTransactions({ accountIds: [account.id], raw: true })).find((tx) => tx.id === id)!;
+        const reimport = async ({ fileRows = rows }: { fileRows?: OfxRow[] } = {}) => {
+          const upload = await helpers.uploadOfx({ file: buildOfx({ rows: fileRows }) });
+          const sourceKey = upload.response!.result.accounts[0]!.sourceAccountKey;
+          const accountMapping = { [sourceKey]: { action: 'link-existing' as const, accountId: account.id } };
+          const { duplicates } = await helpers.detectOfxDuplicates({
+            payload: { uploadId: upload.response!.uploadId, accountMapping },
+            raw: true,
+          });
+          const progress = await runImport({
+            uploadId: upload.response!.uploadId,
+            accountMapping,
+            skipDuplicateIndices: [],
+          });
+          helpers.expectOfxCompleted(progress);
+          return {
+            flagged: duplicates.map((match) => match.matchType),
+            imported: progress.summary.transactionsImported,
+            duplicatesSkipped: progress.summary.duplicatesSkipped,
+          };
+        };
 
-        const after = await helpers.snapshotSeamAccount({ accountId: account.id });
-        expect(after.account.currentBalance).toBe(unlinked.account.currentBalance);
-        expect(after.account.initialBalance).toBe(before.account.initialBalance);
-        expect(after.account.refInitialBalance).toBe(before.account.refInitialBalance);
+        await syncBank({ id: 'lf-7', amount: -7 });
+        expect(await rowById({ id: expenseRow.id })).toMatchObject({
+          originalId: 'lf-7',
+          accountType: ACCOUNT_TYPES.lunchflow,
+        });
+        expect((await helpers.getTransactions({ batchId, raw: true })).map((tx) => Number(tx.amount))).toEqual([9]);
+        // The new FITID row would pair with the merged bank row, but its own FITID row already claimed it.
+        expect(await reimport({ fileRows: [...rows, { daysAgo: 0, amount: -7, time: '063000' }] })).toEqual({
+          flagged: ['originalId', 'originalId'],
+          imported: 1,
+          duplicatesSkipped: 2,
+        });
+
+        await helpers.unmatchTransaction({ id: expenseRow.id, raw: true });
+        expect(await rowById({ id: expenseRow.id })).toMatchObject({
+          originalId: fileId,
+          accountType: ACCOUNT_TYPES.system,
+        });
+        const accountRows = await helpers.getTransactions({ accountIds: [account.id], raw: true });
+        expect(accountRows.filter((tx) => tx.originalId === 'lf-7')).toHaveLength(1);
+        expect(await reimport()).toEqual({ flagged: ['originalId', 'originalId'], imported: 0, duplicatesSkipped: 2 });
+
+        // A batch whose only row merged leaves the history; an undo by id drops the merge marker.
+        const single = await importOfxInto({
+          accountId: account.id,
+          rows: [{ daysAgo: 0, amount: -11, time: '080000' }],
+          fitidPrefix: 'single',
+        });
+        helpers.expectOfxCompleted(single);
+        const singleRowId = single.summary.newTransactionIds[0]!;
+        await syncBank({ id: 'lf-11', amount: -11 });
+        expect((await rowById({ id: singleRowId })).originalId).toBe('lf-11');
+        const { items } = await helpers.getBatchesHistory({ raw: true });
+        expect(items.map((item) => item.batchId)).not.toContain(single.summary.batchId);
+        const before = await helpers.snapshotSeamAccount({ accountId: account.id });
+        expect((await helpers.deleteImportBatch({ batchId: single.summary.batchId, raw: true })).deletedCount).toBe(0);
+        expect(await rowById({ id: singleRowId })).toMatchObject({ originalId: 'lf-11', manualMatch: null });
+        expect((await helpers.unmatchTransaction({ id: singleRowId })).statusCode).toBe(ERROR_CODES.ValidationError);
+        expect(await helpers.snapshotSeamAccount({ accountId: account.id })).toEqual(before);
       },
     });
   });

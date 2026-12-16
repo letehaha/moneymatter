@@ -111,7 +111,7 @@ If several plans match, the one with the closest date wins. Instead of adding a 
 
 In the list view, a transaction confirmed this way shows a tick icon. Hover it to see when it was confirmed from a planned entry.
 
-All bank connections confirm plans this way. File imports do it too, from **CSV**, **Text source**, **OFX/QFX**, **Wallet by BudgetBakers** and **Microsoft Money**, but not from **YNAB**. A file import only confirms plans on accounts that aren't connected to a bank. The summary at the end of an OFX, Wallet or Microsoft Money import shows how many rows were **Merged into planned**.
+All bank connections confirm plans this way. File imports do it too, from **CSV**, **Text source**, **OFX/QFX**, **Wallet by BudgetBakers** and **Microsoft Money**, but not from **YNAB**. On a bank-connected account, only an imported row dated on or after the day your bank [took over the balance](/import/bank-connections/#balance-history) confirms a plan. If the account has no such day, any imported row can. The summary at the end of an OFX, Wallet or Microsoft Money import shows how many rows were **Merged into planned**.
 
 <Aside type="tip" title="Make plans easy to match">
 The amount has to match to the cent. For a bill whose amount changes a little each month, update the plan once you know the exact amount, or confirm it by hand.

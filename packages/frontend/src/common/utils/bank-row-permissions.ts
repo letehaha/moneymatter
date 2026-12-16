@@ -1,5 +1,4 @@
 import { ACCOUNT_TYPES, type AccountModel, type TransactionModel } from '@bt/shared/types';
-import { format, startOfDay } from 'date-fns';
 
 type BankRow = Pick<TransactionModel, 'accountType'> &
   Partial<Pick<TransactionModel, 'isPlanned' | 'isLockedBalanceAdjustment'>>;
@@ -42,9 +41,3 @@ export const isBankLockedLeg = ({
   transaction: BankRow | undefined;
   account: BankRowAccount | undefined;
 }): boolean => !!transaction && !getBankRowPermissions({ transaction, account }).canEditLockedFields;
-
-/** The seam in the viewer's local time: the day, plus the time when the seam isn't at local midnight. */
-export const formatBankSeamDay = ({ seamAt }: { seamAt: Date | string }): string => {
-  const date = new Date(seamAt);
-  return format(date, startOfDay(date).getTime() === date.getTime() ? 'dd MMM yyyy' : 'dd MMM yyyy, HH:mm');
-};

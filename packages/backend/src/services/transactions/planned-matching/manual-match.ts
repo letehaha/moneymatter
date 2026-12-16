@@ -1,6 +1,5 @@
 import {
   ACCOUNT_TYPES,
-  ImportSource,
   PLANNED_MATCH_WINDOW_DAYS,
   TRANSACTION_TYPES,
   type TransactionLocation,
@@ -66,22 +65,14 @@ export const findManualMatch = async ({
       transactionType,
       currencyCode,
       amount: toMoneyColumnValue({ money: amount }),
-      originalId: null,
       paymentParentId: null,
       time: {
         [Op.between]: [earliest, addDays(time, PLANNED_MATCH_WINDOW_DAYS)],
       },
       [Op.and]: [
         Sequelize.literal(`"externalData"->'originalSource' IS NULL`),
-        // File imports are left out; rows the app files under the message-import batch still match.
-        Sequelize.where(
-          Sequelize.fn(
-            'COALESCE',
-            Sequelize.literal(`"externalData"#>>'{importDetails,source}'`),
-            ImportSource.messageImport,
-          ),
-          ImportSource.messageImport,
-        ),
+        // A file-imported row may carry its file's id (OFX FITID); any other id marks a bank row.
+        { [Op.or]: [{ originalId: null }, Sequelize.literal(`"externalData"->'importDetails' IS NOT NULL`)] },
       ],
     },
     order: Sequelize.literal(
@@ -116,6 +107,7 @@ export const mergeIntoManual = async ({
       externalUrl: row.externalUrl,
       externalReference: row.externalReference,
       externalData: row.externalData,
+      originalId: row.originalId,
     },
     bank: {
       note: incoming.note ?? null,
@@ -211,7 +203,7 @@ export const restoreMatchedRow = async ({
   await row.update({
     ...refs,
     accountType: ACCOUNT_TYPES.system,
-    originalId: null,
+    originalId: original.originalId ?? null,
     time,
     amount,
     transactionType: original.transactionType,

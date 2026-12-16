@@ -258,6 +258,17 @@ export const dropSeam = async ({ accountId }: { accountId: string }) => {
   });
 };
 
+/** A user-linked account as a queued provider leaves it until its first sync runs the link absorb. */
+export const markFirstSyncPending = async ({ accountId }: { accountId: string }) => {
+  await connection.sequelize.query(
+    `UPDATE "Accounts"
+        SET "seamBalance" = NULL,
+            "externalData" = jsonb_set("externalData", '{bankConnection,balanceReconciliation,pendingAbsorb}', 'true')
+      WHERE "id" = :accountId`,
+    { replacements: { accountId } },
+  );
+};
+
 /** No HTTP call can date a link in the past, so the test moves the stored link moment. */
 export const backdateLink = async ({ accountId, linkedAt }: { accountId: string; linkedAt: Date }) => {
   await connection.sequelize.query(
@@ -359,8 +370,6 @@ export const linkToLunchFlow = async ({
 
 /** The spanning import fixtures take 40 + 25 − 15 = 50 out before the seam; their other rows start at it. */
 export const SPANNING_PRE_SEAM_NET_OUT = 50;
-/** A transfer dropped at the seam counts both of its legs. */
-export const SKIPPED_PER_TRANSFER = 2;
 
 /** Opened at 1000 with a 100 expense ten days back, then linked to a bank reporting 1200: the seam is today. */
 export const createSeamAccount = async ({ currencyCode = 'USD' }: { currencyCode?: string } = {}) => {
@@ -383,6 +392,70 @@ export const createSeamAccount = async ({ currencyCode = 'USD' }: { currencyCode
   });
   await linkToLunchFlow({ accountId: account.id, currency: currencyCode });
   return account;
+};
+
+/** Syncs a LunchFlow feed of `bankRows` (signed amounts); a row keeps its id across syncs. */
+export const syncLunchFlowRows = async ({
+  connectionId,
+  accountId,
+  bankRows,
+  currencyCode = 'USD',
+  externalAccountId = LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+}: {
+  connectionId: string;
+  accountId: string;
+  bankRows: { time: string; amount: number }[];
+  currencyCode?: string;
+  externalAccountId?: string;
+}) => {
+  global.mswMockServer.use(
+    getLunchFlowTransactionsMock({
+      accountId: externalAccountId,
+      response: {
+        transactions: bankRows.map(({ time, amount }) => ({
+          id: `bank-${time}-${amount}`,
+          accountId: Number(externalAccountId),
+          amount: asDecimal(amount),
+          currency: currencyCode,
+          date: time,
+          merchant: 'Bank row',
+          description: 'Bank row',
+          isPending: false,
+        })),
+        total: bankRows.length,
+      },
+    }),
+    getLunchFlowBalanceMock({
+      accountId: externalAccountId,
+      response: { balance: { amount: asDecimal(1200), currency: currencyCode } },
+    }),
+  );
+  await helpers.bankDataProviders.syncTransactionsForAccount({ connectionId, accountId, raw: true });
+};
+
+/**
+ * A manual account linked to LunchFlow with its link day moved back to `seamDayKey`, then synced with
+ * `bankRows`. A user links each external account once, so a test already holding 1001 passes another one.
+ */
+export const createSeamAccountWithBankRows = async ({
+  seamDayKey,
+  bankRows,
+  currencyCode = 'USD',
+  externalAccountId = LUNCHFLOW_EXTERNAL_ACCOUNT_ID,
+}: {
+  seamDayKey: string;
+  bankRows: { time: string; amount: number }[];
+  currencyCode?: string;
+  externalAccountId?: string;
+}) => {
+  const account = await createAccount({
+    payload: buildAccountPayload({ name: 'Bank account', currencyCode, initialBalance: 1000 }),
+    raw: true,
+  });
+  const { connectionId } = await linkToLunchFlow({ accountId: account.id, currency: currencyCode, externalAccountId });
+  await backdateLink({ accountId: account.id, linkedAt: new Date(`${seamDayKey}T00:00:00.000Z`) });
+  await syncLunchFlowRows({ connectionId, accountId: account.id, bankRows, currencyCode, externalAccountId });
+  return { account, connectionId };
 };
 
 export const readAccount = ({ accountId }: { accountId: string }) =>

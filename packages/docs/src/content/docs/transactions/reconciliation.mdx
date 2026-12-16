@@ -13,7 +13,7 @@ Transactions from a [bank connection](/import/bank-connections/) belong to your 
 ## When to use it
 
 - **The same payment shows up twice.** For example, a card payment arrived once while it was pending and again when the bank booked it under a different ID. [Merge](#merge-duplicates) the two into one.
-- **A transaction shouldn't be there at all.** A hold that the bank released, a test charge, or a row from a file you imported into a connected account by mistake. [Remove](#remove-transactions) it.
+- **A transaction shouldn't be there at all.** A hold that the bank released, or a test charge. [Remove](#remove-transactions) it.
 - **A pending payment never cleared.** If you import pending payments from Enable Banking, some can stay pending long after the bank has booked or dropped them. The [Stuck pending](#resolve-stuck-pending-transactions) tab helps you sort them out.
 - **A payment you added yourself shows up again from your bank.** MoneyMatter usually [merges the two on its own](/transactions/add-and-edit/#when-your-bank-reports-it), but not around the day you connected the account. [Merge](#merge-duplicates) them and keep the bank's.
 - **You removed or merged the wrong thing.** [Restore](#restore-from-history) it from **History**.

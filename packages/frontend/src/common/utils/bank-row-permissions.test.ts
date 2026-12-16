@@ -2,13 +2,7 @@ import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
 import { ACCOUNT_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatBankSeamDay,
-  getBankRowPermissions,
-  isBankAccount,
-  isBankLockedLeg,
-  isOnBankAccount,
-} from './bank-row-permissions';
+import { getBankRowPermissions, isBankAccount, isBankLockedLeg, isOnBankAccount } from './bank-row-permissions';
 
 const SEAM = '2026-11-01T00:00:00.000Z';
 const BEFORE_SEAM = new Date(new Date(SEAM).getTime() - 1);
@@ -114,15 +108,5 @@ describe('isOnBankAccount', () => {
     expect(isOnBankAccount({ transaction: manualRow({ time: AT_SEAM }), account: undefined })).toBe(false);
     expect(isOnBankAccount({ transaction: bankRow({ time: AT_SEAM }), account: undefined })).toBe(true);
     expect(isOnBankAccount({ transaction: { accountType: '' as ACCOUNT_TYPES }, account: undefined })).toBe(true);
-  });
-});
-
-describe('formatBankSeamDay', () => {
-  it('names only the day when the seam falls on local midnight', () => {
-    expect(formatBankSeamDay({ seamAt: new Date(2026, 10, 1) })).toBe('01 Nov 2026');
-  });
-
-  it('adds the local time when the seam falls inside a local day', () => {
-    expect(formatBankSeamDay({ seamAt: new Date(2026, 9, 31, 19, 0) })).toBe('31 Oct 2026, 19:00');
   });
 });

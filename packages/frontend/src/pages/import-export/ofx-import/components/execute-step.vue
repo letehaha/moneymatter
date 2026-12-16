@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Callout } from '@/components/lib/ui/callout';
+import { importJobFailureMessage } from '@/pages/import-export/utils/import-error-message';
 import { useImportOfxStore } from '@/stores/import-ofx';
 import type { OfxImportJobStatus } from '@bt/shared/types';
 import { storeToRefs } from 'pinia';
@@ -21,7 +22,10 @@ const percent = computed(() =>
       ? 100
       : 5,
 );
-const isFailed = computed(() => progress.value?.status === 'failed');
+const failureMessage = computed<string | null>(() => {
+  if (progress.value?.status !== 'failed') return null;
+  return importJobFailureMessage({ failure: progress.value.failure, t }) ?? '';
+});
 </script>
 <template>
   <div class="space-y-6">
@@ -43,8 +47,9 @@ const isFailed = computed(() => progress.value?.status === 'failed');
           <div class="bg-primary h-full transition-[width]" :style="{ width: percent + '%' }" />
         </div>
       </div>
-      <Callout v-if="isFailed" variant="destructive" role="alert"
+      <Callout v-if="failureMessage !== null" variant="destructive" role="alert"
         >{{ $t('pages.importExport.ofxImport.execute.failed') }}
+        <p v-if="failureMessage" class="mt-1 text-xs opacity-80">{{ failureMessage }}</p>
         <p class="mt-2 text-xs">{{ $t('pages.importExport.ofxImport.execute.partialImportNote') }}</p></Callout
       >
       <Callout v-if="executeError" variant="destructive" role="alert">{{ executeError }}</Callout>

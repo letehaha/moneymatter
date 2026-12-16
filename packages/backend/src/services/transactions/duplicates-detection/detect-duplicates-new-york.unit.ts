@@ -19,7 +19,7 @@ const findWithFiltersMock = jest.mocked(findWithFilters);
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(getAccountById).mockResolvedValue({ userId: 1, currencyCode: 'USD' } as never);
+  jest.mocked(getAccountById).mockResolvedValue({ userId: 1, currencyCode: 'USD', type: 'system' } as never);
   jest.mocked(getCurrencyDecimals).mockResolvedValue(2 as never);
   findWithFiltersMock.mockResolvedValue([] as never);
 });

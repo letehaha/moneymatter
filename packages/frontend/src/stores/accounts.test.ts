@@ -346,7 +346,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
   });
 
   describe('importLinkableAccounts', () => {
-    it('offers system accounts and bank-linked accounts with a seam, never loans or vehicles', async () => {
+    it('offers system accounts and every bank-linked account, never loans or vehicles', async () => {
       mockLoadAccounts.mockResolvedValue([
         buildAccount('acc-cash'),
         buildAccount('acc-mono', { type: ACCOUNT_TYPES.monobank, bankSeamAt: null }),
@@ -357,7 +357,7 @@ describe('useAccountsStore – accountsRecord mirrors the live accounts list', (
       mountStore();
       await flushPromises();
 
-      expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash', 'acc-seam']);
+      expect(store.importLinkableAccounts.map((account) => account.id)).toEqual(['acc-cash', 'acc-mono', 'acc-seam']);
     });
 
     it('never offers asset accounts, which cannot be imported into', async () => {

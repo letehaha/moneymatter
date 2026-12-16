@@ -273,7 +273,8 @@ export type LinkResidualTarget = (typeof LINK_RESIDUAL_TARGETS)[number];
 /** `GET /accounts/:id/unlink-preview`: what an unlink corrects, and the manual rows the bank never counted. */
 export interface UnlinkPreview {
   difference: number;
-  /** Newest first. */
+  manualTransactionsCount: number;
+  /** Newest first, at most 200 of the `manualTransactionsCount` rows. */
   manualTransactions: {
     id: RecordId;
     time: string;

@@ -451,11 +451,11 @@ describe('Merging a bank row into the row the user typed', () => {
       expect(byOriginalId('bank_60')).toHaveLength(1);
       expect(byId(plan!.id)).toMatchObject({ originalId: 'bank_99', isPlanned: false, manualMatch: null });
       expect(byId(planRival!).originalId).toBeNull();
-      // A file-imported row and a household member's row are never candidates.
-      expect([byId(fileImported!).originalId, byId(memberRow.id).originalId]).toEqual([null, null]);
+      // A file-imported row is a candidate; a household member's row never is.
+      expect([byId(fileImported!).originalId, byId(memberRow.id).originalId]).toEqual(['bank_44', null]);
       expect([byOriginalId('bank_44').length, byOriginalId('bank_55').length]).toEqual([1, 1]);
 
-      const mergedIds = [near!, twin1!, twin2!, plan!.id];
+      const mergedIds = [near!, twin1!, twin2!, plan!.id, fileImported!];
       expect(emitted.filter((id) => mergedIds.includes(id))).toEqual([]);
       expect(emitted).toContain(byOriginalId('bank_75_c')[0]!.id);
 
