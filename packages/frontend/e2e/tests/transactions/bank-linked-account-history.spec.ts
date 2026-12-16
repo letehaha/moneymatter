@@ -246,9 +246,12 @@ test.describe('Bank-linked account: hand-entered rows stay editable at any date,
     await expect
       .poll(async () => new Date((await readTransaction({ api, id: ids.inlinePreLinkTxId })).time).getTime())
       .toBe(POST_LINK_TIME.getTime());
+    // The save's refetch re-sorts and remounts the row, which would close an editor opened before it lands.
+    await expect(cell({ txId: ids.inlinePreLinkTxId, column: 'date' })).not.toHaveAttribute('aria-busy');
 
     await cell({ txId: ids.inlinePreLinkTxId, column: 'account' }).click();
     const accountEditor = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Save' }) });
+    await accountEditor.getByRole('combobox').click();
     await page.getByRole('option', { name: new RegExp(CASH_ACCOUNT) }).click();
     await accountEditor.getByRole('button', { name: 'Save' }).click();
     await expect(accountEditor).toHaveCount(0);
