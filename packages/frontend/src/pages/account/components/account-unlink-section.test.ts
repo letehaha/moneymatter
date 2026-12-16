@@ -66,6 +66,18 @@ vi.mock('@/components/common/alert-dialog.vue', () => ({
     },
   }),
 }));
+vi.mock('@/components/common/responsive-dialog.vue', () => ({
+  default: defineComponent({
+    setup(_, { slots }) {
+      const isOpen = ref(false);
+      return () =>
+        h('div', [
+          h('div', { onClick: () => (isOpen.value = true) }, slots.trigger?.()),
+          ...(isOpen.value ? [slots.title?.(), slots.default?.()] : []),
+        ]);
+    },
+  }),
+}));
 
 import AccountUnlinkSection from './account-unlink-section.vue';
 
@@ -119,7 +131,6 @@ describe('AccountUnlinkSection', () => {
     getUnlinkPreview.mockResolvedValue({
       difference: 0,
       manualTransactions: [],
-      manualTransactionsCount: 0,
       defaultResidualTarget: 'adjustment',
     });
     unlinkAccountFromBankConnection.mockResolvedValue(undefined);
@@ -138,18 +149,25 @@ describe('AccountUnlinkSection', () => {
   it('shows the difference and the manual rows, preselects the default from the preview and sends either choice', async () => {
     getUnlinkPreview.mockResolvedValue({
       difference: 70,
-      manualTransactions: [1, 2, 3, 4, 5].map(manualRow),
-      manualTransactionsCount: 7,
+      manualTransactions: [1, 2, 3, 4, 5, 6, 7].map(manualRow),
       defaultResidualTarget: 'adjustment',
     });
     // A pending link absorb has no seam yet, but the unlink will stamp one first.
     const wrapper = await openDialog({ accountOverrides: { bankSeamAt: null } });
 
     expect(wrapper.text()).toContain('pages.account.unlink.residual.differenceLine {"amount":"70 USD"}');
-    expect(wrapper.findAll('li')).toHaveLength(5);
-    expect(wrapper.text()).toContain('Row 1');
+    expect(wrapper.text()).toContain('pages.account.unlink.residual.manualRowsSummary {"count":7}');
+    expect(wrapper.findAll('li')).toHaveLength(0);
+
+    const viewRows = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('pages.account.unlink.residual.viewManualRows'))!;
+    await viewRows.trigger('click');
+    expect(wrapper.text()).toContain('pages.account.unlink.residual.manualRowsTitle');
+    expect(wrapper.findAll('li').map((row) => row.text())).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((index) => expect.stringContaining(`Row ${index}`)),
+    );
     expect(wrapper.text()).toContain('-10 USD');
-    expect(wrapper.text()).toContain('pages.account.unlink.residual.andMore {"count":2}');
     expect(wrapper.findComponent(RadioGroup).props('modelValue')).toBe('adjustment');
 
     await accept(wrapper);
@@ -170,13 +188,13 @@ describe('AccountUnlinkSection', () => {
     getUnlinkPreview.mockResolvedValue({
       difference: -25,
       manualTransactions: [],
-      manualTransactionsCount: 0,
       defaultResidualTarget: 'opening-balance',
     });
     const wrapper = await openDialog();
 
     expect(wrapper.text()).toContain('{"amount":"-25 USD"}');
-    expect(wrapper.text()).not.toContain('pages.account.unlink.residual.manualRowsTitle');
+    expect(wrapper.text()).not.toContain('pages.account.unlink.residual.manualRowsSummary');
+    expect(wrapper.text()).not.toContain('pages.account.unlink.residual.viewManualRows');
     expect(wrapper.findAll('li')).toHaveLength(0);
     expect(wrapper.findComponent(RadioGroup).props('modelValue')).toBe('opening-balance');
 
@@ -206,7 +224,6 @@ describe('AccountUnlinkSection', () => {
     const preview: UnlinkPreview = {
       difference: 70,
       manualTransactions: [],
-      manualTransactionsCount: 0,
       defaultResidualTarget: 'adjustment',
     };
     const first = deferred<UnlinkPreview>();

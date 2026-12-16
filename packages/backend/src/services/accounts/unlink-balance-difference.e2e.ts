@@ -93,10 +93,9 @@ describe('Correcting the balance difference on unlink', () => {
         const preview = await helpers.getUnlinkPreview({ id: account.id, raw: true });
         expect(preview).toMatchObject({
           difference: 210,
-          manualTransactionsCount: 6,
           defaultResidualTarget: 'adjustment',
         });
-        expect(preview.manualTransactions.map((tx) => tx.amount)).toEqual([60, 50, 40, 30, 20]);
+        expect(preview.manualTransactions.map((tx) => tx.amount)).toEqual([60, 50, 40, 30, 20, 10]);
         expect(preview.manualTransactions[0]).toMatchObject({ transactionType: TRANSACTION_TYPES.expense });
         expect(await helpers.getUnlinkPreview({ id: account.id, raw: true })).toEqual(preview);
 
@@ -126,7 +125,6 @@ describe('Correcting the balance difference on unlink', () => {
         expect(await helpers.getUnlinkPreview({ id: account.id, raw: true })).toEqual({
           difference: 0,
           manualTransactions: [],
-          manualTransactionsCount: 0,
           defaultResidualTarget: 'adjustment',
         });
         await helpers.unlinkAccountFromBankConnection({ id: account.id, raw: true });
@@ -141,7 +139,6 @@ describe('Correcting the balance difference on unlink', () => {
         expect(await helpers.getUnlinkPreview({ id: clean.id, raw: true })).toEqual({
           difference: 0,
           manualTransactions: [],
-          manualTransactionsCount: 0,
           defaultResidualTarget: 'adjustment',
         });
         const cleanBefore = await ledgerOf({ accountId: clean.id });
@@ -239,9 +236,9 @@ describe('Correcting the balance difference on unlink', () => {
         const preview = await helpers.getUnlinkPreview({ id: accountId, raw: true });
         expect(preview).toMatchObject({
           difference: 55,
-          manualTransactionsCount: 2,
           defaultResidualTarget: 'opening-balance',
         });
+        expect(preview.manualTransactions).toHaveLength(2);
 
         await helpers.unlinkAccountFromBankConnection({ id: accountId, raw: true });
         expect({ ledger: await ledgerOf({ accountId }), chart: await chart() }).toEqual({
@@ -486,7 +483,7 @@ describe('Stored bank days on unlink', () => {
                 patch: { connectionHistory: { lastDisconnectedAt: subDays(TODAY, 30).toISOString() } },
               });
             }
-            const { difference, manualTransactionsCount, defaultResidualTarget } = await helpers.getUnlinkPreview({
+            const { difference, manualTransactions, defaultResidualTarget } = await helpers.getUnlinkPreview({
               id: accountId,
               raw: true,
             });
@@ -501,7 +498,7 @@ describe('Stored bank days on unlink', () => {
             await expectIdentity({ accountId });
             const { currentBalance, initialBalance, adjustments } = await ledgerOf({ accountId });
             return {
-              preview: { difference, manualTransactionsCount, defaultResidualTarget },
+              preview: { difference, manualRowCount: manualTransactions.length, defaultResidualTarget },
               ledger: { currentBalance, initialBalance, adjustments },
               chart: await chartOf({ accountId }),
               ...(manualRow && action !== 'reconnected' ? {} : { days: await storedDays({ accountId }) }),
@@ -522,7 +519,7 @@ describe('Stored bank days on unlink', () => {
     }) => {
       if (action === 'reconnected') {
         return {
-          preview: { difference: 0, manualTransactionsCount: 0, defaultResidualTarget: 'opening-balance' },
+          preview: { difference: 0, manualRowCount: 0, defaultResidualTarget: 'opening-balance' },
           ledger: { currentBalance: 650, initialBalance: 1030, adjustments: [] },
           chart: BANK_CHART,
           days: BANK_DAYS,
@@ -530,7 +527,7 @@ describe('Stored bank days on unlink', () => {
       }
       const preview = {
         difference: manualRow === null ? 0 : manualRow === TRANSACTION_TYPES.expense ? 30 : -30,
-        manualTransactionsCount: manualRow === null ? 0 : 1,
+        manualRowCount: manualRow === null ? 0 : 1,
         defaultResidualTarget: 'opening-balance',
       };
       if (manualRow === null) {

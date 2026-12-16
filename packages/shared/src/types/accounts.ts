@@ -281,7 +281,6 @@ export interface UnlinkPreview {
     amount: number;
     transactionType: TRANSACTION_TYPES;
   }[];
-  manualTransactionsCount: number;
   /** The target the unlink uses when none is sent. */
   defaultResidualTarget: LinkResidualTarget;
 }

@@ -4,6 +4,7 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import AlertDialog from '@/components/common/alert-dialog.vue';
 import ClickToCopy from '@/components/common/click-to-copy.vue';
 import HintIcon from '@/components/common/hint-icon.vue';
+import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
@@ -94,9 +95,6 @@ const residualTarget = computed<LinkResidualTarget>({
   },
 });
 const hasDifference = computed(() => !!preview.value && preview.value.difference !== 0);
-const hiddenManualCount = computed(() =>
-  preview.value ? preview.value.manualTransactionsCount - preview.value.manualTransactions.length : 0,
-);
 
 const signedAmount = ({ amount, transactionType }: UnlinkPreview['manualTransactions'][number]) =>
   transactionType === TRANSACTION_TYPES.income ? amount : -amount;
@@ -187,34 +185,47 @@ const unlinkAccount = async () => {
             }}
           </p>
 
-          <div v-if="preview.manualTransactions.length">
-            <p class="mb-1 font-medium">{{ t('pages.account.unlink.residual.manualRowsTitle') }}</p>
-            <ul class="space-y-1">
-              <li
-                v-for="tx in preview.manualTransactions"
-                :key="tx.id"
-                class="flex items-baseline justify-between gap-3"
-              >
-                <span class="min-w-0 truncate">
-                  {{ formatDate(tx.time, 'd MMM yyyy') }}<template v-if="tx.note"> · {{ tx.note }}</template>
-                </span>
-                <span
-                  :class="
-                    cn(
-                      'shrink-0 font-mono',
-                      tx.transactionType === TRANSACTION_TYPES.income
-                        ? 'text-app-income-color'
-                        : 'text-app-expense-color',
-                    )
-                  "
-                >
-                  {{ formatAccountAmount({ amount: signedAmount(tx), account }) }}
-                </span>
-              </li>
-            </ul>
-            <p v-if="hiddenManualCount > 0" class="text-muted-foreground mt-1 text-xs">
-              {{ t('pages.account.unlink.residual.andMore', { count: hiddenManualCount }) }}
+          <div v-if="preview.manualTransactions.length" class="flex items-baseline justify-between gap-3">
+            <p>
+              {{
+                t(
+                  'pages.account.unlink.residual.manualRowsSummary',
+                  { count: preview.manualTransactions.length },
+                  preview.manualTransactions.length,
+                )
+              }}
             </p>
+            <ResponsiveDialog>
+              <template #trigger>
+                <Button variant="link" size="sm" class="h-auto shrink-0 px-0">
+                  {{ t('pages.account.unlink.residual.viewManualRows') }}
+                </Button>
+              </template>
+              <template #title>{{ t('pages.account.unlink.residual.manualRowsTitle') }}</template>
+              <ul class="space-y-1 text-sm">
+                <li
+                  v-for="tx in preview.manualTransactions"
+                  :key="tx.id"
+                  class="flex items-baseline justify-between gap-3"
+                >
+                  <span class="min-w-0 truncate">
+                    {{ formatDate(tx.time, 'd MMM yyyy') }}<template v-if="tx.note"> · {{ tx.note }}</template>
+                  </span>
+                  <span
+                    :class="
+                      cn(
+                        'shrink-0 font-mono',
+                        tx.transactionType === TRANSACTION_TYPES.income
+                          ? 'text-app-income-color'
+                          : 'text-app-expense-color',
+                      )
+                    "
+                  >
+                    {{ formatAccountAmount({ amount: signedAmount(tx), account }) }}
+                  </span>
+                </li>
+              </ul>
+            </ResponsiveDialog>
           </div>
 
           <p class="font-medium">{{ t('pages.account.unlink.residual.question') }}</p>

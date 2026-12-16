@@ -1015,9 +1015,9 @@ describe('Balance reconciliation when linking account to a bank connection', () 
         // No seam yet, but the unlink stamps one first, so the adjustment is the default.
         expect(preview).toMatchObject({
           difference: 30,
-          manualTransactionsCount: 1,
           defaultResidualTarget: 'adjustment',
         });
+        expect(preview.manualTransactions).toHaveLength(1);
         previewDifference = preview.difference;
         expect(await helpers.readAccountExternalData({ accountId: account.id })).toEqual(pending);
         expect((await helpers.readAccount({ accountId: account.id })).initialBalance).toBe(900);

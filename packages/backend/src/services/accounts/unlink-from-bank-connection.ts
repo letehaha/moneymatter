@@ -22,8 +22,6 @@ import { withTransaction } from '@services/common/with-transaction';
 import { assertNoUnfinishedImport } from '@services/import-export/core/unfinished-import';
 import { Sequelize } from 'sequelize';
 
-const UNLINK_PREVIEW_ROWS_LIMIT = 5;
-
 const assertBankLinked = ({ account }: { account: Accounts }) => {
   if (!account.bankDataProviderConnectionId) {
     throw new ValidationError({
@@ -56,16 +54,13 @@ export const getUnlinkPreview = async ({
 
   return {
     difference: difference.toNumber(),
-    manualTransactions: uncountedRows
-      .slice(0, UNLINK_PREVIEW_ROWS_LIMIT)
-      .map(({ id, time, note, amount, transactionType }) => ({
-        id,
-        time: time.toISOString(),
-        note,
-        amount: amount.toNumber(),
-        transactionType,
-      })),
-    manualTransactionsCount: uncountedRows.length,
+    manualTransactions: uncountedRows.map(({ id, time, note, amount, transactionType }) => ({
+      id,
+      time: time.toISOString(),
+      note,
+      amount: amount.toNumber(),
+      transactionType,
+    })),
     defaultResidualTarget: getDefaultUnlinkResidualTarget({ account }),
   };
 };
