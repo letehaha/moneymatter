@@ -25,6 +25,7 @@ import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import HintIcon from '@/components/common/hint-icon.vue';
+import FieldHint from '@/components/common/field-hint.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Switch } from '@/components/lib/ui/switch';
 import { cn } from '@/lib/utils';
@@ -684,6 +685,13 @@ const bankBalanceHintKey = computed(() => {
     ? 'dialogs.manageTransaction.form.bankOwnsBalanceHint'
     : 'dialogs.manageTransaction.form.bankOwnsBalanceNoMergeHint';
 });
+const BANK_BALANCE_HINT_ID = 'manage-transaction:bank-owns-balance';
+const isFromAccountBankHint = computed(
+  () => !!form.value.account && hintBankAccounts.value.includes(form.value.account),
+);
+const isToAccountBankHint = computed(
+  () => !!form.value.toAccount && hintBankAccounts.value.includes(form.value.toAccount),
+);
 
 const manualMatchLeg = computed(() => [transaction.value, oppositeTransaction.value].find((tx) => tx?.manualMatch));
 
@@ -2113,10 +2121,22 @@ onUnmounted(() => {
                 <ReuseMultiAccountPill />
               </template>
 
+              <template v-if="bankBalanceHintKey && isFromAccountBankHint" #account-label-after>
+                <FieldHint :id="BANK_BALANCE_HINT_ID" :text="$t(bankBalanceHintKey)" variant="icon" />
+              </template>
+
+              <template v-if="bankBalanceHintKey && isToAccountBankHint" #to-account-label-after>
+                <FieldHint :id="BANK_BALANCE_HINT_ID" :text="$t(bankBalanceHintKey)" variant="icon" />
+              </template>
+
               <template #account-hint>
-                <p v-if="bankBalanceHintKey" class="text-muted-foreground mt-1 px-1 text-xs">
-                  {{ $t(bankBalanceHintKey) }}
-                </p>
+                <FieldHint
+                  v-if="bankBalanceHintKey"
+                  :id="BANK_BALANCE_HINT_ID"
+                  :text="$t(bankBalanceHintKey)"
+                  variant="callout"
+                  class="mt-1"
+                />
               </template>
 
               <template #destination-bottom>

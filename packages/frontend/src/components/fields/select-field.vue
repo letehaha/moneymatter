@@ -175,8 +175,9 @@ watch(
       <!-- A `label` would forward clicks anywhere on it to the first button slotted
            into label-right; the select itself sits outside FieldLabel either way. -->
       <FieldLabel :label="label" :only-template="Boolean($slots['label-right'])">
-        <template v-if="required" #label-after>
-          <span class="text-destructive-text" aria-hidden="true">*</span>
+        <template v-if="required || $slots['label-after']" #label-after>
+          <span v-if="required" class="text-destructive-text" aria-hidden="true">*</span>
+          <slot name="label-after" />
         </template>
         <template v-if="$slots['label-right']" #label-right>
           <slot name="label-right" />
