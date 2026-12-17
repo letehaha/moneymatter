@@ -101,35 +101,12 @@ describe('Billing checkout (POST /billing/checkout)', () => {
     expect(params.get('allow_promotion_codes')).toBe('true');
   });
 
-  it('rejects checkout while a subscription is entitled, without calling Stripe', async () => {
+  it('rejects buying a tier owned for life or while a subscription is live, without calling Stripe', async () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_key';
     const { id } = await helpers.getUserInfo({ raw: true });
-    await helpers.sendBillingWebhook({ payload: helpers.buildStripeSubscriptionEvent({ userId: id }) });
     const calls = mockCheckoutSession();
 
-    const res = await helpers.createBillingCheckout({ payload });
-    expect(res.statusCode).toBe(422);
-    expect(calls.count).toBe(0);
-  });
-
-  it('rejects checkout while a paused subscription exists, without calling Stripe', async () => {
-    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
-    const { id } = await helpers.getUserInfo({ raw: true });
-    await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({ userId: id, status: 'paused' }),
-    });
-    const calls = mockCheckoutSession();
-
-    const res = await helpers.createBillingCheckout({ payload });
-    expect(res.statusCode).toBe(422);
-    expect(calls.count).toBe(0);
-  });
-
-  it('rejects buying the tier already owned for life, without calling Stripe', async () => {
-    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
     await helpers.setUserBilling({ plan: PLANS.essential });
-    const calls = mockCheckoutSession();
-
     const res = await helpers.createBillingCheckout({ payload: { tier: 'essential', cycle: 'year' } });
     expect(res.statusCode).toBe(422);
 
@@ -145,6 +122,36 @@ describe('Billing checkout (POST /billing/checkout)', () => {
     await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
     const upgrade = await helpers.createBillingCheckout({ payload: { tier: 'plus', cycle: 'year' } });
     expect(upgrade.statusCode).toBe(200);
+    expect(calls.count).toBe(1);
+
+    await helpers.setUserBilling({ lifetimePlan: null });
+    await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({ userId: id, status: 'canceled' }),
+    });
+    mockSubscriptionsList({ statuses: ['active'] });
+    const unseenLive = await helpers.createBillingCheckout({ payload });
+    expect(unseenLive.statusCode).toBe(422);
+    expect(calls.count).toBe(1);
+
+    mockSubscriptionsList();
+    await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({ userId: id, subscriptionId: 'sub_entitled' }),
+    });
+    const entitled = await helpers.createBillingCheckout({ payload });
+    expect(entitled.statusCode).toBe(422);
+    expect(calls.count).toBe(1);
+
+    const pause = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId: id,
+        subscriptionId: 'sub_entitled',
+        eventType: 'customer.subscription.updated',
+        status: 'paused',
+      }),
+    });
+    expect(pause.body.outcome).toBe('processed');
+    const paused = await helpers.createBillingCheckout({ payload });
+    expect(paused.statusCode).toBe(422);
     expect(calls.count).toBe(1);
   });
 
@@ -164,20 +171,6 @@ describe('Billing checkout (POST /billing/checkout)', () => {
     const params = new URLSearchParams(body);
     expect(params.get('discounts[0][coupon]')).toBe('early_adopter_50');
     expect(params.get('allow_promotion_codes')).toBeNull();
-  });
-
-  it('rejects checkout when Stripe still holds a live subscription the mirror has not seen', async () => {
-    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
-    const { id } = await helpers.getUserInfo({ raw: true });
-    await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({ userId: id, status: 'canceled' }),
-    });
-    mockSubscriptionsList({ statuses: ['active'] });
-    const calls = mockCheckoutSession();
-
-    const res = await helpers.createBillingCheckout({ payload });
-    expect(res.statusCode).toBe(422);
-    expect(calls.count).toBe(0);
   });
 
   it('reuses the Stripe customer of a canceled subscription', async () => {
@@ -302,7 +295,7 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
     delete process.env.STRIPE_SECRET_KEY;
   });
 
-  it('opens a one-time checkout the webhook can grant, with the early-adopter coupon and a known customer', async () => {
+  it('opens a one-time checkout the webhook can grant, and rejects tiers not sold for life, tiers already owned and App Store subscribers', async () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_key';
     const captured = captureCheckoutParams();
     const { id, email } = await helpers.getUserInfo({ raw: true });
@@ -330,10 +323,7 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
     await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
     expect(captured.params.get('customer')).toBe('cus_lifetime');
     expect(captured.params.get('customer_email')).toBeNull();
-  });
 
-  it('rejects tiers not sold for life, tiers already owned and App Store subscribers, without calling Stripe', async () => {
-    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
     const calls = mockCheckoutSession();
 
     expect((await helpers.createLifetimeCheckout({ payload: { tier: 'plus' } })).statusCode).toBe(422);
@@ -345,8 +335,8 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
       { plan: PLANS.plus, lifetimePlan: null },
     ]) {
       await helpers.setUserBilling(owned);
-      const res = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } });
-      expect(res.statusCode).toBe(422);
+      const rejected = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } });
+      expect(rejected.statusCode).toBe(422);
     }
 
     await helpers.setUserBilling({ plan: null, lifetimePlan: null });

@@ -1,6 +1,5 @@
 ---
 import '@/styles/home/pricing.css';
-import { GITHUB_URL } from '@/lib/github-api';
 import { PLANS } from '@/lib/plans';
 import { useI18n } from '@/i18n';
 import { parseBillingTier, type BillingCycle, type BillingTier } from '@bt/shared/types/billing';
@@ -28,11 +27,18 @@ const SALE_TEXT = {
   pill: '{percent}% off your first payment, applied at checkout',
   ends: 'Ends {date}',
   firstYear: 'first year',
+  firstMonth: 'first month',
   renews: 'Renews at {renew}/year',
   renewsWithMonth: 'Renews at {renew}/year · or <s>{was}</s> <b>{price}</b> first month',
 };
 // `i18n:sync` drops strings a build did not render, so these stay translated between sales.
 Object.values(SALE_TEXT).forEach((text) => t(text));
+
+const yearlySavingsPercent = Math.max(
+  ...PLANS.filter((plan) => !plan.planned).map((plan) =>
+    Math.round(((plan.monthly * 12 - plan.yearly) / (plan.monthly * 12)) * 100),
+  ),
+);
 
 const plans = PLANS.map((plan) => {
   const tier = parseBillingTier({ value: plan.id });
@@ -47,6 +53,7 @@ const plans = PLANS.map((plan) => {
 <section
   class="sec sec-soft"
   id="pricing"
+  data-cycle="year"
   data-promo-starts={promotion?.startsAt}
   data-promo-ends={promotion?.endsAt}
 >
@@ -63,17 +70,48 @@ const plans = PLANS.map((plan) => {
         </p>
       )
     }
+    <div class="cycle-switch" role="group" aria-label={t('Billing period')}>
+      <span class="cycle-thumb" aria-hidden="true"></span>
+      <button type="button" aria-pressed="false" data-cycle-tab="month">{t('Monthly')}</button>
+      <button type="button" aria-pressed="true" data-cycle-tab="year">
+        {t('Annual')}<span class="cycle-chip">{t('up to −{percent}%', { percent: yearlySavingsPercent })}</span>
+      </button>
+      <button type="button" aria-pressed="false" data-cycle-tab="lifetime">{t('Lifetime')}</button>
+    </div>
     <div class="tiers">
       {
         plans.map((plan) => (
-          <article class:list={['plate tier', { 'tier-main': plan.highlight, 'tier-soon': plan.planned }]}>
+          <article
+            class:list={[
+              'plate tier',
+              { 'tier-main': plan.highlight, 'tier-soon': plan.planned, 'tier-lifetime': plan.lifetimePrice },
+            ]}
+          >
             <div class="tier-top">
               <h3>{t(plan.name)}</h3>
               {plan.tag && <span class="tier-tag">{t(plan.tag)}</span>}
               {plan.planned && <span class="tag">{t('Planned')}</span>}
             </div>
-            <p class="tier-desc">{t(plan.tagline)}</p>
-            <div class:list={['tier-price', { 'regular-only': plan.saleYearly }]}>
+            <p class:list={['tier-desc', { 'cycle-sub': plan.lifetimePrice }]}>{t(plan.tagline)}</p>
+            {plan.lifetimePrice && <p class="tier-desc cycle-lifetime">{t('One payment, every future update included.')}</p>}
+            <div class:list={['cycle-month tier-price', { 'regular-only': plan.saleMonthly }]}>
+              <strong>${plan.monthly}</strong>
+              <span>
+                {t('/month')}
+                <small>{t(`or $${plan.yearly}/year`)}</small>
+              </span>
+            </div>
+            {promotion && plan.saleMonthly && (
+              <div class="cycle-month promo-only tier-price">
+                <strong>{plan.saleMonthly}</strong>
+                <span class="tier-sale-was">
+                  <s>${plan.monthly}</s>
+                  {t(SALE_TEXT.firstMonth)}
+                </span>
+                <span class="tier-sale-chip">−{promotion.percentOff}%</span>
+              </div>
+            )}
+            <div class:list={['cycle-year tier-price', { 'regular-only': plan.saleYearly }]}>
               <strong>${plan.yearly}</strong>
               <span>
                 {t('/year')}<em class="save">{t(`Save $${plan.monthly * 12 - plan.yearly}/yr`)}</em>
@@ -81,7 +119,7 @@ const plans = PLANS.map((plan) => {
               </span>
             </div>
             {promotion && plan.saleYearly && (
-              <div class="promo-only">
+              <div class="cycle-year promo-only">
                 <div class="tier-price">
                   <strong>{plan.saleYearly}</strong>
                   <span class="tier-sale-was">
@@ -104,13 +142,35 @@ const plans = PLANS.map((plan) => {
                 />
               </div>
             )}
+            {plan.lifetimePrice ? (
+              <div class="cycle-lifetime tier-price">
+                <strong>${plan.lifetimePrice}</strong>
+                <span>{t('one-time payment')}</span>
+              </div>
+            ) : (
+              <p class="cycle-lifetime tier-price tier-sub-only">{t('Subscription only')}</p>
+            )}
+            {plan.lifetimePrice ? (
+              <a
+                class="cycle-lifetime btn btn-primary"
+                href="/sign-up"
+                data-track="landing_cta_clicked"
+                data-track-location="pricing_lifetime"
+              >
+                {t('Try for free')}
+              </a>
+            ) : (
+              <button type="button" class="cycle-lifetime btn btn-quiet" data-cycle-go="year">
+                {t('See annual prices')}
+              </button>
+            )}
             {plan.planned ? (
-              <button type="button" class="btn btn-quiet" id="premium-early-access">
+              <button type="button" class="cycle-sub btn btn-quiet" id="premium-early-access">
                 {t('Get early access')}
               </button>
             ) : (
               <a
-                class:list={['btn', plan.highlight ? 'btn-primary' : 'btn-quiet']}
+                class:list={['cycle-sub btn', plan.highlight ? 'btn-primary' : 'btn-quiet']}
                 href="/sign-up"
                 data-track="landing_cta_clicked"
                 data-track-location="pricing"
@@ -131,21 +191,6 @@ const plans = PLANS.map((plan) => {
           </article>
         ))
       }
-    </div>
-    <div class="plate strip selfhost">
-      <span class="itile"><svg aria-hidden="true" class="ic"><use href="#r-server" /></svg></span>
-      <div>
-        <strong>{t('Self-hosting is free, forever')}</strong>
-        <span>{t('The same app on your own server, with Docker Compose.')}</span>
-      </div>
-      <a
-        href={`${GITHUB_URL}/tree/main/self-hosting`}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-track="landing_github_clicked"
-        data-track-location="self_host"
-        >{t('Self-host guide')}<svg aria-hidden="true" class="ic"><use href="#f-to" /></svg></a
-      >
     </div>
     <p class="plans-note">
       {t('Prices in USD. Taxes are calculated at checkout. Cancel anytime.')}
@@ -192,6 +237,34 @@ const plans = PLANS.map((plan) => {
   import { deliverAnalyticsEvent, trackAnalyticsEvent } from '@/lib/posthog';
 
   const pricing = document.getElementById('pricing');
+  const cycleSwitch = document.querySelector<HTMLElement>('.cycle-switch');
+  const cycleTabs = document.querySelectorAll<HTMLButtonElement>('[data-cycle-tab]');
+  // The thumb slides under the selected tab; without this script the tab paints its own background.
+  const moveThumb = () => {
+    const selected = cycleSwitch?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!cycleSwitch || !selected) return;
+    cycleSwitch.style.setProperty('--thumb-x', `${selected.offsetLeft}px`);
+    cycleSwitch.style.setProperty('--thumb-w', `${selected.offsetWidth}px`);
+    cycleSwitch.classList.add('has-thumb');
+  };
+  const selectCycle = ({ cycle }: { cycle: string }) => {
+    if (pricing) pricing.dataset.cycle = cycle;
+    cycleTabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.cycleTab === cycle)));
+    moveThumb();
+  };
+  cycleTabs.forEach((tab) => tab.addEventListener('click', () => selectCycle({ cycle: tab.dataset.cycleTab ?? 'year' })));
+  // The clicked button hides with its tier's lifetime view, so focus moves to the tab it selects.
+  document.querySelectorAll<HTMLButtonElement>('[data-cycle-go]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const cycle = button.dataset.cycleGo ?? 'year';
+      selectCycle({ cycle });
+      document.querySelector<HTMLButtonElement>(`[data-cycle-tab="${cycle}"]`)?.focus();
+    }),
+  );
+  moveThumb();
+  requestAnimationFrame(() => cycleSwitch?.classList.add('animate'));
+  void document.fonts.ready.then(moveThumb);
+  window.addEventListener('resize', moveThumb);
   const { promoStarts, promoEnds } = pricing?.dataset ?? {};
   if (pricing && promoStarts && promoEnds) {
     const now = Date.now();

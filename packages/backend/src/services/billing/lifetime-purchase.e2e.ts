@@ -92,38 +92,7 @@ describe('Stripe lifetime purchase (POST /webhooks/billing)', () => {
     expect(res.body.outcome).toBe('granted');
   });
 
-  it('grants a delayed payment once it succeeds, not when the session completes unpaid', async () => {
-    mockStripe();
-    const clientReferenceId = String((await getUser()).id);
-
-    const completed = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, paymentStatus: 'unpaid' }),
-    });
-    const succeeded = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeCheckoutCompletedEvent({
-        clientReferenceId,
-        eventType: 'checkout.session.async_payment_succeeded',
-      }),
-    });
-
-    expect(completed.body.outcome).toBe('ignored');
-    expect(succeeded.body.outcome).toBe('granted');
-    expect((await getUser()).entitlements!.lifetimePlan).toBe(PLANS.essential);
-  });
-
-  it('processes a redelivered event once', async () => {
-    mockStripe();
-    const { id } = await getUser();
-    const payload = helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId: String(id) });
-
-    await helpers.sendBillingWebhook({ payload });
-    const res = await helpers.sendBillingWebhook({ payload });
-
-    expect(res.body.outcome).toBe('duplicate');
-    expect(sendSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('ignores subscription checkouts, unpaid sessions and payments without the lifetime marker', async () => {
+  it('ignores, rejects and deduplicates checkouts that must not grant, and grants a delayed or free payment', async () => {
     const calls = mockStripe();
     const clientReferenceId = String((await getUser()).id);
 
@@ -139,39 +108,55 @@ describe('Stripe lifetime purchase (POST /webhooks/billing)', () => {
     expect((await getUser()).entitlements!.lifetimePlan).toBeNull();
     expect(calls.paymentIntents).toEqual({});
     expect(sendSpy).not.toHaveBeenCalled();
-  });
 
-  it('answers 200 without granting when the payment matches no account', async () => {
-    const calls = mockStripe();
-
-    const res = await helpers.sendBillingWebhook({
+    const unmatched = await helpers.sendBillingWebhook({
       payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId: '999999', email: 'nobody@test.local' }),
     });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body.outcome).toBe('unmatched');
+    expect(unmatched.statusCode).toBe(200);
+    expect(unmatched.body.outcome).toBe('unmatched');
     expect(calls.paymentIntents).toEqual({});
-  });
 
-  it('leaves an account that already owns the tier for life untouched', async () => {
-    const calls = mockStripe();
-    await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
-    const { id } = await getUser();
-
-    const res = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId: String(id) }),
+    const completed = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, paymentStatus: 'unpaid' }),
     });
+    const succeededPayload = helpers.buildStripeCheckoutCompletedEvent({
+      clientReferenceId,
+      eventType: 'checkout.session.async_payment_succeeded',
+    });
+    const succeeded = await helpers.sendBillingWebhook({ payload: succeededPayload });
+    expect(completed.body.outcome).toBe('ignored');
+    expect(succeeded.body.outcome).toBe('granted');
+    expect((await getUser()).entitlements!.lifetimePlan).toBe(PLANS.essential);
 
-    expect(res.body.outcome).toBe('conflict');
+    const redelivered = await helpers.sendBillingWebhook({ payload: succeededPayload });
+    expect(redelivered.body.outcome).toBe('duplicate');
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+
+    const repeat = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, paymentIntentId: 'pi_repeat' }),
+    });
+    expect(repeat.body.outcome).toBe('conflict');
     expect((await getUser()).entitlements!.lifetimePlan).toBe(PLANS.essential);
 
     await helpers.setUserBilling({ plan: PLANS.plus, lifetimePlan: null });
     const covered = await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId: String(id) }),
+      payload: helpers.buildStripeCheckoutCompletedEvent({ clientReferenceId, paymentIntentId: 'pi_repeat' }),
     });
     expect(covered.body.outcome).toBe('conflict');
     expect((await getUser()).entitlements!.lifetimePlan).toBeNull();
-    expect(calls.paymentIntents).toEqual({});
+    expect(Object.keys(calls.paymentIntents)).toEqual(['pi_01test']);
+
+    await helpers.setUserBilling({ plan: null });
+    const free = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeCheckoutCompletedEvent({
+        clientReferenceId,
+        paymentStatus: 'no_payment_required',
+        paymentIntentId: null,
+      }),
+    });
+    expect(free.body.outcome).toBe('granted');
+    expect((await getUser()).entitlements!.lifetimePlan).toBe(PLANS.essential);
+    expect(sendSpy).toHaveBeenCalledTimes(2);
   });
 
   it('stops renewals of a running Stripe subscription', async () => {

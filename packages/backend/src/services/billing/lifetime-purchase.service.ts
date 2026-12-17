@@ -87,7 +87,8 @@ type LifetimeOutcome = 'granted' | 'duplicate' | 'ignored' | 'unmatched' | 'conf
  */
 export async function handleLifetimePurchase({ event }: { event: LifetimeCheckoutEvent }): Promise<LifetimeOutcome> {
   const session = event.data.object;
-  if (session.mode !== 'payment' || session.payment_status !== 'paid') return 'ignored';
+  // A 100%-off promotion code completes the checkout as `no_payment_required`.
+  if (session.mode !== 'payment' || session.payment_status === 'unpaid') return 'ignored';
   const plan = parseLifetimePlan({ metadata: session.metadata });
   if (!plan) {
     // A paid one-time session without the marker is a mistagged Payment Link.

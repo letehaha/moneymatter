@@ -4,7 +4,7 @@
   color: var(--muted);
 }
 .tiers {
-  margin-top: 48px;
+  margin-top: 32px;
   display: grid;
   gap: 16px;
 }
@@ -93,7 +93,8 @@
 .tier-list li.lead {
   font-weight: 700;
 }
-.tier-main {
+.tier-main,
+#pricing[data-cycle='lifetime'] .tier-lifetime {
   border-color: var(--accent);
   background: radial-gradient(120% 44% at 50% 0, color-mix(in srgb, var(--accent) 13%, var(--card)), var(--card) 72%);
   box-shadow:
@@ -110,44 +111,12 @@
 .tier-soon .tier-list .ic {
   color: var(--muted);
 }
-.selfhost {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 16px 18px;
-}
-.selfhost > div {
-  flex: 1 1 240px;
-}
-.selfhost a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent-text);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.selfhost a .ic {
-  transition: transform 0.2s;
-}
-.selfhost a:hover .ic {
-  transform: translateX(3px);
-}
 @container sec (min-width: 860px) {
   .tiers {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .tier-desc {
     min-height: 3.1em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .selfhost a .ic {
-    transition: none;
   }
 }
 @container sec (min-width: 680px) and (max-width: 859.98px) {
@@ -326,4 +295,114 @@
 }
 .tier-sale-note b {
   color: var(--fg);
+}
+
+.cycle-switch {
+  position: relative;
+  margin: 32px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+}
+.cycle-switch button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 22px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: color 0.2s;
+}
+.cycle-switch button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.cycle-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--thumb-w, 0);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  transform: translateX(var(--thumb-x, 0));
+}
+.cycle-switch.animate .cycle-thumb {
+  transition:
+    transform 0.25s ease,
+    width 0.25s ease;
+}
+.cycle-switch.has-thumb .cycle-thumb {
+  opacity: 1;
+}
+.cycle-switch.has-thumb button[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cycle-switch.animate .cycle-thumb,
+  .cycle-switch button {
+    transition: none;
+  }
+}
+.cycle-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 72%, var(--fg));
+  font-size: 12px;
+  font-weight: 800;
+}
+#pricing:not([data-cycle='month']) .cycle-month,
+#pricing:not([data-cycle='year']) .cycle-year,
+#pricing:not([data-cycle='lifetime']) .cycle-lifetime,
+#pricing[data-cycle='lifetime'] .cycle-sub {
+  display: none;
+}
+#pricing[data-cycle='lifetime'] .tier-main {
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow:
+    var(--shadow-card),
+    inset 0 1px 0 var(--edge);
+}
+#pricing[data-cycle='lifetime'] .tier:not(.tier-lifetime) > :is(.tier-top, .tier-list) {
+  opacity: 0.7;
+}
+#pricing[data-cycle='lifetime'] .promo-pill {
+  display: none;
+}
+.tier-sub-only {
+  min-height: 44px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--fg);
+}
+@container sec (max-width: 420px) {
+  .cycle-chip {
+    display: none;
+  }
+  .cycle-switch button {
+    padding: 0 16px;
+  }
 }
