@@ -7,7 +7,7 @@ import {
 } from '@bt/shared/types';
 import { createController } from '@controllers/helpers/controller-factory';
 import { syncAppleTransaction as syncAppleTransactionService } from '@services/billing/apple/sync-transaction.service';
-import { createCheckoutSession } from '@services/billing/checkout.service';
+import { createCheckoutSession, createLifetimeCheckoutSession } from '@services/billing/checkout.service';
 import { createGiftCheckout as createGiftCheckoutService } from '@services/billing/gifts/create-gift-checkout.service';
 import { redeemGift as redeemGiftService } from '@services/billing/gifts/redeem-gift.service';
 import { getPortalUrl } from '@services/billing/portal.service';
@@ -20,8 +20,22 @@ export const createCheckout = createController(
     const data = await createCheckoutSession({
       userId: user.id,
       plan: user.plan ?? null,
+      lifetimePlan: user.lifetimePlan ?? null,
       tier: body.tier,
       cycle: body.cycle,
+    });
+    return { data };
+  },
+);
+
+export const createLifetimeCheckout = createController(
+  z.object({ body: z.object({ tier: z.enum(BILLING_TIERS) }) }),
+  async ({ user, body }) => {
+    const data = await createLifetimeCheckoutSession({
+      userId: user.id,
+      plan: user.plan ?? null,
+      lifetimePlan: user.lifetimePlan ?? null,
+      tier: body.tier,
     });
     return { data };
   },

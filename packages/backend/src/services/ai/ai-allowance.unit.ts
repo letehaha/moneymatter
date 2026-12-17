@@ -15,8 +15,9 @@ jest.mock('@js/utils/posthog', () => ({
 }));
 
 const ENV_VARS = ['AI_MONTHLY_CAP_USD_PLUS', 'AI_MONTHLY_CAP_USD_TRIAL'] as const;
-const TRIAL = { plan: null, subscriptions: [] };
-const PLUS = { plan: PLANS.plus, subscriptions: [] };
+const TRIAL = { plan: null, lifetimePlan: null, subscriptions: [] };
+const PLUS = { plan: PLANS.plus, lifetimePlan: null, subscriptions: [] };
+const LIFETIME_PLUS = { plan: PLANS.early_adopter, lifetimePlan: PLANS.plus, subscriptions: [] };
 
 const redisGetMock = jest.mocked(redisClient.get) as unknown as jest.Mock<(key: string) => Promise<string | null>>;
 
@@ -25,7 +26,7 @@ const allowance = ({
   entitlements = TRIAL,
 }: {
   spentUsd: number;
-  entitlements?: typeof TRIAL | typeof PLUS;
+  entitlements?: typeof TRIAL | typeof PLUS | typeof LIFETIME_PLUS;
 }) => {
   redisGetMock.mockResolvedValue(String(spentUsd * 1_000_000));
   return getAiAllowance({ userId: 1, entitlements });
@@ -73,6 +74,7 @@ describe('getAiAllowance', () => {
     process.env.AI_MONTHLY_CAP_USD_PLUS = '10';
 
     expect(await allowance({ spentUsd: 2, entitlements: PLUS })).toMatchObject({ usedPercent: 20, plan: 'plus' });
+    expect(await allowance({ spentUsd: 2, entitlements: LIFETIME_PLUS })).toMatchObject({ plan: 'plus' });
     expect(await allowance({ spentUsd: 2 })).toMatchObject({ state: 'reached', plan: 'trial' });
   });
 

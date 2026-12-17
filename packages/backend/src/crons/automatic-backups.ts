@@ -5,7 +5,11 @@ import { connection } from '@models/connection';
 import { listStoredBackups, storeBackup } from '@services/backup/stored-backups.service';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 import { hasFeature } from '@services/entitlements/feature-trial.service';
-import { type EntitlementUser, resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
+import {
+  ENTITLEMENT_USER_ATTRIBUTES,
+  type EntitlementUser,
+  resolveEntitlements,
+} from '@services/entitlements/resolve-entitlements.service';
 import { subDays } from 'date-fns';
 import { QueryTypes } from 'sequelize';
 
@@ -20,7 +24,7 @@ const ACTIVE_WITHIN_DAYS = 2;
 
 const loadActiveUsers = async ({ now }: { now: Date }): Promise<EntitlementUser[]> =>
   (await connection.sequelize.query(
-    `SELECT DISTINCT u."id", u."role", u."plan", u."trialEndsAt", u."firstBudgetPlanAt"
+    `SELECT DISTINCT ${ENTITLEMENT_USER_ATTRIBUTES.map((a) => `u."${a}"`).join(', ')}
        FROM "Users" u
        JOIN ba_session s ON s."userId" = u."authUserId" AND s."updatedAt" >= :activeSince
       ORDER BY u."id"`,

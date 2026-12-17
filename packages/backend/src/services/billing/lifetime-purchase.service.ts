@@ -1,4 +1,10 @@
-import { BILLING_PROVIDERS, type BillingTier, isTerminalSubscription, parseBillingTier } from '@bt/shared/types';
+import {
+  BILLING_PROVIDERS,
+  type BillingTier,
+  isTerminalSubscription,
+  ownsTierForLife,
+  parseBillingTier,
+} from '@bt/shared/types';
 import { logger } from '@js/utils/logger';
 import { captureException } from '@js/utils/sentry';
 import { invalidateAppUserCache } from '@middlewares/better-auth';
@@ -23,10 +29,10 @@ export const isLifetimeCheckoutEvent = (event: Stripe.Event): event is LifetimeC
   (LIFETIME_EVENT_TYPES as readonly string[]).includes(event.type);
 
 /**
- * Set by hand on the Payment Link, which copies it onto every session it opens. The grant
- * stamps it, with the buyer's id, onto the PaymentIntent so a refund can find both.
+ * Set on sessions our lifetime checkout opens, and by hand on a Payment Link, which copies it onto
+ * every session. The grant stamps it, with the buyer's id, onto the PaymentIntent so a refund can find both.
  */
-const LIFETIME_PLAN_KEY = 'lifetime_plan';
+export const LIFETIME_PLAN_KEY = 'lifetime_plan';
 const LIFETIME_USER_KEY = 'userId';
 
 const parseLifetimePlan = ({ metadata }: { metadata: Stripe.Metadata | null | undefined }): BillingTier | null =>
@@ -37,7 +43,7 @@ const parseUserId = ({ value }: { value: string | null | undefined }): number | 
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-/** `client_reference_id` comes from the link URL; the checkout email is the fallback. */
+/** `client_reference_id` comes from our checkout or the link URL; the checkout email is the fallback. */
 const findBuyer = async ({ session }: { session: Stripe.Checkout.Session }): Promise<Users | null> => {
   const referencedId = parseUserId({ value: session.client_reference_id });
   if (referencedId) {
@@ -64,11 +70,11 @@ export const stopRenewals = async ({ userId, stripe }: { userId: number; stripe:
   }
 };
 
-const grantPlan = withTransaction(
+const grantLifetimePlan = withTransaction(
   async ({ eventId, userId, plan }: { eventId: string; userId: number; plan: BillingTier }): Promise<boolean> => {
     const [, created] = await BillingWebhookEvents.findOrCreate({ where: { eventId } });
     if (!created) return false;
-    await Users.update({ plan }, { where: { id: userId } });
+    await Users.update({ lifetimePlan: plan }, { where: { id: userId } });
     return true;
   },
 );
@@ -81,7 +87,8 @@ type LifetimeOutcome = 'granted' | 'duplicate' | 'ignored' | 'unmatched' | 'conf
  */
 export async function handleLifetimePurchase({ event }: { event: LifetimeCheckoutEvent }): Promise<LifetimeOutcome> {
   const session = event.data.object;
-  if (session.mode !== 'payment' || session.payment_status !== 'paid') return 'ignored';
+  // A 100%-off promotion code completes the checkout as `no_payment_required`.
+  if (session.mode !== 'payment' || session.payment_status === 'unpaid') return 'ignored';
   const plan = parseLifetimePlan({ metadata: session.metadata });
   if (!plan) {
     // A paid one-time session without the marker is a mistagged Payment Link.
@@ -102,12 +109,17 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
     });
     return 'unmatched';
   }
-  // Any existing plan: overwriting `early_adopter` drops its Plus features, and a repeat purchase
-  // would let a refund of either payment revoke the plan the other still pays for.
-  if (user.plan) {
+  // A repeat purchase would let a refund of either payment revoke the plan the other still pays for.
+  if (user.lifetimePlan || ownsTierForLife({ plans: [user.plan], tier: plan })) {
     captureException({
-      error: new Error('Lifetime buyer already holds a plan'),
-      context: { eventId: event.id, sessionId: session.id, userId: user.id, plan: user.plan },
+      error: new Error('Lifetime buyer already owns this tier for life'),
+      context: {
+        eventId: event.id,
+        sessionId: session.id,
+        userId: user.id,
+        plan: user.plan,
+        lifetimePlan: user.lifetimePlan,
+      },
     });
     return 'conflict';
   }
@@ -126,7 +138,7 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
   }
   await stopRenewals({ userId: user.id, stripe });
 
-  if (!(await grantPlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
+  if (!(await grantLifetimePlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
   await sendSubscriptionWelcomeEmail({ userId: user.id, tier: plan, closing: { kind: 'lifetime' } });
   return 'granted';
@@ -145,12 +157,12 @@ export async function revokeLifetimePurchase({
   const userId = parseUserId({ value: metadata[LIFETIME_USER_KEY] });
   if (!plan || !userId) return false;
 
-  const user = await Users.findOne({ where: { id: userId, plan } });
+  const user = await Users.findOne({ where: { id: userId, lifetimePlan: plan } });
   if (!user) {
     logger.warn(`Lifetime ${plan} payment ${paymentIntentId} lost, but user ${userId} no longer holds it`);
     return false;
   }
-  await user.update({ plan: null });
+  await user.update({ lifetimePlan: null });
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });
   logger.info(`Lifetime ${plan} revoked for user ${userId} after losing ${paymentIntentId}`);
   return true;

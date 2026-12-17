@@ -12,6 +12,11 @@ export const createBillingCheckout = async ({
   return api.post('/billing/checkout', { tier, cycle }, { silent: true });
 };
 
+/** One-time Stripe-hosted checkout for a tier kept for life. */
+export const createLifetimeCheckout = async ({ tier }: { tier: BillingTier }): Promise<{ url: string }> => {
+  return api.post('/billing/lifetime/checkout', { tier }, { silent: true });
+};
+
 /**
  * Stripe-hosted customer portal — cancel, payment method, invoices, and with
  * `flow: 'subscription_update'` the plan switch too.

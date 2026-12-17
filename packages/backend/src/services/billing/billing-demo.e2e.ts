@@ -23,6 +23,13 @@ describe('Billing checkout in demo mode', () => {
 
       expect(checkout.statusCode).toBe(403);
       expect((checkout.body.response as unknown as ErrorResponse).code).toBe(API_ERROR_CODES.forbidden);
+
+      const lifetime = await helpers.asUser({
+        cookies,
+        fn: () => helpers.createLifetimeCheckout({ payload: { tier: 'essential' } }),
+      });
+      expect(lifetime.statusCode).toBe(403);
+      expect((lifetime.body.response as unknown as ErrorResponse).code).toBe(API_ERROR_CODES.forbidden);
     } finally {
       clearMockSession(sessionToken!);
     }

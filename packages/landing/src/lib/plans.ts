@@ -6,6 +6,7 @@ export type Plan = {
   tagline: string;
   yearly: number;
   monthly: number;
+  lifetimePrice?: number;
   tag?: string;
   highlight?: boolean;
   planned?: boolean;
@@ -20,6 +21,7 @@ export const PLANS: Plan[] = [
     tagline: 'Manual entry and everything that is local math.',
     yearly: 30,
     monthly: 5,
+    lifetimePrice: 60,
     features: [
       'Imports: CSV, OFX, YNAB, Wallet, MS Money',
       'Investments, loans, vehicles, venture',

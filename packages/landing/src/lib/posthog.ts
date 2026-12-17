@@ -9,7 +9,7 @@ export type DemoStartLocation = 'hero' | 'hero_screenshot' | 'demo_link' | 'cta_
 
 // Allowed `data-track-location` values per `data-track` event.
 export const TRACKED_CLICK_LOCATIONS = {
-  landing_cta_clicked: ['header', 'hero', 'cta_section', 'pricing'],
+  landing_cta_clicked: ['header', 'hero', 'cta_section', 'pricing', 'pricing_lifetime'],
   landing_roadmap_clicked: ['community'],
   landing_testflight_clicked: ['hero'],
   landing_github_clicked: ['header_nav', 'header_star', 'self_host', 'cta_section', 'footer', 'community'],

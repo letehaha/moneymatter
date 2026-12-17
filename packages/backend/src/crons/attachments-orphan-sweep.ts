@@ -13,7 +13,7 @@ import VentureDeals from '@models/venture/venture-deals.model';
 import { STORAGE_KEY_PATTERN, deleteObject, listObjects, storageKey } from '@services/attachments/storage';
 import { STORED_BACKUP_KEY_PATTERN, parseStoredBackupKey } from '@services/backup/stored-backup-keys';
 import { hasFeature } from '@services/entitlements/feature-trial.service';
-import { resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
+import { ENTITLEMENT_USER_ATTRIBUTES, resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
 import { LOGO_IMAGE_KEY_PATTERN } from '@services/logo-images/logo-images.service';
 import { subDays } from 'date-fns';
 import { type Model, type ModelStatic, Op } from 'sequelize';
@@ -106,7 +106,7 @@ const findExpiredBackupKeys = async ({ keys, now }: { keys: string[]; now: Date 
 
   const users = await Users.findAll({
     where: { id: { [Op.in]: [...new Set(old.map(backupUserIdOf))] } },
-    attributes: ['id', 'role', 'plan', 'trialEndsAt', 'firstBudgetPlanAt'],
+    attributes: [...ENTITLEMENT_USER_ATTRIBUTES],
   });
   const lapsed = new Set<number>();
   for (const user of users) {
