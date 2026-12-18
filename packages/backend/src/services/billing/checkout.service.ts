@@ -5,10 +5,12 @@ import {
   PLANS,
   Plan,
   STRIPE_PRICE_IDS,
+  type StripeEnvironment,
   getActivePromotion,
   isEntitledSubscription,
   isTerminalStripeStatus,
   isTerminalSubscription,
+  ownsTierForLife,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
@@ -17,13 +19,35 @@ import BillingSubscriptions from '@models/billing-subscriptions.model';
 import { PLAN_BILLING_URL } from '@root/config';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 
+import { LIFETIME_PLAN_KEY } from './lifetime-purchase.service';
 import { getStripeClient, getStripeEnv } from './stripe/client';
 
+const OWNED_FOR_LIFE = 'You already own this plan for life.';
 const ALREADY_SUBSCRIBED = 'Already subscribed. Use the billing portal to change the plan.';
 export const MANAGED_BY_APP_STORE =
   'Your subscription is billed through the App Store. Manage it in your Apple ID settings.';
 /** Created by hand under this fixed id in both Stripe modes, so no per-mode map. */
 const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50';
+/** One-time prices; a tier missing here is not sold for life. */
+export const STRIPE_LIFETIME_PRICE_IDS: Record<StripeEnvironment, Partial<Record<BillingTier, string>>> = {
+  test: { essential: 'price_1UnQdfCr9EksbtoDNgKFb19g' },
+  live: { essential: 'price_1UnOd2CbCW2ZJsWzWT2zVUlq' },
+};
+
+/** Reuses the buyer's Stripe customer, else prefills their email. */
+const stripeCustomerParams = async ({
+  userId,
+  customerId,
+}: {
+  userId: number;
+  customerId: string | undefined;
+}): Promise<{ customer?: string; customer_email?: string }> => {
+  if (customerId) return { customer: customerId };
+  const email = await getEmailForUser({ userId });
+  if (email) return { customer_email: email };
+  captureException({ error: new Error('Checkout has no email to hand Stripe'), context: { userId } });
+  return {};
+};
 
 /** Coupons never stack: the early-adopter half price outranks any sale. */
 const pickCouponId = ({
@@ -48,17 +72,19 @@ const pickCouponId = ({
 export async function createCheckoutSession({
   userId,
   plan,
+  lifetimePlan,
   tier,
   cycle,
 }: {
   userId: number;
   plan: Plan | null;
+  lifetimePlan: BillingTier | null;
   tier: BillingTier;
   cycle: BillingCycle;
 }): Promise<{ url: string }> {
   // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life.
-  if (plan === tier) {
-    throw new ValidationError({ message: 'You already own this plan for life.' });
+  if (ownsTierForLife({ plans: [plan, lifetimePlan], tier })) {
+    throw new ValidationError({ message: OWNED_FOR_LIFE });
   }
 
   const priceId = STRIPE_PRICE_IDS[getStripeEnv()][tier][cycle];
@@ -93,23 +119,14 @@ export async function createCheckoutSession({
   }
 
   const customerId = subscriptions.find((s) => s.provider === BILLING_PROVIDERS.stripe)?.externalCustomerId;
-  const customerParams: { customer?: string; customer_email?: string } = {};
   if (customerId) {
-    customerParams.customer = customerId;
     // The mirror only catches up on the webhook, so a second tab would pass the check above.
     const live = await getStripeClient().subscriptions.list({ customer: customerId, status: 'all', limit: 5 });
     if (live.data.some((s) => !isTerminalStripeStatus(s))) {
       throw new ValidationError({ message: ALREADY_SUBSCRIBED });
     }
   }
-  if (!customerId) {
-    const email = await getEmailForUser({ userId });
-    if (email) {
-      customerParams.customer_email = email;
-    } else {
-      captureException({ error: new Error('Checkout has no email to hand Stripe'), context: { userId } });
-    }
-  }
+  const customerParams = await stripeCustomerParams({ userId, customerId });
 
   const coupon = pickCouponId({ plan, tier, cycle, now: new Date() });
   const session = await getStripeClient().checkout.sessions.create({
@@ -122,6 +139,54 @@ export async function createCheckoutSession({
     // Stripe rejects a session that carries both `discounts` and `allow_promotion_codes`.
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
     success_url: `${PLAN_BILLING_URL}?checkout=success`,
+    cancel_url: PLAN_BILLING_URL,
+  });
+
+  if (!session.url) throw new Error(`Stripe checkout session ${session.id} has no url`);
+  return { url: session.url };
+}
+
+/** One payment for a tier kept for life; the webhook grants it from the session's metadata. */
+export async function createLifetimeCheckoutSession({
+  userId,
+  plan,
+  lifetimePlan,
+  tier,
+}: {
+  userId: number;
+  plan: Plan | null;
+  lifetimePlan: BillingTier | null;
+  tier: BillingTier;
+}): Promise<{ url: string }> {
+  const priceId = STRIPE_LIFETIME_PRICE_IDS[getStripeEnv()][tier];
+  if (!priceId) throw new ValidationError({ message: 'This plan is not sold for life.' });
+  // The webhook refuses a second lifetime purchase after payment, so it is stopped here.
+  if (lifetimePlan || ownsTierForLife({ plans: [plan], tier })) {
+    throw new ValidationError({ message: OWNED_FOR_LIFE });
+  }
+
+  const subscriptions = await BillingSubscriptions.findAll({
+    where: { userId },
+    attributes: ['provider', 'externalCustomerId', 'status', 'currentPeriodEndsAt'],
+    order: [['createdAt', 'DESC']],
+  });
+  // The grant cancels Stripe renewals only; an App Store subscription would keep charging.
+  if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
+    throw new ValidationError({ message: MANAGED_BY_APP_STORE });
+  }
+  const customerId = subscriptions.find((s) => s.provider === BILLING_PROVIDERS.stripe)?.externalCustomerId;
+
+  const session = await getStripeClient().checkout.sessions.create({
+    mode: 'payment',
+    line_items: [{ price: priceId, quantity: 1 }],
+    managed_payments: { enabled: true },
+    client_reference_id: String(userId),
+    metadata: { [LIFETIME_PLAN_KEY]: tier },
+    ...(await stripeCustomerParams({ userId, customerId })),
+    ...(plan === PLANS.early_adopter
+      ? { discounts: [{ coupon: EARLY_ADOPTER_COUPON_ID }] }
+      : { allow_promotion_codes: true }),
+    success_url: `${PLAN_BILLING_URL}?checkout=lifetime`,
     cancel_url: PLAN_BILLING_URL,
   });
 

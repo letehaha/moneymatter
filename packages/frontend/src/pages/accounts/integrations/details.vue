@@ -203,7 +203,7 @@
           <p class="min-w-40 flex-1 tabular-nums">
             {{
               connectionDetails.consent.isExpired
-                ? $t('pages.integrations.details.consentStrip.expired')
+                ? $t(consentExpiredMessageKey)
                 : $t(
                     'pages.integrations.details.consentStrip.expiring',
                     {
@@ -214,7 +214,26 @@
                   )
             }}
           </p>
-          <UiButton variant="outline" size="sm" class="w-full @sm/connection:w-auto" @click="openReconnectDialog">
+          <UiButton
+            v-if="isSynciConnection"
+            as="a"
+            :href="SYNCI_DASHBOARD_URL"
+            target="_blank"
+            rel="noopener"
+            variant="outline"
+            size="sm"
+            class="w-full @sm/connection:w-auto"
+          >
+            {{ $t('pages.integrations.synci.renewConsentButton') }}
+            <ExternalLinkIcon class="size-4" />
+          </UiButton>
+          <UiButton
+            v-else
+            variant="outline"
+            size="sm"
+            class="w-full @sm/connection:w-auto"
+            @click="openReconnectDialog"
+          >
             {{ $t('pages.integrations.details.connectionValidity.reconnectButton') }}
           </UiButton>
         </div>
@@ -395,7 +414,7 @@ import {
   updateConnectionDetails,
 } from '@/api/bank-data-providers';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
-import { METAINFO_FROM_TYPE } from '@/common/const/bank-providers';
+import { METAINFO_FROM_TYPE, SYNCI_DASHBOARD_URL } from '@/common/const/bank-providers';
 import InputField from '@/components/fields/input-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import BankConnectionLogo from '@/components/common/bank-connection-logo.vue';
@@ -434,6 +453,7 @@ import {
   ArrowLeftIcon,
   CircleAlertIcon,
   EllipsisIcon,
+  ExternalLinkIcon,
   KeyRoundIcon,
   PencilIcon,
   RefreshCwIcon,
@@ -665,6 +685,12 @@ const accountsStatValue = computed(() => {
 const { accountStatuses, syncStuck, watchSync, fetchStatus, isConnectionNeedingReauth } = useSyncStatus();
 
 const isPlaidConnection = computed(() => connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.PLAID);
+const isSynciConnection = computed(() => connectionDetails.value?.providerType === BANK_PROVIDER_TYPE.SYNCI);
+
+const consentExpiredMessageKey = computed(() => {
+  if (isSynciConnection.value) return 'pages.integrations.synci.consentExpired';
+  return 'pages.integrations.details.consentStrip.expired';
+});
 
 const connectionAccountIds = computed(() => new Set((connectionDetails.value?.accounts ?? []).map((a) => a.id)));
 

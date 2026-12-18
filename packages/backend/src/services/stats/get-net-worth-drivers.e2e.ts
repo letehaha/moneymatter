@@ -1468,9 +1468,8 @@ describe('GET /stats/net-worth-drivers', () => {
         raw: true,
       });
 
-      // 3.7 x 123.45 x 3.6725 = 1,677.469..., which the replay floors to whole base
-      // units before the cents round-trip: floor(1,677.469) = 1,677.
-      expect(buckets[0]!.composition.holdingsValue).toBe(1677);
+      // 3.7 x 123.45 x 3.6725 = 1,677.4695..., rounded to base-currency cents.
+      expect(buckets[0]!.composition.holdingsValue).toBe(1677.47);
       // Flat price and rate across the window leave no fabricated growth.
       expect(buckets[0]!.investments.priceEffect).toBe(0);
       expect(buckets[0]!.investments.growth).toBe(0);

@@ -26,7 +26,16 @@
     "valuationDateTooEarly": "Значение даты не может быть установлено до 2000-01-01.",
     "valuationDateInFuture": "A value can't be set for a future date.",
     "valueTrackedNegativeValue": "Значение не может быть отрицательным.",
-    "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started."
+    "bankLinkImportStillRunning": "An import is still running. Wait for it to finish before linking, unlinking, archiving or disconnecting a bank account. If the import stopped, this block clears on its own 3 hours after the import started.",
+    "rebuildBalanceHistory": {
+      "notBankAccount": "Only an account connected to a bank can have its balance history rebuilt.",
+      "alreadyRebuilt": "This account's balance history is already calculated from its transactions.",
+      "linkedAccount": "This account was linked to your bank after you created it, so its earlier balance history already comes from its transactions.",
+      "awaitingFirstSync": "This account's balance history is rebuilt automatically after its first successful sync.",
+      "reconnectedAccount": "This account was disconnected from its bank before, so its balance history can't be rebuilt here. Unlink it and connect it to the bank again: balances before the day you reconnect will then follow its transactions.",
+      "syncRunning": "A sync is running for this account. Try again once it has finished.",
+      "noHistory": "This account has no balance history to rebuild yet."
+    }
   },
   "balanceAdjustment": {
     "defaultNote": "Корректировка баланса",
@@ -68,13 +77,11 @@
     "cannotCreateWithParams": "Не удалось создать транзакцию с указанными параметрами",
     "idCannotBeChanged": "id нельзя изменить",
     "editReadonlyFields": "Попытка изменить доступные только для чтения поля внешнего счёта",
-    "preSeamTimeOnOrAfterLinkDay": "A manual transaction on a bank-linked account must stay dated before {{date}}, the day the account was linked.",
-    "manualRowOnOrAfterLinkDay": "This transaction is dated on or after {{date}}, the day the account was linked to the bank. From that day on, the bank's records are what counts, so it can't be edited or deleted.",
-    "manualRowOnOrAfterLinkDayCreate": "Your bank owns everything from {{date}} on, so a manual transaction must be dated before {{date}}.",
-    "bulkDeleteBankRowsSelected": "Transactions synced from your bank, and ones dated on or after the day the account was linked, can't be deleted.",
-    "oppositeLegOnBankAccount": "The other side of this transfer is on a bank-linked account, so this change isn't allowed there.",
-    "moveAcrossBankLinkedAccount": "A transaction can't be moved onto or off a bank-linked account. Delete it and add it again on the other account.",
-    "changeTypeNotAllowed": "Нельзя изменять \"transactionType\" для несистемного счёта",
+    "balanceAdjustmentInBankPeriod": "A balance adjustment can't be moved to a date when the bank provides the account's balance. Pick an earlier date or a manual account.",
+    "bulkDeleteBankRowsSelected": "Transactions synced from your bank can't be deleted.",
+    "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
+    "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
+    "oppositeLegOnBankAccount": "The other side of this transfer was synced from your bank, so this change isn't allowed there.",
     "bothRefundFieldsNotAllowed": "Нельзя одновременно использовать \"refundedByTxIds\" и \"refundsTxId\". Выберите одно из этих полей.",
     "oppositeTransactionNotFound": "Не удалось найти противоположную транзакцию для обновления",
     "transactionIdNotExist": "Транзакция с указанным `id` не существует!",
@@ -117,7 +124,6 @@
     "plannedFlipNotAllowed": "Эту транзакцию нельзя преобразовать в запланированную.",
     "plannedCreatorOnly": "Только создатель запланированной транзакции может редактировать или удалять её.",
     "manualOnConnectedAccount": "На счёт, подключённый к банку, можно добавлять только запланированные транзакции. Реальные транзакции поступают из банка.",
-    "plannedUnflipOnConnectedAccount": "Эта запланированная транзакция находится на счёте, подключённом к банку, поэтому банк подтвердит её автоматически. Удалите её, если она больше не ожидается.",
     "plannedCannotConfirmPayment": "Запланированная транзакция не может подтвердить платёж. Дождитесь её подтверждения, затем свяжите её.",
     "plannedCannotBeRefundLinked": "Запланированная транзакция не может участвовать в связи возврата.",
     "paymentLegsNotAllowed": "Только регулярный доход или расходы на свой счет могут быть разделены по нескольким счетам. Переводы, возвраты, запланированные и транзакции, разделенные категории нельзя разделить.",
@@ -161,6 +167,7 @@
       "refundNotAllowed": "Refund-linked transactions can't be merged or removed. Unlink the refund first.",
       "survivorPending": "Pick the booked transaction as the one to keep. A pending survivor would stay stuck as pending.",
       "survivorNotSelected": "The transaction to keep must be one of the selected transactions.",
+      "survivorMustBeBankRow": "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync.",
       "differentAccounts": "Only transactions from the same account can be merged.",
       "budgetConflict": "The selected transactions belong to different trackers. Align their trackers before merging.",
       "groupConflict": "The selected transactions belong to different transaction groups. Align their groups before merging.",
@@ -517,8 +524,7 @@
     "transactionTypeValuesNotCovered": "Transaction type column has values not covered by income/expense lists: {{uncovered}}. Found values: {{found}}",
     "selectedAccountNotFound": "The selected account was not found or does not belong to you.",
     "selectedCategoryNotFound": "The selected category was not found or does not belong to you.",
-    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one.",
-    "bankLinkChangedSinceReview": "The bank link of an account in this import changed after the review. Go back to the review step and run it again."
+    "linkedAccountCurrencyMismatch": "Currencies must match to link an existing account: {{mismatches}}. Link an account with the same currency or create a new one."
   },
   "ofxImport": {
     "noFileUploaded": "No file was uploaded. Send the OFX or QFX file as the raw request body.",
@@ -560,12 +566,12 @@
     "crossCurrencyLink": "Account {{account}} cannot be linked across currencies."
   },
   "importExport": {
-    "batchDeleteBankLinkedAccount": "Этот импорт больше нельзя отменить, поскольку его счёт теперь подключён к банку. Удаление этих транзакций может нарушить синхронизированный баланс.",
+    "batchDeleteFirstSyncPending": "An account in this import is still syncing with your bank for the first time. Wait for the sync to finish, then undo the import.",
     "batchDeleteLinkedLoanTransfer": "Этот импорт связан с платежом по кредиту и не может быть отменён отдельно. Включите «также удалить связанные транзакции перевода», чтобы удалить его.",
     "batchDeleteInProgress": "An import batch is already being deleted. Wait for it to finish before starting another.",
     "batchDeleteImportStillRunning": "This import is still running. Wait for it to finish before undoing it.",
     "batchDeleteInterruptedByServerUpdate": "A server update interrupted the delete. Part of the import may already be removed – delete it again to finish.",
-    "importIntoBankLinkedAccount": "Account \"{{accountName}}\" is connected to a bank, so transactions cannot be imported into it. Choose another account or create a new one.",
+    "importTargetFirstSyncPending": "\"{{accountName}}\" is still syncing with your bank for the first time. Wait for the sync to finish, then import again.",
     "statementImportInProgress": "A statement import is already running. Wait for it to finish before starting another one.",
     "importInterruptedByServerUpdate": "A server update interrupted this import. Transactions already saved were kept. Delete this import in \"Import History\" before importing the file again, or they will be duplicated.",
     "categoryNameTooLong": "Category name \"{{name}}\" is too long ({{length}} characters); maximum is {{max}}.",
@@ -905,7 +911,6 @@
     "nameAlreadyExists": "Шаблон транзакции с таким названием уже существует.",
     "amountRequiresAccount": "Сумму можно сохранить только вместе со счётом.",
     "accountNotFound": "Счёт не найден или не принадлежит пользователю.",
-    "accountMustBeSystem": "В шаблоне транзакции можно использовать только счета с ручным управлением.",
     "accountArchived": "Архивные счета нельзя использовать в шаблоне.",
     "categoryNotFound": "Категория не найдена или не принадлежит пользователю.",
     "payeeNotFound": "Получатель не найден или не принадлежит пользователю.",

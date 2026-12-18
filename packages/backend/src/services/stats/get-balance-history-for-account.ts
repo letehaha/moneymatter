@@ -3,13 +3,14 @@ import * as Balances from '@models/balances.model';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { Op } from 'sequelize';
 
+import { getLoanDebtStartByAccount, toBalanceDateKey } from './get-balance-history';
 import { getWhereConditionForTime } from './utils';
 
 /**
  * Retrieves the balances for the requested account for a user within a specified date range.
  * If no balance record is found for an account between the "from" and "to" dates,
- * and also no record before the "from" date, it checks for records after the "to" date
- * that have a positive balance.
+ * and also no record before the "from" date, it uses the earliest record after the "to" date
+ * (the opening balance), except for a loan range that ends before its debt starts.
  *
  * @param {Object} params - The parameters for fetching balances.
  * @param {number} params.userId - The ID of the user for whom balances are to be fetched.
@@ -76,21 +77,15 @@ export const getBalanceHistoryForAccount = async ({
       }
 
       if (!balanceRecord && to) {
-        // If no record found before "from" date, check for records after "to"
-        // date with amount > 0
-        balanceRecord = (await Balances.default.findOne({
-          where: {
-            accountId,
-            date: {
-              [Op.gt]: new Date(to),
-            },
-            amount: {
-              [Op.gt]: 0,
-            },
-          },
-          order: [['date', 'ASC']],
-          attributes: dataAttributes,
-        }))!;
+        const debtStart = (await getLoanDebtStartByAccount({ rows: [{ accountId }] })).get(accountId);
+        // A loan holds no debt before it starts, so its earliest row must not back-fill that range.
+        if (!debtStart || toBalanceDateKey(to) >= debtStart) {
+          balanceRecord = (await Balances.default.findOne({
+            where: { accountId, date: { [Op.gt]: new Date(to) } },
+            order: [['date', 'ASC']],
+            attributes: dataAttributes,
+          }))!;
+        }
       }
 
       if (balanceRecord) {

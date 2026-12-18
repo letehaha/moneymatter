@@ -149,7 +149,7 @@ describe('Entitlements resolution (GET /user)', () => {
     expect(res.statusCode).not.toBe(402);
   });
 
-  it('grants plus features to an early adopter, trial expired or not', async () => {
+  it('grants an early adopter or a lifetime buyer their plans after the trial, and the union of both', async () => {
     await helpers.setUserBilling({
       plan: PLANS.early_adopter,
       trialEndsAt: new Date(Date.now() - DAY),
@@ -161,6 +161,21 @@ describe('Entitlements resolution (GET /user)', () => {
     // budget_plan comes from the early adopter budget trial, open until a first plan starts it.
     expect(entitlements.features.toSorted()).toEqual([...PLAN_FEATURES.early_adopter, FEATURES.budget_plan].toSorted());
     expect(entitlements.seats).toBe(SEATS_BY_PLAN.early_adopter);
+
+    await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
+    const both = await getEntitlements();
+    expect(both.plan).toBe(PLANS.early_adopter);
+    expect(both.lifetimePlan).toBe(PLANS.essential);
+    expect(both.features.toSorted()).toEqual(
+      [...new Set([...PLAN_FEATURES.early_adopter, ...PLAN_FEATURES.essential])].toSorted(),
+    );
+
+    await helpers.setUserBilling({ plan: null });
+    const lifetimeOnly = await getEntitlements();
+    expect(lifetimeOnly.readOnly).toBe(false);
+    // Shipped iOS builds read a lifetime buyer's tier from `plan`.
+    expect(lifetimeOnly.plan).toBe(PLANS.essential);
+    expect(lifetimeOnly.features.toSorted()).toEqual(PLAN_FEATURES.essential.toSorted());
   });
 
   it('unions a granted plan with a live subscription and keeps the subscription in the summary', async () => {

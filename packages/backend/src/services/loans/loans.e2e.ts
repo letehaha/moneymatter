@@ -8,8 +8,9 @@ import {
   TRANSACTION_TRANSFER_NATURE,
 } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
+import * as mcpHelpers from '@tests/helpers/mcp';
 import { addDays, format, subDays } from 'date-fns';
 
 /** Runs `fn` authenticated as the user owning `cookies`, restoring the default test user afterwards. */
@@ -1276,5 +1277,253 @@ describe('Loans read API', () => {
       expect(fromOwner.loanDetails.interestRate).toBe(6);
       expect(fromOwner.loanDetails.events).toEqual([]);
     });
+  });
+});
+
+const createBaseLoan = (overrides: Record<string, unknown> = {}) =>
+  helpers.createLoan({
+    payload: helpers.buildCreateLoanPayload({
+      currencyCode: global.BASE_CURRENCY_CODE,
+      initialBalance: 10_000,
+      originalPrincipal: 10_000,
+      ...overrides,
+    }),
+    raw: true,
+  });
+
+const addCategory = ({ name }: { name: string }) => helpers.addCustomCategory({ name, color: '#123456', raw: true });
+
+const legsOf = ({ cashLeg, loanLeg }: { cashLeg: { id: string }; loanLeg: { id: string } }) => [cashLeg.id, loanLeg.id];
+
+const categoriesOf = async (groups: Record<string, string[]>) => {
+  const transactions = await helpers.getTransactions({ raw: true });
+  return Object.fromEntries(
+    Object.entries(groups).map(([name, ids]) => [
+      name,
+      ids.map((id) => transactions.find((tx) => tx.id === id)?.categoryId),
+    ]),
+  );
+};
+
+const countOf = async ({ id }: { id: string }) => ({
+  single: (await helpers.getLoanById({ id, raw: true })).defaultCategoryPaymentsCount,
+  listed: (await helpers.getLoans({ raw: true })).find((row) => row.id === id)?.defaultCategoryPaymentsCount,
+});
+
+describe('loan default category', () => {
+  afterEach(async () => {
+    await mcpHelpers.cleanupTestOAuthData();
+  });
+
+  it('is set on create and PATCH, seeds payments saved without a category, counts the payments in the effective default, and rejects a category the user does not own', async () => {
+    const [housing, manual, userDefaultCategoryId] = await Promise.all([
+      addCategory({ name: 'Housing' }),
+      addCategory({ name: 'Manual' }),
+      helpers.getUserDefaultCategoryId(),
+    ]);
+    const loan = await createBaseLoan({ name: 'With default', defaultCategoryId: housing.id });
+    const plainLoan = await createBaseLoan({ name: 'Without default' });
+
+    expect({
+      loan: [loan.loanDetails.defaultCategoryId, loan.defaultCategoryPaymentsCount],
+      plainLoan: [plainLoan.loanDetails.defaultCategoryId, plainLoan.defaultCategoryPaymentsCount],
+    }).toEqual({ loan: [housing.id, 0], plainLoan: [null, 0] });
+
+    const account = await helpers.createAccount({ raw: true });
+    const pay = ({ loanId, categoryId }: { loanId: string; categoryId?: string }) =>
+      helpers.payLoan({ accountId: account.id, loanId, amount: 100, categoryId, omitCategory: !categoryId });
+    const loanDefaulted = await pay({ loanId: loan.id });
+    const handPicked = await pay({ loanId: loan.id, categoryId: manual.id });
+    const trashed = await pay({ loanId: loan.id });
+    const userDefaulted = await pay({ loanId: plainLoan.id });
+
+    expect(
+      await categoriesOf({
+        loanDefaulted: legsOf(loanDefaulted),
+        handPicked: legsOf(handPicked),
+        trashed: legsOf(trashed),
+        userDefaulted: legsOf(userDefaulted),
+      }),
+    ).toEqual({
+      loanDefaulted: [housing.id, housing.id],
+      handPicked: [manual.id, manual.id],
+      trashed: [housing.id, housing.id],
+      userDefaulted: [userDefaultCategoryId, userDefaultCategoryId],
+    });
+
+    expect((await helpers.deleteTransaction({ id: trashed.cashLeg.id })).statusCode).toBe(200);
+    expect(await countOf({ id: loan.id })).toEqual({ single: 1, listed: 1 });
+    expect(await countOf({ id: plainLoan.id })).toEqual({ single: 1, listed: 1 });
+
+    // Back on the user default, which none of this loan's payments sit in.
+    const cleared = await helpers.updateLoan({ id: loan.id, payload: { defaultCategoryId: null }, raw: true });
+    expect([cleared.loanDetails.defaultCategoryId, cleared.defaultCategoryPaymentsCount]).toEqual([null, 0]);
+
+    const switched = await helpers.updateLoan({ id: loan.id, payload: { defaultCategoryId: manual.id }, raw: true });
+    expect([switched.loanDetails.defaultCategoryId, switched.defaultCategoryPaymentsCount]).toEqual([manual.id, 1]);
+    expect(await categoriesOf({ loanDefaulted: legsOf(loanDefaulted) })).toEqual({
+      loanDefaulted: [housing.id, housing.id],
+    });
+
+    const member = await helpers.provisionSecondUserWithBaseCurrency();
+    const foreign = await helpers.asUser({
+      cookies: member.cookies,
+      fn: () => addCategory({ name: 'Foreign' }),
+    });
+    const rejected = [
+      {
+        case: 'create',
+        res: await helpers.createLoan({
+          payload: helpers.buildCreateLoanPayload({ name: 'Foreign default', defaultCategoryId: foreign.id }),
+        }),
+      },
+      {
+        case: 'patch',
+        res: await helpers.updateLoan({ id: loan.id, payload: { name: 'Renamed', defaultCategoryId: foreign.id } }),
+      },
+    ];
+    for (const { case: name, res } of rejected) {
+      expect({
+        case: name,
+        status: res.statusCode,
+        code: (res.body.response as unknown as { code: string }).code,
+      }).toEqual({ case: name, status: 422, code: API_ERROR_CODES.validationError });
+    }
+
+    const after = await helpers.getLoanById({ id: loan.id, raw: true });
+    expect([after.name, after.loanDetails.defaultCategoryId]).toEqual(['With default', manual.id]);
+    expect((await helpers.getLoans({ raw: true })).map((row) => row.name).toSorted()).toEqual([
+      'With default',
+      'Without default',
+    ]);
+
+    // Deleting the loan's default category with a replacement points the loan at the replacement.
+    const replacement = await addCategory({ name: 'Replacement' });
+    await helpers.deleteCustomCategory({ categoryId: manual.id, replaceWithCategoryId: replacement.id, raw: true });
+    expect((await helpers.getLoanById({ id: loan.id, raw: true })).loanDetails.defaultCategoryId).toBe(replacement.id);
+    const afterDelete = await pay({ loanId: loan.id });
+    expect(await categoriesOf({ afterDelete: legsOf(afterDelete) })).toEqual({
+      afterDelete: [replacement.id, replacement.id],
+    });
+  });
+
+  it('moves past payments out of the old effective default only when recategorizePastPayments is set', async () => {
+    const [housing, utilities, rent, manual] = await Promise.all(
+      ['Housing', 'Utilities', 'Rent', 'Manual'].map((name) => addCategory({ name })),
+    );
+    const userDefaultCategoryId = await helpers.getUserDefaultCategoryId();
+    const loan = await createBaseLoan({ name: 'Mortgage' });
+    const otherLoan = await createBaseLoan({ name: 'Car' });
+    const account = await helpers.createAccount({ raw: true });
+    const pay = ({ loanId, categoryId }: { loanId: string; categoryId?: string }) =>
+      helpers.payLoan({ accountId: account.id, loanId, amount: 100, categoryId, omitCategory: !categoryId });
+
+    const userDefaulted = await pay({ loanId: loan.id });
+    const handPicked = await pay({ loanId: loan.id, categoryId: manual!.id });
+    const otherLoanPayment = await pay({ loanId: otherLoan.id });
+    const [expense] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 50,
+        categoryId: userDefaultCategoryId,
+      }),
+      raw: true,
+    });
+    const unmoved = {
+      handPicked: [manual!.id, manual!.id],
+      otherLoanPayment: [userDefaultCategoryId, userDefaultCategoryId],
+      expense: [userDefaultCategoryId],
+    };
+    const snapshot = (extra: Record<string, string[]> = {}) =>
+      categoriesOf({
+        userDefaulted: legsOf(userDefaulted),
+        handPicked: legsOf(handPicked),
+        otherLoanPayment: legsOf(otherLoanPayment),
+        expense: [expense.id],
+        ...extra,
+      });
+
+    expect(await snapshot()).toEqual({
+      userDefaulted: [userDefaultCategoryId, userDefaultCategoryId],
+      ...unmoved,
+    });
+
+    // Old effective default: the user default, since the loan had none.
+    const toHousing = await helpers.updateLoan({
+      id: loan.id,
+      payload: { defaultCategoryId: housing!.id, recategorizePastPayments: true },
+      raw: true,
+    });
+    expect(toHousing.defaultCategoryPaymentsCount).toBe(1);
+    expect(await snapshot()).toEqual({ userDefaulted: [housing!.id, housing!.id], ...unmoved });
+
+    const toUtilities = await helpers.updateLoan({
+      id: loan.id,
+      payload: { defaultCategoryId: utilities!.id },
+      raw: true,
+    });
+    expect(toUtilities.defaultCategoryPaymentsCount).toBe(0);
+    expect(await snapshot()).toEqual({ userDefaulted: [housing!.id, housing!.id], ...unmoved });
+
+    const utilitiesPayment = await pay({ loanId: loan.id });
+
+    // Old effective default: the loan's own, so only the utilities payment follows.
+    const toRent = await helpers.updateLoan({
+      id: loan.id,
+      payload: { defaultCategoryId: rent!.id, recategorizePastPayments: true },
+      raw: true,
+    });
+    expect(toRent.defaultCategoryPaymentsCount).toBe(1);
+    expect(await snapshot({ utilitiesPayment: legsOf(utilitiesPayment) })).toEqual({
+      userDefaulted: [housing!.id, housing!.id],
+      utilitiesPayment: [rent!.id, rent!.id],
+      ...unmoved,
+    });
+
+    // Clearing the loan default moves its payments back to the user default.
+    const toUserDefault = await helpers.updateLoan({
+      id: loan.id,
+      payload: { defaultCategoryId: null, recategorizePastPayments: true },
+      raw: true,
+    });
+    expect(toUserDefault.defaultCategoryPaymentsCount).toBe(1);
+    expect(await snapshot({ utilitiesPayment: legsOf(utilitiesPayment) })).toEqual({
+      userDefaulted: [housing!.id, housing!.id],
+      utilitiesPayment: [userDefaultCategoryId, userDefaultCategoryId],
+      ...unmoved,
+    });
+
+    const withoutCategory = await helpers.updateLoan({ id: loan.id, payload: { recategorizePastPayments: true } });
+    expect(withoutCategory.statusCode).toBe(422);
+    expect(withoutCategory.body.response).toMatchObject({
+      code: API_ERROR_CODES.validationError,
+      message: expect.stringContaining('recategorizePastPayments'),
+    });
+
+    // A transfer created over MCP without a category lands in the default category too.
+    const knownIds = new Set((await helpers.getTransactions({ raw: true })).map((tx) => tx.id));
+    const token = await mcpHelpers.createTestMcpBearerToken({ scopes: ['finance:read', 'finance:write'] });
+    const res = await mcpHelpers.callMcpTool({
+      token,
+      name: 'create_transaction',
+      args: {
+        accountId: account.id,
+        amount: 100,
+        transactionType: 'expense',
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        destinationAccountId: otherLoan.id,
+        destinationAmount: 100,
+      },
+    });
+    expect(mcpHelpers.readMcpMessage({ res }).result?.isError).not.toBe(true);
+
+    const mcpLegs = (await helpers.getTransactions({ raw: true }))
+      .filter((tx) => !knownIds.has(tx.id))
+      .map((tx) => ({ transferNature: tx.transferNature, categoryId: tx.categoryId }));
+    const expectedMcpLeg = {
+      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      categoryId: userDefaultCategoryId,
+    };
+    expect(mcpLegs).toEqual([expectedMcpLeg, expectedMcpLeg]);
   });
 });

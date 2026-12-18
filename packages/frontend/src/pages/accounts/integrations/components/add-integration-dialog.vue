@@ -66,7 +66,13 @@
               </span>
 
               <span class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-normal">
-                <template v-if="row.meta.pricing && row.meta.pricingLabelKey">
+                <template v-if="row.price">
+                  <span :class="pricingClass('paid')">{{ row.price.label }}</span>
+                  <span class="text-muted-foreground">·</span>
+                  <span class="text-muted-foreground">{{ row.price.checkedAt }}</span>
+                  <span class="text-muted-foreground">·</span>
+                </template>
+                <template v-else-if="row.meta.pricing && row.meta.pricingLabelKey">
                   <span :class="pricingClass(row.meta.pricing)">{{ t(row.meta.pricingLabelKey) }}</span>
                   <span class="text-muted-foreground">·</span>
                 </template>
@@ -115,8 +121,11 @@
           @connected="handleProviderConnected"
           @cancel="handleCancel"
         />
-        <LunchFlowConnector
-          v-else-if="selectedProviderType === BANK_PROVIDER_TYPE.LUNCHFLOW"
+        <ApiKeyConnector
+          v-else-if="
+            selectedProviderType === BANK_PROVIDER_TYPE.LUNCHFLOW || selectedProviderType === BANK_PROVIDER_TYPE.SYNCI
+          "
+          :provider-type="selectedProviderType"
           @connected="handleProviderConnected"
           @cancel="handleCancel"
         />
@@ -153,6 +162,7 @@ import {
   type DifficultyType,
   METAINFO_FROM_TYPE,
   type PricingType,
+  type ProviderPrice,
   PROVIDER_DISPLAY_ORDER,
   REGION_FILTER_ALL,
   REGION_FILTER_GROUPS,
@@ -163,25 +173,29 @@ import BankProviderLogo from '@/components/common/bank-providers/bank-provider-l
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { useDateLocale } from '@/composable/use-date-locale';
+import { formatUIAmount } from '@/js/helpers';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { BANK_PROVIDER_TYPE, FEATURES } from '@bt/shared/types';
 import { ChevronRightIcon, InfoIcon } from '@lucide/vue';
+import { parseISO } from 'date-fns';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { usePlaidLink } from '../use-plaid-link';
 import AkahuConnector from './akahu-connector.vue';
+import ApiKeyConnector from './api-key-connector.vue';
 import EnableBankingConnector from './enable-banking-connector.vue';
-import LunchFlowConnector from './lunchflow-connector.vue';
 import MonobankConnector from './monobank-connector.vue';
 import PlaidConnector from './plaid-connector.vue';
 import SimplefinConnector from './simplefin-connector.vue';
 import WalutomatConnector from './walutomat-connector.vue';
 
 const { t } = useI18n();
+const { format: formatDate } = useDateLocale();
 const router = useRouter();
 const { phase: plaidPhase, run: runPlaidLink, cancel: cancelPlaidLink } = usePlaidLink();
 const plaidError = ref<string | null>(null);
@@ -222,6 +236,20 @@ const sortedProviders = computed(() => {
 
 const MAX_VISIBLE_FLAGS = 3;
 
+const formatProviderPrice = ({ price }: { price: ProviderPrice }): { label: string; checkedAt: string } => {
+  const amount = formatUIAmount(price.monthly, {
+    currency: price.currency,
+    fractionDigits: Number.isInteger(price.monthly) ? 0 : 2,
+    revealed: true,
+  });
+  return {
+    label: t('pages.integrations.labels.priceFrom', { price: amount }),
+    checkedAt: t('pages.integrations.labels.priceCheckedAt', {
+      date: formatDate(parseISO(price.checkedAt), 'LLL yyyy'),
+    }),
+  };
+};
+
 const providerRows = computed(() => {
   const activeGroup = REGION_FILTER_GROUPS.find((group) => group.key === selectedRegionFilter.value);
 
@@ -231,6 +259,7 @@ const providerRows = computed(() => {
       type: provider.type,
       name: provider.name,
       meta,
+      price: meta.price ? formatProviderPrice({ price: meta.price }) : null,
       visibleRegions: meta.regions.slice(0, MAX_VISIBLE_FLAGS),
       hiddenRegionsCount: Math.max(meta.regions.length - MAX_VISIBLE_FLAGS, 0),
       regionsTooltip: meta.regions.map((region) => t(region.labelKey)).join(', '),

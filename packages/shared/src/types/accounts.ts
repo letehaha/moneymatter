@@ -15,6 +15,7 @@ export enum ACCOUNT_TYPES {
   simplefin = 'simplefin', // SimpleFIN Bridge provider connection
   akahu = 'akahu', // Akahu (NZ open banking) provider connection
   plaid = 'plaid',
+  synci = 'synci',
 }
 
 /**
@@ -34,6 +35,7 @@ export const CREDIT_BALANCE_STYLE: Record<ACCOUNT_TYPES, CreditBalanceStyle> = {
   [ACCOUNT_TYPES.walutomat]: 'debt',
   [ACCOUNT_TYPES.simplefin]: 'debt',
   [ACCOUNT_TYPES.akahu]: 'debt',
+  [ACCOUNT_TYPES.synci]: 'debt',
 };
 
 export const isDebtStyleAccount = ({ accountType }: { accountType: ACCOUNT_TYPES }): boolean =>
@@ -50,6 +52,7 @@ export enum BANK_PROVIDER_TYPE {
   SIMPLEFIN = 'simplefin',
   AKAHU = 'akahu',
   PLAID = 'plaid',
+  SYNCI = 'synci',
 }
 
 /** Monobank launched in November 2017; nothing older exists to load. A string, so no caller can mutate a shared Date. */
@@ -67,6 +70,7 @@ export const PROVIDER_TO_ACCOUNT_TYPE: Record<BANK_PROVIDER_TYPE, ACCOUNT_TYPES>
   [BANK_PROVIDER_TYPE.SIMPLEFIN]: ACCOUNT_TYPES.simplefin,
   [BANK_PROVIDER_TYPE.AKAHU]: ACCOUNT_TYPES.akahu,
   [BANK_PROVIDER_TYPE.PLAID]: ACCOUNT_TYPES.plaid,
+  [BANK_PROVIDER_TYPE.SYNCI]: ACCOUNT_TYPES.synci,
 };
 
 export interface PlaidLinkTokenResponse {
@@ -294,7 +298,6 @@ export interface AccountExternalData {
   /** Bank connection linking metadata (for linked system accounts) */
   bankConnection?: {
     linkedAt: string; // ISO date string
-    linkingStrategy: 'forward-only' | 'full-reconciliation';
     balanceReconciliation: {
       systemBalance: Decimal;
       externalBalance: Decimal;

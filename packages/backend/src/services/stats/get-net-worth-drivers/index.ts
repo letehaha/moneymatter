@@ -55,6 +55,7 @@ interface GetNetWorthDriversParams {
   userId: number;
   from: string;
   to: string;
+  timezone?: string;
   granularity: NetWorthDriversGranularity;
   /**
    * Optional subset of the user's enabled portfolios to scope the investment slice
@@ -333,9 +334,9 @@ const calculateInvestmentSlice = async ({
   // and saves valuing every holding on every date.
   //
   // Holdings are replayed one portfolio at a time so each portfolio's growth is derived from its
-  // own holdings and its own flows. The replay is already per-portfolio internally
-  // and every fold downstream is linear over integer minor units, so the totals summed
-  // back up are the same numbers a single whole-scope pass would produce.
+  // own holdings and its own flows. Each portfolio's value is rounded to minor units
+  // before the totals are summed, so they can differ from a single whole-scope pass
+  // by up to one minor unit per portfolio.
   const perPortfolioHoldings = portfolios.map((portfolio) => ({
     portfolio,
     valueByDate: computeHoldingsValueByDate({
@@ -476,6 +477,7 @@ export const getNetWorthDrivers = async ({
   portfolioIds,
   decimals,
   baseCurrencyCode,
+  timezone,
 }: GetNetWorthDriversParams): Promise<NetWorthDriversResultMinor> => {
   const buckets = generatePeriodBuckets({ from, to, granularity });
 
@@ -495,7 +497,7 @@ export const getNetWorthDrivers = async ({
 
     return Promise.all([
       // Savings intake — real income and expense only, transfers dropped, user-wide.
-      fetchSavingsTransactions({ userId, from, to, decimals }),
+      fetchSavingsTransactions({ userId, from, to, decimals, timezone }),
       calculateInvestmentSlice({
         userId,
         boundaryDates,
@@ -514,6 +516,7 @@ export const getNetWorthDrivers = async ({
         targetDates: boundaryDates,
         categoryFilter: { exclude: NON_CASH_ACCOUNT_CATEGORIES },
         decimals,
+        timezone,
       }),
     ]);
   })();
@@ -523,6 +526,7 @@ export const getNetWorthDrivers = async ({
     refundPairs: savingsIntake.refundPairs,
     buckets,
     decimals,
+    timezone,
   });
 
   const accountsMinorByDate = new Map(accountsBalanceHistory.map((item) => [item.date, asMinorUnits(item.amount)]));

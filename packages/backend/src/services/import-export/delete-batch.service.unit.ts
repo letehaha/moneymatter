@@ -491,7 +491,7 @@ describe('deleteImportBatch', () => {
         id: accountId,
         type: ACCOUNT_TYPES.lunchflow,
         seamBalance: Money.fromDecimal(1200),
-        externalData: { bankConnection: { linkedAt: new Date().toISOString(), linkingStrategy: 'forward-only' } },
+        externalData: { bankConnection: { linkedAt: new Date().toISOString() } },
       }));
 
     it('rebuilds its history once, after the delete, instead of reversing the absorb', async () => {

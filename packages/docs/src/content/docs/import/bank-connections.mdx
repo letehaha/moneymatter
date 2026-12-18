@@ -245,7 +245,7 @@ Monobank only allows one request a minute, so a long period loads in the backgro
 
 For other providers the row is still there, but its **Select period** button is greyed out, and hovering it says "Not supported by this provider".
 
-For an account you [linked](#link-an-account-you-already-have), you can't load transactions from before the day you linked it.
+For an account you [linked](#link-an-account-you-already-have), you can also load transactions from before the day you linked it, once its first sync has finished. A loaded transaction that matches one you entered yourself (same amount and type, within 7 days) is merged into it instead of added twice. The account's current balance stays what your bank reports; only its opening balance and the history before the link change.
 
 <Screenshot
   src="/screenshots/import/bank-data-connection-tab.png"

@@ -22,14 +22,16 @@ export const getTotalBalance = async ({
   date,
   includeCreditLimit = false,
   decimals,
+  timezone,
 }: {
   userId: number;
   date: string;
   includeCreditLimit?: boolean;
   decimals: number;
+  timezone?: string;
 }): Promise<MinorUnits> => {
   const [balancesForDate, creditLimitSum] = await Promise.all([
-    getBalanceHistoryRows({ userId, accountScope: 'accessible', from: date, to: date, decimals }),
+    getBalanceHistoryRows({ userId, accountScope: 'accessible', from: date, to: date, decimals, timezone }),
     includeCreditLimit
       ? getCreditLimitAdjustment({ userId, accountScope: 'accessible', decimals })
       : Promise.resolve(0),

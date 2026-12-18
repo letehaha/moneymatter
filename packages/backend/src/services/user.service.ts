@@ -7,6 +7,7 @@ import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import * as Users from '@models/users.model';
 
+import { assertCategoryOwnedByUser } from './categories/owned-category';
 import { withTransaction } from './common/with-transaction';
 import { addUserCurrencies } from './currencies/add-user-currency';
 import { withEffectiveCurrency } from './currencies/effective-currency';
@@ -78,6 +79,8 @@ export const updateUser = withTransaction(
     totalBalance?: number;
     defaultCategoryId?: RecordId;
   }) => {
+    if (defaultCategoryId) await assertCategoryOwnedByUser({ userId: id, categoryId: defaultCategoryId });
+
     const user = await Users.updateUserById({
       id,
       username,

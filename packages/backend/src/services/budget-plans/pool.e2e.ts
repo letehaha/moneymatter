@@ -346,7 +346,7 @@ describe('Budget plan pool: flow', () => {
     expect((await pool({ planId, period: periods[1]! })).flow.income).toBe(0);
   });
 
-  it('counts an uncategorised loan payment as spending outside lines', async () => {
+  it('counts a loan payment saved without a category, filed under the default category, as spending outside lines', async () => {
     const { planId, periods, account } = await setup();
     const loan = await helpers.createLoan({
       payload: helpers.buildCreateLoanPayload({

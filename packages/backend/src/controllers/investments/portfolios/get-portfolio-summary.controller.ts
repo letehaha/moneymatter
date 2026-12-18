@@ -7,21 +7,12 @@ const schema = z.object({
   params: z.object({
     id: recordId(),
   }),
-  query: z
-    .object({
-      date: z.iso.datetime().optional(),
-    })
-    .optional()
-    .default({}),
 });
 
-export default createController(schema, async ({ user, params, query }) => {
-  const date = query?.date ? new Date(query.date) : undefined;
-
+export default createController(schema, async ({ user, params }) => {
   const portfolioSummary = await getPortfolioSummary({
     userId: user.id,
     portfolioId: params.id,
-    date,
   });
 
   return { data: portfolioSummary };

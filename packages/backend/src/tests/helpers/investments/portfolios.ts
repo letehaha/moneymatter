@@ -197,17 +197,14 @@ export async function updatePortfolioBalance<R extends boolean | undefined = fal
 
 export async function getPortfolioSummary<R extends boolean | undefined = false>({
   portfolioId,
-  date,
   raw,
 }: {
   portfolioId: string;
-  date?: string;
   raw?: R;
 }) {
   return makeRequest<Awaited<ReturnType<typeof _getPortfolioSummary>>, R>({
     method: 'get',
     url: `/investments/portfolios/${portfolioId}/summary`,
-    payload: removeUndefinedKeys({ date }),
     raw,
   });
 }

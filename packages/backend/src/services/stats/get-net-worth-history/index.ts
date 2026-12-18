@@ -178,10 +178,12 @@ export const getNetWorthHistory = async ({
   includeCreditLimit = false,
   decimals,
   baseCurrencyCode,
+  timezone,
 }: {
   userId: number;
   from: string;
   to: string;
+  timezone?: string;
   granularity: NetWorthHistoryGranularity;
   /** Off: `asset` accounts fold into `assets.cash` and `assets.realAssets` stays 0. */
   splitRealAssets?: boolean;
@@ -259,6 +261,7 @@ export const getNetWorthHistory = async ({
           userId,
           ...accountsRange,
           decimals,
+          timezone,
           resolvedAccountIds: accounts.map((a) => a.id),
         });
 

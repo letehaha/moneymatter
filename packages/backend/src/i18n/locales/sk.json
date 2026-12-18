@@ -26,7 +26,16 @@
     "valuationDateTooEarly": "Hodnotu nie je možné nastaviť k dátumu pred 2000-01-01.",
     "valuationDateInFuture": "Hodnotu nie je možné nastaviť k budúcemu dátumu.",
     "valueTrackedNegativeValue": "Hodnota majetku nemôže byť záporná.",
-    "bankLinkImportStillRunning": "Import stále prebieha. Pred prepojením, zrušením prepojenia, archiváciou alebo odpojením bankového účtu počkajte na jeho dokončenie. Ak sa import zastavil, blokovanie sa samo zruší 3 hodiny po jeho spustení."
+    "bankLinkImportStillRunning": "Import stále prebieha. Pred prepojením, zrušením prepojenia, archiváciou alebo odpojením bankového účtu počkajte na jeho dokončenie. Ak sa import zastavil, blokovanie sa samo zruší 3 hodiny po jeho spustení.",
+    "rebuildBalanceHistory": {
+      "notBankAccount": "Históriu zostatku možno prepočítať len pri účte prepojenom s bankou.",
+      "alreadyRebuilt": "História zostatku tohto účtu sa už počíta z jeho transakcií.",
+      "linkedAccount": "Tento účet bol prepojený s bankou až po jeho vytvorení, preto jeho staršia história zostatku už vychádza z jeho transakcií.",
+      "awaitingFirstSync": "História zostatku tohto účtu sa prepočíta automaticky po prvej úspešnej synchronizácii.",
+      "reconnectedAccount": "Tento účet bol už predtým odpojený od banky, preto jeho históriu zostatku tu nemožno prepočítať. Zrušte jeho prepojenie a znova ho prepojte s bankou: zostatky pred dňom opätovného prepojenia sa potom budú riadiť jeho transakciami.",
+      "syncRunning": "Pre tento účet prebieha synchronizácia. Skúste to znova po jej dokončení.",
+      "noHistory": "Tento účet zatiaľ nemá históriu zostatku, ktorú by bolo možné prepočítať."
+    }
   },
   "balanceAdjustment": {
     "defaultNote": "Úprava zostatku",
@@ -68,13 +77,11 @@
     "cannotCreateWithParams": "Transakciu so zadanými parametrami sa nepodarilo vytvoriť",
     "idCannotBeChanged": "ID nemožno zmeniť",
     "editReadonlyFields": "Pokus o úpravu polí externého účtu, ktoré sú len na čítanie",
-    "preSeamTimeOnOrAfterLinkDay": "Ručne zadaná transakcia na účte prepojenom s bankou musí mať dátum pred {{date}}, teda pred dňom prepojenia účtu.",
-    "manualRowOnOrAfterLinkDay": "Táto transakcia má dátum od {{date}}, teda od dňa prepojenia účtu s bankou. Od tohto dňa platia záznamy banky, preto ju nemožno upraviť ani zmazať.",
-    "manualRowOnOrAfterLinkDayCreate": "Všetko od {{date}} spravuje banka, preto musí mať ručná transakcia dátum pred {{date}}.",
+    "balanceAdjustmentInBankPeriod": "Úpravu zostatku nemožno presunúť na dátum, ku ktorému zostatok účtu poskytuje banka. Vyberte skorší dátum alebo manuálny účet.",
     "bulkDeleteBankRowsSelected": "Transakcie synchronizované z banky a transakcie s dátumom od dňa prepojenia účtu nemožno zmazať.",
+    "unmatchNotAllowed": "Spárovanie možno zrušiť len pri transakcii zlúčenej s transakciou z banky.",
+    "unmatchSyncRunning": "Tento účet sa synchronizuje s bankou. Skúste to znova po dokončení synchronizácie.",
     "oppositeLegOnBankAccount": "Druhá strana tohto prevodu je na účte prepojenom s bankou, preto tu táto zmena nie je povolená.",
-    "moveAcrossBankLinkedAccount": "Transakciu nemožno presunúť na účet prepojený s bankou ani z neho. Zmažte ju a pridajte znova na druhom účte.",
-    "changeTypeNotAllowed": "Zmena „transactionType\" pri nesystémovom účte nie je povolená",
     "bothRefundFieldsNotAllowed": "Nemožno použiť súčasne „refundedByTxIds\" aj „refundsTargets\". Vyberte jedno z nich, prosím.",
     "oppositeTransactionNotFound": "Opačnú transakciu na aktualizáciu sa nepodarilo nájsť",
     "transactionIdNotExist": "Transakcia so zadaným id neexistuje!",
@@ -117,7 +124,6 @@
     "plannedFlipNotAllowed": "Túto transakciu nemožno zmeniť na plánovanú.",
     "plannedCreatorOnly": "Plánovanú transakciu môže upraviť alebo zmazať len jej tvorca.",
     "manualOnConnectedAccount": "Na účet prepojený s bankou možno pridávať len plánované transakcie. Skutočné transakcie prichádzajú z vašej banky.",
-    "plannedUnflipOnConnectedAccount": "Tento plán je na účte prepojenom s bankou, preto ho vaša banka potvrdí automaticky. Ak ho už neočakávate, zmažte ho.",
     "plannedCannotConfirmPayment": "Plánovaná transakcia nemôže potvrdiť platbu. Počkajte, kým bude potvrdená, a potom ju prepojte.",
     "plannedCannotBeRefundLinked": "Plánovaná transakcia nemôže byť súčasťou prepojenia na vrátenie platby.",
     "paymentLegsNotAllowed": "Medzi viacero účtov možno rozdeliť len bežný príjem alebo výdavok na vlastnom účte. Prevody, vrátenia platieb, plánované transakcie a transakcie rozdelené podľa kategórie nemožno.",
@@ -161,6 +167,7 @@
       "refundNotAllowed": "Transakcie prepojené s vrátením platby nemožno zlučovať ani odstraňovať. Najprv vrátenie platby odpojte.",
       "survivorPending": "Ako ponechanú vyberte zaúčtovanú transakciu. Ak by zostala čakajúca, natrvalo by tak aj ostala.",
       "survivorNotSelected": "Ponechaná transakcia musí byť jednou z vybraných transakcií.",
+      "survivorMustBeBankRow": "Ponechajte transakciu z banky: jej zlúčenie s ručne pridanou transakciou by ju skrylo pred synchronizáciou s bankou.",
       "differentAccounts": "Zlučovať možno len transakcie z rovnakého účtu.",
       "budgetConflict": "Vybrané transakcie patria k rôznym sledovačom. Pred zlúčením zjednoťte ich sledovače.",
       "groupConflict": "Vybrané transakcie patria k rôznym skupinám transakcií. Pred zlúčením zjednoťte ich skupiny.",
@@ -517,8 +524,7 @@
     "transactionTypeValuesNotCovered": "Stĺpec typu transakcie obsahuje hodnoty, ktoré nepokrývajú zoznamy príjmov/výdavkov: {{uncovered}}. Nájdené hodnoty: {{found}}",
     "selectedAccountNotFound": "Vybraný účet sa nenašiel, alebo vám nepatrí.",
     "selectedCategoryNotFound": "Vybraná kategória sa nenašla, alebo vám nepatrí.",
-    "linkedAccountCurrencyMismatch": "Na prepojenie s existujúcim účtom sa musia zhodovať meny: {{mismatches}}. Prepojte účet s rovnakou menou, alebo vytvorte nový.",
-    "bankLinkChangedSinceReview": "Prepojenie jedného z účtov v tomto importe s bankou sa po kontrole zmenilo. Vráťte sa na krok kontroly a spustite ju znova."
+    "linkedAccountCurrencyMismatch": "Na prepojenie s existujúcim účtom sa musia zhodovať meny: {{mismatches}}. Prepojte účet s rovnakou menou, alebo vytvorte nový."
   },
   "ofxImport": {
     "noFileUploaded": "Nebol nahraný žiadny súbor. Odošlite súbor OFX alebo QFX ako surové telo požiadavky.",
@@ -560,12 +566,12 @@
     "crossCurrencyLink": "Účet {{account}} nemožno prepojiť naprieč menami."
   },
   "importExport": {
-    "batchDeleteBankLinkedAccount": "Tento import už nemožno vrátiť späť, keďže jeho účet je teraz pripojený k banke. Zmazanie týchto transakcií by mohlo narušiť synchronizovaný zostatok.",
+    "batchDeleteFirstSyncPending": "Jeden z účtov v tomto importe sa ešte prvýkrát synchronizuje s bankou. Počkajte na dokončenie synchronizácie a potom import vráťte späť.",
     "batchDeleteLinkedLoanTransfer": "Tento import je prepojený so splátkou pôžičky a samostatne ho nemožno vrátiť späť. Ak ho chcete odstrániť, zapnite „zmazať aj prepojené prevodové transakcie\".",
     "batchDeleteInProgress": "Dávka importu sa už maže. Pred spustením ďalšej počkajte, kým sa dokončí.",
     "batchDeleteImportStillRunning": "Tento import ešte prebieha. Pred jeho vrátením počkajte, kým sa dokončí.",
     "batchDeleteInterruptedByServerUpdate": "Aktualizácia servera prerušila mazanie. Časť importu už mohla byť odstránená, zopakujte mazanie a dokončite ho.",
-    "importIntoBankLinkedAccount": "Účet „{{accountName}}\" je pripojený k banke, preto doň nemožno importovať transakcie. Vyberte iný účet, alebo vytvorte nový.",
+    "importTargetFirstSyncPending": "Účet „{{accountName}}“ sa ešte prvýkrát synchronizuje s bankou. Počkajte na dokončenie synchronizácie a potom importujte znova.",
     "statementImportInProgress": "Import výpisu už prebieha. Pred spustením ďalšieho počkajte, kým sa dokončí.",
     "importInterruptedByServerUpdate": "Aktualizácia servera prerušila tento import. Už uložené transakcie zostali zachované. Pred opätovným importom súboru tento import zmažte v sekcii „História importov\", inak sa transakcie zduplikujú.",
     "categoryNameTooLong": "Názov kategórie „{{name}}” je príliš dlhý ({{length}} znakov); maximum je {{max}}.",
@@ -905,7 +911,6 @@
     "nameAlreadyExists": "Šablóna transakcie s týmto názvom už existuje.",
     "amountRequiresAccount": "Sumu možno uložiť len spolu s účtom.",
     "accountNotFound": "Účet sa nenašiel, alebo nepatrí používateľovi.",
-    "accountMustBeSystem": "V šablóne transakcie možno použiť len ručne spravované účty.",
     "accountArchived": "Archivované účty nemožno v šablóne použiť.",
     "categoryNotFound": "Kategória sa nenašla, alebo nepatrí používateľovi.",
     "payeeNotFound": "Protistrana sa nenašla, alebo nepatrí používateľovi.",

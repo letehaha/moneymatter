@@ -98,7 +98,6 @@ export const replayPortfolioValuation = async ({
   baseCurrencyCode,
   snapshotDates,
   extraCurrencyCodes = [],
-  floorHoldingValues = true,
 }: {
   userId: number;
   portfolioIds: string[];
@@ -106,7 +105,6 @@ export const replayPortfolioValuation = async ({
   snapshotDates: string[];
   /** Currencies the caller converts into via `getExchangeRate` beyond those the data itself holds. */
   extraCurrencyCodes?: string[];
-  floorHoldingValues?: boolean;
 }): Promise<PortfolioValuationReplay | null> => {
   const minDate = snapshotDates[0]!;
   const maxDate = snapshotDates[snapshotDates.length - 1]!;
@@ -250,7 +248,6 @@ export const replayPortfolioValuation = async ({
     securitiesById,
     findPriceForDate,
     getExchangeRate,
-    floorValues: floorHoldingValues,
     onMissingPrice: ({ securityId, dateStr }) => {
       unpricedSecurityIds.add(securityId);
       unpricedDates.add(dateStr);

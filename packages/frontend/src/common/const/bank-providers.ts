@@ -8,10 +8,21 @@ export interface ProviderRegion {
   labelKey: string;
 }
 
+export interface ProviderPrice {
+  monthly: number;
+  currency: string;
+  checkedAt: string;
+}
+
+export const SYNCI_DASHBOARD_URL = 'https://app.synci.io';
+
+const PRICES_CHECKED_AT = '2026-12-18';
+
 interface ProviderMetainfo {
   nameKey: string;
   descriptionKey: string;
   pricingLabelKey?: string;
+  price?: ProviderPrice;
   difficultyLabelKey: string;
   difficultyTooltipKey: string;
   pricing?: PricingType;
@@ -56,7 +67,7 @@ export const METAINFO_FROM_TYPE: Record<string, ProviderMetainfo> = {
   [BANK_PROVIDER_TYPE.LUNCHFLOW]: {
     nameKey: 'pages.integrations.providers.lunchflow.name',
     descriptionKey: 'pages.integrations.providers.lunchflow.description',
-    pricingLabelKey: 'pages.integrations.labels.paid',
+    price: { monthly: 2.92, currency: 'USD', checkedAt: PRICES_CHECKED_AT },
     difficultyLabelKey: 'pages.integrations.labels.easySetup',
     difficultyTooltipKey: 'pages.integrations.tooltips.lunchflow',
     pricing: 'paid',
@@ -76,12 +87,22 @@ export const METAINFO_FROM_TYPE: Record<string, ProviderMetainfo> = {
   [BANK_PROVIDER_TYPE.SIMPLEFIN]: {
     nameKey: 'pages.integrations.providers.simplefin.name',
     descriptionKey: 'pages.integrations.providers.simplefin.description',
-    pricingLabelKey: 'pages.integrations.labels.paid',
+    price: { monthly: 1.25, currency: 'USD', checkedAt: PRICES_CHECKED_AT },
     difficultyLabelKey: 'pages.integrations.labels.easySetup',
     difficultyTooltipKey: 'pages.integrations.tooltips.simplefin',
     pricing: 'paid',
     difficulty: 'easy',
     regions: [REGIONS.usa, REGIONS.canada],
+  },
+  [BANK_PROVIDER_TYPE.SYNCI]: {
+    nameKey: 'pages.integrations.providers.synci.name',
+    descriptionKey: 'pages.integrations.providers.synci.description',
+    price: { monthly: 2, currency: 'EUR', checkedAt: PRICES_CHECKED_AT },
+    difficultyLabelKey: 'pages.integrations.labels.easySetup',
+    difficultyTooltipKey: 'pages.integrations.tooltips.synci',
+    pricing: 'paid',
+    difficulty: 'easy',
+    regions: [REGIONS.eu, REGIONS.uk],
   },
   [BANK_PROVIDER_TYPE.AKAHU]: {
     nameKey: 'pages.integrations.providers.akahu.name',
@@ -132,6 +153,7 @@ export const providerMatchesRegionFilter = ({
 export const PROVIDER_DISPLAY_ORDER: readonly string[] = [
   BANK_PROVIDER_TYPE.LUNCHFLOW,
   BANK_PROVIDER_TYPE.SIMPLEFIN,
+  BANK_PROVIDER_TYPE.SYNCI,
   BANK_PROVIDER_TYPE.PLAID,
   BANK_PROVIDER_TYPE.AKAHU,
   BANK_PROVIDER_TYPE.MONOBANK,

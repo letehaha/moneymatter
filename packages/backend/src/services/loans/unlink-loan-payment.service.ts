@@ -1,9 +1,11 @@
 import { ACCOUNT_CATEGORIES, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
+import { getAccountOwnerUserId } from '@models/accounts.model';
 import { findOneTransaction, findTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { lockAccountRow } from '@services/accounts/lock-account-row';
+import { categoryIdOrOwnerDefault } from '@services/categories/owned-category';
 import { withTransaction } from '@services/common/with-transaction';
 
 interface UnlinkLoanPaymentParams {
@@ -68,6 +70,10 @@ const unlinkLoanPaymentImpl = async ({ userId, accountId, transactionId }: Unlin
     userId: sourceLeg.userId,
     transferId: null,
     transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+    categoryId: await categoryIdOrOwnerDefault({
+      categoryId: sourceLeg.categoryId,
+      ownerUserId: await getAccountOwnerUserId({ id: sourceLeg.accountId }),
+    }),
   });
   await Transactions.deleteTransactionById({ id: loanLeg.id, userId: loanLeg.userId });
 

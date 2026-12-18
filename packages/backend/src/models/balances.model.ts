@@ -220,7 +220,7 @@ export default class Balances extends Model {
         // original-tx refAmount
         const balance = (data.externalData as TransactionsAttributes['externalData']).balance;
         if (balance !== undefined) {
-          // The days before a forward-only link belong to the account's manual history.
+          // The days before the link belong to the account's manual history.
           const { findSeamAccount } = await import('@services/balances/revalue-balance-history.service');
           const linkedAccount = await findSeamAccount({ accountId });
           const linkDayStart = linkedAccount && getLinkDayStart({ externalData: linkedAccount.externalData });
@@ -257,7 +257,8 @@ export default class Balances extends Model {
       case ACCOUNT_TYPES.walutomat:
       case ACCOUNT_TYPES.simplefin:
       case ACCOUNT_TYPES.akahu:
-      case ACCOUNT_TYPES.plaid: {
+      case ACCOUNT_TYPES.plaid:
+      case ACCOUNT_TYPES.synci: {
         // No per-tx balance from upstream – only the authoritative end-of-sync
         // `writeBankBalanceWithHistory` writes for these providers. Chart
         // gaps for past days fill in over time as new syncs land each day.

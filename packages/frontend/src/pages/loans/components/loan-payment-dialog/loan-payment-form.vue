@@ -6,6 +6,7 @@ import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.v
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
+import CategorySelectField from '@/components/fields/category-select-field.vue';
 import FormRow from '@/components/dialogs/manage-transaction/components/form-row.vue';
 import { useDeleteTransaction, useSubmitTransaction } from '@/components/dialogs/manage-transaction/composables';
 import { useDefaultPaymentType } from '@/components/dialogs/manage-transaction/composables/use-default-payment-type';
@@ -31,7 +32,9 @@ import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/curre
 import LoanBreakdownPanel from '@/components/common/loan-breakdown-panel.vue';
 import { toNumberOrNull, useLoanBreakdown } from '@/composable/use-loan-breakdown';
 import { NO_LOAN_RULES, getLoanPaymentRules } from '@/common/utils/loan-payment-rules';
-import { useAccountsStore, useCategoriesStore } from '@/stores';
+import { useAccountAccess } from '@/composable/use-account-access';
+import { useAccountsStore, useCategoriesStore, useUserStore } from '@/stores';
+import { findFirstFormattedCategory } from '@/stores/categories/helpers';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
 import { minValue, required } from '@vuelidate/validators';
 import { HandCoinsIcon, InfoIcon, Trash2Icon, UnlinkIcon } from '@lucide/vue';
@@ -54,9 +57,8 @@ const emit = defineEmits<{ 'close-modal': [] }>();
 
 const { t } = useI18n();
 const { txTargetableSourceAccountsActiveFirst, accountsRecord } = storeToRefs(useAccountsStore());
-// `useSubmitTransaction`'s prepopulateForm-style fallbacks need a real FormattedCategory even though
-// loan payments are transfers (categoryId stays null on the wire).
-const { formattedCategories } = storeToRefs(useCategoriesStore());
+const { formattedCategories, isFetched: isCategoriesFetched } = storeToRefs(useCategoriesStore());
+const { user } = storeToRefs(useUserStore());
 
 const isEdit = computed(() => Boolean(props.transaction));
 
@@ -119,6 +121,18 @@ const { data: loansData, isPending: isLoansPending } = useLoans();
 const loanDetails = computed(() => loansData.value?.find((l) => l.id === props.loanAccount.id)?.loanDetails);
 const loanAnchorDate = computed(() => loanDetails.value?.balanceAnchorDate);
 
+// A shared source account files the payment under its owner's categories, so the picker is hidden
+// there and the backend picks the category.
+const { isSharedWithCaller: isSourceShared } = useAccountAccess(() => form.value.account);
+const defaultCategory = computed(() =>
+  findFirstFormattedCategory({
+    categories: formattedCategories.value,
+    ids: [props.transaction?.categoryId, loanDetails.value?.defaultCategoryId, user.value?.defaultCategoryId],
+  }),
+);
+const pickedCategory = ref<FormattedCategory | null>(null);
+const category = computed(() => pickedCategory.value ?? defaultCategory.value);
+
 const {
   principalModel,
   interestModel,
@@ -174,9 +188,8 @@ const isLoading = computed(
     isLoansPending.value,
 );
 
-// `submit` needs a fallback category from the store; keep the button disabled until it hydrates so a
-// fast click after page load doesn't turn into a silent no-op.
-const categoriesReady = computed(() => formattedCategories.value.length > 0);
+// Submitting before the picker's categories load would leave the payment to the backend's fallback.
+const isCategoryPending = computed(() => !isSourceShared.value && !isCategoriesFetched.value);
 
 const validationRules = computed(() => {
   const loanRules = getLoanPaymentRules({
@@ -268,7 +281,7 @@ const paymentType = computed(() =>
     : resolveAccountPaymentType({ account: form.value.account, fallback: defaultPaymentType.value }),
 );
 
-const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCategory }): UI_FORM_STRUCT => ({
+const buildFormStruct = (): UI_FORM_STRUCT => ({
   type: FORM_TYPES.transfer,
   amount: Number(form.value.amount),
   account: form.value.account!,
@@ -284,7 +297,7 @@ const buildFormStruct = ({ fallbackCategory }: { fallbackCategory: FormattedCate
         interest: toNumberOrNull({ value: form.value.interest }),
         countPrincipalAsSpending: countPrincipalAsSpending.value,
       },
-  category: fallbackCategory,
+  category: isSourceShared.value ? null : category.value,
   time: form.value.time,
   paymentType: paymentType.value,
   note: undefined,
@@ -307,13 +320,8 @@ const submit = () => {
   touchField('form.interest');
   if (!isFormValid('form')) return;
 
-  // Transfers persist with `categoryId: null` — `fallbackCategory` only satisfies UI_FORM_STRUCT's
-  // non-nullable type; this guard keeps an unhydrated categories store from smuggling `undefined` through it.
-  const fallbackCategory = formattedCategories.value[0];
-  if (!fallbackCategory) return;
-
   submitMutation.mutate({
-    form: buildFormStruct({ fallbackCategory }),
+    form: buildFormStruct(),
     isFormCreation: !isEdit.value,
     isTransferTx: true,
     isCurrenciesDifferent: isCurrenciesDifferent.value,
@@ -467,6 +475,19 @@ const unlinkPayment = () => {
           />
         </FormRow>
 
+        <FormRow v-if="!isSourceShared">
+          <CategorySelectField
+            :model-value="category"
+            :values="formattedCategories"
+            label-key="name"
+            :clearable="false"
+            :label="$t('dialogs.manageTransaction.form.categoryLabel')"
+            :placeholder="$t('dialogs.manageTransaction.form.selectCategoryPlaceholder')"
+            :disabled="isLoading"
+            @update:model-value="(value) => (pickedCategory = value)"
+          />
+        </FormRow>
+
         <FormRow>
           <DateField
             v-model="form.time"
@@ -491,7 +512,7 @@ const unlinkPayment = () => {
               {{ $t('dialogs.loanPayment.unlinkButton') }}
             </Button>
           </div>
-          <Button class="ml-auto min-w-30" :disabled="isLoading || !categoriesReady" @click="submit">
+          <Button class="ml-auto min-w-30" :disabled="isLoading || isCategoryPending" @click="submit">
             {{
               isLoading
                 ? $t('dialogs.manageTransaction.form.loadingButton')

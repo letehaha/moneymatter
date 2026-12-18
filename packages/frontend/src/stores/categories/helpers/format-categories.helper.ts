@@ -28,6 +28,21 @@ export const findFormattedCategoryById = (categories: FormattedCategory[], id: s
   return null;
 };
 
+/** First of `ids` found in the tree, e.g. a loan payment's own category, then the loan's default, then the user's. */
+export const findFirstFormattedCategory = ({
+  categories,
+  ids,
+}: {
+  categories: FormattedCategory[];
+  ids: (string | null | undefined)[];
+}): FormattedCategory | null => {
+  for (const id of ids) {
+    const match = id ? findFormattedCategoryById(categories, id) : null;
+    if (match) return match;
+  }
+  return null;
+};
+
 export const buildCategoriesObjectGraph = ({
   items,
   order = {},

@@ -23,10 +23,6 @@ export const getHoldingsController = createController(
     params: z.object({ portfolioId: recordId() }),
     query: z.object({
       securityId: recordId().optional(),
-      date: z
-        .string()
-        .optional()
-        .transform((val) => (val ? new Date(val) : undefined)),
     }),
   }),
   async ({ user, params, query }) => {
@@ -34,7 +30,6 @@ export const getHoldingsController = createController(
       userId: user.id,
       portfolioId: params.portfolioId,
       securityId: query.securityId,
-      date: query.date,
     });
 
     return {

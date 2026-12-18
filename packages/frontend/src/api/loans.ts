@@ -48,6 +48,8 @@ export interface CreateLoanPayload {
   securedByAccountId?: string | null;
   countPrincipalAsSpending?: boolean;
   paymentTagIds?: string[];
+  /** Null files payments without a category under the user's default category. */
+  defaultCategoryId?: string | null;
 }
 
 export const createLoan = async (payload: CreateLoanPayload): Promise<LoanApiResponse> => {
@@ -82,6 +84,9 @@ export interface UpdateLoanPayload {
    * Household members' payments keep their own setting.
    */
   applyToExistingPayments?: boolean;
+  defaultCategoryId?: string | null;
+  /** Moves past payments still in the old effective default category (loan's, else user's) to the new one. */
+  recategorizePastPayments?: boolean;
 }
 
 export const updateLoan = async ({ id, ...payload }: UpdateLoanPayload & { id: string }): Promise<LoanApiResponse> => {

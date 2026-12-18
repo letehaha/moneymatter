@@ -280,18 +280,16 @@ export const prepareTxUpdationParams = ({
     if (transferLoan) {
       editionParams.loanInterest = transferLoan.interest;
     }
+    if (editionParams.transferNature === TRANSACTION_TRANSFER_NATURE.transfer_to_loan && category) {
+      editionParams.categoryId = category.id;
+    }
 
     // Clear splits when converting to transfer
     if (transaction.splits && transaction.splits.length > 0) {
       editionParams.splits = null;
     }
   } else {
-    // `category` can legitimately be null when the user is editing a transfer that was
-    // persisted without a categoryId (transfers are created with `categoryId: null` —
-    // see `prepare-tx-creation-params.ts`) and hasn't picked one before submitting the
-    // expense/income conversion. Skip the field rather than dereferencing — the backend
-    // leaves the existing column untouched, and the picker keeps its `formattedCategories[0]`
-    // fallback from `prepopulateForm` so the typical path still sends a valid id.
+    // Null leaves the stored category untouched.
     if (category) {
       editionParams.categoryId = category.id;
     }

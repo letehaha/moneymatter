@@ -11,7 +11,7 @@ import { namespace } from '@models/connection';
 import { findOneTransaction } from '@models/transactions-query';
 import Transactions, { type ManualMatchMarker } from '@models/transactions.model';
 import { getSeamStart, isBeforeSeamStart, SEAM_ACCOUNT_ATTRIBUTES } from '@services/accounts/seam';
-import { addDays, subDays } from 'date-fns';
+import { addDays, max, min, subDays } from 'date-fns';
 import isEqual from 'lodash/isEqual';
 import { Op, Sequelize } from 'sequelize';
 
@@ -24,8 +24,8 @@ const fromDecimal = ({ value }: { value: string | null }) => (value === null ? n
 /**
  * The account owner's live hand-typed row that `incoming` reports, locked for the merge. A
  * recipient's row carries another base currency, so only the owner's rows qualify. `SKIP LOCKED`
- * makes a row another in-flight batch claimed read as "no match". The bank never reports a payment
- * from before the seam, so a row typed there is a separate payment for a bank row from the seam on.
+ * makes a row another in-flight batch claimed read as "no match". A match never crosses the seam:
+ * the merge moves the row to the bank's date.
  */
 export const findManualMatch = async ({
   accountId,
@@ -50,9 +50,10 @@ export const findManualMatch = async ({
     transaction: sequelizeTx,
   });
   const seamStart = account ? getSeamStart({ account }) : null;
-  const windowStart = subDays(time, PLANNED_MATCH_WINDOW_DAYS);
-  const earliest =
-    seamStart && !isBeforeSeamStart({ seamStart, time }) && seamStart > windowStart ? seamStart : windowStart;
+  let earliest = subDays(time, PLANNED_MATCH_WINDOW_DAYS);
+  let latest = addDays(time, PLANNED_MATCH_WINDOW_DAYS);
+  if (seamStart && isBeforeSeamStart({ seamStart, time })) latest = min([latest, new Date(seamStart.getTime() - 1)]);
+  else if (seamStart) earliest = max([earliest, seamStart]);
 
   return findOneTransaction({
     planned: 'exclude',
@@ -67,7 +68,7 @@ export const findManualMatch = async ({
       amount: toMoneyColumnValue({ money: amount }),
       paymentParentId: null,
       time: {
-        [Op.between]: [earliest, addDays(time, PLANNED_MATCH_WINDOW_DAYS)],
+        [Op.between]: [earliest, latest],
       },
       [Op.and]: [
         Sequelize.literal(`"externalData"->'originalSource' IS NULL`),

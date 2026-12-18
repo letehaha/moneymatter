@@ -418,6 +418,10 @@
       "yourCurrencies": "Vaše meny",
       "otherCurrencies": "Ostatné meny"
     },
+    "accountSelect": {
+      "manualAccounts": "Manuálne účty",
+      "connectedAccounts": "Prepojené účty"
+    },
     "comboboxAccounts": {
       "allAccounts": "Všetky účty",
       "account": "účet",

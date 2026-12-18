@@ -212,29 +212,29 @@ describe('Gift subscriptions', () => {
       expect(again.statusCode).toBe(ERROR_CODES.ConflictError);
     });
 
-    it('rejects an unknown code', async () => {
-      const res = await helpers.redeemGift({ code: 'AAAA-BBBB-CCCC' });
-      expect(res.statusCode).toBe(ERROR_CODES.NotFoundError);
-    });
+    it('rejects an unknown code, an expired code and a gift a lifetime plan covers, leaving that code usable', async () => {
+      const unknown = await helpers.redeemGift({ code: 'AAAA-BBBB-CCCC' });
+      expect(unknown.statusCode).toBe(ERROR_CODES.NotFoundError);
 
-    it('rejects a code older than 12 months', async () => {
-      const code = await buyAndReceive();
-      await helpers.backdateGift({ code, sentAt: addMonths(new Date(), -13) });
+      const expiredCode = await buyAndReceive();
+      await helpers.backdateGift({ code: expiredCode, sentAt: addMonths(new Date(), -13) });
+      const expired = await helpers.redeemGift({ code: expiredCode });
+      expect(expired.statusCode).toBe(ERROR_CODES.ValidationError);
 
-      const res = await helpers.redeemGift({ code });
-
-      expect(res.statusCode).toBe(ERROR_CODES.ValidationError);
-    });
-
-    it('rejects a gift that a lifetime plan already covers and leaves the code usable', async () => {
-      const code = await buyAndReceive({ tier: 'essential' });
+      const code = await buyAndReceive({ tier: 'essential', sessionId: 'cs_gift_02', paymentIntentId: 'pi_gift_02' });
       await helpers.setUserBilling({ plan: PLANS.plus });
       expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
 
       await helpers.setUserBilling({ plan: PLANS.essential });
       expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
 
-      await helpers.setUserBilling({ plan: PLANS.early_adopter });
+      await helpers.setUserBilling({ plan: null, lifetimePlan: PLANS.plus });
+      expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
+
+      await helpers.setUserBilling({ lifetimePlan: PLANS.essential });
+      expect((await helpers.redeemGift({ code })).statusCode).toBe(ERROR_CODES.ConflictError);
+
+      await helpers.setUserBilling({ plan: PLANS.early_adopter, lifetimePlan: null });
       expect((await helpers.redeemGift({ code })).statusCode).toBe(200);
     });
 

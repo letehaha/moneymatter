@@ -26,7 +26,16 @@
     "valuationDateTooEarly": "Ein Wert kann nicht für ein Datum vor dem 2000-01-01 festgelegt werden.",
     "valuationDateInFuture": "Ein Wert kann nicht für ein zukünftiges Datum festgelegt werden.",
     "valueTrackedNegativeValue": "Der Wert eines Vermögenswerts kann nicht negativ sein.",
-    "bankLinkImportStillRunning": "Ein Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ein Bankkonto verknüpfst, die Verknüpfung aufhebst, es archivierst oder trennst. Falls der Import abgebrochen wurde, wird diese Sperre 3 Stunden nach Importstart automatisch aufgehoben."
+    "bankLinkImportStillRunning": "Ein Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ein Bankkonto verknüpfst, die Verknüpfung aufhebst, es archivierst oder trennst. Falls der Import abgebrochen wurde, wird diese Sperre 3 Stunden nach Importstart automatisch aufgehoben.",
+    "rebuildBalanceHistory": {
+      "notBankAccount": "Only an account connected to a bank can have its balance history rebuilt.",
+      "alreadyRebuilt": "This account's balance history is already calculated from its transactions.",
+      "linkedAccount": "This account was linked to your bank after you created it, so its earlier balance history already comes from its transactions.",
+      "awaitingFirstSync": "This account's balance history is rebuilt automatically after its first successful sync.",
+      "reconnectedAccount": "This account was disconnected from its bank before, so its balance history can't be rebuilt here. Unlink it and connect it to the bank again: balances before the day you reconnect will then follow its transactions.",
+      "syncRunning": "A sync is running for this account. Try again once it has finished.",
+      "noHistory": "This account has no balance history to rebuild yet."
+    }
   },
   "balanceAdjustment": {
     "defaultNote": "Kontostandsanpassung",
@@ -68,13 +77,11 @@
     "cannotCreateWithParams": "Transaktion kann mit den angegebenen Parametern nicht erstellt werden",
     "idCannotBeChanged": "ID kann nicht geändert werden",
     "editReadonlyFields": "Versuch, schreibgeschützte Felder des externen Kontos zu bearbeiten",
-    "preSeamTimeOnOrAfterLinkDay": "Eine manuelle Transaktion auf einem mit der Bank verknüpften Konto muss auf ein Datum vor {{date}} datiert bleiben, dem Tag, an dem das Konto verknüpft wurde.",
-    "manualRowOnOrAfterLinkDay": "Diese Transaktion ist auf oder nach {{date}} datiert, dem Tag, an dem das Konto mit der Bank verknüpft wurde. Ab diesem Tag zählen die Daten der Bank, daher kann sie nicht bearbeitet oder gelöscht werden.",
-    "manualRowOnOrAfterLinkDayCreate": "Ab {{date}} stammen alle Einträge von deiner Bank, daher muss eine manuelle Transaktion auf ein Datum vor {{date}} datiert sein.",
+    "balanceAdjustmentInBankPeriod": "A balance adjustment can't be moved to a date when the bank provides the account's balance. Pick an earlier date or a manual account.",
     "bulkDeleteBankRowsSelected": "Mit deiner Bank synchronisierte Transaktionen sowie Transaktionen, die auf oder nach dem Tag der Kontoverknüpfung datiert sind, können nicht gelöscht werden.",
+    "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
+    "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
     "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung liegt auf einem mit der Bank verknüpften Konto, daher ist diese Änderung dort nicht erlaubt.",
-    "moveAcrossBankLinkedAccount": "Eine Transaktion kann nicht auf ein mit der Bank verknüpftes Konto verschoben oder von diesem wegbewegt werden. Lösche sie und füge sie auf dem anderen Konto erneut hinzu.",
-    "changeTypeNotAllowed": "Es ist nicht erlaubt, den „transactionType“ eines Nicht-System-Kontos zu ändern",
     "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig \"refundedByTxIds\" und \"refundsTargets\" verwenden. Bitte entscheide dich für eines von beiden.",
     "oppositeTransactionNotFound": "Gegenbuchung zum Aktualisieren wurde nicht gefunden",
     "transactionIdNotExist": "Transaktion mit der angegebenen ID existiert nicht!",
@@ -117,7 +124,6 @@
     "plannedFlipNotAllowed": "Diese Transaktion kann nicht in eine geplante Transaktion umgewandelt werden.",
     "plannedCreatorOnly": "Nur die erstellende Person einer geplanten Transaktion kann diese bearbeiten oder löschen.",
     "manualOnConnectedAccount": "Einem mit der Bank verbundenen Konto können nur geplante Transaktionen hinzugefügt werden. Echte Transaktionen werden von deiner Bank übermittelt.",
-    "plannedUnflipOnConnectedAccount": "Dieser Plan befindet sich auf einem mit der Bank verbundenen Konto und wird daher automatisch von deiner Bank bestätigt. Lösche ihn, wenn er nicht mehr erwartet wird.",
     "plannedCannotConfirmPayment": "Eine geplante Transaktion kann eine Zahlung nicht bestätigen. Warte, bis sie bestätigt wird, und verknüpfe sie dann.",
     "plannedCannotBeRefundLinked": "Eine geplante Transaktion kann nicht Teil einer Rückerstattungsverknüpfung sein.",
     "paymentLegsNotAllowed": "Nur reguläre Einnahmen oder Ausgaben auf deinem eigenen Konto können auf mehrere Konten aufgeteilt werden. Umbuchungen, Rückerstattungen, geplante sowie kategorienübergreifende Transaktionen sind nicht möglich.",
@@ -161,6 +167,7 @@
       "refundNotAllowed": "Mit Rückerstattungen verknüpfte Transaktionen können nicht zusammengeführt oder entfernt werden. Hebe zuerst die Verknüpfung der Rückerstattung auf.",
       "survivorPending": "Wähle die gebuchte Transaktion als diejenige aus, die behalten werden soll. Eine ausstehende Transaktion würde sonst im Status \"ausstehend\" hängen bleiben.",
       "survivorNotSelected": "Die Transaktion, die behalten werden soll, muss eine der ausgewählten Transaktionen sein.",
+      "survivorMustBeBankRow": "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync.",
       "differentAccounts": "Nur Transaktionen vom selben Konto können zusammengeführt werden.",
       "budgetConflict": "Die ausgewählten Transaktionen gehören zu verschiedenen Trackern. Gleiche ihre Tracker vor dem Zusammenführen an.",
       "groupConflict": "Die ausgewählten Transaktionen gehören zu unterschiedlichen Transaktionsgruppen. Passe ihre Gruppen vor dem Zusammenführen an.",
@@ -517,8 +524,7 @@
     "transactionTypeValuesNotCovered": "Die Transaktionstyp-Spalte enthält Werte, die nicht durch Einnahmen-/Ausgabenlisten abgedeckt sind: {{uncovered}}. Gefundene Werte: {{found}}",
     "selectedAccountNotFound": "Das ausgewählte Konto wurde nicht gefunden oder gehört nicht dir.",
     "selectedCategoryNotFound": "Die ausgewählte Kategorie wurde nicht gefunden oder gehört nicht dir.",
-    "linkedAccountCurrencyMismatch": "Währungen müssen übereinstimmen, um ein bestehendes Konto zu verknüpfen: {{mismatches}}. Verknüpfe ein Konto mit derselben Währung oder erstelle ein neues.",
-    "bankLinkChangedSinceReview": "Die Bankverbindung eines Kontos in diesem Import hat sich nach der Überprüfung geändert. Kehre zum Überprüfungsschritt zurück und führe ihn erneut aus."
+    "linkedAccountCurrencyMismatch": "Währungen müssen übereinstimmen, um ein bestehendes Konto zu verknüpfen: {{mismatches}}. Verknüpfe ein Konto mit derselben Währung oder erstelle ein neues."
   },
   "ofxImport": {
     "noFileUploaded": "Es wurde keine Datei hochgeladen. Sende die OFX- oder QFX-Datei als Raw-Request-Body.",
@@ -560,12 +566,12 @@
     "crossCurrencyLink": "Konto {{account}} kann nicht währungsübergreifend verknüpft werden."
   },
   "importExport": {
-    "batchDeleteBankLinkedAccount": "Dieser Import kann nicht mehr rückgängig gemacht werden, da das zugehörige Konto jetzt mit einer Bank verbunden ist. Das Löschen dieser Transaktionen könnte den synchronisierten Saldo verfälschen.",
+    "batchDeleteFirstSyncPending": "An account in this import is still syncing with your bank for the first time. Wait for the sync to finish, then undo the import.",
     "batchDeleteLinkedLoanTransfer": "Dieser Import ist mit einer Kreditrückzahlung verknüpft und kann nicht einzeln rückgängig gemacht werden. Aktiviere „verknüpfte Umbuchungen ebenfalls löschen“, um ihn zu entfernen.",
     "batchDeleteInProgress": "Ein Import-Batch wird bereits gelöscht. Warte, bis der Vorgang abgeschlossen ist, bevor du einen weiteren startest.",
     "batchDeleteImportStillRunning": "Dieser Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ihn rückgängig machst.",
     "batchDeleteInterruptedByServerUpdate": "Ein Server-Update hat den Löschvorgang unterbrochen. Ein Teil des Imports wurde möglicherweise bereits entfernt – lösche ihn erneut, um den Vorgang abzuschließen.",
-    "importIntoBankLinkedAccount": "Das Konto \"{{accountName}}\" ist mit einer Bank verbunden, daher können keine Transaktionen darin importiert werden. Wähle ein anderes Konto oder erstelle ein neues.",
+    "importTargetFirstSyncPending": "\"{{accountName}}\" is still syncing with your bank for the first time. Wait for the sync to finish, then import again.",
     "statementImportInProgress": "Ein Kontoauszugs-Import läuft bereits. Warte, bis dieser abgeschlossen ist, bevor du einen neuen startest.",
     "importInterruptedByServerUpdate": "Ein Server-Update hat diesen Import unterbrochen. Bereits gespeicherte Transaktionen wurden behalten. Lösche diesen Import im \"Importverlauf\", bevor du die Datei erneut importierst, da sie sonst dupliziert werden.",
     "categoryNameTooLong": "Kategoriename \"{{name}}\" ist zu lang ({{length}} Zeichen); das Maximum beträgt {{max}}.",
@@ -905,7 +911,6 @@
     "nameAlreadyExists": "Eine Transaktionsvorlage mit diesem Namen existiert bereits.",
     "amountRequiresAccount": "Ein Betrag kann nur zusammen mit einem Konto gespeichert werden.",
     "accountNotFound": "Konto nicht gefunden oder gehört nicht zum Nutzer.",
-    "accountMustBeSystem": "In einer Transaktionsvorlage können nur manuell verwaltete Konten verwendet werden.",
     "accountArchived": "Archivierte Konten können nicht in einer Vorlage verwendet werden.",
     "categoryNotFound": "Kategorie nicht gefunden oder gehört nicht zum Nutzer.",
     "payeeNotFound": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Benutzer.",

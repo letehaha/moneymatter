@@ -98,6 +98,7 @@ export const createLoanBodyFields = {
   securedByAccountId: clearableRecordId(),
   countPrincipalAsSpending: z.boolean().optional(),
   paymentTagIds: paymentTagIdsSchema(),
+  defaultCategoryId: clearableRecordId(),
 };
 
 export const createLoanBodySchema = z.object(createLoanBodyFields).transform((body) =>
@@ -143,6 +144,10 @@ export const updateLoanBodyFields = {
   // Writes the loan's (possibly just changed) `countPrincipalAsSpending` onto every payment to it
   // in the loan currency.
   applyToExistingPayments: z.boolean().optional(),
+  defaultCategoryId: clearableRecordId(),
+  // Moves this loan's payments in the old effective default category (the loan's, else the
+  // user's) to the new one. Acts only when `defaultCategoryId` changes it.
+  recategorizePastPayments: z.boolean().optional(),
 };
 
 export const updateLoanBodySchema = z
@@ -154,6 +159,10 @@ export const updateLoanBodySchema = z
     message:
       'currentBalanceAsOf requires currentBalance: the anchor date re-states the outstanding amount as-of that date',
     path: ['currentBalanceAsOf'],
+  })
+  .refine((data) => data.recategorizePastPayments === undefined || data.defaultCategoryId !== undefined, {
+    message: 'recategorizePastPayments requires defaultCategoryId: it moves payments to the new default category',
+    path: ['recategorizePastPayments'],
   })
   .transform((body) =>
     toMoneyFields({ body, keys: ['currentBalance', 'minPayment', 'plannedPayment', 'fixedPrincipal'] as const }),

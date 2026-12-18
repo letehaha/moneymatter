@@ -7,6 +7,8 @@ import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { withAccountSyncLock } from '@root/services/bank-data-providers/connection/sync-transactions-for-account';
 import { bankProviderRegistry } from '@root/services/bank-data-providers/registry';
+import { getLinkedAt } from '@services/accounts/seam';
+import { isAwaitingFirstLinkSync } from '@services/import-export/core/assert-import-target-sync-settled';
 import { addYears, max, min } from 'date-fns';
 import { z } from 'zod';
 
@@ -61,23 +63,14 @@ export default createController(
       });
     }
 
-    // Check if account was linked using forward-only strategy and block historical loads before linkedAt
-    const accountExternalData = account.externalData || {};
-    const bankConnectionMetadata = accountExternalData.bankConnection;
     let fromDate = new Date(from);
-
-    if (bankConnectionMetadata?.linkedAt && bankConnectionMetadata?.linkingStrategy === 'forward-only') {
-      const linkedAt = new Date(bankConnectionMetadata.linkedAt);
-
-      // "All available" on a forward-only account means everything since the link.
+    // The link absorb measures the gap from the rows present when it runs, so rows from before the
+    // link must wait until the first sync has run it.
+    const linkedAt = getLinkedAt({ externalData: account.externalData });
+    if (linkedAt && isAwaitingFirstLinkSync({ account })) {
       if (allHistory) fromDate = max([fromDate, linkedAt]);
       else if (fromDate < linkedAt) {
-        throw new ValidationError({
-          message: t({
-            key: 'bankDataProviders.cannotLoadBeforeLinkDate',
-            variables: { linkedAt: linkedAt.toISOString() },
-          }),
-        });
+        throw new ValidationError({ message: t({ key: 'bankDataProviders.loadBeforeLinkAwaitingFirstSync' }) });
       }
     }
 

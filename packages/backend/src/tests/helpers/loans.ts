@@ -192,6 +192,7 @@ export const buildLoanPaymentPayload = ({
   time,
   countPrincipalAsSpending,
   loanInterest,
+  omitCategory,
 }: {
   accountId: string;
   loanId: string;
@@ -201,6 +202,8 @@ export const buildLoanPaymentPayload = ({
   time?: string;
   countPrincipalAsSpending?: boolean;
   loanInterest?: number;
+  /** Sends no `categoryId`, unlike the default `buildTransactionPayload`, which sends the default category. */
+  omitCategory?: boolean;
 }) => ({
   ...buildTransactionPayload({
     accountId: accountId as RecordId,
@@ -214,6 +217,7 @@ export const buildLoanPaymentPayload = ({
   destinationAmount: principal,
   ...(countPrincipalAsSpending !== undefined ? { countPrincipalAsSpending } : {}),
   ...(loanInterest !== undefined ? { loanInterest } : {}),
+  ...(omitCategory ? { categoryId: undefined } : {}),
 });
 
 export const payLoan = async (params: Parameters<typeof buildLoanPaymentPayload>[0]) => {

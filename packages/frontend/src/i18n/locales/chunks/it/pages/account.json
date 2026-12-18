@@ -13,6 +13,14 @@
         "resetToast": "Logo rimosso",
         "error": "Aggiornamento del logo del conto non riuscito"
       },
+      "rebuildBalanceHistory": {
+        "title": "Ricostruisci lo storico dei saldi",
+        "description": "Ricalcolare i saldi passati dalle transazioni di questo conto, in modo che i grafici del saldo e del patrimonio netto includano lo storico aggiunto manualmente.",
+        "confirmTitle": "Ricostruire lo storico dei saldi?",
+        "confirmText": "I saldi precedenti al primo saldo segnalato dalla banca verranno ricalcolati dalle transazioni di questo conto. I saldi segnalati dalla banca, compreso quello di oggi, non cambieranno. L'operazione non può essere annullata.",
+        "success": "Storico dei saldi ricostruito",
+        "error": "Impossibile ricostruire lo storico dei saldi. Riprovare."
+      },
       "valueChart": {
         "title": "Valore nel tempo",
         "ariaLabel": "Grafico del valore del conto nel tempo",
@@ -117,7 +125,20 @@
         "connectionHistorySaved": "Lo storico della connessione verrà salvato per un eventuale ricollegamento futuro",
         "confirmAccountName": "Digitare il nome del conto per confermare:",
         "collapsedDescription": "Converte in conto di sistema: la sincronizzazione automatica si interrompe, tutti i dati vengono conservati.",
-        "collapsedNote": "È possibile ricollegarlo in seguito da questa scheda."
+        "collapsedNote": "È possibile ricollegarlo in seguito da questa scheda.",
+        "residual": {
+          "loadFailed": "Impossibile verificare il saldo.",
+          "differenceLine": "La somma delle transazioni non corrisponde al saldo della banca. Differenza: {amount}.",
+          "manualRowsTitle": "Transazioni aggiunte mentre la banca era collegata",
+          "manualRowsSummary": "{count} transazione è stata aggiunta o importata mentre la banca era collegata. | {count} transazioni sono state aggiunte o importate mentre la banca era collegata.",
+          "viewManualRows": "Visualizza tutto",
+          "andMore": "e altre {count}",
+          "question": "Come correggere la differenza?",
+          "adjustmentLabel": "Aggiungi una rettifica del saldo",
+          "adjustmentHint": "Verrà aggiunta una transazione di rettifica del saldo, in modo che il saldo di oggi corrisponda a quello reale. Le transazioni aggiunte mentre la banca era collegata non hanno modificato il saldo, perché era gestito dalla banca.",
+          "openingLabel": "Modifica il saldo iniziale",
+          "openingHint": "Verrà modificato il saldo iniziale. Tutti i saldi passati cambieranno di conseguenza, in modo che il saldo di oggi corrisponda a quello reale."
+        }
       },
       "deletion": {
         "success": "Conto {accountName} rimosso con successo",
@@ -285,7 +306,7 @@
         "externalAccount": "Conto esterno:",
         "difference": "Differenza",
         "residualTitle": "Come gestire la differenza?",
-        "residualAdjustmentLabel": "Aggiungi una correzione del saldo",
+        "residualAdjustmentLabel": "Aggiungi una rettifica del saldo",
         "residualAdjustmentDescription": "Aggiunge una transazione di rettifica del saldo con data odierna. I saldi passati restano esattamente come sono.",
         "residualOpeningLabel": "Modifica il saldo iniziale",
         "residualOpeningDescription": "Sposta il saldo iniziale del conto della differenza, quindi cambiano anche tutti i saldi passati. Scegliere questa opzione se mancano transazioni all'inizio dello storico.",

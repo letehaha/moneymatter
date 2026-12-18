@@ -301,12 +301,14 @@ const getAccountBalancePartitions = async ({
   to,
   includeCreditLimit,
   decimals,
+  timezone,
 }: {
   userId: number;
   from: string;
   to: string;
   includeCreditLimit: boolean;
   decimals: number;
+  timezone?: string;
 }) => {
   const accounts = await Accounts.findAll({
     where: { userId, excludeFromStats: false },
@@ -340,6 +342,7 @@ const getAccountBalancePartitions = async ({
     from,
     to,
     decimals,
+    timezone,
     resolvedAccountIds: [...new Set([...cashIds, ...realAssetIds, ...liabilityIds])],
   });
 
@@ -388,10 +391,12 @@ export const getCombinedBalanceHistory = async ({
   includeCreditLimit = false,
   decimals,
   baseCurrencyCode,
+  timezone,
 }: {
   userId: number;
   from?: string;
   to?: string;
+  timezone?: string;
   includeCreditLimit?: boolean;
   /** Decimals of the base currency: the minor-unit scale every series is summed at. */
   decimals: number;
@@ -425,7 +430,7 @@ export const getCombinedBalanceHistory = async ({
       );
 
       return Promise.all([
-        getAccountBalancePartitions({ userId, from: minDate, to: maxDate, includeCreditLimit, decimals }),
+        getAccountBalancePartitions({ userId, from: minDate, to: maxDate, includeCreditLimit, decimals, timezone }),
         calculateVehiclesBalanceHistory({ userId, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),
         calculatePortfolioBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),
         calculateVentureBalanceHistory({ userId, minDate, maxDate, uniqueDates, userBaseCurrencyPromise, decimals }),

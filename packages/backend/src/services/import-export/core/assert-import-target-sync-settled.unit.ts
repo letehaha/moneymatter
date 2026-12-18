@@ -35,7 +35,6 @@ const linkedAccount = ({
   externalData: {
     bankConnection: {
       linkedAt: '2025-11-08T09:00:00.000Z',
-      linkingStrategy: 'forward-only',
       balanceReconciliation: { pendingAbsorb },
     },
   },

@@ -8,6 +8,7 @@ import { captureException, setSentryUser } from '@js/utils/sentry';
 import { enforceReadOnly } from '@middlewares/entitlements';
 import { getOAuthApiRouteScope } from '@middlewares/oauth-api-routes';
 import Users from '@models/users.model';
+import { ENTITLEMENT_USER_ATTRIBUTES, type EntitlementUser } from '@services/entitlements/resolve-entitlements.service';
 import { McpAuthInfo, verifyMcpToken } from '@services/mcp/auth';
 import { recordUserActiveDay } from '@services/user-activity/record-user-active-day';
 import { APIError } from 'better-auth';
@@ -15,13 +16,10 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { NextFunction, Request, Response } from 'express';
 import type { WhereOptions } from 'sequelize';
 
-export type AppUser = Pick<
-  Users,
-  'username' | 'id' | 'authUserId' | 'role' | 'plan' | 'trialEndsAt' | 'firstBudgetPlanAt'
->;
+export type AppUser = Pick<Users, 'username' | 'authUserId'> & EntitlementUser;
 
 /** Versioned: entries written with an older `AppUser` shape must not be read after deploy. */
-export const APP_USER_CACHE_KEY_PREFIX = 'auth_user:v3:';
+export const APP_USER_CACHE_KEY_PREFIX = 'auth_user:v4:';
 
 const appUserCache = new CacheClient<AppUser>({
   ttl: 60, // 60 seconds
@@ -31,7 +29,7 @@ const appUserCache = new CacheClient<AppUser>({
 export const findAppUser = ({ where }: { where: WhereOptions<Users> }) =>
   Users.findOne({
     where,
-    attributes: ['username', 'id', 'authUserId', 'role', 'plan', 'trialEndsAt', 'firstBudgetPlanAt'],
+    attributes: ['username', 'authUserId', ...ENTITLEMENT_USER_ATTRIBUTES],
     raw: true,
   }) as Promise<AppUser | null>;
 

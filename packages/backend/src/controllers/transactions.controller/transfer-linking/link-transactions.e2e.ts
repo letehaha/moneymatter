@@ -1,4 +1,4 @@
-import { TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, TRANSACTION_TRANSFER_NATURE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { faker } from '@faker-js/faker';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -401,28 +401,28 @@ describe('link transactions between each other', () => {
 describe('unlink transfer transactions', () => {
   it('unlink system transactions', async () => {
     // Firstly create two transfer transactions
-    const accountA = await helpers.createAccount({ raw: true });
-    const accountB = await helpers.createAccount({ raw: true });
+    const [accountA, accountB, groceries, userDefaultCategoryId] = await Promise.all([
+      helpers.createAccount({ raw: true }),
+      helpers.createAccount({ raw: true }),
+      helpers.addCustomCategory({ name: 'Groceries', color: '#00aa00', raw: true }),
+      helpers.getUserDefaultCategoryId(),
+    ]);
+    const createTransfer = async ({ categoryId }: { categoryId?: RecordId }) => {
+      const [base, opposite] = await helpers.createTransaction({
+        payload: {
+          ...helpers.buildTransactionPayload({ accountId: accountA.id }),
+          categoryId,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAmount: faker.number.int({ max: 1000 }) * 1000,
+          destinationAccountId: accountB.id,
+        },
+        raw: true,
+      });
+      return [base.id, opposite!.id];
+    };
 
-    await helpers.createTransaction({
-      payload: {
-        ...helpers.buildTransactionPayload({ accountId: accountA.id }),
-        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
-        destinationAmount: faker.number.int({ max: 1000 }) * 1000,
-        destinationAccountId: accountB.id,
-      },
-      raw: true,
-    });
-
-    await helpers.createTransaction({
-      payload: {
-        ...helpers.buildTransactionPayload({ accountId: accountA.id }),
-        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
-        destinationAmount: faker.number.int({ max: 1000 }) * 1000,
-        destinationAccountId: accountB.id,
-      },
-      raw: true,
-    });
+    const uncategorizedIds = await createTransfer({ categoryId: undefined });
+    const groceriesIds = await createTransfer({ categoryId: groceries.id });
 
     // Now unlink them
     const transactions = await helpers.getTransactions({ raw: true });
@@ -443,8 +443,29 @@ describe('unlink transfer transactions', () => {
         transferId: expect.toBeAnythingOrNull(),
         transferNature: expect.toBeAnythingOrNull(),
         updatedAt: expect.toBeAnythingOrNull(),
+        categoryId: uncategorizedIds.includes(tx.id) ? null : tx.categoryId,
       });
     });
+
+    // An uncategorized row is filed under the owner's default category; a set category stays.
+    const categoryOf = (id: string) => updatedTransactions.find((tx) => tx.id === id)?.categoryId;
+    expect({ uncategorized: uncategorizedIds.map(categoryOf), groceries: groceriesIds.map(categoryOf) }).toEqual({
+      uncategorized: [userDefaultCategoryId, userDefaultCategoryId],
+      groceries: [groceries.id, groceries.id],
+    });
+
+    // Same through PUT transferNature: not_transfer.
+    const [putBaseId, putOppositeId] = await createTransfer({ categoryId: undefined });
+    await helpers.updateTransaction({
+      id: putBaseId!,
+      payload: { transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer },
+      raw: true,
+    });
+    const afterPut = await helpers.getTransactions({ raw: true });
+    expect([putBaseId, putOppositeId].map((id) => afterPut.find((tx) => tx.id === id)?.categoryId)).toEqual([
+      userDefaultCategoryId,
+      userDefaultCategoryId,
+    ]);
   });
 
   it('unlink external transactions', async () => {

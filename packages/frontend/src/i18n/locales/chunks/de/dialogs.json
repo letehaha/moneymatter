@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Hält diese Transaktion aus den Analyseberichten, Dashboard-Widgets, Budgetplänen und Trackern heraus. Sie zählt weiterhin zu deinem Kontostand und bleibt in der Transaktionsliste.",
         "plannedUnavailableNotification": "Geplante Transaktionen sind hier nicht verfügbar, daher wurde die Option deaktiviert.",
         "plannedTooltip": "Erfasse eine anstehende Transaktion. Dein Kontostand bleibt unverändert, bis sie ausgeführt wird.",
-        "plannedConnectedAccountTooltip": "Nur geplante Transaktionen können sich auf einem mit der Bank verbundenen Konto befinden. Das Deaktivieren löscht das Konto und das Datum.",
         "plannedConfirmTooltip": "Deaktiviere dies, sobald das Geld geflossen ist — beim Speichern wird es deinem Kontostand gutgeschrieben.",
-        "plannedAccountsUnlockedHint": "Mit der Bank verbundene Konten sind jetzt auswählbar",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Zukünftige Datumsangaben freigeschaltet",
         "datetimeLabel": "Datum & Uhrzeit",
         "splitInfo": "Aufgeteilt auf {count} Kategorien",
@@ -289,6 +289,14 @@
             "submit": "{count} Transaktion verknüpfen | {count} Transaktionen verknüpfen"
           }
         }
+      },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Filter auswählen",

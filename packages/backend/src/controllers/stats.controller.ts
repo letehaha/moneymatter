@@ -51,8 +51,8 @@ const balanceHistorySchema = z.object({
   query: withDateOrder(z.object({ ...dateRange(), accountId: recordId().optional() })),
 });
 
-export const getBalanceHistory = createController(balanceHistorySchema, async ({ user, query }) => ({
-  data: await getBalanceHistoryReport({ userId: user.id, ...query }),
+export const getBalanceHistory = createController(balanceHistorySchema, async ({ user, query, req }) => ({
+  data: await getBalanceHistoryReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 const totalBalanceSchema = z.object({
@@ -61,8 +61,8 @@ const totalBalanceSchema = z.object({
   }),
 });
 
-export const getTotalBalance = createController(totalBalanceSchema, async ({ user, query }) => ({
-  data: await getTotalBalanceReport({ userId: user.id, date: query.date }),
+export const getTotalBalance = createController(totalBalanceSchema, async ({ user, query, req }) => ({
+  data: await getTotalBalanceReport({ userId: user.id, date: query.date, timezone: await requestTimezone({ req }) }),
 }));
 
 const spendingsByCategoriesSchema = z.object({
@@ -142,9 +142,16 @@ const combinedBalanceHistorySchema = z.object({
   query: withDateOrder(z.object({ ...dateRange() })),
 });
 
-export const getCombinedBalanceHistory = createController(combinedBalanceHistorySchema, async ({ user, query }) => ({
-  data: await getCombinedBalanceHistoryReport({ userId: user.id, ...query }),
-}));
+export const getCombinedBalanceHistory = createController(
+  combinedBalanceHistorySchema,
+  async ({ user, query, req }) => ({
+    data: await getCombinedBalanceHistoryReport({
+      userId: user.id,
+      ...query,
+      timezone: await requestTimezone({ req }),
+    }),
+  }),
+);
 
 const cashFlowSchema = z.object({
   query: withDateOrder(
@@ -178,8 +185,8 @@ const netWorthDriversSchema = z.object({
   ),
 });
 
-export const getNetWorthDrivers = createController(netWorthDriversSchema, async ({ user, query }) => ({
-  data: await getNetWorthDriversReport({ userId: user.id, ...query }),
+export const getNetWorthDrivers = createController(netWorthDriversSchema, async ({ user, query, req }) => ({
+  data: await getNetWorthDriversReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 const netWorthHistorySchema = z.object({
@@ -193,8 +200,8 @@ const netWorthHistorySchema = z.object({
   ),
 });
 
-export const getNetWorthHistory = createController(netWorthHistorySchema, async ({ user, query }) => ({
-  data: await getNetWorthHistoryReport({ userId: user.id, ...query }),
+export const getNetWorthHistory = createController(netWorthHistorySchema, async ({ user, query, req }) => ({
+  data: await getNetWorthHistoryReport({ userId: user.id, ...query, timezone: await requestTimezone({ req }) }),
 }));
 
 const investmentContributionsSchema = z.object({

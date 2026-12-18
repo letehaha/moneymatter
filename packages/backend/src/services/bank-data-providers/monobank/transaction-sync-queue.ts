@@ -18,6 +18,7 @@ import { redisClient } from '@root/redis-client';
 import { runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { isLinkedToBank, lockLinkedBankAccount } from '@services/accounts/lock-account-row';
 import { stampBankHistorySeam } from '@services/accounts/rebuild-balance-history';
+import { getLinkDayStart, isBeforeSeamStart } from '@services/accounts/seam';
 import { runWithBalanceRevalueBatch } from '@services/balances/revalue-balance-history.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
@@ -290,11 +291,21 @@ function buildJobProcessor({ queueName, queue }: { queueName: string; queue: Que
                   ['time', 'DESC'],
                   ['createdAt', 'DESC'],
                 ],
-                attributes: ['externalData'],
+                attributes: ['externalData', 'time'],
                 raw: true,
               });
 
-              if (newestTransactionInDb) {
+              // A bank row from before the link carries a past balance, never today's.
+              const linkDayStart = getLinkDayStart({ externalData: account.externalData });
+              if (
+                newestTransactionInDb &&
+                linkDayStart &&
+                isBeforeSeamStart({ seamStart: linkDayStart, time: newestTransactionInDb.time })
+              ) {
+                logger.info(
+                  `Batch ${batchIndex + 1}/${totalBatches}: account ${accountId} has no bank row from the link on, balance left as is`,
+                );
+              } else if (newestTransactionInDb) {
                 const balanceFromExternalData = newestTransactionInDb.externalData?.balance;
 
                 logger.info(
@@ -829,7 +840,7 @@ export async function queueTransactionSync(params: {
   // Generate unique group ID for this sync operation
   const jobGroupId = `${userId}-${accountId}-${Date.now()}`;
 
-  // An empty window (from >= to, e.g. the forward-only clamp) enqueues no
+  // An empty window (from >= to, e.g. the link-date clamp) enqueues no
   // batches, so no worker completion ever fires: finalize here or the account
   // sits in QUEUED forever and a pending link absorb never runs.
   if (chunks.length === 0) {

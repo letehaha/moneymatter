@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Esclude questa transazione dai report di analisi, dai widget della dashboard, dai Budget e dai Tracker. Continua a essere conteggiata nel saldo e resta nell'elenco delle transazioni.",
         "plannedUnavailableNotification": "Le transazioni pianificate non sono disponibili qui, quindi l'opzione è stata disattivata.",
         "plannedTooltip": "Registrare una transazione futura. Il saldo resta invariato finché non viene eseguita.",
-        "plannedConnectedAccountTooltip": "Su un conto collegato alla banca possono esserci solo transazioni pianificate. Disattivando questa opzione, conto e data vengono azzerati.",
         "plannedConfirmTooltip": "Disattivare una volta che il denaro è stato trasferito: il salvataggio lo registra nel saldo.",
-        "plannedAccountsUnlockedHint": "Ora è possibile selezionare i conti collegati alla banca",
+        "bankOwnsBalanceHint": "Il saldo di questo conto è impostato dalla banca, quindi questa transazione non lo modificherà. Se la banca la segnala in seguito, le due vengono unite.",
+        "bankOwnsBalanceNoMergeHint": "Il saldo di questo conto è impostato dalla banca, quindi questa transazione non lo modificherà.",
         "plannedDatesUnlockedHint": "Date future sbloccate",
         "datetimeLabel": "Data e ora",
         "splitInfo": "Suddivisa in {count} categorie",
@@ -289,6 +289,14 @@
             "submit": "Collega {count} transazione | Collega {count} transazioni"
           }
         }
+      },
+      "manualMatch": {
+        "description": "La banca ha segnalato questa transazione, che è stata quindi unita a quella aggiunta manualmente.",
+        "unmatch": "Annulla abbinamento",
+        "confirmTitle": "Annullare l'abbinamento di questa transazione?",
+        "confirmDescription": "La transazione originale verrà ripristinata così come era stata inserita e quella della banca comparirà separatamente. Le due non verranno più unite.",
+        "success": "Le due transazioni sono di nuovo separate.",
+        "error": "Impossibile annullare l'abbinamento di questa transazione. Riprovare."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Selezionare i filtri",

@@ -89,7 +89,7 @@
                   {{ selectedValue?.name || placeholder }}
                 </span>
                 <span
-                  v-if="selectedValue && !disabled"
+                  v-if="selectedValue && !disabled && clearable"
                   role="button"
                   tabindex="0"
                   class="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
@@ -181,7 +181,7 @@
               {{ selectedValue?.name || placeholder }}
             </span>
             <button
-              v-if="selectedValue && !disabled"
+              v-if="selectedValue && !disabled && clearable"
               type="button"
               class="text-muted-foreground hover:text-foreground shrink-0"
               :aria-label="$t('fields.categorySelect.clearSelectionLabel')"
@@ -310,6 +310,7 @@ const props = withDefaults(
     /** Left out of the default list, still found by search. */
     unlistedIds?: Set<string>;
     size?: ControlSize;
+    clearable?: boolean;
   }>(),
   {
     label: undefined,
@@ -322,6 +323,7 @@ const props = withDefaults(
     popoverClassName: undefined,
     unlistedIds: undefined,
     size: 'default',
+    clearable: true,
   },
 );
 

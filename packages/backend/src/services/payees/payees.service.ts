@@ -11,7 +11,6 @@ import {
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
-import Categories from '@models/categories.model';
 import { connection } from '@models/connection';
 import PayeeAliases from '@models/payee-aliases.model';
 import PayeeTags from '@models/payee-tags.model';
@@ -28,6 +27,7 @@ import {
   enqueueLogoResolutionAfterCommit,
   applyManualLogoWrite,
 } from '@services/brand-logos';
+import { assertCategoryOwnedByUser } from '@services/categories/owned-category';
 import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { excludeFromStatsSql } from '@services/stats/stats-transactions';
@@ -44,22 +44,6 @@ import { getPayeeStatsMap, PayeeStatsRow } from './payee-stats';
 const MAX_LIST_LIMIT = 200;
 const DEFAULT_LIST_LIMIT = 50;
 const AUTOCOMPLETE_LIMIT = 20;
-
-async function assertCategoryOwnedByUser({
-  userId,
-  categoryId,
-}: {
-  userId: number;
-  categoryId: string;
-}): Promise<void> {
-  const category = await Categories.findOne({
-    where: { id: categoryId, userId },
-    attributes: ['id'],
-  });
-  if (!category) {
-    throw new ValidationError({ message: t({ key: 'payees.defaultCategoryNotOwned' }) });
-  }
-}
 
 /**
  * Lazy-on-read logo backfill for Payees with `logoSource IS NULL`.

@@ -40,6 +40,7 @@ const PROVIDER_TO_ANALYTICS_TYPE: Record<BANK_PROVIDER_TYPE, BankProvider> = {
   [BANK_PROVIDER_TYPE.SIMPLEFIN]: 'simplefin',
   [BANK_PROVIDER_TYPE.AKAHU]: 'akahu',
   [BANK_PROVIDER_TYPE.PLAID]: 'plaid',
+  [BANK_PROVIDER_TYPE.SYNCI]: 'synci',
 };
 
 /**
@@ -237,7 +238,6 @@ const createAccountsForConnection = withTransaction(
         const bankConnection: AccountExternalData['bankConnection'] = relinkBankBalance
           ? {
               linkedAt: new Date().toISOString(),
-              linkingStrategy: 'forward-only',
               balanceReconciliation: {
                 systemBalance: existingAccount.currentBalance.toNumber(),
                 externalBalance: relinkBankBalance.toNumber(),

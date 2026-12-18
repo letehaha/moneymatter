@@ -262,6 +262,45 @@
         </article>
       </div>
 
+      <section v-if="view.lifetimeOffer" class="border-primary/45 bg-card grid gap-3 rounded-lg border px-4 py-3.5">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span class="bg-primary/10 text-primary-text flex size-10 shrink-0 items-center justify-center rounded-md">
+            <InfinityIcon class="size-5" />
+          </span>
+          <div class="grid min-w-0 flex-1 basis-56 gap-0.5">
+            <strong class="font-bold">{{ $t('settings.planBilling.lifetime.title') }}</strong>
+            <span class="text-muted-foreground text-sm">
+              {{
+                $t(
+                  view.lifetimeOffer.regularPrice
+                    ? 'settings.planBilling.lifetime.earlyAdopterNote'
+                    : 'settings.planBilling.lifetime.note',
+                )
+              }}
+            </span>
+          </div>
+          <div class="flex shrink-0 items-center gap-4">
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <s v-if="view.lifetimeOffer.regularPrice" class="text-muted-foreground font-semibold">
+                {{ formatUsd(view.lifetimeOffer.regularPrice) }}
+              </s>
+              <span class="text-xl font-extrabold tracking-tight">{{ formatUsd(view.lifetimeOffer.price) }}</span>
+              <span class="text-muted-foreground text-sm">{{ $t('settings.planBilling.lifetime.once') }}</span>
+            </div>
+            <Button :disabled="opening !== null" @click="handleBuyLifetime({ tier: view.lifetimeOffer.tier })">
+              <LoaderCircleIcon v-if="opening === 'lifetime'" class="size-4 animate-spin" />
+              {{ $t('settings.planBilling.lifetime.buy') }}
+            </Button>
+          </div>
+        </div>
+        <p
+          v-if="view.lifetimeOffer.renewalWarning"
+          class="bg-warning-text/10 text-warning-text rounded-md px-3 py-2.5 text-sm"
+        >
+          {{ view.lifetimeOffer.renewalWarning }}
+        </p>
+      </section>
+
       <p class="text-muted-foreground text-xs">
         {{ $t('settings.planBilling.priceNote') }}
       </p>
@@ -292,7 +331,7 @@
 </template>
 
 <script setup lang="ts">
-import { createBillingCheckout, createBillingPortalSession, redeemGift } from '@/api/billing';
+import { createBillingCheckout, createBillingPortalSession, createLifetimeCheckout, redeemGift } from '@/api/billing';
 import {
   DISPLAY_PRICES,
   FEATURE_KEYS,
@@ -317,7 +356,7 @@ import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { API_ERROR_CODES, BILLING_CYCLES, type BillingCycle, type BillingTier } from '@bt/shared/types';
-import { CheckIcon, ClockIcon, LoaderCircleIcon, TagIcon } from '@lucide/vue';
+import { CheckIcon, ClockIcon, InfinityIcon, LoaderCircleIcon, TagIcon } from '@lucide/vue';
 import { useNow } from '@vueuse/core';
 import { isFuture } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -325,7 +364,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import { type Translate, buildPlanBillingView, formatUsd } from './view-model';
+import { type PendingCheckout, type Translate, buildPlanBillingView, formatUsd } from './view-model';
 
 const CHECKOUT_POLL_INTERVAL_MS = 2000;
 const CHECKOUT_POLL_ATTEMPTS = 15;
@@ -338,15 +377,18 @@ const { addErrorNotification, addSuccessNotification } = useNotificationCenter()
 const userStore = useUserStore();
 const { entitlements, trialDaysLeft } = storeToRefs(userStore);
 
-const opening = ref<BillingTier | 'portal' | null>(null);
-const checkoutSucceeded = ref(route.query.checkout === 'success');
+const opening = ref<BillingTier | 'portal' | 'lifetime' | null>(null);
+const checkoutReturn = route.query.checkout;
+const pendingCheckout = ref<PendingCheckout | null>(
+  checkoutReturn === 'success' ? 'subscription' : checkoutReturn === 'lifetime' ? 'lifetime' : null,
+);
 const activationOutcome = ref<'timedOut' | 'unreachable' | null>(null);
 const selectedCycle = ref<BillingCycle>('year');
 const giftCode = ref(typeof route.query.gift === 'string' ? route.query.gift : '');
 const redeeming = ref(false);
 const now = useNow({ interval: 60_000 });
 const showReadOnlyHelp = computed(
-  () => Boolean(entitlements.value?.readOnly) && !checkoutSucceeded.value && !activationOutcome.value,
+  () => Boolean(entitlements.value?.readOnly) && !pendingCheckout.value && !activationOutcome.value,
 );
 
 // Entitlements arrive after the first render, so the toggle follows the paid cycle once it lands.
@@ -365,7 +407,7 @@ const view = computed(() =>
   buildPlanBillingView({
     entitlements: entitlements.value,
     selectedCycle: selectedCycle.value,
-    checkoutSucceeded: checkoutSucceeded.value,
+    pendingCheckout: pendingCheckout.value,
     activationOutcome: activationOutcome.value,
     trialDaysLeft: trialDaysLeft.value,
     t: translate,
@@ -450,6 +492,23 @@ const handleSubscribe = async ({ tier, cycle }: { tier: BillingTier; cycle: Bill
   }
 };
 
+const handleBuyLifetime = async ({ tier }: { tier: BillingTier }) => {
+  opening.value = 'lifetime';
+  trackAnalyticsEvent({
+    event: 'checkout_opened',
+    properties: { tier, cycle: 'lifetime', plan: entitlements.value?.plan ?? null },
+  });
+
+  try {
+    const { url } = await createLifetimeCheckout({ tier });
+    window.location.assign(url);
+  } catch (error) {
+    opening.value = null;
+    addErrorNotification(billingErrorMessage({ error, fallbackKey: 'settings.planBilling.checkoutFailed' }));
+    captureException({ error, context: { scope: 'billing:lifetime-checkout', tier } });
+  }
+};
+
 const handleCta = (card: (typeof cards.value)[number]) => {
   const action = card.view?.cta.action;
   if (!action) return;
@@ -511,18 +570,28 @@ const pollEntitlements = (attempt = 1) => {
 
     if (stopped) return;
 
-    if (view.value.activeTier) {
-      checkoutSucceeded.value = false;
-      addSuccessNotification(t('settings.planBilling.checkoutSuccess'));
+    if (!view.value.isActivating) {
+      const bought = pendingCheckout.value;
+      pendingCheckout.value = null;
+      addSuccessNotification(
+        t(bought === 'lifetime' ? 'settings.planBilling.lifetime.success' : 'settings.planBilling.checkoutSuccess'),
+      );
       return;
     }
 
     if (attempt >= CHECKOUT_POLL_ATTEMPTS) {
-      checkoutSucceeded.value = false;
+      const bought = pendingCheckout.value;
+      pendingCheckout.value = null;
       activationOutcome.value = successfulRefreshes === 0 ? 'unreachable' : 'timedOut';
       captureException({
         error: new Error('Checkout returned but entitlements never activated'),
-        context: { scope: 'billing:checkout-poll', attempts: attempt, successfulRefreshes, lastError },
+        context: {
+          scope: 'billing:checkout-poll',
+          checkout: bought,
+          attempts: attempt,
+          successfulRefreshes,
+          lastError,
+        },
       });
       return;
     }
@@ -533,8 +602,8 @@ const pollEntitlements = (attempt = 1) => {
 
 onMounted(() => {
   // Drops `?gift=` too, so the code stays out of history and the Referer header.
-  if (checkoutSucceeded.value || 'gift' in route.query) router.replace({ name: ROUTES_NAMES.settingsPlanBilling });
-  if (checkoutSucceeded.value) pollEntitlements();
+  if (pendingCheckout.value || 'gift' in route.query) router.replace({ name: ROUTES_NAMES.settingsPlanBilling });
+  if (pendingCheckout.value) pollEntitlements();
 });
 
 onUnmounted(() => {

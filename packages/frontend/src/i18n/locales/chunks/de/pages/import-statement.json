@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(neu erstellt)",
         "differentCurrency": "Andere Währung",
-        "linkedToBanks": "Mit Banken verknüpft",
-        "linkedToBanksTooltip": "Vorerst ist der Import von Kontoauszügen auf Systemkonten beschränkt.",
         "noAccountsFound": "Keine Konten gefunden",
         "currencyAccounts": "{currency}-Konten"
       },

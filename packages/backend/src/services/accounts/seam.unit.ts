@@ -19,7 +19,6 @@ const SEAM_ACCOUNT = {
   externalData: {
     bankConnection: {
       linkedAt: '2026-11-10T15:30:00.000Z',
-      linkingStrategy: 'forward-only' as const,
       balanceReconciliation: {
         systemBalance: asDecimal(0),
         externalBalance: asDecimal(0),

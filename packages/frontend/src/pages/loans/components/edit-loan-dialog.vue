@@ -7,6 +7,9 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { useUpdateLoan } from '@/composable/data-queries/loans';
 import { ApiErrorResponseError, getApiErrorMessage } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
+import { useCategoriesStore, useUserStore } from '@/stores';
+import { findFirstFormattedCategory } from '@/stores/categories/helpers';
+import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -21,23 +24,63 @@ const { t } = useI18n();
 const { addNotification } = useNotificationCenter();
 const updateLoanMutation = useUpdateLoan();
 
+const { formattedCategories } = storeToRefs(useCategoriesStore());
+const { user } = storeToRefs(useUserStore());
+
 const pendingPayload = ref<UpdateLoanPayload | null>(null);
 const isApplyConfirmOpen = ref(false);
+const isRecategorizeConfirmOpen = ref(false);
 
-const handleSubmit = (payload: CreateLoanPayload | UpdateLoanPayload) => {
-  const update = payload as UpdateLoanPayload;
-  if (update.countPrincipalAsSpending !== undefined && props.loan.sameCurrencyPaymentsCount > 0) {
-    pendingPayload.value = update;
+const resolveEffectiveCategory = ({ loanDefaultId }: { loanDefaultId: string | null | undefined }) =>
+  findFirstFormattedCategory({
+    categories: formattedCategories.value,
+    ids: [loanDefaultId, user.value?.defaultCategoryId],
+  });
+// Kept after the dialog closes so its text doesn't blank out while it animates away.
+const recategorizeNames = ref({ from: '', to: '' });
+
+const proceed = ({ payload }: { payload: UpdateLoanPayload }) => {
+  pendingPayload.value = payload;
+  if (
+    payload.applyToExistingPayments === undefined &&
+    payload.countPrincipalAsSpending !== undefined &&
+    props.loan.sameCurrencyPaymentsCount > 0
+  ) {
     isApplyConfirmOpen.value = true;
     return;
   }
-  save({ payload: update });
+  const from = resolveEffectiveCategory({ loanDefaultId: props.loan.loanDetails.defaultCategoryId });
+  const to = resolveEffectiveCategory({ loanDefaultId: payload.defaultCategoryId });
+  if (
+    payload.recategorizePastPayments === undefined &&
+    payload.defaultCategoryId !== undefined &&
+    props.loan.defaultCategoryPaymentsCount > 0 &&
+    from?.id !== to?.id
+  ) {
+    const unknown = t('common.labels.unknown');
+    recategorizeNames.value = { from: from?.name ?? unknown, to: to?.name ?? unknown };
+    isRecategorizeConfirmOpen.value = true;
+    return;
+  }
+  pendingPayload.value = null;
+  save({ payload });
 };
 
-const resolvePending = ({ applyToExistingPayments }: { applyToExistingPayments: boolean }) => {
+const handleSubmit = (payload: CreateLoanPayload | UpdateLoanPayload) =>
+  proceed({ payload: payload as UpdateLoanPayload });
+
+const resolvePending = (answer: Pick<UpdateLoanPayload, 'applyToExistingPayments' | 'recategorizePastPayments'>) => {
   isApplyConfirmOpen.value = false;
+  isRecategorizeConfirmOpen.value = false;
   if (!pendingPayload.value) return;
-  save({ payload: { ...pendingPayload.value, applyToExistingPayments } });
+  proceed({ payload: { ...pendingPayload.value, ...answer } });
+};
+
+// Esc, overlay or swipe closes a confirm without an answer; answered ones are already closed here.
+const abortPending = ({ open, wasOpen }: { open: boolean; wasOpen: boolean }) => {
+  if (open || !wasOpen) return;
+  isApplyConfirmOpen.value = false;
+  isRecategorizeConfirmOpen.value = false;
   pendingPayload.value = null;
 };
 
@@ -97,13 +140,14 @@ const save = async ({ payload }: { payload: UpdateLoanPayload }) => {
   </ResponsiveDialog>
 
   <ResponsiveAlertDialog
-    v-model:open="isApplyConfirmOpen"
+    :open="isApplyConfirmOpen"
     :confirm-label="
       $t('forms.loan.applyToPaymentsConfirm', { count: loan.sameCurrencyPaymentsCount }, loan.sameCurrencyPaymentsCount)
     "
     :cancel-label="$t('forms.loan.applyToPaymentsOnlyNew')"
     @confirm="resolvePending({ applyToExistingPayments: true })"
     @cancel="resolvePending({ applyToExistingPayments: false })"
+    @update:open="abortPending({ open: $event, wasOpen: isApplyConfirmOpen })"
   >
     <template #title>{{ $t('forms.loan.applyToPaymentsTitle') }}</template>
     <template #description>
@@ -112,6 +156,32 @@ const save = async ({ payload }: { payload: UpdateLoanPayload }) => {
           'forms.loan.applyToPaymentsDescription',
           { count: loan.sameCurrencyPaymentsCount },
           loan.sameCurrencyPaymentsCount,
+        )
+      }}
+    </template>
+  </ResponsiveAlertDialog>
+
+  <ResponsiveAlertDialog
+    :open="isRecategorizeConfirmOpen"
+    :confirm-label="
+      $t(
+        'forms.loan.recategorizePaymentsConfirm',
+        { count: loan.defaultCategoryPaymentsCount },
+        loan.defaultCategoryPaymentsCount,
+      )
+    "
+    :cancel-label="$t('forms.loan.recategorizePaymentsOnlyNew')"
+    @confirm="resolvePending({ recategorizePastPayments: true })"
+    @cancel="resolvePending({ recategorizePastPayments: false })"
+    @update:open="abortPending({ open: $event, wasOpen: isRecategorizeConfirmOpen })"
+  >
+    <template #title>{{ $t('forms.loan.recategorizePaymentsTitle') }}</template>
+    <template #description>
+      {{
+        $t(
+          'forms.loan.recategorizePaymentsDescription',
+          { count: loan.defaultCategoryPaymentsCount, ...recategorizeNames },
+          loan.defaultCategoryPaymentsCount,
         )
       }}
     </template>

@@ -6,6 +6,7 @@ import {
   type Entitlements,
   SUBSCRIPTION_STATUSES,
   isEntitledSubscription,
+  ownsTierForLife,
 } from '@bt/shared/types';
 import { BadRequestError, ConflictError, NotFoundError } from '@js/errors';
 import { captureException } from '@js/utils/sentry';
@@ -30,7 +31,7 @@ const reportOverlappingEntitlement = async ({
   tier,
   originalTransactionId,
 }: {
-  user: Pick<Users, 'id' | 'plan'>;
+  user: Pick<Users, 'id' | 'plan' | 'lifetimePlan'>;
   tier: BillingTier;
   originalTransactionId: string;
 }) => {
@@ -39,11 +40,17 @@ const reportOverlappingEntitlement = async ({
     attributes: ['externalSubscriptionId', 'status', 'currentPeriodEndsAt'],
   });
   const liveStripeIds = stripeSubscriptions.filter(isEntitledSubscription).map((s) => s.externalSubscriptionId);
-  if (!liveStripeIds.length && user.plan !== tier) return;
+  if (!liveStripeIds.length && !ownsTierForLife({ plans: [user.plan, user.lifetimePlan], tier })) return;
 
   captureException({
     error: new Error('App Store purchase overlaps an existing entitlement'),
-    context: { userId: user.id, originalTransactionId, liveStripeIds, plan: user.plan },
+    context: {
+      userId: user.id,
+      originalTransactionId,
+      liveStripeIds,
+      plan: user.plan,
+      lifetimePlan: user.lifetimePlan,
+    },
   });
 };
 
@@ -75,7 +82,7 @@ export async function syncAppleTransaction({
   // No token (bought outside our purchase call) or a deleted account's token binds to the caller.
   if (owner && owner !== 'deleted' && owner.userId !== userId) throw ownedByAnotherAccount();
 
-  const user = await Users.findByPk(userId, { attributes: ['id', 'plan', 'appStoreAccountToken'] });
+  const user = await Users.findByPk(userId, { attributes: ['id', 'plan', 'lifetimePlan', 'appStoreAccountToken'] });
   if (!user) throw new NotFoundError({ message: 'User not found.' });
 
   const event = toAppleSubscriptionEvent({

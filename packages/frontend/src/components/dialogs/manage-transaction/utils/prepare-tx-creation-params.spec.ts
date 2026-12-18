@@ -208,7 +208,15 @@ describe('prepareTxCreationParams', () => {
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
         destinationAccountId: '00000000-0000-0000-0000-000000000002',
         destinationAmount: 100,
+        categoryId: '00000000-0000-0000-0000-000000000001',
       });
+
+      const withoutCategory = prepareTxCreationParams({
+        form: { ...form, category: null },
+        isTransferTx: true,
+        isCurrenciesDifferent: false,
+      });
+      expect(withoutCategory).not.toHaveProperty('categoryId');
     });
 
     const loanDestination = createMockAccount({

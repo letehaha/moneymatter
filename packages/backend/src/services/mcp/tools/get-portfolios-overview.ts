@@ -9,7 +9,7 @@ export const getPortfoliosOverviewTool = defineTool({
   toolset: 'investments',
   access: 'read',
   description:
-    'Overview of all portfolios in one call. Returns { summaries, annualizedReturns }: summaries holds one entry per portfolio (current value, cost basis, realized and unrealized gains, cash, total value, as decimal strings in the portfolio display currency or the base currency); annualizedReturns holds the annualized time-weighted return of each enabled portfolio with enough history. Use get_portfolio_summary for a single portfolio at a past date.',
+    'Overview of all portfolios in one call. Returns { summaries, annualizedReturns }: summaries holds one entry per portfolio (current value, cost basis, realized and unrealized gains, cash, total value, as decimal strings in the portfolio display currency or the base currency); annualizedReturns holds the annualized time-weighted return of each enabled portfolio with enough history. Use get_portfolio_value_history for a single portfolio at a past date.',
   input: {
     asOf: dateBound()
       .optional()

@@ -2,6 +2,7 @@ import {
   createCheckout,
   createGiftCheckout,
   createGiftCheckoutSchema,
+  createLifetimeCheckout,
   createPortalSession,
   redeemGift,
   syncAppleTransaction,
@@ -18,6 +19,8 @@ const router = Router();
 router.use(cloudOnly);
 
 router.post('/checkout', authenticateSession, blockDemoUsers, billingRateLimit, createCheckout);
+
+router.post('/lifetime/checkout', authenticateSession, blockDemoUsers, billingRateLimit, createLifetimeCheckout);
 
 router.post('/portal', authenticateSession, blockDemoUsers, billingRateLimit, createPortalSession);
 

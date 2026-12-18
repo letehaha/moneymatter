@@ -60,6 +60,7 @@ export const toLoanView = async ({
     paymentsCount: loanTotals?.count ?? 0,
     firstPaymentAt: loanTotals?.firstPaymentAt ?? null,
     sameCurrencyPaymentsCount: sameCurrencyCounts?.get(accountId) ?? 0,
+    defaultCategoryPaymentsCount: loanTotals?.defaultCategoryCount ?? 0,
     paymentsSummary: await toPaymentsSummary({ loanDetails, totals: loanTotals }),
   });
 };
@@ -96,6 +97,7 @@ export const getLoanViews = async ({ userId }: { userId: number }): Promise<Loan
         paymentsCount: totals?.count ?? 0,
         firstPaymentAt: totals?.firstPaymentAt ?? null,
         sameCurrencyPaymentsCount: sameCurrencyCounts.get(loanDetails.accountId) ?? 0,
+        defaultCategoryPaymentsCount: totals?.defaultCategoryCount ?? 0,
         paymentsSummary: await toPaymentsSummary({ loanDetails, totals }),
       };
     }),

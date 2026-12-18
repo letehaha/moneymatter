@@ -26,6 +26,13 @@ const createUsdAccount = async () => (await helpers.createAccountWithNewCurrency
 const flagOf = async ({ id }: { id: string }) =>
   (await helpers.getTransactions({ raw: true })).find((tx) => tx.id === id)!.countPrincipalAsSpending;
 
+const readTransactions = () => helpers.getTransactions({ raw: true });
+
+const categoryOf = async ({ id, cookies }: { id: string; cookies?: string }) => {
+  const txs = cookies ? await helpers.asUser({ cookies, fn: readTransactions }) : await readTransactions();
+  return txs.find((tx) => tx.id === id)?.categoryId;
+};
+
 const joinAsHouseholdMember = async ({ loanId, loanInterest }: { loanId: string; loanInterest?: number }) => {
   const owner = await helpers.findAppUserByEmail({ email: 'test1@test.local' });
   const member = await helpers.provisionSecondUserWithBaseCurrency();
@@ -236,6 +243,73 @@ describe('countPrincipalAsSpending lifecycle', () => {
     expect(await helpers.asUser({ cookies: member.cookies, fn: () => flagOf({ id: memberPayment.cashLeg.id }) })).toBe(
       true,
     );
+
+    // Categories are per-user: each leg of a member's payment is filed under its own owner's categories.
+    const legCategories = async ({ cashLeg, loanLeg }: { cashLeg: { id: string }; loanLeg: { id: string } }) => [
+      await categoryOf({ id: cashLeg.id, cookies: member.cookies }),
+      await categoryOf({ id: loanLeg.id }),
+    ];
+    const [loanDefault, ownerOther, ownerDefaultCategoryId] = await Promise.all([
+      helpers.addCustomCategory({ name: 'Loan default', color: '#123456', raw: true }),
+      helpers.addCustomCategory({ name: 'Owner other', color: '#654321', raw: true }),
+      helpers.getUserDefaultCategoryId(),
+    ]);
+    await helpers.updateLoan({ id: loan.id, payload: { defaultCategoryId: loanDefault.id }, raw: true });
+
+    const memberPay = ({ categoryId }: { categoryId?: string } = {}) =>
+      helpers.asUser({
+        cookies: member.cookies,
+        fn: () =>
+          helpers.payLoan({
+            accountId: memberPayment.cashLeg.accountId,
+            loanId: loan.id,
+            amount: 100,
+            categoryId,
+            omitCategory: !categoryId,
+          }),
+      });
+    const memberDefaultCategoryId = await helpers.asUser({
+      cookies: member.cookies,
+      fn: () => helpers.getUserDefaultCategoryId(),
+    });
+    const memberCategoryId = memberPayment.cashLeg.categoryId!;
+    const omitted = await memberPay();
+    const picked = await memberPay({ categoryId: memberCategoryId });
+    expect({ omitted: await legCategories(omitted), picked: await legCategories(picked) }).toEqual({
+      omitted: [memberDefaultCategoryId, loanDefault.id],
+      picked: [memberCategoryId, loanDefault.id],
+    });
+
+    await helpers.updateLoan({ id: loan.id, payload: { defaultCategoryId: null }, raw: true });
+    const ownerDefaulted = await memberPay();
+    expect(await legCategories(ownerDefaulted)).toEqual([memberDefaultCategoryId, ownerDefaultCategoryId]);
+
+    // A member's edit of their cash leg leaves the owner's loan leg alone.
+    await helpers.asUser({
+      cookies: member.cookies,
+      fn: () =>
+        helpers.updateTransaction({
+          id: picked.cashLeg.id,
+          payload: { categoryId: memberDefaultCategoryId },
+          raw: true,
+        }),
+    });
+    expect(await legCategories(picked)).toEqual([memberDefaultCategoryId, loanDefault.id]);
+
+    // On a same-user payment both legs follow the edit.
+    await helpers.updateTransaction({ id: ownPayment.cashLeg.id, payload: { categoryId: ownerOther.id }, raw: true });
+    expect([await categoryOf({ id: ownPayment.cashLeg.id }), await categoryOf({ id: ownPayment.loanLeg.id })]).toEqual([
+      ownerOther.id,
+      ownerOther.id,
+    ]);
+
+    // Recategorizing moves the owner's loan leg only.
+    await helpers.updateLoan({
+      id: loan.id,
+      payload: { defaultCategoryId: loanDefault.id, recategorizePastPayments: true },
+      raw: true,
+    });
+    expect(await legCategories(ownerDefaulted)).toEqual([memberDefaultCategoryId, loanDefault.id]);
   });
 });
 
@@ -317,7 +391,7 @@ const setupReports = async ({ currencyCode }: { currencyCode?: string } = {}) =>
     };
   };
 
-  return { pay, readSpending, window: { from: period!.startDate, to: period!.endDate } };
+  return { pay, readSpending, account, loan, time, window: { from: period!.startDate, to: period!.endDate } };
 };
 
 const summariesOf = async ({ loanId }: { loanId: string }) => ({
@@ -433,7 +507,7 @@ describe('paymentsSummary', () => {
 
 describe('spending reports', () => {
   it('count only the non-principal part while countPrincipalAsSpending is false, and the whole payment once it is true', async () => {
-    const { pay, readSpending } = await setupReports();
+    const { pay, readSpending, account, loan, time, window } = await setupReports();
     const cashLeg = await pay({ amount: 300, principal: 200, countPrincipalAsSpending: false });
     // All principal, so it drops out of every report.
     await pay({ amount: 300, principal: 300, countPrincipalAsSpending: false });
@@ -463,6 +537,48 @@ describe('spending reports', () => {
       plan: 300,
       planTransactionIds: [cashLeg.id],
     });
+
+    // A payment saved without a category is filed under the default category, so category reports match cash flow.
+    const userDefaultCategoryId = await helpers.getUserDefaultCategoryId();
+    const uncategorized = await helpers.payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 300,
+      principal: 200,
+      time,
+      countPrincipalAsSpending: false,
+      omitCategory: true,
+    });
+    expect({ cash: uncategorized.cashLeg.categoryId, loan: uncategorized.loanLeg.categoryId }).toEqual({
+      cash: userDefaultCategoryId,
+      loan: userDefaultCategoryId,
+    });
+
+    const readByCategory = async () => {
+      const [cashFlow, all, onlyDefault] = await Promise.all([
+        helpers.getCashFlow({ ...window, granularity: 'monthly', raw: true }),
+        helpers.getSpendingsByCategories({ ...window, raw: true }),
+        helpers.getSpendingsByCategories({ ...window, categoryIds: [userDefaultCategoryId], raw: true }),
+      ]);
+      return {
+        cashFlow: cashFlow.totals.expenses,
+        allCategories: Object.values(all as Record<string, { amount: number }>).reduce(
+          (sum, bucket) => sum + bucket.amount,
+          0,
+        ),
+        defaultCategory: (onlyDefault as Record<string, { amount: number }>)[userDefaultCategoryId]?.amount ?? 0,
+      };
+    };
+
+    expect(await readByCategory()).toEqual({ cashFlow: 400, allCategories: 400, defaultCategory: 100 });
+
+    await helpers.updateTransaction({
+      id: uncategorized.cashLeg.id,
+      payload: { countPrincipalAsSpending: true },
+      raw: true,
+    });
+
+    expect(await readByCategory()).toEqual({ cashFlow: 600, allCategories: 600, defaultCategory: 300 });
   });
 
   it('count only the non-principal part of a payment in a non-base currency, in the base currency', async () => {

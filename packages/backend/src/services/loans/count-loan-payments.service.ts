@@ -15,6 +15,8 @@ export interface LoanPaymentTotals {
   /** Cash minus principal of the payments `totalPaid` counts at the cash amount that have no interest; unrounded. */
   unsplitPaid: Money;
   firstPaymentAt: Date;
+  /** Payments in the loan's effective default category: its own, else the owner's. */
+  defaultCategoryCount: number;
 }
 
 /** Pairs cash leg `c` with loan leg `loanLeg` when the loan owner paid in the loan currency. */
@@ -38,6 +40,13 @@ const interestPaidSql = `COALESCE((
   SELECT "Transactions"."interestAmount" FROM "Transactions" c
   WHERE ${sameCurrencyCashLegOfSql({ loanLeg: '"Transactions"' })} AND c."deletedAt" IS NULL
 ), 0)`;
+
+const inDefaultCategorySql = `CASE WHEN "Transactions"."categoryId" = (
+  SELECT COALESCE(d."defaultCategoryId", c.id) FROM "LoanDetails" d
+  JOIN "Users" u ON u.id = d."userId"
+  LEFT JOIN "Categories" c ON c.id = u."defaultCategoryId" AND c."userId" = u.id
+  WHERE d."accountId" = "Transactions"."accountId"
+) THEN 1 END`;
 
 const unsplitPaidSql = `CASE WHEN "Transactions"."interestAmount" IS NULL
   THEN ${cashLegAmountSql} - "Transactions"."amount" ELSE 0 END`;
@@ -79,6 +88,7 @@ export const getLoanPaymentTotalsByAccountIds = async ({
       [fn('SUM', literal(interestPaidSql)), 'interestPaidSum'],
       [fn('SUM', literal(unsplitPaidSql)), 'unsplitPaidSum'],
       [fn('MIN', col('time')), 'firstPaymentAt'],
+      [fn('COUNT', literal(inDefaultCategorySql)), 'defaultCategoryCount'],
     ],
     group: ['accountId'],
     raw: true,
@@ -90,6 +100,7 @@ export const getLoanPaymentTotalsByAccountIds = async ({
     interestPaidSum: string;
     unsplitPaidSum: string;
     firstPaymentAt: Date | string;
+    defaultCategoryCount: string | number;
   }[];
 
   return new Map(
@@ -102,6 +113,7 @@ export const getLoanPaymentTotalsByAccountIds = async ({
         interestPaid: Money.fromDecimal(row.interestPaidSum),
         unsplitPaid: Money.fromDecimal(row.unsplitPaidSum),
         firstPaymentAt: new Date(row.firstPaymentAt),
+        defaultCategoryCount: Number(row.defaultCategoryCount),
       },
     ]),
   );

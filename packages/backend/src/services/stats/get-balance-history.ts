@@ -1,11 +1,12 @@
 import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 import { Money } from '@common/types/money';
-import { toUtcDateString } from '@common/utils/date';
+import { toUtcDateString, toZonedDateString } from '@common/utils/date';
 import * as Accounts from '@models/accounts.model';
 import * as Balances from '@models/balances.model';
 import { connection } from '@models/connection';
 import LoanDetails from '@models/loan-details.model';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
+import { format } from 'date-fns';
 import { Op, QueryTypes, WhereOptions } from 'sequelize';
 
 import { getWhereConditionForTime } from './utils';
@@ -119,12 +120,18 @@ export const getBalanceHistoryRows = async ({
   from,
   to,
   decimals,
+  timezone,
   ...selection
 }: {
   userId: number;
   from?: string;
   to?: string;
   decimals: number;
+  /**
+   * The user's zone. A "to" on their today also takes each account's latest row up to the server's
+   * today, so evening entries count; entries dated the user's tomorrow fold in with them.
+   */
+  timezone?: string;
 } & BalanceRowsAccounts): Promise<BalanceHistoryRow[]> => {
   const allAccountIds = selection.resolvedAccountIds
     ? selection.resolvedAccountIds
@@ -138,8 +145,20 @@ export const getBalanceHistoryRows = async ({
 
   if (!allAccountIds.length) return [];
 
-  const balancesInRange = (await Balances.default.findAll({
-    where: { accountId: { [Op.in]: allAccountIds }, ...getWhereConditionForTime({ from, to, columnName: 'date' }) },
+  // Rows are keyed by the server's calendar day, which runs ahead of a user west of it in the evening.
+  const serverToday = format(new Date(), 'yyyy-MM-dd');
+  const toKey = to ? toBalanceDateKey(to) : undefined;
+  const foldTo =
+    toKey && timezone && serverToday > toKey && toKey >= toZonedDateString({ date: new Date(), timezone })
+      ? toKey
+      : undefined;
+  const readTo = foldTo ? serverToday : to;
+
+  let balancesInRange = (await Balances.default.findAll({
+    where: {
+      accountId: { [Op.in]: allAccountIds },
+      ...getWhereConditionForTime({ from, to: readTo, columnName: 'date' }),
+    },
     // `accountId` as secondary sort to make ties deterministic across query
     // plans. Without it, Postgres returns same-date rows in whatever order
     // the chosen access path produces.
@@ -150,6 +169,16 @@ export const getBalanceHistoryRows = async ({
     attributes: ['date', 'amount', 'accountId'],
     raw: true,
   })) as unknown as RawBalanceRow[];
+  if (foldTo) {
+    const lastOnTo = new Map<string, RawBalanceRow>();
+    for (const row of balancesInRange) {
+      if (toBalanceDateKey(row.date) >= foldTo) lastOnTo.set(row.accountId, row);
+    }
+    balancesInRange = balancesInRange.filter(
+      (row) => toBalanceDateKey(row.date) < foldTo || lastOnTo.get(row.accountId) === row,
+    );
+    for (const row of lastOnTo.values()) row.date = foldTo;
+  }
 
   let data = balancesInRange.map((row) => toMinorRow({ row, decimals }));
 
@@ -183,7 +212,7 @@ export const getBalanceHistoryRows = async ({
             { type: QueryTypes.SELECT, replacements: { accountIds: accountIdsMissingOnFrom, from: fromKey } },
           ) as Promise<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>)
         : Promise.resolve<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>([]),
-      to && accountIdsWithNoRecords.length
+      readTo && accountIdsWithNoRecords.length
         ? (connection.sequelize.query(
             `
             SELECT b."accountId", b."amount"
@@ -198,7 +227,7 @@ export const getBalanceHistoryRows = async ({
             `,
             {
               type: QueryTypes.SELECT,
-              replacements: { accountIds: accountIdsWithNoRecords, to: toBalanceDateKey(to) },
+              replacements: { accountIds: accountIdsWithNoRecords, to: toBalanceDateKey(readTo) },
             },
           ) as Promise<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>)
         : Promise.resolve<Pick<RawBalanceRow, 'accountId' | 'amount'>[]>([]),
@@ -252,6 +281,7 @@ export const getBalanceHistory = async ({
   to,
   categoryFilter,
   decimals,
+  timezone,
 }: {
   userId: number;
   accountScope: AccountScope;
@@ -259,8 +289,9 @@ export const getBalanceHistory = async ({
   to?: string;
   categoryFilter?: AccountCategoryFilter;
   decimals: number;
+  timezone?: string;
 }): Promise<Balances.default[]> => {
-  const rows = await getBalanceHistoryRows({ userId, accountScope, from, to, categoryFilter, decimals });
+  const rows = await getBalanceHistoryRows({ userId, accountScope, from, to, categoryFilter, decimals, timezone });
 
   // Plain objects (not Sequelize instances) with Money amounts — the stats serializer only reads
   // `date`, `amount`, `accountId`.
@@ -543,6 +574,7 @@ export const getAggregatedBalanceHistory = async ({
   targetDates,
   categoryFilter,
   decimals,
+  timezone,
 }: {
   userId: number;
   accountScope: AccountScope;
@@ -553,8 +585,17 @@ export const getAggregatedBalanceHistory = async ({
   categoryFilter?: AccountCategoryFilter;
   /** Decimals of the base currency: the scale the amounts are summed at. */
   decimals: number;
+  timezone?: string;
 }): Promise<AggregatedBalanceHistoryItem[]> => {
-  const rawBalanceHistory = await getBalanceHistoryRows({ userId, accountScope, from, to, categoryFilter, decimals });
+  const rawBalanceHistory = await getBalanceHistoryRows({
+    userId,
+    accountScope,
+    from,
+    to,
+    categoryFilter,
+    decimals,
+    timezone,
+  });
 
   const debtStartByAccount = await getSelectionDebtStartByAccount({ rows: rawBalanceHistory, categoryFilter });
 

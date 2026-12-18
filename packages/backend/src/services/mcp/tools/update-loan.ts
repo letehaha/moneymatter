@@ -11,7 +11,7 @@ export const updateLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber, securedByAccountId, countPrincipalAsSpending (with applyToExistingPayments to rewrite past payments), paymentTagIds. Send null to clear termMonths, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber or securedByAccountId. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
+    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber, securedByAccountId, countPrincipalAsSpending (with applyToExistingPayments to rewrite past payments), paymentTagIds, defaultCategoryId (with recategorizePastPayments to move past payments). Send null to clear termMonths, minPayment, plannedPayment, fixedPrincipal, paymentDayOfMonth, lenderName, accountNumber, securedByAccountId or defaultCategoryId. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
   input: {
     loanId: recordId().describe('ID of the loan to update (from get_loans)'),
     ...updateLoanBodyFields,
@@ -43,6 +43,12 @@ export const updateLoanTool = defineTool({
     ),
     applyToExistingPayments: updateLoanBodyFields.applyToExistingPayments.describe(
       "true writes the loan's countPrincipalAsSpending onto every payment already made in the loan currency (sameCurrencyPaymentsCount of them)",
+    ),
+    defaultCategoryId: updateLoanBodyFields.defaultCategoryId.describe(
+      "Category ID new payments to this loan get when saved without one; null falls back to the user's default category",
+    ),
+    recategorizePastPayments: updateLoanBodyFields.recategorizePastPayments.describe(
+      'true moves the past payments in the old default category to the new one, planned and trashed ones included; defaultCategoryPaymentsCount counts only the confirmed ones. Payments with another category stay. Requires defaultCategoryId',
     ),
   },
   run: async ({ userId, args }) => {

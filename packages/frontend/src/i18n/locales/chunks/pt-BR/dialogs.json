@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Transações agendadas não estão disponíveis aqui, então a opção foi desativada.",
         "plannedTooltip": "Registre uma transação futura. Seu saldo não muda até ela ser efetivada.",
-        "plannedConnectedAccountTooltip": "Só transações agendadas podem ficar em uma conta com conexão bancária. Desativar esta opção limpa a conta e a data.",
         "plannedConfirmTooltip": "Desative quando o dinheiro tiver sido movimentado — ao salvar, ele entra no seu saldo.",
-        "plannedAccountsUnlockedHint": "Agora você pode escolher contas com conexão bancária",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Datas futuras liberadas",
         "datetimeLabel": "Data e hora",
         "splitInfo": "Dividida em {count} categorias",
@@ -289,6 +289,14 @@
             "submit": "Vincular {count} transação | Vincular {count} transações"
           }
         }
+      },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Escolha os filtros",

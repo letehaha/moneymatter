@@ -94,7 +94,8 @@
         "switchTo": "Switch to {tier}",
         "switchToCycle": "Switch to {cycle} billing",
         "subscribeAgain": "Subscribe again",
-        "getTier": "Get {tier}"
+        "getTier": "Get {tier}",
+        "ownedForLife": "Yours for life"
       },
       "ctaNote": {
         "keepIt": "Update your payment method to keep it.",
@@ -112,6 +113,15 @@
         "redeemed": "Gift redeemed: {tier} until {date}",
         "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
         "redeemFailed": "Couldn't redeem the gift code. Try again."
+      },
+      "lifetime": {
+        "title": "Rather pay once? Essential for life",
+        "note": "One payment. Every future Essential update included.",
+        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
+        "once": "once",
+        "buy": "Buy lifetime",
+        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
+        "success": "Essential is yours for life"
       },
       "plans": {
         "essential": "Essential",
@@ -145,7 +155,7 @@
           "tagline": "Everything around bring-your-own bank connections.",
           "features": {
             "everythingInEssential": "Everything in Essential",
-            "bankProviders": "Bank connections (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
+            "bankProviders": "Bank connections (Monobank, Enable Banking, SimpleFIN, LunchFlow, Synci, Walutomat)",
             "ourAiKey": "AI features on our key, fair-use capped",
             "firePlanner": "FIRE planner",
             "customCurrencies": "Custom currencies",

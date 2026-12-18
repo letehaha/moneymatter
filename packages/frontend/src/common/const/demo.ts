@@ -24,6 +24,8 @@ export type DemoBlockedFeature =
   | 'bank_connect_monobank_import_accounts'
   | 'bank_connect_simplefin'
   | 'bank_connect_simplefin_import_accounts'
+  | 'bank_connect_synci'
+  | 'bank_connect_synci_import_accounts'
   | 'bank_connect_walutomat'
   | 'bank_connect_walutomat_import_accounts'
   | 'bank_connect_akahu'

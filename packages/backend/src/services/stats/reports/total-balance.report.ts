@@ -8,7 +8,15 @@ import { isValid } from 'date-fns';
 import { getTotalBalance } from '../get-total-balance';
 
 /** Total balance on `date` in the base currency, net of credit limits when the user setting is on. */
-export const getTotalBalanceReport = async ({ userId, date }: { userId: number; date: string }) => {
+export const getTotalBalanceReport = async ({
+  userId,
+  date,
+  timezone,
+}: {
+  userId: number;
+  date: string;
+  timezone?: string;
+}) => {
   if (!isValid(new Date(date))) {
     throw new ValidationError({ message: t({ key: 'validation.dateInvalid' }) });
   }
@@ -23,6 +31,7 @@ export const getTotalBalanceReport = async ({ userId, date }: { userId: number; 
     date,
     includeCreditLimit: settings.includeCreditLimitInStats,
     decimals,
+    timezone,
   });
 
   return serializeTotalBalance({ totalMinor: totalBalance, decimals });

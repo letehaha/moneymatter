@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Nezahŕňa túto transakciu do analytických reportov, widgetov na nástenke, rozpočtov a sledovačov. Stále sa započítava do zostatku a zostáva v zozname transakcií.",
         "plannedUnavailableNotification": "Plánované transakcie tu nie sú dostupné, preto sa táto možnosť vypla.",
         "plannedTooltip": "Zaznamenajte nadchádzajúcu transakciu. Váš zostatok zostane nezmenený, kým sa neuskutoční.",
-        "plannedConnectedAccountTooltip": "Na k banke pripojenom účte môžu byť len plánované transakcie. Vypnutím tejto možnosti sa vymaže účet aj dátum.",
         "plannedConfirmTooltip": "Vypnite, keď sa peniaze presunú — uloženie ich zaznamená vo vašom zostatku.",
-        "plannedAccountsUnlockedHint": "K banke pripojené účty sú teraz vyberateľné",
+        "bankOwnsBalanceHint": "Zostatok tohto účtu určuje vaša banka, preto ho táto transakcia nezmení. Ak ju banka neskôr nahlási, obe transakcie sa zlúčia.",
+        "bankOwnsBalanceNoMergeHint": "Zostatok tohto účtu určuje vaša banka, preto ho táto transakcia nezmení.",
         "plannedDatesUnlockedHint": "Budúce dátumy odomknuté",
         "datetimeLabel": "Dátum a čas",
         "splitInfo": "Rozdelené do {count} kategórií",
@@ -289,6 +289,14 @@
             "submit": "Prepojiť {count} transakciu | Prepojiť {count} transakcie | Prepojiť {count} transakcií"
           }
         }
+      },
+      "manualMatch": {
+        "description": "Banka nahlásila túto transakciu, preto sa zlúčila s tou, ktorú ste pridali.",
+        "unmatch": "Zrušiť spárovanie",
+        "confirmTitle": "Zrušiť spárovanie tejto transakcie?",
+        "confirmDescription": "Vaša transakcia sa vráti v pôvodnej podobe a transakcia z banky sa zobrazí samostatne. Tieto dve transakcie sa už znova nezlúčia.",
+        "success": "Transakcie sú opäť samostatné.",
+        "error": "Spárovanie transakcie sa nepodarilo zrušiť. Skúste to znova."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Vyberte filtre",

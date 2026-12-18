@@ -100,12 +100,14 @@ export const prepareTxCreationParams = ({
     creationParams.destinationAmount = isCurrenciesDifferent
       ? form.targetAmount!
       : (transferLoan?.principal ?? amount!);
+    const isLoanDestination = toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan;
     // Destination is loan-category → stamp transfer_to_loan so reports can
     // isolate loan payments without joining through the destination account.
-    creationParams.transferNature =
-      toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan
-        ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
-        : TRANSACTION_TRANSFER_NATURE.common_transfer;
+    creationParams.transferNature = isLoanDestination
+      ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
+      : TRANSACTION_TRANSFER_NATURE.common_transfer;
+    // A loan payment is spending, so it carries a category; a plain transfer has none.
+    if (isLoanDestination && category) creationParams.categoryId = category.id;
     if (transferLoan?.countPrincipalAsSpending !== undefined) {
       creationParams.countPrincipalAsSpending = transferLoan.countPrincipalAsSpending;
     }

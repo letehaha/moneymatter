@@ -64,6 +64,7 @@ function grantEntitlements(overrides: Partial<Entitlements> = {}): void {
     readOnly: false,
     seats: 5,
     plan: null,
+    lifetimePlan: null,
     trialEndsAt: null,
     budgetPlanTrialEndsAt: null,
     subscriptions: [],
