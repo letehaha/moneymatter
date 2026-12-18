@@ -225,6 +225,7 @@
           "remove": "Impossible de supprimer pour {count} raisons :"
         },
         "notBankConnected": "Seules les opérations synchronisées avec une banque peuvent faire l'objet d'un rapprochement bancaire.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Les opérations prévisionnelles ne peuvent pas faire l'objet d'un rapprochement bancaire.",
         "linkedTransfer": "Les virements associés ne peuvent pas faire l'objet d'un rapprochement bancaire. Dissociez d'abord le virement.",
         "refundLinked": "Les opérations associées à un remboursement ne peuvent pas faire l'objet d'un rapprochement bancaire. Dissociez d'abord le remboursement.",
@@ -247,6 +248,7 @@
         "keep": "Conserver",
         "remove": "Supprimer",
         "sameInAll": "Identique pour toutes :",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Fusionner et supprimer {count} | Fusionner et supprimer {count}"
       },
       "remove": {

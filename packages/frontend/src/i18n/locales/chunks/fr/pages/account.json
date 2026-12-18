@@ -13,6 +13,14 @@
         "resetToast": "Logo supprimé",
         "error": "Échec de la mise à jour du logo du compte"
       },
+      "rebuildBalanceHistory": {
+        "title": "Rebuild balance history",
+        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
+        "confirmTitle": "Rebuild balance history?",
+        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
+        "success": "Balance history rebuilt",
+        "error": "Couldn't rebuild the balance history. Please try again."
+      },
       "valueChart": {
         "title": "Value over time",
         "ariaLabel": "Chart of the account value over time",
@@ -117,7 +125,20 @@
         "connectionHistorySaved": "L'historique de connexion sera conservé pour une éventuelle reconnexion future",
         "confirmAccountName": "Saisissez le nom du compte pour confirmer :",
         "collapsedDescription": "Convertit en compte manuel : fin de la synchronisation auto, toutes les données sont conservées.",
-        "collapsedNote": "Vous pourrez le reconnecter plus tard depuis cet onglet."
+        "collapsedNote": "Vous pourrez le reconnecter plus tard depuis cet onglet.",
+        "residual": {
+          "loadFailed": "Couldn't check the balance.",
+          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
+          "manualRowsTitle": "Transactions you added while the bank was connected",
+          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
+          "viewManualRows": "View all",
+          "andMore": "and {count} more",
+          "question": "How should we fix it?",
+          "adjustmentLabel": "Add a balance adjustment",
+          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
+          "openingLabel": "Change the initial balance",
+          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+        }
       },
       "deletion": {
         "success": "Compte {accountName} supprimé avec succès",

@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(novo vytvorený)",
         "differentCurrency": "Iná mena",
-        "linkedToBanks": "Prepojené s bankami",
-        "linkedToBanksTooltip": "Import výpisov je zatiaľ obmedzený len na systémové účty.",
         "noAccountsFound": "Nenašli sa žiadne účty",
         "currencyAccounts": "Účty v mene {currency}"
       },

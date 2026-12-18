@@ -18,7 +18,7 @@
         "payeeNameTooLong": "Le nom de tiers « {name} » est trop long ({length} caractères) ; la limite est de {max}.",
         "accountMappingMissing": "Ces comptes du fichier ne sont pas associés : {accounts}. Revenez en arrière pour associer chacun d'eux.",
         "linkedAccountNotFound": "Le compte associé à « {account} » n'existe plus. Revenez en arrière et sélectionnez un autre compte ou créez-en un nouveau.",
-        "bankLinkChanged": "An account's bank link changed after the review. Go back to the review step and run it again."
+        "targetFirstSyncPending": "{account} is waiting for its first bank sync. Try again once the sync finishes."
       },
       "importResults": {
         "findTransfers": "Rechercher les transferts"
@@ -110,7 +110,7 @@
       "deleteAria": "Supprimer le mappage",
       "confirmRenameAria": "Enregistrer le nom"
     },
-    "bankSeamSkipped": "{count} row dated on or after {date} was skipped: the bank connection already provides transactions from that day. | {count} rows dated on or after {date} were skipped: the bank connection already provides transactions from that day.",
-    "bankSeamSkippedNoDate": "{count} row dated on or after the day its account was connected to a bank was skipped: the bank connection already provides transactions from that day. | {count} rows dated on or after the day their account was connected to a bank were skipped: the bank connection already provides transactions from that day."
+    "bankBalanceHint": "Your bank sets this account's balance, so importing won't change it.",
+    "bankBalanceMixedHint": "This doesn't apply to bank-connected accounts. Your bank sets their balance."
   }
 }

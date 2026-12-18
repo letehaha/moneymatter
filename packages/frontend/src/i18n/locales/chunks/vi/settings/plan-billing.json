@@ -94,7 +94,8 @@
         "switchTo": "Chuyển sang gói {tier}",
         "switchToCycle": "Chuyển sang thanh toán theo {cycle}",
         "subscribeAgain": "Đăng ký lại",
-        "getTier": "Đăng ký gói {tier}"
+        "getTier": "Đăng ký gói {tier}",
+        "ownedForLife": "Yours for life"
       },
       "ctaNote": {
         "keepIt": "Hãy cập nhật phương thức thanh toán để tiếp tục sử dụng gói.",
@@ -112,6 +113,15 @@
         "redeemed": "Gift redeemed: {tier} until {date}",
         "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
         "redeemFailed": "Couldn't redeem the gift code. Try again."
+      },
+      "lifetime": {
+        "title": "Rather pay once? Essential for life",
+        "note": "One payment. Every future Essential update included.",
+        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
+        "once": "once",
+        "buy": "Buy lifetime",
+        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
+        "success": "Essential is yours for life"
       },
       "plans": {
         "essential": "Essential",

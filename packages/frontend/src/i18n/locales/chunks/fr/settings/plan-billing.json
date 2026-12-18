@@ -94,7 +94,8 @@
         "switchTo": "Passer à {tier}",
         "switchToCycle": "Passer à la facturation {cycle}",
         "subscribeAgain": "Se réabonner",
-        "getTier": "Choisir {tier}"
+        "getTier": "Choisir {tier}",
+        "ownedForLife": "Yours for life"
       },
       "ctaNote": {
         "keepIt": "Mettez à jour votre moyen de paiement pour le conserver.",
@@ -112,6 +113,15 @@
         "redeemed": "Gift redeemed: {tier} until {date}",
         "redeemedQueued": "Gift redeemed. {tier} starts on {start} and runs until {date}.",
         "redeemFailed": "Couldn't redeem the gift code. Try again."
+      },
+      "lifetime": {
+        "title": "Rather pay once? Essential for life",
+        "note": "One payment. Every future Essential update included.",
+        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
+        "once": "once",
+        "buy": "Buy lifetime",
+        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
+        "success": "Essential is yours for life"
       },
       "plans": {
         "essential": "Essential",

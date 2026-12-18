@@ -216,6 +216,9 @@
       "label": "In attesa",
       "tooltip": "La banca non ha ancora contabilizzato questa transazione. Non influisce sul saldo del conto."
     },
+    "manualMatch": {
+      "tooltip": "Unita a una transazione bancaria"
+    },
     "table": {
       "columns": {
         "date": "Data",
@@ -269,7 +272,7 @@
     },
     "bulkDelete": {
       "button": "Elimina",
-      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca, o con data uguale o successiva al giorno del collegamento del conto, che non possono essere eliminate.",
+      "externalTooltip": "La selezione contiene transazioni sincronizzate dalla banca o rettifiche del saldo effettuate dopo il collegamento del conto. Non possono essere eliminate.",
       "confirmButton": "Elimina",
       "confirmTitle": "Eliminare {count} transazioni?",
       "confirmDescription": "Restano nel Cestino per 30 giorni e fino ad allora sarà possibile ripristinarle. Per i trasferimenti vengono spostati entrambi i lati.",
@@ -278,15 +281,11 @@
       "noneDeletedMessage": "Nulla spostato nel Cestino: 1 transazione è collegata a un pagamento, un portafoglio o un venture capital. | Nulla spostato nel Cestino: {count} transazioni sono collegate a un pagamento, un portafoglio o un venture capital.",
       "unexpectedError": "Impossibile eliminare le transazioni. Riprovare."
     },
-    "bankSeamDateError": "Questo conto è sincronizzato con la banca dal {date}. Scegliere una data precedente.",
     "inlineEdit": {
       "saveFailed": "Impossibile salvare {field}. Riprovare.",
       "bankTitle": "Impostato dalla banca",
       "bankDescription": "Data, conto e importo vengono sincronizzati dalla connessione bancaria. Tutto il resto di questa transazione è modificabile.",
-      "bankAccountTitle": "Collegato a una banca",
-      "bankAccountDescription": "Questo conto è collegato a una banca, quindi la transazione non può essere spostata su un altro conto. Tutto il resto si può modificare liberamente.",
-      "manualAfterLinkTitle": "Bloccata dal collegamento bancario",
-      "manualAfterLinkDescription": "Questo conto è sincronizzato con la banca dal {date}, quindi questa transazione non può essere eliminata e la sua data e il suo importo non possono più cambiare.",
+      "lockedAdjustmentDescription": "Il saldo di questo conto è impostato dalla banca, quindi data, conto e importo di questa rettifica non possono essere modificati. Tutto il resto è modificabile.",
       "managedTitle": "Gestita altrove",
       "managedDescription": "Questa transazione appartiene a un portafoglio, un investimento, un veicolo o un prestito. Modificarla dalla relativa pagina affinché i saldi restino corretti.",
       "gotIt": "Ho capito",

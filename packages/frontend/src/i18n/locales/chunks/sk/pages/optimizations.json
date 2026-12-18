@@ -225,6 +225,7 @@
           "remove": "Nedá sa odstrániť z {count} dôvodov:"
         },
         "notBankConnected": "Zosúladiť možno len transakcie prepojené s bankou.",
+        "balanceAdjustment": "Úpravy zostatku nie je možné zosúladiť.",
         "planned": "Plánované transakcie nemožno zosúladiť.",
         "linkedTransfer": "Prepojené prevody nemožno zosúladiť. Najprv prevod odpojte.",
         "refundLinked": "Transakcie prepojené s vrátením platby nemožno zosúladiť. Najprv vrátenie platby odpojte.",
@@ -247,6 +248,7 @@
         "keep": "Ponechať",
         "remove": "Odstrániť",
         "sameInAll": "Rovnaké vo všetkých:",
+        "keepBankRowHint": "Ponechajte transakciu z banky, aby ju ďalšia synchronizácia stále našla.",
         "confirm": "Zlúčiť a odstrániť {count} | Zlúčiť a odstrániť {count}"
       },
       "remove": {

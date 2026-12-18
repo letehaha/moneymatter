@@ -225,6 +225,7 @@
           "remove": "Entfernen aus {count} Gründen nicht möglich:"
         },
         "notBankConnected": "Nur mit der Bank verbundene Transaktionen können abgeglichen werden.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Geplante Transaktionen können nicht abgeglichen werden.",
         "linkedTransfer": "Verknüpfte Umbuchungen können nicht abgeglichen werden. Hebe zuerst die Verknüpfung der Umbuchung auf.",
         "refundLinked": "Mit Erstattungen verknüpfte Transaktionen können nicht abgeglichen werden. Hebe zuerst die Verknüpfung der Erstattung auf.",
@@ -247,6 +248,7 @@
         "keep": "Behalten",
         "remove": "Entfernen",
         "sameInAll": "In allen identisch:",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Zusammenführen und {count} entfernen | Zusammenführen und {count} entfernen"
       },
       "remove": {

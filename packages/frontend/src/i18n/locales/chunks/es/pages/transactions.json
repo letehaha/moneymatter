@@ -216,6 +216,9 @@
       "label": "Pendiente",
       "tooltip": "El banco no ha reservado esta transacción todavía. No afecta el saldo de la cuenta."
     },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
+    },
     "table": {
       "columns": {
         "date": "Fecha",
@@ -278,15 +281,11 @@
       "noneDeletedMessage": "Nada movido a Papelera: 1 transacción está vinculada a un pago, cartera o aventura. | Nada movido a la papelera: Las transacciones {count} están vinculadas a un pago, cartera o aventura.",
       "unexpectedError": "No se pudieron eliminar las transacciones. Por favor, intente de nuevo."
     },
-    "bankSeamDateError": "Esta cuenta ha sido sincronizada con tu banco desde {date}. Elige una fecha anterior.",
     "inlineEdit": {
       "saveFailed": "No se pudo guardar {field}. Inténtelo de nuevo.",
       "bankTitle": "Establecido por tu banco",
       "bankDescription": "Fecha, cuenta y cantidad sincronizada desde tu conexión bancaria. Todo lo demás en esta transacción es tuyo para cambiar.",
-      "bankAccountTitle": "Conectado a un banco",
-      "bankAccountDescription": "Esta cuenta está conectada a un banco, por lo que la transacción no se puede mover a otra cuenta. Todo lo demás es tuyo para cambiar.",
-      "manualAfterLinkTitle": "Bloqueado desde el enlace bancario",
-      "manualAfterLinkDescription": "Esta cuenta ha sido sincronizada con tu banco desde {date}por lo que esta transacción no puede ser eliminada y su fecha y cantidad ya no puede cambiar.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "Administrado en otro lugar",
       "managedDescription": "Esta transacción pertenece a un portafolio, inversión, vehículo o préstamo. Cambia desde su propia página para que los balances permanezcan correctos.",
       "gotIt": "Entendido",

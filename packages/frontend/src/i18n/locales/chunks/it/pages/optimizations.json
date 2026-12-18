@@ -18,7 +18,7 @@
       },
       "reconciliation": {
         "title": "Riconciliazione",
-        "description": "Unire le transazioni bancarie duplicate, rimuovere quelle errate e risolvere le transazioni in sospeso mai contabilizzate dalla banca."
+        "description": "Unire le transazioni duplicate sui conti bancari, rimuovere quelle errate e risolvere le transazioni in sospeso mai contabilizzate dalla banca."
       }
     },
     "aiCategorization": {
@@ -213,7 +213,7 @@
         "history": "Cronologia"
       },
       "table": {
-        "hint": "Selezionare transazioni bancarie per unire i duplicati o rimuovere quelle in eccesso"
+        "hint": "Selezionare le transazioni per unire i duplicati o rimuovere quelle in eccesso"
       },
       "actions": {
         "merge": "Unisci",
@@ -224,7 +224,8 @@
           "merge": "Impossibile unire per {count} motivi:",
           "remove": "Impossibile rimuovere per {count} motivi:"
         },
-        "notBankConnected": "Solo le transazioni collegate alla banca possono essere riconciliate.",
+        "notBankConnected": "È possibile riconciliare solo le transazioni su conti collegati alla banca.",
+        "balanceAdjustment": "Le rettifiche del saldo non possono essere riconciliate.",
         "planned": "Le transazioni pianificate non possono essere riconciliate.",
         "linkedTransfer": "I trasferimenti collegati non possono essere riconciliati. Scollegare prima il trasferimento.",
         "refundLinked": "Le transazioni collegate a un rimborso non possono essere riconciliate. Scollegare prima il rimborso.",
@@ -247,6 +248,7 @@
         "keep": "Mantieni",
         "remove": "Rimuovi",
         "sameInAll": "Uguale in tutte:",
+        "keepBankRowHint": "Mantenere una transazione proveniente dalla banca, in modo che la prossima sincronizzazione la trovi ancora.",
         "confirm": "Unisci e rimuovi {count} | Unisci e rimuovi {count}"
       },
       "remove": {

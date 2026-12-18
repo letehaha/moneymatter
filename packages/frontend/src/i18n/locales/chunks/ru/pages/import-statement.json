@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(только что создан)",
         "differentCurrency": "Другая валюта",
-        "linkedToBanks": "Связан с банками",
-        "linkedToBanksTooltip": "Пока импорт выписок доступен только для системных счетов.",
         "noAccountsFound": "Счета не найдены",
         "currencyAccounts": "Счета в {currency}"
       },

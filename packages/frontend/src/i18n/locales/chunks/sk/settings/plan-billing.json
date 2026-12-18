@@ -94,7 +94,8 @@
         "switchTo": "Prejsť na {tier}",
         "switchToCycle": "Prejsť na {cycle} fakturáciu",
         "subscribeAgain": "Predplatiť znova",
-        "getTier": "Získať {tier}"
+        "getTier": "Získať {tier}",
+        "ownedForLife": "Navždy váš"
       },
       "ctaNote": {
         "keepIt": "Ak si to chcete zachovať, aktualizujte spôsob platby.",
@@ -112,6 +113,15 @@
         "redeemed": "Darček uplatnený: {tier} do {date}",
         "redeemedQueued": "Darček uplatnený. {tier} začne {start} a platí do {date}.",
         "redeemFailed": "Darčekový kód sa nepodarilo uplatniť. Skúste to znova."
+      },
+      "lifetime": {
+        "title": "Radšej zaplatiť raz? Essential navždy",
+        "note": "Jedna platba. Všetky budúce aktualizácie plánu Essential v cene.",
+        "earlyAdopterNote": "Vaša zľava 50 % pre prvých používateľov sa uplatní pri platbe.",
+        "once": "jednorazovo",
+        "buy": "Kúpiť natrvalo",
+        "stopsRenewal": "Týmto nákupom sa vaše predplatné {tier} prestane obnovovať. Ponecháte si ho do {date}, potom vám Essential zostane navždy.",
+        "success": "Essential máte navždy"
       },
       "plans": {
         "essential": "Essential",

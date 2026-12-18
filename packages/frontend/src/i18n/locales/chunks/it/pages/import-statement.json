@@ -91,8 +91,6 @@
       "accountSelect": {
         "newlyCreated": "(appena creato)",
         "differentCurrency": "Valuta diversa",
-        "linkedToBanks": "Collegati alle banche",
-        "linkedToBanksTooltip": "Per ora l'importazione degli estratti conto è limitata ai soli conti di sistema.",
         "noAccountsFound": "Nessun conto trovato",
         "currencyAccounts": "Conti in {currency}"
       },

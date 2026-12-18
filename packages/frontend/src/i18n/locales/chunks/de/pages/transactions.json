@@ -216,6 +216,9 @@
       "label": "Ausstehend",
       "tooltip": "Die Bank hat diese Transaktion noch nicht gebucht. Sie hat keinen Einfluss auf den Kontostand."
     },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
+    },
     "table": {
       "columns": {
         "date": "Datum",
@@ -278,15 +281,11 @@
       "noneDeletedMessage": "Nichts in den Papierkorb verschoben: 1 Transaktion ist mit einer Zahlung, einem Portfolio oder einem Venture verknüpft. | Nichts in den Papierkorb verschoben: {count} Transaktionen sind mit einer Zahlung, einem Portfolio oder einem Venture verknüpft.",
       "unexpectedError": "Transaktionen konnten nicht gelöscht werden. Bitte versuche es erneut."
     },
-    "bankSeamDateError": "Dieses Konto wird seit {date} mit deiner Bank synchronisiert. Wähle ein früheres Datum.",
     "inlineEdit": {
       "saveFailed": "{field} konnte nicht gespeichert werden. Versuche es erneut.",
       "bankTitle": "Von deiner Bank festgelegt",
       "bankDescription": "Datum, Konto und Betrag werden von deiner Bankverbindung synchronisiert. Alles andere an dieser Transaktion kannst du ändern.",
-      "bankAccountTitle": "Mit einer Bank verbunden",
-      "bankAccountDescription": "Dieses Konto ist mit einer Bank verbunden, daher kann die Transaktion nicht auf ein anderes Konto verschoben werden. Alles andere daran kannst du beliebig ändern.",
-      "manualAfterLinkTitle": "Seit der Bankverknüpfung gesperrt",
-      "manualAfterLinkDescription": "Dieses Konto wird seit {date} mit deiner Bank synchronisiert, daher kann diese Transaktion nicht gelöscht werden und ihr Datum sowie ihr Betrag können nicht mehr geändert werden.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "An anderer Stelle verwaltet",
       "managedDescription": "Diese Transaktion gehört zu einem Portfolio, einer Investition, einem Fahrzeug oder einem Kredit. Ändere sie auf der jeweiligen Seite, damit die Salden korrekt bleiben.",
       "gotIt": "Verstanden",

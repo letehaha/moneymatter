@@ -13,6 +13,14 @@
         "resetToast": "Logo entfernt",
         "error": "Konto-Logo konnte nicht aktualisiert werden"
       },
+      "rebuildBalanceHistory": {
+        "title": "Rebuild balance history",
+        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
+        "confirmTitle": "Rebuild balance history?",
+        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
+        "success": "Balance history rebuilt",
+        "error": "Couldn't rebuild the balance history. Please try again."
+      },
       "valueChart": {
         "title": "Wertverlauf",
         "ariaLabel": "Diagramm des Kontowerts im Zeitverlauf",
@@ -117,7 +125,20 @@
         "connectionHistorySaved": "Verlauf der Verbindung wird für eine eventuelle spätere Wiederherstellung gespeichert",
         "confirmAccountName": "Gib zur Bestätigung den Kontonamen ein:",
         "collapsedDescription": "Wandelt in ein Systemkonto um — Auto-Sync stoppt, alle Daten bleiben erhalten.",
-        "collapsedNote": "Du kannst die Verbindung später über diesen Tab wiederherstellen."
+        "collapsedNote": "Du kannst die Verbindung später über diesen Tab wiederherstellen.",
+        "residual": {
+          "loadFailed": "Couldn't check the balance.",
+          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
+          "manualRowsTitle": "Transactions you added while the bank was connected",
+          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
+          "viewManualRows": "View all",
+          "andMore": "and {count} more",
+          "question": "How should we fix it?",
+          "adjustmentLabel": "Add a balance adjustment",
+          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
+          "openingLabel": "Change the initial balance",
+          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+        }
       },
       "deletion": {
         "success": "Konto {accountName} erfolgreich entfernt",
@@ -287,8 +308,8 @@
         "residualTitle": "Wie sollen wir mit der Differenz umgehen?",
         "residualAdjustmentLabel": "Saldokorrektur hinzufügen",
         "residualAdjustmentDescription": "Fügt eine Saldokorrektur-Transaktion mit heutigem Datum hinzu. Deine vergangenen Salden bleiben unverändert.",
-        "residualOpeningLabel": "Anfangssaldo ändern",
-        "residualOpeningDescription": "Verschiebt den Anfangssaldo des Kontos um die Differenz, sodass sich auch jeder vergangene Saldo verschiebt. Wähle dies, wenn am Anfang des Verlaufs Transaktionen fehlen.",
+        "residualOpeningLabel": "Startsaldo ändern",
+        "residualOpeningDescription": "Verschiebt den Startsaldo des Kontos um die Differenz, sodass sich auch jeder vergangene Saldo verschiebt. Wähle dies, wenn am Anfang des Verlaufs Transaktionen fehlen.",
         "residualHint": "Der endgültige Betrag wird nach der ersten Synchronisierung festgelegt, daher kann er leicht von dieser Vorschau abweichen.",
         "linkFailed": "Beim Verknüpfen des Kontos ist ein Fehler aufgetreten",
         "refreshFailed": "Konto verknüpft, aber das Aktualisieren deiner Konten ist fehlgeschlagen. Lade die Seite neu, falls etwas veraltet aussieht."

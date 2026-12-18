@@ -216,6 +216,9 @@
       "label": "Čakajúce",
       "tooltip": "Banka túto transakciu ešte nezaúčtovala. Neovplyvňuje zostatok účtu."
     },
+    "manualMatch": {
+      "tooltip": "Zlúčené s transakciou z banky"
+    },
     "table": {
       "columns": {
         "date": "Dátum",
@@ -278,15 +281,11 @@
       "noneDeletedMessage": "Nič sa nepresunulo do koša: 1 transakcia je prepojená s platbou, portfóliom alebo venture. | Nič sa nepresunulo do koša: {count} transakcie sú prepojené s platbou, portfóliom alebo venture. | Nič sa nepresunulo do koša: {count} transakcií je prepojených s platbou, portfóliom alebo venture.",
       "unexpectedError": "Transakcie sa nepodarilo zmazať. Skúste to znova, prosím."
     },
-    "bankSeamDateError": "Tento účet je synchronizovaný s bankou od {date}. Vyberte skorší dátum.",
     "inlineEdit": {
       "saveFailed": "{field} sa nepodarilo uložiť. Skúste to znova.",
       "bankTitle": "Nastavené vašou bankou",
       "bankDescription": "Dátum, účet a suma sa synchronizujú z vášho bankového pripojenia. Všetko ostatné na tejto transakcii môžete zmeniť.",
-      "bankAccountTitle": "Prepojené s bankou",
-      "bankAccountDescription": "Tento účet je prepojený s bankou, preto transakciu nemožno presunúť na iný účet. Všetko ostatné môžete upraviť.",
-      "manualAfterLinkTitle": "Uzamknuté od prepojenia s bankou",
-      "manualAfterLinkDescription": "Tento účet je synchronizovaný s bankou od {date}, preto túto transakciu nemožno zmazať a jej dátum ani suma sa už nedajú zmeniť.",
+      "lockedAdjustmentDescription": "Zostatok tohto účtu určuje vaša banka, preto dátum, účet ani sumu tejto úpravy nemožno zmeniť. Všetko ostatné môžete upraviť.",
       "managedTitle": "Spravované inde",
       "managedDescription": "Táto transakcia patrí k portfóliu, investícii, vozidlu alebo pôžičke. Upravte ju na jej vlastnej stránke, aby zostali zostatky správne.",
       "gotIt": "Rozumiem",
