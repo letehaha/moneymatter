@@ -30,7 +30,7 @@ const EXPECTED_GUARDED_COLUMNS: Record<string, string[]> = {
   holdings: ['portfolioId'],
   'import-batch-account-effects': ['accountId', 'importBatchId'],
   'investment-transactions': ['portfolioId'],
-  'loan-details': ['accountId', 'securedByAccountId'],
+  'loan-details': ['accountId', 'defaultCategoryId', 'securedByAccountId'],
   'loan-payment-tags': ['loanDetailsId', 'tagId'],
   'payee-aliases': ['payeeId'],
   'payee-tags': ['payeeId', 'tagId'],

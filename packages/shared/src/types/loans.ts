@@ -173,6 +173,8 @@ export interface LoanDetailsApiResponse {
   securedByAccountId: RecordId | null;
   /** Default of `countPrincipalAsSpending` for new payments to this loan in its own currency. */
   countPrincipalAsSpending: boolean;
+  /** Category of new payments saved without one; null falls back to the user's default category. */
+  defaultCategoryId: RecordId | null;
   /** Tags added to a transaction when it becomes a payment on this loan. */
   paymentTagIds: RecordId[];
   events: LoanEventApi[];
@@ -207,6 +209,8 @@ export type LoanApiResponse = AccountApiResponse & {
   firstPaymentAt: string | null;
   /** Payments made in the loan currency: the ones `applyToExistingPayments` rewrites. */
   sameCurrencyPaymentsCount: number;
+  /** Confirmed payments in the effective default category (`loanDetails.defaultCategoryId`, else the user's). `recategorizePastPayments` also moves planned and trashed ones. */
+  defaultCategoryPaymentsCount: number;
   /** Over the payments `paymentsCount` counts; other charges are `totalPaid - principalPaid - interestPaid - unsplitPaid`. */
   paymentsSummary: LoanPaymentsSummary;
 };

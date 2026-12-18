@@ -3,6 +3,7 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { ConflictError, ValidationError } from '@js/errors';
 import * as Categories from '@models/categories.model';
+import LoanDetails from '@models/loan-details.model';
 import Subscriptions from '@models/subscriptions.model';
 import TrackerCategories from '@models/tracker-categories.model';
 import TrackerLineCategories from '@models/tracker-line-categories.model';
@@ -153,6 +154,10 @@ export const deleteCategory = withTransaction(async (payload: DeleteCategoryPayl
     await Subscriptions.update(
       { categoryId: replacement.id },
       { where: { userId: payload.userId, categoryId: category.id } },
+    );
+    await LoanDetails.update(
+      { defaultCategoryId: replacement.id },
+      { where: { userId: payload.userId, defaultCategoryId: category.id } },
     );
   } else {
     await pauseAutomationsReferencing({

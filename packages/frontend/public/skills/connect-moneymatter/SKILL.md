@@ -522,7 +522,8 @@ multi-currency data.
   `unlink_loan_payment` has undone them. A payment counts as spending in the
   reports; one in the loan currency with `countPrincipalAsSpending` false (it
   defaults from the loan's own setting) counts only the part above its
-  principal.
+  principal. A payment saved without a category gets the loan's
+  `defaultCategoryId`, else the user's default category.
 - A vehicle is an asset account whose value follows a depreciation curve from
   its purchase price and date. `get_vehicles` shows the estimated value in
   `account.currentBalance`. The purchase price, date and currency are fixed

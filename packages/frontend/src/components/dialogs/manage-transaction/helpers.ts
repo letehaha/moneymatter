@@ -2,6 +2,7 @@ import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES } from '@/common/cons
 import type { FormattedCategory } from '@/common/types';
 import { getBankRowPermissions } from '@/common/utils/bank-row-permissions';
 import { buildDescendantMap } from '@/components/common/category-exclusions/helpers';
+import { findFirstFormattedCategory } from '@/stores/categories/helpers';
 import {
   isTwoLegTransfer,
   ACCOUNT_CATEGORIES,
@@ -239,8 +240,18 @@ export const prepopulateForm = (params: {
   formattedCategories: FormattedCategory[];
   /** Resolves `originalCurrencyCode` to the picker's option. Loads async, so it can be empty. */
   systemCurrencies: CurrencyModel[];
+  /** Candidate categories, first found wins, for a loan payment saved without one: the loan's default, then the user's. */
+  getLoanDefaultCategoryIds?: (params: { loanAccountId: string }) => (string | null | undefined)[];
 }): UI_FORM_STRUCT | undefined => {
-  const { transaction, oppositeTransaction, categories, accounts, formattedCategories, systemCurrencies } = params;
+  const {
+    transaction,
+    oppositeTransaction,
+    categories,
+    accounts,
+    formattedCategories,
+    systemCurrencies,
+    getLoanDefaultCategoryIds,
+  } = params;
   // A loan payment is an expense filled from its cash leg, whichever leg the form was opened on.
   const loanPayment = getLoanPaymentLegs({ transaction, oppositeTransaction, accounts });
   if (loanPayment && transaction !== loanPayment.cashLeg) {
@@ -251,12 +262,7 @@ export const prepopulateForm = (params: {
     // Build a flat map from formattedCategories for split conversion
     const formattedCategoriesMap = buildFormattedCategoriesMap(formattedCategories);
 
-    // Transfers are created without a category (see `prepare-tx-creation-params.ts`), so the
-    // source/opposite rows persist with `categoryId === null`. When the user later toggles a
-    // transfer back to a regular expense/income, the form needs *some* selected category or
-    // `prepareTxUpdationParams` would dereference a null. Fall back to the first available
-    // formatted category so the picker starts with a sensible default — same shape any
-    // freshly-created expense begins with.
+    // Plain transfers have no category; toggling one to expense/income starts from the first category.
     const resolvedCategory =
       formattedCategoriesMap[transaction.categoryId] ??
       categories[transaction.categoryId] ??
@@ -314,8 +320,12 @@ export const prepopulateForm = (params: {
     if (loanPayment) {
       const { loanLeg, loanAccount } = loanPayment;
       initialFormValues.type = FORM_TYPES.expense;
-      // A loan payment saved without a category stays without one.
-      if (transaction.categoryId == null) initialFormValues.category = null;
+      if (transaction.categoryId == null) {
+        initialFormValues.category = findFirstFormattedCategory({
+          categories: formattedCategories,
+          ids: getLoanDefaultCategoryIds?.({ loanAccountId: loanAccount.id }) ?? [],
+        });
+      }
       initialFormValues.amount = transaction.amount;
       initialFormValues.account = accounts[transaction.accountId]!;
       initialFormValues.loan =

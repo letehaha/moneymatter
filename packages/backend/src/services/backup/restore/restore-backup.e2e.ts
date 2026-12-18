@@ -251,7 +251,11 @@ async function seedRichData() {
     raw: true,
   });
   await helpers.createLoan({
-    payload: helpers.buildCreateLoanPayload({ securedByAccountId: vehicle.accountId, paymentTagIds: [tag.id] }),
+    payload: helpers.buildCreateLoanPayload({
+      securedByAccountId: vehicle.accountId,
+      paymentTagIds: [tag.id],
+      defaultCategoryId: childCategory.id,
+    }),
     raw: true,
   });
   await helpers.updateTransaction({ id: expense!.id, payload: { linkedAssetId: vehicle.accountId }, raw: true });
@@ -550,6 +554,9 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
       const [restoredLoan] = await helpers.getLoans({ raw: true });
       expect(restoredLoan!.loanDetails.paymentTagIds).toEqual([restoredTag!.id]);
+      expect(
+        (await helpers.getCategoriesList()).find((row) => row.id === restoredLoan!.loanDetails.defaultCategoryId),
+      ).toMatchObject({ name: 'Groceries', parentId: restoredCategory!.id });
 
       const restoredLinks = await helpers.getRefundsForTransaction({ transactionId: refundTx.id, raw: true });
       expect(restoredLinks.map(({ originalTxId, amount }) => ({ originalTxId, amount }))).toEqual(
@@ -810,6 +817,11 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
 
           const [targetLoan] = await helpers.getLoans({ raw: true });
           expect(targetAccountIds.has(targetLoan!.loanDetails.securedByAccountId!)).toBe(true);
+          const targetCategories = await helpers.getCategoriesList();
+          expect(targetCategories.find((row) => row.id === targetLoan!.loanDetails.defaultCategoryId)).toMatchObject({
+            name: 'Groceries',
+            parentId: targetCategories.find((row) => row.name === 'Living')!.id,
+          });
 
           const targetTagIds = new Set<string>((await helpers.getTags({ raw: true })).map((row) => row.id));
 

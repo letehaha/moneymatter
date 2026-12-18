@@ -3,6 +3,7 @@ import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   PAYMENT_TYPES,
+  type RecordId,
   RESOURCE_TYPES,
   SHARE_PERMISSIONS,
   TRANSACTION_TRANSFER_NATURE,
@@ -23,6 +24,7 @@ import Tags from '@models/tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { getOwnedUserDefaultCategoryId } from '@services/categories/owned-category';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { dailyImportDetails } from '@services/import-export/core/daily-import-details';
@@ -294,6 +296,13 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     });
   }
 
+  const loanDetails = isLoanDestination
+    ? await LoanDetails.findOne({
+        where: { accountId: destinationAccountId },
+        attributes: ['countPrincipalAsSpending', 'defaultCategoryId'],
+      })
+    : null;
+
   // Only a same-currency payment has a known principal to leave out of spending. The loan's
   // default is the owner's choice, so another user's payment starts at true.
   let countPrincipalAsSpending: boolean | undefined;
@@ -301,14 +310,23 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     countPrincipalAsSpending =
       destAccount.currencyCode !== baseTransaction.currencyCode ||
       (creationParams.countPrincipalAsSpending ??
-        (isCrossUser
-          ? true
-          : ((
-              await LoanDetails.findOne({
-                where: { accountId: destinationAccountId },
-                attributes: ['countPrincipalAsSpending'],
-              })
-            )?.countPrincipalAsSpending ?? true)));
+        (isCrossUser ? true : (loanDetails?.countPrincipalAsSpending ?? true)));
+  }
+
+  // Categories are per-user, so a cross-user loan leg never copies the cash leg's category. A loan
+  // payment saved without one is filed under the loan's default category, else the owner's default.
+  let baseCategoryId: RecordId | null = baseTransaction.categoryId ?? null;
+  let oppositeCategoryId = isCrossUser ? null : baseCategoryId;
+  if (isLoanDestination) {
+    if (isCrossUser) {
+      baseCategoryId ??= await getOwnedUserDefaultCategoryId({ userId: baseTransaction.userId });
+      oppositeCategoryId =
+        loanDetails?.defaultCategoryId ?? (await getOwnedUserDefaultCategoryId({ userId: destOwnerUserId }));
+    } else {
+      baseCategoryId ??=
+        loanDetails?.defaultCategoryId ?? (await getOwnedUserDefaultCategoryId({ userId: destOwnerUserId }));
+      oppositeCategoryId = baseCategoryId;
+    }
   }
 
   const transferId = uuidv4();
@@ -319,6 +337,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     transferId,
     transferNature: oppositeTransferNature,
     countPrincipalAsSpending,
+    categoryId: baseCategoryId ?? undefined,
   });
 
   const { currency: oppositeTxCurrency, defaultPaymentType: destDefaultPaymentType } =
@@ -366,11 +385,6 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     baseTx = result.baseTransaction;
   }
 
-  // Categories are per-user — copying the source-side category id onto a row owned by a
-  // different user would point at a category the dest owner doesn't own. Drop it on
-  // cross-user pairs; same-user transfers keep the existing copy-through behavior.
-  const oppositeCategoryId = isCrossUser ? undefined : baseTransaction.categoryId;
-
   const oppositeTx = await Transactions.createTransaction({
     userId: destOwnerUserId,
     definitionOwnerUserId: destOwnerUserId,
@@ -385,7 +399,7 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
       transactionType === TRANSACTION_TYPES.income ? TRANSACTION_TYPES.expense : TRANSACTION_TYPES.income,
     paymentType: destDefaultPaymentType ?? baseTransaction.paymentType,
     accountId: destinationAccountId,
-    categoryId: oppositeCategoryId,
+    categoryId: oppositeCategoryId ?? undefined,
     accountType: ACCOUNT_TYPES.system,
     currencyCode: oppositeTxCurrency.code,
     refCurrencyCode: destOwnerBaseCurrency.currency.code,

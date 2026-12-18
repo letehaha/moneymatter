@@ -63,7 +63,17 @@ const createLoan = ({
   });
 
 /** Creates a plain (not-yet-linked) expense on `accountId`. */
-const createExpense = async ({ accountId, amount, time }: { accountId: RecordId; amount: number; time?: string }) => {
+const createExpense = async ({
+  accountId,
+  amount,
+  time,
+  categoryId,
+}: {
+  accountId: RecordId;
+  amount: number;
+  time?: string;
+  categoryId?: RecordId;
+}) => {
   const [tx] = await helpers.createTransaction({
     payload: helpers.buildTransactionPayload({
       accountId,
@@ -71,6 +81,7 @@ const createExpense = async ({ accountId, amount, time }: { accountId: RecordId;
       transactionType: TRANSACTION_TYPES.expense,
       transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
       ...(time ? { time } : {}),
+      ...(categoryId ? { categoryId } : {}),
     }),
     raw: true,
   });
@@ -101,7 +112,8 @@ describe('POST /loans/:id/link-payments', () => {
   it('links existing same-currency expenses as payments and reduces the loan balance', async () => {
     const loan = await createLoan({ initialBalance: 1_000 });
     const source = await helpers.createAccount({ raw: true });
-    const first = await createExpense({ accountId: source.id as RecordId, amount: 300 });
+    const groceries = await helpers.addCustomCategory({ name: 'Groceries', color: '#00aa00', raw: true });
+    const first = await createExpense({ accountId: source.id as RecordId, amount: 300, categoryId: groceries.id });
     const second = await createExpense({ accountId: source.id as RecordId, amount: 200 });
 
     const result = await helpers.linkLoanPayments({
@@ -124,6 +136,8 @@ describe('POST /loans/:id/link-payments', () => {
       expect(leg.transferNature).toBe(TRANSACTION_TRANSFER_NATURE.transfer_to_loan);
       expect(leg.transactionType).toBe(TRANSACTION_TYPES.income);
     });
+    // Each loan leg takes its expense's category.
+    expect(loanLegs.map((leg) => leg.categoryId).toSorted()).toEqual([groceries.id, second.categoryId].toSorted());
   });
 
   it('auto-converts a foreign-currency expense to the loan currency when linking', async () => {
@@ -683,6 +697,35 @@ describe('POST /loans/:id/unlink-payment', () => {
     // Exactly two loan-side income legs remain (for the first and third payments).
     const loanLegs = txs.filter((tx) => tx.accountId === loan.id);
     expect(loanLegs.length).toBe(2);
+
+    // A payment saved without a category is restored under the default category; a set one stays.
+    const [groceries, userDefaultCategoryId] = await Promise.all([
+      helpers.addCustomCategory({ name: 'Groceries', color: '#00aa00', raw: true }),
+      helpers.getUserDefaultCategoryId(),
+    ]);
+    const uncategorized = await helpers.payLoan({
+      accountId: source.id,
+      loanId: loan.id,
+      amount: 100,
+      omitCategory: true,
+    });
+    const categorized = await helpers.payLoan({
+      accountId: source.id,
+      loanId: loan.id,
+      amount: 100,
+      categoryId: groceries.id,
+    });
+
+    for (const { cashLeg } of [uncategorized, categorized]) {
+      await helpers.unlinkLoanPayment({ id: loan.id, transactionId: cashLeg.id, raw: true });
+    }
+
+    const afterUnlink = await helpers.getTransactions({ raw: true });
+    const categoryOf = (id: string) => afterUnlink.find((tx) => tx.id === id)?.categoryId;
+    expect({
+      uncategorized: categoryOf(uncategorized.cashLeg.id),
+      categorized: categoryOf(categorized.cashLeg.id),
+    }).toEqual({ uncategorized: userDefaultCategoryId, categorized: groceries.id });
   });
 
   describe('invalid requests', () => {

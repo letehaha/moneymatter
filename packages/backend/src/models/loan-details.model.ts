@@ -3,6 +3,7 @@ import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
 import Accounts from '@models/accounts.model';
+import Categories from '@models/categories.model';
 import Tags from '@models/tags.model';
 import Users from '@models/users.model';
 import { BelongsTo, BelongsToMany, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
@@ -123,6 +124,11 @@ export default class LoanDetails extends Model {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: true })
   declare countPrincipalAsSpending: boolean;
 
+  /** Category of new payments to this loan saved without one; the owner's default category when null. */
+  @ForeignKey(() => Categories)
+  @Column({ type: DataType.UUID, allowNull: true })
+  declare defaultCategoryId: RecordId | null;
+
   @Column({
     type: DataType.JSONB,
     allowNull: false,
@@ -141,6 +147,9 @@ export default class LoanDetails extends Model {
 
   @BelongsTo(() => Users)
   user!: Users;
+
+  @BelongsTo(() => Categories, { as: 'defaultCategory', foreignKey: 'defaultCategoryId', onDelete: 'SET NULL' })
+  defaultCategory?: Categories | null;
 
   /** Added to a transaction when it becomes a payment on this loan. */
   @BelongsToMany(() => Tags, {

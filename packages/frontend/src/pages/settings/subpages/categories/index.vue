@@ -15,6 +15,8 @@
         </div>
       </template>
 
+      <DefaultCategorySection />
+
       <div>
         <!-- The toolbar is sticky and scrolls over the tree, so every state it can take needs an
              opaque background. It is a single non-wrapping row with truncating text: state changes
@@ -236,6 +238,7 @@ import {
   sanitizeMoves,
 } from './apply-pending-moves';
 import { type CategoryDropError, categoryDropError, categorySiblingDropError } from './can-drop-category';
+import DefaultCategorySection from './components/default-category-section.vue';
 import MoveCategoryDialog from './components/move-category-dialog.vue';
 
 defineOptions({

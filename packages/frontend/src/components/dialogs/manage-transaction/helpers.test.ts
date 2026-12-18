@@ -551,14 +551,29 @@ describe('components/modals/modify-record/helpers', () => {
         expect(result!.targetAmount).toBeUndefined();
       });
 
-      it('leaves the category empty for a payment saved without one', () => {
+      it('fills a payment saved without a category with the loan default, else the user default, or leaves it empty', () => {
         const { cashLeg, loanLeg } = buildPair({ loan: uahLoan, loanAmount: 800 });
         cashLeg.categoryId = null as unknown as RecordId;
+        const loanDefault = USER_CATEGORIES[2]!;
+        const userDefault = USER_CATEGORIES[1]!;
+        const prepopulateWithDefaults = ({ ids }: { ids: (string | null)[] }) =>
+          prepopulateForm({
+            transaction: cashLeg,
+            oppositeTransaction: loanLeg,
+            accounts,
+            categories: categoriesRecord,
+            formattedCategories: USER_CATEGORIES,
+            systemCurrencies: SYSTEM_CURRENCIES,
+            getLoanDefaultCategoryIds: ({ loanAccountId }) => (loanAccountId === uahLoan.id ? ids : []),
+          });
 
-        const result = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+        expect(prepopulateWithDefaults({ ids: [loanDefault.id, userDefault.id] })!.category).toEqual(loanDefault);
+        expect(prepopulateWithDefaults({ ids: ['unknown', userDefault.id] })!.category).toEqual(userDefault);
+        expect(prepopulateWithDefaults({ ids: [null, 'unknown'] })!.category).toBeNull();
 
-        expect(result!.category).toBeNull();
-        expect(result!.categoryUserTouched).toBe(false);
+        const withoutDefault = prepopulate({ transaction: cashLeg, opposite: loanLeg });
+        expect(withoutDefault!.category).toBeNull();
+        expect(withoutDefault!.categoryUserTouched).toBe(false);
       });
 
       it('fills the same form when opened on the loan leg', () => {

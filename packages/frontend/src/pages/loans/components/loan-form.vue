@@ -20,6 +20,7 @@ interface FormState {
   securedByAccountId: string | null;
   countPrincipalAsSpending: boolean;
   paymentTagIds: string[];
+  defaultCategoryId: string | null;
 }
 
 /** Create mode walks through these one at a time; edit mode shows them all on one page. */
@@ -47,6 +48,7 @@ import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/
 import HintIcon from '@/components/common/hint-icon.vue';
 import RichText from '@/components/common/rich-text';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
+import CategorySelectField from '@/components/fields/category-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
@@ -66,7 +68,8 @@ import { cn } from '@/lib/utils';
 import { getLoanTypeIcon, getLoanTypeTintedChipClass } from '@/components/common/loan-type-presentation';
 import { computePaidOffPercent, computePaymentSplit } from '@/pages/loans/utils/loan-form-preview';
 import { computeMinimumPaymentFromTerm } from '@/common/utils/loan-payoff-schedule';
-import { useAccountsStore, useCurrenciesStore, useTagsStore } from '@/stores';
+import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
+import { findFirstFormattedCategory } from '@/stores/categories/helpers';
 import { LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
@@ -154,6 +157,7 @@ const buildInitialState = (): FormState => {
       securedByAccountId: loan.loanDetails.securedByAccountId ?? null,
       countPrincipalAsSpending: loan.loanDetails.countPrincipalAsSpending,
       paymentTagIds: [...loan.loanDetails.paymentTagIds],
+      defaultCategoryId: loan.loanDetails.defaultCategoryId ?? null,
     };
   }
   return {
@@ -175,6 +179,7 @@ const buildInitialState = (): FormState => {
     securedByAccountId: null,
     countPrincipalAsSpending: true,
     paymentTagIds: [],
+    defaultCategoryId: null,
   };
 };
 
@@ -287,6 +292,13 @@ const spendingOptions = computed(() => [
     description: t('forms.loan.wizard.spending.interestDescription'),
   },
 ]);
+
+const { formattedCategories } = storeToRefs(useCategoriesStore());
+const { user } = storeToRefs(useUserStore());
+const findCategory = ({ id }: { id: string | null | undefined }) =>
+  findFirstFormattedCategory({ categories: formattedCategories.value, ids: [id] });
+const selectedDefaultCategory = computed(() => findCategory({ id: form.defaultCategoryId }));
+const appDefaultCategory = computed(() => findCategory({ id: user.value?.defaultCategoryId }));
 
 const showExtraDetails = ref(isEdit.value || Boolean(form.lenderName || form.accountNumber));
 
@@ -425,6 +437,9 @@ const submit = () => {
     if (xor(form.paymentTagIds, props.initialLoan?.loanDetails.paymentTagIds ?? []).length > 0) {
       payload.paymentTagIds = form.paymentTagIds;
     }
+    if (form.defaultCategoryId !== (props.initialLoan?.loanDetails.defaultCategoryId ?? null)) {
+      payload.defaultCategoryId = form.defaultCategoryId;
+    }
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side), so it is
     // sent only when the amount or its as-of date changed. A date-only change resends the same amount to re-anchor.
     const balance = Number(form.balance);
@@ -445,6 +460,7 @@ const submit = () => {
     originalPrincipal: Number(form.originalPrincipal),
     countPrincipalAsSpending: form.countPrincipalAsSpending,
     paymentTagIds: form.paymentTagIds,
+    defaultCategoryId: form.defaultCategoryId,
   };
 
   emit('submit', payload);
@@ -794,6 +810,22 @@ const submit = () => {
       <div class="grid gap-1.5">
         <TagSelectField v-model="form.paymentTagIds" :label="$t('forms.loan.wizard.spending.paymentTagsLabel')" />
         <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.spending.paymentTagsHint') }}</p>
+      </div>
+
+      <div class="grid gap-1.5">
+        <CategorySelectField
+          :model-value="selectedDefaultCategory"
+          :values="formattedCategories"
+          label-key="name"
+          :label="$t('forms.loan.wizard.spending.defaultCategoryLabel')"
+          :placeholder="
+            appDefaultCategory
+              ? $t('forms.loan.wizard.spending.defaultCategoryPlaceholder', { name: appDefaultCategory.name })
+              : $t('dialogs.manageTransaction.form.selectCategoryPlaceholder')
+          "
+          @update:model-value="(category) => (form.defaultCategoryId = category?.id ?? null)"
+        />
+        <p class="text-muted-foreground text-sm">{{ $t('forms.loan.wizard.spending.defaultCategoryHint') }}</p>
       </div>
 
       <UiButton

@@ -5,12 +5,14 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
+import { connection } from '@models/connection';
 import LoanDetails from '@models/loan-details.model';
 import { updateTransactions } from '@models/transactions-query';
 import { loanViewInclude } from '@root/serializers/loans.serializer';
 import { updateAccount } from '@services/accounts.service';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { assertCategoryOwnedByUser, getOwnedUserDefaultCategoryId } from '@services/categories/owned-category';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
 import { sameCurrencyLoanCashLegsSql } from '@services/loans/count-loan-payments.service';
@@ -31,6 +33,15 @@ interface UpdateLoanParams extends UpdateLoanBody {
   appendNote?: string;
 }
 
+/** Both legs of every payment to the loan that sit on the owner's accounts, planned and trashed ones included. */
+const loanPaymentLegIdsSql = ({ loanAccountId, ownerUserId }: { loanAccountId: string; ownerUserId: number }) => `(
+  -- planned-ok: planned and trashed payments follow too, so a later confirm or restore keeps the category
+  SELECT t.id FROM "Transactions" l
+  JOIN "Transactions" t ON t."transferId" = l."transferId" AND t."transferNature" = 'transfer_to_loan'
+  JOIN "Accounts" a ON a.id = t."accountId" AND a."userId" = ${Number(ownerUserId)}
+  WHERE l."accountId" = ${connection.sequelize.escape(loanAccountId)} AND l."transferNature" = 'transfer_to_loan'
+)`;
+
 const updateLoanImpl = async (params: UpdateLoanParams) => {
   const {
     userId,
@@ -41,6 +52,8 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     appendNote,
     applyToExistingPayments,
     paymentTagIds,
+    defaultCategoryId,
+    recategorizePastPayments,
     ...detailFields
   } = params;
 
@@ -51,6 +64,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     }),
     message: t({ key: 'loans.loanNotFound' }),
   });
+  if (defaultCategoryId) await assertCategoryOwnedByUser({ userId, categoryId: defaultCategoryId });
 
   // Every amount of the loan is held at the decimals of the loan account's currency.
   const { plannedPayment, minPayment, currentBalance, fixedPrincipal } = await roundMoneyValues({
@@ -150,6 +164,10 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   if (detailFields.countPrincipalAsSpending !== undefined) {
     detailUpdates.countPrincipalAsSpending = detailFields.countPrincipalAsSpending;
   }
+
+  const previousDefaultCategoryId = loan.defaultCategoryId;
+  const defaultCategoryChanged = defaultCategoryId !== undefined && defaultCategoryId !== previousDefaultCategoryId;
+  if (defaultCategoryChanged) detailUpdates.defaultCategoryId = defaultCategoryId;
 
   if (appendNote !== undefined) {
     newEvents.push({ type: 'note', at: now.toISOString(), text: appendNote });
@@ -260,6 +278,26 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
       access: 'unscoped-internal',
       balanceAdjustments: 'include',
     });
+  }
+
+  if (recategorizePastPayments && defaultCategoryChanged) {
+    const userDefaultCategoryId = await getOwnedUserDefaultCategoryId({ userId });
+    const fromCategoryId = previousDefaultCategoryId ?? userDefaultCategoryId;
+    const toCategoryId = defaultCategoryId ?? userDefaultCategoryId;
+    if (fromCategoryId && toCategoryId && fromCategoryId !== toCategoryId) {
+      await updateTransactions({
+        values: { categoryId: toCategoryId },
+        where: {
+          categoryId: fromCategoryId,
+          id: { [Op.in]: literal(loanPaymentLegIdsSql({ loanAccountId: accountId, ownerUserId: userId })) },
+        },
+        hooks: false,
+        paranoid: false,
+        planned: 'include',
+        access: 'unscoped-internal',
+        balanceAdjustments: 'include',
+      });
+    }
   }
 
   // Name routes through the canonical account-update path; the balance write is

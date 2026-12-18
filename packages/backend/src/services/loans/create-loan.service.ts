@@ -8,6 +8,7 @@ import LoanDetails from '@models/loan-details.model';
 import { loanViewInclude } from '@root/serializers/loans.serializer';
 import { assertOwnAssetOrVehicle } from '@services/accounts/assert-own-asset-or-vehicle';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { assertCategoryOwnedByUser } from '@services/categories/owned-category';
 import { withTransaction } from '@services/common/with-transaction';
 import { utcDayKey } from '@services/loans/anchor-day';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
@@ -34,9 +35,11 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     securedByAccountId = null,
     countPrincipalAsSpending = true,
     paymentTagIds = [],
+    defaultCategoryId = null,
   } = params;
 
   await assertOwnAssetOrVehicle({ userId, accountId: securedByAccountId, errorKey: 'loans.securedByInvalidAccount' });
+  if (defaultCategoryId) await assertCategoryOwnedByUser({ userId, categoryId: defaultCategoryId });
   await ensureUserCurrencyConnected({ userId, currencyCode });
   const ownedPaymentTagIds = await assertTagsOwnedByUser({ userId, tagIds: paymentTagIds });
 
@@ -144,6 +147,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     accountNumber,
     securedByAccountId,
     countPrincipalAsSpending,
+    defaultCategoryId,
     events: [],
   });
   if (ownedPaymentTagIds.length > 0) await created.$set('paymentTags', ownedPaymentTagIds);

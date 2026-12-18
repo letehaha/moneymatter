@@ -74,6 +74,7 @@ function serializeLoanDetails(loanDetails: LoanDetails): LoanDetailsApiResponse 
     accountNumber: loanDetails.accountNumber,
     securedByAccountId: loanDetails.securedByAccountId,
     countPrincipalAsSpending: loanDetails.countPrincipalAsSpending,
+    defaultCategoryId: loanDetails.defaultCategoryId,
     paymentTagIds: loanDetails.paymentTags.map((tag) => tag.id),
     events: (loanDetails.events ?? []).map(serializeLoanEvent),
     createdAt: loanDetails.createdAt.toISOString(),
@@ -87,6 +88,7 @@ export function serializeLoan({
   paymentsCount,
   firstPaymentAt,
   sameCurrencyPaymentsCount,
+  defaultCategoryPaymentsCount,
   paymentsSummary,
 }: {
   loanDetails: LoanDetails;
@@ -94,6 +96,7 @@ export function serializeLoan({
   paymentsCount: number;
   firstPaymentAt: Date | null;
   sameCurrencyPaymentsCount: number;
+  defaultCategoryPaymentsCount: number;
   paymentsSummary: LoanPaymentsSummary;
 }): LoanApiResponse {
   const account = loanDetails.account;
@@ -107,6 +110,7 @@ export function serializeLoan({
     paymentsCount,
     firstPaymentAt: firstPaymentAt?.toISOString() ?? null,
     sameCurrencyPaymentsCount,
+    defaultCategoryPaymentsCount,
     paymentsSummary,
   };
 }
@@ -118,6 +122,7 @@ export function serializeLoans(
     paymentsCount: number;
     firstPaymentAt: Date | null;
     sameCurrencyPaymentsCount: number;
+    defaultCategoryPaymentsCount: number;
     paymentsSummary: LoanPaymentsSummary;
   }[],
 ): LoanApiResponse[] {

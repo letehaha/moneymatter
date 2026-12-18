@@ -11,7 +11,7 @@ import { isValuation } from '@/common/utils/valuation-dates';
 import { roundCoordinate } from '@/common/utils/coordinates';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { isMacPlatform } from '@/common/utils/platform';
-import { findFormattedCategoryById } from '@/stores/categories/helpers';
+import { findFirstFormattedCategory, findFormattedCategoryById } from '@/stores/categories/helpers';
 import { captureException } from '@/lib/sentry';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
@@ -809,7 +809,15 @@ const wouldOverdrawLoanSource = computed(() => {
 });
 
 // Reuses the Loans page's TanStack Query cache – no extra request fires when the dialog opens.
-const { data: loansData } = useLoans();
+const { data: loansData, isPending: isLoansPending, isError: isLoansError } = useLoans();
+// A failed loans load leaves no candidates, so the user's default never stands in for an unknown loan default.
+const getLoanDefaultCategoryIds = ({ loanAccountId }: { loanAccountId: string }) =>
+  isLoansError.value
+    ? []
+    : [
+        loansData.value?.find((loan) => loan.id === loanAccountId)?.loanDetails.defaultCategoryId,
+        currentUser.value?.defaultCategoryId,
+      ];
 
 // Hint: tx date is before the loan's balance anchor date, so this payment is already
 // baked into the opening snapshot and won't adjust the outstanding balance.
@@ -852,6 +860,16 @@ const touchLoanFields = () => {
 
 const applyLoanPayment = (payment: FormLoanPayment) => {
   form.value.loan = payment;
+  if (isFormCreation.value && !form.value.categoryUserTouched) {
+    const category = findFirstFormattedCategory({
+      categories: effectiveFormattedCategories.value,
+      ids: getLoanDefaultCategoryIds({ loanAccountId: payment.account.id }),
+    });
+    if (category) {
+      form.value.category = category;
+      applyCategoryTags({ category });
+    }
+  }
   // Shows an Other below zero under the card right away, not only on Save.
   nextTick(touchLoanFields);
 };
@@ -1020,7 +1038,7 @@ const validationRules = computed(() => {
           : { originalCurrencyDecimal: originalAmountDecimalRule.rule.value }),
       },
       category: {
-        // A saved loan payment may have no category, and saving it must not force one.
+        // A saved loan payment may have no category the picker can show; saving it must not force one.
         ...(isTransferTx.value || (isLoanSet.value && !isFormCreation.value) ? {} : { required }),
       },
       time: {
@@ -1453,6 +1471,13 @@ const prepopulateIfReady = () => {
     if (!initialPrefill?.category) applyCategoryTags({ category: form.value.category });
   } else {
     if (!isCategoriesReady.value) return;
+    const loanLegs = getLoanPaymentLegs({
+      transaction: transaction.value,
+      oppositeTransaction: oppositeTransaction.value,
+      accounts: accountsRecord.value,
+    });
+    // A loan payment saved without a category prefills with its loan's default, so wait for the loans.
+    if (loanLegs && loanLegs.cashLeg.categoryId == null && isLoansPending.value) return;
     const data = prepopulateForm({
       transaction: transaction.value,
       oppositeTransaction: oppositeTransaction.value,
@@ -1460,6 +1485,7 @@ const prepopulateIfReady = () => {
       categories: effectiveCategoriesMap.value,
       formattedCategories: effectiveFormattedCategories.value,
       systemCurrencies: systemCurrencies.value,
+      getLoanDefaultCategoryIds,
     });
     if (data) form.value = data;
   }
@@ -1467,7 +1493,7 @@ const prepopulateIfReady = () => {
 };
 
 onMounted(prepopulateIfReady);
-watch([isCategoriesReady, isAccountsFetched], prepopulateIfReady);
+watch([isCategoriesReady, isAccountsFetched, isLoansPending], prepopulateIfReady);
 
 // The category set swaps whenever the picked account moves between own and shared. Drop a
 // selection the new set no longer contains, so the required rule blocks Create with a visible

@@ -1,5 +1,6 @@
 import type { LoanApi } from '@/api/loans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import CategorySelectField from '@/components/fields/category-select-field.vue';
 import CurrencySelectField from '@/components/fields/currency-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
@@ -350,6 +351,36 @@ describe('LoanForm paymentTagIds', () => {
     await fillLoan({ wrapper: picked.wrapper });
     await pickTags({ wrapper: picked.wrapper, ids: ['tag-a'] });
     expect(await picked.submit()).toHaveProperty('paymentTagIds', ['tag-a']);
+  });
+});
+
+describe('LoanForm defaultCategoryId', () => {
+  const pickCategory = async ({ wrapper, id }: { wrapper: VueWrapper; id: string | null }) => {
+    wrapper.findComponent(CategorySelectField).vm.$emit('update:model-value', id ? { id } : null);
+    await flushPromises();
+  };
+
+  it('sends the edit value only when it changed', async () => {
+    const { wrapper, submit } = await mountForm({});
+
+    expect(await submit()).not.toHaveProperty('defaultCategoryId');
+
+    await pickCategory({ wrapper, id: 'cat-a' });
+    expect(await submit()).toHaveProperty('defaultCategoryId', 'cat-a');
+
+    await pickCategory({ wrapper, id: null });
+    expect(await submit()).not.toHaveProperty('defaultCategoryId');
+  });
+
+  it('sends the picked category, or null, when creating a loan', async () => {
+    const untouched = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: untouched.wrapper });
+    expect(await untouched.submit()).toHaveProperty('defaultCategoryId', null);
+
+    const picked = await mountForm({ mode: 'create' });
+    await fillLoan({ wrapper: picked.wrapper });
+    await pickCategory({ wrapper: picked.wrapper, id: 'cat-a' });
+    expect(await picked.submit()).toHaveProperty('defaultCategoryId', 'cat-a');
   });
 });
 

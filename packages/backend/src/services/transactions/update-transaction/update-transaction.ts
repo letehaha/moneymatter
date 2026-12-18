@@ -18,6 +18,7 @@ import { getUserDefaultCategory } from '@models/users.model';
 import { SEAM_ACCOUNT_ATTRIBUTES, isUserRow, isUserRowOnAccount } from '@services/accounts/seam';
 import { getValuationTarget } from '@services/accounts/valuation-row';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { categoryIdOrOwnerDefault } from '@services/categories/owned-category';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { applyLoanPaymentTags } from '@services/loans/apply-loan-payment-tags';
@@ -433,7 +434,12 @@ const makeBasicBaseTxUpdation = async (
   return baseTransaction;
 };
 
-type HelperFunctionsArgs = [UpdateTransactionParams, Transactions.default, Transactions.default];
+type HelperFunctionsArgs = [
+  UpdateTransactionParams,
+  Transactions.default,
+  Transactions.default,
+  accountOwnerUserId: number,
+];
 
 /**
  * If previously the base tx was transfer, we need to:
@@ -442,7 +448,7 @@ type HelperFunctionsArgs = [UpdateTransactionParams, Transactions.default, Trans
  * 2. Update opposite tx data
  */
 const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
-  const [newData, prevData] = params;
+  const [newData, prevData, , accountOwnerUserId] = params;
   let [, , baseTransaction] = params;
 
   const {
@@ -495,6 +501,11 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     attributes: [...SEAM_ACCOUNT_ATTRIBUTES],
   });
   const isOppositeUserRow = !oppositeAccount || isUserRow({ account: oppositeAccount, transaction: oppositeTx });
+  // A moved leg lands on an account of the caller's (looked up by `userId` below). The leg's author may
+  // not hold the account owner's custom currency, so its amounts round at the owner's definition.
+  const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
+  // Categories are per-user: a leg on another user's account keeps its own.
+  const legsShareOwner = categoryId !== undefined && destinationOwnerUserId === accountOwnerUserId;
 
   let updateOppositeTxParams = removeUndefinedKeys({
     id: oppositeTx.id,
@@ -511,7 +522,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     location,
     time,
     paymentType,
-    categoryId,
+    categoryId: legsShareOwner ? categoryId : undefined,
     currencyCode: oppositeTx.currencyCode,
     externalData: isDestinationAccountChanged
       ? clearOriginalSourceProvider({ externalData: oppositeTx.externalData })
@@ -532,10 +543,6 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
       currencyCode: oppositeTxCurrency.code,
     };
   }
-
-  // A moved leg lands on an account of the caller's (looked up by `userId` above). The leg's author may
-  // not hold the account owner's custom currency, so its amounts round at the owner's definition.
-  const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
 
   // With different currencies there is no exchange rate to assume, so the
   // caller must provide destinationAmount explicitly.
@@ -701,7 +708,7 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
  * 2. remove "transferId" from base tx
  */
 const unlinkOppositeTransaction = async (params: HelperFunctionsArgs) => {
-  const [newData, prevData, baseTransaction] = params;
+  const [newData, prevData, baseTransaction, accountOwnerUserId] = params;
 
   // Orphaned transfer leg: `transferId` was cleared, so there's no pair to unlink. Querying
   // `findAll({ transferId: null })` would match unrelated rows (including other users') and
@@ -716,7 +723,7 @@ const unlinkOppositeTransaction = async (params: HelperFunctionsArgs) => {
     ).find((item) => item.id !== newData.id);
 
     if (notBaseTransaction) {
-      await assertTxWriteAccess({
+      const { ownerUserId } = await assertTxWriteAccess({
         userId: newData.userId,
         tx: notBaseTransaction,
         notFoundKey: 'transactions.oppositeTransactionNotFound',
@@ -727,6 +734,7 @@ const unlinkOppositeTransaction = async (params: HelperFunctionsArgs) => {
         userId: notBaseTransaction.userId,
         transferId: null,
         transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+        categoryId: await categoryIdOrOwnerDefault({ categoryId: notBaseTransaction.categoryId, ownerUserId }),
       });
     }
   }
@@ -738,6 +746,10 @@ const unlinkOppositeTransaction = async (params: HelperFunctionsArgs) => {
     userId: baseTransaction.userId,
     transferId: null,
     transferNature: TRANSACTION_TRANSFER_NATURE.not_transfer,
+    categoryId: await categoryIdOrOwnerDefault({
+      categoryId: baseTransaction.categoryId,
+      ownerUserId: accountOwnerUserId,
+    }),
   });
 };
 
@@ -892,7 +904,7 @@ export const updateTransaction = withTransaction(
       // Set when the row just became a payment on a loan: a new pair, or a pair moved to another account.
       let newPaymentLegs: Awaited<ReturnType<typeof createOppositeTransaction>> | undefined;
 
-      const helperFunctionsArgs: HelperFunctionsArgs = [payload, prevData, baseTransaction];
+      const helperFunctionsArgs: HelperFunctionsArgs = [payload, prevData, baseTransaction, ctx.accountOwnerUserId];
 
       if (isUpdatingTransferTx(payload, prevData)) {
         // Handle the case when initially tx was "expense", became "transfer",

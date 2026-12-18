@@ -1,10 +1,20 @@
 import { api } from '@/api/_api';
-import { type AuthSessionInfo, type Entitlements, type Feature, UserInfoResponse } from '@bt/shared/types';
+import {
+  type AuthSessionInfo,
+  type Entitlements,
+  type Feature,
+  type RecordId,
+  UserInfoResponse,
+} from '@bt/shared/types';
 
 export const loadUserData = async (): Promise<UserInfoResponse> => {
   const result = await api.get('/user');
 
   return result;
+};
+
+export const updateUser = async (payload: { defaultCategoryId?: RecordId }): Promise<void> => {
+  await api.put('/user/update', payload);
 };
 
 export const deleteUserAccount = async (): Promise<void> => {

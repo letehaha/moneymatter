@@ -1,5 +1,5 @@
 import { API_ERROR_CODES, DAY_TRIALABLE_FEATURES, UserInfoResponse } from '@bt/shared/types';
-import { isoCurrencyCode } from '@common/lib/zod/custom-types';
+import { isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
 import {
   deleteUserCurrencyBodySchema,
   editUserCurrencyBodySchema,
@@ -76,6 +76,7 @@ export const updateUser = createController(
       middleName: z.string().optional(),
       avatar: z.string().optional(),
       totalBalance: z.number().optional(),
+      defaultCategoryId: recordId().optional(),
     }),
   }),
   async ({ user, body }) => {

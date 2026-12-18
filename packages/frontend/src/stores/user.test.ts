@@ -51,6 +51,7 @@ const userWith = (entitlements: Entitlements) => ({ ...USER, entitlements });
 vi.mock('@/api', () => ({
   loadUserData: vi.fn(),
   startFeatureTrial: vi.fn(),
+  updateUser: vi.fn(),
 }));
 
 describe('useUserStore', () => {

@@ -32,12 +32,14 @@ export function presentLoan({ loan, includeEvents = true }: { loan: LoanApiRespo
       accountNumber: details.accountNumber,
       securedByAccountId: details.securedByAccountId,
       countPrincipalAsSpending: details.countPrincipalAsSpending,
+      defaultCategoryId: details.defaultCategoryId,
       paymentTagIds: details.paymentTagIds,
       ...(includeEvents && { events: details.events }),
     },
     projection: loan.projection,
     paymentsCount: loan.paymentsCount,
     sameCurrencyPaymentsCount: loan.sameCurrencyPaymentsCount,
+    defaultCategoryPaymentsCount: loan.defaultCategoryPaymentsCount,
     paymentsSummary: loan.paymentsSummary,
   };
 }

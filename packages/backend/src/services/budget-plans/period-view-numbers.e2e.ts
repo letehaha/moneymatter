@@ -284,7 +284,7 @@ describe('Budget plan period view: scope rules', () => {
       raw: true,
     });
 
-    await helpers.createTransaction({
+    const [payment] = await helpers.createTransaction({
       payload: {
         ...helpers.buildTransactionPayload({
           accountId: account.id,
@@ -298,6 +298,8 @@ describe('Budget plan period view: scope rules', () => {
       },
       raw: true,
     });
+    // Saving files the payment under the default category; legacy rows and restored backups carry none.
+    await Transactions.update({ categoryId: null }, { where: { id: payment.id } });
     await expense({ accountId: account.id, categoryId: transport.id, amount: 15, time: at({ period: periods[0]! }) });
 
     expect((await helpers.getBudgetPlanPeriodView({ planId, periodId: periods[0]!.id })).statusCode).toBe(200);

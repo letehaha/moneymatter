@@ -132,6 +132,22 @@ describe('Cross-user transfer (household membership)', () => {
         fn: () => helpers.getAccount({ id: destAccount.id, raw: true }),
       });
       expect(destAfter.currentBalance).toBe(Number(destAccount.currentBalance) + 5000);
+
+      // Unlinking files the uncategorized recipient leg under the recipient's own default category.
+      await helpers.unlinkTransferTransactions({ transferIds: [baseTx.transferId!], raw: true });
+      const [recipientDefaultCategoryId, recipientLeg] = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: async () =>
+          Promise.all([
+            helpers.getUserDefaultCategoryId(),
+            helpers.getTransactions({ raw: true }).then((txs) => txs.find((tx) => tx.id === oppositeTx!.id)),
+          ]),
+      });
+      expect(recipientLeg?.categoryId).toBe(recipientDefaultCategoryId);
+      expect(recipientDefaultCategoryId).not.toBe(baseTx.categoryId);
+      expect((await helpers.getTransactions({ raw: true })).find((tx) => tx.id === baseTx.id)?.categoryId).toBe(
+        baseTx.categoryId,
+      );
     });
 
     it('returns 404 when caller has no access to the destination account', async () => {

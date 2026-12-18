@@ -228,6 +228,44 @@ describe('prepareTxUpdationParams', () => {
       expect(result.destinationAccountId).toBe(loanAccount.id);
     });
 
+    it('sends the category of a loan payment and none for a plain transfer', () => {
+      const category = USER_CATEGORIES[0]!;
+      const loanPaymentTx = buildSystemTransferExpenseTransaction({
+        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,
+      });
+      const buildForm = ({ toAccount }: { toAccount: AccountModel }): UI_FORM_STRUCT => ({
+        ...buildBaseFormMock(loanPaymentTx),
+        category,
+        type: FORM_TYPES.transfer,
+        account: sourceAccount as AccountModel,
+        amount: 2000,
+        targetAmount: 2000,
+        toAccount,
+      });
+      const update = ({ form, transaction }: { form: UI_FORM_STRUCT; transaction: TransactionModel }) =>
+        prepareTxUpdationParams({
+          form,
+          transaction,
+          linkedTransaction: null,
+          isTransferTx: true,
+          isRecordBankLocked: false,
+          isCurrenciesDifferent: false,
+          isOriginalRefundsOverriden: false,
+        });
+
+      const loanResult = update({
+        form: buildForm({ toAccount: getUah2Account({ accountCategory: ACCOUNT_CATEGORIES.loan }) as AccountModel }),
+        transaction: loanPaymentTx,
+      });
+      expect(loanResult.categoryId).toBe(category.id);
+
+      const plainResult = update({
+        form: buildForm({ toAccount: getUah2Account() as AccountModel }),
+        transaction: buildSystemTransferExpenseTransaction(),
+      });
+      expect(plainResult).not.toHaveProperty('categoryId');
+    });
+
     it('omits destinationAmount on a same-currency loan payment so the backend keeps its principal', () => {
       const loanPaymentTx = buildSystemTransferExpenseTransaction({
         transferNature: TRANSACTION_TRANSFER_NATURE.transfer_to_loan,

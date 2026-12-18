@@ -1,4 +1,4 @@
-import { AuthSessionInfo, UserInfoResponse } from '@bt/shared/types';
+import { AuthSessionInfo, type RecordId, UserInfoResponse } from '@bt/shared/types';
 import { authPool } from '@config/auth';
 
 import { makeRequest } from './common';
@@ -12,6 +12,23 @@ export async function getUserInfo<R extends boolean | undefined = undefined>({ r
   return makeRequest<UserInfoResponse, R>({
     method: 'get',
     url: '/user',
+    raw,
+  });
+}
+
+export const getUserDefaultCategoryId = async () => (await getUserInfo({ raw: true })).defaultCategoryId;
+
+export async function updateUser<R extends boolean | undefined = undefined>({
+  payload,
+  raw,
+}: {
+  payload: { username?: string; firstName?: string; defaultCategoryId?: RecordId };
+  raw?: R;
+}) {
+  return makeRequest<UserInfoResponse, R>({
+    method: 'put',
+    url: '/user/update',
+    payload,
     raw,
   });
 }

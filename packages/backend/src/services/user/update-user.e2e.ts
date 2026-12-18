@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { ERROR_CODES } from '@js/errors';
 import Users from '@models/users.model';
+import * as helpers from '@tests/helpers';
 import { makeRequest } from '@tests/helpers/common';
 import { getUserInfo } from '@tests/helpers/user';
 
@@ -19,6 +21,47 @@ describe('GET /user', () => {
     const user = await getUserInfo({ raw: true });
     expect(user.username).toBe('test1');
     expect(user.email).toBe('test1@test.local');
+  });
+});
+
+describe('PUT /user/update — defaultCategoryId', () => {
+  it('sets a default category the user owns, files new loan payments under it, keeps it undeletable, and rejects a foreign one', async () => {
+    const chosen = await helpers.addCustomCategory({ name: 'Uncategorized', color: '#777777', raw: true });
+
+    const updated = await helpers.updateUser({ payload: { defaultCategoryId: chosen.id }, raw: true });
+    expect(updated.defaultCategoryId).toBe(chosen.id);
+    expect((await getUserInfo({ raw: true })).defaultCategoryId).toBe(chosen.id);
+
+    const [account, loan] = await Promise.all([
+      helpers.createAccount({ raw: true }),
+      helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({
+          currencyCode: global.BASE_CURRENCY_CODE,
+          initialBalance: 1_000,
+          originalPrincipal: 1_000,
+        }),
+        raw: true,
+      }),
+    ]);
+    const { cashLeg, loanLeg } = await helpers.payLoan({
+      accountId: account.id,
+      loanId: loan.id,
+      amount: 100,
+      omitCategory: true,
+    });
+    expect([cashLeg.categoryId, loanLeg.categoryId]).toEqual([chosen.id, chosen.id]);
+
+    const deleteRes = await helpers.deleteCustomCategory({ categoryId: chosen.id, raw: false });
+    expect(deleteRes.statusCode).toBe(422);
+
+    const member = await helpers.provisionSecondUserWithBaseCurrency();
+    const foreign = await helpers.asUser({
+      cookies: member.cookies,
+      fn: () => helpers.addCustomCategory({ name: 'Foreign', color: '#888888', raw: true }),
+    });
+    const rejected = await helpers.updateUser({ payload: { defaultCategoryId: foreign.id } });
+    expect(rejected.statusCode).toBe(ERROR_CODES.ValidationError);
+    expect((await getUserInfo({ raw: true })).defaultCategoryId).toBe(chosen.id);
   });
 });
 
