@@ -225,6 +225,7 @@
           "remove": "No se puede eliminar por {count} razones:"
         },
         "notBankConnected": "Sólo las transacciones conectadas con el banco pueden ser fusionadas o eliminadas.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Las transacciones planeadas no pueden ser fusionadas o eliminadas.",
         "linkedTransfer": "Las transferencias vinculadas no pueden ser fusionadas o eliminadas. Desvincule la transferencia primero.",
         "refundLinked": "Las transacciones vinculadas con reembolsos no pueden ser fusionadas o eliminadas. Desvincule el reembolso primero.",
@@ -247,6 +248,7 @@
         "keep": "Mantener",
         "remove": "Eliminar",
         "sameInAll": "Lo mismo en todo:",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Fusionar y eliminar {count} | Fusionar y quitar {count}"
       },
       "remove": {

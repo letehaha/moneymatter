@@ -26,7 +26,16 @@
     "valuationDateTooEarly": "A value can't be set for a date before 2000-01-01.",
     "valuationDateInFuture": "A value can't be set for a future date.",
     "valueTrackedNegativeValue": "An asset's value can't be negative.",
-    "bankLinkImportStillRunning": "Una importación todavía se está ejecutando. Espere a que termine antes de enlazar, desenlazar, archivar o desconectar una cuenta bancaria. Si la importación se detuvo, este bloque se limpia en sus propias 3 horas después de que la importación comenzara."
+    "bankLinkImportStillRunning": "Una importación todavía se está ejecutando. Espere a que termine antes de enlazar, desenlazar, archivar o desconectar una cuenta bancaria. Si la importación se detuvo, este bloque se limpia en sus propias 3 horas después de que la importación comenzara.",
+    "rebuildBalanceHistory": {
+      "notBankAccount": "Only an account connected to a bank can have its balance history rebuilt.",
+      "alreadyRebuilt": "This account's balance history is already calculated from its transactions.",
+      "linkedAccount": "This account was linked to your bank after you created it, so its earlier balance history already comes from its transactions.",
+      "awaitingFirstSync": "This account's balance history is rebuilt automatically after its first successful sync.",
+      "reconnectedAccount": "This account was disconnected from its bank before, so its balance history can't be rebuilt here. Unlink it and connect it to the bank again: balances before the day you reconnect will then follow its transactions.",
+      "syncRunning": "A sync is running for this account. Try again once it has finished.",
+      "noHistory": "This account has no balance history to rebuild yet."
+    }
   },
   "balanceAdjustment": {
     "defaultNote": "Ajuste de saldo",
@@ -68,13 +77,11 @@
     "cannotCreateWithParams": "No se puede crear la transacción con los parámetros proporcionados",
     "idCannotBeChanged": "El id no puede ser modificado",
     "editReadonlyFields": "Intento de editar campos de solo lectura de la cuenta externa",
-    "preSeamTimeOnOrAfterLinkDay": "Una transacción manual en una cuenta vinculada con el banco debe estar actualizada antes de {{date}}, el día en que la cuenta fue vinculada.",
-    "manualRowOnOrAfterLinkDay": "Esta transacción está actualizada en o después de {{date}}, el día en que la cuenta estaba vinculada al banco. A partir de ese día, los registros del banco son lo que cuenta, por lo que no puede ser editado o eliminado.",
-    "manualRowOnOrAfterLinkDayCreate": "Tu banco posee todo desde {{date}} por lo que una transacción manual debe estar actualizada antes dé {{date}}.",
+    "balanceAdjustmentInBankPeriod": "A balance adjustment can't be moved to a date when the bank provides the account's balance. Pick an earlier date or a manual account.",
     "bulkDeleteBankRowsSelected": "Las transacciones sincronizadas desde tu banco, y las actualizadas en o después del día en que la cuenta estaba vinculada, no se pueden eliminar.",
+    "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
+    "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
     "oppositeLegOnBankAccount": "El otro lado de esta transferencia está en una cuenta vinculada con el banco, por lo que este cambio no está permitido allí.",
-    "moveAcrossBankLinkedAccount": "Una transacción no puede ser movida a o fuera de una cuenta vinculada con el banco. Elimínala y añádala de nuevo en la otra cuenta.",
-    "changeTypeNotAllowed": "No está permitido cambiar el \"transactionType\" de una cuenta que no es del sistema",
     "bothRefundFieldsNotAllowed": "No puede usar tanto \"refundedByTxIds\" como \"refundsTxId\" simultáneamente. Por favor, elija uno u otro.",
     "oppositeTransactionNotFound": "No se puede encontrar la transacción opuesta para realizar la actualización",
     "transactionIdNotExist": "¡La transacción con el `id` proporcionado no existe!",
@@ -117,7 +124,6 @@
     "plannedFlipNotAllowed": "Esta transacción no se puede convertir en planificada.",
     "plannedCreatorOnly": "Solo el creador de una transacción planificada puede editarla o eliminarla.",
     "manualOnConnectedAccount": "Solo se pueden añadir transacciones planificadas a una cuenta conectada al banco. Las transacciones reales llegan desde su banco.",
-    "plannedUnflipOnConnectedAccount": "Esta planificación está en una cuenta conectada al banco, por lo que su banco la confirma automáticamente. Elimínela si ya no la espera.",
     "plannedCannotConfirmPayment": "Una transacción planificada no puede confirmar un pago. Espere a que se confirme y luego vincúlela.",
     "plannedCannotBeRefundLinked": "Una transacción planificada no puede formar parte de una vinculación de reembolso.",
     "paymentLegsNotAllowed": "Solo un ingreso o gasto regulares en su propia cuenta puede ser dividido en varias cuentas. Las transacciones, reembolsos y transacciones planificadas y divididas por categorías no pueden ser transferidas.",
@@ -161,6 +167,7 @@
       "refundNotAllowed": "Las transacciones vinculadas con reembolsos no pueden ser fusionadas o eliminadas. Desvincule el reembolso primero.",
       "survivorPending": "Escoja la transacción reservada como la que desea mantener. Un superviviente pendiente permanecería atascado como pendiente.",
       "survivorNotSelected": "La transacción a mantener debe ser una de las transacciones seleccionadas.",
+      "survivorMustBeBankRow": "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync.",
       "differentAccounts": "Solo transacciones de la misma cuenta pueden ser fusionadas.",
       "budgetConflict": "Las transacciones seleccionadas pertenecen a diferentes presupuestos. Alinee sus presupuestos antes de fusionar.",
       "groupConflict": "Las transacciones seleccionadas pertenecen a diferentes grupos de transacciones. Alinee sus grupos antes de fusionar.",
@@ -517,8 +524,7 @@
     "transactionTypeValuesNotCovered": "La columna del tipo de transacción tiene valores no cubiertos por las listas de ingresos/gastos: {{uncovered}}. Valores encontrados: {{found}}",
     "selectedAccountNotFound": "La cuenta seleccionada no fue encontrada o no le pertenece.",
     "selectedCategoryNotFound": "La categoría seleccionada no fue encontrada o no pertenece a usted.",
-    "linkedAccountCurrencyMismatch": "Las monedas deben coincidir para vincular una cuenta existente: {{mismatches}}. Enlaza una cuenta con la misma moneda o crea una nueva.",
-    "bankLinkChangedSinceReview": "El enlace bancario de una cuenta en esta importación ha cambiado después de la revisión. Vuelve al paso de revisión y vuelve a ejecutarlo de nuevo."
+    "linkedAccountCurrencyMismatch": "Las monedas deben coincidir para vincular una cuenta existente: {{mismatches}}. Enlaza una cuenta con la misma moneda o crea una nueva."
   },
   "ofxImport": {
     "noFileUploaded": "Ningún archivo fue subido. Enviar el archivo OFX o QFX como el cuerpo de la petición.",
@@ -560,12 +566,12 @@
     "crossCurrencyLink": "La cuenta {{account}} no se puede vincular entre divisas."
   },
   "importExport": {
-    "batchDeleteBankLinkedAccount": "Esta importación ya no se puede deshacer porque su cuenta ahora está conectada a un banco. Eliminar estas transacciones podría desajustar el saldo sincronizado.",
+    "batchDeleteFirstSyncPending": "An account in this import is still syncing with your bank for the first time. Wait for the sync to finish, then undo the import.",
     "batchDeleteLinkedLoanTransfer": "Esta importación está vinculada a un pago de préstamo y no se puede deshacer por sí sola. Active \"también eliminar las transacciones de transferencia vinculadas\" para eliminarla.",
     "batchDeleteInProgress": "Un lote de importación ya está siendo eliminado. Espere a que termine antes de iniciar otro.",
     "batchDeleteImportStillRunning": "Esta importación todavía se está ejecutando. Espera a que termine antes de deshacerla.",
     "batchDeleteInterruptedByServerUpdate": "A server update interrupted the delete. Part of the import may already be removed – delete it again to finish.",
-    "importIntoBankLinkedAccount": "La cuenta \"{{accountName}}\" está conectada a un banco, así que las transacciones no pueden ser importadas en ella. Elige otra cuenta o crea una nueva.",
+    "importTargetFirstSyncPending": "\"{{accountName}}\" is still syncing with your bank for the first time. Wait for the sync to finish, then import again.",
     "statementImportInProgress": "Ya se está ejecutando una importación de sentencias. Espere a que termine antes de comenzar otra.",
     "importInterruptedByServerUpdate": "Una actualización del servidor interrumpió esta importación. Las transacciones ya guardadas se conservaron. Elimina esta importación en \"Historial de importación\" antes de importar el archivo de nuevo, o se duplicarán.",
     "categoryNameTooLong": "El nombre de categoría \"{{name}}\" es demasiado largo ({{length}} caracteres); el máximo es {{max}}.",
@@ -905,7 +911,6 @@
     "nameAlreadyExists": "Ya existe una plantilla de transacción con este nombre.",
     "amountRequiresAccount": "Un importe solo puede guardarse junto con una cuenta.",
     "accountNotFound": "Cuenta no encontrada o no pertenece al usuario.",
-    "accountMustBeSystem": "Solo se pueden usar cuentas gestionadas manualmente en una plantilla de transacción.",
     "accountArchived": "No se pueden usar cuentas archivadas en una plantilla.",
     "categoryNotFound": "Categoría no encontrada o no pertenece al usuario.",
     "payeeNotFound": "Beneficiario no encontrado o no pertenece al usuario.",

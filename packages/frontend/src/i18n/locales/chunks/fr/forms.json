@@ -418,6 +418,10 @@
       "yourCurrencies": "Vos devises",
       "otherCurrencies": "Autres devises"
     },
+    "accountSelect": {
+      "manualAccounts": "Manual accounts",
+      "connectedAccounts": "Connected accounts"
+    },
     "comboboxAccounts": {
       "allAccounts": "Tous les comptes",
       "account": "compte",

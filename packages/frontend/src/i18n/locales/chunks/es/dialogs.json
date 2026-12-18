@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Mantiene esta transacción fuera de los informes analíticos, widgets del tablero, planes de presupuesto y rastreadores. Todavía cuenta para su saldo y permanece en la lista de transacciones.",
         "plannedUnavailableNotification": "Las transacciones planificadas no están disponibles aquí, así que la opción se ha desactivado.",
         "plannedTooltip": "Regístrela antes de que ocurra. Su saldo no cambia hasta que la transacción llegue realmente.",
-        "plannedConnectedAccountTooltip": "Solo las transacciones planificadas pueden estar en una cuenta conectada al banco. Al desactivar esta opción se borran la cuenta y la fecha.",
         "plannedConfirmTooltip": "Desactívela una vez que el dinero se haya movido — al guardar se registra en su saldo.",
-        "plannedAccountsUnlockedHint": "Ya puede seleccionar cuentas conectadas al banco",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Fechas futuras desbloqueadas",
         "datetimeLabel": "Fecha y hora",
         "splitInfo": "Dividido en {count} categorías",
@@ -289,6 +289,14 @@
             "submit": "Importar {count} transacción | Importar {count} transacciones"
           }
         }
+      },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Seleccionar filtros",

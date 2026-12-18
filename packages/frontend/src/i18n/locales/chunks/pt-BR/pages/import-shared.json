@@ -18,7 +18,7 @@
         "payeeNameTooLong": "O nome do favorecido “{name}” é longo demais ({length} caracteres); o máximo é {max}.",
         "accountMappingMissing": "Estas contas do arquivo não foram mapeadas: {accounts}. Volte e mapeie cada uma delas.",
         "linkedAccountNotFound": "A conta vinculada a “{account}” não existe mais. Volte e escolha outra conta ou crie uma nova.",
-        "bankLinkChanged": "An account's bank link changed after the review. Go back to the review step and run it again."
+        "targetFirstSyncPending": "{account} is waiting for its first bank sync. Try again once the sync finishes."
       },
       "importResults": {
         "findTransfers": "Encontrar transferências"
@@ -110,7 +110,7 @@
       "deleteAria": "Excluir mapeamento",
       "confirmRenameAria": "Salvar nome"
     },
-    "bankSeamSkipped": "{count} row dated on or after {date} was skipped: the bank connection already provides transactions from that day. | {count} rows dated on or after {date} were skipped: the bank connection already provides transactions from that day.",
-    "bankSeamSkippedNoDate": "{count} row dated on or after the day its account was connected to a bank was skipped: the bank connection already provides transactions from that day. | {count} rows dated on or after the day their account was connected to a bank were skipped: the bank connection already provides transactions from that day."
+    "bankBalanceHint": "Your bank sets this account's balance, so importing won't change it.",
+    "bankBalanceMixedHint": "This doesn't apply to bank-connected accounts. Your bank sets their balance."
   }
 }

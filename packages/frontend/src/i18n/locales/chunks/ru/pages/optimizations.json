@@ -18,7 +18,7 @@
       },
       "reconciliation": {
         "title": "Reconciliation",
-        "description": "Merge duplicate bank transactions, remove wrong ones, and resolve pending transactions the bank never booked."
+        "description": "Merge duplicate transactions on bank accounts, remove wrong ones, and resolve pending transactions the bank never booked."
       }
     },
     "aiCategorization": {
@@ -213,7 +213,7 @@
         "history": "История"
       },
       "table": {
-        "hint": "Select bank transactions to merge duplicates or remove extras"
+        "hint": "Select transactions to merge duplicates or remove extras"
       },
       "actions": {
         "merge": "Объединить",
@@ -224,7 +224,8 @@
           "merge": "Can't merge for {count} reasons:",
           "remove": "Can't remove for {count} reasons:"
         },
-        "notBankConnected": "Only bank-connected transactions can be reconciled.",
+        "notBankConnected": "Only transactions on bank-connected accounts can be reconciled.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Planned transactions can't be reconciled.",
         "linkedTransfer": "Linked transfers can't be reconciled. Unlink the transfer first.",
         "refundLinked": "Refund-linked transactions can't be reconciled. Unlink the refund first.",
@@ -247,6 +248,7 @@
         "keep": "Keep",
         "remove": "Удалить",
         "sameInAll": "Same in all:",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Merge and remove {count} | Merge and remove {count}"
       },
       "remove": {

@@ -13,6 +13,14 @@
         "resetToast": "تم حذف الشعار",
         "error": "Failed to update account logo"
       },
+      "rebuildBalanceHistory": {
+        "title": "Rebuild balance history",
+        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
+        "confirmTitle": "Rebuild balance history?",
+        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
+        "success": "Balance history rebuilt",
+        "error": "Couldn't rebuild the balance history. Please try again."
+      },
       "valueChart": {
         "title": "Value over time",
         "ariaLabel": "Chart of the account value over time",
@@ -117,7 +125,20 @@
         "connectionHistorySaved": "Connection history will be saved for potential future reconnection",
         "confirmAccountName": "Type the account name to confirm:",
         "collapsedDescription": "Converts to system account — auto-sync stops, all data preserved.",
-        "collapsedNote": "You can reconnect later from this tab."
+        "collapsedNote": "You can reconnect later from this tab.",
+        "residual": {
+          "loadFailed": "Couldn't check the balance.",
+          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
+          "manualRowsTitle": "Transactions you added while the bank was connected",
+          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
+          "viewManualRows": "View all",
+          "andMore": "and {count} more",
+          "question": "How should we fix it?",
+          "adjustmentLabel": "Add a balance adjustment",
+          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
+          "openingLabel": "Change the initial balance",
+          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+        }
       },
       "deletion": {
         "success": "Account {accountName} removed successfully",
@@ -285,10 +306,10 @@
         "externalAccount": "External account:",
         "difference": "Difference",
         "residualTitle": "How should we handle the difference?",
-        "residualAdjustmentLabel": "Add a balance correction",
+        "residualAdjustmentLabel": "Add a balance adjustment",
         "residualAdjustmentDescription": "Adds one balance adjustment transaction dated today. Your past balances stay exactly as they are.",
-        "residualOpeningLabel": "Change the starting balance",
-        "residualOpeningDescription": "Moves the account's starting balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
+        "residualOpeningLabel": "Change the initial balance",
+        "residualOpeningDescription": "Moves the account's initial balance by the difference, so every past balance shifts too. Pick this if transactions are missing from the start of the history.",
         "residualHint": "The final amount is set after the first sync, so it can differ a little from this preview.",
         "linkFailed": "An error occurred while trying to link account",
         "refreshFailed": "Account linked, but refreshing your accounts failed. Reload the page if anything looks stale."

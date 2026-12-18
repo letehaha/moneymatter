@@ -216,6 +216,9 @@
       "label": "En attente",
       "tooltip": "La banque n'a pas encore comptabilisé cette opération. Elle n'affecte pas le solde du compte."
     },
+    "manualMatch": {
+      "tooltip": "Merged with a bank transaction"
+    },
     "table": {
       "columns": {
         "date": "Date",
@@ -278,15 +281,11 @@
       "noneDeletedMessage": "Nothing moved to Trash: 1 transaction is linked to a payment, portfolio or venture. | Nothing moved to Trash: {count} transactions are linked to a payment, portfolio or venture.",
       "unexpectedError": "Impossible de supprimer les opérations. Veuillez réessayer."
     },
-    "bankSeamDateError": "This account has been synced with your bank since {date}. Pick an earlier date.",
     "inlineEdit": {
       "saveFailed": "Impossible d'enregistrer {field}. Réessayez.",
       "bankTitle": "Défini par votre banque",
       "bankDescription": "La date, le compte et le montant sont synchronisés depuis votre banque. Vous pouvez modifier tout le reste sur cette opération.",
-      "bankAccountTitle": "Connected to a bank",
-      "bankAccountDescription": "This account is connected to a bank, so the transaction can't be moved to another account. Everything else on it is yours to change.",
-      "manualAfterLinkTitle": "Locked since the bank link",
-      "manualAfterLinkDescription": "This account has been synced with your bank since {date}, so this transaction can't be deleted and its date and amount can no longer change.",
+      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
       "managedTitle": "Géré ailleurs",
       "managedDescription": "Cette opération est associée à un portefeuille, un investissement, un véhicule ou un prêt. Modifiez-la depuis sa propre page pour préserver l'exactitude des soldes.",
       "gotIt": "Compris",

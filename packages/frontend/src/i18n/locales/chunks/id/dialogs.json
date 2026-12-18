@@ -163,9 +163,9 @@
         "excludeFromStatsTooltip": "Keeps this transaction out of the analytics reports, dashboard widgets, budget plans and trackers. It still counts toward your balance and stays in the transaction list.",
         "plannedUnavailableNotification": "Transaksi terencana tidak tersedia di sini, jadi opsinya dinonaktifkan.",
         "plannedTooltip": "Catat sebelum transaksinya terjadi. Saldo Anda tetap seperti semula sampai transaksi tersebut benar-benar masuk.",
-        "plannedConnectedAccountTooltip": "Hanya transaksi terencana yang dapat berada di akun yang terhubung ke bank. Menonaktifkan ini akan mengosongkan akun dan tanggalnya.",
         "plannedConfirmTooltip": "Nonaktifkan setelah uang berpindah — menyimpan akan mencatatnya ke saldo Anda.",
-        "plannedAccountsUnlockedHint": "Akun yang terhubung ke bank kini dapat dipilih",
+        "bankOwnsBalanceHint": "Your bank sets this account's balance, so this transaction won't change it. If your bank reports it later, the two are merged.",
+        "bankOwnsBalanceNoMergeHint": "Your bank sets this account's balance, so this transaction won't change it.",
         "plannedDatesUnlockedHint": "Tanggal mendatang telah dibuka",
         "datetimeLabel": "Tanggal Waktu",
         "splitInfo": "Bagi ke dalam {count} kategori",
@@ -289,6 +289,14 @@
             "submit": "Link {count} transaction | Link {count} transactions"
           }
         }
+      },
+      "manualMatch": {
+        "description": "Your bank reported this transaction, so it was merged with the one you added.",
+        "unmatch": "Unmatch",
+        "confirmTitle": "Unmatch this transaction?",
+        "confirmDescription": "You'll get your transaction back as you entered it, and the bank's one will appear separately. These two won't be merged again.",
+        "success": "The two transactions are separate again.",
+        "error": "Couldn't unmatch this transaction. Try again."
       },
       "refundRecordsList": {
         "filtersDialogTitle": "Pilih filter",

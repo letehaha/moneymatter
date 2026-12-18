@@ -225,6 +225,7 @@
           "remove": "Não é possível remover por {count} motivos:"
         },
         "notBankConnected": "Só é possível conciliar transações de contas conectadas ao banco.",
+        "balanceAdjustment": "Balance adjustments can't be reconciled.",
         "planned": "Não é possível conciliar transações agendadas.",
         "linkedTransfer": "Não é possível conciliar transferências vinculadas. Desvincule a transferência primeiro.",
         "refundLinked": "Não é possível conciliar transações vinculadas a reembolsos. Desvincule o reembolso primeiro.",
@@ -247,6 +248,7 @@
         "keep": "Manter",
         "remove": "Remover",
         "sameInAll": "Igual em todas:",
+        "keepBankRowHint": "Keep a transaction from your bank, so the next sync still finds it.",
         "confirm": "Mesclar e remover {count} | Mesclar e remover {count}"
       },
       "remove": {

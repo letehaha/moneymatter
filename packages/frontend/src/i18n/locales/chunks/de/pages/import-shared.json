@@ -18,7 +18,7 @@
         "payeeNameTooLong": "Der Name des Zahlungsempfängers \"{name}\" ist zu lang ({length} Zeichen); das Maximum beträgt {max}.",
         "accountMappingMissing": "Diese Konten aus der Datei haben keine Zuordnung: {accounts}. Gehe zurück und ordne jedes davon zu.",
         "linkedAccountNotFound": "Das mit \"{account}\" verknüpfte Konto existiert nicht mehr. Gehe zurück und wähle ein anderes Konto oder erstelle ein neues.",
-        "bankLinkChanged": "Die Bankverbindung eines Kontos hat sich nach der Überprüfung geändert. Kehre zum Überprüfungsschritt zurück und führe ihn erneut aus."
+        "targetFirstSyncPending": "{account} is waiting for its first bank sync. Try again once the sync finishes."
       },
       "importResults": {
         "findTransfers": "Umbuchungen finden"
@@ -110,7 +110,7 @@
       "deleteAria": "Zuordnung löschen",
       "confirmRenameAria": "Name speichern"
     },
-    "bankSeamSkipped": "{count} Zeile auf oder nach {date} wurde übersprungen: Die Bankverbindung liefert ab diesem Tag bereits Transaktionen. | {count} Zeilen auf oder nach {date} wurden übersprungen: Die Bankverbindung liefert ab diesem Tag bereits Transaktionen.",
-    "bankSeamSkippedNoDate": "{count} Zeile auf oder nach dem Tag der Bankverknüpfung ihres Kontos wurde übersprungen: Die Bankverbindung liefert ab diesem Tag bereits Transaktionen. | {count} Zeilen auf oder nach dem Tag der Bankverknüpfung ihrer Konten wurden übersprungen: Die Bankverbindung liefert ab diesem Tag bereits Transaktionen."
+    "bankBalanceHint": "Your bank sets this account's balance, so importing won't change it.",
+    "bankBalanceMixedHint": "This doesn't apply to bank-connected accounts. Your bank sets their balance."
   }
 }
