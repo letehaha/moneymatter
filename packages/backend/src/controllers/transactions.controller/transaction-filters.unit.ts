@@ -46,3 +46,10 @@ describe('toServiceFilters', () => {
     expect(filters).not.toHaveProperty('to');
   });
 });
+
+describe('toServiceFilters reviewed', () => {
+  it('passes the reviewed flag through to the service filters', () => {
+    expect(toServiceFilters({ reviewed: true }).reviewed).toBe(true);
+    expect(toServiceFilters({ reviewed: false }).reviewed).toBe(false);
+  });
+});

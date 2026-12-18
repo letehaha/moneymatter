@@ -40,6 +40,7 @@ export const transactionFilterFields = {
   payeeIds: csvArray({ item: idOrBlank }).optional(),
   excludeAccountIds: csvArray({ item: recordId() }).optional(),
   excludeTransfer: booleanQuery().optional(),
+  reviewed: booleanQuery().optional(),
   excludeRefunds: booleanQuery().optional(),
   // Excludes the refund side of refund links; originals that carry refunds stay.
   excludeRefundTxs: booleanQuery().optional(),
@@ -123,6 +124,7 @@ export const toServiceFilters = <
     amountGte?: number;
     amountLte?: number;
     amountCurrency?: AMOUNT_FILTER_CURRENCY;
+    reviewed?: boolean;
   },
 >({
   from,

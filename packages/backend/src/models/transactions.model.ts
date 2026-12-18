@@ -450,6 +450,16 @@ export default class Transactions extends Model {
   })
   declare isPlanned: boolean;
 
+  // Set by the user once a transaction has been checked, so imports and bank
+  // syncs can be triaged. Independent of `isPlanned`: a planned transaction can
+  // still be reviewed.
+  @Column({
+    type: DataType.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  })
+  declare reviewed: boolean;
+
   @Column({
     type: DataType.BOOLEAN,
     allowNull: false,
