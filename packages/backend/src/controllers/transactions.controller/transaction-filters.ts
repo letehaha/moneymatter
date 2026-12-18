@@ -73,7 +73,7 @@ export const transactionFilterFields = {
       if (!val || val === '') return undefined;
       return parseCommaSeparatedStrings(val);
     }),
-  // Free text matched against note, payee name and tag names; words are AND-ed.
+  // Free text matched against note, payee name, tag names, or exact amount; words are AND-ed.
   search: z
     .string()
     .trim()
