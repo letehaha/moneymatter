@@ -117,7 +117,6 @@ function buildReconciliation({
     someUnrelatedKey: 'keep-me',
     bankConnection: {
       linkedAt: '2024-06-01T00:00:00.000Z',
-      linkingStrategy: 'forward-only',
       balanceReconciliation: {
         systemBalance: asDecimal(10),
         externalBalance: asDecimal(12),
@@ -379,7 +378,6 @@ describe('runPendingLinkAbsorb', () => {
         someUnrelatedKey: 'keep-me',
         bankConnection: {
           linkedAt: '2024-06-01T00:00:00.000Z',
-          linkingStrategy: 'forward-only',
           providerName: 'monobank',
           balanceReconciliation: {
             systemBalance: 10,

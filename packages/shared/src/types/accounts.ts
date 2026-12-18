@@ -298,7 +298,6 @@ export interface AccountExternalData {
   /** Bank connection linking metadata (for linked system accounts) */
   bankConnection?: {
     linkedAt: string; // ISO date string
-    linkingStrategy: 'forward-only' | 'full-reconciliation';
     balanceReconciliation: {
       systemBalance: Decimal;
       externalBalance: Decimal;

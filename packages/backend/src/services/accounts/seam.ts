@@ -18,10 +18,9 @@ export const getLinkedAt = ({ externalData }: Pick<SeamAccount, 'externalData'>)
   return Number.isNaN(linkedAt.getTime()) ? null : linkedAt;
 };
 
-/** UTC midnight of the day the account was linked forward-only to a bank feed. */
+/** UTC midnight of the day the account was linked to a bank feed. */
 export const getLinkDayStart = ({ externalData }: Pick<SeamAccount, 'externalData'>): Date | null => {
-  const linkedAt =
-    externalData?.bankConnection?.linkingStrategy === 'forward-only' ? getLinkedAt({ externalData }) : null;
+  const linkedAt = getLinkedAt({ externalData });
   return linkedAt && new Date(Date.UTC(linkedAt.getUTCFullYear(), linkedAt.getUTCMonth(), linkedAt.getUTCDate()));
 };
 

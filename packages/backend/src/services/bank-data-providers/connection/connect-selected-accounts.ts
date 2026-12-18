@@ -238,7 +238,6 @@ const createAccountsForConnection = withTransaction(
         const bankConnection: AccountExternalData['bankConnection'] = relinkBankBalance
           ? {
               linkedAt: new Date().toISOString(),
-              linkingStrategy: 'forward-only',
               balanceReconciliation: {
                 systemBalance: existingAccount.currentBalance.toNumber(),
                 externalBalance: relinkBankBalance.toNumber(),

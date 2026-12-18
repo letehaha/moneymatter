@@ -181,7 +181,6 @@ export const linkAccountToBankConnection = withTransaction(
       ...externalAccount.metadata,
       bankConnection: {
         linkedAt,
-        linkingStrategy: 'forward-only' as const,
         balanceReconciliation: {
           systemBalance: systemBalance.toNumber(),
           externalBalance: bankBalance.toNumber(),

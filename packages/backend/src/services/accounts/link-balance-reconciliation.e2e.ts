@@ -41,9 +41,10 @@ import { Op } from 'sequelize';
  * Linking force-writes the bank balance and, by default, moves the unexplained
  * residual into the opening balance without minting a "Balance adjustment" row.
  * With `residualTarget: 'adjustment'` one such row dated at the link carries the
- * residual instead and the opening balance stays put. Forward-only rule:
- * pre-link statement rows are never imported over manual history, whose bank
- * copies dedup cannot recognize. Only an account with no rows backfills.
+ * residual instead and the opening balance stays put. Regular syncs never
+ * import pre-link statement rows over manual history, whose bank copies dedup
+ * cannot recognize; a manual period load may, merging them into manual rows.
+ * Only an account with no rows backfills.
  * Invariant checked throughout: initialBalance + Σsigned(tx) === currentBalance.
  */
 

@@ -557,7 +557,7 @@ export const stampSeamBalance = withTransaction(async ({ accountId }: { accountI
   const linkDayStart = account && getLinkDayStart({ externalData: account.externalData });
   if (!account || account.type === ACCOUNT_TYPES.system) return;
   if (!linkDayStart) {
-    logger.warn('Seam balance not stamped: account has no forward-only link day', { accountId });
+    logger.warn('Seam balance not stamped: account has no link day', { accountId });
     return;
   }
 

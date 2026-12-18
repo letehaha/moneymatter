@@ -220,7 +220,7 @@ export default class Balances extends Model {
         // original-tx refAmount
         const balance = (data.externalData as TransactionsAttributes['externalData']).balance;
         if (balance !== undefined) {
-          // The days before a forward-only link belong to the account's manual history.
+          // The days before the link belong to the account's manual history.
           const { findSeamAccount } = await import('@services/balances/revalue-balance-history.service');
           const linkedAccount = await findSeamAccount({ accountId });
           const linkDayStart = linkedAccount && getLinkDayStart({ externalData: linkedAccount.externalData });

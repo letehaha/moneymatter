@@ -143,7 +143,7 @@ const authorizedConnection = async () => {
   return { connectionId };
 };
 
-describe('Bank sync on a manual account linked forward-only', () => {
+describe('Bank sync on a manual account linked to a bank', () => {
   describe('Walutomat', () => {
     it('imports only rows from the link on and leaves the history before the seam alone', async () => {
       const account = await createManualAccount({ currencyCode: 'EUR' });

@@ -13,7 +13,6 @@ const buildLinkedAccount = (linkedAt: string): AccountRow =>
   buildAccount({
     bankConnection: {
       linkedAt,
-      linkingStrategy: 'forward-only',
       balanceReconciliation: {
         systemBalance: asDecimal(0),
         externalBalance: asDecimal(0),
@@ -37,7 +36,6 @@ describe('clampSyncStartToLink', () => {
   it('passes `from` through when the bankConnection has no linkedAt', () => {
     const account = buildAccount({
       bankConnection: {
-        linkingStrategy: 'forward-only',
         balanceReconciliation: {
           systemBalance: 0,
           externalBalance: 0,

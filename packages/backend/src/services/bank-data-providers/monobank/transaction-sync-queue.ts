@@ -840,7 +840,7 @@ export async function queueTransactionSync(params: {
   // Generate unique group ID for this sync operation
   const jobGroupId = `${userId}-${accountId}-${Date.now()}`;
 
-  // An empty window (from >= to, e.g. the forward-only clamp) enqueues no
+  // An empty window (from >= to, e.g. the link-date clamp) enqueues no
   // batches, so no worker completion ever fires: finalize here or the account
   // sits in QUEUED forever and a pending link absorb never runs.
   if (chunks.length === 0) {

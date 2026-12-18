@@ -396,7 +396,6 @@ describe('Balance history of an account created by a bank connection', () => {
       const externalData = await helpers.readAccountExternalData({ accountId });
       expect(externalData).not.toHaveProperty('balanceHistory');
       expect(externalData.bankConnection).toMatchObject({
-        linkingStrategy: 'forward-only',
         balanceReconciliation: { pendingAbsorb: false },
       });
       expect((await helpers.readAccount({ accountId })).bankSeamAt).toBe(seamAt({ daysAgo: 0 }));
