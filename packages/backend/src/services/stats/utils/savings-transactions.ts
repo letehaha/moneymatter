@@ -24,10 +24,12 @@ export const fetchSavingsTransactions = async ({
   from,
   to,
   decimals,
+  timezone,
 }: {
   userId: number;
   from: string;
   to: string;
+  timezone?: string;
   /** Decimals of the base currency: the scale refund pairs are resolved in. */
   decimals: number;
 }): Promise<StatsTransactionsResult> => {
@@ -38,7 +40,7 @@ export const fetchSavingsTransactions = async ({
   const { rows } = await statsTransactions({
     access: { creator: userId },
     planned: 'exclude',
-    window: { from, to },
+    window: { from, to, timezone },
     refunds: 'ignore',
     loanPrincipal: 'gross',
     where: {

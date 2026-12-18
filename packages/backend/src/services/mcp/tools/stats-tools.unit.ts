@@ -262,6 +262,7 @@ describe('get_balance_history', () => {
       includeCreditLimit: true,
       decimals: 2,
       baseCurrencyCode: 'EUR',
+      timezone: 'UTC',
     });
   });
 
@@ -331,6 +332,7 @@ describe('get_total_balance', () => {
   it('returns the total as a decimal with the base currency and the date, and applies includeCreditLimitInStats', async () => {
     setSettings({ includeCreditLimitInStats: true });
     totalBalance.mockResolvedValue(asMinorUnits(12_345));
+    jest.mocked(getUserTimezone).mockResolvedValue('America/New_York');
 
     const { data } = await call({ name: 'get_total_balance', args: { date: '2026-02-01' } });
 
@@ -339,6 +341,7 @@ describe('get_total_balance', () => {
       date: '2026-02-01',
       includeCreditLimit: true,
       decimals: 2,
+      timezone: 'America/New_York',
     });
     expect(data).toEqual({ amount: 123.45, currencyCode: 'EUR', date: '2026-02-01' });
   });
@@ -396,6 +399,7 @@ describe('get_net_worth_history', () => {
       includeCreditLimit: true,
       decimals: 2,
       baseCurrencyCode: 'EUR',
+      timezone: 'UTC',
     });
     expect(data.points[0]).toMatchObject({ assetsTotal: 2, liabilitiesTotal: 0.5, netWorth: 1.5 });
     expect(data.points[0].assets.cash).toBe(2);
@@ -435,6 +439,7 @@ describe('get_net_worth_drivers and get_investment_contributions', () => {
       portfolioIds: [ID_1],
       decimals: 2,
       baseCurrencyCode: 'EUR',
+      timezone: 'UTC',
     });
     expect(data.buckets[0].savings).toEqual({ income: 3, expenses: 1, net: 2 });
     expect(data.buckets[0].investments.byPortfolio).toEqual([{ portfolioId: ID_1, growth: 0.5 }]);

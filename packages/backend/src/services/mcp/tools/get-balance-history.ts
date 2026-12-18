@@ -1,5 +1,6 @@
 import { getBalanceHistoryReport } from '@services/stats/reports/balance-history.report';
 import { getCombinedBalanceHistoryReport } from '@services/stats/reports/combined-balance-history.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -25,6 +26,6 @@ export const getBalanceHistoryTool = defineTool({
       return getBalanceHistoryReport({ userId, accountId: args.accountId, from, to });
     }
 
-    return getCombinedBalanceHistoryReport({ userId, from, to });
+    return getCombinedBalanceHistoryReport({ userId, from, to, timezone: await getUserTimezone({ userId }) });
   },
 });

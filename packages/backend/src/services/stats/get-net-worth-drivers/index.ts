@@ -55,6 +55,7 @@ interface GetNetWorthDriversParams {
   userId: number;
   from: string;
   to: string;
+  timezone?: string;
   granularity: NetWorthDriversGranularity;
   /**
    * Optional subset of the user's enabled portfolios to scope the investment slice
@@ -476,6 +477,7 @@ export const getNetWorthDrivers = async ({
   portfolioIds,
   decimals,
   baseCurrencyCode,
+  timezone,
 }: GetNetWorthDriversParams): Promise<NetWorthDriversResultMinor> => {
   const buckets = generatePeriodBuckets({ from, to, granularity });
 
@@ -495,7 +497,7 @@ export const getNetWorthDrivers = async ({
 
     return Promise.all([
       // Savings intake — real income and expense only, transfers dropped, user-wide.
-      fetchSavingsTransactions({ userId, from, to, decimals }),
+      fetchSavingsTransactions({ userId, from, to, decimals, timezone }),
       calculateInvestmentSlice({
         userId,
         boundaryDates,
@@ -514,6 +516,7 @@ export const getNetWorthDrivers = async ({
         targetDates: boundaryDates,
         categoryFilter: { exclude: NON_CASH_ACCOUNT_CATEGORIES },
         decimals,
+        timezone,
       }),
     ]);
   })();
@@ -523,6 +526,7 @@ export const getNetWorthDrivers = async ({
     refundPairs: savingsIntake.refundPairs,
     buckets,
     decimals,
+    timezone,
   });
 
   const accountsMinorByDate = new Map(accountsBalanceHistory.map((item) => [item.date, asMinorUnits(item.amount)]));

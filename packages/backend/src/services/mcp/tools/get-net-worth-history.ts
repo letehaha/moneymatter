@@ -1,5 +1,6 @@
 import { NET_WORTH_HISTORY_GRANULARITIES } from '@bt/shared/types';
 import { getNetWorthHistoryReport } from '@services/stats/reports/net-worth-history.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -26,6 +27,7 @@ export const getNetWorthHistoryTool = defineTool({
       to: args.to,
       granularity: args.granularity,
       splitRealAssets: true,
+      timezone: await getUserTimezone({ userId }),
     });
   },
 });

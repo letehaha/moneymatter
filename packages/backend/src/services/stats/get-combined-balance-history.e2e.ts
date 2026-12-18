@@ -9,7 +9,7 @@ import {
   TRANSACTION_TYPES,
   VEHICLE_CLASS,
 } from '@bt/shared/types';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import Balances from '@models/balances.model';
 import ExchangeRates from '@models/exchange-rates.model';
 import Securities from '@models/investments/securities.model';
@@ -21,6 +21,12 @@ import { format, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { CombinedBalanceHistoryItem } from './get-combined-balance-history';
+
+const setClock = ({ iso }: { iso: string }) =>
+  jest.useFakeTimers({
+    now: new Date(iso),
+    doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'nextTick', 'performance'],
+  });
 
 /** `offset` days ago as yyyy-MM-dd. */
 const day = (offset: number) => format(subDays(new Date(), offset), 'yyyy-MM-dd');
@@ -250,6 +256,76 @@ describe('[Stats] Combined balance history', () => {
     // This is the bug: it returns 0 instead of 1000
     expect(todayEntry.accountsBalance).toBe(1000);
     expect(todayEntry.totalBalance).toBe(1000);
+  });
+
+  it("counts an evening transaction in today's balance for a user behind UTC", async () => {
+    try {
+      await helpers.patchUserSettings({ raw: true, patch: { timezone: 'America/New_York' } });
+
+      setClock({ iso: '2026-12-10T15:00:00Z' });
+      const olderAccount = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: 500 }),
+        raw: true,
+      });
+      setClock({ iso: '2026-12-17T15:00:00Z' });
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
+        raw: true,
+      });
+
+      // 21:00 in New York on Dec 17 is already Dec 18 in UTC.
+      setClock({ iso: '2026-12-18T02:00:00Z' });
+      for (const [accountId, amount] of [
+        [account.id, 14.82],
+        [olderAccount.id, 100],
+      ] as const) {
+        await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({
+            accountId,
+            amount,
+            transactionType: TRANSACTION_TYPES.expense,
+            time: new Date().toISOString(),
+          }),
+        });
+      }
+
+      const live = await helpers.getCombinedBalanceHistory({ from: '2026-12-15', to: '2026-12-17', raw: true });
+      expect(live.at(-1)).toMatchObject({ date: '2026-12-17', accountsBalance: 1385.18 });
+
+      const today = await helpers.getCombinedBalanceHistory({ from: '2026-12-17', to: '2026-12-17', raw: true });
+      expect(today).toMatchObject([{ date: '2026-12-17', accountsBalance: 1385.18 }]);
+
+      const serverDay = await helpers.getCombinedBalanceHistory({ from: '2026-12-17', to: '2026-12-18', raw: true });
+      expect(serverDay).toMatchObject([
+        { date: '2026-12-17', accountsBalance: 1500 },
+        { date: '2026-12-18', accountsBalance: 1385.18 },
+      ]);
+
+      const past = await helpers.getCombinedBalanceHistory({ from: '2026-12-15', to: '2026-12-16', raw: true });
+      expect(past.at(-1)).toMatchObject({ date: '2026-12-16', accountsBalance: 1500 });
+
+      const range = { from: '2026-12-15', to: '2026-12-17' };
+      const balanceRows = await helpers.getBalanceHistory({ ...range, raw: true });
+      const onToday = balanceRows.filter((row) => helpers.dateKey({ date: row.date }) === '2026-12-17');
+      expect(onToday).toHaveLength(2);
+      expect(Object.fromEntries(onToday.map((row) => [row.accountId, row.amount]))).toEqual({
+        [account.id]: 985.18,
+        [olderAccount.id]: 400,
+      });
+
+      expect(await helpers.getTotalBalance({ date: '2026-12-17', raw: true })).toBe(1385.18);
+
+      const netWorth = await helpers.getNetWorthHistory({ ...range, granularity: 'weekly', raw: true });
+      expect(netWorth.points.at(-1)).toMatchObject({ assets: { cash: 1385.18 }, netWorth: 1385.18 });
+
+      const drivers = await helpers.getNetWorthDrivers({ ...range, granularity: 'monthly', raw: true });
+      expect(drivers.buckets.at(-1)).toMatchObject({
+        composition: { cashValue: 1385.18 },
+        savings: { income: 0, expenses: 114.82, net: -114.82 },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('Carries the pre-range balance up to the first in-range record instead of back-filling that record', async () => {

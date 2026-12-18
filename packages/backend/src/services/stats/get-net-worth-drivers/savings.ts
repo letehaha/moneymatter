@@ -32,19 +32,21 @@ export const accumulateSavings = ({
   buckets,
   refundPairs = [],
   decimals,
+  timezone,
 }: {
   transactions: SavingsTransactionRow[];
   buckets: PeriodBucket[];
   refundPairs?: CategoryRefundPair[];
   /** Decimals of the base currency: the scale `refAmount` is converted to minor units at. */
   decimals: number;
+  timezone?: string;
 }): SavingsMinor[] => {
   const savings: SavingsMinor[] = buckets.map(() => ({
     income: asMinorUnits(0),
     expenses: asMinorUnits(0),
     net: asMinorUnits(0),
   }));
-  const lookupBucket = buildBucketLookup({ buckets });
+  const lookupBucket = buildBucketLookup({ buckets, timezone });
 
   for (const tx of transactions) {
     const bucketIndex = lookupBucket({ transactionTime: new Date(tx.time) });

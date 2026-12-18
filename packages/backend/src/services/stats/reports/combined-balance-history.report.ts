@@ -9,10 +9,12 @@ export const getCombinedBalanceHistoryReport = async ({
   userId,
   from,
   to,
+  timezone,
 }: {
   userId: number;
   from?: string;
   to?: string;
+  timezone?: string;
 }) => {
   const [settings, { code: baseCurrencyCode, decimals }] = await Promise.all([
     getUserSettings({ userId }),
@@ -23,6 +25,7 @@ export const getCombinedBalanceHistoryReport = async ({
     userId,
     from,
     to,
+    timezone,
     includeCreditLimit: settings.includeCreditLimitInStats,
     decimals,
     baseCurrencyCode,

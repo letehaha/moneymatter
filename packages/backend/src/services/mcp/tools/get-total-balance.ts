@@ -1,5 +1,6 @@
 import { getBaseCurrency } from '@models/users-currencies.model';
 import { getTotalBalanceReport } from '@services/stats/reports/total-balance.report';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { z } from 'zod';
 
 import { defineTool } from '../define-tool';
@@ -15,7 +16,11 @@ export const getTotalBalanceTool = defineTool({
   },
   run: async ({ userId, args }) => {
     // The report resolves the base currency first and refuses a user without one, so the lookup below finds it.
-    const amount = await getTotalBalanceReport({ userId, date: args.date });
+    const amount = await getTotalBalanceReport({
+      userId,
+      date: args.date,
+      timezone: await getUserTimezone({ userId }),
+    });
     const baseCurrency = await getBaseCurrency({ userId });
 
     return { amount, currencyCode: baseCurrency.currencyCode, date: args.date };
