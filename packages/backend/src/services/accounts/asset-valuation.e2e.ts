@@ -948,6 +948,22 @@ describe('Asset valuations', () => {
       expect(points.at(-1)).toMatchObject({ assets: { realAssets: 500, cash: 0 }, netWorth: 500 });
 
       expect(await helpers.getEarliestTransactionDate({ raw: true })).toBe(day(JAN));
+
+      const accountRangeBeforeValuation = await helpers.getBalanceHistory({
+        accountId: asset.id,
+        from: day(subDays(JAN, 28)),
+        to: day(subDays(JAN, 2)),
+        raw: true,
+      });
+      expect(accountRangeBeforeValuation.map((row) => row.amount)).toEqual([0]);
+
+      const loan = await helpers.createLoan({
+        payload: helpers.buildCreateLoanPayload({ currencyCode: global.BASE_CURRENCY_CODE, startDate: '2020-06-15' }),
+        raw: true,
+      });
+      expect(
+        await helpers.getBalanceHistory({ accountId: loan.id, from: '2019-01-01', to: '2019-12-31', raw: true }),
+      ).toEqual([]);
     });
   });
 });

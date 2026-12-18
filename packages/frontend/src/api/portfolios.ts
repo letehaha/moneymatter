@@ -252,15 +252,8 @@ export const getTransactionPortfolioLink = async ({
   return result;
 };
 
-export const getPortfolioSummary = async ({
-  portfolioId,
-  date,
-}: {
-  portfolioId: string;
-  date?: string;
-}): Promise<PortfolioSummaryModel> => {
-  const params = date ? { date } : {};
-  const result = await api.get(`/investments/portfolios/${portfolioId}/summary`, params);
+export const getPortfolioSummary = async ({ portfolioId }: { portfolioId: string }): Promise<PortfolioSummaryModel> => {
+  const result = await api.get(`/investments/portfolios/${portfolioId}/summary`);
   return result;
 };
 

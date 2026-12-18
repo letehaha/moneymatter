@@ -15,7 +15,6 @@ import * as userExchangeRateService from '@services/user-exchange-rate';
 interface GetPortfolioSummaryParams {
   userId: number;
   portfolioId: string;
-  date?: Date;
 }
 
 interface PortfolioSummaryResult {
@@ -83,7 +82,6 @@ const resolveDisplayCurrency = async ({
 const getPortfolioSummaryImpl = async ({
   userId,
   portfolioId,
-  date,
 }: GetPortfolioSummaryParams): Promise<PortfolioSummaryResult> => {
   // Verify portfolio exists and belongs to user
   const portfolio = await findOrThrowNotFound({
@@ -104,7 +102,7 @@ const getPortfolioSummaryImpl = async ({
 
   const baseCurrencyCode = userCurrency.currency.code;
 
-  const conversionDate = date || new Date();
+  const conversionDate = new Date();
   const display = await resolveDisplayCurrency({ userId, portfolio, baseCurrencyCode, date: conversionDate });
   const toDisplay = (amount: Money): string =>
     calculateRefAmountFromParams({ amount, rate: display.rate, ...INVESTMENT_CONVERSION_DECIMALS })
@@ -125,7 +123,7 @@ const getPortfolioSummaryImpl = async ({
   }
 
   // Get all holdings with their gain/loss calculations
-  const holdings = await getHoldingValues({ portfolioId, date, userId });
+  const holdings = await getHoldingValues({ portfolioId, userId });
 
   if (holdings.length === 0) {
     // Return zero values for holdings but include cash

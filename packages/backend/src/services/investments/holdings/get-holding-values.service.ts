@@ -12,11 +12,10 @@ import { INVESTMENT_CONVERSION_DECIMALS } from '@services/calculate-ref-amount.u
 import { withDeduplication } from '@services/common/with-deduplication';
 import { calculateAllGains } from '@services/investments/gains/gains-calculator.utils';
 import * as userExchangeRateService from '@services/user-exchange-rate';
-import { Op, WhereOptions, fn, col } from 'sequelize';
+import { Op, fn, col } from 'sequelize';
 
 interface GetHoldingValuesParams {
   portfolioId: string;
-  date?: Date; // If not provided, uses latest available prices
   userId?: number; // For reference currency conversion
 }
 
@@ -73,7 +72,7 @@ interface HoldingValue {
  * Gets holdings with dynamically calculated market values based on prices.
  * This replaces the need to store stale value fields in the Holdings model.
  */
-const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingValuesParams): Promise<HoldingValue[]> => {
+const getHoldingValuesImpl = async ({ portfolioId, userId }: GetHoldingValuesParams): Promise<HoldingValue[]> => {
   // Get all holdings for the portfolio
   const holdings = await Holdings.findAll({
     where: { portfolioId },
@@ -127,18 +126,9 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
     {} as Record<string, GainsTransactionRow[]>,
   );
 
-  // Build price query - fetch only the latest price per security
-  const priceWhere: WhereOptions = {
-    securityId: { [Op.in]: securityIds },
-  };
-
-  if (date) {
-    priceWhere.date = { [Op.lte]: date };
-  }
-
   // Step 1: Get the latest price date for each security (fast GROUP BY on index)
   const latestPriceDates = (await SecurityPricing.findAll({
-    where: priceWhere,
+    where: { securityId: { [Op.in]: securityIds } },
     attributes: ['securityId', [fn('MAX', col('date')), 'date']],
     group: ['securityId'],
     raw: true,
@@ -185,7 +175,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       try {
         const { rate } = await userExchangeRateService.getExchangeRate({
           userId,
-          date: date || new Date(),
+          date: new Date(),
           baseCode: holdingCurrencyCode,
           quoteCode: baseCurrencyCode,
           requireUserConnection: false,
@@ -213,7 +203,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
       try {
         const { rate } = await userExchangeRateService.getExchangeRate({
           userId,
-          date: date || new Date(),
+          date: new Date(),
           baseCode: holdingCurrencyCode,
           quoteCode: displayCurrencyCode,
           requireUserConnection: false,
@@ -329,8 +319,7 @@ const getHoldingValuesImpl = async ({ portfolioId, date, userId }: GetHoldingVal
 // It is read-only, so a run without `withTransaction` leaves nothing to undo.
 
 export const getHoldingValues = withDeduplication(getHoldingValuesImpl, {
-  keyGenerator: ({ portfolioId, date, userId }) =>
-    `holdings-${portfolioId}-${userId || 'no-user'}-${date?.toISOString() || 'latest'}`,
+  keyGenerator: ({ portfolioId, userId }) => `holdings-${portfolioId}-${userId || 'no-user'}`,
   ttl: 1000, // 1 second cache to handle concurrent requests, yet not that much to be stale
   maxCacheSize: 5, // Reasonable limit for portfolio operations. It's not expected to have huge amount of calls
 });

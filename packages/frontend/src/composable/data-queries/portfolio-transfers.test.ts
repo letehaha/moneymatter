@@ -19,10 +19,7 @@ describe('invalidateTransferRelatedQueries', () => {
 
   it('invalidates the batch summaries query together with the per-portfolio summaries', () => {
     const queryClient = new QueryClient();
-    const keys = [
-      VUE_QUERY_CACHE_KEYS.portfolioSummaries,
-      [...VUE_QUERY_CACHE_KEYS.portfolioSummary, 'portfolio-id', undefined],
-    ];
+    const keys = [VUE_QUERY_CACHE_KEYS.portfolioSummaries, [...VUE_QUERY_CACHE_KEYS.portfolioSummary, 'portfolio-id']];
 
     keys.forEach((k) => queryClient.setQueryData(k, ['stale']));
 

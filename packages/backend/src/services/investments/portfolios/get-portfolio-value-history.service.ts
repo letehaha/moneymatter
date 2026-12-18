@@ -183,7 +183,6 @@ export const buildPortfolioValueHistory = async ({
     baseCurrencyCode,
     snapshotDates: dates,
     extraCurrencyCodes: [currencyCode, ...extraCurrencyCodes],
-    floorHoldingValues: false,
   });
 
   if (!valuation) {

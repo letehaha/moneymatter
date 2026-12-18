@@ -333,9 +333,9 @@ const calculateInvestmentSlice = async ({
   // and saves valuing every holding on every date.
   //
   // Holdings are replayed one portfolio at a time so each portfolio's growth is derived from its
-  // own holdings and its own flows. The replay is already per-portfolio internally
-  // and every fold downstream is linear over integer minor units, so the totals summed
-  // back up are the same numbers a single whole-scope pass would produce.
+  // own holdings and its own flows. Each portfolio's value is rounded to minor units
+  // before the totals are summed, so they can differ from a single whole-scope pass
+  // by up to one minor unit per portfolio.
   const perPortfolioHoldings = portfolios.map((portfolio) => ({
     portfolio,
     valueByDate: computeHoldingsValueByDate({
