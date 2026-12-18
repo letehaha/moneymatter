@@ -487,6 +487,13 @@
       "accountAbsentFromResponse": "SimpleFIN did not return data for this account in the latest sync. The account may have been disabled at the bank – try syncing again, or reconnect if the issue persists.",
       "rateLimited": "SimpleFIN is receiving too many requests right now. Please wait a little and try again."
     },
+    "synci": {
+      "invalidToken": "Invalid or expired Synci API token. Create a new token in Synci and try again.",
+      "invalidCredentialsFormat": "Invalid Synci credentials format: an API token is required.",
+      "rateLimited": "Synci rate limit reached. Please try again in a minute.",
+      "accountNoExternalId": "This Synci account has no external ID and cannot be synced.",
+      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it."
+    },
     "walutomat": {
       "invalidCredentialsFormat": "Invalid Walutomat credentials format. API key and private key are required.",
       "invalidApiKey": "Invalid Walutomat API key or private key.",

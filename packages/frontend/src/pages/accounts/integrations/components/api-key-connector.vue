@@ -7,19 +7,19 @@
           <InputField
             v-model="apiKey"
             type="password"
-            :label="t('pages.integrations.lunchflow.apiKeyLabel')"
-            :placeholder="t('pages.integrations.lunchflow.apiKeyPlaceholder')"
+            :label="t(copy.apiKeyLabel)"
+            :placeholder="t(copy.apiKeyPlaceholder)"
             @keyup.enter="handleConnectProvider"
           />
 
-          <CredentialsHelpTrigger :label="t('pages.integrations.lunchflow.help.trigger')" @click="showHelp = true" />
+          <CredentialsHelpTrigger :label="t(copy.helpTrigger)" @click="showHelp = true" />
         </div>
         <div class="flex justify-between gap-2">
           <UiButton variant="outline" @click="$emit('cancel')" :disabled="isLoading">
             {{ t('pages.integrations.lunchflow.backButton') }}
           </UiButton>
 
-          <DemoRestricted :message="t('demo.featureNotAvailable')" feature="bank_connect_lunchflow">
+          <DemoRestricted :message="t('demo.featureNotAvailable')" :feature="copy.demoFeature">
             <UiButton @click="handleConnectProvider" :disabled="!apiKey || isLoading || isDemo">
               {{
                 isLoading
@@ -94,7 +94,7 @@
                 </Tooltip.Tooltip>
               </Tooltip.TooltipProvider>
 
-              <DemoRestricted :message="t('demo.featureNotAvailable')" feature="bank_connect_lunchflow_import_accounts">
+              <DemoRestricted :message="t('demo.featureNotAvailable')" :feature="copy.demoImportFeature">
                 <UiButton
                   @click="handleImportAccounts"
                   :disabled="availableAccounts.length === 0 || isLoading || isDemo"
@@ -112,25 +112,24 @@
       </div>
     </template>
 
-    <InstructionsDialog v-model:open="showHelp" :title="t('pages.integrations.lunchflow.help.title')">
+    <InstructionsDialog v-model:open="showHelp" :title="t(copy.helpTitle)">
       <div class="space-y-2">
         <InstructionStep :step="1">
           <template #title>
-            <i18n-t keypath="pages.integrations.lunchflow.help.step1" tag="span">
+            <i18n-t :keypath="copy.helpLinkStep" tag="span">
               <template #link>
-                <ExternalLink :href="LUNCHFLOW_DASHBOARD_URL" />
+                <ExternalLink :href="copy.dashboardUrl" />
               </template>
             </i18n-t>
           </template>
         </InstructionStep>
-        <InstructionStep :step="2" :title="t('pages.integrations.lunchflow.help.step2')" />
-        <InstructionStep :step="3" :title="t('pages.integrations.lunchflow.help.step3')" />
+        <InstructionStep v-for="(key, index) in copy.helpSteps" :key="key" :step="index + 2" :title="t(key)" />
       </div>
 
       <template #footer>
-        <UiButton as="a" :href="LUNCHFLOW_DASHBOARD_URL" target="_blank" rel="noopener">
+        <UiButton as="a" :href="copy.dashboardUrl" target="_blank" rel="noopener">
           <ExternalLinkIcon class="size-4" />
-          {{ t('pages.integrations.help.openSite', { site: 'lunchflow.app' }) }}
+          {{ t('pages.integrations.help.openSite', { site: copy.siteLabel }) }}
         </UiButton>
       </template>
     </InstructionsDialog>
@@ -144,6 +143,8 @@ import {
   getAvailableAccounts,
   syncSelectedAccounts,
 } from '@/api/bank-data-providers';
+import { SYNCI_DASHBOARD_URL } from '@/common/const/bank-providers';
+import type { DemoBlockedFeature } from '@/common/const/demo';
 import { DemoRestricted } from '@/components/demo';
 import ExternalLink from '@/components/external-link.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -156,16 +157,68 @@ import { useAccountsStore, useOnboardingStore, useUserStore } from '@/stores';
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { BuildingIcon, ExternalLinkIcon, InfoIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import CredentialsHelpTrigger from './shared/credentials-help-trigger.vue';
 import InstructionStep from './shared/instruction-step.vue';
 import InstructionsDialog from './shared/instructions-dialog.vue';
 
-const LUNCHFLOW_DASHBOARD_URL = 'https://lunchflow.app/dashboard';
+type ApiKeyProviderType = BANK_PROVIDER_TYPE.LUNCHFLOW | BANK_PROVIDER_TYPE.SYNCI;
+
+const PROVIDER_COPY = {
+  [BANK_PROVIDER_TYPE.LUNCHFLOW]: {
+    apiKeyLabel: 'pages.integrations.lunchflow.apiKeyLabel',
+    apiKeyPlaceholder: 'pages.integrations.lunchflow.apiKeyPlaceholder',
+    helpTrigger: 'pages.integrations.lunchflow.help.trigger',
+    helpTitle: 'pages.integrations.lunchflow.help.title',
+    helpLinkStep: 'pages.integrations.lunchflow.help.step1',
+    helpSteps: ['pages.integrations.lunchflow.help.step2', 'pages.integrations.lunchflow.help.step3'],
+    dashboardUrl: 'https://lunchflow.app/dashboard',
+    siteLabel: 'lunchflow.app',
+    demoFeature: 'bank_connect_lunchflow',
+    demoImportFeature: 'bank_connect_lunchflow_import_accounts',
+    connectFailed: 'pages.integrations.lunchflow.errors.connectFailed',
+  },
+  [BANK_PROVIDER_TYPE.SYNCI]: {
+    apiKeyLabel: 'pages.integrations.synci.apiKeyLabel',
+    apiKeyPlaceholder: 'pages.integrations.synci.apiKeyPlaceholder',
+    helpTrigger: 'pages.integrations.synci.help.trigger',
+    helpTitle: 'pages.integrations.synci.help.title',
+    helpLinkStep: 'pages.integrations.synci.help.step1',
+    helpSteps: [
+      'pages.integrations.synci.help.step2',
+      'pages.integrations.synci.help.step3',
+      'pages.integrations.synci.help.step4',
+    ],
+    dashboardUrl: SYNCI_DASHBOARD_URL,
+    siteLabel: 'synci.io',
+    demoFeature: 'bank_connect_synci',
+    demoImportFeature: 'bank_connect_synci_import_accounts',
+    connectFailed: 'pages.integrations.synci.errors.connectFailed',
+  },
+} satisfies Record<
+  ApiKeyProviderType,
+  {
+    apiKeyLabel: string;
+    apiKeyPlaceholder: string;
+    helpTrigger: string;
+    helpTitle: string;
+    helpLinkStep: string;
+    helpSteps: string[];
+    dashboardUrl: string;
+    siteLabel: string;
+    demoFeature: DemoBlockedFeature;
+    demoImportFeature: DemoBlockedFeature;
+    connectFailed: string;
+  }
+>;
+
+const props = defineProps<{ providerType: ApiKeyProviderType }>();
 
 const { t } = useI18n();
+
+const copy = computed(() => PROVIDER_COPY[props.providerType]);
 
 const emit = defineEmits<{
   connected: [];
@@ -198,7 +251,7 @@ const handleConnectProvider = async () => {
     isLoading.value = true;
 
     if (claimed.value?.token !== token) {
-      const response = await connectProvider(BANK_PROVIDER_TYPE.LUNCHFLOW, { apiKey: token });
+      const response = await connectProvider(props.providerType, { apiKey: token });
       claimed.value = { token, connectionId: response.connectionId };
     }
 
@@ -206,7 +259,7 @@ const handleConnectProvider = async () => {
 
     currentStep.value = 2;
   } catch (error) {
-    const message = getErrorMessage(error) || t('pages.integrations.lunchflow.errors.connectFailed');
+    const message = getErrorMessage(error) || t(copy.value.connectFailed);
     addErrorNotification(message);
   } finally {
     isLoading.value = false;

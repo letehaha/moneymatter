@@ -23,6 +23,7 @@ const logos: Record<Exclude<BANK_PROVIDER_TYPE, BANK_PROVIDER_TYPE.PLAID>, strin
   [BANK_PROVIDER_TYPE.LUNCHFLOW]: '/img/logos/lunch-flow.webp',
   [BANK_PROVIDER_TYPE.WALUTOMAT]: '/img/logos/walutomat.webp',
   [BANK_PROVIDER_TYPE.SIMPLEFIN]: '/img/logos/simplefin.webp',
+  [BANK_PROVIDER_TYPE.SYNCI]: '/img/logos/synci.webp',
   [BANK_PROVIDER_TYPE.AKAHU]: '/img/logos/akahu.svg',
 };
 
