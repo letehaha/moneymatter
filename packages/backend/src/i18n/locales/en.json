@@ -417,7 +417,7 @@
     "accountNotLinkedToConnection": "Account not found or not linked to this connection",
     "accountAlreadyConnectedToAnotherConnection": "Account \"{{account}}\" is already connected through \"{{connection}}\". Disconnect it there first.",
     "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
-    "cannotLoadBeforeLinkDate": "Cannot load transactions before account link date ({{linkedAt}}). This account was linked using \"forward-only\" strategy to prevent data duplication.",
+    "loadBeforeLinkAwaitingFirstSync": "This account's first sync hasn't finished yet. Load transactions from before you linked it once the sync is done.",
     "dateRangeExceedsLimit": "Date range cannot exceed 1 year.",
     "fromAfterTo": "\"from\" date must be before \"to\" date",
     "fromMustBeValidDate": "\"from\" must be a valid date string",

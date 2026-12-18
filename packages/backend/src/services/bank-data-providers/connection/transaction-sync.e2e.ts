@@ -659,55 +659,6 @@ describe.skip('Bank Data Provider Transaction Sync E2E', () => {
     });
 
     describe('Forward-only linking strategy', () => {
-      it('should block loading transactions before linkedAt date for forward-only accounts', async () => {
-        const { connectionId } = await helpers.bankDataProviders.connectProvider({
-          providerType: BANK_PROVIDER_TYPE.MONOBANK,
-          credentials: { apiToken: VALID_MONOBANK_TOKEN },
-          raw: true,
-        });
-
-        const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
-          connectionId,
-          raw: true,
-        });
-
-        const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
-          connectionId,
-          accountExternalIds: [externalAccounts[0]!.externalId],
-          raw: true,
-        });
-
-        const accountId = syncedAccounts[0]!.id;
-
-        // Get the account and check its linkedAt timestamp
-        const account = await Accounts.findByPk(accountId);
-        const linkedAtDate = new Date();
-
-        // Manually set forward-only strategy metadata (simulating the linking flow)
-        await account!.update({
-          externalData: {
-            ...account!.externalData,
-            bankConnection: {
-              linkedAt: linkedAtDate.toISOString(),
-              linkingStrategy: 'forward-only',
-            },
-          },
-        });
-
-        // Try to load transactions from before linkedAt
-        const from = subDays(linkedAtDate, 10);
-        const to = new Date();
-
-        const result = await helpers.bankDataProviders.loadTransactionsForPeriod({
-          connectionId,
-          accountId,
-          from: from.toISOString(),
-          to: to.toISOString(),
-        });
-
-        expect(result.status).toEqual(ERROR_CODES.ValidationError);
-      });
-
       it('should allow loading transactions after linkedAt date for forward-only accounts', async () => {
         const { connectionId } = await helpers.bankDataProviders.connectProvider({
           providerType: BANK_PROVIDER_TYPE.MONOBANK,

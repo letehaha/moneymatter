@@ -1065,7 +1065,6 @@ describe('Balance reconciliation when linking account to a bank connection', () 
     });
 
     it('never fetches the second chunk of a period load once the account is unlinked', async () => {
-      // A connect-flow account: a forward-only link refuses period loads before the link.
       const { connectionId } = await helpers.monobank.pair('link-mono-token-unlink-period-load');
       global.mswMockServer.use(getMonobankTransactionsMock({ response: [] }));
       const { accounts: externalAccounts } = await helpers.bankDataProviders.listExternalAccounts({
@@ -1120,6 +1119,134 @@ describe('Balance reconciliation when linking account to a bank connection', () 
       expect(((await helpers.getAccount({ id: accountId, raw: true })) as unknown as AccountApiResponse).type).toBe(
         ACCOUNT_TYPES.system,
       );
+    });
+
+    it('loads a period from before the link: merges the bank copy of a manual row, keeps the bank balance and moves only the opening balance', async () => {
+      const manualTime = subDays(new Date(), 40);
+      const { account, connectionId } = await setupMonobankLink({
+        initialBalance: 1000,
+        bankBalanceCents: 120_000,
+        bankStatement: [
+          buildBankStatementTx({
+            id: 'pre-link-copy-of-manual-row',
+            time: addHours(manualTime, 2),
+            amountCents: -5_000,
+            balanceCents: 125_000,
+          }),
+          buildBankStatementTx({
+            id: 'pre-link-bank-only',
+            time: subDays(new Date(), 35),
+            amountCents: -2_000,
+            balanceCents: 123_000,
+          }),
+          buildBankStatementTx({
+            id: 'pre-link-near-link',
+            time: subDays(new Date(), 2),
+            amountCents: -3_000,
+            balanceCents: 120_000,
+          }),
+        ],
+        apiToken: 'link-mono-token-pre-link-period-load',
+        beforeLink: async ({ accountId }) => {
+          await helpers.createTransaction({
+            payload: helpers.buildTransactionPayload({
+              accountId,
+              amount: 50,
+              transactionType: TRANSACTION_TYPES.expense,
+              time: manualTime.toISOString(),
+            }),
+            raw: true,
+          });
+        },
+      });
+
+      // The first sync stays at the link: only the manual row, 950 tracked against the bank's 1200.
+      const linked = (await Accounts.findByPk(account.id))!;
+      expect(linked.currentBalance.toNumber()).toBe(1200);
+      expect(linked.initialBalance.toNumber()).toBe(1250);
+
+      const load = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId: account.id,
+        from: subDays(new Date(), 45).toISOString(),
+        to: subDays(new Date(), 5).toISOString(),
+        raw: true,
+      });
+      const { status } = await helpers.bankDataProviders.waitForSyncJobsToComplete({
+        connectionId,
+        jobGroupId: load.jobGroupId,
+      });
+      expect(status).toBe('completed');
+
+      const loaded = (await Accounts.findByPk(account.id))!;
+      const transactions = await Transactions.findAll({ where: { accountId: account.id }, raw: true });
+
+      expect(
+        transactions
+          .map((tx) => ({
+            originalId: tx.originalId,
+            accountType: tx.accountType,
+            cents: Money.fromDecimal(tx.amount as unknown as string).toCents(),
+          }))
+          .toSorted((a, b) => a.originalId!.localeCompare(b.originalId!)),
+      ).toEqual([
+        { originalId: 'pre-link-bank-only', accountType: ACCOUNT_TYPES.monobank, cents: 2_000 },
+        { originalId: 'pre-link-copy-of-manual-row', accountType: ACCOUNT_TYPES.monobank, cents: 5_000 },
+      ]);
+      // The newest loaded row reports a pre-link 1230, which must not become today's balance.
+      expect(loaded.currentBalance.toNumber()).toBe(1200);
+      // Only the bank-only 20 is new history: 1250 + 20.
+      expect(loaded.initialBalance.toNumber()).toBe(1270);
+      expect(loaded.initialBalance.toCents() + sumSignedCents(transactions)).toBe(loaded.currentBalance.toCents());
+
+      // A pre-link bank row never takes a hand-typed row from the link on, which the merge would pull back before the link.
+      const [postLinkRow] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 30,
+          transactionType: TRANSACTION_TYPES.expense,
+          time: new Date().toISOString(),
+        }),
+        raw: true,
+      });
+      const nearLinkLoad = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId: account.id,
+        from: subDays(new Date(), 5).toISOString(),
+        to: new Date().toISOString(),
+        raw: true,
+      });
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId: nearLinkLoad.jobGroupId });
+
+      const postLinkAfter = (await Transactions.findByPk(postLinkRow!.id))!;
+      expect(postLinkAfter.accountType).toBe(ACCOUNT_TYPES.system);
+      expect(postLinkAfter.time.toISOString()).toBe(new Date(postLinkRow!.time).toISOString());
+      expect(await Transactions.count({ where: { accountId: account.id, originalId: 'pre-link-near-link' } })).toBe(1);
+      const afterNearLink = (await Accounts.findByPk(account.id))!;
+      expect(afterNearLink.currentBalance.toNumber()).toBe(1200);
+      expect(afterNearLink.initialBalance.toNumber()).toBe(1300);
+
+      // Until the first sync runs the link absorb, a picked pre-link period is refused and "All available" starts at the link.
+      await helpers.markFirstSyncPending({ accountId: account.id });
+      const refused = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId: account.id,
+        from: subDays(new Date(), 10).toISOString(),
+        to: new Date().toISOString(),
+      });
+      expect(refused.statusCode).toBe(422);
+      expect(extractError(refused).message).toBe(t({ key: 'bankDataProviders.loadBeforeLinkAwaitingFirstSync' }));
+
+      const allHistory = await helpers.bankDataProviders.loadTransactionsForPeriod({
+        connectionId,
+        accountId: account.id,
+        from: subDays(new Date(), 400).toISOString(),
+        to: new Date().toISOString(),
+        allHistory: true,
+        raw: true,
+      });
+      expect(allHistory.totalBatches).toBe(1);
+      await helpers.bankDataProviders.waitForSyncJobsToComplete({ connectionId, jobGroupId: allHistory.jobGroupId });
     });
 
     it('anchors the seam on the bank balance when a connect-flow relink syncs no rows', async () => {
