@@ -1,5 +1,6 @@
+import { isHolidayModeActive, isHolidayModeEnabled } from '@/composable/global-state/holiday-mode';
 import type { ColorThemeSettings } from '@bt/shared/types';
-import { computed, readonly, ref } from 'vue';
+import { computed, readonly, ref, watch } from 'vue';
 
 import { buildColorThemeCss, parseColorThemeSettings } from './theme-palette';
 
@@ -35,12 +36,15 @@ const darkMediaQuery: MediaQueryList | null =
 
 const systemPrefersDark = (): boolean => darkMediaQuery?.matches ?? false;
 
-const resolveTheme = (pref: ThemePreference): Themes => {
+const resolvePreference = (pref: ThemePreference): Themes => {
   if (pref === ThemePreference.system) {
     return systemPrefersDark() ? Themes.dark : Themes.light;
   }
   return pref === ThemePreference.dark ? Themes.dark : Themes.light;
 };
+
+const resolveTheme = (pref: ThemePreference): Themes =>
+  isHolidayModeActive.value ? Themes.dark : resolvePreference(pref);
 
 const applyTheme = (theme: Themes) => {
   _currentTheme.value = theme;
@@ -104,6 +108,8 @@ const readCachedColorTheme = (): ColorThemeSettings | undefined => {
 export const setThemePreference = (pref: ThemePreference) => {
   _themePreference.value = pref;
   writeStoredPreference(pref);
+  // Holiday mode forces dark, so picking a light theme would otherwise do nothing.
+  if (resolvePreference(pref) === Themes.light) isHolidayModeEnabled.value = false;
   applyTheme(resolveTheme(pref));
 };
 
@@ -112,6 +118,8 @@ const onSystemPreferenceChange = () => {
     applyTheme(resolveTheme(ThemePreference.system));
   }
 };
+
+watch(isHolidayModeActive, () => applyTheme(resolveTheme(_themePreference.value)), { flush: 'sync' });
 
 let systemListenerAttached = false;
 
