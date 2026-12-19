@@ -168,8 +168,9 @@ interface BuildTimelineParams extends CurveParams {
  *                    (override.value) ──curve──► projection
  *
  * If override is missing/null/at purchase, behaves as a single segment from
- * purchase forward. Salvage floor is a fraction of the original purchase price
- * (not the override) so the floor stays meaningful across re-anchors.
+ * purchase forward. The salvage floor is a fraction of each segment's anchor -
+ * the purchase price before an override and the override value after it - which
+ * mirrors the backend.
  */
 export function buildDepreciationTimeline({
   purchase,
@@ -177,12 +178,18 @@ export function buildDepreciationTimeline({
   monthsHorizon,
   ...curveParams
 }: BuildTimelineParams): DepreciationPoint[] {
-  const floor = purchase.value * (curveParams.salvageFloorPct / 100);
+  const purchaseFloor = purchase.value * (curveParams.salvageFloorPct / 100);
   const hasOverride = override != null && override.date.getTime() > purchase.date.getTime();
 
   if (!hasOverride) {
     const endDate = addMonths(purchase.date, monthsHorizon);
-    return buildSegment({ ...curveParams, anchorValue: purchase.value, anchorDate: purchase.date, endDate, floor });
+    return buildSegment({
+      ...curveParams,
+      anchorValue: purchase.value,
+      anchorDate: purchase.date,
+      endDate,
+      floor: purchaseFloor,
+    });
   }
 
   const preOverride = buildSegment({
@@ -190,7 +197,7 @@ export function buildDepreciationTimeline({
     anchorValue: purchase.value,
     anchorDate: purchase.date,
     endDate: override!.date,
-    floor,
+    floor: purchaseFloor,
   });
 
   // Vertical kink: hold the pre-override curve value at the override date so
@@ -211,7 +218,7 @@ export function buildDepreciationTimeline({
     anchorValue: override!.value,
     anchorDate: override!.date,
     endDate: projectionEnd,
-    floor,
+    floor: override!.value * (curveParams.salvageFloorPct / 100),
   });
 
   // Drop postOverride's leading anchor point — kinkPoints already cover that date.
