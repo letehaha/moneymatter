@@ -13,6 +13,7 @@ import {
   FixedTransaction,
   INVALID_ENABLE_BANKING_APP_ID,
   INVALID_ENABLE_BANKING_PRIVATE_KEY,
+  MOCK_ACCOUNT_UID_2,
   MOCK_BANK_COUNTRY,
   MOCK_BANK_NAME,
   MOCK_IDENTIFICATION_HASH_1,
@@ -743,6 +744,40 @@ describe('Enable Banking Data Provider E2E', () => {
 
       expect(Array.isArray(accounts)).toBe(true);
       expect(accounts.length).toBeGreaterThan(0);
+    });
+
+    it('skips accounts that Enable Banking reports as inaccessible', async () => {
+      const { connectionId } = await setupActiveConnection();
+
+      global.mswMockServer.use(
+        http.get('https://api.enablebanking.com/accounts/:accountId/details', ({ params }) => {
+          if (params.accountId !== MOCK_ACCOUNT_UID_2) return;
+
+          return HttpResponse.json(
+            {
+              code: 400,
+              message: 'Account is not accessible',
+              detail: {
+                message: 'Account is not accessible',
+                error_name: 'AccountNotAccessibleException',
+                error_data: {},
+              },
+              error: 'ASPSP_ACCOUNT_NOT_ACCESSIBLE',
+            },
+            { status: 400 },
+          );
+        }),
+      );
+
+      const result = await helpers.bankDataProviders.listExternalAccounts({
+        connectionId,
+        raw: true,
+      });
+
+      expect(result).toHaveProperty('accounts');
+      const externalIds = result.accounts.map((account: { externalId: string }) => account.externalId);
+      expect(externalIds).toEqual(expect.arrayContaining([MOCK_IDENTIFICATION_HASH_1, MOCK_IDENTIFICATION_HASH_3]));
+      expect(externalIds).not.toContain(MOCK_IDENTIFICATION_HASH_2);
     });
 
     it('should return accounts with correct structure', async () => {

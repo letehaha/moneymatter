@@ -57,7 +57,7 @@ import {
   TransactionStatus,
   TransactionsFetchStrategy,
 } from './types';
-import { balancesForLog, correctInvertedSavingsBalance, pickAccountBalance } from './utils/balances';
+import { correctInvertedSavingsBalance, pickAccountBalance } from './utils/balances';
 import { filterIbanCompatible, haveSameParties, pickNearestByDate } from './utils/candidate-selection';
 import { calculateConsentValidUntil } from './utils/consent';
 import {
@@ -90,6 +90,11 @@ import {
 } from './utils/transaction-metadata';
 
 const getRedirectUrl = () => process.env.ENABLE_BANKING_REDIRECT_URL || `${FRONTEND_BASE_URL}/bank-callback`;
+
+const isInaccessibleAccountError = (error: unknown): error is BadRequestError =>
+  error instanceof BadRequestError &&
+  error.details?.aspspError === 'ASPSP_ACCOUNT_NOT_ACCESSIBLE' &&
+  ['getAccountDetails', 'getAccountBalances'].includes(String(error.details.method));
 
 /**
  * Enable Banking provider implementation
@@ -533,22 +538,29 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       const apiClient = new EnableBankingApiClient(credentials);
       const session = await apiClient.getSession(credentials.sessionId);
 
-      // Fetch all account details and balances in parallel
+      // Fetch all account details and balances in parallel. Some ASPSPs include
+      // accounts in the session that their account endpoints then reject as
+      // inaccessible; skip only those individual accounts so they don't hide
+      // the rest of the accessible accounts.
       const accountsData = await Promise.all(
         session.accounts.map(async (accountId) => {
           const [details, balances] = await Promise.all([
             apiClient.getAccountDetails(accountId),
             apiClient.getAccountBalances(accountId),
-          ]);
+          ]).catch((error) => {
+            if (!isInaccessibleAccountError(error)) throw error;
+
+            logger.warn('Skipping an Enable Banking account marked inaccessible by the bank', {
+              connectionId,
+              userId: connection.userId,
+              method: error.details?.method,
+            });
+            return [null, null] as const;
+          });
+
+          if (details === null || balances === null) return null;
 
           const primaryBalance = pickAccountBalance({ balances });
-
-          logger.info('[balance-diag] Enable Banking fetchAccounts balances', {
-            connectionId,
-            userId: connection.userId,
-            selectedType: primaryBalance?.balance_type ?? null,
-            balances: balancesForLog({ balances }),
-          });
 
           const balanceAmount = primaryBalance?.balance_amount
             ? parseBalanceAmount({ amount: primaryBalance.balance_amount.amount })
@@ -556,9 +568,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
           if (primaryBalance?.balance_amount && !balanceAmount) {
             logger.warn('Enable Banking balance ignored: unparsable amount', {
               connectionId,
-              accountId,
               identificationHash: details.identification_hash,
-              amount: primaryBalance.balance_amount.amount,
             });
           }
           const creditLimitCurrencyMatches = Boolean(
@@ -579,7 +589,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
               {
                 connectionId,
                 identificationHash: details.identification_hash,
-                creditLimit: details.credit_limit,
               },
             );
           }
@@ -618,7 +627,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
         }),
       );
 
-      return accountsData;
+      return accountsData.filter((account) => account !== null);
     } catch (error) {
       return this.handleProviderError({ error, connectionId });
     }
@@ -1339,12 +1348,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
 
     const balance = pickAccountBalance({ balances });
 
-    logger.info('[balance-diag] Enable Banking fetchBalance balances', {
-      connectionId,
-      selectedType: balance?.balance_type ?? null,
-      balances: balancesForLog({ balances }),
-    });
-
     if (!balance) {
       throw new NotFoundError({ message: t({ key: 'bankDataProviders.enableBanking.noBalanceInfo' }) });
     }
@@ -1353,8 +1356,6 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     if (!amount) {
       logger.warn('Enable Banking balance ignored: unparsable amount', {
         connectionId,
-        accountExternalId,
-        amount: balance.balance_amount.amount,
       });
       return null;
     }
