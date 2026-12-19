@@ -96,6 +96,9 @@ export const createLoanBodyFields = {
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
   securedByAccountId: clearableRecordId(),
+  // Attach the loan to an existing account (for example a bank-synced mortgage)
+  // instead of creating a manual one; the account currency is used.
+  accountId: recordId().optional(),
   countPrincipalAsSpending: z.boolean().optional(),
   paymentTagIds: paymentTagIdsSchema(),
   defaultCategoryId: clearableRecordId(),
