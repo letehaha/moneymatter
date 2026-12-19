@@ -71,7 +71,9 @@ export const transactionFilterInput = {
     .string()
     .max(200)
     .optional()
-    .describe('Free text matched against note, payee name and tag names; every word must match'),
+    .describe(
+      'Free text matched against note, payee name and tag names; a number also matches the exact amount, original or base currency. Every word must match',
+    ),
   isPlanned: z
     .boolean()
     .optional()

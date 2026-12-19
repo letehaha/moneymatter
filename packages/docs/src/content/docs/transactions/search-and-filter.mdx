@@ -82,14 +82,16 @@ A few details worth knowing:
 
 ### Search
 
-The search box at the top of the list looks through transaction notes, payee names and tag names. Results update as you type.
+The search box at the top of the list looks through transaction notes, payee names, tag names and amounts. Results update as you type.
 
 It ignores upper and lower case, and matches any part of the text, so "amaz" finds "Amazon order".
 
-Type several words to narrow the results. A transaction matches only if it contains **every** word, each in its note, payee or tags. For example, `starbucks latte` finds a Starbucks transaction with "latte" in its note.
+Type several words to narrow the results. A transaction matches only if it contains **every** word, each in its note, payee, tags or amount. For example, `starbucks latte` finds a Starbucks transaction with "latte" in its note.
 
-<Aside type="caution" title="Categories and amounts aren't searched">
-To find transactions by category or amount, use the **Categories** or **Amount** filter.
+Type a number such as `468.87` or `$468.87` to find transactions of exactly that amount, in the account's currency or in your base currency. Leave out spaces and currency codes: `1,234.56` works, `USD 1 234.56` doesn't. For a range, use the **Amount** filter.
+
+<Aside type="caution" title="Categories aren't searched">
+To find transactions by category, use the **Categories** filter.
 </Aside>
 
 ### Saved views
