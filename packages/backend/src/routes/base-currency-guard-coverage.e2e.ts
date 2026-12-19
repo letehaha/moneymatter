@@ -99,6 +99,9 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   'POST /api/v1/transactions/extract-receipt',
   'POST /api/v1/transactions/extract-message',
 
+  // Counts the rows a bulk transfer would convert; stores nothing.
+  'POST /api/v1/transactions/bulk/transfer-preview',
+
   // AI categorization writes categoryId/categorizationMeta only, never ref amounts,
   // so a base-currency migration and a run cannot corrupt each other.
   'POST /api/v1/user/ai/categorization/trigger',
