@@ -162,6 +162,11 @@ export function isAspspDateRangeRejection(error: unknown): boolean {
   return hasFieldName || hasRangeNoun;
 }
 
+/** True when the bank refuses access to this one account while the session itself stays valid. */
+export function isAspspAccountInaccessible(error: unknown): boolean {
+  return error instanceof BadRequestError && error.details?.aspspError === 'ASPSP_ACCOUNT_NOT_ACCESSIBLE';
+}
+
 /**
  * Exponential backoff delays for transient-error retries on slow ASPSP
  * transactions endpoints. List length defines the max retry count.

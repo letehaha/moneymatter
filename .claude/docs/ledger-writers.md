@@ -25,7 +25,7 @@
 - Transfer link/unlink: `services/transactions/transactions-linking/{link-transactions,unlink-transfer-transactions}.ts`; changes two existing rows at once.
 - Payment legs: `services/transactions/payment-legs/sync-payment-legs.ts`; editing a main row rewrites amount, type and time of its legs on other accounts.
 
-**Bulk**: `services/transactions/bulk-update.ts` (category, note, payee, tags, then re-syncs payment legs); `services/transactions/bulk-delete.ts` (one DB transaction for the whole selection).
+**Bulk**: `services/transactions/bulk-update.ts` (category, note, payee, tags, then re-syncs payment legs; with `transfer`, `services/transactions/bulk-transfer.ts` then converts each eligible row through `updateTransaction` or `linkTransactionToPortfolio` in the same DB transaction, creating the other side on the picked account); `services/transactions/bulk-delete.ts` (one DB transaction for the whole selection).
 
 **Trash**
 

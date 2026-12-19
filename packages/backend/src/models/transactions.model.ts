@@ -63,6 +63,7 @@ import {
   isEmptyFragment,
   plannedWhere,
 } from '@models/transactions-query/where-builders';
+import { parseSearchAmount } from '@models/transactions-search-amount';
 import Users from '@models/users.model';
 import { SEAM_ACCOUNT_ATTRIBUTES, assertRowDeletableOnAccount } from '@services/accounts/seam';
 import { updateAccountBalanceForChangedTx } from '@services/accounts/update-balance-for-changed-tx';
@@ -1377,7 +1378,7 @@ export const findWithFilters = async ({
   excludedCategoryIds?: string[];
   payeeIds?: string[];
   noteSearch?: string[]; // array of keywords
-  /** Free-text search over note, payee name and tag names. Words are AND-ed, each matched case-insensitively. */
+  /** Free-text search over note, payee name, tag names, and exact amount. Words are AND-ed, each matched case-insensitively. */
   search?: string;
   attributes?: (keyof Transactions)[];
   categorizationSource?: CATEGORIZATION_SOURCE;
@@ -1591,8 +1592,8 @@ export const findWithFilters = async ({
     pushAndCondition(buildMatchingLegCondition({ categoryIds, tagIds, includeUntagged: hasBlankTag, excludedTagIds }));
   }
 
-  // Free-text search: every word must match the note, the payee name or one of the tag names,
-  // split tags included. Correlated subqueries keep rows unique (a join on tags would duplicate them).
+  // Free-text search: every word must match the note, the payee name, a tag name (split tags included) or
+  // the exact amount. Correlated subqueries keep rows unique (a join on tags would duplicate them).
   // Each word adds three subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
   const searchWords = [...new Set((search ?? '').split(/\s+/).filter(Boolean))].slice(0, 6);
   // Scoping the subqueries by owner lets them use the userId indexes instead of scanning every user's rows.
@@ -1600,6 +1601,10 @@ export const findWithFilters = async ({
     access === 'pre-scoped' ? '' : ` AND ${alias}."userId" = ${Number(access.creator)}`;
   for (const word of searchWords) {
     const pattern = Transactions.sequelize!.escape(`%${word.replace(/[\\%_]/g, '\\$&')}%`);
+    const amount = parseSearchAmount({ term: word });
+    const amountClause = amount
+      ? `OR ${toMoneyColumnValue({ money: amount })} IN ("Transactions"."amount", "Transactions"."refAmount")`
+      : '';
     pushAndCondition(
       literal(`(
         "Transactions"."note" ILIKE ${pattern}
@@ -1615,6 +1620,7 @@ export const findWithFilters = async ({
           JOIN "Tags" spg ON spg."id" = spt."tagId"
           WHERE sps."transactionId" = "Transactions"."id" AND spg."name" ILIKE ${pattern}${ownerScope({ alias: 'spg' })}
         )
+        ${amountClause}
       )`),
     );
   }

@@ -1,6 +1,7 @@
 import { bulkUpdateTransactions } from '@/api/transactions';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { useNotificationCenter } from '@/components/notification-center';
+import { invalidateTransferRelatedQueries } from '@/composable/data-queries/portfolio-transfers';
 import { i18n } from '@/i18n';
 import { ApiErrorResponseError } from '@/js/errors';
 import type { BulkUpdateTransactionsBody } from '@bt/shared/types';
@@ -14,10 +15,12 @@ export function useBulkUpdateCategory({ onSuccess }: { onSuccess?: () => void } 
     mutationFn: async (params: BulkUpdateTransactionsBody) => {
       return bulkUpdateTransactions(params);
     },
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({
-        queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange],
-      });
+    onSuccess: (result, params) => {
+      if (params.transfer?.kind === 'portfolio') {
+        invalidateTransferRelatedQueries(queryClient);
+      } else {
+        queryClient.invalidateQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });
+      }
       // Payee assignments change every dropdown's stats (txCount, lastSeenAt,
       // topCategoryId), so refresh the Payee caches on every bulk update —
       // cheap and keeps autocomplete ordering accurate.
@@ -26,7 +29,14 @@ export function useBulkUpdateCategory({ onSuccess }: { onSuccess?: () => void } 
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeesByAccount });
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.payeeById });
 
-      addSuccessNotification(i18n.global.t('transactions.bulkEdit.successMessage', { count: result.updatedCount }));
+      const { t } = i18n.global;
+      const transferredCount = result.transferredCount;
+      const message = t('transactions.bulkEdit.successMessage', { count: result.updatedCount });
+      addSuccessNotification(
+        transferredCount === undefined
+          ? message
+          : `${message} ${t('transactions.bulkEdit.transferredMessage', { count: transferredCount }, transferredCount)}`,
+      );
 
       onSuccess?.();
     },

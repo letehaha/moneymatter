@@ -73,7 +73,7 @@ export const transactionFilterFields = {
       if (!val || val === '') return undefined;
       return parseCommaSeparatedStrings(val);
     }),
-  // Free text matched against note, payee name and tag names; words are AND-ed.
+  // Free text matched against note, payee name, tag names, or exact amount; words are AND-ed.
   search: z
     .string()
     .trim()
@@ -162,6 +162,12 @@ export const bulkTargetFields = {
     })
     .optional(),
 };
+
+export const bulkTransferSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('account'), accountId: recordId() }),
+  z.object({ kind: z.literal('out_of_wallet') }),
+  z.object({ kind: z.literal('portfolio'), portfolioId: recordId(), affectsCash: z.boolean().optional() }),
+]);
 
 export const hasOneBulkTarget = (data: { transactionIds?: unknown; selection?: unknown }) =>
   (data.transactionIds === undefined) !== (data.selection === undefined);

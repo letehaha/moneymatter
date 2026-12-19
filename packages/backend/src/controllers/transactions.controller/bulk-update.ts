@@ -5,7 +5,13 @@ import * as transactionsService from '@services/transactions/bulk-update';
 import { resolveBulkTargetIds } from '@services/transactions/matching-transactions';
 import { z } from 'zod';
 
-import { bulkTargetFields, bulkTargetIssue, hasOneBulkTarget, toBulkTarget } from './transaction-filters';
+import {
+  bulkTargetFields,
+  bulkTargetIssue,
+  bulkTransferSchema,
+  hasOneBulkTarget,
+  toBulkTarget,
+} from './transaction-filters';
 
 const tagModeSchema = z.enum(BULK_UPDATE_TAG_MODES);
 
@@ -19,6 +25,7 @@ const bodyZodSchema = z
     // Nullable on the wire: explicit `null` clears the Payee, undefined leaves it untouched.
     payeeId: clearableRecordId(),
     excludeFromStats: z.boolean().optional(),
+    transfer: bulkTransferSchema.optional(),
   })
   .refine(
     (data) =>
@@ -26,9 +33,10 @@ const bodyZodSchema = z
       data.tagIds !== undefined ||
       data.note !== undefined ||
       data.payeeId !== undefined ||
-      data.excludeFromStats !== undefined,
+      data.excludeFromStats !== undefined ||
+      data.transfer !== undefined,
     {
-      message: 'At least one field (categoryId, tagIds, note, payeeId, or excludeFromStats) must be provided',
+      message: 'At least one field (categoryId, tagIds, note, payeeId, excludeFromStats, or transfer) must be provided',
     },
   )
   .refine(hasOneBulkTarget, bulkTargetIssue);
@@ -38,7 +46,7 @@ const schema = z.object({
 });
 
 export default createController(schema, async ({ user, body }) => {
-  const { categoryId, tagIds, tagMode, note, payeeId, excludeFromStats } = body;
+  const { categoryId, tagIds, tagMode, note, payeeId, excludeFromStats, transfer } = body;
   const { id: userId } = user;
 
   const transactionIds = await resolveBulkTargetIds({ userId, ...toBulkTarget(body) });
@@ -52,6 +60,7 @@ export default createController(schema, async ({ user, body }) => {
     note,
     payeeId,
     excludeFromStats,
+    transfer,
   });
 
   return { data: result };

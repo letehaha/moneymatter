@@ -16,6 +16,8 @@ import {
   type LinkTransactionsBody,
   type UnlinkTransferTransactionsBody,
   type UnmatchTransactionResponse,
+  type BulkTransferPreviewBody,
+  type BulkTransferPreviewResponse,
   type BulkUpdateTransactionsBody,
   type BulkUpdateTransactionsResponse,
   type BulkDeleteTransactionsBody,
@@ -115,7 +117,7 @@ export const loadTransactions = async ({
   amountLte?: number;
   amountGte?: number;
   amountCurrency?: AMOUNT_FILTER_CURRENCY;
-  /** Free text matched against note, payee name and tag names. Words are AND-ed. */
+  /** Free text matched against note, payee name, tag names and the exact amount. Words are AND-ed. */
   search?: string;
   /** Case-insensitive substring match on the note field. Comma-separated terms are OR-ed. */
   noteSearch?: string;
@@ -206,6 +208,9 @@ export const bulkUpdateTransactions = async (
 ): Promise<BulkUpdateTransactionsResponse> => {
   return api.put('/transactions/bulk', payload);
 };
+
+export const previewBulkTransfer = async (payload: BulkTransferPreviewBody): Promise<BulkTransferPreviewResponse> =>
+  api.post('/transactions/bulk/transfer-preview', payload);
 
 export const bulkDeleteTransactions = async (
   payload: BulkDeleteTransactionsBody,

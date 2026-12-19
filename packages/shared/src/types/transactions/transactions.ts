@@ -424,6 +424,23 @@ export interface UpdateTransactionBody {
 export const BULK_UPDATE_TAG_MODES = ['add', 'replace', 'remove'] as const;
 export type BulkUpdateTagMode = (typeof BULK_UPDATE_TAG_MODES)[number];
 
+/** Where a bulk edit moves the money. For an income row it is where the money came from. */
+export type BulkTransferTarget =
+  | { kind: 'account'; accountId: RecordId }
+  | { kind: 'out_of_wallet' }
+  | {
+      kind: 'portfolio';
+      portfolioId: RecordId;
+      /** `false` links the rows without moving the portfolio's cash. */
+      affectsCash?: boolean;
+    };
+
+export type BulkTransferPreviewBody = BulkTarget & { transfer: BulkTransferTarget };
+
+export interface BulkTransferPreviewResponse {
+  convertibleCount: number;
+}
+
 export type BulkUpdateTransactionsBody = BulkTarget & {
   categoryId?: RecordId;
   tagIds?: string[];
@@ -432,11 +449,14 @@ export type BulkUpdateTransactionsBody = BulkTarget & {
   // Nullable: explicit `null` clears the Payee, undefined leaves it untouched.
   payeeId?: RecordId | null;
   excludeFromStats?: boolean;
+  transfer?: BulkTransferTarget;
 };
 
 export interface BulkUpdateTransactionsResponse {
   updatedCount: number;
   updatedIds: string[];
+  /** Present when the request had a `transfer`. */
+  transferredCount?: number;
 }
 
 export type BulkDeleteTransactionsBody = BulkTarget;
