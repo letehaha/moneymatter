@@ -134,7 +134,7 @@ Before you select anything, the bar at the top shows **Total:** and the number o
 />
 
 <Aside type="note" title="Good to know">
-- **Grouping needs every row loaded.** After **Select all**, **Group** stays unavailable until you scroll to the end of the list. **Edit** and **Delete** work on everything that matches right away, but you can delete at most 500 transactions at once.
+- **Grouping needs every row loaded.** After **Select all**, **Group** stays unavailable until you scroll to the end of the list. **Edit** and **Delete** work on everything that matches right away, but you can delete, or mark as transfers, at most 500 transactions at once.
 - **Changing filters or sorting clears the selection.** The list reloads from the top, so you start a fresh selection.
 - **Transactions on accounts shared with you can't be selected.** Edit them one at a time. See [household and sharing](/settings/household-and-sharing/).
 </Aside>
@@ -147,7 +147,7 @@ With rows selected you can **Edit**, **Group** or **Delete** them. On a phone, l
 
 1. Select the transactions.
 2. Click **Edit**. The **Edit N transactions** window opens.
-3. Fill in only what you want to change: **Category**, **Payee** or **Tags**. For **Note** or **Exclude from stats**, click it in the **Add** row first. Empty fields, and fields you didn't add, are left alone.
+3. Fill in only what you want to change: **Category**, **Payee** or **Tags**. For **Transfer**, **Note** or **Exclude from stats**, click it in the **Add** row first. Empty fields, and fields you didn't add, are left alone.
 4. If you picked tags, choose what happens to them with the tabs above the **Tags** field:
    - **Add** (the default) keeps the tags each transaction already has.
    - **Replace** swaps them for the ones you picked.
@@ -171,6 +171,28 @@ Things to watch for:
 - **Category changes skip transfers.** Transfers don't use categories, so they keep what they have. If you selected only transfers and set a category, the edit is refused.
 - **Exclude from stats** works like [the same switch](/transactions/add-and-edit/#more-options) on a single transaction. Switched on, it takes the selected transactions out of the reports. Switched off, it brings them back. Click **×** next to it to leave them as they are.
 - **Payees set in bulk are locked**, the same as when you set them by hand. Automatic payee detection won't change them later.
+
+#### Mark several transactions as transfers
+
+Click **Transfer** in the **Add** row, then pick where the money went:
+
+- **Account**: one of your accounts, or **Out of wallet**. Selected expenses move money to that account, and selected incomes come from it. The other side of each transfer is created for you, with the same amount and date.
+- **Portfolio**: each transaction is linked to the portfolio. Tick the checkbox under the portfolio if its cash already includes this money.
+
+You can set a category, payee, tags or note in the same edit.
+
+Some transactions can't become transfers and are skipped. **Confirm changes** shows how many before you apply. Skipped transactions are the ones that:
+
+- are already transfers, including **Out of wallet** ones;
+- are planned, split, linked as a refund, or paid from several accounts;
+- have a zero amount, unless you pick **Out of wallet**;
+- are on the account you picked, or in a different currency from it;
+- are in a [custom currency](/settings/base-currency-and-currencies/), when you pick a portfolio;
+- were added to your account by someone you share it with.
+
+<Aside type="caution" title="Both sides already recorded?">
+Picking an account always adds a new transaction there. If the other side is already on that account, for example because both accounts are connected to a bank, use [Transfer matching](/transfers-and-refunds/link-existing-transactions/#find-pairs-with-transfer-matching) instead, so it isn't counted twice.
+</Aside>
 
 ### Group transactions
 

@@ -1,5 +1,11 @@
-import { type BulkUpdateTagMode, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import {
+  type BulkTransferTarget,
+  type BulkUpdateTagMode,
+  type BulkUpdateTransactionsResponse,
+  TRANSACTION_TRANSFER_NATURE,
+} from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
+import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
@@ -11,6 +17,7 @@ import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { Op } from 'sequelize';
 
 import { withTransaction } from '../common/with-transaction';
+import { convertToTransfers, findConvertibleTransactions } from './bulk-transfer';
 import { buildManualCategorizationMeta } from './manual-categorization-meta';
 import { syncLegsOfMains } from './payment-legs';
 
@@ -27,11 +34,7 @@ interface BulkUpdateParams {
   // match the per-owner Payee namespace.
   payeeId?: string | null;
   excludeFromStats?: boolean;
-}
-
-interface BulkUpdateResult {
-  updatedCount: number;
-  updatedIds: string[];
+  transfer?: BulkTransferTarget;
 }
 
 export const bulkUpdate = withTransaction(
@@ -44,7 +47,8 @@ export const bulkUpdate = withTransaction(
     note,
     payeeId,
     excludeFromStats,
-  }: BulkUpdateParams): Promise<BulkUpdateResult> => {
+    transfer,
+  }: BulkUpdateParams): Promise<BulkUpdateTransactionsResponse> => {
     // Validate at least one field is being updated
     const hasCategory = categoryId !== undefined;
     const hasTags = tagIds !== undefined;
@@ -52,10 +56,26 @@ export const bulkUpdate = withTransaction(
     const hasPayee = payeeId !== undefined;
     const hasExcludeFromStats = excludeFromStats !== undefined;
 
-    if (!hasCategory && !hasTags && !hasNote && !hasPayee && !hasExcludeFromStats) {
+    const hasOtherFields = hasCategory || hasTags || hasNote || hasPayee || hasExcludeFromStats;
+
+    if (!hasOtherFields && !transfer) {
       throw new ValidationError({
         message: 'At least one field must be provided for bulk update',
       });
+    }
+
+    const convertible = transfer ? await findConvertibleTransactions({ userId, transactionIds, transfer }) : [];
+
+    if (transfer && !hasOtherFields) {
+      if (convertible.length === 0) {
+        throw new ValidationError({ message: t({ key: 'transactions.bulkTransferNothingToConvert' }) });
+      }
+      await convertToTransfers({ userId, transactions: convertible, transfer });
+      return {
+        updatedCount: convertible.length,
+        updatedIds: convertible.map((tx) => tx.id),
+        transferredCount: convertible.length,
+      };
     }
 
     // Validate category if provided
@@ -265,6 +285,9 @@ export const bulkUpdate = withTransaction(
 
     await syncLegsOfMains({ mainIds: allTransactionIds });
 
+    // Last: the category write above skips transfers, and the created side copies the category and note.
+    if (transfer) await convertToTransfers({ userId, transactions: convertible, transfer });
+
     // Return the appropriate count based on what was updated. excludeFromStats
     // is written to every row, so it reports the full set; otherwise Category
     // remains the primary signal when present; then the Payee-restricted set
@@ -284,6 +307,7 @@ export const bulkUpdate = withTransaction(
     return {
       updatedCount: updatedIds.length,
       updatedIds,
+      ...(transfer ? { transferredCount: convertible.length } : {}),
     };
   },
 );

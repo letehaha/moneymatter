@@ -6,6 +6,7 @@ import {
   linkTransactions,
 } from '@controllers/transactions.controller';
 import bulkDelete from '@controllers/transactions.controller/bulk-delete';
+import bulkTransferPreview from '@controllers/transactions.controller/bulk-transfer-preview';
 import bulkUpdate from '@controllers/transactions.controller/bulk-update';
 import createTransaction from '@controllers/transactions.controller/create-transaction';
 import deleteTransaction from '@controllers/transactions.controller/delete-transaction';
@@ -140,6 +141,7 @@ router.post('/', checkBaseCurrencyLock, createTransaction);
 router.put('/unlink', checkBaseCurrencyLock, unlinkTransferTransactions);
 router.put('/link', checkBaseCurrencyLock, linkTransactions);
 router.put('/bulk', checkBaseCurrencyLock, bulkUpdate);
+router.post('/bulk/transfer-preview', bulkTransferPreview);
 router.post('/bulk-delete', checkBaseCurrencyLock, bulkDelete);
 router.post('/:id/unmatch', checkBaseCurrencyLock, unmatchTransaction);
 router.put('/:id', checkBaseCurrencyLock, updateTransaction);

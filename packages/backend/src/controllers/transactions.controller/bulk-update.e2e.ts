@@ -1,4 +1,9 @@
-import { RESOURCE_TYPES, SHARE_PERMISSIONS, TRANSACTION_TRANSFER_NATURE } from '@bt/shared/types';
+import {
+  type BulkTransferPreviewBody,
+  RESOURCE_TYPES,
+  SHARE_PERMISSIONS,
+  TRANSACTION_TRANSFER_NATURE,
+} from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -570,6 +575,56 @@ describe('Bulk update transactions controller', () => {
       expect(updatedOwn?.payeeLocked).toBe(true);
       expect(skippedShared?.payeeId).toBeNull();
       expect(skippedShared?.payeeLocked).toBe(false);
+
+      // Transfers: the shared row stays out, while the owner's account is a valid destination.
+      const readOnlyAccount = await helpers.createAccount({ raw: true });
+      const readInvitation = await helpers.createShareInvitation({
+        inviteeEmail: recipient.email,
+        resourceType: RESOURCE_TYPES.account,
+        resourceId: readOnlyAccount.id,
+        permission: SHARE_PERMISSIONS.read,
+        raw: true,
+      });
+      const ownerBalanceBefore = (await helpers.getAccount({ id: ownerAccount.id, raw: true })).currentBalance;
+
+      await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: async () => {
+          await helpers.acceptShareInvitation({ token: readInvitation.token, raw: true });
+
+          const transactionIds = [recipientOwnAccountTxId, recipientSharedAccountTxId];
+          expect(
+            await helpers.previewBulkTransfer({
+              payload: { transactionIds, transfer: { kind: 'out_of_wallet' } },
+              raw: true,
+            }),
+          ).toEqual({ convertibleCount: 1 });
+
+          const payload: BulkTransferPreviewBody = {
+            transactionIds,
+            transfer: { kind: 'account', accountId: readOnlyAccount.id },
+          };
+          const previewReadOnly = await helpers.previewBulkTransfer({ payload });
+          const updateReadOnly = await helpers.bulkUpdateTransactions({ payload });
+          expect([previewReadOnly.statusCode, updateReadOnly.statusCode]).toEqual([
+            ERROR_CODES.NotFoundError,
+            ERROR_CODES.NotFoundError,
+          ]);
+
+          const converted = await helpers.bulkUpdateTransactions({
+            payload: { transactionIds, transfer: { kind: 'account', accountId: ownerAccount.id } },
+            raw: true,
+          });
+          expect(converted).toEqual({
+            updatedCount: 1,
+            updatedIds: [recipientOwnAccountTxId],
+            transferredCount: 1,
+          });
+        },
+      });
+      expect((await helpers.getAccount({ id: ownerAccount.id, raw: true })).currentBalance).toBe(
+        Number(ownerBalanceBefore) + 1000,
+      );
     });
   });
 });

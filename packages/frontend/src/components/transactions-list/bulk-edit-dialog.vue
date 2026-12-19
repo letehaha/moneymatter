@@ -1,5 +1,8 @@
 <script lang="ts" setup>
+import { previewBulkTransfer } from '@/api/transactions';
+import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
 import { FormattedCategory } from '@/common/types';
+import { getAccountDisplayLabel } from '@/common/utils/account-display';
 import HintIcon from '@/components/common/hint-icon.vue';
 import TagIcon from '@/components/common/icons/tag-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
@@ -9,17 +12,29 @@ import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import { usePayeeLookup } from '@/composable/data-queries/payees';
+import { useNotificationCenter } from '@/components/notification-center';
 import { useAutoTagApply } from '@/composable/use-auto-tag-apply';
 import { Button } from '@/components/lib/ui/button';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Switch } from '@/components/lib/ui/switch';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
+import { extractApiErrorMessage } from '@/js/errors';
 import { useCategoriesStore, useTagsStore } from '@/stores';
-import { AlignLeftIcon, EyeOffIcon, XIcon } from '@lucide/vue';
-import { TagModel, type RecordId, type BulkUpdateTagMode } from '@bt/shared/types';
+import { AlignLeftIcon, ArrowLeftRightIcon, EyeOffIcon, XIcon } from '@lucide/vue';
+import {
+  TagModel,
+  type BulkTarget,
+  type BulkTransferTarget,
+  type BulkUpdateTagMode,
+  type RecordId,
+} from '@bt/shared/types';
+import { useMutation } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
 import { computed, nextTick, reactive, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+import BulkTransferField from './bulk-transfer-field.vue';
+import { type BulkTransferForm, getEmptyBulkTransferForm, toBulkTransferTarget } from './bulk-transfer-form';
 
 type TagMode = BulkUpdateTagMode;
 
@@ -30,12 +45,14 @@ export interface BulkEditFormValues {
   note?: string;
   payeeId?: RecordId;
   excludeFromStats?: boolean;
+  transfer?: BulkTransferTarget;
 }
 
 const props = defineProps<{
   open: boolean;
   selectedCount: number;
   isLoading: boolean;
+  getBulkTarget: () => BulkTarget;
 }>();
 
 const emit = defineEmits<{
@@ -44,6 +61,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { addErrorNotification } = useNotificationCenter();
 const { formattedCategories } = storeToRefs(useCategoriesStore());
 const tagsStore = useTagsStore();
 const { tags } = storeToRefs(tagsStore);
@@ -61,6 +79,7 @@ const form = reactive({
   note: '',
   payeeId: null as string | null,
   excludeFromStats: null as boolean | null,
+  transfer: null as BulkTransferForm | null,
 });
 
 const isConfirmDialogOpen = ref(false);
@@ -78,6 +97,14 @@ const revealNote = () => {
 const revealExcludeFromStats = () => {
   form.excludeFromStats = true;
   focusExtraField('[role="switch"]');
+};
+const revealTransfer = () => {
+  form.transfer = getEmptyBulkTransferForm();
+  focusExtraField('[data-field="transfer"] [aria-pressed="true"]');
+};
+const clearTransfer = () => {
+  form.transfer = null;
+  focusExtraField('[data-chip="transfer"]');
 };
 const clearExcludeFromStats = () => {
   form.excludeFromStats = null;
@@ -102,6 +129,7 @@ const resetForm = () => {
   form.note = '';
   form.payeeId = null;
   form.excludeFromStats = null;
+  form.transfer = null;
   isNoteShown.value = false;
   resetAutoTagTracking();
 };
@@ -121,10 +149,29 @@ watch(hasTags, (value) => {
 const hasNote = computed(() => form.note.trim().length > 0);
 const hasPayee = computed(() => form.payeeId !== null);
 const hasExcludeFromStats = computed(() => form.excludeFromStats !== null);
+const transferTarget = computed(() => toBulkTransferTarget({ form: form.transfer }));
 
-const hasAnyChanges = computed(
+const hasNonTransferChanges = computed(
   () => hasCategory.value || hasTags.value || hasNote.value || hasPayee.value || hasExcludeFromStats.value,
 );
+const hasAnyChanges = computed(() => hasNonTransferChanges.value || transferTarget.value !== null);
+
+const transferPreview = useMutation({ mutationFn: previewBulkTransfer });
+// Counted from the dialog's own total: the server may never see a selected row it can't act on.
+const transferSkippedCount = computed(() =>
+  Math.max(props.selectedCount - (transferPreview.data.value?.convertibleCount ?? 0), 0),
+);
+// The backend refuses an edit that would change nothing.
+const isConfirmDisabled = computed(
+  () =>
+    transferTarget.value !== null && !hasNonTransferChanges.value && transferPreview.data.value?.convertibleCount === 0,
+);
+const transferTargetName = computed(() => {
+  if (!form.transfer) return '';
+  if (form.transfer.type === 'portfolio') return form.transfer.portfolio?.name ?? '';
+  if (transferTarget.value?.kind === 'out_of_wallet') return t(OUT_OF_WALLET_ACCOUNT_MOCK.name);
+  return form.transfer.account ? getAccountDisplayLabel(form.transfer.account) : '';
+});
 
 // Need the Payee name in the confirm dialog summary; resolve from the full payee
 // lookup so a payee past the picker's top-50 list still shows its name.
@@ -135,7 +182,7 @@ const selectedPayeeName = computed(() => {
 });
 
 const isApplyDisabled = computed(() => {
-  if (props.isLoading) return true;
+  if (props.isLoading || transferPreview.isPending.value) return true;
   if (props.selectedCount === 0) return true;
   return !hasAnyChanges.value;
 });
@@ -151,7 +198,18 @@ const truncatedNote = computed(() => {
   return form.note.length > 50 ? form.note.slice(0, 50) + '...' : form.note;
 });
 
-const handleApplyClick = () => {
+const handleApplyClick = async () => {
+  const transfer = transferTarget.value;
+  if (transfer) {
+    try {
+      await transferPreview.mutateAsync({ ...props.getBulkTarget(), transfer });
+    } catch (error) {
+      addErrorNotification(extractApiErrorMessage(error) || t('transactions.bulkEdit.unexpectedError'));
+      return;
+    }
+    // The form stays editable meanwhile, and the count is only right for the target it was asked for.
+    if (!isOpen.value || transferTarget.value !== transfer) return;
+  }
   isConfirmDialogOpen.value = true;
 };
 
@@ -200,6 +258,9 @@ const handleConfirmedApply = () => {
   }
   if (form.excludeFromStats !== null) {
     values.excludeFromStats = form.excludeFromStats;
+  }
+  if (transferTarget.value) {
+    values.transfer = transferTarget.value;
   }
 
   emit('apply', values);
@@ -264,6 +325,8 @@ const handleConfirmedApply = () => {
           :placeholder="t('transactions.bulkEdit.notePlaceholder')"
         />
 
+        <BulkTransferField v-if="form.transfer" v-model="form.transfer" data-field="transfer" @remove="clearTransfer" />
+
         <div v-if="hasExcludeFromStats" class="flex items-center gap-3 rounded-md border px-3 py-2">
           <div class="flex min-w-0 flex-1 items-center gap-1.5">
             <span class="text-sm font-medium">{{ t('dialogs.manageTransaction.form.excludeFromStatsLabel') }}</span>
@@ -287,10 +350,22 @@ const handleConfirmedApply = () => {
           </DesktopOnlyTooltip>
         </div>
 
-        <div v-if="!isNoteShown || !hasExcludeFromStats" class="flex flex-wrap items-center gap-1.5">
+        <div v-if="!isNoteShown || !hasExcludeFromStats || !form.transfer" class="flex flex-wrap items-center gap-1.5">
           <span class="text-muted-foreground mr-0.5 text-sm">{{
             t('dialogs.manageTransaction.form.addFieldsLabel')
           }}</span>
+          <Button
+            v-if="!form.transfer"
+            type="button"
+            variant="outline"
+            size="xs"
+            class="gap-1.5 rounded-full text-sm"
+            data-chip="transfer"
+            @click="revealTransfer"
+          >
+            <ArrowLeftRightIcon class="text-muted-foreground size-3.5" />
+            {{ t('transactions.bulkEdit.transferLabel') }}
+          </Button>
           <Button
             v-if="!isNoteShown"
             type="button"
@@ -330,6 +405,7 @@ const handleConfirmedApply = () => {
     v-model:open="isConfirmDialogOpen"
     :cancel-label="t('transactions.bulkEdit.cancelButton')"
     :confirm-label="t('transactions.bulkEdit.confirmApplyButton')"
+    :confirm-disabled="isConfirmDisabled"
     @confirm="handleConfirmedApply"
   >
     <template #title>{{ t('transactions.bulkEdit.confirmTitle') }}</template>
@@ -366,6 +442,16 @@ const handleConfirmedApply = () => {
         <li v-if="hasNote" class="flex items-start gap-2">
           <span class="text-muted-foreground shrink-0">{{ t('transactions.bulkEdit.confirmNoteLabel') }}:</span>
           <span class="italic">"{{ truncatedNote }}"</span>
+        </li>
+        <li v-if="transferTarget" class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-muted-foreground">{{ t('transactions.bulkEdit.confirmTransferLabel') }}:</span>
+            <span class="font-medium">{{ transferTargetName }}</span>
+          </div>
+          <div v-if="transferSkippedCount > 0" class="text-warning-text flex items-center gap-1.5 text-sm">
+            {{ t('transactions.bulkEdit.transferSkipped', { count: transferSkippedCount }, transferSkippedCount) }}
+            <HintIcon size="sm" :content="t('transactions.bulkEdit.transferSkippedHint')" />
+          </div>
         </li>
         <li v-if="hasExcludeFromStats" class="font-medium">
           {{

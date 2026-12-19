@@ -16,6 +16,8 @@ import {
   type LinkTransactionsBody,
   type UnlinkTransferTransactionsBody,
   type UnmatchTransactionResponse,
+  type BulkTransferPreviewBody,
+  type BulkTransferPreviewResponse,
   type BulkUpdateTransactionsBody,
   type BulkUpdateTransactionsResponse,
   type BulkDeleteTransactionsBody,
@@ -206,6 +208,9 @@ export const bulkUpdateTransactions = async (
 ): Promise<BulkUpdateTransactionsResponse> => {
   return api.put('/transactions/bulk', payload);
 };
+
+export const previewBulkTransfer = async (payload: BulkTransferPreviewBody): Promise<BulkTransferPreviewResponse> =>
+  api.post('/transactions/bulk/transfer-preview', payload);
 
 export const bulkDeleteTransactions = async (
   payload: BulkDeleteTransactionsBody,

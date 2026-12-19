@@ -1,6 +1,9 @@
 import {
   type BulkDeleteTransactionsBody,
+  type BulkTransferPreviewBody,
+  type BulkTransferPreviewResponse,
   type BulkUpdateTransactionsBody,
+  type BulkUpdateTransactionsResponse,
   type CreateTransactionBody,
   type LinkTransactionsBody,
   AMOUNT_FILTER_CURRENCY,
@@ -294,11 +297,6 @@ export function getTransactionById<R extends boolean | undefined = undefined>({ 
 // Bulk update helpers
 type BulkUpdateTransactionsPayload = BulkUpdateTransactionsBody;
 
-interface BulkUpdateResult {
-  updatedCount: number;
-  updatedIds: string[];
-}
-
 export function bulkUpdateTransactions<R extends boolean | undefined = undefined>({
   payload,
   raw,
@@ -306,9 +304,24 @@ export function bulkUpdateTransactions<R extends boolean | undefined = undefined
   payload: BulkUpdateTransactionsPayload;
   raw?: R;
 }) {
-  return makeRequest<BulkUpdateResult, R>({
+  return makeRequest<BulkUpdateTransactionsResponse, R>({
     method: 'put',
     url: '/transactions/bulk',
+    payload,
+    raw,
+  });
+}
+
+export function previewBulkTransfer<R extends boolean | undefined = undefined>({
+  payload,
+  raw,
+}: {
+  payload: BulkTransferPreviewBody;
+  raw?: R;
+}) {
+  return makeRequest<BulkTransferPreviewResponse, R>({
+    method: 'post',
+    url: '/transactions/bulk/transfer-preview',
     payload,
     raw,
   });
