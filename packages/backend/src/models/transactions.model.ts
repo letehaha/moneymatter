@@ -23,7 +23,6 @@ import { roundTransactionMoney } from '@common/lib/round-transaction-money';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField, toMoneyColumnValue } from '@common/types/money-column';
-import { parseSearchAmount } from './transactions-search-amount';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { removeUndefinedKeys } from '@js/helpers';
@@ -64,6 +63,7 @@ import {
   isEmptyFragment,
   plannedWhere,
 } from '@models/transactions-query/where-builders';
+import { parseSearchAmount } from '@models/transactions-search-amount';
 import Users from '@models/users.model';
 import { SEAM_ACCOUNT_ATTRIBUTES, assertRowDeletableOnAccount } from '@services/accounts/seam';
 import { updateAccountBalanceForChangedTx } from '@services/accounts/update-balance-for-changed-tx';
@@ -1592,22 +1592,18 @@ export const findWithFilters = async ({
     pushAndCondition(buildMatchingLegCondition({ categoryIds, tagIds, includeUntagged: hasBlankTag, excludedTagIds }));
   }
 
-  // Free-text search: every word must match the note, the payee name, one of the tag names
-  // (split tags included), or exact transaction amount / reference amount. Correlated subqueries
-  // keep rows unique (a join on tags would duplicate them). Each word adds three subplans;
-  // past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
+  // Free-text search: every word must match the note, the payee name, a tag name (split tags included) or
+  // the exact amount. Correlated subqueries keep rows unique (a join on tags would duplicate them).
+  // Each word adds three subplans; past ~6 words Postgres JIT-compiles the plan and a search takes seconds.
   const searchWords = [...new Set((search ?? '').split(/\s+/).filter(Boolean))].slice(0, 6);
   // Scoping the subqueries by owner lets them use the userId indexes instead of scanning every user's rows.
   const ownerScope = ({ alias }: { alias: string }) =>
     access === 'pre-scoped' ? '' : ` AND ${alias}."userId" = ${Number(access.creator)}`;
   for (const word of searchWords) {
     const pattern = Transactions.sequelize!.escape(`%${word.replace(/[\\%_]/g, '\\$&')}%`);
-    const parsedAmount = parseSearchAmount({ term: word });
-    const amountClause = parsedAmount
-      ? (() => {
-          const escapedAmount = Transactions.sequelize!.escape(toMoneyColumnValue({ money: parsedAmount }));
-          return `\n        OR "Transactions"."amount" = ${escapedAmount}\n        OR "Transactions"."refAmount" = ${escapedAmount}`;
-        })()
+    const amount = parseSearchAmount({ term: word });
+    const amountClause = amount
+      ? `OR ${toMoneyColumnValue({ money: amount })} IN ("Transactions"."amount", "Transactions"."refAmount")`
       : '';
     pushAndCondition(
       literal(`(
@@ -1623,7 +1619,8 @@ export const findWithFilters = async ({
           JOIN "TransactionSplitTags" spt ON spt."splitId" = sps."id"
           JOIN "Tags" spg ON spg."id" = spt."tagId"
           WHERE sps."transactionId" = "Transactions"."id" AND spg."name" ILIKE ${pattern}${ownerScope({ alias: 'spg' })}
-        )${amountClause}
+        )
+        ${amountClause}
       )`),
     );
   }

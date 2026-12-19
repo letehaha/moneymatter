@@ -29,7 +29,7 @@ export interface FiltersStruct {
   accountIds: string[];
   trackerIds: string[];
   excludedTrackerIds: string[];
-  /** Free text matched against note, payee name and tag names. */
+  /** Free text matched against note, payee name, tag names and the exact amount. */
   search: string;
   attachmentFilter: FILTER_OPERATION;
   categoryIds: string[];

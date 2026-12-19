@@ -721,6 +721,11 @@ describe('Retrieve transactions with filters', () => {
     });
     expect(summary.count).toBe(1);
 
+    for (const search of ['2000', String(foreignTx!.refAmount)]) {
+      expect(sortedIds(await helpers.getTransactions({ search, raw: true }))).toEqual([foreignTx!.id]);
+      expect((await helpers.getTransactionsSummary({ search, raw: true })).count).toBe(1);
+    }
+
     const deleted = await helpers.bulkDeleteTransactions({
       payload: { selection: { filters: { amountGte: 100, amountCurrency: AMOUNT_FILTER_CURRENCY.base } } },
       raw: true,
@@ -730,7 +735,7 @@ describe('Retrieve transactions with filters', () => {
   }, 60_000);
 
   describe('free-text search', () => {
-    it('matches note, payee name and tag names, AND-ing words', async () => {
+    it('matches note, payee name, tag names and the exact amount, AND-ing words', async () => {
       const account = await helpers.createAccount({ raw: true });
       const payee = await helpers.createPayee({ payload: helpers.buildPayeePayload({ name: 'Starbucks' }), raw: true });
       const tag = await helpers.createTag({ payload: { name: 'Holiday', color: '#ff0000' }, raw: true });
@@ -740,11 +745,16 @@ describe('Retrieve transactions with filters', () => {
         raw: true,
       });
       const [byPayee] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({ accountId: account.id, payeeId: payee.id, note: 'latte' }),
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          payeeId: payee.id,
+          note: 'latte',
+          amount: 468.87,
+        }),
         raw: true,
       });
       const [byTag] = await helpers.createTransaction({
-        payload: helpers.buildTransactionPayload({ accountId: account.id, note: 'flight' }),
+        payload: helpers.buildTransactionPayload({ accountId: account.id, note: 'flight 468.87' }),
         raw: true,
       });
       await helpers.addTransactionsToTag({ tagId: tag.id, transactionIds: [byTag!.id], raw: true });
@@ -759,6 +769,17 @@ describe('Retrieve transactions with filters', () => {
       expect(await idsFor('starbucks coffee')).toEqual([]);
       expect(await idsFor('nothing-matches-this')).toEqual([]);
       expect(await idsFor('100%')).toEqual([]);
+
+      expect(await idsFor('468.87')).toEqual(sortedIds([byPayee!, byTag!]));
+      expect(await idsFor('$468.87')).toEqual([byPayee!.id]);
+      expect(await idsFor('starbucks 468.87')).toEqual([byPayee!.id]);
+      expect(await idsFor('coffee 468.87')).toEqual([]);
+      expect(await idsFor('468.88')).toEqual([]);
+      expect(await idsFor('468,8')).toEqual([]);
+      expect(await idsFor('9'.repeat(200))).toEqual([]);
+      expect(await helpers.getTransactions({ search: '$468.87', excludeAccountIds: [account.id], raw: true })).toEqual(
+        [],
+      );
 
       const blank = await helpers.getTransactions({ search: '   ', raw: true });
       expect(blank?.length).toBe(3);
