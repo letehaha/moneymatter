@@ -99,6 +99,12 @@
 
   --color-heart: var(--heart);
 
+  --color-holiday-tree: var(--holiday-tree);
+  --color-holiday-tree-light: var(--holiday-tree-light);
+  --color-holiday-tree-foreground: var(--holiday-tree-foreground);
+  --color-holiday-berry: var(--holiday-berry);
+  --color-holiday-ribbon: var(--holiday-ribbon);
+
   --color-loan-mortgage: var(--loan-mortgage);
   --color-loan-auto: var(--loan-auto);
   --color-loan-student: var(--loan-student);
@@ -433,6 +439,13 @@
 
     /* Donation/support heart — a true red, distinct from the coral expense/error red */
     --heart: rgb(220, 38, 38);
+
+    /* Holiday mode decorations, the same in both themes. */
+    --holiday-tree: rgb(56, 124, 64);
+    --holiday-tree-light: rgb(74, 148, 82);
+    --holiday-tree-foreground: rgb(255, 255, 255);
+    --holiday-berry: rgb(172, 40, 40);
+    --holiday-ribbon: rgb(219, 166, 66);
 
     /*
       Per-loan-type category identity colors: one hue per loan type, shared as the single source

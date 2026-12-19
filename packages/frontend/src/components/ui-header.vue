@@ -6,7 +6,7 @@
       ref="headerBarRef"
       class="shadow-header border-border @container/header-bar flex items-center justify-between border-b px-4 py-2 sm:px-6"
     >
-      <div class="flex items-center gap-4">
+      <div :class="cn('flex min-w-0 items-center', isMobileView ? 'gap-2' : 'gap-4')">
         <template v-if="isMobileView">
           <Sheet.Sheet :open="isMobileSheetOpen" @update:open="isMobileSheetOpen = $event">
             <Sheet.SheetTrigger as-child>
@@ -29,17 +29,29 @@
           </Sheet.Sheet>
         </template>
 
-        <div class="flex items-center gap-px">
+        <div class="flex min-w-0 items-center gap-px">
           <ManageTransactionDialog v-model:open="isCreateTransactionDialogOpen" :prefill="createTransactionPrefill">
-            <Button variant="default" size="sm" class="rounded-r-none">
-              <PlusIcon class="size-4" />
-              {{ isMobileView ? $t('header.add') : $t('header.newTransaction') }}
+            <Button
+              variant="default"
+              size="sm"
+              :class="cn('min-w-0 rounded-r-none', isHolidayModeCompact && 'px-2')"
+              :aria-label="$t('header.newTransaction')"
+            >
+              <PlusIcon class="size-4 shrink-0" />
+              <span v-if="holidayModeLayout !== 'tight'" class="truncate">
+                {{ isMobileView || isHolidayModeCompact ? $t('header.add') : $t('header.newTransaction') }}
+              </span>
             </Button>
           </ManageTransactionDialog>
 
           <Popover.Popover v-model:open="isAddMenuOpen">
             <Popover.PopoverTrigger as-child>
-              <Button variant="default" size="sm" class="rounded-l-none px-2" :aria-label="$t('header.moreActions')">
+              <Button
+                variant="default"
+                size="sm"
+                :class="cn('shrink-0 rounded-l-none', isHolidayModeCompact ? 'px-1.5' : 'px-2')"
+                :aria-label="$t('header.moreActions')"
+              >
                 <ChevronDownIcon class="size-4" />
               </Button>
             </Popover.PopoverTrigger>
@@ -85,7 +97,9 @@
         <AttachInvoiceDialog v-if="isAttachInvoiceMounted" v-model:open="isAttachInvoiceOpen" />
       </div>
 
-      <div class="ml-auto flex items-center gap-2">
+      <div :class="cn('ml-auto flex shrink-0 items-center', isMobileView ? 'gap-1' : 'gap-2')">
+        <HolidayMode v-if="holidayModeLayout !== 'hidden'" :compact="isHolidayModeCompact" />
+
         <DesktopOnlyTooltip v-if="!isMobileView" :content="$t('header.feedback')" :disabled="!isHeaderBarCompact">
           <span class="inline-flex">
             <FeedbackDialog>
@@ -190,6 +204,7 @@ import FeedbackIcon from '@/components/common/icons/feedback-icon.vue';
 import FeedbackDialog from '@/components/dialogs/feedback-dialog.vue';
 import DemoBanner from '@/components/demo/demo-banner.vue';
 import ManageTransactionDialog from '@/components/dialogs/manage-transaction/index.vue';
+import { getHeaderLayout } from '@/components/holiday-mode/get-header-layout';
 import Button from '@/components/lib/ui/button/Button.vue';
 import * as Popover from '@/components/lib/ui/popover';
 import * as Sheet from '@/components/lib/ui/sheet';
@@ -202,6 +217,7 @@ import {
   createTransactionPrefill,
   isCreateTransactionDialogOpen,
 } from '@/composable/global-state/create-transaction-dialog';
+import { isHolidayModeAvailable } from '@/composable/global-state/holiday-mode';
 import { isMobileSheetOpen } from '@/composable/global-state/mobile-sheet';
 import { useCategorizationStatus } from '@/composable/use-categorization-status';
 import { useCssVarFromElementSize } from '@/composable/use-css-var-from-element-size';
@@ -211,6 +227,7 @@ import { useIdleEnabled } from '@/composable/use-idle-enabled';
 import { useSupportButton } from '@/composable/use-support-button';
 import { useSyncStatus } from '@/composable/use-sync-status';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
+import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useUserStore } from '@/stores';
 import {
@@ -227,13 +244,15 @@ import {
   SettingsIcon,
   SparklesIcon,
 } from '@lucide/vue';
-import { useResizeObserver } from '@vueuse/core';
+import { useElementSize } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
 
 const AttachInvoiceDialog = defineAsyncComponent(() => import('@/components/dialogs/attach-invoice/index.vue'));
+
+const HolidayMode = defineAsyncComponent(() => import('@/components/holiday-mode/index.vue'));
 
 const userStore = useUserStore();
 const isAddMenuOpen = ref(false);
@@ -264,11 +283,15 @@ const { isPulsing: isFeedbackPulsing, onEnter: onFeedbackEnter, onClick: onFeedb
 // Mirror the `@[890px]/header-bar` container query that toggles the feedback
 // button's label — tooltip is only useful in the icon-only state.
 const headerBarRef = ref<HTMLElement | null>(null);
-const isHeaderBarCompact = ref(true);
-useResizeObserver(headerBarRef, ([entry]) => {
-  if (!entry) return;
-  isHeaderBarCompact.value = entry.contentRect.width < 890;
-});
+const { width: headerBarWidth } = useElementSize(headerBarRef);
+const isHeaderBarCompact = computed(() => headerBarWidth.value < 890);
+
+const holidayModeLayout = computed(() =>
+  isHolidayModeAvailable
+    ? getHeaderLayout({ barWidth: headerBarWidth.value, isMobileView: isMobileView.value })
+    : 'hidden',
+);
+const isHolidayModeCompact = computed(() => ['compact', 'tight'].includes(holidayModeLayout.value));
 
 const { isSupportButtonVisible, openSupport } = useSupportButton();
 
