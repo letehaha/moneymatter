@@ -28,7 +28,7 @@ export const fieldCombobox = ({ scope, label }: { scope: Locator; label: string 
     .getByRole('combobox');
 
 export async function waitForSuccessToast({ page }: { page: Page }): Promise<void> {
-  await expect(page.locator('[data-sonner-toast][data-type="success"], .bg-success').first()).toBeVisible({
+  await expect(page.locator('[data-sonner-toast][data-type="success"]').first()).toBeVisible({
     timeout: 15_000,
   });
 }
