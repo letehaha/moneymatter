@@ -14,6 +14,7 @@ import {
   INVALID_ENABLE_BANKING_APP_ID,
   INVALID_ENABLE_BANKING_PRIVATE_KEY,
   MOCK_ACCOUNT_UID_2,
+  MOCK_ACCOUNT_UID_3,
   MOCK_BANK_COUNTRY,
   MOCK_BANK_NAME,
   MOCK_IDENTIFICATION_HASH_1,
@@ -24,7 +25,7 @@ import {
 } from '@tests/mocks/enablebanking/data';
 import { AED_PER_USD, EUR_PER_USD, JPY_PER_USD } from '@tests/mocks/exchange-rates/data';
 import { format } from 'date-fns';
-import { HttpResponse, http } from 'msw';
+import { HttpResponse, delay, http } from 'msw';
 
 import { SyncStatus } from '../sync/sync-status-tracker';
 
@@ -708,167 +709,97 @@ describe('Enable Banking Data Provider E2E', () => {
   });
 
   describe('Step 5: List external accounts', () => {
-    it('should return 404 for non-existent connection', async () => {
-      const result = await helpers.bankDataProviders.listExternalAccounts({
+    it('returns 404 for an unknown connection, lists all accounts, and skips only the inaccessible ones', async () => {
+      const notFound = await helpers.bankDataProviders.listExternalAccounts({
         connectionId: generateRandomRecordId(),
       });
+      expect(notFound.status).toEqual(ERROR_CODES.NotFoundError);
 
-      expect(result.status).toEqual(ERROR_CODES.NotFoundError);
-    });
-
-    it('should list external accounts from Enable Banking', async () => {
-      const connectResult = await helpers.bankDataProviders.connectProvider({
+      const { connectionId } = await helpers.bankDataProviders.connectProvider({
         providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
         credentials: helpers.enablebanking.mockCredentials(),
         raw: true,
       });
-
-      const state = await helpers.enablebanking.getConnectionState(connectResult.connectionId);
-
+      const state = await helpers.enablebanking.getConnectionState(connectionId);
       await helpers.makeRequest({
         method: 'post',
         url: '/bank-data-providers/enablebanking/oauth-callback',
-        payload: {
-          connectionId: connectResult.connectionId,
-          code: helpers.enablebanking.mockAuthCode,
-          state,
-        },
+        payload: { connectionId, code: helpers.enablebanking.mockAuthCode, state },
       });
 
-      const response = await helpers.bankDataProviders.listExternalAccounts({
-        connectionId: connectResult.connectionId,
-        raw: true,
-      });
-
-      const { accounts } = response;
+      const { accounts } = await helpers.bankDataProviders.listExternalAccounts({ connectionId, raw: true });
 
       expect(Array.isArray(accounts)).toBe(true);
-      expect(accounts.length).toBeGreaterThan(0);
-    });
+      expect(accounts.length).toBe(getAllMockAccountUIDs().length);
 
-    it('skips accounts that Enable Banking reports as inaccessible', async () => {
-      const { connectionId } = await setupActiveConnection();
-
-      global.mswMockServer.use(
-        http.get('https://api.enablebanking.com/accounts/:accountId/details', ({ params }) => {
-          if (params.accountId !== MOCK_ACCOUNT_UID_2) return;
-
-          return HttpResponse.json(
-            {
-              code: 400,
-              message: 'Account is not accessible',
-              detail: {
-                message: 'Account is not accessible',
-                error_name: 'AccountNotAccessibleException',
-                error_data: {},
-              },
-              error: 'ASPSP_ACCOUNT_NOT_ACCESSIBLE',
-            },
-            { status: 400 },
-          );
-        }),
-      );
-
-      const result = await helpers.bankDataProviders.listExternalAccounts({
-        connectionId,
-        raw: true,
-      });
-
-      expect(result).toHaveProperty('accounts');
-      const externalIds = result.accounts.map((account: { externalId: string }) => account.externalId);
-      expect(externalIds).toEqual(expect.arrayContaining([MOCK_IDENTIFICATION_HASH_1, MOCK_IDENTIFICATION_HASH_3]));
-      expect(externalIds).not.toContain(MOCK_IDENTIFICATION_HASH_2);
-    });
-
-    it('should return accounts with correct structure', async () => {
-      const connectResult = await helpers.bankDataProviders.connectProvider({
-        providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
-        credentials: helpers.enablebanking.mockCredentials(),
-        raw: true,
-      });
-
-      const state = await helpers.enablebanking.getConnectionState(connectResult.connectionId);
-
-      await helpers.makeRequest({
-        method: 'post',
-        url: '/bank-data-providers/enablebanking/oauth-callback',
-        payload: {
-          connectionId: connectResult.connectionId,
-          code: helpers.enablebanking.mockAuthCode,
-          state,
-        },
-      });
-
-      const { accounts } = await helpers.bankDataProviders.listExternalAccounts({
-        connectionId: connectResult.connectionId,
-        raw: true,
-      });
-
-      const account = accounts[0];
+      const account = accounts[0]!;
       expect(account).toHaveProperty('externalId');
       expect(account).toHaveProperty('name');
       expect(account).toHaveProperty('type');
       expect(account).toHaveProperty('balance');
       expect(account).toHaveProperty('currency');
-      expect(typeof account!.balance).toBe('number');
-      expect(typeof account!.currency).toBe('string');
-    });
-
-    it('should return all mocked accounts', async () => {
-      const connectResult = await helpers.bankDataProviders.connectProvider({
-        providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
-        credentials: helpers.enablebanking.mockCredentials(),
-        raw: true,
-      });
-
-      const state = await helpers.enablebanking.getConnectionState(connectResult.connectionId);
-
-      await helpers.makeRequest({
-        method: 'post',
-        url: '/bank-data-providers/enablebanking/oauth-callback',
-        payload: {
-          connectionId: connectResult.connectionId,
-          code: helpers.enablebanking.mockAuthCode,
-          state,
-        },
-      });
-
-      const { accounts } = await helpers.bankDataProviders.listExternalAccounts({
-        connectionId: connectResult.connectionId,
-        raw: true,
-      });
-
-      const mockAccountUIDs = getAllMockAccountUIDs();
-      expect(accounts.length).toBe(mockAccountUIDs.length);
-    });
-
-    it('should include account metadata (IBAN, product, etc.)', async () => {
-      const connectResult = await helpers.bankDataProviders.connectProvider({
-        providerType: BANK_PROVIDER_TYPE.ENABLE_BANKING,
-        credentials: helpers.enablebanking.mockCredentials(),
-        raw: true,
-      });
-
-      const state = await helpers.enablebanking.getConnectionState(connectResult.connectionId);
-
-      await helpers.makeRequest({
-        method: 'post',
-        url: '/bank-data-providers/enablebanking/oauth-callback',
-        payload: {
-          connectionId: connectResult.connectionId,
-          code: helpers.enablebanking.mockAuthCode,
-          state,
-        },
-      });
-
-      const { accounts } = await helpers.bankDataProviders.listExternalAccounts({
-        connectionId: connectResult.connectionId,
-        raw: true,
-      });
-
-      const account = accounts[0]!;
+      expect(typeof account.balance).toBe('number');
+      expect(typeof account.currency).toBe('string');
       expect(account.metadata).toBeDefined();
       expect(account.metadata).toHaveProperty('iban');
+
+      const detailsUrl = 'https://api.enablebanking.com/accounts/:accountId/details';
+      const balancesUrl = 'https://api.enablebanking.com/accounts/:accountId/balances';
+      const inaccessibleResponse = () =>
+        HttpResponse.json(
+          {
+            code: 400,
+            message: 'Account is not accessible',
+            detail: {
+              message: 'Account is not accessible',
+              error_name: 'AccountNotAccessibleException',
+              error_data: {},
+            },
+            error: 'ASPSP_ACCOUNT_NOT_ACCESSIBLE',
+          },
+          { status: 400 },
+        );
+
+      // Account 2: details are refused, after its balances already failed with another error.
+      // Account 3: only balances are refused.
+      global.mswMockServer.use(
+        http.get(detailsUrl, async ({ params }) => {
+          if (params.accountId !== MOCK_ACCOUNT_UID_2) return;
+          await delay(100);
+          return inaccessibleResponse();
+        }),
+        http.get(balancesUrl, ({ params }) => {
+          if (params.accountId === MOCK_ACCOUNT_UID_2) return new HttpResponse(null, { status: 500 });
+          if (params.accountId === MOCK_ACCOUNT_UID_3) return inaccessibleResponse();
+        }),
+      );
+      const partial = await helpers.bankDataProviders.listExternalAccounts({ connectionId, raw: true });
+      expect(partial.accounts.map(({ externalId }) => externalId)).toEqual([MOCK_IDENTIFICATION_HASH_1]);
+
+      // Any other 400 on a single account stays fatal.
+      global.mswMockServer.resetHandlers();
+      global.mswMockServer.use(
+        http.get(detailsUrl, ({ params }) => {
+          if (params.accountId !== MOCK_ACCOUNT_UID_2) return;
+          return HttpResponse.json(
+            {
+              error: 'ASPSP_ERROR',
+              message: 'Error interacting with ASPSP',
+              detail: { message: 'Invalid IBAN format', error_data: { code: '400 BAD REQUEST' } },
+            },
+            { status: 400 },
+          );
+        }),
+      );
+      const otherError = await helpers.bankDataProviders.listExternalAccounts({ connectionId });
+      expect(otherError.status).toEqual(ERROR_CODES.BadRequest);
+
+      global.mswMockServer.use(http.get(detailsUrl, inaccessibleResponse));
+      const allInaccessible = await helpers.bankDataProviders.listExternalAccounts({ connectionId });
+      expect(allInaccessible.status).toEqual(ERROR_CODES.BadRequest);
+
+      const { connection } = await helpers.bankDataProviders.getConnectionDetails({ connectionId, raw: true });
+      expect(connection.isActive).toBe(true);
     });
   });
 

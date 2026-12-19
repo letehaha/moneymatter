@@ -41,7 +41,7 @@ import { findSyncAnchor } from '../utils/find-sync-anchor';
 import { mergeAccountExternalData } from '../utils/merge-account-external-data';
 import { notifyPlannedConfirmations } from '../utils/notify-planned-confirmations';
 import { writeBankBalanceWithHistory } from '../utils/write-bank-balance-with-history';
-import { EnableBankingApiClient, isAspspDateRangeRejection } from './api-client';
+import { EnableBankingApiClient, isAspspAccountInaccessible, isAspspDateRangeRejection } from './api-client';
 import {
   CreditDebitIndicator,
   DateRange,
@@ -90,11 +90,6 @@ import {
 } from './utils/transaction-metadata';
 
 const getRedirectUrl = () => process.env.ENABLE_BANKING_REDIRECT_URL || `${FRONTEND_BASE_URL}/bank-callback`;
-
-const isInaccessibleAccountError = (error: unknown): error is BadRequestError =>
-  error instanceof BadRequestError &&
-  error.details?.aspspError === 'ASPSP_ACCOUNT_NOT_ACCESSIBLE' &&
-  ['getAccountDetails', 'getAccountBalances'].includes(String(error.details.method));
 
 /**
  * Enable Banking provider implementation
@@ -538,28 +533,29 @@ export class EnableBankingProvider extends BaseBankDataProvider {
       const apiClient = new EnableBankingApiClient(credentials);
       const session = await apiClient.getSession(credentials.sessionId);
 
-      // Fetch all account details and balances in parallel. Some ASPSPs include
-      // accounts in the session that their account endpoints then reject as
-      // inaccessible; skip only those individual accounts so they don't hide
-      // the rest of the accessible accounts.
+      // Some ASPSPs list accounts in the session that their account endpoints then
+      // reject as inaccessible. Skip only those, so the rest can still be listed.
+      let inaccessibleError: unknown;
       const accountsData = await Promise.all(
         session.accounts.map(async (accountId) => {
-          const [details, balances] = await Promise.all([
-            apiClient.getAccountDetails(accountId),
-            apiClient.getAccountBalances(accountId),
-          ]).catch((error) => {
-            if (!isInaccessibleAccountError(error)) throw error;
+          const requests = [apiClient.getAccountDetails(accountId), apiClient.getAccountBalances(accountId)] as const;
 
-            logger.warn('Skipping an Enable Banking account marked inaccessible by the bank', {
+          // Wait for both: an inaccessible account can fail its other request with
+          // a different error, and the faster one must not decide the outcome.
+          const inaccessible = (await Promise.allSettled(requests)).find(
+            (result): result is PromiseRejectedResult =>
+              result.status === 'rejected' && isAspspAccountInaccessible(result.reason),
+          );
+          if (inaccessible) {
+            inaccessibleError = inaccessible.reason;
+            logger.info('Skipping an Enable Banking account marked inaccessible by the bank', {
               connectionId,
               userId: connection.userId,
-              method: error.details?.method,
             });
-            return [null, null] as const;
-          });
+            return null;
+          }
 
-          if (details === null || balances === null) return null;
-
+          const [details, balances] = await Promise.all(requests);
           const primaryBalance = pickAccountBalance({ balances });
 
           const balanceAmount = primaryBalance?.balance_amount
@@ -627,7 +623,11 @@ export class EnableBankingProvider extends BaseBankDataProvider {
         }),
       );
 
-      return accountsData.filter((account) => account !== null);
+      const accounts = accountsData.filter((account) => account !== null);
+      // An empty list would read as "nothing to connect" and hide the bank's refusal.
+      if (accounts.length === 0 && inaccessibleError) throw inaccessibleError;
+
+      return accounts;
     } catch (error) {
       return this.handleProviderError({ error, connectionId });
     }
@@ -1336,7 +1336,15 @@ export class EnableBankingProvider extends BaseBankDataProvider {
   // Balance Operations
   // ============================================================================
 
-  private async fetchBalance(connectionId: string, accountExternalId: string): Promise<ProviderBalance | null> {
+  private async fetchBalance({
+    connectionId,
+    apiUid,
+    accountId,
+  }: {
+    connectionId: string;
+    apiUid: string;
+    accountId: string;
+  }): Promise<ProviderBalance | null> {
     const credentials = await this.getValidatedCredentials(connectionId);
 
     if (!credentials.sessionId) {
@@ -1344,7 +1352,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     }
 
     const apiClient = new EnableBankingApiClient(credentials);
-    const balances = await apiClient.getAccountBalances(accountExternalId);
+    const balances = await apiClient.getAccountBalances(apiUid);
 
     const balance = pickAccountBalance({ balances });
 
@@ -1356,6 +1364,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     if (!amount) {
       logger.warn('Enable Banking balance ignored: unparsable amount', {
         connectionId,
+        accountId,
       });
       return null;
     }
@@ -1376,7 +1385,7 @@ export class EnableBankingProvider extends BaseBankDataProvider {
     apiUid: string;
     account: Accounts;
   }): Promise<void> {
-    const balance = await this.fetchBalance(connectionId, apiUid);
+    const balance = await this.fetchBalance({ connectionId, apiUid, accountId: account.id });
     if (!balance) return;
     const rawAccountData = (account.externalData as Record<string, unknown> | null)?.rawAccountData as
       | EnableBankingAccount

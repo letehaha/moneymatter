@@ -11,7 +11,13 @@ jest.mock('@js/utils/logger', () => ({
 import { t } from '@i18n/index';
 import { BadGateway, BadRequestError, ForbiddenError, ServiceUnavailableError, TooManyRequests } from '@js/errors';
 
-import { EnableBankingApiClient, classifyAspspError, isAspspDateRangeRejection, safeStringify } from './api-client';
+import {
+  EnableBankingApiClient,
+  classifyAspspError,
+  isAspspAccountInaccessible,
+  isAspspDateRangeRejection,
+  safeStringify,
+} from './api-client';
 
 describe('safeStringify', () => {
   it('serializes plain objects normally', () => {
@@ -315,6 +321,17 @@ describe('isAspspDateRangeRejection', () => {
       details: { method: 'getAccountTransactions', aspspError: 'ASPSP_ERROR' },
     });
     expect(isAspspDateRangeRejection(err)).toBe(true);
+  });
+});
+
+describe('isAspspAccountInaccessible', () => {
+  it('matches only a BadRequestError carrying the ASPSP_ACCOUNT_NOT_ACCESSIBLE code', () => {
+    const aspspError = 'ASPSP_ACCOUNT_NOT_ACCESSIBLE';
+
+    expect(isAspspAccountInaccessible(makeAspspBadRequest({ aspspError }))).toBe(true);
+    expect(isAspspAccountInaccessible(makeAspspBadRequest({ aspspError: 'ASPSP_ERROR' }))).toBe(false);
+    expect(isAspspAccountInaccessible(new BadRequestError({ message: 'no details' }))).toBe(false);
+    expect(isAspspAccountInaccessible(new ForbiddenError({ message: 'expired', details: { aspspError } }))).toBe(false);
   });
 });
 
