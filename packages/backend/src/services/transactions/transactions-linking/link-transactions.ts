@@ -105,8 +105,14 @@ export const linkTransactions = withTransaction(
         // `transactionsWriteScope: 'own'` policy still applies (recipient on `'own'`
         // can only link rows they authored). Missing/insufficient access surfaces as a
         // 404 so existence is masked.
+        const accountOwnerIds = new Set<number>();
         for (const tx of [base, opposite]) {
-          await assertTxWriteAccess({ userId, tx, notFoundKey: 'transactions.linkCannotFind' });
+          const { ownerUserId } = await assertTxWriteAccess({
+            userId,
+            tx,
+            notFoundKey: 'transactions.linkCannotFind',
+          });
+          accountOwnerIds.add(ownerUserId);
         }
 
         validateTransactionLinking({
@@ -157,6 +163,9 @@ export const linkTransactions = withTransaction(
             transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
             linkedAssetId: null,
             excludeFromAssetTotals: false,
+            ...(accountOwnerIds.size === 1 && {
+              excludeFromStats: base.excludeFromStats || opposite.excludeFromStats,
+            }),
           },
           where: { id: { [Op.in]: [baseTxId, oppositeTxId] } },
           returning: true,

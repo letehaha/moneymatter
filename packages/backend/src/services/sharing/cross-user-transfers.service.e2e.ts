@@ -102,6 +102,7 @@ describe('Cross-user transfer (household membership)', () => {
           transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
           destinationAmount: 5000,
           destinationAccountId: destAccount.id,
+          excludeFromStats: true,
         },
         raw: true,
       });
@@ -132,6 +133,26 @@ describe('Cross-user transfer (household membership)', () => {
         fn: () => helpers.getAccount({ id: destAccount.id, raw: true }),
       });
       expect(destAfter.currentBalance).toBe(Number(destAccount.currentBalance) + 5000);
+
+      // Excluding the caller's leg must not change what the other user's reports count.
+      const recipientFlag = () =>
+        helpers.asUser({
+          cookies: recipient.cookies,
+          fn: async () => (await helpers.getTransactionById({ id: oppositeTx!.id, raw: true }))?.excludeFromStats,
+        });
+      expect(baseTx.excludeFromStats).toBe(true);
+      expect(await recipientFlag()).toBe(false);
+
+      const single = await helpers.updateTransaction({ id: baseTx.id, payload: { excludeFromStats: true } });
+      expect(single.statusCode).toBe(200);
+      expect(await recipientFlag()).toBe(false);
+
+      const bulk = await helpers.bulkUpdateTransactions({
+        payload: { transactionIds: [baseTx.id], excludeFromStats: true },
+        raw: true,
+      });
+      expect(bulk.updatedIds).toEqual([baseTx.id]);
+      expect(await recipientFlag()).toBe(false);
 
       // Unlinking files the uncategorized recipient leg under the recipient's own default category.
       await helpers.unlinkTransferTransactions({ transferIds: [baseTx.transferId!], raw: true });

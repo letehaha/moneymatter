@@ -4,6 +4,7 @@ import {
   RESOURCE_TYPES,
   SHARE_PERMISSIONS,
   TRANSACTIONS_WRITE_SCOPES,
+  TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
@@ -495,6 +496,19 @@ describe('Shared account writes — S4', () => {
       const updated = await helpers.getTransactionById({ id: recipientTx.id, raw: true });
       expect(updated).not.toBeNull();
       expect(updated!.amount).toBe(9.99);
+
+      const ownDestination = await helpers.createAccount({ raw: true });
+      const [convertedBase, convertedOpposite] = await helpers.updateTransaction({
+        id: recipientTx.id,
+        payload: {
+          excludeFromStats: true,
+          transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+          destinationAccountId: ownDestination.id,
+          destinationAmount: 9.99,
+        },
+        raw: true,
+      });
+      expect([convertedBase.excludeFromStats, convertedOpposite!.excludeFromStats]).toEqual([true, true]);
 
       const deleteRes = await helpers.deleteTransaction({ id: recipientTx.id });
       expect(deleteRes.statusCode).toBe(200);

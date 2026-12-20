@@ -504,8 +504,8 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // A moved leg lands on an account of the caller's (looked up by `userId` below). The leg's author may
   // not hold the account owner's custom currency, so its amounts round at the owner's definition.
   const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
-  // Categories are per-user: a leg on another user's account keeps its own.
-  const legsShareOwner = categoryId !== undefined && destinationOwnerUserId === accountOwnerUserId;
+  // Categories are per-user and the flag drives its owner's reports: a leg on another user's account keeps both.
+  const legsShareOwner = destinationOwnerUserId === accountOwnerUserId;
 
   let updateOppositeTxParams = removeUndefinedKeys({
     id: oppositeTx.id,
@@ -523,6 +523,9 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     time,
     paymentType,
     categoryId: legsShareOwner ? categoryId : undefined,
+    excludeFromStats: legsShareOwner
+      ? (newData.excludeFromStats ?? (isDestinationAccountChanged ? baseTransaction.excludeFromStats : undefined))
+      : undefined,
     currencyCode: oppositeTx.currencyCode,
     externalData: isDestinationAccountChanged
       ? clearOriginalSourceProvider({ externalData: oppositeTx.externalData })
