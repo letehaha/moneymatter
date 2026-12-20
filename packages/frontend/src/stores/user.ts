@@ -60,6 +60,8 @@ export const useUserStore = defineStore('user', () => {
   /** False while entitlements are still loading. */
   const hasPlus = computed(() => entitlements.value !== null && hasPaidPlus({ entitlements: entitlements.value }));
 
+  const premiumOnSale = computed(() => Boolean(user.value?.premiumOnSale));
+
   const hasSubscriptions = computed(() => Boolean(entitlements.value?.subscriptions.length));
 
   const isPastDue = computed(
@@ -106,6 +108,7 @@ export const useUserStore = defineStore('user', () => {
     startFeatureTrial,
     isReadOnly,
     hasPlus,
+    premiumOnSale,
     isPastDue,
     hasSubscriptions,
     trialDaysLeft,

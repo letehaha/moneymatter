@@ -6,6 +6,7 @@ import { useIsAiUsageExitPage } from '@/composable/use-close-dialog-when';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
+import type { AIAllowance } from '@bt/shared/types';
 import { CalendarIcon, PlugIcon, SparklesIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
@@ -30,16 +31,19 @@ const secondOption = computed(() =>
     : { icon: CalendarIcon, titleKey: 'aiUsage.options.waitTitle', descriptionKey: 'aiUsage.options.waitDescription' },
 );
 
+const PAID_STATUS_KEYS = {
+  warning: 'aiUsage.dialog.status.plusWarning',
+  reached: 'aiUsage.dialog.status.plusReached',
+} as const;
+
 const STATUS_KEYS = {
-  plus: {
-    warning: 'aiUsage.dialog.status.plusWarning',
-    reached: 'aiUsage.dialog.status.plusReached',
-  },
+  plus: PAID_STATUS_KEYS,
+  premium: PAID_STATUS_KEYS,
   trial: {
     warning: 'aiUsage.dialog.status.trialWarning',
     reached: 'aiUsage.dialog.status.trialReached',
   },
-} as const;
+} as const satisfies Record<AIAllowance['plan'], Record<'warning' | 'reached', string>>;
 
 const statusKey = computed(() => {
   if (!allowance.value || allowance.value.state === 'ok') return null;

@@ -18,7 +18,9 @@ import {
   textLink,
 } from '@services/email';
 
-export const tierLabel = ({ tier }: { tier: BillingTier }) => (tier === PLANS.plus ? 'Plus' : 'Essential');
+const TIER_LABELS: Record<BillingTier, string> = { essential: 'Essential', plus: 'Plus', premium: 'Premium' };
+
+export const tierLabel = ({ tier }: { tier: BillingTier }) => TIER_LABELS[tier];
 
 export type WelcomeClosing =
   | { kind: 'renewing'; billingCycle: BillingCycle; renewsAt: Date }
@@ -98,17 +100,19 @@ const IMAGE_FEATURES: Record<Exclude<FeatureKey, 'seats'>, Feature> = {
 
 const seatsFeature = ({ seats, tier }: { seats: SeatsInfo; tier: BillingTier }): Feature => ({
   title: `${seats.total} household seats`,
-  text: `${seats.used} of ${seats.total} seats used. ${tier === PLANS.plus ? 'Invite the people you share money with.' : 'Share your finances with up to two people.'}`,
+  text: `${seats.used} of ${seats.total} seats used. ${tier === PLANS.essential ? 'Share your finances with up to two people.' : 'Invite the people you share money with.'}`,
   cta: 'Invite someone',
   path: '/settings/sharing',
 });
 
 const TIER_FEATURES: Record<BillingTier, FeatureKey[]> = {
+  premium: ['bank', 'ai', 'fire', 'seats'],
   plus: ['bank', 'ai', 'fire', 'seats'],
   essential: ['imports', 'invest', 'aiOwn', 'seats'],
 };
 
 const TRIGGER_FEATURES: Record<BillingTier, Partial<Record<WelcomeTrigger, FeatureKey>>> = {
+  premium: { bankSync: 'bank', ai: 'ai', fire: 'fire', seats: 'seats' },
   plus: { bankSync: 'bank', ai: 'ai', fire: 'fire', seats: 'seats' },
   essential: { ai: 'aiOwn', seats: 'seats' },
 };
@@ -223,6 +227,7 @@ const leadCard = ({ feature, seats, isBank }: { feature: Feature; seats: SeatsIn
 };
 
 const STATUS_MARKS = {
+  premium: { name: 'spark', alt: 'Premium' },
   plus: { name: 'spark', alt: 'Plus' },
   essential: { name: 'ess', alt: 'Essential' },
   gift: { name: 'gift', alt: 'Gift' },

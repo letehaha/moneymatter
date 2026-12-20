@@ -1,4 +1,5 @@
 import { AIFeatureStatus, AIFeaturesStatusResponse, AI_FEATURE } from '@bt/shared/types';
+import { aiAllowanceForClient } from '@common/lib/ios-client';
 import { createController } from '@controllers/helpers/controller-factory';
 import { getRequestEntitlements } from '@middlewares/entitlements';
 import { getAiAllowance } from '@services/ai/ai-allowance';
@@ -20,6 +21,6 @@ export const getFeaturesStatus = createController(schema, async ({ user, req }) 
   }
 
   return {
-    data: { features, aiAllowance } satisfies AIFeaturesStatusResponse,
+    data: { features, aiAllowance: aiAllowanceForClient({ req, aiAllowance }) } satisfies AIFeaturesStatusResponse,
   };
 });

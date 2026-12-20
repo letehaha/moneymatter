@@ -1,8 +1,19 @@
 import { COMMUNITY_LOCALES, LOCALE_NAMES, SUPPORTED_LOCALES, type SupportedLocale } from '@bt/shared/i18n/locales';
 import { PLANNED_MATCH_WINDOW_DAYS } from '@bt/shared/types';
+import { isPremiumOnSale } from '@services/billing/premium-sale';
 
 const languageList = (locales: SupportedLocale[]) =>
   new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map((l) => LOCALE_NAMES[l].english));
+
+const PREMIUM_FEATURES = `Bank sync we run for you: no API keys and no provider subscription to pay (you still
+  sign in to the bank through our partner's page). 2 bank connections included with unlimited accounts each.
+  Higher AI usage cap, 10 household seats. Real-time security prices are coming later.`;
+
+const PREMIUM_PRICING = isPremiumOnSale()
+  ? `- Premium: $80/year or $12/month. Everything in Plus. ${PREMIUM_FEATURES} Bought on the web
+  only, not in the iOS app. Sales, promo codes and Early Adopter discounts do not apply to it.`
+  : `- Premium: planned, not for sale yet. Planned price $80/year or $12/month. ${PREMIUM_FEATURES}
+  Leave an email with "Get early access" on the pricing section to hear when it opens.`;
 
 /**
  * Everything the landing FAQ assistant may state as fact. The model is told to answer from
@@ -31,19 +42,15 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
   with your own API key, MCP server for AI agents, 2 household seats. No bank sync.
 - Plus: $55/year or $8/month. Everything in Essential, plus bank sync, AI features on our key
   with no setup, the FIRE planner, custom currencies, custom investments, 5 household seats.
-- Premium: planned, not for sale yet. Planned price $80/year or $12/month. Bank sync we run for
-  you: no API keys and no provider subscription to pay (you still sign in to the bank through our
-  partner's page). 2 bank connections included with unlimited accounts each, extra banks
-  $2/month. Real-time security prices, higher AI usage cap, 10 household seats. Leave an email
-  with "Get early access" on the pricing section to hear when it opens.
+${PREMIUM_PRICING}
 - Seats are fixed per plan and cannot be bought one by one. At the limit, new invitations are
   blocked until you upgrade.
-- Switching monthly to yearly or Essential to Plus: Settings > Plan & billing opens the Stripe
+- Switching monthly to yearly or to a higher plan: Settings > Plan & billing opens the Stripe
   billing portal, which shows the charge or credit before you confirm.
 - Prices are in USD. Taxes are calculated at checkout. Cancel anytime.
 - Essential for life: $60 once instead of a subscription, bought on the web. Never renewed or
   charged again. It covers the features Essential has on the purchase date, with their fixes and
-  improvements, for as long as the cloud service runs. Plus has no lifetime option.
+  improvements, for as long as the cloud service runs. Plus and Premium have no lifetime option.
 - Promo codes can be entered at checkout. "Early Adopter" is a free grant for
   accounts that existed before paid plans launched; new signups cannot get it.
 

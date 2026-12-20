@@ -50,7 +50,7 @@
         "lifetime": "{plan} · lifetime",
         "lifetimeMeta": "Everything in Plus. No renewal, no card on file.",
         "lifetimePurchaseMeta": "No renewal, no card on file.",
-        "earlyAdopterNote": "Thank you for being here early. Everything in Plus as it exists today is yours for life. Features we add from here on, and anything that costs us per user to run, belong to the paid plans. Want them? 50% off any plan, forever, applied automatically at checkout.",
+        "earlyAdopterNote": "Thank you for being here early. Everything in Plus as it exists today is yours for life. Features we add from here on, and anything that costs us per user to run, belong to the paid plans. Want them? 50% off Essential and Plus, forever, applied automatically at checkout.",
         "seats": "1 household seat | {count} household seats",
         "subscription": "{tier} · {cycle}",
         "trial": "{count} day left in your trial | {count} days left in your trial",
@@ -103,7 +103,8 @@
         "viaAppStore": "Plan changes happen in the App Store",
         "billedToday": "Billed today. Cancel anytime.",
         "earlyAdopter": "50% off for life, applied at checkout",
-        "afterGift": "Available after your gift ends on {date}"
+        "afterGift": "Available after your gift ends on {date}",
+        "webOnly": "Available on the web after your App Store subscription ends."
       },
       "gift": {
         "title": "Redeem a gift code",
@@ -165,12 +166,13 @@
         "premium": {
           "name": "Premium",
           "tagline": "Bank sync we run for you. Planned – help us prioritise it.",
+          "taglineOnSale": "Bank sync we run for you.",
           "priceTba": "Price to be announced",
           "priceNote": "Priced once bank-sync costs are known.",
           "features": {
             "everythingInPlus": "Everything in Plus",
-            "builtInBankSync": "Bank sync built into the app – no third-party account to set up",
-            "realtimePrices": "Realtime security prices",
+            "builtInBankSync": "Bank sync built into the app – 2 banks included with unlimited accounts, no third-party account to set up",
+            "realtimePrices": "Real-time security prices (coming soon)",
             "higherAiCap": "AI features on our key, higher cap",
             "seats": "10 household seats"
           }

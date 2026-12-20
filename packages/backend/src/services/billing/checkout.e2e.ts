@@ -70,6 +70,35 @@ const mockSubscriptionsList = ({ statuses = [] }: { statuses?: string[] } = {}) 
 describe('Billing checkout (POST /billing/checkout)', () => {
   afterEach(() => {
     delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.PREMIUM_ENABLED;
+  });
+
+  it('sells Premium only while the kill switch is on, never discounted and never owned through a granted plan', async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    const premium = { tier: 'premium', cycle: 'year' };
+    const captured = captureCheckoutParams();
+
+    const off = await helpers.createBillingCheckout({ payload: premium });
+    expect(off.statusCode).toBe(422);
+    expect(captured.params.get('mode')).toBeNull();
+
+    process.env.PREMIUM_ENABLED = 'true';
+    await helpers.setUserBilling({ plan: PLANS.early_adopter });
+    await atInstant({ now: DURING_SALE, fn: () => helpers.createBillingCheckout({ payload: premium, raw: true }) });
+    expect(captured.params.get('line_items[0][price]')).toBe(STRIPE_PRICE_IDS.test.premium.year);
+    expect(captured.params.get('discounts[0][coupon]')).toBeNull();
+    expect(captured.params.get('allow_promotion_codes')).toBe('false');
+
+    await helpers.setUserBilling({ plan: PLANS.plus });
+    const grantedPlus = await helpers.createBillingCheckout({ payload: { tier: 'premium', cycle: 'month' } });
+    expect(grantedPlus.statusCode).toBe(200);
+    expect(captured.params.get('line_items[0][price]')).toBe(STRIPE_PRICE_IDS.test.premium.month);
+
+    await helpers.setUserBilling({ plan: null, lifetimePlan: PLANS.plus });
+    captured.params = new URLSearchParams();
+    const lifetimePlus = await helpers.createBillingCheckout({ payload: premium });
+    expect(lifetimePlus.statusCode).toBe(200);
+    expect(captured.params.get('line_items[0][price]')).toBe(STRIPE_PRICE_IDS.test.premium.year);
   });
 
   it('returns the hosted checkout url and passes our identity to Stripe', async () => {
@@ -169,7 +198,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
 
     await helpers.createBillingCheckout({ payload, raw: true });
     const params = new URLSearchParams(body);
-    expect(params.get('discounts[0][coupon]')).toBe('early_adopter_50');
+    expect(params.get('discounts[0][coupon]')).toBe('early_adopter_50_plans');
     expect(params.get('allow_promotion_codes')).toBeNull();
   });
 
@@ -235,7 +264,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
       const captured = captureCheckoutParams();
 
       await atInstant({ now: DURING_SALE, fn: () => helpers.createBillingCheckout({ payload, raw: true }) });
-      expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50');
+      expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50_plans');
       expect(captured.params.get('discounts[1][coupon]')).toBeNull();
       expect(captured.params.get('allow_promotion_codes')).toBeNull();
     });
@@ -274,19 +303,15 @@ describe('Billing checkout (POST /billing/checkout)', () => {
     });
   });
 
-  it('rejects a tier that is not for sale', async () => {
-    const res = await helpers.createBillingCheckout({ payload: { tier: 'early_adopter', cycle: 'year' } });
-    expect(res.statusCode).toBe(422);
-  });
+  it('rejects a tier that is not for sale or an unknown cycle, and is not exposed on a self-hosted instance', async () => {
+    const notForSale = await helpers.createBillingCheckout({ payload: { tier: 'early_adopter', cycle: 'year' } });
+    expect(notForSale.statusCode).toBe(422);
 
-  it('rejects an unknown billing cycle', async () => {
-    const res = await helpers.createBillingCheckout({ payload: { tier: 'plus', cycle: 'weekly' } });
-    expect(res.statusCode).toBe(422);
-  });
+    const unknownCycle = await helpers.createBillingCheckout({ payload: { tier: 'plus', cycle: 'weekly' } });
+    expect(unknownCycle.statusCode).toBe(422);
 
-  it('is not exposed on a self-hosted instance', async () => {
-    const res = await helpers.withSelfHost(() => helpers.createBillingCheckout({ payload }));
-    expect(res.statusCode).toBe(404);
+    const selfHosted = await helpers.withSelfHost(() => helpers.createBillingCheckout({ payload }));
+    expect(selfHosted.statusCode).toBe(404);
   });
 });
 
@@ -314,11 +339,15 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
 
     await helpers.setUserBilling({ plan: PLANS.early_adopter });
     await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
-    expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50');
+    expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50_plans');
     expect(captured.params.get('allow_promotion_codes')).toBeNull();
 
     await helpers.sendBillingWebhook({
-      payload: helpers.buildStripeSubscriptionEvent({ userId: id, customerId: 'cus_lifetime', status: 'active' }),
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId: id,
+        customerId: 'cus_lifetime',
+        priceId: STRIPE_PRICE_IDS.test.essential.month,
+      }),
     });
     await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });
     expect(captured.params.get('customer')).toBe('cus_lifetime');
@@ -351,5 +380,40 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
       helpers.createLifetimeCheckout({ payload: { tier: 'essential' } }),
     );
     expect(selfHost.statusCode).toBe(404);
+  });
+
+  it('refuses lifetime Essential while a higher tier is set to renew, without calling Stripe', async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    const { id } = await helpers.getUserInfo({ raw: true });
+    const calls = mockCheckoutSession();
+
+    const mirrorSubscription = async ({
+      priceId,
+      cancelAtPeriodEnd = false,
+    }: {
+      priceId: string;
+      cancelAtPeriodEnd?: boolean;
+    }) => {
+      const res = await helpers.sendBillingWebhook({
+        payload: helpers.buildStripeSubscriptionEvent({
+          userId: id,
+          eventType: 'customer.subscription.updated',
+          priceId,
+          cancelAtPeriodEnd,
+          createdAt: new Date(Date.now() + 2000),
+        }),
+      });
+      expect(res.body.outcome).toBe('processed');
+    };
+    for (const priceId of [STRIPE_PRICE_IDS.test.plus.month, STRIPE_PRICE_IDS.test.premium.year]) {
+      await mirrorSubscription({ priceId });
+      const higher = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } });
+      expect({ priceId, status: higher.statusCode }).toEqual({ priceId, status: 422 });
+    }
+    expect(calls.count).toBe(0);
+
+    await mirrorSubscription({ priceId: STRIPE_PRICE_IDS.test.premium.year, cancelAtPeriodEnd: true });
+    expect((await helpers.createLifetimeCheckout({ payload: { tier: 'essential' } })).statusCode).toBe(200);
+    expect(calls.count).toBe(1);
   });
 });

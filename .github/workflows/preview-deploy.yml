@@ -76,6 +76,7 @@ jobs:
         uses: ./.github/actions/frontend-docker-build
         with:
           app-commit-hash: ${{ github.sha }}
+          premium-on-sale: ${{ vars.VITE_PREMIUM_ON_SALE }}
           image-tag: pr-${{ env.PR_NUMBER }}
           docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
           docker-hub-access-token: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}

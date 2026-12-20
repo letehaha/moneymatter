@@ -479,15 +479,18 @@ export async function arrangeAppleSubscription(state: Partial<AppleStoreState> =
 export function syncAppleTransaction<R extends boolean | undefined = false>({
   signedTransaction = 'signed-transaction',
   raw,
+  headers,
 }: {
   signedTransaction?: string;
   raw?: R;
+  headers?: Record<string, string>;
 } = {}) {
   return makeRequest<Awaited<ReturnType<typeof syncAppleTransactionService>>, R>({
     method: 'post',
     url: '/billing/apple/transactions',
     payload: { signedTransaction },
     raw,
+    headers,
   });
 }
 

@@ -15,7 +15,9 @@ import {
   TRIAL_DAYS,
   applyPercentOff,
   getActivePromotion,
+  isDiscountableTier,
   isEntitledSubscription,
+  isHigherStripeRenewal,
   isTerminalSubscription,
   ownsTierForLife,
   type BillingCycle,
@@ -92,6 +94,7 @@ interface LifetimeOffer {
 
 export interface PlanBillingViewInput {
   entitlements: Entitlements | null;
+  premiumOnSale: boolean;
   selectedCycle: BillingCycle;
   pendingCheckout: PendingCheckout | null;
   activationOutcome: 'timedOut' | 'unreachable' | null;
@@ -112,12 +115,15 @@ interface PlanBillingView {
   managedByAppStore: boolean;
   hasAppStoreSubscription: boolean;
   hasStripeSubscription: boolean;
+  /** Premium renders as a real tier; otherwise it stays the roadmap card. */
+  premiumAvailable: boolean;
   tiers: Record<BillingTier, TierView>;
   promotion: { title: string; subtitle: string; percentOff: number } | null;
 }
 
 export const buildPlanBillingView = ({
   entitlements,
+  premiumOnSale,
   selectedCycle,
   pendingCheckout,
   activationOutcome,
@@ -130,7 +136,10 @@ export const buildPlanBillingView = ({
 
   const subscription = liveSubscription({ entitlements });
   const hasSubscriptions = Boolean(entitlements?.subscriptions.length);
-  const lastTier = subscription ? null : (entitlements?.subscriptions.find(isTerminalSubscription)?.tier ?? null);
+  const premiumAvailable = premiumOnSale || subscription?.tier === PLANS.premium;
+  const isAvailable = ({ tier }: { tier: BillingTier }) => tier !== PLANS.premium || premiumAvailable;
+  const endedTier = subscription ? null : (entitlements?.subscriptions.find(isTerminalSubscription)?.tier ?? null);
+  const lastTier = endedTier && isAvailable({ tier: endedTier }) ? endedTier : null;
 
   const activeTier =
     subscription &&
@@ -310,6 +319,7 @@ export const buildPlanBillingView = ({
     if (entitlements.subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
       return null;
     }
+    if (entitlements.subscriptions.some((s) => isHigherStripeRenewal({ subscription: s, tier }))) return null;
 
     // The grant sets every live Stripe subscription to cancel, paused ones included.
     const renewing = entitlements.subscriptions.find(
@@ -354,6 +364,17 @@ export const buildPlanBillingView = ({
         action: null,
       };
     }
+    // An unavailable Premium renders as the roadmap card, so its CTA is never shown.
+    // Premium is sold on the web only, and web checkout refuses a user with an entitled App Store row.
+    if (!isAvailable({ tier }) || (managedByAppStore && tier === PLANS.premium)) {
+      return {
+        label: tr('cta.getTier', { tier: tierName }),
+        variant: 'outline',
+        disabled: true,
+        note: managedByAppStore ? tr('ctaNote.webOnly') : '',
+        action: null,
+      };
+    }
     if (managedByAppStore) {
       return {
         label: tr('manageInAppStore'),
@@ -369,7 +390,10 @@ export const buildPlanBillingView = ({
           activeTier === tier
             ? tr('cta.switchToCycle', { cycle: tr(`cycle.${selectedCycle}`) })
             : tr('cta.switchTo', { tier: tierName }),
-        variant: tier === RECOMMENDED_TIER ? 'default' : 'outline',
+        variant:
+          tier === RECOMMENDED_TIER && BILLING_TIERS.indexOf(tier) >= BILLING_TIERS.indexOf(activeTier)
+            ? 'default'
+            : 'outline',
         disabled: false,
         note: tr('ctaNote.viaPortal'),
         action: { kind: 'portal', flow: 'subscription_update', tier },
@@ -388,7 +412,7 @@ export const buildPlanBillingView = ({
       label: lastTier === tier ? tr('cta.subscribeAgain') : tr('cta.getTier', { tier: tierName }),
       variant: isRecommended(tier) ? 'default' : 'outline',
       disabled: false,
-      note: tr(isEarlyAdopter ? 'ctaNote.earlyAdopter' : 'ctaNote.billedToday'),
+      note: tr(isEarlyAdopter && isDiscountableTier({ tier }) ? 'ctaNote.earlyAdopter' : 'ctaNote.billedToday'),
       action: { kind: 'checkout', tier, cycle: selectedCycle },
     };
   };
@@ -434,6 +458,7 @@ export const buildPlanBillingView = ({
     managedByAppStore,
     hasAppStoreSubscription: hasProvider(BILLING_PROVIDERS.apple),
     hasStripeSubscription: hasProvider(BILLING_PROVIDERS.stripe),
+    premiumAvailable,
     tiers,
     promotion: shownPromotion && {
       title: tr('promotion.title', { name: promotionName(shownPromotion), percent: shownPromotion.percentOff }),

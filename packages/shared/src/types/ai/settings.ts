@@ -122,8 +122,8 @@ export interface AIAllowance {
   state: 'ok' | 'warning' | 'reached';
   /** ISO timestamp the allowance resets at, the start of the next UTC month */
   resetsAt: string;
-  /** `trial` covers everyone without paid Plus: trials, early adopters and free users */
-  plan: 'plus' | 'trial';
+  /** `trial` covers everyone without paid Plus or Premium: trials, early adopters and free users */
+  plan: 'premium' | 'plus' | 'trial';
 }
 
 /** GET /user/settings/ai/features */

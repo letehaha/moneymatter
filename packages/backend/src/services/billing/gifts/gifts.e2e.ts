@@ -74,15 +74,33 @@ describe('Gift subscriptions', () => {
   });
 
   describe('POST /billing/gifts/checkout', () => {
-    it('opens a one-time checkout at the yearly price of the same product', async () => {
+    it('rejects invalid input and Premium while it is off, then opens one-time checkouts at the yearly price', async () => {
       const calls = mockStripe();
+      const base = { tier: 'plus', buyerName: 'Alex', buyerEmail: 'buyer@example.com', recipientName: 'Sam' };
+      const premium = { ...base, tier: 'premium', recipientEmail: RECIPIENT };
+
+      const tooLate = await helpers.createGiftCheckout({
+        payload: {
+          ...base,
+          recipientEmail: RECIPIENT,
+          deliverAt: new Date(Date.now() + 400 * DAY_MS).toISOString(),
+        },
+      });
+      const badEmail = await helpers.createGiftCheckout({ payload: { ...base, recipientEmail: 'nope' } });
+      const badReturn = await helpers.createGiftCheckout({
+        payload: { ...base, recipientEmail: RECIPIENT, returnPath: 'https://evil.com' },
+      });
+      const premiumOff = await helpers.createGiftCheckout({ payload: premium });
+
+      expect(tooLate.statusCode).toBe(422);
+      expect(badEmail.statusCode).toBe(422);
+      expect(badReturn.statusCode).toBe(422);
+      expect(premiumOff.statusCode).toBe(422);
+      expect(calls.sessions).toHaveLength(0);
 
       const res = await helpers.createGiftCheckout({
         payload: {
-          tier: 'plus',
-          buyerName: 'Alex',
-          buyerEmail: 'buyer@example.com',
-          recipientName: 'Sam',
+          ...base,
           recipientEmail: RECIPIENT,
           message: 'Happy birthday',
           returnPath: '/uk/gift',
@@ -103,28 +121,16 @@ describe('Gift subscriptions', () => {
       expect(form.get('metadata[gift_tier]')).toBe('plus');
       expect(form.get('metadata[gift_recipient_email]')).toBe(RECIPIENT);
       expect(form.get('metadata[gift_message]')).toBe('Happy birthday');
-    });
 
-    it('rejects a delivery date more than a year ahead, an invalid email and a foreign return path', async () => {
-      const calls = mockStripe();
-      const base = { tier: 'plus', buyerName: 'Alex', buyerEmail: 'buyer@example.com', recipientName: 'Sam' };
-
-      const tooLate = await helpers.createGiftCheckout({
-        payload: {
-          ...base,
-          recipientEmail: RECIPIENT,
-          deliverAt: new Date(Date.now() + 400 * DAY_MS).toISOString(),
-        },
-      });
-      const badEmail = await helpers.createGiftCheckout({ payload: { ...base, recipientEmail: 'nope' } });
-      const badReturn = await helpers.createGiftCheckout({
-        payload: { ...base, recipientEmail: RECIPIENT, returnPath: 'https://evil.com' },
-      });
-
-      expect(tooLate.statusCode).toBe(422);
-      expect(badEmail.statusCode).toBe(422);
-      expect(badReturn.statusCode).toBe(422);
-      expect(calls.sessions).toHaveLength(0);
+      process.env.PREMIUM_ENABLED = 'true';
+      try {
+        expect((await helpers.createGiftCheckout({ payload: premium })).statusCode).toBe(200);
+      } finally {
+        delete process.env.PREMIUM_ENABLED;
+      }
+      expect(calls.prices).toEqual([STRIPE_PRICE_IDS.test.plus.year, STRIPE_PRICE_IDS.test.premium.year]);
+      expect(calls.sessions[1]!.get('allow_promotion_codes')).toBe('false');
+      expect(calls.sessions[1]!.get('metadata[gift_tier]')).toBe('premium');
     });
   });
 
@@ -238,7 +244,7 @@ describe('Gift subscriptions', () => {
       expect((await helpers.redeemGift({ code })).statusCode).toBe(200);
     });
 
-    it('stops a renewing web subscription and starts the gift when its paid period ends', async () => {
+    it('stops a renewing web subscription and starts the gift when its paid period ends, but never replaces a higher tier', async () => {
       const calls = mockStripe();
       const { id } = await getUser();
       const paidUntil = new Date(Date.now() + 20 * DAY_MS);
@@ -273,6 +279,35 @@ describe('Gift subscriptions', () => {
       const gift = entitlements!.subscriptions.find((s) => s.provider === BILLING_PROVIDERS.gift)!;
       expect(new Date(gift.currentPeriodStartsAt!).getTime()).toBeLessThanOrEqual(Date.now());
       expect(gift.currentPeriodEndsAt.slice(0, 10)).toBe(addMonths(new Date(), 12).toISOString().slice(0, 10));
+
+      const premiumSubscription = { userId: id, subscriptionId: 'sub_premium' };
+      await helpers.sendBillingWebhook({
+        payload: helpers.buildStripeSubscriptionEvent({
+          ...premiumSubscription,
+          priceId: STRIPE_PRICE_IDS.test.premium.year,
+        }),
+      });
+      const plusCode = await buyAndReceive({ tier: 'plus', sessionId: 'cs_gift_02', paymentIntentId: 'pi_gift_02' });
+      const refused = await helpers.redeemGift({ code: plusCode });
+      expect(refused.statusCode).toBe(ERROR_CODES.ValidationError);
+      expect(calls.renewalsStopped).toEqual(['sub_01test']);
+
+      await helpers.sendBillingWebhook({
+        payload: helpers.buildStripeSubscriptionEvent({
+          ...premiumSubscription,
+          eventType: 'customer.subscription.updated',
+          priceId: STRIPE_PRICE_IDS.test.plus.month,
+          createdAt: new Date(Date.now() + 4000),
+        }),
+      });
+      const premiumCode = await buyAndReceive({
+        tier: 'premium',
+        sessionId: 'cs_gift_03',
+        paymentIntentId: 'pi_gift_03',
+      });
+      expect((await helpers.redeemGift({ code: premiumCode })).statusCode).toBe(200);
+      expect(calls.renewalsStopped).toEqual(['sub_01test', 'sub_premium']);
+      expect((await helpers.redeemGift({ code: plusCode })).statusCode).toBe(200);
     });
 
     it('queues a second gift behind the first and starts it early when the first is refunded', async () => {

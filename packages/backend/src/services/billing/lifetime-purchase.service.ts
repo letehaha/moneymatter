@@ -1,10 +1,14 @@
 import {
   BILLING_PROVIDERS,
   type BillingTier,
+  isHigherStripeRenewal,
   isTerminalSubscription,
+  PLANS,
   ownsTierForLife,
   parseBillingTier,
 } from '@bt/shared/types';
+import { t } from '@i18n/index';
+import { ValidationError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import { captureException } from '@js/utils/sentry';
 import { invalidateAppUserCache } from '@middlewares/better-auth';
@@ -17,6 +21,7 @@ import type Stripe from 'stripe';
 
 import { sendSubscriptionWelcomeEmail } from './send-subscription-welcome-email';
 import { getStripeClient, idOf } from './stripe/client';
+import { tierLabel } from './subscription-welcome-email-html';
 
 type LifetimeCheckoutEvent = Stripe.CheckoutSessionCompletedEvent | Stripe.CheckoutSessionAsyncPaymentSucceededEvent;
 
@@ -35,8 +40,11 @@ export const isLifetimeCheckoutEvent = (event: Stripe.Event): event is LifetimeC
 export const LIFETIME_PLAN_KEY = 'lifetime_plan';
 const LIFETIME_USER_KEY = 'userId';
 
-const parseLifetimePlan = ({ metadata }: { metadata: Stripe.Metadata | null | undefined }): BillingTier | null =>
-  parseBillingTier({ value: metadata?.[LIFETIME_PLAN_KEY] });
+/** Premium is never sold for life, even through a hand-made Payment Link. */
+const parseLifetimePlan = ({ metadata }: { metadata: Stripe.Metadata | null | undefined }): BillingTier | null => {
+  const tier = parseBillingTier({ value: metadata?.[LIFETIME_PLAN_KEY] });
+  return tier === PLANS.premium ? null : tier;
+};
 
 const parseUserId = ({ value }: { value: string | null | undefined }): number | null => {
   const id = Number(value);
@@ -55,11 +63,42 @@ const findBuyer = async ({ session }: { session: Stripe.Checkout.Session }): Pro
   return email ? ((await findUserByEmail({ email }))?.appUser ?? null) : null;
 };
 
-/** Lifetime or a gift replaces a subscription the user already pays for; the paid period still runs out. */
-export const stopRenewals = async ({ userId, stripe }: { userId: number; stripe: Stripe }): Promise<void> => {
+export const assertNoHigherStripeRenewal = ({
+  subscriptions,
+  tier,
+}: {
+  subscriptions: Parameters<typeof isHigherStripeRenewal>[0]['subscription'][];
+  tier: BillingTier;
+}): void => {
+  const higher = subscriptions.find((subscription) => isHigherStripeRenewal({ subscription, tier }));
+  if (higher) {
+    throw new ValidationError({
+      message: t({ key: 'billing.higherPlanActive', variables: { plan: tierLabel({ tier: higher.tier }) } }),
+    });
+  }
+};
+
+/**
+ * Lifetime or a gift replaces a subscription the user already pays for; the paid period still runs out.
+ * A higher plan keeps renewing: a payment that bypassed the checkout guard must not downgrade the user.
+ */
+export const stopRenewals = async ({
+  userId,
+  tier,
+  stripe,
+}: {
+  userId: number;
+  tier: BillingTier;
+  stripe: Stripe;
+}): Promise<void> => {
   const live = (await BillingSubscriptions.findAll({ where: { userId } })).filter((s) => !isTerminalSubscription(s));
   for (const subscription of live) {
-    if (subscription.provider === BILLING_PROVIDERS.stripe) {
+    if (isHigherStripeRenewal({ subscription, tier })) {
+      captureException({
+        error: new Error(`Bought ${tier} below a renewing ${subscription.tier} Stripe plan, which keeps renewing`),
+        context: { userId, subscriptionId: subscription.externalSubscriptionId },
+      });
+    } else if (subscription.provider === BILLING_PROVIDERS.stripe) {
       await stripe.subscriptions.update(subscription.externalSubscriptionId, { cancel_at_period_end: true });
     } else if (subscription.provider === BILLING_PROVIDERS.apple && subscription.scheduledChange?.action !== 'cancel') {
       captureException({
@@ -136,7 +175,7 @@ export async function handleLifetimePurchase({ event }: { event: LifetimeCheckou
       context: { eventId: event.id, sessionId: session.id, userId: user.id },
     });
   }
-  await stopRenewals({ userId: user.id, stripe });
+  await stopRenewals({ userId: user.id, tier: plan, stripe });
 
   if (!(await grantLifetimePlan({ eventId: event.id, userId: user.id, plan }))) return 'duplicate';
   if (user.authUserId) await invalidateAppUserCache({ authUserId: user.authUserId });

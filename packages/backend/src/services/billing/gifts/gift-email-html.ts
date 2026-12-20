@@ -29,6 +29,7 @@ type GiftEmailData = Pick<
 const formatGiftCode = ({ code }: { code: string }) => code.match(/.{1,4}/g)!.join('-');
 
 const TIER_PITCH = {
+  [PLANS.premium]: 'Premium adds bank sync we run for you, a higher AI usage cap and 10 household seats.',
   [PLANS.plus]: 'Plus adds bank sync, AI on our key, the FIRE planner and 5 household seats.',
   [PLANS.essential]: 'Essential adds imports, investments and loans, AI with your own key and 2 household seats.',
 };

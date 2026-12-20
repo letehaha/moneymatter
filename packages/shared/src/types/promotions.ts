@@ -1,4 +1,4 @@
-import type { BillingCycle, BillingTier } from './billing';
+import { type BillingCycle, type BillingTier, isDiscountableTier } from './billing';
 
 export interface Promotion {
   /** Also the frontend i18n key: `settings.planBilling.promotion.names.<id>`. */
@@ -41,7 +41,7 @@ export const isPromotionInScope = ({
   tier?: BillingTier;
   cycle?: BillingCycle;
 }): boolean =>
-  (!tier || !promotion.tiers || promotion.tiers.includes(tier)) &&
+  (!tier || (isDiscountableTier({ tier }) && (!promotion.tiers || promotion.tiers.includes(tier)))) &&
   (!cycle || !promotion.cycles || promotion.cycles.includes(cycle));
 
 /**

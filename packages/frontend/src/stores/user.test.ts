@@ -5,6 +5,7 @@ import {
   SUBSCRIPTION_STATUSES,
   USER_ROLES,
   type BillingSubscriptionSummary,
+  type BillingTier,
   type Entitlements,
   type SubscriptionStatus,
 } from '@bt/shared/types';
@@ -32,13 +33,15 @@ const buildEntitlements = (overrides: Partial<Entitlements> = {}): Entitlements 
 const buildSubscription = ({
   status,
   currentPeriodEndsAt = addDays(new Date(), 30).toISOString(),
+  tier = 'plus',
 }: {
   status: SubscriptionStatus;
   currentPeriodEndsAt?: string;
+  tier?: BillingTier;
 }): BillingSubscriptionSummary => ({
   provider: 'stripe',
   externalSubscriptionId: `sub_${status}`,
-  tier: 'plus',
+  tier,
   status,
   billingCycle: 'month',
   currentPeriodEndsAt,
@@ -316,6 +319,30 @@ describe('useUserStore', () => {
       );
 
       expect(store.isPastDue).toBe(false);
+    });
+  });
+
+  describe('hasPlus and premiumOnSale', () => {
+    it('counts a Premium subscription as Plus and reads the sale flag off the user', () => {
+      const store = useUserStore();
+      store.user = userWith(
+        buildEntitlements({
+          subscriptions: [buildSubscription({ status: SUBSCRIPTION_STATUSES.active, tier: 'premium' })],
+        }),
+      );
+
+      expect(store.hasPlus).toBe(true);
+      expect(store.premiumOnSale).toBe(false);
+
+      store.user = { ...store.user, premiumOnSale: true };
+      expect(store.premiumOnSale).toBe(true);
+
+      store.user = userWith(
+        buildEntitlements({
+          subscriptions: [buildSubscription({ status: SUBSCRIPTION_STATUSES.active, tier: 'essential' })],
+        }),
+      );
+      expect(store.hasPlus).toBe(false);
     });
   });
 

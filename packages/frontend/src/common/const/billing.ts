@@ -58,12 +58,13 @@ export const analyticsPlan = ({ entitlements }: { entitlements: Entitlements }):
 export const DISPLAY_PRICES: Record<BillingTier, Record<BillingCycle, number>> = {
   essential: { month: 5, year: 30 },
   plus: { month: 8, year: 55 },
+  premium: { month: 12, year: 80 },
 };
 
 /** One payment for a tier kept for life; a tier missing here is not sold for life. */
 export const LIFETIME_DISPLAY_PRICES: Partial<Record<BillingTier, number>> = { essential: 60 };
 
-/** The `early_adopter_50` coupon checkout applies for early adopters. */
+/** The `early_adopter_50_plans` coupon checkout applies for early adopters. */
 export const EARLY_ADOPTER_PERCENT_OFF = 50;
 
 export const yearlySavings = ({ tier }: { tier: BillingTier }): number =>
@@ -74,8 +75,8 @@ export const MAX_YEARLY_SAVINGS_PERCENT = Math.max(
   ...BILLING_TIERS.map((tier) => Math.round((yearlySavings({ tier }) / (DISPLAY_PRICES[tier].month * 12)) * 100)),
 );
 
-/** i18n keys under `settings.planBilling.tiers.<tier>.features`. Premium is a roadmap card, not for sale. */
-export const FEATURE_KEYS: Record<BillingTier | 'premium', readonly string[]> = {
+/** i18n keys under `settings.planBilling.tiers.<tier>.features`. */
+export const FEATURE_KEYS: Record<BillingTier, readonly string[]> = {
   essential: ['imports', 'investments', 'ownAiKey', 'backup', 'mcp', 'seats'],
   plus: ['everythingInEssential', 'bankProviders', 'ourAiKey', 'firePlanner', 'customCurrencies', 'seats'],
   premium: ['everythingInPlus', 'builtInBankSync', 'realtimePrices', 'higherAiCap', 'seats'],

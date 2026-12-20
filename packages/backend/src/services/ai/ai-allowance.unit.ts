@@ -14,7 +14,7 @@ jest.mock('@js/utils/posthog', () => ({
   trackAiUsageMonthEnd: jest.fn(),
 }));
 
-const ENV_VARS = ['AI_MONTHLY_CAP_USD_PLUS', 'AI_MONTHLY_CAP_USD_TRIAL'] as const;
+const ENV_VARS = ['AI_MONTHLY_CAP_USD_PLUS', 'AI_MONTHLY_CAP_USD_TRIAL', 'AI_MONTHLY_CAP_USD_PREMIUM'] as const;
 const TRIAL = { plan: null, lifetimePlan: null, subscriptions: [] };
 const PLUS = { plan: PLANS.plus, lifetimePlan: null, subscriptions: [] };
 const LIFETIME_PLUS = { plan: PLANS.early_adopter, lifetimePlan: PLANS.plus, subscriptions: [] };

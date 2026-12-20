@@ -89,11 +89,20 @@
     <button type="submit" class="btn btn-primary btn-lg" :disabled="isLoading">
       {{ tr({ text: isLoading ? 'Opening checkout…' : 'Continue to payment' }) }}
     </button>
-    <p class="gift-hint">{{ tr({ text: 'Price before tax. Promo codes can be applied at checkout.' }) }}</p>
+    <p class="gift-hint">
+      {{
+        tr({
+          text: isDiscountableTier({ tier })
+            ? 'Price before tax. Promo codes can be applied at checkout.'
+            : 'Price before tax.',
+        })
+      }}
+    </p>
   </form>
 </template>
 
 <script setup lang="ts">
+import { isDiscountableTier } from '@bt/shared/types/billing';
 import { startGiftCheckout, type GiftCheckoutBody } from '@/lib/gift-checkout';
 import { GIFT_PLANS } from '@/lib/plans';
 import { onMounted, ref } from 'vue';

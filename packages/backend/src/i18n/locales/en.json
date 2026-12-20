@@ -1081,6 +1081,10 @@
     "cancelAppStoreFirst": "Your subscription renews through the App Store. Turn off auto-renewal in your Apple ID settings, then redeem the gift. It will start when your paid period ends.",
     "checkoutBlocked": "You have a gift subscription until {{date}}. You can subscribe once it ends."
   },
+  "billing": {
+    "premiumUnavailable": "Premium isn't available to buy right now.",
+    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again."
+  },
   "sharing": {
     "permissions": {
       "read": "View only",

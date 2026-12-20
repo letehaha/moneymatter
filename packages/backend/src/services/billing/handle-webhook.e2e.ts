@@ -82,6 +82,44 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
     });
   });
 
+  it('mirrors Premium and shows it to iOS builds as Plus', async () => {
+    const userId = await getCurrentUserId();
+    await helpers.sendBillingWebhook({ payload: helpers.buildStripeSubscriptionEvent({ userId }) });
+    const res = await helpers.sendBillingWebhook({
+      payload: helpers.buildStripeSubscriptionEvent({
+        userId,
+        eventType: 'customer.subscription.updated',
+        priceId: STRIPE_PRICE_IDS.test.premium.year,
+      }),
+    });
+    expect(res.body.outcome).toBe('processed');
+
+    const web = await helpers.getUserInfo({ raw: true });
+    expect(web.premiumOnSale).toBe(false);
+    expect(web.entitlements!.subscriptions[0]).toMatchObject({ tier: 'premium', billingCycle: 'year' });
+    expect(web.entitlements!.seats).toBe(SEATS_BY_PLAN.premium);
+    expect(web.entitlements!.features.toSorted()).toEqual(PLAN_FEATURES.plus.toSorted());
+
+    const iosHeaders: Record<string, string>[] = [
+      { 'x-app-platform': 'ios', 'x-app-build': 'dev' },
+      { 'expo-origin': 'moneymatter://' },
+    ];
+    for (const headers of iosHeaders) {
+      const ios = await helpers.getUserInfo({ raw: true, headers });
+      expect({ headers, sub: ios.entitlements!.subscriptions[0] }).toMatchObject({
+        headers,
+        sub: { tier: 'plus', billingCycle: 'year' },
+      });
+    }
+
+    process.env.PREMIUM_ENABLED = 'true';
+    try {
+      expect((await helpers.getUserInfo({ raw: true })).premiumOnSale).toBe(true);
+    } finally {
+      delete process.env.PREMIUM_ENABLED;
+    }
+  });
+
   describe('welcome email', () => {
     let sendSpy: jest.SpiedFunction<typeof sendEmailModule.sendEmail>;
 

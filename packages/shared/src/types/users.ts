@@ -65,6 +65,8 @@ export interface UserModel {
   createdAt: Date;
   /** Present on `GET /user` only. */
   entitlements?: Entitlements;
+  /** Present on `GET /user` only. False while the Premium kill switch is off. */
+  premiumOnSale?: boolean;
 }
 
 /** `GET /user` payload. Email comes from better-auth's ba_user, not the Users table. */

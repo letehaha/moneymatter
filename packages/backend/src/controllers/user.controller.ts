@@ -1,4 +1,5 @@
 import { API_ERROR_CODES, DAY_TRIALABLE_FEATURES, UserInfoResponse } from '@bt/shared/types';
+import { entitlementsForClient } from '@common/lib/ios-client';
 import { isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
 import {
   deleteUserCurrencyBodySchema,
@@ -9,6 +10,7 @@ import { t } from '@i18n/index';
 import { ConflictError, NotFoundError, ValidationError } from '@js/errors';
 import { isAdminUsername } from '@middlewares/admin-only';
 import { invalidateAppUserCache } from '@middlewares/better-auth';
+import { isPremiumOnSale } from '@services/billing/premium-sale';
 import { resolveEntitlements } from '@services/entitlements/resolve-entitlements.service';
 import { startFeatureTrial as startFeatureTrialService } from '@services/entitlements/start-feature-trial.service';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
@@ -24,7 +26,7 @@ import {
 import { UniqueConstraintError } from 'sequelize';
 import { z } from 'zod';
 
-export const getUser = createController(z.object({}), async ({ user }) => {
+export const getUser = createController(z.object({}), async ({ user, req }) => {
   const userData = await userService.getUser(user.id);
   if (!userData) throw new NotFoundError({ message: 'User not found.' });
 
@@ -37,7 +39,8 @@ export const getUser = createController(z.object({}), async ({ user }) => {
     data: {
       ...userData,
       email,
-      entitlements,
+      entitlements: entitlementsForClient({ req, entitlements }),
+      premiumOnSale: isPremiumOnSale(),
       isAdmin: isAdminUsername({ username: user.username }),
     } satisfies UserInfoResponse,
   };

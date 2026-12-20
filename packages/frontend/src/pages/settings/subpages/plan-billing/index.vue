@@ -170,7 +170,11 @@
               {{ $t(`settings.planBilling.tiers.${card.tier}.name`) }}
             </h3>
             <p class="text-muted-foreground mt-0.5 min-h-[2lh] text-sm">
-              {{ $t(`settings.planBilling.tiers.${card.tier}.tagline`) }}
+              {{
+                card.tier === 'premium' && !card.comingSoon
+                  ? $t('settings.planBilling.tiers.premium.taglineOnSale')
+                  : $t(`settings.planBilling.tiers.${card.tier}.tagline`)
+              }}
             </p>
           </div>
 
@@ -375,7 +379,7 @@ const route = useRoute();
 const router = useRouter();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 const userStore = useUserStore();
-const { entitlements, trialDaysLeft } = storeToRefs(userStore);
+const { entitlements, trialDaysLeft, premiumOnSale } = storeToRefs(userStore);
 
 const opening = ref<BillingTier | 'portal' | 'lifetime' | null>(null);
 const checkoutReturn = route.query.checkout;
@@ -406,6 +410,7 @@ const formatDate = (iso: string) => format(iso, 'MMM d, yyyy');
 const view = computed(() =>
   buildPlanBillingView({
     entitlements: entitlements.value,
+    premiumOnSale: premiumOnSale.value,
     selectedCycle: selectedCycle.value,
     pendingCheckout: pendingCheckout.value,
     activationOutcome: activationOutcome.value,
@@ -441,9 +446,13 @@ const cards = computed(() => [
   {
     tier: 'premium' as const,
     featureKeys: FEATURE_KEYS.premium,
-    prices: null,
-    view: null,
-    comingSoon: true,
+    ...(view.value.premiumAvailable
+      ? {
+          prices: DISPLAY_PRICES.premium,
+          view: view.value.tiers.premium,
+          comingSoon: false,
+        }
+      : { prices: null, view: null, comingSoon: true }),
   },
 ]);
 

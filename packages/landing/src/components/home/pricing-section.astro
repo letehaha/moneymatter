@@ -31,8 +31,8 @@ const SALE_TEXT = {
   renews: 'Renews at {renew}/year',
   renewsWithMonth: 'Renews at {renew}/year · or <s>{was}</s> <b>{price}</b> first month',
 };
-// `i18n:sync` drops strings a build did not render, so these stay translated between sales.
-Object.values(SALE_TEXT).forEach((text) => t(text));
+// `i18n:sync` drops strings a build did not render, so these stay translated between sales and Premium flag flips.
+[...Object.values(SALE_TEXT), 'Planned', 'Get early access'].forEach((text) => t(text));
 
 const yearlySavingsPercent = Math.max(
   ...PLANS.filter((plan) => !plan.planned).map((plan) =>

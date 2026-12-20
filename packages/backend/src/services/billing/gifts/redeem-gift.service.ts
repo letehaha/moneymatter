@@ -14,7 +14,7 @@ import Gifts from '@models/gifts.model';
 import Users from '@models/users.model';
 import { withTransaction } from '@services/common/with-transaction';
 
-import { stopRenewals } from '../lifetime-purchase.service';
+import { assertNoHigherStripeRenewal, stopRenewals } from '../lifetime-purchase.service';
 import { sendSubscriptionWelcomeEmail } from '../send-subscription-welcome-email';
 import { getStripeClient } from '../stripe/client';
 import { giftCodeExpiresAt } from './deliver-gifts.service';
@@ -36,9 +36,10 @@ const grantGift = withTransaction(
     const gift = assertRedeemable({ gift: await Gifts.findByPk(giftId, { lock: true }) });
 
     const subscriptions = await BillingSubscriptions.findAll({ where: { userId } });
+    assertNoHigherStripeRenewal({ subscriptions, tier: gift.tier });
     // A Stripe failure rolls the grant back, so the user keeps both the code and the renewal.
     if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.stripe)) {
-      await stopRenewals({ userId, stripe: getStripeClient() });
+      await stopRenewals({ userId, tier: gift.tier, stripe: getStripeClient() });
     }
 
     const now = new Date();

@@ -8,11 +8,15 @@ import { makeRequest } from './common';
  * `isAdmin`. Tests use it to read server-derived defaults (e.g.
  * `defaultCategoryId`) instead of assuming what the seed produced.
  */
-export async function getUserInfo<R extends boolean | undefined = undefined>({ raw }: { raw?: R } = {}) {
+export async function getUserInfo<R extends boolean | undefined = undefined>({
+  raw,
+  headers,
+}: { raw?: R; headers?: Record<string, string> } = {}) {
   return makeRequest<UserInfoResponse, R>({
     method: 'get',
     url: '/user',
     raw,
+    headers,
   });
 }
 

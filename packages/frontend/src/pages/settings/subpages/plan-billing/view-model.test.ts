@@ -40,6 +40,7 @@ const buildSubscription = (overrides: Partial<BillingSubscriptionSummary> = {}):
 const buildView = (overrides: Partial<PlanBillingViewInput> = {}) =>
   buildPlanBillingView({
     entitlements: buildEntitlements(),
+    premiumOnSale: false,
     selectedCycle: 'year',
     pendingCheckout: null,
     activationOutcome: null,
@@ -230,7 +231,21 @@ describe('buildPlanBillingView', () => {
         subscriptions: [buildSubscription({ tier: 'plus', billingCycle: 'year', currentPeriodEndsAt: plusEnds })],
       }),
     });
-    expect(plusSubscriber.lifetimeOffer?.renewalWarning).toBe('settings.planBilling.lifetime.stopsRenewal');
+    expect(plusSubscriber.lifetimeOffer).toBeNull();
+
+    const essentialSubscriber = buildView({
+      entitlements: buildEntitlements({ subscriptions: [buildSubscription({ currentPeriodEndsAt: plusEnds })] }),
+    });
+    expect(essentialSubscriber.lifetimeOffer?.renewalWarning).toBe('settings.planBilling.lifetime.stopsRenewal');
+
+    const plusEnding = buildView({
+      entitlements: buildEntitlements({
+        subscriptions: [
+          buildSubscription({ tier: 'plus', scheduledChange: { action: 'cancel', effectiveAt: plusEnds } }),
+        ],
+      }),
+    });
+    expect(plusEnding.lifetimeOffer?.renewalWarning).toBeNull();
 
     const alreadyCanceling = buildView({
       entitlements: buildEntitlements({
@@ -452,6 +467,83 @@ describe('buildPlanBillingView', () => {
   });
 });
 
+describe('buildPlanBillingView premium', () => {
+  it('keeps Premium unsellable while the sale is off, even for a churned Premium subscriber', () => {
+    const view = buildView();
+    expect(view.premiumAvailable).toBe(false);
+    expect(view.tiers.premium.cta).toMatchObject({ disabled: true, action: null });
+    expect(view.tiers.premium.isRecommended).toBe(false);
+    expect(view.tiers.plus.isRecommended).toBe(true);
+
+    const churned = buildView({
+      entitlements: buildEntitlements({
+        readOnly: true,
+        subscriptions: [buildSubscription({ tier: 'premium', status: SUBSCRIPTION_STATUSES.canceled })],
+      }),
+    });
+    expect(churned.premiumAvailable).toBe(false);
+    expect(churned.lastTier).toBeNull();
+    expect(churned.tiers.premium.cta.action).toBeNull();
+    expect(churned.tiers.plus.isRecommended).toBe(true);
+  });
+
+  it('sells Premium through checkout once on sale, and through the portal to a Stripe subscriber', () => {
+    const view = buildView({ premiumOnSale: true });
+    expect(view.premiumAvailable).toBe(true);
+    expect(view.tiers.premium.cta.action).toEqual({ kind: 'checkout', tier: 'premium', cycle: 'year' });
+    expect(view.tiers.premium.cta.note).toBe('settings.planBilling.ctaNote.billedToday');
+
+    const plusSubscriber = buildView({
+      premiumOnSale: true,
+      entitlements: buildEntitlements({ subscriptions: [buildSubscription({ tier: 'plus', billingCycle: 'year' })] }),
+    });
+    expect(plusSubscriber.tiers.premium.cta.action).toEqual({
+      kind: 'portal',
+      flow: 'subscription_update',
+      tier: 'premium',
+    });
+  });
+
+  it.each([true, false])('shows a Premium subscriber their plan with the sale %s', (premiumOnSale) => {
+    const entitlements = buildEntitlements({
+      subscriptions: [buildSubscription({ tier: 'premium', billingCycle: 'month' })],
+    });
+    const monthly = buildView({ premiumOnSale, entitlements, selectedCycle: 'month' });
+    expect(monthly.premiumAvailable).toBe(true);
+    expect(monthly.activeTier).toBe('premium');
+    expect(monthly.tiers.premium.isCurrent).toBe(true);
+    expect(monthly.tiers.plus.cta).toMatchObject({
+      variant: 'outline',
+      action: { kind: 'portal', flow: 'subscription_update', tier: 'plus' },
+    });
+
+    const yearly = buildView({ premiumOnSale, entitlements, selectedCycle: 'year' });
+    expect(yearly.premiumAvailable).toBe(true);
+    expect(yearly.tiers.premium.cta.action).toEqual({ kind: 'portal', flow: 'subscription_update', tier: 'premium' });
+  });
+
+  it('gives early adopters no half price on Premium', () => {
+    const view = buildView({ premiumOnSale: true, entitlements: buildEntitlements({ plan: 'early_adopter' }) });
+    expect(view.tiers.premium.cta.note).toBe('settings.planBilling.ctaNote.billedToday');
+    expect(view.tiers.plus.cta.note).toBe('settings.planBilling.ctaNote.earlyAdopter');
+  });
+
+  it('never sends an App Store subscriber to the App Store for Premium', () => {
+    const view = buildView({
+      premiumOnSale: true,
+      entitlements: buildEntitlements({
+        subscriptions: [buildSubscription({ provider: 'apple', externalSubscriptionId: '2000000000000001' })],
+      }),
+    });
+    expect(view.tiers.premium.cta).toMatchObject({
+      disabled: true,
+      action: null,
+      note: 'settings.planBilling.ctaNote.webOnly',
+    });
+    expect(view.tiers.plus.cta.action).toEqual({ kind: 'appStore' });
+  });
+});
+
 describe('formatUsd', () => {
   it('drops the cents on a whole amount and keeps them otherwise', () => {
     expect(formatUsd(30)).toBe('$30');
@@ -472,6 +564,7 @@ describe('buildPlanBillingView promotions', () => {
       renews: 'settings.planBilling.promotion.renews.year',
     });
     expect(yearly.tiers.essential.promotion?.price).toBe(21);
+    expect(buildView({ now: duringSale, premiumOnSale: true }).tiers.premium.promotion).toBeNull();
     expect(yearly.tiers.plus.cta.note).toBe('settings.planBilling.promotion.billedToday');
     expect(yearly.promotion).toEqual({
       title: 'settings.planBilling.promotion.title',

@@ -7,6 +7,7 @@ import {
   STRIPE_PRICE_IDS,
   type StripeEnvironment,
   getActivePromotion,
+  isDiscountableTier,
   isEntitledSubscription,
   isTerminalStripeStatus,
   isTerminalSubscription,
@@ -19,15 +20,16 @@ import BillingSubscriptions from '@models/billing-subscriptions.model';
 import { PLAN_BILLING_URL } from '@root/config';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 
-import { LIFETIME_PLAN_KEY } from './lifetime-purchase.service';
+import { LIFETIME_PLAN_KEY, assertNoHigherStripeRenewal } from './lifetime-purchase.service';
+import { assertTierOnSale } from './premium-sale';
 import { getStripeClient, getStripeEnv } from './stripe/client';
 
 const OWNED_FOR_LIFE = 'You already own this plan for life.';
 const ALREADY_SUBSCRIBED = 'Already subscribed. Use the billing portal to change the plan.';
 export const MANAGED_BY_APP_STORE =
   'Your subscription is billed through the App Store. Manage it in your Apple ID settings.';
-/** Created by hand under this fixed id in both Stripe modes, so no per-mode map. */
-const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50';
+/** Created by hand under this fixed id in both Stripe modes; it applies only to Essential, Essential Lifetime and Plus. */
+const EARLY_ADOPTER_COUPON_ID = 'early_adopter_50_plans';
 /** One-time prices; a tier missing here is not sold for life. */
 export const STRIPE_LIFETIME_PRICE_IDS: Record<StripeEnvironment, Partial<Record<BillingTier, string>>> = {
   test: { essential: 'price_1UnQdfCr9EksbtoDNgKFb19g' },
@@ -49,7 +51,7 @@ const stripeCustomerParams = async ({
   return {};
 };
 
-/** Coupons never stack: the early-adopter half price outranks any sale. */
+/** Coupons never stack: the early-adopter half price outranks any sale. Premium takes neither. */
 const pickCouponId = ({
   plan,
   tier,
@@ -60,10 +62,12 @@ const pickCouponId = ({
   tier: BillingTier;
   cycle: BillingCycle;
   now: Date;
-}): string | null =>
-  plan === PLANS.early_adopter
+}): string | null => {
+  if (!isDiscountableTier({ tier })) return null;
+  return plan === PLANS.early_adopter
     ? EARLY_ADOPTER_COUPON_ID
     : (getActivePromotion({ now, tier, cycle })?.stripeCouponId ?? null);
+};
 
 /**
  * Stripe-hosted checkout with Managed Payments: Stripe is the merchant of record,
@@ -82,7 +86,8 @@ export async function createCheckoutSession({
   tier: BillingTier;
   cycle: BillingCycle;
 }): Promise<{ url: string }> {
-  // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life.
+  assertTierOnSale({ tier });
+  // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life except Premium.
   if (ownsTierForLife({ plans: [plan, lifetimePlan], tier })) {
     throw new ValidationError({ message: OWNED_FOR_LIFE });
   }
@@ -137,7 +142,7 @@ export async function createCheckoutSession({
     subscription_data: { metadata: { userId: String(userId) } },
     ...customerParams,
     // Stripe rejects a session that carries both `discounts` and `allow_promotion_codes`.
-    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
+    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: isDiscountableTier({ tier }) }),
     success_url: `${PLAN_BILLING_URL}?checkout=success`,
     cancel_url: PLAN_BILLING_URL,
   });
@@ -167,13 +172,14 @@ export async function createLifetimeCheckoutSession({
 
   const subscriptions = await BillingSubscriptions.findAll({
     where: { userId },
-    attributes: ['provider', 'externalCustomerId', 'status', 'currentPeriodEndsAt'],
+    attributes: ['provider', 'externalCustomerId', 'status', 'currentPeriodEndsAt', 'tier', 'scheduledChange'],
     order: [['createdAt', 'DESC']],
   });
   // The grant cancels Stripe renewals only; an App Store subscription would keep charging.
   if (subscriptions.some((s) => s.provider === BILLING_PROVIDERS.apple && isEntitledSubscription(s))) {
     throw new ValidationError({ message: MANAGED_BY_APP_STORE });
   }
+  assertNoHigherStripeRenewal({ subscriptions, tier });
   const customerId = subscriptions.find((s) => s.provider === BILLING_PROVIDERS.stripe)?.externalCustomerId;
 
   const session = await getStripeClient().checkout.sessions.create({
