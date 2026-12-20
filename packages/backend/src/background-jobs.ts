@@ -17,6 +17,7 @@ import { loadCurrencyRatesJob } from './crons/exchange-rates';
 import { giftDeliveryCron } from './crons/gift-delivery';
 import { goalsReachedCheckCron } from './crons/goals-reached-check';
 import { httpRatesSyncCron } from './crons/http-rates-sync';
+import { priceHistoryBackfillCron } from './crons/price-history-backfill';
 import { purgeDeletedPortfoliosCron } from './crons/purge-deleted-portfolios';
 import { securitiesDailySyncCron } from './crons/securities-daily-sync';
 import { shareInvitationsExpireCron } from './crons/share-invitations-expire';
@@ -36,6 +37,7 @@ const allEnvCrons = [demoCleanupCron, demoTemplateRefreshCron];
 
 const prodOnlyCrons = [
   securitiesDailySyncCron,
+  priceHistoryBackfillCron,
   cryptoPricesSyncCron,
   coingeckoRatesSyncCron,
   httpRatesSyncCron,

@@ -175,6 +175,12 @@ For example, you hold 1,000 USD and your base currency is EUR. If the dollar str
   - A credit card or overdraft account with a positive balance counts as cash, not debt.
   - An ordinary account that's overdrawn counts as an **Overdraft** liability.
 
+### Holdings without a price
+
+Portfolios are valued at each day's market price. When a holding has no price for a day or any day before it, that day counts it at what you paid for it, so it shows no gain or loss. This mostly affects older days: MoneyMatter loads up to 5 years of prices for stocks and funds, and up to 1 year for crypto.
+
+When this happens, the **Balance trend** and **Net worth** widgets show a warning icon next to the title, a portfolio's value chart has a note below it naming up to three of those securities, and **Net worth history** and **Net worth drivers** show **Some values are estimated**.
+
 ### Include credit limits in balance
 
 This setting is in [General settings](/settings/general-settings/#include-credit-limits-in-balance) and is off by default. Turn it on if your card's balance in MoneyMatter shows the available credit rather than what you owe. When it's on, each account's credit limit is subtracted from its balance in the **Balance trend** and **Net worth** widgets and in **Net worth history**.

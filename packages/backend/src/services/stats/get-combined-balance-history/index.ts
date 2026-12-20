@@ -56,7 +56,7 @@ const calculatePortfolioBalanceHistory = async ({
   userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null>;
   /** Decimals of the base currency: the scale the per-day values are rounded to. */
   decimals: number;
-}): Promise<Map<string, number> | null> => {
+}): Promise<{ valuesByDate: Map<string, number>; unpricedDates: Set<string> } | null> => {
   const [userBaseCurrency, portfolios] = await Promise.all([
     userBaseCurrencyPromise,
     Portfolios.findAll({
@@ -227,7 +227,8 @@ const calculatePortfolioBalanceHistory = async ({
   });
 
   // A holding with no price on a day is carried at cost basis by the replay, understating
-  // its price movement; collect which securities and which days so the fallback is logged.
+  // its price movement; collect which securities and which days so the fallback is logged
+  // and the days are flagged.
   const unpricedSecurityIds = new Set<string>();
   const unpricedDates = new Set<string>();
 
@@ -287,7 +288,7 @@ const calculatePortfolioBalanceHistory = async ({
     });
   }
 
-  return portfolioValuesByDate;
+  return { valuesByDate: portfolioValuesByDate, unpricedDates };
 };
 
 /**
@@ -422,7 +423,7 @@ export const getCombinedBalanceHistory = async ({
     const [
       { accountsBalanceHistory, realAssetsBalanceHistory, loansBalanceHistory, creditLimitSum },
       vehicleValuesByDate,
-      portfolioValuesByDate,
+      portfolioValuation,
       ventureValuesByDate,
     ] = await withTransaction(async () => {
       const userBaseCurrencyPromise: Promise<Pick<UsersCurrencies, 'currencyCode'> | null> = Promise.resolve(
@@ -442,7 +443,7 @@ export const getCombinedBalanceHistory = async ({
       (!realAssetsBalanceHistory || realAssetsBalanceHistory.length === 0) &&
       (!loansBalanceHistory || loansBalanceHistory.length === 0) &&
       (!vehicleValuesByDate || vehicleValuesByDate.size === 0) &&
-      (!portfolioValuesByDate || portfolioValuesByDate.size === 0) &&
+      (!portfolioValuation || portfolioValuation.valuesByDate.size === 0) &&
       (!ventureValuesByDate || ventureValuesByDate.size === 0)
     ) {
       return [];
@@ -465,7 +466,7 @@ export const getCombinedBalanceHistory = async ({
       const cashBalance = (accountsBalanceByDate.get(dateStr) ?? 0) - creditLimitSum;
       const realAssetsBalance = realAssetsBalanceByDate.get(dateStr) ?? 0;
       const vehiclesBalance = vehicleValuesByDate?.get(dateStr) ?? 0;
-      const portfoliosBalance = portfolioValuesByDate?.get(dateStr) ?? 0;
+      const portfoliosBalance = portfolioValuation?.valuesByDate.get(dateStr) ?? 0;
       const venturesBalance = ventureValuesByDate?.get(dateStr) ?? 0;
       const loansBalance = loansBalanceByDate.get(dateStr) ?? 0;
 
@@ -480,6 +481,7 @@ export const getCombinedBalanceHistory = async ({
         loansBalance,
         totalBalance:
           cashBalance + realAssetsBalance + portfoliosBalance + venturesBalance + vehiclesBalance + loansBalance,
+        ...(portfolioValuation?.unpricedDates.has(dateStr) ? { hasEstimatedPrices: true as const } : {}),
       };
     });
 

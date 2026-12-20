@@ -197,7 +197,7 @@ const trade = ({
 }) => helpers.createInvestmentTransaction({ payload: { portfolioId, securityId, category, date, quantity, price } });
 
 describe('Portfolio value history (GET /investments/portfolios/:id/value-history)', () => {
-  it('replays daily values from the first event to today, ending at the summary', async () => {
+  it('replays daily values from the first event to today, ending at the summary, and honours the requested range', async () => {
     const portfolio = await seedPortfolio();
     await helpers.sleep(DEDUP_CACHE_MS);
 
@@ -258,20 +258,29 @@ describe('Portfolio value history (GET /investments/portfolios/:id/value-history
     expect(today.cashValue).toBe(summary.totalCashInBaseCurrency);
     expect(today.costBasis).toBe(summary.totalCostBasis);
     expect(today.realizedGain).toBe(summary.realizedGainValue);
-  });
 
-  it('limits the points to the requested range', async () => {
-    const portfolio = await seedPortfolio();
-
-    const history = await helpers.getPortfolioValueHistory({
+    const ranged = await helpers.getPortfolioValueHistory({
       portfolioId: portfolio.id,
       from: BUY_DATE,
       to: SELL_DATE,
       raw: true,
     });
+    expect(ranged.points.map((point) => point.date)).toEqual([BUY_DATE, daysAgo(7), daysAgo(6), SELL_DATE]);
+    expect(ranged.points[0]).toMatchObject({ cashValue: '1000.00', costBasis: '1000.00' });
+    // No close is stored before today, so every day of this range is valued at cost.
+    expect(ranged.degraded).toEqual({
+      unpricedSecurities: [{ securityId: expect.any(String), symbol: 'VHST', name: 'Value History Test Security' }],
+    });
 
-    expect(history.points.map((point) => point.date)).toEqual([BUY_DATE, daysAgo(7), daysAgo(6), SELL_DATE]);
-    expect(history.points[0]).toMatchObject({ cashValue: '1000.00', costBasis: '1000.00' });
+    const pricedOnly = await helpers.getPortfolioValueHistory({ portfolioId: portfolio.id, from: TODAY, raw: true });
+    expect(pricedOnly).not.toHaveProperty('degraded');
+
+    const beforeFirstEvent = await helpers.getPortfolioValueHistory({
+      portfolioId: portfolio.id,
+      from: '2000-01-01',
+      raw: true,
+    });
+    expect(beforeFirstEvent.points[0]!.date).toBe(DEPOSIT_DATE);
   });
 
   it('reports values in the display currency, matching the summary today', async () => {
@@ -396,18 +405,6 @@ describe('Portfolio value history (GET /investments/portfolios/:id/value-history
 
     expect(history.currencyCode).toBe(global.BASE_CURRENCY_CODE);
     expect(history.points.at(-1)).toMatchObject({ totalValue: '2320.00', costBasis: '600.00' });
-  });
-
-  it('starts at the first event when the requested range reaches further back', async () => {
-    const portfolio = await seedPortfolio();
-
-    const history = await helpers.getPortfolioValueHistory({
-      portfolioId: portfolio.id,
-      from: '2000-01-01',
-      raw: true,
-    });
-
-    expect(history.points[0]!.date).toBe(DEPOSIT_DATE);
   });
 
   it('returns a single zero point for a portfolio with no activity', async () => {

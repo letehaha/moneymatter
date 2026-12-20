@@ -69,7 +69,6 @@ export interface ValuationTransactionRow extends TransactionRow {
 interface PortfolioValuationReplay {
   transactions: ValuationTransactionRow[];
   securitiesById: Map<string, SecurityRow>;
-  securityLabelById: Map<string, { symbol: string | null; name: string | null }>;
   /** Base-currency decimals (not cents) per snapshot date. */
   holdingsValueByDate: Map<string, number>;
   /** Base-currency decimals (not cents) per snapshot date. */
@@ -79,6 +78,8 @@ interface PortfolioValuationReplay {
   /** Converts 1 unit of a currency into base; reports fallbacks into the two rate sets below. */
   getExchangeRate: (currencyCode: string, dateStr: string) => number;
   unpricedSecurityIds: Set<string>;
+  /** The same securities with the labels a client shows. */
+  unpricedSecurities: NetWorthHistoryUnpricedSecurity[];
   unpricedDates: Set<string>;
   missingRateCurrencies: Set<string>;
   approximatedRateCurrencies: Set<string>;
@@ -272,12 +273,15 @@ export const replayPortfolioValuation = async ({
   return {
     transactions,
     securitiesById,
-    securityLabelById,
     holdingsValueByDate,
     cashInBaseByDate,
     openingCashByCurrency: computeOpeningCash({ cashDeltaByCurrencyDay, currentBalances }),
     getExchangeRate,
     unpricedSecurityIds,
+    unpricedSecurities: Array.from(unpricedSecurityIds, (securityId) => {
+      const label = securityLabelById.get(securityId);
+      return { securityId: securityId as RecordId, symbol: label?.symbol ?? null, name: label?.name ?? null };
+    }),
     unpricedDates,
     missingRateCurrencies,
     approximatedRateCurrencies,
@@ -328,10 +332,10 @@ export const calculatePortfolioValueByDate = async ({
   if (!valuation) return NOTHING_TO_VALUE;
 
   const {
-    securityLabelById,
     holdingsValueByDate,
     cashInBaseByDate,
     unpricedSecurityIds,
+    unpricedSecurities,
     unpricedDates,
     missingRateCurrencies,
     approximatedRateCurrencies,
@@ -371,11 +375,6 @@ export const calculatePortfolioValueByDate = async ({
       unpricedDates: Array.from(unpricedDates).toSorted(),
     });
   }
-
-  const unpricedSecurities: NetWorthHistoryUnpricedSecurity[] = Array.from(unpricedSecurityIds, (securityId) => {
-    const label = securityLabelById.get(securityId);
-    return { securityId: securityId as RecordId, symbol: label?.symbol ?? null, name: label?.name ?? null };
-  });
 
   // The replays traffic in decimals; everything this service returns is minor units.
   const portfolioValueByDate = new Map<string, MinorUnits>();

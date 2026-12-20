@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
+import EstimatedPricesHint from '../components/estimated-prices-hint.vue';
 import NetWorthSkeleton from '../skeletons/net-worth-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { useDashboardWidgetSize } from '../dashboard-widget-context';
@@ -57,6 +58,7 @@ const {
   isFetching,
   isInitialLoading,
   isEmpty,
+  hasEstimatedPrices,
   isError,
   refetch,
 } = useNetWorthData({ selectedPeriod: () => props.selectedPeriod, settings });
@@ -142,6 +144,8 @@ const trendBars = computed(() => {
         >
           <InfoIcon class="text-muted-foreground ml-1 size-4 cursor-help" />
         </ResponsiveTooltip>
+
+        <EstimatedPricesHint v-if="hasEstimatedPrices && !isError" />
 
         <ResponsiveTooltip
           v-if="excludedNames.length"

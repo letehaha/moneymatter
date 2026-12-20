@@ -1168,78 +1168,36 @@ describe('Investment transactions AI import — E2E', () => {
       const coin04 = await createCryptoSecurity({ symbol: 'COIN04', name: 'Coin Four', providerSymbol: 'coin-04' });
       const coin05 = await createCryptoSecurity({ symbol: 'COIN05', name: 'Coin Five', providerSymbol: 'coin-05' });
 
-      const buildHolding = ({
-        tempId,
-        security,
-        transactions,
-      }: {
-        tempId: string;
-        security: Securities;
-        transactions: Array<{
-          tempId: string;
-          date: string;
-          side: 'buy' | 'sell';
-          quantity: string;
-          price: string;
-        }>;
-      }) => ({
-        tempId,
-        parsedSymbol: security.symbol!,
-        parsedName: security.name,
-        resolvedSecurity: {
-          securityId: security.id,
-          providerSymbol: security.providerSymbol,
-          symbol: security.symbol!,
-          name: security.name!,
-          assetClass: security.assetClass,
-          providerName: security.providerName,
-          currencyCode: security.currencyCode,
-          exchangeName: security.exchangeName ?? undefined,
-          cryptoCurrencyCode: security.cryptoCurrencyCode ?? undefined,
-          alreadyInDb: true,
-        },
-        resolvedConfidence: 'auto' as const,
-        portfolioId: portfolio.id,
-        currencyCode: security.currencyCode,
-        hasExistingHolding: false,
-        transactions: transactions.map((tx) => ({
-          ...tx,
-          fees: '0',
-          amount: (Number(tx.quantity) * Number(tx.price)).toFixed(10),
-          possibleDuplicateOf: null,
-        })),
-      });
-
       const result = await helpers.investmentImportExecute({
         payload: {
           holdings: [
-            buildHolding({
-              tempId: 'h-coin02',
+            helpers.buildImportHolding({
+              portfolioId: portfolio.id,
               security: coin02,
               transactions: [
-                { tempId: 't1', date: '2024-01-01', side: 'buy', quantity: '1.0', price: '100' },
+                { date: '2024-01-01', side: 'buy', quantity: '1.0', price: '100' },
                 // Zero-price SELL — burned/lost tokens with no proceeds.
-                { tempId: 't2', date: '2024-02-01', side: 'sell', quantity: '0.1', price: '0' },
+                { date: '2024-02-01', side: 'sell', quantity: '0.1', price: '0' },
               ],
             }),
-            buildHolding({
-              tempId: 'h-coin04',
+            helpers.buildImportHolding({
+              portfolioId: portfolio.id,
               security: coin04,
               transactions: [
-                { tempId: 't3', date: '2024-01-01', side: 'buy', quantity: '1.0', price: '100' },
+                { date: '2024-01-01', side: 'buy', quantity: '1.0', price: '100' },
                 // Zero-price BUY — staking reward, airdrop, or "missing tokens" adjustment.
-                { tempId: 't4', date: '2024-02-01', side: 'buy', quantity: '0.5', price: '0' },
+                { date: '2024-02-01', side: 'buy', quantity: '0.5', price: '0' },
               ],
             }),
-            buildHolding({
-              tempId: 'h-coin05',
+            helpers.buildImportHolding({
+              portfolioId: portfolio.id,
               security: coin05,
               transactions: [
-                { tempId: 't5', date: '2024-01-01', side: 'buy', quantity: '0.5', price: '50000' },
+                { date: '2024-01-01', side: 'buy', quantity: '0.5', price: '50000' },
                 // Oversell — qty drops to -0.5; allowed for crypto.
-                { tempId: 't6', date: '2024-02-01', side: 'sell', quantity: '1.0', price: '60000' },
+                { date: '2024-02-01', side: 'sell', quantity: '1.0', price: '60000' },
                 // Buy that does NOT cross back to long — qty stays at -0.3.
-                { tempId: 't7', date: '2024-03-01', side: 'buy', quantity: '0.2', price: '100000' },
+                { date: '2024-03-01', side: 'buy', quantity: '0.2', price: '100000' },
               ],
             }),
           ],

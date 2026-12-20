@@ -333,6 +333,7 @@ interface CombinedBalanceHistoryItemApiResponse {
   vehiclesBalance: number;
   loansBalance: number;
   totalBalance: number;
+  hasEstimatedPrices?: true;
 }
 
 /**
@@ -357,6 +358,7 @@ export function serializeCombinedBalanceHistory({
     vehiclesBalance: toDecimal(item.vehiclesBalance),
     loansBalance: toDecimal(item.loansBalance),
     totalBalance: toDecimal(item.totalBalance),
+    ...(item.hasEstimatedPrices ? { hasEstimatedPrices: true as const } : {}),
   }));
 }
 

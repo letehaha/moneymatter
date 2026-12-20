@@ -29,6 +29,8 @@ export interface CombinedBalanceHistoryItem {
   /** Sum of loan balances (stored negative), so adding it to totalBalance subtracts liabilities. */
   loansBalance: number;
   totalBalance: number;
+  /** Set when a holding had no price that day, so `portfoliosBalance` counts it at cost. */
+  hasEstimatedPrices?: true;
 }
 
 /**

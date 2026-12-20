@@ -6,6 +6,7 @@ import UserSettings, { type SettingsSchema, ZodSettingsSchema } from '@models/us
 import Users from '@models/users.model';
 import { unifyAiConnections } from '@root/migrations/utils/unify-ai-connections';
 import { recordFirstBudgetPlan } from '@services/budget-plans/create-plan';
+import { backfillMissingPriceHistory } from '@services/investments/securities-price/backfill-missing-history.service';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 import { runUserDestroyLifecycle } from '@services/user/user-destroy-lifecycle';
 import { destroyUserOwnedData } from '@services/user/wipe-user-data.service';
@@ -15,7 +16,6 @@ import { BACKUP_TABLES } from '../registry';
 import { type ParsedArchive } from './load-archive';
 import { loadValidatedArchive } from './load-validated-archive';
 import { USER_ROW_GUARDED_FK } from './owned-reference-guard';
-import { triggerPostRestorePriceSync } from './post-restore-price-sync';
 import {
   remapCategoryOrderIds,
   remapFireSettingsIds,
@@ -222,13 +222,11 @@ export async function restoreUserBackup({
   // the pre-restore decimals.
   invalidateCurrencyDecimalsCache({ userId });
 
-  // Self-host only: backfill historical prices for the restored securities now
-  // that the restore transaction has committed. `runUserDestroyLifecycle` scopes
-  // and commits its own transaction internally, and `restoreUserBackup` runs with
-  // no ambient transaction (the BullMQ worker calls it directly), so each
-  // fire-and-forget `syncHistoricalPrices` opens its own fresh transaction rather
-  // than joining a committed one.
-  triggerPostRestorePriceSync({ securityIds: securities.resolvedSecurityIds });
+  // Runs in the background, and only after the restore has committed: each price sync needs its own
+  // transaction, and the check for missing history reads the restored trades.
+  backfillMissingPriceHistory({ securityIds: securities.resolvedSecurityIds }).catch((error) =>
+    logger.error({ message: 'Price history backfill failed after restore', error: error as Error }),
+  );
 
   const sourceEmail = archive.manifest.user?.email;
   const restoringEmail = sourceEmail ? await getEmailForUser({ userId }).catch(() => null) : null;

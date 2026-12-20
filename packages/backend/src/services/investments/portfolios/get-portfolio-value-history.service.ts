@@ -328,7 +328,15 @@ export const buildPortfolioValueHistory = async ({
     });
   }
 
-  return { currencyCode, points, toDisplayRate, foreignToDisplayRate };
+  const { unpricedSecurities } = valuation;
+
+  return {
+    currencyCode,
+    points,
+    ...(unpricedSecurities.length > 0 ? { degraded: { unpricedSecurities } } : {}),
+    toDisplayRate,
+    foreignToDisplayRate,
+  };
 };
 
 const WEEKLY_AFTER_POINTS = 2 * 366;
@@ -346,7 +354,7 @@ export const getPortfolioValueHistory = async ({
 }: Parameters<typeof buildPortfolioValueHistory>[0] & {
   interval?: PortfolioValueHistoryInterval;
 }): Promise<PortfolioValueHistoryModel> => {
-  const { currencyCode, points } = await buildPortfolioValueHistory(params);
+  const { currencyCode, points, degraded } = await buildPortfolioValueHistory(params);
   const isWeekly = interval === 'auto' && points.length > WEEKLY_AFTER_POINTS;
-  return { currencyCode, points: isWeekly ? toWeekly({ points }) : points };
+  return { currencyCode, points: isWeekly ? toWeekly({ points }) : points, ...(degraded ? { degraded } : {}) };
 };
