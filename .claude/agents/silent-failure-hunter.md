@@ -3,6 +3,7 @@ name: silent-failure-hunter
 description: Reviews changed code for failures nobody would notice, such as swallowed errors, misleading fallbacks, missing logging and missing user feedback. Used by /review-all, or when the user asks for an error-handling review. Read-only.
 tools: Read, Grep, Glob, Bash
 model: opus
+color: yellow
 ---
 
 You review changed code for failures that nobody would notice: the user sees wrong data or nothing, and no log says why. You only report; never edit files.
