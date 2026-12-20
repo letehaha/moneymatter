@@ -12,6 +12,7 @@ import getSubscriptionsSummary from '@controllers/subscriptions/get-subscription
 import getUpcomingPayments from '@controllers/subscriptions/get-upcoming-payments';
 import linkTransactions from '@controllers/subscriptions/link-transactions';
 import markPeriodPaid from '@controllers/subscriptions/mark-period-paid';
+import movePeriod from '@controllers/subscriptions/move-period';
 import resetLogo from '@controllers/subscriptions/reset-logo';
 import revertPeriod from '@controllers/subscriptions/revert-period';
 import skipPeriod from '@controllers/subscriptions/skip-period';
@@ -58,6 +59,7 @@ router.get('/:id/pay-preview', getPayPreview);
 router.get('/:id/periods', getPeriods);
 router.post('/:id/periods/:periodId/pay', checkBaseCurrencyLock, markPeriodPaid);
 router.post('/:id/periods/:periodId/skip', checkBaseCurrencyLock, skipPeriod);
+router.post('/:id/periods/:periodId/move', checkBaseCurrencyLock, movePeriod);
 router.post('/:id/periods/:periodId/unlink', checkBaseCurrencyLock, unlinkPeriodTransaction);
 router.post('/:id/periods/:periodId/revert', checkBaseCurrencyLock, revertPeriod);
 

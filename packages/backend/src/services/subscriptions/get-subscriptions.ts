@@ -103,7 +103,7 @@ async function backfillLogosForUnresolved({ subscriptions }: { subscriptions: Su
 interface CurrentPeriod {
   id: string;
   dueDate: string;
-  /** The schedule date before the weekend move; null when the period wasn't moved. */
+  /** The schedule date before a weekend move or a move by hand; null when the period wasn't moved. */
   nominalDueDate: string | null;
   status: SubscriptionPeriodStatus;
 }
@@ -144,6 +144,7 @@ interface SubscriptionPeriodItem {
   id: string;
   subscriptionId: string;
   dueDate: string;
+  nominalDueDate: string | null;
   status: string;
   paidAt: Date | null;
   transactionId: string | null;

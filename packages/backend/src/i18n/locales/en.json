@@ -895,6 +895,7 @@
     "payeeNotFoundOrNotBelongToUser": "Payee not found or does not belong to user.",
     "tagsNotFoundOrNotBelongToUser": "One or more tags were not found or do not belong to user.",
     "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Auto-record requires an account so the booked transaction has somewhere to land.",
@@ -909,6 +910,11 @@
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
       },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
       "semiMonthly": {
         "daysRequired": "A twice-a-month schedule needs both payment days.",
         "daysConflict": "Payment days can only be set on a twice-a-month schedule.",

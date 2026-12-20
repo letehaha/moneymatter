@@ -72,7 +72,14 @@ async function markOverduePeriods({ now }: { now: Date }): Promise<number> {
 
   const [updatedCount] = await SubscriptionPeriods.update(
     { status: SUBSCRIPTION_PERIOD_STATUSES.overdue },
-    { where: { id: { [Op.in]: pastDueIds }, status: SUBSCRIPTION_PERIOD_STATUSES.upcoming } },
+    {
+      where: {
+        id: { [Op.in]: pastDueIds },
+        status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+        // A period moved ahead since the read above isn't overdue anymore.
+        dueDate: { [Op.lt]: latestDateString({ date: now }) },
+      },
+    },
   );
 
   if (updatedCount > 0) {

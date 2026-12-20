@@ -106,4 +106,17 @@ describe('paymentDatesInRange', () => {
       }),
     ).toEqual(['2027-02-01', '2027-02-15']);
   });
+
+  it('puts a period moved by hand on its own due date, and later payments on the schedule', () => {
+    expect(
+      paymentDatesInRange({
+        subscription: semiMonthly({
+          dueDate: '2027-01-31',
+          periods: [{ dueDate: '2027-01-27', nominalDueDate: '2027-01-31' }],
+        }),
+        from: '2027-01-01',
+        until: '2027-03-01',
+      }),
+    ).toEqual(['2027-01-27', '2027-02-15']);
+  });
 });

@@ -24,6 +24,7 @@ import type {
 import type { getSubscriptionsSummary as apiGetSubscriptionsSummary } from '@services/subscriptions/get-subscriptions-summary';
 import type { linkTransactionsToSubscription as apiLinkTransactions } from '@services/subscriptions/link-transactions';
 import type { markPeriodPaid as apiMarkPeriodPaid } from '@services/subscriptions/mark-period-paid';
+import type { movePeriod as apiMovePeriod } from '@services/subscriptions/move-period';
 import type { getSubscriptionOccurrences as apiGetSubscriptionOccurrences } from '@services/subscriptions/recurring-occurrences';
 import type { resolveCandidate as apiResolveCandidate } from '@services/subscriptions/resolve-candidate';
 import type { revertPeriod as apiRevertPeriod } from '@services/subscriptions/revert-period';
@@ -464,6 +465,25 @@ export async function skipSubscriptionPeriod<R extends boolean | undefined = und
   return makeRequest<Awaited<ReturnType<typeof apiSkipPeriod>>, R>({
     method: 'post',
     url: `/subscriptions/${id}/periods/${periodId}/skip`,
+    raw,
+  });
+}
+
+export async function moveSubscriptionPeriod<R extends boolean | undefined = undefined>({
+  id,
+  periodId,
+  dueDate,
+  raw,
+}: {
+  id: string;
+  periodId: string;
+  dueDate: string;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof apiMovePeriod>>, R>({
+    method: 'post',
+    url: `/subscriptions/${id}/periods/${periodId}/move`,
+    payload: { dueDate },
     raw,
   });
 }

@@ -14,7 +14,7 @@ import { format } from 'date-fns';
 export interface SubscriptionListCurrentPeriod {
   id: string;
   dueDate: string;
-  /** `dueDate` before the weekend move; the schedule steps from it. */
+  /** `dueDate` before the weekend move or a move by hand; the schedule steps from it. */
   nominalDueDate: string | null;
   status: SubscriptionPeriodModel['status'];
 }
@@ -259,6 +259,18 @@ export const skipSubscriptionPeriod = async ({
   periodId: string;
 }): Promise<SubscriptionPeriodModel> => {
   return api.post(`/subscriptions/${id}/periods/${periodId}/skip`);
+};
+
+export const moveSubscriptionPeriod = async ({
+  id,
+  periodId,
+  dueDate,
+}: {
+  id: string;
+  periodId: string;
+  dueDate: string;
+}): Promise<SubscriptionPeriodModel> => {
+  return api.post(`/subscriptions/${id}/periods/${periodId}/move`, { dueDate });
 };
 
 export const unlinkSubscriptionPeriodTransaction = async ({

@@ -1,5 +1,6 @@
 import { helpers } from '@/js/helpers/validators';
 import {
+  LAST_DAY_OF_MONTH,
   type RecurrenceInput,
   SEMI_MONTHLY_MIN_GAP_DAYS,
   validateSemiMonthlyDays,
@@ -46,9 +47,6 @@ export const formatFrequency = ({
   };
   return map[frequency] || frequency;
 };
-
-/** Day 31 in a semi-monthly day picker, clamped to each month's length, so it reads "Last day". */
-export const LAST_DAY_OF_MONTH = 31;
 
 /** Payday defaults for a new twice-a-month schedule: the 15th and the last day. */
 export const DEFAULT_SEMI_MONTHLY_DAYS = { firstDay: 15, secondDay: LAST_DAY_OF_MONTH } as const;

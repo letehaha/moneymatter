@@ -3,7 +3,7 @@ import SelectField from '@/components/fields/select-field.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { LAST_DAY_OF_MONTH } from '../utils';
+import { LAST_DAY_OF_MONTH } from '@bt/shared/subscriptions/recurrence';
 
 /** The two payment days of a twice-a-month schedule, side by side. 31 stands for the last day. */
 defineProps<{

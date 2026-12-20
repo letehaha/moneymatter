@@ -1,6 +1,7 @@
 import { type RecordId, SUBSCRIPTION_FREQUENCIES, TRANSACTION_TYPES } from '@bt/shared/types';
 import { toUtcDateString } from '@common/utils/date';
 import { describe, expect, it } from '@jest/globals';
+import { addUtcDays } from '@services/budget-plans/date-ranges';
 import * as helpers from '@tests/helpers';
 
 type Period = { id: string; startDate: string; endDate: string };
@@ -120,84 +121,63 @@ describe('Budget plan period view: line pace', () => {
     expect(pace).toEqual({ basis: 'history', expectedPercent: 100 });
   });
 
-  it('uses the schedule for a new line whose only payment fell due on the first day', async () => {
+  it('follows the schedule of a new line: skipped payments left out, moved ones on their real day', async () => {
     const { account, planId, current, addLine, fund } = await setup();
     const { category, line } = await addLine({ name: 'Gym', sortOrder: 0, activeFrom: current.startDate });
     await fund({ lineId: line.id, period: current, amount: 100 });
-    await helpers.createSubscription({
-      name: 'Gym',
-      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
-      startDate: current.startDate,
-      dueDate: current.startDate,
-      accountId: account.id,
-      categoryId: category.id,
-      expectedAmount: 20,
-      expectedCurrencyCode: global.BASE_CURRENCY_CODE,
-      raw: true,
-    });
-
-    const pace = await paceOf({ planId, period: current, lineId: line.id });
-
-    expect(pace?.basis).toBe('schedule');
-    expect(pace!.expectedPercent).toBeGreaterThanOrEqual(20);
-    expect(Math.abs(pace!.expectedPercent - (20 + 0.8 * elapsedPercent({ period: current })))).toBeLessThanOrEqual(
-      0.01,
-    );
-  });
-
-  it('ignores a skipped subscription period and falls back to time elapsed', async () => {
-    const { account, planId, current, addLine, fund } = await setup();
-    const { category, line } = await addLine({ name: 'Gym', sortOrder: 0, activeFrom: current.startDate });
-    await fund({ lineId: line.id, period: current, amount: 100 });
-    const subscription = await helpers.createSubscription({
-      name: 'Gym',
-      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
-      startDate: current.startDate,
-      dueDate: current.startDate,
-      accountId: account.id,
-      categoryId: category.id,
-      expectedAmount: 20,
-      expectedCurrencyCode: global.BASE_CURRENCY_CODE,
-      raw: true,
-    });
-    const { periods } = await helpers.getSubscriptionPeriods({ id: subscription.id, raw: true });
-    const due = periods.find((period) => period.dueDate === current.startDate)!;
-    await helpers.skipSubscriptionPeriod({ id: subscription.id, periodId: due.id, raw: true });
-
-    const pace = await paceOf({ planId, period: current, lineId: line.id });
-
-    expect(pace?.basis).toBe('even');
-    expect(Math.abs(pace!.expectedPercent - elapsedPercent({ period: current }))).toBeLessThanOrEqual(0.01);
-  });
-
-  it('keeps the payment of another subscription on the same line when one is skipped', async () => {
-    const { account, planId, current, addLine, fund } = await setup();
-    const { category, line } = await addLine({ name: 'Gym', sortOrder: 0, activeFrom: current.startDate });
-    await fund({ lineId: line.id, period: current, amount: 100 });
-    const subscribe = ({ name }: { name: string }) =>
+    const elapsed = elapsedPercent({ period: current });
+    const subscribe = ({
+      name,
+      dueDate = current.startDate,
+      frequency = SUBSCRIPTION_FREQUENCIES.monthly,
+    }: {
+      name: string;
+      dueDate?: string;
+      frequency?: SUBSCRIPTION_FREQUENCIES;
+    }) =>
       helpers.createSubscription({
         name,
-        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+        frequency,
         startDate: current.startDate,
-        dueDate: current.startDate,
+        dueDate,
         accountId: account.id,
         categoryId: category.id,
         expectedAmount: 20,
         expectedCurrencyCode: global.BASE_CURRENCY_CODE,
         raw: true,
       });
-    await subscribe({ name: 'Gym' });
+    const moveOpen = async ({ id, dueDate }: { id: string; dueDate: string }) => {
+      const open = await helpers.getOpenSubscriptionPeriod({ id });
+      await helpers.moveSubscriptionPeriod({ id, periodId: open.id, dueDate, raw: true });
+    };
+    const expectPace = async ({ basis, percent }: { basis: string; percent: number }) => {
+      const pace = await paceOf({ planId, period: current, lineId: line.id });
+      expect(pace?.basis).toBe(basis);
+      expect(Math.abs(pace!.expectedPercent - percent)).toBeLessThanOrEqual(0.01);
+    };
+
     const skipped = await subscribe({ name: 'Pool' });
     const { periods } = await helpers.getSubscriptionPeriods({ id: skipped.id, raw: true });
     const due = periods.find((period) => period.dueDate === current.startDate)!;
     await helpers.skipSubscriptionPeriod({ id: skipped.id, periodId: due.id, raw: true });
+    await expectPace({ basis: 'even', percent: elapsed });
 
-    const pace = await paceOf({ planId, period: current, lineId: line.id });
+    await subscribe({ name: 'Gym' });
+    await expectPace({ basis: 'schedule', percent: 20 + 0.8 * elapsed });
 
-    expect(pace?.basis).toBe('schedule');
-    expect(Math.abs(pace!.expectedPercent - (20 + 0.8 * elapsedPercent({ period: current })))).toBeLessThanOrEqual(
-      0.01,
-    );
+    // Due well into the next period, paid today instead.
+    const early = await subscribe({ name: 'Sauna', dueDate: addUtcDays({ date: current.endDate, days: 10 }) });
+    await moveOpen({ id: early.id, dueDate: toUtcDateString(new Date()) });
+    await expectPace({ basis: 'schedule', percent: 40 + 0.6 * elapsed });
+
+    // Due today, postponed to the next period.
+    const postponed = await subscribe({
+      name: 'Coach',
+      dueDate: toUtcDateString(new Date()),
+      frequency: SUBSCRIPTION_FREQUENCIES.quarterly,
+    });
+    await moveOpen({ id: postponed.id, dueDate: addUtcDays({ date: current.endDate, days: 3 }) });
+    await expectPace({ basis: 'schedule', percent: 40 + 0.6 * elapsed });
   });
 
   it('falls back to time elapsed with no history and no recurring payments', async () => {

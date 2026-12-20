@@ -1,4 +1,8 @@
-import { SEMI_MONTHLY_MIN_GAP_DAYS, validateSemiMonthlyDays } from '@bt/shared/subscriptions/recurrence';
+import {
+  SEMI_MONTHLY_MIN_GAP_DAYS,
+  anchorDayFitsDate,
+  validateSemiMonthlyDays,
+} from '@bt/shared/subscriptions/recurrence';
 import {
   ACCOUNT_TYPES,
   SUBSCRIPTION_FREQUENCIES,
@@ -84,7 +88,7 @@ export const findRecurrenceProblem = ({
   return null;
 };
 
-/** The two payment days of a semi-monthly schedule; ignored for every other frequency. */
+/** The two payment days of a semi-monthly schedule. Every other frequency has at most `anchorDay`. */
 export interface SemiMonthlyDays {
   anchorDay: number | null | undefined;
   secondAnchorDay: number | null | undefined;
@@ -93,7 +97,7 @@ export interface SemiMonthlyDays {
 /**
  * Which semi-monthly day rule a schedule breaks, as a backend i18n key plus the field at fault,
  * or null when it holds: semi-monthly needs both days, far enough apart; other frequencies
- * take no days, since their anchor comes from the due date.
+ * take no second day.
  */
 export const findSemiMonthlyDaysProblem = ({
   frequency,
@@ -105,10 +109,10 @@ export const findSemiMonthlyDaysProblem = ({
   variables?: Record<string, number>;
 } | null => {
   if (frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly) {
-    if (frequency === undefined || (anchorDay == null && secondAnchorDay == null)) return null;
+    if (frequency === undefined || secondAnchorDay == null) return null;
     return {
       key: 'subscriptions.validation.semiMonthly.daysConflict',
-      field: anchorDay != null ? 'anchorDay' : 'secondAnchorDay',
+      field: 'secondAnchorDay',
     };
   }
   if (anchorDay == null || secondAnchorDay == null) {
@@ -130,6 +134,24 @@ export const findSemiMonthlyDaysProblem = ({
 export const assertSemiMonthlyDaysConsistent = (params: Parameters<typeof findSemiMonthlyDaysProblem>[0]): void => {
   const problem = findSemiMonthlyDaysProblem(params);
   if (problem) throw new ValidationError({ message: t({ key: problem.key, variables: problem.variables }) });
+};
+
+/**
+ * The day of month a schedule other than semi-monthly returns to: the due date's own day, or a
+ * `requested` 31 when the due date ends its month (31 with Feb 28 pays on every last day).
+ */
+export const resolveAnchorDay = ({
+  dueDate,
+  requested,
+}: {
+  dueDate: string | null;
+  requested: number | null | undefined;
+}): number | null => {
+  if (requested == null) return dueDate ? Number(dueDate.slice(8, 10)) : null;
+  if (!dueDate || !anchorDayFitsDate({ anchorDay: requested, date: dueDate })) {
+    throw new ValidationError({ message: t({ key: 'subscriptions.validation.anchorDayMismatch' }) });
+  }
+  return requested;
 };
 
 /**

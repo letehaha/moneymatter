@@ -2,10 +2,13 @@ import {
   type ScheduleRule,
   addRecurrenceStep,
   nextNominalDate,
+  anchorDayFitsDate,
+  isPeriodMoveAllowed,
   nextScheduledDate,
   nominalDateOnOrAfter,
   normalizeRecurrence,
   resolveRecurrenceStep,
+  periodMoveWindow,
   scheduledDates,
   shiftOffWeekend,
 } from '@bt/shared/subscriptions/recurrence';
@@ -245,5 +248,40 @@ describe('scheduled dates with a weekend move', () => {
       weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
     };
     expect(take({ rule: daily, origin: '2027-01-28', count: 3 })).toEqual(['2027-01-28', '2027-01-29', '2027-02-01']);
+    // Friday's payment stands for the weekend's too, also when it was moved to Thursday.
+    expect(nextScheduledDate({ rule: daily, nominal: '2027-01-29', after: '2027-01-28' }).dueDate).toBe('2027-02-01');
+  });
+});
+
+describe('anchorDayFitsDate', () => {
+  it('takes the same day, or a later one that a short month clamps', () => {
+    expect(anchorDayFitsDate({ anchorDay: 28, date: '2027-02-28' })).toBe(true);
+    expect(anchorDayFitsDate({ anchorDay: 31, date: '2027-02-28' })).toBe(true);
+    expect(anchorDayFitsDate({ anchorDay: 31, date: '2028-02-28' })).toBe(false);
+    expect(anchorDayFitsDate({ anchorDay: 15, date: '2027-02-28' })).toBe(false);
+    expect(anchorDayFitsDate({ anchorDay: 30, date: '2027-02-28' })).toBe(false);
+  });
+});
+
+describe('periodMoveWindow', () => {
+  const rule: ScheduleRule = {
+    frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+    anchorDay: 31,
+    weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.before,
+  };
+
+  it('spans today to the day before the next payment', () => {
+    const window = periodMoveWindow({ rule, nominal: '2026-12-31', today: '2026-12-20' });
+    expect(window).toEqual({ planned: '2026-12-31', next: '2027-01-29', min: '2026-12-20', max: '2027-01-28' });
+    expect(isPeriodMoveAllowed({ window, date: '2026-12-20' })).toBe(true);
+    expect(isPeriodMoveAllowed({ window, date: '2026-12-19' })).toBe(false);
+    expect(isPeriodMoveAllowed({ window, date: '2027-01-29' })).toBe(false);
+  });
+
+  it('leaves only the planned date to a payment overdue past the next one', () => {
+    const window = periodMoveWindow({ rule, nominal: '2026-12-31', today: '2027-03-01' });
+    expect(window.min > window.max).toBe(true);
+    expect(isPeriodMoveAllowed({ window, date: '2026-12-31' })).toBe(true);
+    expect(isPeriodMoveAllowed({ window, date: '2027-03-01' })).toBe(false);
   });
 });

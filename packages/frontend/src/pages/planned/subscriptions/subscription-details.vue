@@ -41,6 +41,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useNow } from '@vueuse/core';
 import { format, parseISO } from 'date-fns';
 import {
+  CalendarClockIcon,
   CheckIcon,
   CirclePauseIcon,
   EditIcon,
@@ -66,8 +67,10 @@ import EditBasicsDialog from './components/edit-basics-dialog.vue';
 import EditOrganizeDialog from './components/edit-organize-dialog.vue';
 import EditScheduleDialog from './components/edit-schedule-dialog.vue';
 import LinkedTransactionsSection from './components/linked-transactions-section.vue';
+import MovePeriodDialog from './components/move-period-dialog.vue';
 import SubscriptionMarkPaidDialog from './components/subscription-mark-paid-dialog.vue';
 import SubscriptionTypeBadge from './components/subscription-type-badge.vue';
+import { getMovedFrom, getPeriodMoveWindow, isConsumed } from './period-schedule';
 import { daysUntilDue, hasUpcomingDue } from './subscription-due-status';
 import { formatFrequency, getTransactionTypePrefix, getTransactionTypeStyles } from './utils';
 
@@ -377,10 +380,6 @@ function isStatusActionable({ status }: { status: string }): boolean {
   return status === SUBSCRIPTION_PERIOD_STATUSES.upcoming || status === SUBSCRIPTION_PERIOD_STATUSES.overdue;
 }
 
-function isStatusRevertable({ status }: { status: string }): boolean {
-  return status === SUBSCRIPTION_PERIOD_STATUSES.paid || status === SUBSCRIPTION_PERIOD_STATUSES.skipped;
-}
-
 // Mark paid dialog
 const markPaidRef = ref<InstanceType<typeof SubscriptionMarkPaidDialog>>();
 const isMarkingPaid = computed(() => markPaidRef.value?.isPending ?? false);
@@ -405,6 +404,20 @@ const { mutate: skipMutation, isPending: isSkipping } = useMutation({
     addErrorNotification(message ?? t('planned.subscriptions.periods.notifications.skipFailed'));
   },
 });
+
+// Move period
+const isMoveDialogOpen = ref(false);
+/** Hidden when no day is free, as for a payment overdue past the date of the next one. */
+const canMoveUpcoming = computed(() => {
+  const period = upcomingPeriod.value;
+  if (!period || !subscription.value) return false;
+  const { min, max, planned } = getPeriodMoveWindow({ subscription: subscription.value, period, now: now.value });
+  return min <= max || planned !== period.dueDate;
+});
+
+const movedFrom = ({ period }: { period: SubscriptionPeriodModel }) =>
+  getMovedFrom({ period, weekendShift: subscription.value?.weekendShift ?? null });
+const upcomingMovedFrom = computed(() => upcomingPeriod.value && movedFrom({ period: upcomingPeriod.value }));
 
 // Unlink period transaction
 const { mutate: unlinkPeriodMutation, isPending: isUnlinkingPeriod } = useMutation({
@@ -859,9 +872,23 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
                 })
               }}
             </template>
+            <span v-if="upcomingMovedFrom" class="text-muted-foreground">
+              ·
+              {{
+                $t('planned.subscriptions.periods.movedFrom', {
+                  date: format(parseISO(upcomingMovedFrom), 'MMM d'),
+                })
+              }}
+            </span>
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <DesktopOnlyTooltip v-if="canMoveUpcoming" :content="$t('planned.subscriptions.periods.tooltips.move')">
+            <Button variant="ghost" size="sm" :disabled="isPeriodActionPending" @click="isMoveDialogOpen = true">
+              <CalendarClockIcon class="size-4" />
+              {{ $t('planned.subscriptions.periods.actions.move') }}
+            </Button>
+          </DesktopOnlyTooltip>
           <DesktopOnlyTooltip :content="$t('planned.subscriptions.periods.tooltips.skip')">
             <Button
               variant="ghost"
@@ -919,6 +946,13 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
                 <div>
                   <p class="text-sm font-medium">
                     {{ $t('planned.subscriptions.periods.dueOn', { date: period.dueDate }) }}
+                  </p>
+                  <p v-if="movedFrom({ period })" class="text-muted-foreground text-xs">
+                    {{
+                      $t('planned.subscriptions.periods.movedFrom', {
+                        date: format(parseISO(movedFrom({ period })!), 'PP'),
+                      })
+                    }}
                   </p>
                   <p v-if="period.paidAt" class="text-muted-foreground text-xs">
                     {{ $t('planned.subscriptions.periods.paidAt', { date: format(new Date(period.paidAt), 'PP') }) }}
@@ -989,7 +1023,7 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
                   </Button>
                 </DesktopOnlyTooltip>
                 <DesktopOnlyTooltip
-                  v-if="isStatusRevertable({ status: period.status })"
+                  v-if="isConsumed(period)"
                   :content="$t('planned.subscriptions.periods.tooltips.revert')"
                 >
                   <Button variant="ghost" size="sm" :disabled="isPeriodActionPending" @click="revertTarget = period">
@@ -1014,6 +1048,14 @@ async function openTransaction({ transactionId }: { transactionId: string }) {
     <EditScheduleDialog v-model:open="isScheduleEditorOpen" :subscription="subscription" />
     <EditAutomationDialog v-model:open="isAutomationEditorOpen" :subscription="subscription" />
     <EditOrganizeDialog v-model:open="isOrganizeEditorOpen" :subscription="subscription" />
+
+    <MovePeriodDialog
+      v-if="upcomingPeriod"
+      v-model:open="isMoveDialogOpen"
+      :subscription="subscription"
+      :period="upcomingPeriod"
+      :now="now"
+    />
 
     <!-- Delete Confirmation -->
     <ResponsiveAlertDialog

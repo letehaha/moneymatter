@@ -540,7 +540,7 @@ describe('POST /subscriptions/:id/periods/:periodId/revert (skipped period)', ()
 // ---------------------------------------------------------------------------
 
 describe('Subscription period actions reject a periodId that belongs to another subscription', () => {
-  it('returns 404 for skip, revert, and unlink when the period belongs to a different subscription', async () => {
+  it('returns 404 for skip, move, revert, and unlink when the period belongs to a different subscription', async () => {
     const dueDateS1 = futureDate({ monthsAhead: 1, day: 15 });
     const { sub: s1 } = await createSubWithPeriod({ dueDate: dueDateS1 });
 
@@ -550,6 +550,14 @@ describe('Subscription period actions reject a periodId that belongs to another 
     // S2's period is a real, valid period — but it does not belong to S1.
     const skipRes = await helpers.skipSubscriptionPeriod({ id: s1.id, periodId: periodS2.id, raw: false });
     expect(skipRes.statusCode).toBe(404);
+
+    const moveRes = await helpers.moveSubscriptionPeriod({ id: s1.id, periodId: periodS2.id, dueDate: dueDateS1 });
+    expect(moveRes.statusCode).toBe(404);
+    const strangerRes = await helpers.asNewUserWithBaseCurrency({
+      currencyCode: global.BASE_CURRENCY.code,
+      fn: () => helpers.moveSubscriptionPeriod({ id: s2.id, periodId: periodS2.id, dueDate: dueDateS1 }),
+    });
+    expect(strangerRes.statusCode).toBe(404);
 
     const revertRes = await helpers.revertSubscriptionPeriod({ id: s1.id, periodId: periodS2.id, raw: false });
     expect(revertRes.statusCode).toBe(404);
@@ -563,7 +571,7 @@ describe('Subscription period actions reject a periodId that belongs to another 
 
     // Sanity: S2 still owns its period (no cross-subscription mutation happened).
     const s2Periods = await helpers.getSubscriptionPeriods({ id: s2.id, raw: true });
-    expect(s2Periods.periods.find((p) => p.id === periodS2.id)).toBeDefined();
+    expect(s2Periods.periods.find((p) => p.id === periodS2.id)).toMatchObject({ dueDate: dueDateS2 });
   });
 });
 

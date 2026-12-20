@@ -14,6 +14,7 @@ import { useFormValidation } from '@/composable/form-validator';
 import { ApiErrorResponseError } from '@/js/errors';
 import { helpers } from '@/js/helpers/validators';
 import { cn } from '@/lib/utils';
+import { LAST_DAY_OF_MONTH } from '@bt/shared/subscriptions/recurrence';
 import {
   MAX_REMIND_BEFORE_PRESETS,
   REMIND_BEFORE_DAYS,
@@ -26,11 +27,12 @@ import {
   type SUBSCRIPTION_WEEKEND_SHIFTS,
 } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
-import { format, parseISO } from 'date-fns';
+import { format, getDate, parseISO } from 'date-fns';
 import { XIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { canPayOnLastDay, previewScheduleDates } from '../period-schedule';
 import { DEFAULT_SEMI_MONTHLY_DAYS, isIntervalCountValid, semiMonthlyGapRule } from '../utils';
 import CustomIntervalFields from './custom-interval-fields.vue';
 import SemiMonthlyDaysFields from './semi-monthly-days-fields.vue';
@@ -67,6 +69,8 @@ interface ScheduleForm {
   /** The two days of a semi-monthly frequency; sent only while `frequency` is semi-monthly. */
   semiMonthlyFirstDay: number;
   semiMonthlySecondDay: number;
+  /** Pay on every month's last day, for a due date that ends a short month (Feb 28). */
+  paysOnLastDay: boolean;
   weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS | null;
   dueDate: Date | null;
   maxOccurrences: number | null;
@@ -84,6 +88,7 @@ const buildFormState = (): ScheduleForm => {
     intervalCount: props.subscription.intervalCount ?? null,
     semiMonthlyFirstDay: stored?.anchorDay ?? DEFAULT_SEMI_MONTHLY_DAYS.firstDay,
     semiMonthlySecondDay: stored?.secondAnchorDay ?? DEFAULT_SEMI_MONTHLY_DAYS.secondDay,
+    paysOnLastDay: !stored && props.subscription.anchorDay === LAST_DAY_OF_MONTH,
     weekendShift: props.subscription.weekendShift ?? null,
     // parseISO reads date-only strings as local midnight, so re-formatting with
     // 'yyyy-MM-dd' round-trips exactly; new Date() would parse them as UTC and
@@ -112,6 +117,36 @@ const isCustom = computed(() => form.value.frequency === SUBSCRIPTION_FREQUENCIE
 const isSemiMonthly = computed(() => form.value.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly);
 
 const selectedFrequency = computed(() => FREQUENCY_OPTIONS.value.find((f) => f.value === form.value.frequency) ?? null);
+
+const rule = computed(() => {
+  const { frequency, intervalUnit, intervalCount, weekendShift, semiMonthlyFirstDay, semiMonthlySecondDay } =
+    form.value;
+  const step = isCustom.value ? { intervalUnit, intervalCount } : { intervalUnit: null, intervalCount: null };
+  const days = isSemiMonthly.value ? { anchorDay: semiMonthlyFirstDay, secondAnchorDay: semiMonthlySecondDay } : {};
+  return { frequency, ...step, ...days, weekendShift };
+});
+
+const showLastDayToggle = computed(() => canPayOnLastDay({ rule: rule.value, dueDate: form.value.dueDate }));
+
+const paysOnLastDay = computed(() => showLastDayToggle.value && form.value.paysOnLastDay);
+
+const previewDates = computed(() =>
+  previewScheduleDates({
+    rule: paysOnLastDay.value ? { ...rule.value, anchorDay: LAST_DAY_OF_MONTH } : rule.value,
+    dueDate: form.value.dueDate,
+    endDate: form.value.endDate,
+    maxOccurrences: form.value.maxOccurrences,
+    subscription: props.subscription,
+    now: new Date(),
+  }),
+);
+
+/** The last-day choice to save, or nothing when it didn't change: the API then keeps or derives the day itself. */
+const lastDayPayload = computed(() => {
+  if (!showLastDayToggle.value) return {};
+  if (paysOnLastDay.value) return { anchorDay: LAST_DAY_OF_MONTH };
+  return props.subscription.anchorDay === LAST_DAY_OF_MONTH ? { anchorDay: null } : {};
+});
 
 const toggleRemindBefore = ({ preset }: { preset: RemindBeforePreset }) => {
   const selected = form.value.remindBefore;
@@ -186,7 +221,7 @@ const handleSubmit = () => {
     ...(isCustom.value ? { intervalUnit: form.value.intervalUnit, intervalCount: form.value.intervalCount } : {}),
     ...(isSemiMonthly.value
       ? { anchorDay: form.value.semiMonthlyFirstDay, secondAnchorDay: form.value.semiMonthlySecondDay }
-      : {}),
+      : lastDayPayload.value),
     weekendShift: form.value.weekendShift,
     dueDate: form.value.dueDate ? toIsoDate({ date: form.value.dueDate }) : null,
     maxOccurrences: form.value.maxOccurrences ?? null,
@@ -261,7 +296,26 @@ const handleSubmit = () => {
         </p>
       </div>
 
+      <div v-if="showLastDayToggle && form.dueDate" class="grid gap-1.5">
+        <label class="flex cursor-pointer items-center justify-between gap-3">
+          <span class="text-sm">{{ $t('planned.subscriptions.form.lastDay.toggleLabel') }}</span>
+          <Switch v-model="form.paysOnLastDay" data-testid="last-day-toggle" />
+        </label>
+        <p class="text-muted-foreground text-xs">
+          {{ $t('planned.subscriptions.form.lastDay.hint', { day: getDate(form.dueDate) }) }}
+        </p>
+      </div>
+
       <WeekendShiftField v-model="form.weekendShift" />
+
+      <div v-if="previewDates.length" class="grid gap-1.5 border-t pt-4">
+        <p class="text-muted-foreground text-xs font-medium uppercase">
+          {{ $t('planned.subscriptions.form.schedulePreview.label') }}
+        </p>
+        <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm font-medium">
+          <li v-for="date in previewDates" :key="date">{{ format(parseISO(date), 'EEE, MMM d') }}</li>
+        </ul>
+      </div>
 
       <InputField
         :model-value="form.maxOccurrences ?? undefined"

@@ -56,19 +56,21 @@ const occurrencesInRange = ({
   rule,
   endDate,
   origin,
+  originDueDate,
   from,
   until,
 }: {
   rule: ScheduleRule;
   endDate: string | null;
   origin: string | null;
+  originDueDate?: string;
   from: string;
   until: string;
 }): ScheduledDate[] => {
   const occurrences: ScheduledDate[] = [];
   if (origin === null) return occurrences;
 
-  for (const occurrence of scheduledDates({ rule, origin })) {
+  for (const occurrence of scheduledDates({ rule, origin, originDueDate })) {
     const { dueDate } = occurrence;
     if (dueDate >= until || (endDate && dueDate > endDate)) break;
     if (dueDate >= from) occurrences.push(occurrence);
@@ -78,8 +80,9 @@ const occurrencesInRange = ({
 };
 
 /**
- * Every payment date in `[from, until)`, stepping from the next one: the open period's
- * schedule date, or the payment-based estimate. Needs `scheduleInclude` loaded.
+ * Every payment date in `[from, until)`: the next one, then the dates the schedule gives
+ * after it. The next one is the open period on its own due date, or the payment-based
+ * estimate. Needs `scheduleInclude` loaded.
  */
 export const paymentDatesInRange = ({
   subscription,
@@ -89,17 +92,20 @@ export const paymentDatesInRange = ({
   subscription: ScheduledSubscription;
   from: string;
   until: string;
-}): string[] =>
-  occurrencesInRange({
+}): string[] => {
+  const next = nextPayment({ subscription });
+  return occurrencesInRange({
     rule: {
       ...scheduleRuleOf({ subscription }),
       anchorDay: subscription.anchorDay ?? Number(subscription.startDate.slice(8, 10)),
     },
     endDate: subscription.endDate,
-    origin: nextPayment({ subscription })?.nominal ?? null,
+    origin: next?.nominal ?? null,
+    originDueDate: next?.dueDate,
     from,
     until,
   }).map(({ dueDate }) => dueDate);
+};
 
 type ScheduleRangeParams = {
   subscription: ScheduleFields & Pick<Subscriptions, 'startDate' | 'dueDate' | 'endDate'>;
@@ -123,12 +129,13 @@ export const scheduleDatesInRange = (params: ScheduleRangeParams): string[] =>
 const shiftDay = ({ day, days }: { day: string; days: number }): string =>
   format(addDays(parseISO(day), days), 'yyyy-MM-dd');
 
-/** A skipped period's stored date sits up to two days off its nominal date, which sits up to two days off the range. */
-const SKIPPED_LOOKUP_SLACK_DAYS = 4;
+/** The weekend move shifts a nominal date by up to two days. */
+const WEEKEND_SLACK_DAYS = 2;
 
 /**
- * `scheduleDatesInRange` per subscription id, without the occurrences of its skipped periods,
- * matched on the nominal date so a later weekend-move change can't unskip them.
+ * `scheduleDatesInRange` per subscription id, with its skipped periods left out and its moved
+ * periods on the day they are really due. Periods match on the nominal date, so a later
+ * weekend-move change can't unskip them.
  * ponytail: exact date match, so a skipped period left off the schedule by a frequency change or
  * a backward reschedule still counts. Match the nearest occurrence if that matters.
  */
@@ -141,27 +148,39 @@ export const unskippedScheduleDates = async ({
   from: string;
   until: string;
 }): Promise<Map<string, string[]>> => {
+  const inRange = {
+    [Op.gte]: shiftDay({ day: from, days: -WEEKEND_SLACK_DAYS }),
+    [Op.lt]: shiftDay({ day: until, days: WEEKEND_SLACK_DAYS }),
+  };
   const periods = subscriptions.length
     ? await SubscriptionPeriods.findAll({
         where: {
           subscriptionId: { [Op.in]: subscriptions.map((subscription) => subscription.id) },
-          status: SUBSCRIPTION_PERIOD_STATUSES.skipped,
-          dueDate: {
-            [Op.gte]: shiftDay({ day: from, days: -SKIPPED_LOOKUP_SLACK_DAYS }),
-            [Op.lt]: shiftDay({ day: until, days: SKIPPED_LOOKUP_SLACK_DAYS }),
-          },
+          [Op.or]: [{ dueDate: inRange }, { nominalDueDate: inRange }],
         },
-        attributes: ['subscriptionId', 'dueDate', 'nominalDueDate'],
+        attributes: ['subscriptionId', 'dueDate', 'nominalDueDate', 'status'],
       })
     : [];
-  const skipped = new Set(periods.map((period) => `${period.subscriptionId}|${periodNominalDate({ period })}`));
+  const periodsById = Map.groupBy(periods, (period) => period.subscriptionId);
+
   return new Map(
-    subscriptions.map((subscription) => [
-      subscription.id,
-      scheduleOccurrencesInRange({ subscription, from, until })
-        .filter(({ nominal }) => !skipped.has(`${subscription.id}|${nominal}`))
-        .map(({ dueDate }) => dueDate),
-    ]),
+    subscriptions.map((subscription) => {
+      const stored = new Map(
+        (periodsById.get(subscription.id) ?? []).map((period) => [periodNominalDate({ period }), period]),
+      );
+      // A moved period can be due in the range while its schedule date sits far outside it.
+      const days = [from, until, ...stored.keys()].toSorted();
+      const dates = scheduleOccurrencesInRange({
+        subscription,
+        from: shiftDay({ day: days[0]!, days: -WEEKEND_SLACK_DAYS }),
+        until: shiftDay({ day: days.at(-1)!, days: WEEKEND_SLACK_DAYS + 1 }),
+      }).flatMap(({ nominal, dueDate }) => {
+        const period = stored.get(nominal);
+        if (period?.status === SUBSCRIPTION_PERIOD_STATUSES.skipped) return [];
+        return [period?.dueDate ?? dueDate];
+      });
+      return [subscription.id, dates.filter((date) => date >= from && date < until)];
+    }),
   );
 };
 

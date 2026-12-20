@@ -9,7 +9,7 @@ export const getRecurringPaymentsTool = defineTool({
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'List all recurring payments of the user: subscriptions, bills (rent, utilities, taxes), installment plans and recurring income. Returns name, frequency (with intervalUnit and intervalCount for a custom one, anchorDay and secondAnchorDay for a semi_monthly one), weekendShift, expected amount, linked account/category, active state, and linked transaction count. Use isActive to filter active-only.',
+    'List all recurring payments of the user: subscriptions, bills (rent, utilities, taxes), installment plans and recurring income. Returns name, frequency (with intervalUnit and intervalCount for a custom one, anchorDay and secondAnchorDay for a semi_monthly one; anchorDay 31 otherwise means the last day of the month), weekendShift, expected amount, linked account/category, active state, and linked transaction count. Use isActive to filter active-only.',
   input: {
     isActive: z.boolean().optional().describe('Filter by active state. Omit to return all recurring payments'),
     type: z
