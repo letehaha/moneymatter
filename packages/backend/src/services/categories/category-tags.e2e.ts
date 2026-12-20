@@ -1,4 +1,11 @@
-import { CATEGORIZATION_SOURCE, RESOURCE_TYPES, SHARE_PERMISSIONS, type RecordId } from '@bt/shared/types';
+import {
+  CATEGORIZATION_SOURCE,
+  RESOURCE_TYPES,
+  SHARE_PERMISSIONS,
+  TRANSACTIONS_WRITE_SCOPES,
+  TRANSACTION_TRANSFER_NATURE,
+  type RecordId,
+} from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
@@ -215,6 +222,125 @@ describe('Category default tags', () => {
 
     const listed = (await helpers.getCategoriesList()).find((category) => category.id === created.id);
     expect(listed!.applyDefaultTagsOnAiCategorization).toBe(false);
+  });
+
+  describe('POST /categories/:id/apply-tags', () => {
+    it('tags what is already in the category, for any row author, and answers NotFound for a category not owned', async () => {
+      const createTags = (names: string[]) => Promise.all(names.map(createTag));
+      const [autoTags, [manualTag, childTag], fillerTags] = await Promise.all([
+        createTags(['Auto A', 'Auto B']),
+        createTags(['Manual', 'Child']),
+        createTags(Array.from({ length: 19 }, (_, i) => `Filler ${i}`)),
+      ]);
+      const [category, account, destination] = await Promise.all([
+        helpers.addCustomCategory({ name: 'Groceries', color: '#FF0000', raw: true }),
+        helpers.createAccount({ raw: true }),
+        helpers.createAccount({ raw: true }),
+      ]);
+      // A subcategory with its own default tag: neither the rows nor the tag may leak into the result.
+      const child = await helpers.addCustomCategory({
+        name: 'Snacks',
+        color: '#00FF00',
+        parentId: category.id,
+        defaultTagIds: [childTag!.id],
+        raw: true,
+      });
+      const create = async (overrides: Partial<ReturnType<typeof helpers.buildTransactionPayload>>) => {
+        const [row] = await helpers.createTransaction({
+          payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 100, ...overrides }),
+          raw: true,
+        });
+        return row;
+      };
+      const idsOf = (tags: { id: string }[] | undefined) => (tags ?? []).map((tag) => tag.id).toSorted();
+      const autoTagIds = idsOf(autoTags);
+      const fillerTagIds = idsOf(fillerTags);
+
+      const untagged = await create({ categoryId: category.id });
+      const tagged = await create({ categoryId: category.id, tagIds: [manualTag!.id] });
+      const inChild = await create({ categoryId: child.id });
+      const splitPart = await create({ categoryId: child.id, splits: [{ categoryId: category.id, amount: 40 }] });
+      const partlySplit = await create({ categoryId: category.id, splits: [{ categoryId: child.id, amount: 40 }] });
+      const fullySplit = await create({ categoryId: category.id, splits: [{ categoryId: child.id, amount: 100 }] });
+      const atCap = await create({ categoryId: category.id, tagIds: fillerTagIds });
+      const splitAtCap = await create({
+        categoryId: child.id,
+        splits: [{ categoryId: category.id, amount: 40, tagIds: fillerTagIds }],
+      });
+      const payment = await create({
+        categoryId: category.id,
+        paymentLegs: [{ accountId: destination.id, amount: 30 }],
+      });
+      const transfer = await create({
+        categoryId: category.id,
+        transferNature: TRANSACTION_TRANSFER_NATURE.common_transfer,
+        destinationAccountId: destination.id,
+        destinationAmount: 100,
+      });
+      const trashed = await create({ categoryId: category.id });
+      await helpers.deleteTransaction({ id: trashed.id });
+
+      const withoutTags = await helpers.applyCategoryTagsToExisting({ id: category.id, raw: true });
+      expect(withoutTags.updatedTransactionsCount).toBe(0);
+
+      await helpers.editCustomCategory({ categoryId: category.id, defaultTagIds: autoTagIds, raw: true });
+      const result = await helpers.applyCategoryTagsToExisting({ id: category.id, raw: true });
+      // untagged, tagged, splitPart, partlySplit, payment
+      expect(result.updatedTransactionsCount).toBe(5);
+
+      const list = await helpers.getTransactions({ raw: true });
+      const tagsOf = (id: string) => {
+        const row = list.find((item) => item.id === id)!;
+        return { row: idsOf(row.tags), splits: (row.splits ?? []).map((split) => idsOf(split.tags)) };
+      };
+      expect(tagsOf(untagged.id)).toEqual({ row: autoTagIds, splits: [] });
+      expect(tagsOf(tagged.id)).toEqual({ row: [...autoTagIds, manualTag!.id].toSorted(), splits: [] });
+      expect(tagsOf(inChild.id)).toEqual({ row: [], splits: [] });
+      expect(tagsOf(splitPart.id)).toEqual({ row: [], splits: [autoTagIds] });
+      expect(tagsOf(partlySplit.id)).toEqual({ row: autoTagIds, splits: [[]] });
+      expect(tagsOf(fullySplit.id)).toEqual({ row: [], splits: [[]] });
+      expect(tagsOf(atCap.id)).toEqual({ row: fillerTagIds, splits: [] });
+      expect(tagsOf(splitAtCap.id)).toEqual({ row: [], splits: [fillerTagIds] });
+      expect(tagsOf(payment.id)).toEqual({ row: autoTagIds, splits: [] });
+      expect(tagsOf(transfer.id)).toEqual({ row: [], splits: [] });
+
+      const onDestination = await helpers.getTransactions({ accountIds: [destination.id], raw: true });
+      const leg = onDestination.find((item) => item.paymentParentId === payment.id);
+      expect(idsOf(leg!.tags)).toEqual(autoTagIds);
+
+      const secondRun = await helpers.applyCategoryTagsToExisting({ id: category.id, raw: true });
+      expect(secondRun.updatedTransactionsCount).toBe(0);
+
+      const recipient = await helpers.provisionSecondUserWithBaseCurrency();
+      const invitation = await helpers.createShareInvitation({
+        inviteeEmail: recipient.email,
+        resourceType: RESOURCE_TYPES.account,
+        resourceId: account.id,
+        permission: SHARE_PERMISSIONS.write,
+        policy: { transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all },
+        raw: true,
+      });
+      const { foreign, recipientRow } = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: async () => {
+          await helpers.acceptShareInvitation({ token: invitation.token, raw: true });
+          return {
+            foreign: await helpers.addCustomCategory({ name: 'Foreign', color: '#FF0000', raw: true }),
+            recipientRow: await create({ categoryId: category.id }),
+          };
+        },
+      });
+
+      const shared = await helpers.applyCategoryTagsToExisting({ id: category.id, raw: true });
+      expect(shared.updatedTransactionsCount).toBe(1);
+      const fetched = await helpers.getTransactionById({ id: recipientRow.id, raw: true });
+      expect(idsOf(fetched!.tags)).toEqual(autoTagIds);
+
+      for (const id of [generateRandomRecordId(), foreign.id]) {
+        const res = await helpers.applyCategoryTagsToExisting({ id, raw: false });
+        expect(res.statusCode).toBe(ERROR_CODES.NotFoundError);
+      }
+    });
   });
 
   describe('apply on AI categorization', () => {

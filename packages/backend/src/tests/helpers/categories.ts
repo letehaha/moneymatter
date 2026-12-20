@@ -61,6 +61,20 @@ export async function editCustomCategory({
   return result;
 }
 
+export async function applyCategoryTagsToExisting<R extends boolean | undefined = undefined>({
+  id,
+  raw,
+}: {
+  id: string;
+  raw?: R;
+}) {
+  return helpers.makeRequest<{ updatedTransactionsCount: number }, R>({
+    method: 'post',
+    url: `/categories/${id}/apply-tags`,
+    raw,
+  });
+}
+
 /**
  * Strip undefined fields so they don't end up serialized as the literal string "undefined"
  * in the query string (URLSearchParams happily turns `undefined` into `"undefined"`, which

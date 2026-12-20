@@ -707,6 +707,48 @@ describe('Shared account writes — S4', () => {
       });
     });
 
+    // Shipped iOS builds resend the row's full tag list on every edit, even a note-only one.
+    it("accepts the owner's tags already on the row from a recipient, and no other tag of the owner", async () => {
+      const account = await helpers.createAccount({ raw: true });
+      const [carriedTag, unusedTag] = await Promise.all(
+        ['carried', 'unused'].map((name) => helpers.createTag({ payload: { name, color: '#ff0000' }, raw: true })),
+      );
+      const [tx] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 100, tagIds: [carriedTag!.id] }),
+        raw: true,
+      });
+      const recipient = await helpers.provisionSecondUserWithBaseCurrency();
+      await shareAccount({
+        accountId: account.id,
+        recipient,
+        permission: SHARE_PERMISSIONS.write,
+        transactionsWriteScope: TRANSACTIONS_WRITE_SCOPES.all,
+      });
+      const recipientTag = await helpers.asUser({
+        cookies: recipient.cookies,
+        fn: () => helpers.createTag({ payload: { name: 'own', color: '#00ff00' }, raw: true }),
+      });
+
+      const bothTagIds = [carriedTag!.id, recipientTag.id].toSorted();
+      const cases = [
+        { name: 'carried tag resent', tagIds: [carriedTag!.id], status: 200, stored: [carriedTag!.id] },
+        { name: 'own tag added', tagIds: bothTagIds, status: 200, stored: bothTagIds },
+        { name: 'unused owner tag', tagIds: [...bothTagIds, unusedTag!.id], status: 422, stored: bothTagIds },
+      ];
+      for (const { name, tagIds, status, stored } of cases) {
+        const res = await helpers.asUser({
+          cookies: recipient.cookies,
+          fn: () => helpers.updateTransaction({ id: tx.id, payload: { note: name, tagIds } }),
+        });
+        const fetched = await helpers.getTransactionById({ id: tx.id, raw: true });
+        expect({ name, status: res.statusCode, stored: fetched!.tags!.map((tag) => tag.id).toSorted() }).toEqual({
+          name,
+          status,
+          stored,
+        });
+      }
+    });
+
     it('rejects a recipient supplying their own categoryId in a split row (must be owner-set)', async () => {
       // Regression: the frontend split-dialog used to source split categories from the
       // recipient's own store while the parent tx form already routed to the owner's set.

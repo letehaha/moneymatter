@@ -12,6 +12,7 @@ import Payees from '@models/payees.model';
 import RefundTransactions from '@models/refund-transactions.model';
 import Tags from '@models/tags.model';
 import { deleteSplitsForTransaction } from '@models/transaction-splits.model';
+import TransactionTags from '@models/transaction-tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { getUserDefaultCategory } from '@models/users.model';
@@ -990,20 +991,26 @@ export const updateTransaction = withTransaction(
           // Clear all tags
           await baseTransaction.$set('tags', []);
         } else {
-          // Validate that all tagIds belong to the current user
-          const userTags = await Tags.findAll({
-            where: { userId: payload.userId, id: payload.tagIds },
-            attributes: ['id'],
+          // On a shared account the row may already carry another member's tags, and clients
+          // resend the full list, so only ids new to the row must be the caller's.
+          const currentLinks = await TransactionTags.findAll({
+            where: { transactionId: baseTransaction.id },
+            attributes: ['tagId'],
           });
+          const carriedTagIds = new Set<string>(currentLinks.map((link) => link.tagId));
+          const newTagIds = payload.tagIds.filter((tagId) => !carriedTagIds.has(tagId));
 
-          if (userTags.length !== payload.tagIds.length) {
+          if (
+            newTagIds.length &&
+            (await Tags.count({ where: { id: newTagIds, userId: payload.userId } })) !== newTagIds.length
+          ) {
             throw new ValidationError({
               message: t({ key: 'transactions.invalidTagIds' }),
             });
           }
 
           // Set new tags
-          await baseTransaction.$set('tags', payload.tagIds);
+          await baseTransaction.$set('tags', [...new Set(payload.tagIds)]);
 
           if (payload.tagIds?.length) {
             // Emit event for real-time reminders check (handled by event listener)

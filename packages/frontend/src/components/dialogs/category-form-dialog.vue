@@ -101,6 +101,17 @@
           <p class="text-muted-foreground text-[13px] leading-snug">
             {{ $t('dialogs.categoryForm.applyTagsOnAiHint') }}
           </p>
+          <div v-if="isEditMode" class="mt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="isSubmitting"
+              @click="handleApplyTagsToExisting"
+            >
+              {{ $t('dialogs.categoryForm.applyTagsToExisting') }}
+            </Button>
+          </div>
         </template>
       </div>
 
@@ -114,7 +125,8 @@
 </template>
 
 <script setup lang="ts">
-import { createCategory, editCategory } from '@/api';
+import { applyCategoryTagsToExisting, createCategory, editCategory } from '@/api';
+import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { type FormattedCategory } from '@/common/types';
 import { isEqual, isNil, omitBy } from 'lodash-es';
 import TagIcon from '@/components/common/icons/tag-icon.vue';
@@ -127,12 +139,13 @@ import { Button } from '@/components/lib/ui/button';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { useNotificationCenter } from '@/components/notification-center';
-import { ApiErrorResponseError } from '@/js/errors';
+import { ApiErrorResponseError, AuthError, NetworkError } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import ParentCategorySelect from '@/pages/settings/subpages/categories/components/parent-category-select.vue';
 import { useCategoriesStore, useOnboardingStore, useTagsStore } from '@/stores';
 import { type RecordId } from '@bt/shared/types';
 import { ChevronsUpDownIcon } from '@lucide/vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import { useVModel } from '@vueuse/core';
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -155,6 +168,7 @@ const isOpen = useVModel(props, 'open', emit, { passive: true });
 const isSubmitting = ref(false);
 
 const { t } = useI18n();
+const queryClient = useQueryClient();
 const categoriesStore = useCategoriesStore();
 const tagsStore = useTagsStore();
 if (!tagsStore.isFetched) tagsStore.loadTags();
@@ -284,6 +298,46 @@ watch(
   { immediate: true },
 );
 
+const notifyError = (err: unknown) => {
+  // The API client already shows a toast for these.
+  if (err instanceof AuthError || err instanceof NetworkError) return;
+
+  if (err instanceof ApiErrorResponseError) {
+    addErrorNotification(err.data.message || t('dialogs.categoryForm.notifications.saveFailed'));
+  } else {
+    addErrorNotification(t('dialogs.categoryForm.notifications.unexpectedError'));
+  }
+};
+
+const handleApplyTagsToExisting = async () => {
+  if (!props.category) return;
+
+  const categoryId = props.category.id;
+  isSubmitting.value = true;
+
+  try {
+    // The endpoint applies the saved tags, so a pending selection is saved first.
+    if (hasDefaultTagsChanged.value) {
+      const defaultTagIds = [...form.defaultTagIds];
+      await editCategory({ categoryId, defaultTagIds });
+      initialValues.defaultTagIds = defaultTagIds;
+      addSuccessNotification(t('dialogs.categoryForm.notifications.updated'));
+      await categoriesStore.loadCategories({ force: true });
+    }
+
+    const { updatedTransactionsCount } = await applyCategoryTagsToExisting({ categoryId });
+    addSuccessNotification(
+      t('dialogs.categoryForm.notifications.tagsAppliedToExisting', { count: updatedTransactionsCount }),
+    );
+  } catch (err) {
+    notifyError(err);
+  } finally {
+    // On failure too: the tags may be applied even if the response got lost.
+    queryClient.invalidateQueries({ queryKey: [VUE_QUERY_GLOBAL_PREFIXES.transactionChange] });
+    isSubmitting.value = false;
+  }
+};
+
 const handleSubmit = async () => {
   if (!hasChanges.value) return;
 
@@ -336,11 +390,7 @@ const handleSubmit = async () => {
 
     isOpen.value = false;
   } catch (err) {
-    if (err instanceof ApiErrorResponseError) {
-      addErrorNotification(err.data.message || t('dialogs.categoryForm.notifications.saveFailed'));
-    } else {
-      addErrorNotification(t('dialogs.categoryForm.notifications.unexpectedError'));
-    }
+    notifyError(err);
   } finally {
     isSubmitting.value = false;
   }
