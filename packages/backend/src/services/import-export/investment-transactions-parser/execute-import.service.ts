@@ -31,7 +31,7 @@ import Securities from '@models/investments/securities.model';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
 import { findCustomCurrencyCodes } from '@services/currencies/custom-currency-codes';
 import { upsertSecuritiesFromSearch } from '@services/investments/securities-manage';
-import { syncHistoricalPrices } from '@services/investments/securities-price/historical-sync.service';
+import { backfillMissingPriceHistory } from '@services/investments/securities-price/backfill-missing-history.service';
 import { createInvestmentTransaction } from '@services/investments/transactions/create.service';
 
 interface ExecuteImportParams {
@@ -66,7 +66,7 @@ export async function executeInvestmentImport({
   let failedTransactions = 0;
   const warnings: InvestmentImportWarning[] = [];
 
-  const newSecurityIds = new Set<string>();
+  const importedSecurityIds = new Set<string>();
 
   for (const holding of holdings) {
     // Guard rails – UI is meant to block these but the API contract still has
@@ -146,8 +146,8 @@ export async function executeInvestmentImport({
         });
         security = securities[0]!;
         createdSecurities += 1;
-        newSecurityIds.add(security.id);
       }
+      importedSecurityIds.add(security.id);
 
       // 2. Resolve or create Holding for (portfolio, security).
       await addUserCurrencies([{ userId, currencyCode: holding.currencyCode }]);
@@ -254,16 +254,9 @@ export async function executeInvestmentImport({
     }
   }
 
-  // Fire historical price sync for any newly-created securities. Fire-and-forget,
-  // lock-protected per security inside the service – mirrors createHolding.
-  for (const securityId of newSecurityIds) {
-    syncHistoricalPrices(securityId).catch((error) => {
-      logger.error({
-        message: `Background historical price sync failed after import for securityId: ${securityId}`,
-        error: error as Error,
-      });
-    });
-  }
+  backfillMissingPriceHistory({ securityIds: [...importedSecurityIds] }).catch((error) =>
+    logger.error({ message: 'Price history backfill failed after import', error: error as Error }),
+  );
 
   return {
     createdSecurities,

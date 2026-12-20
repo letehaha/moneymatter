@@ -541,9 +541,14 @@ describe('[Stats] Combined balance history', () => {
 
       // No price row yet: the holding is valued at cost basis.
       const costBasisData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
-      const costBasisPortfolio = (costBasisData as CombinedBalanceHistoryItem[]).find(
-        (e) => e.date === dayKey,
-      )!.portfoliosBalance;
+      const costBasisEntry = (costBasisData as CombinedBalanceHistoryItem[]).find((e) => e.date === dayKey)!;
+      const costBasisPortfolio = costBasisEntry.portfoliosBalance;
+      expect(costBasisEntry.hasEstimatedPrices).toBe(true);
+      // Nothing was held the day before the buy, so there is nothing to estimate.
+      const beforeBuyKey = format(new Date(pickedDayUtcMidnight - 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
+      expect((costBasisData as CombinedBalanceHistoryItem[]).find((e) => e.date === beforeBuyKey)).not.toHaveProperty(
+        'hasEstimatedPrices',
+      );
 
       // Phase 1: only the 22:00 row exists — baseline expected value.
       await SecurityPricing.create({
@@ -562,6 +567,7 @@ describe('[Stats] Combined balance history', () => {
       expect(baselineEntry).toBeDefined();
       const baselinePortfolio = baselineEntry!.portfoliosBalance;
       expect(baselinePortfolio).not.toBe(costBasisPortfolio);
+      expect(baselineEntry).not.toHaveProperty('hasEstimatedPrices');
 
       // Phase 2: an EARLIER intraday row on the same UTC day must not replace
       // the day's latest close.

@@ -11,6 +11,7 @@ import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
 import Payees from '@models/payees.model';
 import Tags from '@models/tags.model';
+import { updateTransactions } from '@models/transactions-query';
 import * as Transactions from '@models/transactions.model';
 import { getUserDefaultCategory } from '@models/users.model';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
@@ -125,7 +126,7 @@ export const bulkUpdate = withTransaction(
         id: { [Op.in]: targetIds },
         userId,
       },
-      attributes: ['id', 'transferNature', 'accountId', 'categoryId'],
+      attributes: ['id', 'transferNature', 'transferId', 'accountId', 'categoryId'],
     });
 
     if (transactions.length === 0) {
@@ -242,6 +243,18 @@ export const bulkUpdate = withTransaction(
         { userId, id: { [Op.in]: allTransactionIds } },
         { individualHooks: false },
       );
+
+      const transferIds = transactions.flatMap((tx) => tx.transferId ?? []);
+      if (transferIds.length > 0) {
+        await updateTransactions({
+          planned: 'include',
+          // Only the caller's accounts: another user's leg feeds that user's reports.
+          access: { accountOwner: userId },
+          balanceAdjustments: 'include',
+          values: { excludeFromStats },
+          where: { transferId: { [Op.in]: transferIds } },
+        });
+      }
     }
 
     // Handle tags update separately (many-to-many relationship)

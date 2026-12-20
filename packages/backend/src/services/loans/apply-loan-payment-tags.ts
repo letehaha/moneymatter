@@ -3,10 +3,7 @@ import LoanDetails from '@models/loan-details.model';
 import Tags from '@models/tags.model';
 import TransactionTags from '@models/transaction-tags.model';
 import type Transactions from '@models/transactions.model';
-import { addTagsToTransactions } from '@services/tags/add-tags-to-transactions';
-
-// Same cap as `tagIds` in the transactions controller schemas: a row above it fails every later edit.
-const MAX_TRANSACTION_TAGS = 20;
+import { MAX_TRANSACTION_TAGS, addTagsToTransactions } from '@services/tags/add-tags-to-transactions';
 
 /**
  * Adds the loan's payment tags to the cash leg of a pair that just became a payment on it.

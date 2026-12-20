@@ -184,7 +184,8 @@ export interface SubscriptionModel extends EntityLogoFields {
   /** Rolling next payment date. Null until a period-payment schedule is configured. */
   dueDate: string | null;
   /** Day-of-month (1-31) preserved from the initial dueDate for month-end clamping.
-   *  For `semi_monthly` it is one of the two payment days, set by the user. */
+   *  31 pays on the last day of every month. For `semi_monthly` it is one of the two
+   *  payment days, set by the user. */
   anchorDay: number | null;
   /** The other payment day (1-31, 31 = last day) of a `semi_monthly` schedule; null otherwise. */
   secondAnchorDay: number | null;
@@ -218,7 +219,7 @@ export interface SubscriptionPeriodModel {
   id: RecordId;
   subscriptionId: RecordId;
   dueDate: string;
-  /** The schedule date before the weekend move; null when the move left it unchanged. */
+  /** The schedule date before the weekend move or a move by hand; null when it equals `dueDate`. */
   nominalDueDate: string | null;
   status: SubscriptionPeriodStatus;
   paidAt: Date | null;

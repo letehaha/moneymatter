@@ -25,7 +25,7 @@ const remindBeforePresets = Object.values(REMIND_BEFORE_PRESETS) as [RemindBefor
 /** Fields create_recurring_payment and update_recurring_payment share beyond the core schedule: payee, tags, reminders, auto-record. */
 export const recurringPaymentExtraInputs = {
   anchorDay: createSubscriptionBodyShape.anchorDay.describe(
-    'One payment day of month (1-31, 31 = last day). Only for frequency="semi_monthly"; omit for other frequencies',
+    'With frequency="semi_monthly", one payment day of month (1-31, 31 = last day). For other frequencies omit it, or pass 31 with a dueDate on the last day of a month to always pay on the last day',
   ),
   secondAnchorDay: createSubscriptionBodyShape.secondAnchorDay.describe(
     `The other payment day of month (1-31, 31 = last day), at least ${SEMI_MONTHLY_MIN_GAP_DAYS} days from anchorDay. Only for frequency="semi_monthly"; omit for other frequencies`,

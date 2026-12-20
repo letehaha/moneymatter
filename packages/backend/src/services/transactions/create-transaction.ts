@@ -406,6 +406,9 @@ export const createOppositeTransaction = async (params: CreateOppositeTransactio
     transferNature: oppositeTransferNature,
     transferId,
     interestAmount,
+    // Not `isCrossUser`: it compares the row's creator, who may be a share recipient on the base account.
+    // The caller always owns the base account here, so owning the destination means one owner for both legs.
+    excludeFromStats: destAccess.isOwner && baseTransaction.excludeFromStats,
     // `externalData` is a shared namespace, not import-only metadata — a synced row's
     // `balance`/`entryReference` or the balance-adjustment flag must NOT cross to the
     // opposite leg (bank sync reads the newest row's `balance` as authoritative, so

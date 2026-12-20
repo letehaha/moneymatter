@@ -98,7 +98,7 @@ const recurrenceStepShape = {
   intervalCount: z.number().int().min(SUBSCRIPTION_INTERVAL_LIMITS.min).nullable().optional(),
 };
 
-/** The two days of a `semi_monthly` schedule (31 = last day) and the weekend move. */
+/** The payment days (31 = last day), the second one for `semi_monthly` only, and the weekend move. */
 const scheduleDaysShape = {
   anchorDay: z.number().int().min(1).max(31).nullable().optional(),
   secondAnchorDay: z.number().int().min(1).max(31).nullable().optional(),

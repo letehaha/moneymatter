@@ -12,6 +12,7 @@ import Payees from '@models/payees.model';
 import RefundTransactions from '@models/refund-transactions.model';
 import Tags from '@models/tags.model';
 import { deleteSplitsForTransaction } from '@models/transaction-splits.model';
+import TransactionTags from '@models/transaction-tags.model';
 import * as Transactions from '@models/transactions.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { getUserDefaultCategory } from '@models/users.model';
@@ -504,8 +505,8 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
   // A moved leg lands on an account of the caller's (looked up by `userId` below). The leg's author may
   // not hold the account owner's custom currency, so its amounts round at the owner's definition.
   const destinationOwnerUserId = isDestinationAccountChanged ? userId : oppositeOwnerUserId;
-  // Categories are per-user: a leg on another user's account keeps its own.
-  const legsShareOwner = categoryId !== undefined && destinationOwnerUserId === accountOwnerUserId;
+  // Categories are per-user and the flag drives its owner's reports: a leg on another user's account keeps both.
+  const legsShareOwner = destinationOwnerUserId === accountOwnerUserId;
 
   let updateOppositeTxParams = removeUndefinedKeys({
     id: oppositeTx.id,
@@ -523,6 +524,9 @@ const updateTransferTransaction = async (params: HelperFunctionsArgs) => {
     time,
     paymentType,
     categoryId: legsShareOwner ? categoryId : undefined,
+    excludeFromStats: legsShareOwner
+      ? (newData.excludeFromStats ?? (isDestinationAccountChanged ? baseTransaction.excludeFromStats : undefined))
+      : undefined,
     currencyCode: oppositeTx.currencyCode,
     externalData: isDestinationAccountChanged
       ? clearOriginalSourceProvider({ externalData: oppositeTx.externalData })
@@ -987,20 +991,26 @@ export const updateTransaction = withTransaction(
           // Clear all tags
           await baseTransaction.$set('tags', []);
         } else {
-          // Validate that all tagIds belong to the current user
-          const userTags = await Tags.findAll({
-            where: { userId: payload.userId, id: payload.tagIds },
-            attributes: ['id'],
+          // On a shared account the row may already carry another member's tags, and clients
+          // resend the full list, so only ids new to the row must be the caller's.
+          const currentLinks = await TransactionTags.findAll({
+            where: { transactionId: baseTransaction.id },
+            attributes: ['tagId'],
           });
+          const carriedTagIds = new Set<string>(currentLinks.map((link) => link.tagId));
+          const newTagIds = payload.tagIds.filter((tagId) => !carriedTagIds.has(tagId));
 
-          if (userTags.length !== payload.tagIds.length) {
+          if (
+            newTagIds.length &&
+            (await Tags.count({ where: { id: newTagIds, userId: payload.userId } })) !== newTagIds.length
+          ) {
             throw new ValidationError({
               message: t({ key: 'transactions.invalidTagIds' }),
             });
           }
 
           // Set new tags
-          await baseTransaction.$set('tags', payload.tagIds);
+          await baseTransaction.$set('tags', [...new Set(payload.tagIds)]);
 
           if (payload.tagIds?.length) {
             // Emit event for real-time reminders check (handled by event listener)

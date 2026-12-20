@@ -168,6 +168,8 @@ export const validateSemiMonthlyDays = ({
 
 const parseDay = (date: string): Date => new Date(`${date.slice(0, 10)}T00:00:00Z`);
 const formatDay = (date: Date): string => date.toISOString().slice(0, 10);
+const addDays = ({ date, days }: { date: string; days: number }): string =>
+  formatDay(new Date(parseDay(date).getTime() + days * MS_PER_DAY));
 
 const semiMonthlyDays = ({ anchorDay, secondAnchorDay }: ScheduleRule): [number, number] => {
   if (!anchorDay || !secondAnchorDay) throw new Error('A semi-monthly schedule needs anchorDay and secondAnchorDay');
@@ -205,8 +207,17 @@ export const nextNominalDate = ({ rule, date }: { rule: ScheduleRule; date: stri
 /** The first schedule date on or after `date`: `date` itself for a step schedule, the next of the two days for semi-monthly. */
 export const nominalDateOnOrAfter = ({ rule, date }: { rule: ScheduleRule; date: string }): string => {
   if (rule.frequency !== SUBSCRIPTION_FREQUENCIES.semiMonthly) return date;
-  const dayBefore = formatDay(new Date(parseDay(date).getTime() - MS_PER_DAY));
-  return nextNominalDate({ rule, date: dayBefore });
+  return nextNominalDate({ rule, date: addDays({ date, days: -1 }) });
+};
+
+/** Anchor day that means the last day of every month. */
+export const LAST_DAY_OF_MONTH = 31;
+
+/** Whether `anchorDay` describes `date`: its own day of month, or 31 when `date` ends its month. */
+export const anchorDayFitsDate = ({ anchorDay, date }: { anchorDay: number; date: string }): boolean => {
+  const day = parseDay(date);
+  const monthLength = daysInUtcMonth({ year: day.getUTCFullYear(), month: day.getUTCMonth() });
+  return anchorDay === day.getUTCDate() || (anchorDay === LAST_DAY_OF_MONTH && day.getUTCDate() === monthLength);
 };
 
 const SATURDAY = 6;
@@ -234,7 +245,7 @@ export const shiftOffWeekend = ({
 };
 
 export interface ScheduledDate {
-  /** The schedule date before the weekend move. */
+  /** The schedule date before the weekend move or a move by hand. */
   nominal: string;
   /** The date the payment falls due. */
   dueDate: string;
@@ -260,26 +271,108 @@ export const nextScheduledDate = ({
   nominal: string;
   after: string;
 }): ScheduledDate => {
+  // A payment moved earlier still covers every date that shares its planned day.
+  const planned = shiftOffWeekend({ date: nominal, shift: rule.weekendShift });
+  const last = planned > after ? planned : after;
   let next = nominal;
   let dueDate: string;
   do {
     next = nextNominalDate({ rule, date: next });
     dueDate = shiftOffWeekend({ date: next, shift: rule.weekendShift });
-  } while (dueDate <= after);
+  } while (dueDate <= last);
   return { nominal: next, dueDate };
 };
 
 /**
+ * The payment left open after the schedule's days change: the first one after the last `settled`
+ * payment, but never before `dueDate`, so a schedule restarted later isn't pulled back.
+ */
+export const nextOpenOccurrence = ({
+  rule,
+  dueDate,
+  settled,
+}: {
+  rule: ScheduleRule;
+  dueDate: string;
+  settled?: ScheduledDate | null;
+}): ScheduledDate => {
+  const first = occurrenceOnOrAfter({ rule, date: dueDate });
+  if (!settled) return first;
+  const following = nextScheduledDate({ rule, nominal: settled.nominal, after: settled.dueDate });
+  return following.nominal > first.nominal ? following : first;
+};
+
+export interface PeriodMoveWindow {
+  /** The date the schedule itself gives the payment, weekend move included. */
+  planned: string;
+  /** The due date of the payment after this one. */
+  next: string;
+  /** First and last day the payment may move to, inclusive. `min > max` means no day is free. */
+  min: string;
+  max: string;
+}
+
+/**
+ * Where the open payment at `nominal` may be moved by hand: from today on, after the previous
+ * payment and before the next one. Periods are ordered by due date, so a move past a neighbour
+ * would make the schedule skip or repeat a payment.
+ */
+export const periodMoveWindow = ({
+  rule,
+  nominal,
+  today,
+  previousDueDate,
+  endDate,
+}: {
+  rule: ScheduleRule;
+  nominal: string;
+  today: string;
+  previousDueDate?: string | null;
+  endDate?: string | null;
+}): PeriodMoveWindow => {
+  const planned = shiftOffWeekend({ date: nominal, shift: rule.weekendShift });
+  const next = nextScheduledDate({ rule, nominal, after: planned }).dueDate;
+  const afterPrevious = previousDueDate ? addDays({ date: previousDueDate, days: 1 }) : today;
+  const beforeNext = addDays({ date: next, days: -1 });
+  return {
+    planned,
+    next,
+    min: afterPrevious > today ? afterPrevious : today,
+    max: endDate && endDate < beforeNext ? endDate : beforeNext,
+  };
+};
+
+/** Whether the payment may land on `date`. Its planned date always qualifies, a past one included, so a move can be undone. */
+export const isPeriodMoveAllowed = ({
+  window: { planned, min, max },
+  date,
+}: {
+  window: PeriodMoveWindow;
+  date: string;
+}): boolean => date === planned || (date >= min && date <= max);
+
+/**
  * Every occurrence from `origin` on, in date order: `origin` itself for a step schedule,
  * the next of its two days for semi-monthly. A step schedule without `anchorDay` returns
- * to `origin`'s day of month. Infinite: the caller stops.
+ * to `origin`'s day of month. Pass `originDueDate` when the payment at `origin` is due on
+ * another day than the schedule gives, as after a move by hand. Infinite: the caller stops.
  */
-export function* scheduledDates({ rule, origin }: { rule: ScheduleRule; origin: string }): Generator<ScheduledDate> {
+export function* scheduledDates({
+  rule,
+  origin,
+  originDueDate,
+}: {
+  rule: ScheduleRule;
+  origin: string;
+  originDueDate?: string;
+}): Generator<ScheduledDate> {
   const anchored =
     rule.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly
       ? rule
       : { ...rule, anchorDay: rule.anchorDay ?? parseDay(origin).getUTCDate() };
-  let current = occurrenceOnOrAfter({ rule: anchored, date: origin });
+  let current: ScheduledDate = originDueDate
+    ? { nominal: origin, dueDate: originDueDate }
+    : occurrenceOnOrAfter({ rule: anchored, date: origin });
   for (;;) {
     yield current;
     current = nextScheduledDate({ rule: anchored, nominal: current.nominal, after: current.dueDate });

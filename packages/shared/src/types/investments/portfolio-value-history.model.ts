@@ -1,3 +1,5 @@
+import type { NetWorthHistoryUnpricedSecurity } from '../stats/net-worth';
+
 /** `auto` sends the first point, the last point of each ISO week and the final point once there are more than 732 daily points (~2 years). */
 export const PORTFOLIO_VALUE_HISTORY_INTERVALS = ['day', 'auto'] as const;
 export type PortfolioValueHistoryInterval = (typeof PORTFOLIO_VALUE_HISTORY_INTERVALS)[number];
@@ -25,4 +27,6 @@ export interface PortfolioValueHistoryModel {
   currencyCode: string;
   /** Ascending by date. */
   points: PortfolioValueHistoryPointModel[];
+  /** Absent when every holding had a price on every day. Holdings listed here are counted at cost on the days without one. */
+  degraded?: { unpricedSecurities: NetWorthHistoryUnpricedSecurity[] };
 }

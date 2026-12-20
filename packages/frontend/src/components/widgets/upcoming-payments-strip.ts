@@ -11,13 +11,13 @@ const STRIP_DAYS = 30;
 
 /**
  * `next` (the open period or the estimate), then the schedule's later due dates. The
- * schedule runs from the open period's unshifted date, as the backend steps it, so
- * month-end days and weekend moves match. `YYYY-MM-DD` strings are calendar days.
+ * schedule runs from the open period's unmoved date, as the backend steps it, so
+ * month-end days, weekend moves and moves by hand match. `YYYY-MM-DD` strings are calendar days.
  */
 function* occurrencesFrom({ sub, next }: { sub: SubscriptionListItem; next: string }): Generator<string> {
   yield next;
   const origin = sub.currentPeriod?.nominalDueDate ?? sub.currentPeriod?.dueDate ?? sub.dueDate ?? next;
-  for (const { dueDate } of scheduledDates({ rule: sub, origin })) {
+  for (const { dueDate } of scheduledDates({ rule: sub, origin, originDueDate: sub.currentPeriod?.dueDate })) {
     if (dueDate > next) yield dueDate;
   }
 }

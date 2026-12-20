@@ -99,7 +99,7 @@ An installment, or any recurring payment with a set number of payments, also sho
 
 <Screenshot
   src="/screenshots/planned/recurring-payment-detail.png"
-  alt="A recurring payment's page with the Basics, Schedule, Automation and Organize cards, the Next due card with Skip and Mark paid, and the start of the payment history."
+  alt="A recurring payment's page with the Basics, Schedule, Automation and Organize cards, the Next due card with Move date, Skip and Mark paid, and the start of the payment history."
   hint="Open /planned/recurring-payments/<id> for the Netflix subscription from the list shot, after setting its account to Everyday Checking, a category, two reminders (1 day before, On due date) and marking one earlier period paid. Crop from the title down to the first month of Payment history."
 />
 
@@ -176,11 +176,13 @@ A payment that isn't marked paid or skipped by its due date becomes **Overdue**.
 
 Turn on **Move weekend payments to a weekday** in **Schedule** when a payment that falls on a Saturday or Sunday really arrives on a weekday, then choose **Friday before** or **Monday after**. Only the due date moves: a paycheck on the last day that lands on Sunday is due on Friday, and the next one still comes on the 15th.
 
+When the payment schedule date ends a month shorter than 31 days, such as Feb 28 or Apr 30, **Schedule** shows **Pay on the last day of every month**. Turn it on to pay on Feb 28, Mar 31 and Apr 30 instead of on the 28th each time. **Upcoming payment dates** shows the next dates the schedule gives.
+
 You can also set a **Start date** and an **End date**. **Number of installments** caps how many payments there are, also for a subscription or bill. Leave it blank for no limit. An installment always needs a payment schedule date, so it has no **Clear** button.
 
 ## Mark paid, skip and revert
 
-The **Next due** card on the recurring payment page shows the open payment with **Skip** and **Mark paid**. In **Payment history**, each open payment has the same two buttons, and each paid or skipped one has **Revert**. You can also click **Mark as paid** on the list, or **Mark paid** in the dashboard widgets.
+The **Next due** card on the recurring payment page shows the open payment with **Move date**, **Skip** and **Mark paid**. In **Payment history**, each open payment also has **Skip** and **Mark paid**, and each paid or skipped one has **Revert**. You can also click **Mark as paid** on the list, or **Mark paid** in the dashboard widgets.
 
 What **Mark paid** does depends on the recurring payment:
 
@@ -192,6 +194,7 @@ What **Mark paid** does depends on the recurring payment:
 
 The other actions:
 
+- **Move date**: this payment comes on another day, such as a salary paid before the holidays. Pick any day from today until the next payment. Only this payment moves, and its reminders follow the new date. With auto-record on, an overdue payment you move to today or later is booked on its new day. To undo a move, open **Move date** again and click **Use planned date**. Changing the payment date, payment days or weekend setting in **Schedule** also puts the payment back on schedule.
 - **Skip**: you didn't pay this time. The period is marked **Skipped** and the next one opens.
 - **Revert**: the period becomes unpaid again. A transaction MoneyMatter created, when you marked it paid or by auto-record, is deleted. A transaction you linked stays, and is just detached. So does a created one that has merged with your bank's transaction since.
 - **Unlink transaction** (on a paid period with a transaction): detaches the transaction from the period. The period stays paid and the transaction is kept.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatSecurityList } from '@/common/utils/format-security-list';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -39,6 +40,7 @@ const { t } = useI18n();
 
 const NARROW_CONTAINER_PX = 720;
 const STACKED_CONTROLS_PX = 560;
+const MAX_LISTED_SECURITIES = 3;
 const CHART_HEIGHT_PX = { min: 200, max: 800, default: 320 } as const;
 
 const rootRef = ref<HTMLElement | null>(null);
@@ -108,6 +110,17 @@ const points = computed(() =>
 );
 const hasChart = computed(() => points.value.length >= 2);
 const periodStats = computed(() => getPeriodStats({ points: points.value, period: period.value }));
+const estimatedPricesNote = computed(() => {
+  const unpriced = history.value?.degraded?.unpricedSecurities ?? [];
+  if (!unpriced.length) return null;
+  const { label: securities, hiddenCount: count } = formatSecurityList({
+    securities: unpriced,
+    max: MAX_LISTED_SECURITIES,
+  });
+  return count > 0
+    ? t('portfolioDetail.hero.chart.estimatedPricesTruncated', { securities, count })
+    : t('portfolioDetail.hero.chart.estimatedPrices', { securities });
+});
 const latestNetDeposits = computed(() => points.value.at(-1)?.netDeposits ?? null);
 
 const layoutItems = computed(() => [
@@ -307,6 +320,14 @@ const statsProps = computed(() =>
 
         <p v-if="mode === 'return'" class="text-muted-foreground border-t pt-3 text-sm">
           {{ $t('portfolioDetail.hero.chart.returnCaption') }}
+        </p>
+
+        <p
+          v-if="hasChart && estimatedPricesNote"
+          :class="cn('text-muted-foreground border-t pt-3 text-sm', isHistoryPlaceholder && 'opacity-60')"
+          data-testid="portfolio-estimated-prices"
+        >
+          {{ estimatedPricesNote }}
         </p>
 
         <DesktopOnlyTooltip :content="$t('portfolioDetail.hero.resizeHint')">

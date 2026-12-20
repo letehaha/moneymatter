@@ -72,6 +72,8 @@ type AnalyticsEvent =
   | { event: 'dashboard_edit_opened' }
   | { event: 'dashboard_layout_saved'; properties: { widget_count: number } }
   | { event: 'dashboard_widget_config_saved'; properties: { widget_id: string } }
+  // Holiday mode
+  | { event: 'holiday_mode_toggled'; properties: { enabled: boolean } }
   // FIRE planner
   | { event: 'fire_page_viewed' }
   | { event: 'fire_assumption_changed'; properties: { field: string } }

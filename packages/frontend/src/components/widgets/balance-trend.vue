@@ -12,6 +12,7 @@
           :size="isShort ? 'xs' : 'default'"
           :disabled="isWidgetDataFetching"
         />
+        <EstimatedPricesHint v-if="showEstimatedPricesHint" />
       </div>
     </template>
     <template v-if="widgetConfigRef" #action>
@@ -265,6 +266,7 @@ import BalanceTrendSettingsPopover from './components/balance-trend-settings-pop
 import { useDashboardWidgetSize } from './dashboard-widget-context';
 import { useScheduledConfig } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
+import EstimatedPricesHint from './components/estimated-prices-hint.vue';
 import BalanceTrendSkeleton from './skeletons/balance-trend-skeleton.vue';
 import { isExchangeRateDriven, selectSpikeAccounts } from './balance-trend-spike-scope';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
@@ -505,6 +507,15 @@ const hasRealAssetsData = computed(
 
 // Same gating for loans; balances are negative, so check `!== 0` (not `> 0`) to detect any active loan.
 const hasLoanData = computed(() => !!balanceHistory.value && balanceHistory.value.some((i) => i.loansBalance !== 0));
+
+// The previous period's last day is what the change is measured against.
+const showEstimatedPricesHint = computed(() => {
+  const type = selectedBalanceType.value.value;
+  return (
+    (type === 'total' || type === 'portfolios') &&
+    [...(balanceHistory.value ?? []), prevPeriodBalance.value?.at(-1)].some((i) => i?.hasEstimatedPrices)
+  );
+});
 
 // Tooltip rows for vehicles/ventures/real assets/loans show when the component contributes
 // to what the user is currently viewing — either it's flowing into the Total

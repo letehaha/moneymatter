@@ -151,6 +151,22 @@ describe('components/widgets/upcoming-payments-strip', () => {
     expect(outflowIndexes({ days })).toEqual([6, 20]);
   });
 
+  test('draws a payment moved by hand once, on its new day', () => {
+    const { days } = build([
+      sub({
+        nextDueDate: '2026-10-05',
+        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+        currentPeriod: {
+          id: 'p1',
+          dueDate: '2026-10-05',
+          nominalDueDate: '2026-10-10',
+          status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
+        },
+      }),
+    ]);
+    expect(outflowIndexes({ days })).toEqual([6]);
+  });
+
   test('steps from the open period, not the first due date, after a frequency change', () => {
     const { days } = buildPaymentsStrip({
       subscriptions: [

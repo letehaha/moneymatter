@@ -14,8 +14,8 @@ import { bucketByUtcDay } from './pricing-anchor';
 // CoinGecko Demo tier only serves up to 1 year of history. Stocks (Yahoo etc.)
 // happily go back further, so keep the longer backfill for them. Extending the
 // crypto window beyond 1y requires a second data source or a paid plan.
-const STOCK_BACKFILL_YEARS = 5;
-const CRYPTO_BACKFILL_YEARS = 1;
+export const STOCK_BACKFILL_YEARS = 5;
+export const CRYPTO_BACKFILL_YEARS = 1;
 
 const syncHistoricalPricesImpl = async (securityId: string): Promise<{ count: number }> => {
   logger.info(`Starting historical price sync for securityId: ${securityId}`);

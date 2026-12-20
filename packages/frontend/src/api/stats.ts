@@ -190,6 +190,8 @@ export interface CombinedBalanceHistoryEntity {
   realAssetsBalance: number;
   loansBalance: number;
   totalBalance: number;
+  /** Set when a holding had no price that day, so `portfoliosBalance` counts it at cost. */
+  hasEstimatedPrices?: true;
 }
 
 export const getCombinedBalanceHistory = async ({ from, to }: { from?: Date; to?: Date } = {}): Promise<

@@ -16,7 +16,7 @@ Creates a new git worktree for parallel development.
 
 **Examples:**
 
-- `/worktree create fix-bug` - Creates worktree from origin/main
+- `/worktree create fix-bug` - Creates worktree from origin/dev
 - `/worktree create fix-bug from main` - Creates worktree from main branch
 - `/worktree create feature-x from develop` - Creates from develop
 
@@ -36,7 +36,7 @@ Removes a worktree and its local branch.
 
 1. Parse arguments:
    - `<branch-name>`: Required, the new branch name
-   - `<base-branch>`: Optional, defaults to `origin/main`
+   - `<base-branch>`: Optional, defaults to `origin/dev` (the integration branch)
 
 2. Determine paths:
 
@@ -106,7 +106,7 @@ git worktree list
 4. Remove worktree:
 
    ```bash
-   git worktree remove <worktree-path> --force
+   git worktree remove <worktree-path>
    ```
 
 5. Delete local branch:

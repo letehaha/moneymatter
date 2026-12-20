@@ -23,6 +23,9 @@ const createTx = async ({ excludeFromStats }: { excludeFromStats?: boolean }) =>
   });
 };
 
+const flagsOf = async ({ ids }: { ids: string[] }) =>
+  Promise.all(ids.map(async (id) => (await helpers.getTransactionById({ id, raw: true }))?.excludeFromStats));
+
 describe('excludeFromStats on the transaction write path', () => {
   it('persists the flag on create and leaves it off when the caller omits it', async () => {
     const [flagged] = await createTx({ excludeFromStats: true });
@@ -71,7 +74,7 @@ describe('excludeFromStats on the transaction write path', () => {
     expect((await helpers.getTransactionById({ id: tx.id, raw: true }))?.excludeFromStats).toBe(true);
   }, 30_000);
 
-  it('accepts the flag on a transfer leg and round-trips it', async () => {
+  it('keeps the flag the same on both legs of a transfer', async () => {
     const account = await helpers.createAccount({ raw: true });
     const destination = await helpers.createAccount({ raw: true });
 
@@ -89,18 +92,83 @@ describe('excludeFromStats on the transaction write path', () => {
       },
       raw: true,
     });
+    const ids = [base.id, opposite!.id];
 
-    expect(base.excludeFromStats).toBe(true);
-    expect(opposite!.excludeFromStats).toBe(false);
+    expect([base.excludeFromStats, opposite!.excludeFromStats]).toEqual([true, true]);
 
-    const updated = await helpers.makeRequest({
-      method: 'put',
-      url: `/transactions/${opposite!.id}`,
-      payload: { excludeFromStats: true },
+    await helpers.updateTransaction({ id: base.id, payload: { excludeFromStats: false }, raw: true });
+    expect(await flagsOf({ ids })).toEqual([false, false]);
+
+    await helpers.updateTransaction({ id: opposite!.id, payload: { excludeFromStats: true }, raw: true });
+    expect(await flagsOf({ ids })).toEqual([true, true]);
+
+    const noteEdit = await helpers.updateTransaction({ id: base.id, payload: { note: 'Card payment' } });
+    expect(noteEdit.statusCode).toBe(200);
+    expect(await flagsOf({ ids })).toEqual([true, true]);
+
+    const bulk = await helpers.bulkUpdateTransactions({
+      payload: { transactionIds: [base.id], excludeFromStats: false },
+      raw: true,
+    });
+    expect(bulk.updatedIds).toEqual([base.id]);
+    expect(await flagsOf({ ids })).toEqual([false, false]);
+
+    const [flaggedIncome] = await helpers.createTransaction({
+      payload: {
+        ...helpers.buildTransactionPayload({
+          accountId: destination.id,
+          amount: 40,
+          transactionType: TRANSACTION_TYPES.income,
+        }),
+        excludeFromStats: true,
+      },
+      raw: true,
+    });
+    const [plainExpense] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 40,
+        transactionType: TRANSACTION_TYPES.expense,
+      }),
+      raw: true,
     });
 
-    expect(updated.statusCode).toBe(200);
-    expect((await helpers.getTransactionById({ id: opposite!.id, raw: true }))?.excludeFromStats).toBe(true);
+    await helpers.linkTransactions({ payload: { ids: [[plainExpense.id, flaggedIncome.id]] }, raw: true });
+    expect(await flagsOf({ ids: [plainExpense.id, flaggedIncome.id] })).toEqual([true, true]);
+
+    const loan = await helpers.createLoan({ payload: helpers.buildCreateLoanPayload(), raw: true });
+    const { cashLeg, loanLeg } = await helpers.payLoan({ accountId: account.id, loanId: loan.id, amount: 10 });
+    const paymentIds = [cashLeg.id, loanLeg.id];
+
+    await helpers.bulkUpdateTransactions({
+      payload: { transactionIds: [loanLeg.id], excludeFromStats: true },
+      raw: true,
+    });
+    expect(await flagsOf({ ids: paymentIds })).toEqual([true, true]);
+
+    await helpers.updateTransaction({ id: cashLeg.id, payload: { excludeFromStats: false }, raw: true });
+    expect(await flagsOf({ ids: paymentIds })).toEqual([false, false]);
+
+    const [toConvert] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: account.id,
+        amount: 25,
+        transactionType: TRANSACTION_TYPES.expense,
+      }),
+      raw: true,
+    });
+
+    await helpers.bulkUpdateTransactions({
+      payload: {
+        transactionIds: [toConvert.id],
+        excludeFromStats: true,
+        transfer: { kind: 'account', accountId: destination.id },
+      },
+      raw: true,
+    });
+    const { transferId } = (await helpers.getTransactionById({ id: toConvert.id, raw: true }))!;
+    const convertedLegs = await helpers.getTransactionsByTransferId({ transferId: transferId!, raw: true });
+    expect(convertedLegs.map((leg) => leg.excludeFromStats)).toEqual([true, true]);
   }, 30_000);
 
   it('copies the flag from the main row onto its payment legs', async () => {

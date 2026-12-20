@@ -37,7 +37,11 @@ describe('Semi-monthly subscriptions and the weekend move', () => {
     const tooClose = await helpers.createSubscription({ ...paycheck, anchorDay: 1, secondAnchorDay: 5 });
     expect(tooClose.statusCode).toBe(ERROR_CODES.ValidationError);
 
-    const onMonthly = await helpers.createSubscription({ ...paycheck, frequency: SUBSCRIPTION_FREQUENCIES.monthly });
+    const onMonthly = await helpers.createSubscription({
+      ...paycheck,
+      anchorDay: undefined,
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+    });
     expect(onMonthly.statusCode).toBe(ERROR_CODES.ValidationError);
 
     // A monthly month-end payment moves to Friday and returns to the 31st.

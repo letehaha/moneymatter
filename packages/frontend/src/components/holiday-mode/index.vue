@@ -40,6 +40,7 @@ import musicUrl from '@/assets/audio/oh-tannenbaum.mp3';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { isHolidayModeEnabled as isEnabled } from '@/composable/global-state/holiday-mode';
+import { trackAnalyticsEvent } from '@/lib/posthog';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { PauseIcon, PlayIcon, TreePineIcon } from '@lucide/vue';
@@ -111,6 +112,7 @@ const toggleMusic = () => {
 
 const toggleMode = () => {
   isEnabled.value = !isEnabled.value;
+  trackAnalyticsEvent({ event: 'holiday_mode_toggled', properties: { enabled: isEnabled.value } });
   if (isEnabled.value) void playMusic();
 };
 

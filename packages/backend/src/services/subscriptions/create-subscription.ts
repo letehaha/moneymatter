@@ -24,6 +24,7 @@ import {
   assertAutoRecordConsistent,
   assertRecurrenceConsistent,
   assertSemiMonthlyDaysConsistent,
+  resolveAnchorDay,
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
@@ -44,7 +45,7 @@ interface CreateSubscriptionParams extends EntityLogoWritePayload {
   frequency: SUBSCRIPTION_FREQUENCIES;
   intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
   intervalCount?: number | null;
-  /** One of the two days of a `semi_monthly` schedule; other frequencies take it from `dueDate`. */
+  /** One of the two days of a `semi_monthly` schedule. For the others `dueDate` gives it; 31 means the last day. */
   anchorDay?: number | null;
   secondAnchorDay?: number | null;
   weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
@@ -79,7 +80,7 @@ export const createSubscription = withTransaction(
     frequency,
     intervalUnit = null,
     intervalCount = null,
-    anchorDay: semiMonthlyAnchorDay = null,
+    anchorDay: requestedAnchorDay = null,
     secondAnchorDay = null,
     weekendShift = null,
     logoDomain,
@@ -115,7 +116,7 @@ export const createSubscription = withTransaction(
     // too. A step equal to a preset is stored as that preset.
     assertRecurrenceConsistent({ frequency, intervalUnit, intervalCount });
     const recurrence = normalizeRecurrence({ frequency, intervalUnit, intervalCount });
-    assertSemiMonthlyDaysConsistent({ frequency, anchorDay: semiMonthlyAnchorDay, secondAnchorDay });
+    assertSemiMonthlyDaysConsistent({ frequency, anchorDay: requestedAnchorDay, secondAnchorDay });
     const isSemiMonthly = recurrence.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly;
 
     // Enforce the installment invariant here too (not just in the controller) so MCP
@@ -151,16 +152,9 @@ export const createSubscription = withTransaction(
       await ensureUserCurrencyConnected({ userId, currencyCode: expectedCurrencyCode });
     }
 
-    // Derive the calendar day from dueDate so recurring logic can anchor
-    // future periods to the same day-of-month without reparsing the date.
     // Semi-monthly takes both days from the user, since a clamped dueDate
     // (Nov 30 for "the last day") can't say which day it stands for.
-    let anchorDay: number | null = null;
-    if (isSemiMonthly) {
-      anchorDay = semiMonthlyAnchorDay;
-    } else if (dueDate) {
-      anchorDay = new Date(dueDate + 'T00:00:00Z').getUTCDate();
-    }
+    const anchorDay = isSemiMonthly ? requestedAnchorDay : resolveAnchorDay({ dueDate, requested: requestedAnchorDay });
 
     // The API exchanges decimals; the DECIMAL column takes a Money directly.
     // It is stored at the decimals of the currency it is billed in.

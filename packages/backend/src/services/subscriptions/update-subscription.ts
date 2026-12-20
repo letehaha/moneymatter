@@ -1,7 +1,7 @@
 import {
   type ScheduledDate,
   type ScheduleRule,
-  nextScheduledDate,
+  nextOpenOccurrence,
   normalizeRecurrence,
   occurrenceOnOrAfter,
 } from '@bt/shared/subscriptions/recurrence';
@@ -33,6 +33,7 @@ import {
   assertRecurrenceConsistent,
   assertSemiMonthlyDaysConsistent,
   findSubscriptionOrThrow,
+  resolveAnchorDay,
   validateAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
@@ -40,6 +41,7 @@ import {
   validateTagsOwnership,
 } from './helpers';
 import { assertInstallmentScheduleComplete, assertMaxOccurrencesNotBelowConsumed } from './installments';
+import { rescheduleOpenPeriod } from './reschedule-open-period';
 import { resolveOpenPeriodStatus } from './resolve-period-status';
 import { periodDateFields, periodNominalDate, scheduleRuleOf } from './schedule-rule';
 import { getSubscriptionTagIds } from './subscription-tags';
@@ -54,7 +56,7 @@ interface UpdateSubscriptionParams extends EntityLogoWritePayload {
   frequency?: SUBSCRIPTION_FREQUENCIES;
   intervalUnit?: SUBSCRIPTION_INTERVAL_UNITS | null;
   intervalCount?: number | null;
-  /** One of the two days of a `semi_monthly` schedule; other frequencies take it from `dueDate`. */
+  /** One of the two days of a `semi_monthly` schedule. For the others `dueDate` gives it; 31 means the last day. */
   anchorDay?: number | null;
   secondAnchorDay?: number | null;
   weekendShift?: SUBSCRIPTION_WEEKEND_SHIFTS | null;
@@ -77,8 +79,7 @@ interface UpdateSubscriptionParams extends EntityLogoWritePayload {
 
 /**
  * Moves the open period onto the date the current schedule gives it. With
- * `recomputeNominal` (the days changed) it is the first schedule date after the last
- * consumed period's nominal date, or on or after the anchor when none is consumed;
+ * `recomputeNominal` (the days changed) it is worked out again from the settled history;
  * otherwise only the weekend move changed, so it keeps its own nominal date.
  */
 const realignOpenPeriod = async ({
@@ -100,15 +101,17 @@ const realignOpenPeriod = async ({
       where: { subscriptionId: subscription.id, status: { [Op.notIn]: OPEN_STATUSES } },
       order: [['dueDate', 'DESC']],
     });
-    occurrence = lastConsumed
-      ? nextScheduledDate({ rule, nominal: periodNominalDate({ period: lastConsumed }), after: lastConsumed.dueDate })
-      : occurrenceOnOrAfter({ rule, date: subscription.dueDate! });
+    occurrence = nextOpenOccurrence({
+      rule,
+      dueDate: subscription.dueDate!,
+      settled: lastConsumed && {
+        nominal: periodNominalDate({ period: lastConsumed }),
+        dueDate: lastConsumed.dueDate,
+      },
+    });
   }
 
-  await openPeriod.update({
-    ...periodDateFields(occurrence),
-    status: resolveOpenPeriodStatus({ dueDate: occurrence.dueDate }),
-  });
+  await rescheduleOpenPeriod({ subscription, period: openPeriod, occurrence });
 };
 
 export const updateSubscription = withTransaction(
@@ -218,11 +221,11 @@ export const updateSubscription = withTransaction(
     }
 
     // Semi-monthly keeps the two days the user chose; a day the payload omits keeps the
-    // stored one while the subscription stays semi-monthly. Every other frequency derives
-    // anchorDay from dueDate so recurring logic can use the calendar day without reparsing
-    // the date string, and clearing the dueDate clears the anchor with it.
+    // stored one while the subscription stays semi-monthly. For the others, an omitted
+    // anchorDay must survive an unrelated edit, or "last day" (31 on Feb 28) becomes the 28th.
     const mergedFrequency = fields.frequency ?? subscription.frequency;
     const wasSemiMonthly = subscription.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly;
+    const anchorDayRequested = fields.anchorDay !== undefined;
     if (mergedFrequency === SUBSCRIPTION_FREQUENCIES.semiMonthly) {
       const storedDays = wasSemiMonthly
         ? { anchorDay: subscription.anchorDay, secondAnchorDay: subscription.secondAnchorDay }
@@ -240,9 +243,16 @@ export const updateSubscription = withTransaction(
         secondAnchorDay: fields.secondAnchorDay,
       });
       const mergedDueDate = fields.dueDate !== undefined ? fields.dueDate : subscription.dueDate;
+      const keepsStoredAnchor =
+        !anchorDayRequested &&
+        !wasSemiMonthly &&
+        subscription.anchorDay != null &&
+        mergedDueDate === subscription.dueDate;
       fields = {
         ...fields,
-        anchorDay: mergedDueDate != null ? new Date(mergedDueDate + 'T00:00:00Z').getUTCDate() : null,
+        anchorDay: keepsStoredAnchor
+          ? subscription.anchorDay
+          : resolveAnchorDay({ dueDate: mergedDueDate, requested: fields.anchorDay }),
         secondAnchorDay: null,
       };
     }
@@ -324,13 +334,12 @@ export const updateSubscription = withTransaction(
     //    the cron).
     //  - dueDate cleared to null: the subscription becomes detection-only, so drop any
     //    open period (nothing left to fall due).
-    //  - semi-monthly days or the weekend move changed: the open period moves to the
-    //    date the new schedule gives it, recomputed from nominal dates so a period
-    //    already paid on a moved date is never opened again.
+    //  - payment days or the weekend move changed: the open period moves to the date
+    //    the new schedule gives it, replacing a move by hand.
     const rule = scheduleRuleOf({ subscription });
     const isSemiMonthly = subscription.frequency === SUBSCRIPTION_FREQUENCIES.semiMonthly;
     const daysChanged =
-      (isSemiMonthly || wasSemiMonthly) &&
+      (isSemiMonthly || wasSemiMonthly || anchorDayRequested) &&
       (subscription.anchorDay !== previousDays.anchorDay ||
         subscription.secondAnchorDay !== previousDays.secondAnchorDay);
     const weekendShiftChanged = subscription.weekendShift !== previousWeekendShift;
@@ -349,10 +358,7 @@ export const updateSubscription = withTransaction(
       const occurrence = occurrenceOnOrAfter({ rule, date: fields.dueDate! });
 
       if (openPeriod) {
-        await openPeriod.update({
-          ...periodDateFields(occurrence),
-          status: resolveOpenPeriodStatus({ dueDate: occurrence.dueDate }),
-        });
+        await rescheduleOpenPeriod({ subscription, period: openPeriod, occurrence });
       } else {
         const existingPeriodCount = await SubscriptionPeriods.count({ where: { subscriptionId: id } });
 

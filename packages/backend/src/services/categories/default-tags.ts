@@ -28,8 +28,7 @@ export async function attachDefaultTagIds<T extends { id: RecordId; userId: numb
 }
 
 /**
- * The one server-side apply of category default tags: rows the AI just categorized get
- * the tags of categories that opted in. Add-only merge via `addTagsToTransactions`.
+ * Rows the AI just categorized get the default tags of categories that opted in. Add-only merge via `addTagsToTransactions`.
  */
 export async function applyCategoryDefaultTagsOnAiCategorization({
   userId,

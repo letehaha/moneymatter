@@ -2,6 +2,9 @@ import TransactionTags from '@models/transaction-tags.model';
 import { DOMAIN_EVENTS, eventBus } from '@services/common/event-bus';
 import { redirectLegsToMains, syncLegsOfMains } from '@services/transactions/payment-legs';
 
+// Same cap as `tagIds` in the transactions controller schemas: a row above it fails every later edit.
+export const MAX_TRANSACTION_TAGS = 20;
+
 /**
  * Add-only tag merge for rule-driven tagging (payee / category defaults): existing tags on
  * the rows are never removed, duplicates are skipped via the `TransactionTags` composite PK.
