@@ -119,6 +119,7 @@
               :max-level="MAX_CATEGORIES_NESTING"
               :current-level="1"
               :active-category-id="selectedCategoryId"
+              :tags="tags"
               show-actions
               :draggable="isOrganizing"
               :dragged-category-id="draggedCategory?.id ?? null"
@@ -216,7 +217,7 @@ import { cn } from '@/lib/utils';
 import SettingsPage from '@/pages/settings/components/settings-page.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
 import { ROUTES_NAMES } from '@/routes';
-import { useCategoriesStore } from '@/stores';
+import { useCategoriesStore, useTagsStore } from '@/stores';
 import { buildCategoriesObjectGraph, findFormattedCategoryById } from '@/stores/categories/helpers';
 import {
   CATEGORY_ORDER_ROOT_KEY,
@@ -253,6 +254,12 @@ const categoriesStore = useCategoriesStore();
 const { addErrorNotification, addSuccessNotification } = useNotificationCenter();
 
 const { ownCategories, categoriesMap, categoryOrder } = storeToRefs(categoriesStore);
+
+// The tags store isn't populated app-wide, and the rows render tag names from it.
+const tagsStore = useTagsStore();
+const { tags } = storeToRefs(tagsStore);
+if (!tagsStore.isFetched) tagsStore.loadTags();
+
 const { patchAsync: patchSettings } = useUserSettings();
 
 const expandedCategories = ref<string[]>([]);

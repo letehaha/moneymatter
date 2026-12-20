@@ -60,6 +60,9 @@
 
             <CategoryCircle :category="cat" />
             <span :class="cn('truncate', isInArchive(cat) && 'text-muted-foreground')">{{ cat.name }}</span>
+            <span v-if="cat.defaultTagIds.length" class="shrink-0">
+              <TagsIndicator :tags="categoryTags({ category: cat })" />
+            </span>
             <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
               {{ t('common.labels.system') }}
             </span>
@@ -155,6 +158,7 @@
             :current-level="currentLevel + 1"
             :active-category-id="activeCategoryId"
             :show-actions="showActions"
+            :tags="tags"
             :draggable="draggable"
             :dragged-category-id="draggedCategoryId"
             :drop-error="dropError"
@@ -183,9 +187,10 @@
 import { type CategoryDropPosition, FormattedCategory } from '@/common/types';
 import CategoryCircle from '@/components/common/category-circle.vue';
 import ResponsiveMenu from '@/components/common/responsive-menu.vue';
+import TagsIndicator from '@/components/common/tags-indicator.vue';
 import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
-import { CATEGORY_TYPES } from '@bt/shared/types';
+import { CATEGORY_TYPES, TagModel } from '@bt/shared/types';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -228,12 +233,15 @@ const props = withDefaults(
     dropError?: (params: { target: FormattedCategory; depth: number; position: CategoryDropPosition }) => string | null;
     /** These rows sit under an archived category, so they are archived with it. */
     parentArchived?: boolean;
+    /** Tag definitions used to render the default tags assigned to each category. */
+    tags?: TagModel[];
   }>(),
   {
     showActions: false,
     draggable: false,
     draggedCategoryId: null,
     parentArchived: false,
+    tags: () => [],
   },
 );
 
@@ -261,6 +269,10 @@ const reportedErrorId = ref<string | null>(null);
 const isInArchive = (category: FormattedCategory) => props.parentArchived || category.isArchived;
 
 const canAddSubcategory = computed(() => props.currentLevel < props.maxLevel);
+
+const tagsMap = computed(() => new Map(props.tags.map((tag) => [tag.id, tag])));
+const categoryTags = ({ category }: { category: FormattedCategory }) =>
+  category.defaultTagIds.flatMap((id) => tagsMap.value.get(id) ?? []);
 
 const handleCategoryClick = (category: FormattedCategory) => {
   if (category.subCategories.length) {
