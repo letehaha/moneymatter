@@ -18,9 +18,9 @@ const schema = z.object({
       originAmount: z.preprocess((val) => (val ? Number(val) : undefined), z.number().positive().optional()),
       accountId: recordId().optional(),
       includeRefundedAmount: booleanQuery().optional(),
-      // Role of the requested transaction relative to the candidates: 'refund' lists rows it
-      // could refund, 'original' lists rows that could refund it. Without it the pivot bounds
-      // decide per row, and without those too 'refund' is assumed.
+      // Role of the requested transaction relative to the candidates: 'refund' lists earlier rows
+      // it could refund, 'original' lists later rows that could refund it. Without it the pivot
+      // bounds decide per row, and without those too 'refund' is assumed.
       refundRole: z.enum(['refund', 'original']).optional(),
       refundPivotFrom: dateBound({ precision: 'datetime' }).optional(),
       refundPivotTo: dateBound({ precision: 'datetime' }).optional(),
