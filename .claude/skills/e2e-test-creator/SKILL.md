@@ -127,7 +127,9 @@ Every `it` pays the global `beforeEach` in `setupIntegrationTests.ts`: Redis flu
 
 ## Key Rules
 
-### NEVER call services directly
+### Never call the service under test directly
+
+The behavior being tested always goes through a real endpoint call. Direct service or model calls are fine only for setup and state the tested endpoint isn't responsible for; prefer a helper when one exists.
 
 ```typescript
 // WRONG
@@ -158,7 +160,7 @@ expect(res.statusCode).toBe(404);
 
 ### Money amounts
 
-- Create with **cents**: `expectedAmount: 1599` (= $15.99)
+- Send **decimals**: `expectedAmount: 15.99`
 - API responses return **decimals**: `expect(result.amount).toBe(15.99)`
 
 ### Test data setup
@@ -202,7 +204,7 @@ describe('Subscriptions Summary', () => {
         helpers.createSubscription({
           name: 'Netflix',
           type: SUBSCRIPTION_TYPES.subscription,
-          expectedAmount: 1500,
+          expectedAmount: 15,
           expectedCurrencyCode: global.BASE_CURRENCY_CODE,
           frequency: SUBSCRIPTION_FREQUENCIES.monthly,
           startDate: '2025-01-01',
@@ -211,7 +213,7 @@ describe('Subscriptions Summary', () => {
         helpers.createSubscription({
           name: 'Electricity',
           type: SUBSCRIPTION_TYPES.bill,
-          expectedAmount: 10000,
+          expectedAmount: 100,
           expectedCurrencyCode: global.BASE_CURRENCY_CODE,
           frequency: SUBSCRIPTION_FREQUENCIES.monthly,
           startDate: '2025-01-01',

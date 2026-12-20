@@ -62,14 +62,14 @@ Spawn the reviewers selected in step 1a using the `Agent` tool **in a single mes
 
 **General reviewers:**
 
-| Name                    | subagent_type                             | Role                                                                                                                      |
-| ----------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `code-simplifier`       | `pr-review-toolkit:code-simplifier`       | Reuse opportunities, unnecessary complexity, dead code                                                                    |
-| `code-reviewer`         | `pr-review-toolkit:code-reviewer`         | Project guidelines, style, best practices, naming, architecture                                                           |
-| `test-analyzer`         | `pr-review-toolkit:pr-test-analyzer`      | Test coverage quality, missing tests, edge cases                                                                          |
-| `silent-failure-hunter` | `pr-review-toolkit:silent-failure-hunter` | Silent failures, swallowed errors, bad fallbacks, missing error handling                                                  |
-| `type-analyzer`         | `pr-review-toolkit:type-design-analyzer`  | Type design quality, encapsulation, invariant expression                                                                  |
-| `architecture-analyzer` | `general-purpose`                         | Architecture deepening opportunities — invoke the `improve-codebase-architecture` skill and apply it to the changed files |
+| Name                    | subagent_type           | Role                                                                                                                      |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `code-simplifier`       | `code-simplifier`       | Reuse opportunities, unnecessary complexity, dead code                                                                    |
+| `code-reviewer`         | `code-change-reviewer`  | Project guidelines, style, best practices, naming, architecture                                                           |
+| `test-analyzer`         | `test-analyzer`         | Test coverage quality, missing tests, edge cases                                                                          |
+| `silent-failure-hunter` | `silent-failure-hunter` | Silent failures, swallowed errors, bad fallbacks, missing error handling                                                  |
+| `type-analyzer`         | `type-analyzer`         | Type design quality, encapsulation, invariant expression                                                                  |
+| `architecture-analyzer` | `general-purpose`       | Architecture deepening opportunities — invoke the `improve-codebase-architecture` skill and apply it to the changed files |
 
 **Note for `architecture-analyzer`:** its prompt must explicitly instruct it to invoke the `improve-codebase-architecture` skill via the `Skill` tool first, then scope the resulting analysis to the changed files only (not the whole codebase). Findings should focus on architectural deepening opportunities introduced or worsened by the diff.
 

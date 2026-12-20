@@ -5,7 +5,9 @@
 
 ## Testing Patterns
 
-**CRITICAL**: E2E tests in this project NEVER call services directly. They ONLY make HTTP endpoint calls through the test helpers.
+E2E tests exercise the behavior under test through real HTTP endpoint calls, made with the test helpers. Never call a service directly for the behavior being tested.
+
+Direct service or model calls are allowed only for setup and state the tested endpoint isn't responsible for, such as seeding rows that no endpoint creates. Prefer a helper when one exists.
 
 Examples:
 
@@ -14,11 +16,11 @@ Examples:
 - ❌ WRONG: `await someService.doSomething()`
 - ✅ CORRECT: `await helpers.makeRequestToEndpoint()`
 
-Always test through the actual API endpoints to ensure full integration testing.
+The WRONG examples are wrong because the service call is the behavior under test.
 
 **E2E cost: cover several cases per `it`.** Every `it` truncates the DB and re-seeds the user, so don't add an `it` per case. Merge cases that can share setup (empty state → create → happy path → filters). `it.each` doesn't help. See "Cover several cases per `it`" in `.claude/skills/e2e-test-creator/SKILL.md`.
 
-**CRITICAL: E2E Tests Required for New Backend Endpoints**
+**E2E Tests Required for New Backend Endpoints**
 
 - Every new backend endpoint (route + controller + service) **MUST** include an e2e test before the work is considered complete.
 - **Auto-trigger**: After implementing a new endpoint, automatically write e2e tests as the next step – don't wait to be asked.
@@ -30,17 +32,17 @@ Always test through the actual API endpoints to ensure full integration testing.
 
 - When a bug is reported, do **NOT** start by trying to fix it.
 - **First**, write a test that reproduces the bug (the test should fail) if it's suitable. For backend use e2e tests, for frontend if it's a util/composable write unit-test.
-- **Then**, use subagents to fix the bug and prove it with a passing test.
+- **Then** fix the bug and prove it with the passing test. Delegate the fix only when it is large and independent enough to repay a subagent's start-up reading.
 
-**CRITICAL: Running Tests**
+**Running Tests**
 
 - **Run e2e tests automatically** after implementing changes that affect backend logic (new endpoints, bug fixes, refactors). Do not wait for user confirmation – just run them.
-- **NEVER** use `npx jest` directly. Always use the npm scripts.
-- **ALWAYS** use the `test-runner` subagent to run tests. The main agent must NEVER run tests directly.
+- Never use `npx jest` directly. Always use the npm scripts.
+- Always use the `test-runner` subagent to run tests. The main agent must never run tests directly.
 - Backend e2e tests: `npm run test:e2e` from `packages/backend/`
 - To run a specific test file: `npm run test:e2e -- --testPathPattern='<pattern>'`
 - Example: `npm run test:e2e -- --testPathPattern='subscriptions/subscriptions.e2e'`
-- **NEVER** run e2e tests in parallel (no concurrent test-runner agents for e2e). The Docker-based test environment does not support parallel runs. To test multiple files, combine them in a single `--testPathPattern` regex.
+- Never run e2e tests in parallel (no concurrent test-runner agents for e2e). The Docker-based test environment does not support parallel runs. To test multiple files, combine them in a single `--testPathPattern` regex.
 - Example (multiple files): `npm run test:e2e -- --testPathPattern='subscriptions/(subscriptions|matching-disambiguation).e2e'`
 
 Other instructions:
@@ -63,13 +65,12 @@ Other instructions:
      - Function calls with specific argument patterns
      - Class/interface definitions matching criteria
      - Conditionals without certain clauses (e.g., `if` without `else`)
-   - **i18n migrations**: Distinguishing user-facing text from technical strings
-     - Finds `<h1>Welcome</h1>` (needs i18n) vs `console.log('debug')` (doesn't)
-     - Locates strings not wrapped in `$t()` or `t()`
    - **Refactoring**: Renaming/restructuring based on syntax tree
    - **Context-aware searches**: Code in specific syntactic positions
 
-   **Use grep when:**
+   Run it on `.ts` files. The repo has no `sgconfig.yml` that maps `.vue` to a language, so ast-grep skips `.vue` files; use fff there.
+
+   **Use the fff MCP tools (`mcp__fff__grep`, `mcp__fff__multi_grep`, `mcp__fff__find_files`) when:** (subagents without them use Grep and Glob)
    - Simple literal searches (variable names, specific constants)
    - Cross-file-type searches (markdown, JSON, configs, code)
    - Exploratory searches (don't know exact structure yet)
@@ -78,17 +79,10 @@ Other instructions:
    **Examples:**
 
    ```bash
-   # ❌ Use ast-grep instead
-   grep -r "useState" --include="*.tsx"  # Finds in comments, strings
+   # Every call to useMutation: ast-grep (a text search also matches comments and strings)
+   ast-grep --pattern 'useMutation($$$)' packages/frontend/src
 
-   # ✅ Use ast-grep for structural search
-   ast-grep --pattern 'useState($$$)' src/**/*.tsx
-
-   # ✅ Use grep for simple search
-   grep -r "API_ENDPOINT" --include="*.ts"
-
-   # ✅ Use ast-grep for i18n
-   ast-grep --pattern '<button>$TEXT</button>' src/**/*.vue
+   # Every mention of API_ENDPOINT: mcp__fff__grep with the query '*.ts API_ENDPOINT'
    ```
 
 6. **Money Convention: `Money` class everywhere, decimals in the DB, API and Frontend**
@@ -116,20 +110,20 @@ Other instructions:
    - If a string's wording is non-obvious (e.g., domain terminology, formal vs. casual tone), ask the user for the copy before delegating to the subagent.
 8. For Chrome extenstion use Brave browser, not Chrome
 9. **Frontend env vars (`VITE_*`) must also be added to CI** – they are inlined at build time. Add as input + envkey in `.github/actions/frontend-docker-build/action.yml`, then pass the secret in `.github/workflows/image-to-docker-hub.yml`.
-10. **CRITICAL: No Git Commits or Pushes**
-    - **NEVER** run `git commit`, `git push`, or any command that creates commits or pushes to remote.
+10. **No Git Commits or Pushes**
+    - Never run `git commit`, `git push`, or any command that creates commits or pushes to remote.
     - The user manages all git operations themselves. No exceptions.
-11. **CRITICAL: Migrations – Modify Existing Before Creating New**
-    - **NEVER** create a new migration file if you can modify an existing one that was created during the current development process and has **not been merged to `dev`** yet.
+11. **Migrations – Modify Existing Before Creating New**
+    - Never create a new migration file if you can modify an existing one that was created during the current development process and has **not been merged to `dev`** yet.
     - Check the current branch's unmerged migrations first (`git log dev..HEAD` or git status for new files). If the change logically belongs in an existing unmerged migration, update that migration instead of adding a new one.
     - Only create a separate migration when the existing one is already on `dev` or when the changes are genuinely unrelated.
     - `dev`, not `main`, is the line: once a migration is on `dev` it has run against other developers' and previews' databases, so amending it leaves those databases silently diverged from the file.
-12. **VERY IMPORTANT: Stop Early When Stuck**
-    - If something doesn't work as expected during implementation, you are allowed **1–2 attempts** to fix it.
-    - After that – **STOP**. Do NOT keep trying workarounds, custom scripts, eval hacks, or speculative fixes.
+12. **Stop Early When Stuck**
+    - Stop after **two failed attempts at the same idea**, or as soon as you have no new evidence to follow. Trying a different cause is fine when something you observed (an error, a log, a test result) points to it.
+    - Once you stop, do not keep trying workarounds, custom scripts, eval hacks, or speculative fixes.
     - Instead, **describe the problem to the user** and ask what to do next.
     - This applies to debugging, unexpected behavior, failing builds, type errors you can't resolve, etc.
-    - Burning tokens on a long chain of guesses almost never helps. Asking the user is always better.
+    - Burning tokens on a long chain of guesses almost never helps. Asking the user is better than guessing.
 13. **Frontend Responsive Design: Container Width, Not Screen Width**
     - Most pages render inside a layout with a persistent sidebar, so the **content container is much narrower than the viewport** (e.g., a 768px screen leaves ~500px for content). Viewport-based breakpoints (`md:`, `lg:`, `@media (min-width: 768px)`, `window.innerWidth`, etc.) therefore fire at the wrong moments and produce broken layouts.
     - **Default to container-based responsiveness**: use Tailwind's container queries (`@container` + `@sm:`, `@md:`, `@lg:` variants), CSS `@container` queries, or `ResizeObserver` on the component's wrapper. Mark the nearest layout wrapper with `@container` so children can react to its actual width.
