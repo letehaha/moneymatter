@@ -53,7 +53,8 @@ const { t } = useI18n();
 const { format } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 
-const title = computed(() => format(parseISO(props.dayKey), 'EEEE, d MMMM'));
+const date = computed(() => parseISO(props.dayKey));
+const title = computed(() => format(date.value, 'EEEE, d MMMM'));
 const isFuture = computed(() => props.dayKey > props.todayKey);
 const isFeed = computed(() => props.variant === 'feed');
 
@@ -93,7 +94,7 @@ const dayTotal = computed(() =>
   <div class="flex flex-col gap-3">
     <DayHeader
       v-if="isFeed"
-      :date="parseISO(dayKey)"
+      :date="date"
       :total="isItemsLoading ? undefined : (dayTotal ?? undefined)"
       :currency-code="currencyCode ?? undefined"
       class="top-[calc(var(--header-height)+var(--feed-sticky-offset,0px))] -mx-2"

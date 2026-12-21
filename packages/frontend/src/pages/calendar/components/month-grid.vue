@@ -77,6 +77,15 @@ const bars = computed(() =>
         layoutWeekEvents({ events: props.events, weekKeys }).map((bar) => ({ ...bar, row })),
       ),
 );
+const NO_ITEMS: CalendarItem[] = [];
+const NO_EVENTS: CalendarEvent[] = [];
+// Built once per data change: a drag re-renders the grid every frame and must not hand each cell new arrays.
+const eventsByDay = computed(
+  () =>
+    new Map(
+      cells.value.map((cell) => [cell.dayKey, eventsOnDay({ events: props.events, dayKey: cell.dayKey })] as const),
+    ),
+);
 const lanesByRow = computed(() =>
   weekRows.value.map((_, row) =>
     bars.value.reduce((lanes, bar) => (bar.row === row ? Math.max(lanes, bar.lane + 1) : lanes), 0),
@@ -155,116 +164,137 @@ const gridStyle = computed(() =>
 const isRowHidden = ({ index }: { index: number }) =>
   props.compact && weekOnly.value && !isSwiping.value && Math.floor(index / DAYS_IN_WEEK) !== selectedRow.value;
 const motionClass = computed(() => !isSwiping.value && 'duration-300 ease-out motion-reduce:transition-none');
+
+// The grid keeps the week row's footprint and opens as a panel over what follows, so the page never re-lays out while it moves.
+const weekdaysRef = ref<HTMLElement | null>(null);
+const { height: weekdaysHeight } = useElementSize(weekdaysRef, undefined, { box: 'border-box' });
+const { height: handleHeight } = useElementSize(handleRef, undefined, { box: 'border-box' });
+const footprintStyle = computed(() =>
+  isCollapsing.value ? { height: `${weekdaysHeight.value + rowHeight.value + handleHeight.value}px` } : undefined,
+);
+const isPanelRaised = computed(() => !weekOnly.value || isSwiping.value);
 </script>
 
 <template>
-  <div :class="cn('flex flex-col', compact && 'px-2 pb-1')">
-    <div :class="cn('grid grid-cols-7', !compact && 'border-border border-b')">
-      <div
-        v-for="(weekday, index) in weekdayLabels"
-        :key="index"
-        :class="
-          cn(
-            'text-foreground/80 flex items-center gap-1.5 text-sm font-semibold uppercase',
-            compact ? 'justify-center py-1.5' : 'px-2 py-2.5',
-            weekday.isToday && 'text-primary-text',
-          )
-        "
-      >
-        {{ weekday.label }}
-        <span v-if="weekday.isToday && !compact" class="bg-primary size-1.5 rounded-full" aria-hidden="true" />
-      </div>
-    </div>
-
+  <div :class="cn('flex flex-col', compact && 'relative')" :style="footprintStyle">
     <div
-      :class="cn('flex flex-col', compact ? ['overflow-hidden transition-[height]', motionClass] : 'flex-1')"
-      ref="viewportRef"
-      :style="viewportStyle"
+      :class="
+        cn(
+          'flex flex-1 flex-col',
+          compact && 'bg-card px-2',
+          isCollapsing && 'absolute inset-x-0 top-0 z-10',
+          isPanelRaised && compact && 'border-border rounded-b-xl border-b shadow-lg',
+          compact && !weekOnly && 'touch-none',
+        )
+      "
     >
-      <div
-        ref="gridRef"
-        :class="
-          cn(
-            'grid auto-rows-fr grid-cols-7',
-            compact ? ['shrink-0 transition-transform', motionClass] : 'flex-1',
-            !compact && 'bg-border gap-px',
-          )
-        "
-        :style="gridStyle"
-      >
+      <div ref="weekdaysRef" :class="cn('grid grid-cols-7', !compact && 'border-border border-b')">
         <div
-          v-for="(cell, index) in cells"
-          :key="cell.dayKey"
-          :class="cn(!compact && 'bg-card')"
-          :style="
-            compact
-              ? undefined
-              : { gridRow: Math.floor(index / DAYS_IN_WEEK) + 1, gridColumn: (index % DAYS_IN_WEEK) + 1 }
-          "
-          :inert="isRowHidden({ index })"
-        >
-          <DayCell
-            :day="cell.day"
-            :day-key="cell.dayKey"
-            :events="eventsOnDay({ events, dayKey: cell.dayKey })"
-            :event-lanes="lanesByRow[Math.floor(index / DAYS_IN_WEEK)]"
-            :has-tracker-row="compact && hasTrackers"
-            :is-week-start="index % DAYS_IN_WEEK === 0"
-            :is-week-end="index % DAYS_IN_WEEK === DAYS_IN_WEEK - 1"
-            :items="itemsByDay.get(cell.dayKey) ?? []"
-            :balance="balanceByDay.get(cell.dayKey) ?? null"
-            :currency-code="currencyCode"
-            :base-currency-code="baseCurrencyCode"
-            :is-balance-alarming="isBalanceAlarming"
-            :is-balance-loading="isBalanceLoading"
-            :is-items-loading="isItemsLoading"
-            :is-outside-month="cell.isOutsideMonth"
-            :is-today="cell.dayKey === todayKey"
-            :is-future="cell.dayKey > todayKey"
-            :is-selected="cell.dayKey === selectedDayKey"
-            :compact="compact"
-            @select="emit('select', cell.dayKey)"
-          />
-        </div>
-        <div
-          v-for="bar in bars"
-          :key="`${bar.row}:${bar.key}`"
-          aria-hidden="true"
+          v-for="(weekday, index) in weekdayLabels"
+          :key="index"
           :class="
             cn(
-              'bg-card pointer-events-none z-10 min-w-0 self-start overflow-hidden',
-              bar.continuesBefore ? 'rounded-l-none' : 'ml-1 rounded-l-md',
-              bar.continuesAfter ? 'rounded-r-none' : 'mr-1 rounded-r-md',
+              'text-foreground/80 flex items-center gap-1.5 text-sm font-semibold uppercase',
+              compact ? 'justify-center py-0.5 text-xs' : 'px-2 py-2.5',
+              weekday.isToday && 'text-primary-text',
             )
           "
-          :style="barStyle({ bar })"
         >
-          <span
-            :class="
-              cn(
-                'flex h-full min-w-0 items-center gap-1 px-1.5 text-xs font-medium',
-                EVENT_KIND_STYLE[bar.event.kind].tint,
-              )
-            "
-          >
-            <EventGlyph :event="bar.event" class="size-3.5" />
-            <span class="truncate">{{ eventName({ event: bar.event }) }}</span>
-          </span>
+          {{ weekday.label }}
+          <span v-if="weekday.isToday && !compact" class="bg-primary size-1.5 rounded-full" aria-hidden="true" />
         </div>
       </div>
-    </div>
 
-    <div v-if="compact" ref="handleRef" class="flex touch-none! justify-center select-none">
-      <Button
-        variant="ghost"
-        size="sm"
-        class="h-5 w-16"
-        :aria-label="$t(weekOnly ? 'calendar.grid.showMonth' : 'calendar.grid.showWeek')"
-        :aria-expanded="!weekOnly"
-        @click="toggleWeekOnly"
+      <div
+        :class="cn('flex flex-col', compact ? ['overflow-hidden transition-[height]', motionClass] : 'flex-1')"
+        ref="viewportRef"
+        :style="viewportStyle"
       >
-        <span class="bg-muted-foreground/40 h-1 w-9 rounded-full" aria-hidden="true" />
-      </Button>
+        <div
+          ref="gridRef"
+          :class="
+            cn(
+              'grid auto-rows-fr grid-cols-7',
+              compact ? ['shrink-0 transition-transform', motionClass] : 'flex-1',
+              !compact && 'bg-border gap-px',
+            )
+          "
+          :style="gridStyle"
+        >
+          <div
+            v-for="(cell, index) in cells"
+            :key="cell.dayKey"
+            :class="cn(!compact && 'bg-card')"
+            :style="
+              compact
+                ? undefined
+                : { gridRow: Math.floor(index / DAYS_IN_WEEK) + 1, gridColumn: (index % DAYS_IN_WEEK) + 1 }
+            "
+            :inert="isRowHidden({ index })"
+          >
+            <DayCell
+              :day="cell.day"
+              :day-key="cell.dayKey"
+              :events="eventsByDay.get(cell.dayKey) ?? NO_EVENTS"
+              :event-lanes="lanesByRow[Math.floor(index / DAYS_IN_WEEK)]"
+              :has-tracker-row="compact && hasTrackers"
+              :is-week-start="index % DAYS_IN_WEEK === 0"
+              :is-week-end="index % DAYS_IN_WEEK === DAYS_IN_WEEK - 1"
+              :items="itemsByDay.get(cell.dayKey) ?? NO_ITEMS"
+              :balance="balanceByDay.get(cell.dayKey) ?? null"
+              :currency-code="currencyCode"
+              :base-currency-code="baseCurrencyCode"
+              :is-balance-alarming="isBalanceAlarming"
+              :is-balance-loading="isBalanceLoading"
+              :is-items-loading="isItemsLoading"
+              :is-outside-month="cell.isOutsideMonth"
+              :is-today="cell.dayKey === todayKey"
+              :is-future="cell.dayKey > todayKey"
+              :is-selected="cell.dayKey === selectedDayKey"
+              :compact="compact"
+              @select="emit('select', cell.dayKey)"
+            />
+          </div>
+          <div
+            v-for="bar in bars"
+            :key="`${bar.row}:${bar.key}`"
+            aria-hidden="true"
+            :class="
+              cn(
+                'bg-card pointer-events-none z-10 min-w-0 self-start overflow-hidden',
+                bar.continuesBefore ? 'rounded-l-none' : 'ml-1 rounded-l-md',
+                bar.continuesAfter ? 'rounded-r-none' : 'mr-1 rounded-r-md',
+              )
+            "
+            :style="barStyle({ bar })"
+          >
+            <span
+              :class="
+                cn(
+                  'flex h-full min-w-0 items-center gap-1 px-1.5 text-xs font-medium',
+                  EVENT_KIND_STYLE[bar.event.kind].tint,
+                )
+              "
+            >
+              <EventGlyph :event="bar.event" class="size-3.5" />
+              <span class="truncate">{{ eventName({ event: bar.event }) }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="compact" ref="handleRef" class="flex touch-none! justify-center pb-1 select-none">
+        <Button
+          variant="ghost"
+          size="sm"
+          class="h-5 w-16"
+          :aria-label="$t(weekOnly ? 'calendar.grid.showMonth' : 'calendar.grid.showWeek')"
+          :aria-expanded="!weekOnly"
+          @click="toggleWeekOnly"
+        >
+          <span class="bg-muted-foreground/40 h-1 w-9 rounded-full" aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   </div>
 </template>

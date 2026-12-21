@@ -16,6 +16,9 @@
     :mobile-drawer-title="$t('fields.accountMultiSelect.title')"
     @clear="clearSelection"
   >
+    <template v-if="$slots.trigger" #trigger>
+      <slot name="trigger" />
+    </template>
     <ScrollArea class="max-h-[70dvh] md:max-h-80" viewport-class="max-h-[70dvh] md:max-h-80">
       <ListboxContent class="p-2">
         <div v-if="isLoading" class="text-muted-foreground py-4 text-center text-sm">

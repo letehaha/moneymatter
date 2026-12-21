@@ -4,17 +4,20 @@ import { type Day, addMonths, endOfMonth, parseISO } from 'date-fns';
 import { type Ref, computed, ref } from 'vue';
 
 import { eventKey } from './calendar-events';
-import { buildFeedRanges } from './calendar-feed';
+import { buildFeedRanges, getLoadedWindow } from './calendar-feed';
 import { toDayKey } from './calendar-items';
 import { MONTHS_AHEAD_LIMIT } from './calendar-navigation';
 import { calendarEventsQuery, calendarOccurrencesQuery, calendarTransactionsQuery } from './use-calendar-data';
+
+/** Months fetched before the anchor up front and on each `loadEarlier`, so a fast scroll up rarely outruns them. */
+const EARLIER_MONTHS_STEP = 3;
 
 const dedupe = <T>({ lists, keyOf }: { lists: T[][]; keyOf: (item: T) => string }): T[] => [
   ...new Map(lists.flat().map((item) => [keyOf(item), item])).values(),
 ];
 
 /**
- * The data of a feed that starts on `anchorKey` and grows by one month each time `loadMore` runs.
+ * The data of a feed around `anchorKey`: `loadMore` adds one month after it, `loadEarlier` `EARLIER_MONTHS_STEP` before it.
  * Each month loads its grid range with the grid's own queries, so the two share the cache.
  */
 export const useCalendarFeed = ({
@@ -30,14 +33,21 @@ export const useCalendarFeed = ({
   weekStartsOn: Ref<Day>;
   enabled: Ref<boolean>;
 }) => {
-  const grown = ref({ anchorKey: anchorKey.value, monthCount: 1 });
-  const monthCount = computed(() => (grown.value.anchorKey === anchorKey.value ? grown.value.monthCount : 1));
+  const grown = ref({ anchorKey: anchorKey.value, monthsBefore: EARLIER_MONTHS_STEP, monthCount: 1 });
+  const isSameAnchor = computed(() => grown.value.anchorKey === anchorKey.value);
+  const monthsBefore = computed(() => (isSameAnchor.value ? grown.value.monthsBefore : EARLIER_MONTHS_STEP));
+  const monthCount = computed(() => (isSameAnchor.value ? grown.value.monthCount : 1));
 
   const lastNavigableKey = computed(() =>
     toDayKey({ date: endOfMonth(addMonths(parseISO(todayKey.value), MONTHS_AHEAD_LIMIT)) }),
   );
   const ranges = computed(() =>
-    buildFeedRanges({ anchorKey: anchorKey.value, monthCount: monthCount.value, weekStartsOn: weekStartsOn.value }),
+    buildFeedRanges({
+      anchorKey: anchorKey.value,
+      monthsBefore: monthsBefore.value,
+      monthCount: monthCount.value,
+      weekStartsOn: weekStartsOn.value,
+    }),
   );
   const hasScope = computed(() => enabled.value && scopeAccountIds.value.length > 0);
 
@@ -77,26 +87,33 @@ export const useCalendarFeed = ({
       eventQueries.value[index],
     ].filter((query) => !!query);
 
-  /** Months load in order, so the feed only shows those whose earlier months are in too. */
-  const loadedCount = computed(() => {
-    const index = ranges.value.findIndex((_, rangeIndex) =>
-      rangeQueries({ index: rangeIndex }).some((query) => query.data === undefined),
-    );
-    return index === -1 ? ranges.value.length : index;
-  });
-  const pick = <T>({ results }: { results: { data?: T }[] }) =>
-    results.slice(0, loadedCount.value).map((result) => result.data);
+  const isRangeLoaded = ({ index }: { index: number }) =>
+    rangeQueries({ index }).every((query) => query.data !== undefined);
+  const isRangeError = ({ index }: { index: number }) => rangeQueries({ index }).some((query) => query.isError);
 
-  const isError = computed(
-    () =>
-      loadedCount.value < ranges.value.length &&
-      rangeQueries({ index: loadedCount.value }).some((query) => query.isError),
+  const loadedWindow = computed(() =>
+    getLoadedWindow({
+      loaded: ranges.value.map((_, index) => isRangeLoaded({ index })),
+      anchorIndex: monthsBefore.value,
+    }),
+  );
+  const loadedStart = computed(() => loadedWindow.value.start);
+  const loadedEnd = computed(() => loadedWindow.value.end);
+  const isAnchorLoaded = computed(() => loadedEnd.value > monthsBefore.value);
+  const pick = <T>({ results }: { results: { data?: T }[] }) =>
+    results.slice(loadedStart.value, loadedEnd.value).map((result) => result.data);
+
+  const isError = computed(() => loadedEnd.value < ranges.value.length && isRangeError({ index: loadedEnd.value }));
+  const isEarlierError = computed(
+    () => isAnchorLoaded.value && loadedStart.value > 0 && isRangeError({ index: loadedStart.value - 1 }),
   );
   const hasMore = computed(() => ranges.value.at(-1)!.monthEndKey < lastNavigableKey.value);
 
   return {
     /** `yyyy-MM-dd` up to which every day's data is in; null until the first month loads. */
-    loadedToKey: computed(() => (loadedCount.value ? ranges.value[loadedCount.value - 1]!.toKey : null)),
+    loadedToKey: computed(() => (isAnchorLoaded.value ? ranges.value[loadedEnd.value - 1]!.toKey : null)),
+    /** `yyyy-MM-dd` from which every day's data is in, once the anchor's month loads. */
+    loadedFromKey: computed(() => ranges.value[loadedStart.value]!.fromKey),
     transactions: computed(() =>
       dedupe<TransactionModel>({
         lists: pick({ results: transactionQueries.value }).map((data) => data?.rows ?? []),
@@ -116,18 +133,32 @@ export const useCalendarFeed = ({
       }),
     ),
     hasMore,
-    isLoadingMore: computed(() => loadedCount.value < ranges.value.length && !isError.value),
+    isLoadingMore: computed(() => loadedEnd.value < ranges.value.length && !isError.value),
     isError,
+    isLoadingEarlier: computed(() => isAnchorLoaded.value && loadedStart.value > 0 && !isEarlierError.value),
+    isEarlierError,
     retry: () =>
       Promise.all(
-        rangeQueries({ index: loadedCount.value })
+        ranges.value
+          .flatMap((_, index) => rangeQueries({ index }))
           .filter((query) => query.isError)
           .map((query) => query.refetch()),
       ),
+    /** Returns whether a month was added: not while one is still loading or past the limit. */
     loadMore: () => {
-      if (hasMore.value && loadedCount.value === ranges.value.length) {
-        grown.value = { anchorKey: anchorKey.value, monthCount: monthCount.value + 1 };
-      }
+      if (!hasMore.value || loadedEnd.value < ranges.value.length) return false;
+      grown.value = { anchorKey: anchorKey.value, monthsBefore: monthsBefore.value, monthCount: monthCount.value + 1 };
+      return true;
+    },
+    /** Returns whether months were added: not while earlier ones are still loading. */
+    loadEarlier: () => {
+      if (!isAnchorLoaded.value || loadedStart.value > 0) return false;
+      grown.value = {
+        anchorKey: anchorKey.value,
+        monthsBefore: monthsBefore.value + EARLIER_MONTHS_STEP,
+        monthCount: monthCount.value,
+      };
+      return true;
     },
   };
 };

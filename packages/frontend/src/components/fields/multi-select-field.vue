@@ -39,7 +39,7 @@
     <FieldLabel :label="fieldLabel" only-template>
       <Drawer.Drawer v-if="mobileDrawerTitle && isMobile" v-model:open="isOpen">
         <Drawer.DrawerTrigger :disabled="disabled" :class="triggerClasses">
-          <TriggerContent />
+          <slot name="trigger"><TriggerContent /></slot>
         </Drawer.DrawerTrigger>
         <Drawer.DrawerContent class="px-2 pb-4">
           <Drawer.DrawerTitle class="px-2 pt-3 text-base font-semibold">{{ mobileDrawerTitle }}</Drawer.DrawerTitle>
@@ -49,7 +49,7 @@
 
       <Popover v-else v-model:open="isOpen">
         <PopoverTrigger :disabled="disabled" :class="triggerClasses">
-          <TriggerContent />
+          <slot name="trigger"><TriggerContent /></slot>
         </PopoverTrigger>
 
         <PopoverContent

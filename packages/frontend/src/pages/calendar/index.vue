@@ -106,6 +106,8 @@ import { useCalendarFeed } from './use-calendar-feed';
 import { useCalendarLayers } from './use-calendar-layers';
 
 const [DefinePanelContent, PanelContent] = createReusableTemplate();
+const [DefineFeedSkeleton, FeedSkeleton] = createReusableTemplate();
+const [DefineLoadError, LoadError] = createReusableTemplate<{ message: string; retry: () => void }>();
 
 const ManageTransactionDialogContent = defineAsyncComponent(
   () => import('@/components/dialogs/manage-transaction/dialog-content.vue'),
@@ -184,7 +186,7 @@ const clock = useNow({ interval: 60_000 });
 const todayKey = computed(() => toDayKey({ date: clock.value }));
 const visibleMonth = ref(startOfMonth(new Date()));
 const selectedDayKey = ref(todayKey.value);
-/** The narrow layout's feed starts here; only explicit navigation moves it, never the feed's own scroll. */
+/** The day the narrow layout's feed opens on; only explicit navigation moves it, never the feed's own scroll. */
 const feedAnchorKey = ref(todayKey.value);
 
 const weekStartsOn = computed(() => locale.value.options?.weekStartsOn ?? 1);
@@ -194,8 +196,10 @@ const toKey = computed(() => toDayKey({ date: gridDays.value.at(-1)! }));
 const monthLabel = computed(() => format(visibleMonth.value, 'LLLL yyyy'));
 const monthName = computed(() => format(visibleMonth.value, 'LLLL'));
 const yearLabel = computed(() => format(visibleMonth.value, 'yyyy'));
-const isWeekView = ref(false);
-const isWeekGrid = computed(() => isNarrow.value && isWeekView.value);
+// Narrow frames pin a week strip over an endless feed; the month opens as a panel over the feed.
+const isMonthOpen = ref(false);
+const isWeekPeriod = computed(() => isNarrow.value && !isMonthOpen.value);
+const isCurrentYear = computed(() => visibleMonth.value.getFullYear() === parseISO(todayKey.value).getFullYear());
 const isCurrentMonth = computed(() => isSameMonth(visibleMonth.value, parseISO(todayKey.value)));
 
 const scrollContainer = useScrollAreaContainer(SCROLL_AREA_IDS.dashboard);
@@ -203,21 +207,45 @@ const scrollElement = computed<HTMLElement | null>(() => scrollContainer.value?.
 const stickyRef = ref<HTMLElement | null>(null);
 const feedRef = ref<HTMLElement | null>(null);
 const { height: stickyHeight } = useElementSize(stickyRef, undefined, { box: 'border-box' });
+const pageHeaderRef = ref<HTMLElement | null>(null);
+const { height: pageHeaderHeight } = useElementSize(pageHeaderRef, undefined, { box: 'border-box' });
+// Narrow frames pin the page header above the strip: the feed above it never ends, so the page top is out of reach.
+const pinnedHeaderHeight = computed(() => (isCompactHeader.value ? pageHeaderHeight.value : 0));
 const stickyBottom = () =>
   stickyRef.value?.getBoundingClientRect().bottom ?? scrollElement.value?.getBoundingClientRect().top ?? 0;
 
-const restartFeed = () => {
-  feedAnchorKey.value = selectedDayKey.value;
-  if (!isWeekGrid.value) return;
-  nextTick(() => {
-    const offset = (feedRef.value?.getBoundingClientRect().top ?? 0) - stickyBottom();
-    if (offset < 0) scrollElement.value?.scrollBy({ top: offset });
-  });
+const feedDayElement = ({ dayKey }: { dayKey: string }) =>
+  feedRef.value?.querySelector<HTMLElement>(`[data-day-key="${dayKey}"]`) ?? null;
+/** Where the strip's bottom sits once it sticks, so the anchor lands right under it even before it does. */
+const stuckStickyBottom = () => {
+  if (!stickyRef.value || !scrollElement.value) return stickyBottom();
+  return (
+    scrollElement.value.getBoundingClientRect().top +
+    parseFloat(getComputedStyle(stickyRef.value).top) +
+    stickyRef.value.offsetHeight
+  );
+};
+// Explicit navigation puts the anchor day under the strip on the first render that has it.
+let isAnchorScrollPending = false;
+const settleAnchorScroll = () => {
+  if (!isAnchorScrollPending || !feedRef.value) return;
+  const anchor = feedDayElement({ dayKey: feedAnchorKey.value });
+  if (!anchor) return;
+  isAnchorScrollPending = false;
+  const gap = parseFloat(getComputedStyle(feedRef.value).paddingTop);
+  scrollElement.value?.scrollBy({ top: anchor.getBoundingClientRect().top - gap - stuckStickyBottom() });
 };
 
-watch(isWeekView, (isWeek) => {
-  if (!isWeek) restartFeed();
-});
+const restartFeed = () => {
+  feedAnchorKey.value = selectedDayKey.value;
+  isAnchorScrollPending = isNarrow.value;
+  nextTick(settleAnchorScroll);
+};
+
+// Also fires once the frame first measures narrow, so the week feed opens on the anchor.
+watch(isNarrow, restartFeed);
+// Another account set reloads the feed from scratch, so the kept scroll position would land months earlier.
+watch(() => scopeAccountIds.value.join(), restartFeed);
 
 const goToMonth = ({ month }: { month: Date }) => {
   visibleMonth.value = startOfMonth(month);
@@ -230,6 +258,7 @@ const goToDay = ({ dayKey }: { dayKey: string }) => {
 };
 const selectDay = ({ dayKey }: { dayKey: string }) => {
   selectedDayKey.value = dayKey;
+  isMonthOpen.value = false;
   restartFeed();
   if (isPanelTab.value) panelOpen.value = true;
 };
@@ -238,12 +267,12 @@ const isAtFutureLimit = computed(() =>
     todayKey: todayKey.value,
     visibleMonth: visibleMonth.value,
     selectedDayKey: selectedDayKey.value,
-    isWeekGrid: isWeekGrid.value,
+    isWeekGrid: isWeekPeriod.value,
   }),
 );
 const stepPeriod = ({ step }: { step: 1 | -1 }) => {
   if (step === 1 && isAtFutureLimit.value) return;
-  if (isWeekGrid.value) goToDay({ dayKey: toDayKey({ date: addWeeks(parseISO(selectedDayKey.value), step) }) });
+  if (isWeekPeriod.value) goToDay({ dayKey: toDayKey({ date: addWeeks(parseISO(selectedDayKey.value), step) }) });
   else goToMonth({ month: addMonths(visibleMonth.value, step) });
 };
 
@@ -283,6 +312,9 @@ const balanceByDay = computed(() =>
   layers.value.expectedBalance ? forecastBalanceByDay.value : new Map<string, number>(),
 );
 const isBalanceLoading = computed(() => layers.value.expectedBalance && isForecastLoading.value);
+const isExcludedAccountsHintShown = computed(
+  () => layers.value.expectedBalance && excludedAccountIds.value.length > 0 && !isBalanceLoading.value,
+);
 const isEventShown = ({ event }: { event: CalendarEvent }) => layers.value[EVENT_LAYER[event.kind]];
 const visibleEvents = computed(() => events.value.filter((event) => isEventShown({ event })));
 const subscriptionsById = computed(() => Object.fromEntries(subscriptions.value.map((item) => [item.id, item])));
@@ -342,6 +374,8 @@ const {
   hasMore: hasMoreFeed,
   isLoadingMore: isFeedLoadingMore,
   isError: isFeedError,
+  isLoadingEarlier: isFeedLoadingEarlier,
+  isEarlierError: isFeedEarlierError,
   retry: retryFeed,
 } = feed;
 const feedEvents = computed(() => feed.events.value.filter((event) => isEventShown({ event })));
@@ -355,10 +389,26 @@ const feedItemsByDay = computed(() =>
 const feedDayKeys = computed(() =>
   buildFeedDayKeys({
     anchorKey: feedAnchorKey.value,
+    loadedFromKey: feed.loadedFromKey.value,
     loadedToKey: feedLoadedToKey.value,
     busyDayKeys: [...feedItemsByDay.value.keys(), ...feedEvents.value.map((event) => event.startDate)],
   }),
 );
+// Built once per data change, so re-rendering the page hands every DayPanel the same arrays and none of them re-renders.
+const NO_FEED_ITEMS: CalendarItem[] = [];
+const NO_FEED_EVENTS: CalendarEvent[] = [];
+const feedEventsByDay = computed(() => {
+  const byDay = new Map<string, CalendarEvent[]>();
+  feedDayKeys.value.forEach((dayKey) => {
+    const dayEvents = feedEventsForDay({
+      events: feedEvents.value,
+      dayKey,
+      isFirstDay: dayKey === feedAnchorKey.value,
+    });
+    if (dayEvents.length) byDay.set(dayKey, dayEvents);
+  });
+  return byDay;
+});
 // While a new start loads, the feed keeps its height, so nothing below it jumps up and back.
 const feedMinHeight = ref(0);
 watch(feedLoadedToKey, (loadedToKey) => {
@@ -367,16 +417,22 @@ watch(feedLoadedToKey, (loadedToKey) => {
 
 const feedEndRef = ref<HTMLElement | null>(null);
 const FEED_PRELOAD_MARGIN_PX = 600;
+const FEED_EARLIER_PRELOAD_MARGIN_PX = 1500;
 const FEED_SKELETON_ROWS = 3;
+const FEED_EARLIER_SKELETON_BLOCKS = 3;
 // A month that adds no days stops the auto-loading, so a quiet stretch can't load every month up to the limit.
 const feedDaysAtLastLoad = ref(-1);
+const feedEarlierDaysAtLastLoad = ref(-1);
 watch(feedAnchorKey, () => {
   feedDaysAtLastLoad.value = -1;
+  feedEarlierDaysAtLastLoad.value = -1;
 });
-const isFeedAutoLoadStalled = computed(() => feedDayKeys.value.length === feedDaysAtLastLoad.value);
+const feedEarlierDayCount = computed(() => feedDayKeys.value.indexOf(feedAnchorKey.value));
+const feedLaterDayCount = computed(() => feedDayKeys.value.length - feedEarlierDayCount.value);
+const isFeedAutoLoadStalled = computed(() => feedLaterDayCount.value === feedDaysAtLastLoad.value);
 const loadMoreFeed = () => {
-  feedDaysAtLastLoad.value = feedDayKeys.value.length;
-  feed.loadMore();
+  const count = feedLaterDayCount.value;
+  if (feed.loadMore()) feedDaysAtLastLoad.value = count;
 };
 // Measured, not observed: an observer's cached "visible" outlives the sentinel while a month loads.
 const loadMoreFeedIfNearEnd = () => {
@@ -385,20 +441,66 @@ const loadMoreFeedIfNearEnd = () => {
   if (viewportBottom === undefined || endTop === undefined || isFeedAutoLoadStalled.value) return;
   if (endTop - viewportBottom < FEED_PRELOAD_MARGIN_PX) loadMoreFeed();
 };
-watch([feedEndRef, () => feedDayKeys.value.length], loadMoreFeedIfNearEnd, { flush: 'post' });
+watch([feedEndRef, feedLaterDayCount], loadMoreFeedIfNearEnd, { flush: 'post' });
+
+const feedStartRef = ref<HTMLElement | null>(null);
+const isFeedEarlierStalled = computed(() => feedEarlierDayCount.value === feedEarlierDaysAtLastLoad.value);
+const loadEarlierFeed = () => {
+  const count = feedEarlierDayCount.value;
+  if (feed.loadEarlier()) feedEarlierDaysAtLastLoad.value = count;
+};
+const loadEarlierFeedIfNearStart = () => {
+  const startBottom = feedStartRef.value?.getBoundingClientRect().bottom;
+  if (startBottom === undefined || isFeedEarlierStalled.value) return;
+  if (stickyBottom() - startBottom < FEED_EARLIER_PRELOAD_MARGIN_PX) loadEarlierFeed();
+};
+
+/** The first day at least partly below the strip; the 1px slack keeps a day that ends exactly at the strip out. */
+const topVisibleFeedDay = () => {
+  const line = stickyBottom() + 1;
+  for (const element of feedRef.value?.querySelectorAll<HTMLElement>('[data-day-key]') ?? []) {
+    const { top, bottom } = element.getBoundingClientRect();
+    if (bottom > line) return { dayKey: element.dataset.dayKey!, top };
+  }
+  return null;
+};
+// Days added or resized above, or the start block or hints changing height, push the visible days down, so scroll by the same amount. This also stops the
+// start marker from staying near the top and loading month after month on its own.
+const feedStartState = computed(() => {
+  if (isFeedEarlierError.value) return 'error';
+  if (isFeedEarlierStalled.value && !isFeedLoadingEarlier.value) return 'stalled';
+  return 'loading';
+});
+watch(
+  [
+    feedDayKeys,
+    feedItemsByDay,
+    feedEventsByDay,
+    feedStartState,
+    isTransactionsTruncated,
+    isExcludedAccountsHintShown,
+    isSecondaryError,
+  ],
+  async () => {
+    const before = isAnchorScrollPending ? null : topVisibleFeedDay();
+    await nextTick();
+    if (isAnchorScrollPending) {
+      settleAnchorScroll();
+    } else if (before) {
+      const element = feedDayElement({ dayKey: before.dayKey });
+      if (element) scrollElement.value?.scrollBy({ top: element.getBoundingClientRect().top - before.top });
+    }
+    loadEarlierFeedIfNearStart();
+  },
+);
 
 const FEED_SCROLL_THROTTLE_MS = 100;
 /** In week view the strip and summary follow the feed's topmost day, without moving the feed itself. */
 const followFeedScroll = useThrottleFn(
   () => {
-    if (!isWeekGrid.value || !feedRef.value) return;
-    const line = stickyBottom() + 1;
-    let topDayKey = feedAnchorKey.value;
-    for (const element of feedRef.value.querySelectorAll<HTMLElement>('[data-day-key]')) {
-      if (element.getBoundingClientRect().top > line) break;
-      topDayKey = element.dataset.dayKey ?? topDayKey;
-    }
-    if (topDayKey === selectedDayKey.value) return;
+    if (isMonthOpen.value) return;
+    const topDayKey = topVisibleFeedDay()?.dayKey;
+    if (!topDayKey || topDayKey === selectedDayKey.value) return;
     selectedDayKey.value = topDayKey;
     visibleMonth.value = startOfMonth(parseISO(topDayKey));
   },
@@ -406,7 +508,11 @@ const followFeedScroll = useThrottleFn(
   true,
 );
 useEventListener(scrollElement, 'scroll', followFeedScroll, { passive: true });
-useEventListener(scrollElement, 'scroll', useThrottleFn(loadMoreFeedIfNearEnd, FEED_SCROLL_THROTTLE_MS, true), {
+const loadFeedIfNearEdges = () => {
+  loadMoreFeedIfNearEnd();
+  loadEarlierFeedIfNearStart();
+};
+useEventListener(scrollElement, 'scroll', useThrottleFn(loadFeedIfNearEdges, FEED_SCROLL_THROTTLE_MS, true), {
   passive: true,
 });
 
@@ -495,9 +601,9 @@ const compactSummaryStats = computed(() => {
   const selectedDay = parseISO(selectedDayKey.value);
   const { income, expense, planned } = summarize({
     periodFromKey: toDayKey({
-      date: isWeekGrid.value ? startOfWeek(selectedDay, { weekStartsOn: weekStartsOn.value }) : visibleMonth.value,
+      date: isWeekPeriod.value ? startOfWeek(selectedDay, { weekStartsOn: weekStartsOn.value }) : visibleMonth.value,
     }),
-    periodToKey: isWeekGrid.value
+    periodToKey: isWeekPeriod.value
       ? toDayKey({ date: endOfWeek(selectedDay, { weekStartsOn: weekStartsOn.value }) })
       : monthEndKey.value,
     currencyCode,
@@ -662,7 +768,32 @@ const addTransactionOnDay = () => {
 
 <template>
   <PageWrapper>
-    <div class="@container/calendar grid gap-3">
+    <!-- The feed keeps its own scroll position when days are added or the strip resizes; browser scroll anchoring would shift it twice. -->
+    <div
+      class="@container/calendar grid gap-3 [overflow-anchor:none]"
+      :style="{ '--calendar-pinned-header': `${pinnedHeaderHeight}px` }"
+    >
+      <DefineLoadError v-slot="{ message, retry }">
+        <div class="text-muted-foreground flex min-w-0 items-center justify-between gap-3 text-sm">
+          <span class="flex min-w-0 items-center gap-1.5">
+            <AlertCircleIcon class="size-4 shrink-0" />
+            {{ message }}
+          </span>
+          <Button variant="outline" size="sm" class="shrink-0" @click="retry">
+            {{ $t('common.actions.retry') }}
+          </Button>
+        </div>
+      </DefineLoadError>
+      <DefineFeedSkeleton>
+        <div class="flex h-48 shrink-0 flex-col gap-3 overflow-hidden" aria-hidden="true">
+          <span class="bg-muted h-5 w-32 animate-pulse rounded" />
+          <div v-for="index in FEED_SKELETON_ROWS" :key="index" class="flex items-center gap-2 py-1.5">
+            <span class="bg-muted size-6 shrink-0 animate-pulse rounded-full" />
+            <span class="bg-muted h-4 flex-1 animate-pulse rounded" />
+            <span class="bg-muted h-4 w-16 animate-pulse rounded" />
+          </div>
+        </div>
+      </DefineFeedSkeleton>
       <DefinePanelContent>
         <div class="flex flex-col gap-4">
           <AttentionSection
@@ -699,11 +830,20 @@ const addTransactionOnDay = () => {
       </DefinePanelContent>
 
       <header
-        :class="cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2', isCompactHeader && 'flex-col items-stretch')"
+        ref="pageHeaderRef"
+        :class="
+          cn(
+            'flex min-w-0 items-center',
+            isCompactHeader ? 'gap-0.5' : 'flex-wrap gap-x-3 gap-y-2',
+            isCompactHeader && 'bg-background -my-2 py-2 max-md:-mx-4 max-md:px-4',
+            isCompactHeader && 'sticky top-(--header-height) z-20',
+          )
+        "
       >
-        <div v-if="isCompactHeader" class="flex min-w-0 items-center gap-0.5">
-          <h1 class="min-w-0 flex-1 truncate text-xl font-bold tracking-tight first-letter:uppercase">
-            {{ monthName }} <span class="text-muted-foreground font-semibold">{{ yearLabel }}</span>
+        <div v-if="isCompactHeader" class="flex min-w-0 flex-1 items-center gap-0.5">
+          <h1 class="min-w-0 flex-1 truncate text-lg font-bold tracking-tight first-letter:uppercase">
+            {{ monthName }}
+            <span v-if="!isCurrentYear" class="text-muted-foreground font-semibold">{{ yearLabel }}</span>
           </h1>
           <DesktopOnlyTooltip
             v-if="attentionCount > 0"
@@ -711,7 +851,7 @@ const addTransactionOnDay = () => {
           >
             <Button
               variant="ghost-destructive"
-              size="icon"
+              size="icon-sm"
               class="relative shrink-0"
               :aria-label="$t('calendar.attention.trigger', { count: attentionCount }, attentionCount)"
               @click="isAttentionSheetOpen = true"
@@ -733,23 +873,23 @@ const addTransactionOnDay = () => {
           >
             {{ $t('calendar.nav.today') }}
           </Button>
-          <DesktopOnlyTooltip :content="$t(isWeekGrid ? 'calendar.nav.previousWeek' : 'calendar.nav.previousMonth')">
+          <DesktopOnlyTooltip :content="$t(isWeekPeriod ? 'calendar.nav.previousWeek' : 'calendar.nav.previousMonth')">
             <Button
               variant="ghost-primary"
               size="icon-sm"
               class="shrink-0"
-              :aria-label="$t(isWeekGrid ? 'calendar.nav.previousWeek' : 'calendar.nav.previousMonth')"
+              :aria-label="$t(isWeekPeriod ? 'calendar.nav.previousWeek' : 'calendar.nav.previousMonth')"
               @click="stepPeriod({ step: -1 })"
             >
               <ChevronLeftIcon class="size-5" />
             </Button>
           </DesktopOnlyTooltip>
-          <DesktopOnlyTooltip :content="$t(isWeekGrid ? 'calendar.nav.nextWeek' : 'calendar.nav.nextMonth')">
+          <DesktopOnlyTooltip :content="$t(isWeekPeriod ? 'calendar.nav.nextWeek' : 'calendar.nav.nextMonth')">
             <Button
               variant="ghost-primary"
               size="icon-sm"
               class="shrink-0"
-              :aria-label="$t(isWeekGrid ? 'calendar.nav.nextWeek' : 'calendar.nav.nextMonth')"
+              :aria-label="$t(isWeekPeriod ? 'calendar.nav.nextWeek' : 'calendar.nav.nextMonth')"
               :disabled="isAtFutureLimit"
               @click="stepPeriod({ step: 1 })"
             >
@@ -799,17 +939,33 @@ const addTransactionOnDay = () => {
 
         <div
           :class="
-            cn('flex min-w-0 items-center gap-2', !isCompactHeader && 'max-@2xl/calendar:w-full @2xl/calendar:ml-auto')
+            cn(
+              'flex min-w-0 items-center',
+              isCompactHeader ? 'shrink-0 gap-0.5' : 'max-@2xl/calendar:w-full gap-2 @2xl/calendar:ml-auto',
+            )
           "
         >
           <AccountMultiSelectField
             :model-value="selectedAccountIds"
-            :class="isCompactHeader ? 'min-w-0 flex-1' : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'"
+            :class="isCompactHeader ? 'w-auto! shrink-0' : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'"
+            :size="isCompactHeader ? 'xs' : undefined"
+            :trigger-class="isCompactHeader ? 'relative w-8 justify-center overflow-visible px-0' : undefined"
             :filter-accounts="isOfferedAccount"
             :placeholder="$t('calendar.scope.allAccounts')"
             @update:model-value="(ids) => (selectedAccountIds = ids as RecordId[])"
-          />
-          <CalendarSettings />
+          >
+            <template v-if="isCompactHeader" #trigger>
+              <WalletIcon class="size-4" />
+              <span class="sr-only">{{ $t('fields.accountMultiSelect.title') }}</span>
+              <span
+                v-if="selectedAccountIds.length"
+                class="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 min-w-4 rounded-full px-1 text-xs leading-4 font-bold tabular-nums"
+              >
+                {{ selectedAccountIds.length }}
+              </span>
+            </template>
+          </AccountMultiSelectField>
+          <CalendarSettings :compact="isCompactHeader" />
         </div>
       </header>
 
@@ -872,26 +1028,14 @@ const addTransactionOnDay = () => {
           </div>
 
           <div
-            v-if="
-              isTransactionsTruncated ||
-              (layers.expectedBalance && excludedAccountIds.length && !isBalanceLoading) ||
-              isSecondaryError
-            "
+            v-if="isTransactionsTruncated || isExcludedAccountsHintShown || isSecondaryError"
             class="border-border text-muted-foreground flex flex-col gap-1 border-b px-4 py-2 text-sm"
           >
             <p v-if="isTransactionsTruncated">{{ $t('calendar.truncatedHint') }}</p>
-            <p v-if="layers.expectedBalance && excludedAccountIds.length && !isBalanceLoading">
+            <p v-if="isExcludedAccountsHintShown">
               {{ $t('calendar.excludedAccountsHint', { count: excludedAccountIds.length }, excludedAccountIds.length) }}
             </p>
-            <div v-if="isSecondaryError" class="flex min-w-0 items-center justify-between gap-3">
-              <span class="flex min-w-0 items-center gap-1.5">
-                <AlertCircleIcon class="size-4 shrink-0" />
-                {{ $t('calendar.secondaryLoadError') }}
-              </span>
-              <Button variant="outline" size="sm" class="shrink-0" @click="refetchSecondary">
-                {{ $t('common.actions.retry') }}
-              </Button>
-            </div>
+            <LoadError v-if="isSecondaryError" :message="$t('calendar.secondaryLoadError')" :retry="refetchSecondary" />
           </div>
 
           <div v-if="isPanelFloating" class="absolute top-2.5 right-2.5 z-20 h-0">
@@ -929,7 +1073,8 @@ const addTransactionOnDay = () => {
             :class="
               cn(
                 'flex flex-1 flex-col',
-                isWeekGrid && 'bg-card border-border sticky top-(--header-height) z-10 border-b',
+                isNarrow &&
+                  'bg-card border-border sticky top-[calc(var(--header-height)+var(--calendar-pinned-header))] z-10 border-b',
               )
             "
           >
@@ -948,29 +1093,67 @@ const addTransactionOnDay = () => {
               :selected-day-key="selectedDayKey"
               :today-key="todayKey"
               :compact="isNarrow"
-              v-model:week-only="isWeekView"
+              :week-only="!isMonthOpen"
+              @update:week-only="(weekOnly) => (isMonthOpen = !weekOnly)"
               @step="(step) => stepPeriod({ step })"
               @select="(dayKey) => selectDay({ dayKey })"
             />
 
-            <dl v-if="isNarrow" class="border-border grid grid-cols-3 gap-3 border-t px-4 py-1.5">
-              <div v-for="stat in compactSummaryStats" :key="stat.key" class="min-w-0">
-                <dt class="text-muted-foreground truncate text-xs font-medium">{{ stat.label }}</dt>
-                <dd v-if="isItemsLoading" class="bg-muted h-5 w-20 max-w-full animate-pulse rounded" />
-                <dd v-else :class="cn('truncate text-sm font-bold tabular-nums', stat.tone)">{{ stat.value }}</dd>
+            <dl v-if="isNarrow" class="border-border grid grid-cols-3 gap-3 border-t px-4 py-1">
+              <div v-for="stat in compactSummaryStats" :key="stat.key" class="flex min-w-0 items-baseline gap-1">
+                <dt class="text-muted-foreground min-w-0 truncate text-xs font-medium">{{ stat.label }}</dt>
+                <dd
+                  v-if="isItemsLoading"
+                  class="bg-muted h-4 w-12 max-w-full shrink-0 animate-pulse self-center rounded"
+                />
+                <dd v-else :class="cn('max-w-full shrink-0 truncate text-sm font-bold tabular-nums', stat.tone)">
+                  {{ stat.value }}
+                </dd>
               </div>
             </dl>
           </div>
+
+          <!-- Under the strip's z-10, so the open month panel sits above it. -->
+          <Transition
+            enter-active-class="transition-opacity duration-300"
+            leave-active-class="transition-opacity duration-300"
+            enter-from-class="opacity-0"
+            leave-to-class="opacity-0"
+          >
+            <div
+              v-if="isNarrow && isMonthOpen"
+              class="fixed inset-0 z-9 touch-none bg-black/40"
+              aria-hidden="true"
+              @click="isMonthOpen = false"
+            />
+          </Transition>
 
           <div
             v-if="isNarrow"
             ref="feedRef"
             class="flex flex-col gap-4 p-4"
             :style="{
-              '--feed-sticky-offset': `${isWeekGrid ? stickyHeight : 0}px`,
+              '--feed-sticky-offset': `${stickyHeight + pinnedHeaderHeight}px`,
               minHeight: feedMinHeight ? `${feedMinHeight}px` : undefined,
             }"
           >
+            <div v-if="feedLoadedToKey" ref="feedStartRef" class="flex flex-col gap-4">
+              <LoadError
+                v-if="feedStartState === 'error'"
+                :message="$t('calendar.feed.loadEarlierError')"
+                :retry="retryFeed"
+              />
+              <div v-else-if="feedStartState === 'stalled'" class="flex justify-center">
+                <Button variant="outline" size="sm" @click="loadEarlierFeed">
+                  {{ $t('calendar.feed.loadEarlier') }}
+                </Button>
+              </div>
+              <!-- Tall, so a fast scroll up lands on placeholder rows while earlier months load. -->
+              <template v-else>
+                <FeedSkeleton v-for="index in FEED_EARLIER_SKELETON_BLOCKS" :key="index" />
+              </template>
+            </div>
+
             <DayPanel
               v-for="(dayKey, index) in feedDayKeys"
               :key="dayKey"
@@ -978,8 +1161,8 @@ const addTransactionOnDay = () => {
               variant="feed"
               :day-key="dayKey"
               :today-key="todayKey"
-              :items="feedItemsByDay.get(dayKey) ?? []"
-              :events="feedEventsForDay({ events: feedEvents, dayKey, isFirstDay: index === 0 })"
+              :items="feedItemsByDay.get(dayKey) ?? NO_FEED_ITEMS"
+              :events="feedEventsByDay.get(dayKey) ?? NO_FEED_EVENTS"
               :balance="null"
               :currency-code="displayCurrencyCode"
               :base-currency-code="baseCurrencyCode"
@@ -995,35 +1178,15 @@ const addTransactionOnDay = () => {
               @link="(item) => startLink({ item })"
             />
 
-            <div
-              v-if="isFeedError"
-              class="text-muted-foreground flex min-w-0 items-center justify-between gap-3 text-sm"
-            >
-              <span class="flex min-w-0 items-center gap-1.5">
-                <AlertCircleIcon class="size-4 shrink-0" />
-                {{ $t('calendar.secondaryLoadError') }}
-              </span>
-              <Button variant="outline" size="sm" class="shrink-0" @click="retryFeed">
-                {{ $t('common.actions.retry') }}
-              </Button>
-            </div>
-            <div
-              v-else-if="!feedLoadedToKey || isFeedLoadingMore"
-              class="flex h-48 flex-col gap-3 overflow-hidden"
-              aria-hidden="true"
-            >
-              <span class="bg-muted h-5 w-32 animate-pulse rounded" />
-              <div v-for="index in FEED_SKELETON_ROWS" :key="index" class="flex items-center gap-2 py-1.5">
-                <span class="bg-muted size-6 shrink-0 animate-pulse rounded-full" />
-                <span class="bg-muted h-4 flex-1 animate-pulse rounded" />
-                <span class="bg-muted h-4 w-16 animate-pulse rounded" />
-              </div>
-            </div>
+            <LoadError v-if="isFeedError" :message="$t('calendar.secondaryLoadError')" :retry="retryFeed" />
+            <FeedSkeleton v-else-if="!feedLoadedToKey || isFeedLoadingMore" />
             <div v-else-if="hasMoreFeed" ref="feedEndRef" class="flex justify-center">
               <Button v-if="isFeedAutoLoadStalled" variant="outline" size="sm" @click="loadMoreFeed">
                 {{ $t('calendar.feed.loadMore') }}
               </Button>
             </div>
+            <!-- Room below the last day, so any day can scroll up to the strip. -->
+            <div class="h-[calc(100dvh-var(--feed-sticky-offset))] shrink-0" aria-hidden="true" />
           </div>
         </div>
 

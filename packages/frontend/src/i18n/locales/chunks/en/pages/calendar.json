@@ -42,7 +42,9 @@
       "monthEnd": "Balance at month end"
     },
     "feed": {
-      "loadMore": "Show later days"
+      "loadMore": "Show later days",
+      "loadEarlier": "Show earlier days",
+      "loadEarlierError": "Earlier days couldn't load"
     },
     "panel": {
       "today": "Today",

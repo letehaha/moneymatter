@@ -129,7 +129,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
     :aria-current="isToday ? 'date' : undefined"
     :class="
       cn(
-        'h-auto w-full flex-col gap-0.5 rounded-lg px-0 py-1 font-normal',
+        'h-auto w-full flex-col gap-0.5 rounded-lg px-0 py-0.5 font-normal',
         isOutsideMonth && 'opacity-40',
         isSelected && 'hover:bg-transparent',
       )

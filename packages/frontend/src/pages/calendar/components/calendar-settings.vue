@@ -61,6 +61,8 @@ const SECTIONS: { titleKey: string; rows: LayerRow[] }[] = [
   },
 ];
 
+defineProps<{ compact?: boolean }>();
+
 const { layers, setLayer } = useCalendarLayers();
 </script>
 
@@ -69,7 +71,7 @@ const { layers, setLayer } = useCalendarLayers();
     <span class="inline-flex shrink-0">
       <ResponsivePopover :title="$t('calendar.settings.title')" align="end" content-class="w-80 p-2">
         <template #trigger>
-          <Button variant="outline" size="icon" :aria-label="$t('calendar.settings.title')">
+          <Button variant="outline" :size="compact ? 'icon-sm' : 'icon'" :aria-label="$t('calendar.settings.title')">
             <SettingsIcon class="size-4" />
           </Button>
         </template>
