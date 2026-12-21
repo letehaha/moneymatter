@@ -110,6 +110,7 @@ const selectedRow = computed(() =>
 
 const gridRef = ref<HTMLElement | null>(null);
 const handleRef = ref<HTMLElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
 const viewportRef = ref<HTMLElement | null>(null);
 
 useSwipe(viewportRef, {
@@ -124,10 +125,19 @@ const { height: monthHeight } = useElementSize(gridRef);
 const rowHeight = computed(() => monthHeight.value / (cells.value.length / DAYS_IN_WEEK));
 const collapseRange = computed(() => monthHeight.value - rowHeight.value);
 
-// A swipe ends in a click on the handle button, which must not flip the view back.
-// The latch clears once that click has run: a touch drag fires none, and a stale latch swallows a keyboard toggle.
+// A mouse swipe ends in a click on whatever it started on, which must neither select a day nor flip the view back.
+// The latch clears once that click has run: a touch drag fires none, and a stale latch swallows the next tap.
 let isSwiped = false;
-const { isSwiping, distanceY } = usePointerSwipe(handleRef, {
+const swallowSwipeClick = (event: MouseEvent) => {
+  if (!isSwiped) return;
+  isSwiped = false;
+  event.stopPropagation();
+};
+const {
+  isSwiping,
+  direction: swipeDirection,
+  distanceY,
+} = usePointerSwipe(panelRef, {
   threshold: SWIPE_THRESHOLD,
   onSwipeStart: () => {
     isSwiped = false;
@@ -136,20 +146,23 @@ const { isSwiping, distanceY } = usePointerSwipe(handleRef, {
     setTimeout(() => {
       isSwiped = false;
     });
-    if (direction !== 'up' && direction !== 'down') return;
     isSwiped = true;
+    if (direction !== 'up' && direction !== 'down') return;
     weekOnly.value = direction === 'up';
   },
 });
 const toggleWeekOnly = () => {
-  if (!isSwiped) weekOnly.value = !weekOnly.value;
-  isSwiped = false;
+  weekOnly.value = !weekOnly.value;
 };
+// A sideways swipe steps the period, so only a vertical one moves the panel.
+const isDragging = computed(
+  () => isSwiping.value && (swipeDirection.value === 'up' || swipeDirection.value === 'down'),
+);
 
 /** 0 is the week row, 1 the full month; follows the finger while dragging. */
 const expansion = computed(() => {
   const settled = weekOnly.value ? 0 : 1;
-  if (!isSwiping.value || !collapseRange.value) return settled;
+  if (!isDragging.value || !collapseRange.value) return settled;
   return Math.min(Math.max(settled - distanceY.value / collapseRange.value, 0), 1);
 });
 const isCollapsing = computed(() => props.compact && monthHeight.value > 0);
@@ -162,8 +175,8 @@ const gridStyle = computed(() =>
     : undefined,
 );
 const isRowHidden = ({ index }: { index: number }) =>
-  props.compact && weekOnly.value && !isSwiping.value && Math.floor(index / DAYS_IN_WEEK) !== selectedRow.value;
-const motionClass = computed(() => !isSwiping.value && 'duration-300 ease-out motion-reduce:transition-none');
+  props.compact && weekOnly.value && !isDragging.value && Math.floor(index / DAYS_IN_WEEK) !== selectedRow.value;
+const motionClass = computed(() => !isDragging.value && 'duration-300 ease-out motion-reduce:transition-none');
 
 // The grid keeps the week row's footprint and opens as a panel over what follows, so the page never re-lays out while it moves.
 const weekdaysRef = ref<HTMLElement | null>(null);
@@ -172,21 +185,23 @@ const { height: handleHeight } = useElementSize(handleRef, undefined, { box: 'bo
 const footprintStyle = computed(() =>
   isCollapsing.value ? { height: `${weekdaysHeight.value + rowHeight.value + handleHeight.value}px` } : undefined,
 );
-const isPanelRaised = computed(() => !weekOnly.value || isSwiping.value);
+const isPanelRaised = computed(() => !weekOnly.value || isDragging.value);
 </script>
 
 <template>
   <div :class="cn('flex flex-col', compact && 'relative')" :style="footprintStyle">
+    <!-- The whole panel is the drag target; touch-none! beats the pan-y that usePointerSwipe sets inline, so the page doesn't take the drag. -->
     <div
+      ref="panelRef"
       :class="
         cn(
           'flex flex-1 flex-col',
-          compact && 'bg-card px-2',
+          compact && 'bg-card touch-none! px-2 select-none',
           isCollapsing && 'absolute inset-x-0 top-0 z-10',
           isPanelRaised && compact && 'border-border rounded-b-xl border-b shadow-lg',
-          compact && !weekOnly && 'touch-none',
         )
       "
+      @click.capture="swallowSwipeClick"
     >
       <div ref="weekdaysRef" :class="cn('grid grid-cols-7', !compact && 'border-border border-b')">
         <div
@@ -283,7 +298,7 @@ const isPanelRaised = computed(() => !weekOnly.value || isSwiping.value);
         </div>
       </div>
 
-      <div v-if="compact" ref="handleRef" class="flex touch-none! justify-center pb-1 select-none">
+      <div v-if="compact" ref="handleRef" class="flex justify-center pb-1">
         <Button
           variant="ghost"
           size="sm"
