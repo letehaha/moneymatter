@@ -60,8 +60,8 @@
       "settingsSaveFailed": "Deine Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut."
     },
     "timezoneAutoSet": {
-      "title": "Timezone set to {timezone}",
-      "description": "We took it from this device. Analytics, bank sync and new transactions use it to pick the right day. You can change it in Settings → General."
+      "title": "Zeitzone auf {timezone} gesetzt",
+      "description": "Wir haben sie von diesem Gerät übernommen. Auswertungen, Banksynchronisierung und neue Transaktionen nutzen sie für den richtigen Tag. Du kannst sie unter Einstellungen → Allgemein ändern."
     },
     "notifications": {
       "subscriptionCurrencyNotConnected": "Die Abo-Übersicht kann {currencies} nicht in deine Basiswährung umrechnen. Verbinde die Währung unter Einstellungen → Währungen.",
@@ -375,7 +375,7 @@
     "title": "Benachrichtigungen",
     "markAllAsRead": "Alle als gelesen markieren",
     "empty": "Noch keine Benachrichtigungen",
-    "notFound": "This notification is no longer available",
+    "notFound": "Diese Benachrichtigung ist nicht mehr verfügbar",
     "containerAriaLabel": "Benachrichtigungen",
     "closeToast": "Benachrichtigung schließen",
     "dismiss": "Benachrichtigung verwerfen",

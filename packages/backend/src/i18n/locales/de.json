@@ -28,13 +28,13 @@
     "valueTrackedNegativeValue": "Der Wert eines Vermögenswerts kann nicht negativ sein.",
     "bankLinkImportStillRunning": "Ein Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ein Bankkonto verknüpfst, die Verknüpfung aufhebst, es archivierst oder trennst. Falls der Import abgebrochen wurde, wird diese Sperre 3 Stunden nach Importstart automatisch aufgehoben.",
     "rebuildBalanceHistory": {
-      "notBankAccount": "Only an account connected to a bank can have its balance history rebuilt.",
-      "alreadyRebuilt": "This account's balance history is already calculated from its transactions.",
-      "linkedAccount": "This account was linked to your bank after you created it, so its earlier balance history already comes from its transactions.",
-      "awaitingFirstSync": "This account's balance history is rebuilt automatically after its first successful sync.",
-      "reconnectedAccount": "This account was disconnected from its bank before, so its balance history can't be rebuilt here. Unlink it and connect it to the bank again: balances before the day you reconnect will then follow its transactions.",
-      "syncRunning": "A sync is running for this account. Try again once it has finished.",
-      "noHistory": "This account has no balance history to rebuild yet."
+      "notBankAccount": "Nur bei einem Konto, das mit einer Bank verbunden ist, kann der Kontostandsverlauf neu aufgebaut werden.",
+      "alreadyRebuilt": "Der Kontostandsverlauf dieses Kontos wird bereits aus seinen Buchungen berechnet.",
+      "linkedAccount": "Dieses Konto wurde nach dem Anlegen mit deiner Bank verknüpft, sodass der frühere Kontostandsverlauf bereits aus den Buchungen stammt.",
+      "awaitingFirstSync": "Der Kontostandsverlauf dieses Kontos wird nach der ersten erfolgreichen Synchronisierung automatisch neu aufgebaut.",
+      "reconnectedAccount": "Dieses Konto wurde zuvor von seiner Bank getrennt, daher kann der Kontostandsverlauf hier nicht neu aufgebaut werden. Trenne die Verknüpfung und verbinde es erneut mit der Bank: Kontostände vor dem Tag der erneuten Verbindung folgen dann seinen Buchungen.",
+      "syncRunning": "Für dieses Konto läuft gerade eine Synchronisierung. Versuche es erneut, sobald sie abgeschlossen ist.",
+      "noHistory": "Dieses Konto hat noch keinen Kontostandsverlauf, der neu aufgebaut werden könnte."
     }
   },
   "balanceAdjustment": {
@@ -67,7 +67,7 @@
     "notFound": "Transaktion nicht gefunden",
     "missingRequiredFields": "Eines der Pflichtfelder fehlt: destinationAmount, destinationAccountId.",
     "destinationAmountRequiredCrossCurrency": "destinationAmount ist erforderlich, wenn der Betrag einer währungsübergreifenden Umbuchung geändert wird.",
-    "destinationAmountRequiredOnCurrencyChange": "The receiving account uses a different currency than before. Provide the destination amount.",
+    "destinationAmountRequiredOnCurrencyChange": "Das Empfängerkonto verwendet jetzt eine andere Währung als zuvor. Gib den Zielbetrag an.",
     "amountBelowSmallestUnit": "Der Betrag liegt unter der kleinsten Einheit von {{code}}.",
     "refundAndTransferNotAllowed": "Es ist nicht erlaubt, eine Transaktion zu erstellen, die gleichzeitig eine Rückerstattung und eine Umbuchung ist",
     "notOwnTransaction": "Du kannst nur Transaktionen bearbeiten oder löschen, die du auf diesem geteilten Konto erstellt hast.",
@@ -77,17 +77,20 @@
     "cannotCreateWithParams": "Transaktion kann mit den angegebenen Parametern nicht erstellt werden",
     "idCannotBeChanged": "ID kann nicht geändert werden",
     "editReadonlyFields": "Versuch, schreibgeschützte Felder des externen Kontos zu bearbeiten",
-    "balanceAdjustmentInBankPeriod": "A balance adjustment can't be moved to a date when the bank provides the account's balance. Pick an earlier date or a manual account.",
-    "bulkDeleteBankRowsSelected": "Mit deiner Bank synchronisierte Transaktionen sowie Transaktionen, die auf oder nach dem Tag der Kontoverknüpfung datiert sind, können nicht gelöscht werden.",
-    "unmatchNotAllowed": "Only a transaction merged with one from your bank can be unmatched.",
-    "unmatchSyncRunning": "This account is syncing with your bank. Try again when the sync finishes.",
-    "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung liegt auf einem mit der Bank verknüpften Konto, daher ist diese Änderung dort nicht erlaubt.",
+    "balanceAdjustmentInBankPeriod": "Eine Saldokorrektur kann nicht auf ein Datum verschoben werden, für das die Bank den Kontostand liefert. Wähle ein früheres Datum oder ein manuelles Konto.",
+    "bulkDeleteBankRowsSelected": "Buchungen, die von deiner Bank synchronisiert wurden, können nicht gelöscht werden.",
+    "unmatchNotAllowed": "Nur eine Buchung, die mit einer Buchung deiner Bank zusammengeführt wurde, kann wieder getrennt werden.",
+    "unmatchSyncRunning": "Dieses Konto wird gerade mit deiner Bank synchronisiert. Versuche es erneut, wenn die Synchronisierung abgeschlossen ist.",
+    "oppositeLegOnBankAccount": "Die Gegenseite dieser Umbuchung wurde von deiner Bank synchronisiert, daher ist diese Änderung dort nicht zulässig.",
     "bothRefundFieldsNotAllowed": "Du kannst nicht gleichzeitig \"refundedByTxIds\" und \"refundsTargets\" verwenden. Bitte entscheide dich für eines von beiden.",
     "oppositeTransactionNotFound": "Gegenbuchung zum Aktualisieren wurde nicht gefunden",
     "transactionIdNotExist": "Transaktion mit der angegebenen ID existiert nicht!",
     "notAuthorizedToEdit": "Du bist nicht berechtigt, diese Transaktion zu bearbeiten.",
     "cannotDeleteExternal": "Manuelles Löschen externer Transaktionen ist nicht erlaubt",
     "bulkDeleteLimitExceeded": "Du kannst maximal 500 Transaktionen gleichzeitig löschen. Grenze die Auswahl ein und versuche es erneut.",
+    "bulkTransferNothingToConvert": "Keine der ausgewählten Transaktionen kann als Umbuchung markiert werden.",
+    "bulkTransferAccountNotSupported": "Kredit- und Fahrzeugkonten können nicht für Sammelumbuchungen verwendet werden.",
+    "bulkTransferLimitExceeded": "Du kannst höchstens {{max}} Transaktionen gleichzeitig als Umbuchungen markieren.",
     "unexpectedDeleteIssue": "Unerwartetes Problem beim Versuch, die Transaktion zu löschen",
     "linkSelfNotAllowed": "Versuch, die Transaktion mit sich selbst zu verknüpfen.",
     "linkSameTypeNotAllowed": "Versuch, eine Verknüpfung mit einer Transaktion desselben „transactionType“ herzustellen.",
@@ -113,17 +116,17 @@
     "loanPaymentOverpay": "Die Zahlung übersteigt den verbleibenden Restbetrag des Kredits.",
     "loanAccountReadonly": "Kreditkonten können nur durch das Erfassen einer Zahlung geändert werden. Nutze die Kredit-Seite, um eine Zahlung zu erfassen.",
     "loanPaymentMustBeExpense": "Eine Kreditrückzahlung muss eine Ausgabe sein – Einnahmen können nicht auf einen Kredit umgebucht werden.",
-    "loanPrincipalExceedsPayment": "The amount applied to the loan cannot exceed the payment amount.",
-    "loanInterestExceedsPayment": "Principal and interest can't add up to more than the payment.",
-    "loanInterestCrossCurrency": "Interest can only be set on a loan payment in the loan's currency.",
-    "loanInterestNotLoanPayment": "Interest can only be set on a new loan payment, not on other transactions or when linking an existing transaction.",
+    "loanPrincipalExceedsPayment": "Der auf den Kredit angerechnete Betrag darf den Zahlungsbetrag nicht überschreiten.",
+    "loanInterestExceedsPayment": "Tilgung und Zinsen dürfen zusammen nicht höher sein als die Zahlung.",
+    "loanInterestCrossCurrency": "Zinsen können nur für eine Kreditrückzahlung in der Währung des Kredits festgelegt werden.",
+    "loanInterestNotLoanPayment": "Zinsen können nur bei einer neuen Kreditrückzahlung festgelegt werden, nicht bei anderen Buchungen oder beim Verknüpfen einer bestehenden Buchung.",
     "plannedMustBeStandalone": "Eine geplante Transaktion muss eine einfache Einnahme oder Ausgabe sein — Umbuchungen, Rückerstattungen und importierte Datensätze werden nicht unterstützt.",
     "plannedAmountMustBePositive": "Eine geplante Transaktion muss einen Betrag größer als null haben.",
     "plannedAccountNotSupported": "Geplante Transaktionen sind für Kredit- und Fahrzeugkonten nicht verfügbar.",
     "plannedOwnerOnly": "Nur der Kontoinhaber kann geplante Transaktionen erstellen.",
     "plannedFlipNotAllowed": "Diese Transaktion kann nicht in eine geplante Transaktion umgewandelt werden.",
     "plannedCreatorOnly": "Nur die erstellende Person einer geplanten Transaktion kann diese bearbeiten oder löschen.",
-    "manualOnConnectedAccount": "Einem mit der Bank verbundenen Konto können nur geplante Transaktionen hinzugefügt werden. Echte Transaktionen werden von deiner Bank übermittelt.",
+    "manualOnConnectedAccount": "Das ist bei einem Konto mit Bankanbindung nicht verfügbar: Deine Bank legt den Kontostand fest.",
     "plannedCannotConfirmPayment": "Eine geplante Transaktion kann eine Zahlung nicht bestätigen. Warte, bis sie bestätigt wird, und verknüpfe sie dann.",
     "plannedCannotBeRefundLinked": "Eine geplante Transaktion kann nicht Teil einer Rückerstattungsverknüpfung sein.",
     "paymentLegsNotAllowed": "Nur reguläre Einnahmen oder Ausgaben auf deinem eigenen Konto können auf mehrere Konten aufgeteilt werden. Umbuchungen, Rückerstattungen, geplante sowie kategorienübergreifende Transaktionen sind nicht möglich.",
@@ -167,7 +170,7 @@
       "refundNotAllowed": "Mit Rückerstattungen verknüpfte Transaktionen können nicht zusammengeführt oder entfernt werden. Hebe zuerst die Verknüpfung der Rückerstattung auf.",
       "survivorPending": "Wähle die gebuchte Transaktion als diejenige aus, die behalten werden soll. Eine ausstehende Transaktion würde sonst im Status \"ausstehend\" hängen bleiben.",
       "survivorNotSelected": "Die Transaktion, die behalten werden soll, muss eine der ausgewählten Transaktionen sein.",
-      "survivorMustBeBankRow": "Keep the transaction from your bank: merging it into one you added by hand would hide it from the bank sync.",
+      "survivorMustBeBankRow": "Behalte die Buchung deiner Bank: Wenn du sie mit einer manuell hinzugefügten Buchung zusammenführst, wird sie vor der Banksynchronisierung verborgen.",
       "differentAccounts": "Nur Transaktionen vom selben Konto können zusammengeführt werden.",
       "budgetConflict": "Die ausgewählten Transaktionen gehören zu verschiedenen Trackern. Gleiche ihre Tracker vor dem Zusammenführen an.",
       "groupConflict": "Die ausgewählten Transaktionen gehören zu unterschiedlichen Transaktionsgruppen. Passe ihre Gruppen vor dem Zusammenführen an.",
@@ -222,7 +225,7 @@
     "intervalOutOfRange": "Dieses Intervall ist für diesen Zyklus zu lang.",
     "secondAnchorDayRequired": "Ein halbmonatlicher Plan benötigt einen zweiten Tag im Monat.",
     "secondAnchorDayNotAllowed": "Ein zweiter Tag im Monat gilt nur für halbmonatliche Pläne.",
-    "semiMonthlyDaysTooClose": "Die zwei Tage eines halbmonatlichen Plans müssen mindestens 10 Tage auseinander liegen.",
+    "semiMonthlyDaysTooClose": "Die beiden Tage eines Plans für zweimal im Monat müssen mindestens 10 Tage auseinanderliegen, auch im Februar.",
     "accountNotFound": "Eines der ausgewählten Konten wurde nicht gefunden.",
     "lineNotFound": "Budgetzeile nicht gefunden.",
     "goalNotFound": "Budgetziel nicht gefunden.",
@@ -284,24 +287,24 @@
       "description": "Unvermeidbare Grundausgaben"
     },
     "travel": {
-      "name": "Travel",
-      "description": "Trips and holidays"
+      "name": "Reisen",
+      "description": "Ausflüge und Urlaube"
     },
     "project": {
-      "name": "Project",
-      "description": "Renovations, events and other one-off projects"
+      "name": "Projekt",
+      "description": "Renovierungen, Veranstaltungen und andere einmalige Projekte"
     },
     "business": {
-      "name": "Business",
-      "description": "Expenses for your business or work"
+      "name": "Geschäftliches",
+      "description": "Ausgaben für dein Unternehmen oder deine Arbeit"
     },
     "tax-deductible": {
-      "name": "Tax-deductible",
-      "description": "Expenses you can claim on your taxes"
+      "name": "Steuerlich absetzbar",
+      "description": "Ausgaben, die du in deiner Steuererklärung geltend machen kannst"
     },
     "reimbursable": {
-      "name": "Reimbursable",
-      "description": "Expenses someone will pay you back for"
+      "name": "Erstattungsfähig",
+      "description": "Ausgaben, die dir jemand zurückzahlt"
     }
   },
   "investments": {
@@ -376,9 +379,9 @@
     "deleteBlockedByPayments": "Für diesen Kredit sind Zahlungen erfasst. Lösche die Zahlungen, bevor du den Kredit löschst.",
     "securedByInvalidAccount": "Ein Kredit kann nur durch eines deiner eigenen Vermögens- oder Fahrzeugkonten besichert werden.",
     "linkPaymentsInvalidSelection": "Einige ausgewählte Transaktionen können nicht mit diesem Kredit verknüpft werden.",
-    "linkPaymentsHasSplits": "Some selected transactions are split between categories. Remove the splits to link them as loan payments.",
-    "linkPaymentsPrincipalCrossCurrency": "A principal can only be set for a payment in the loan's currency.",
-    "linkPaymentsPrincipalOutsideSelection": "A principal or interest was given for a transaction that is not in the selected payments.",
+    "linkPaymentsHasSplits": "Einige ausgewählte Buchungen sind auf mehrere Kategorien aufgeteilt. Entferne die Aufteilungen, um sie als Kreditrückzahlungen zu verknüpfen.",
+    "linkPaymentsPrincipalCrossCurrency": "Ein Tilgungsbetrag kann nur für eine Zahlung in der Währung des Kredits festgelegt werden.",
+    "linkPaymentsPrincipalOutsideSelection": "Für eine Buchung, die nicht zu den ausgewählten Zahlungen gehört, wurde ein Tilgungs- oder Zinsbetrag angegeben.",
     "linkPaymentsOverpayConfirmation": "Diese Zahlungen übersteigen den Restbetrag. Eine Bestätigung tilgt den Kredit vollständig; der Überschuss wird nicht gutgeschrieben.",
     "unlinkPaymentNotFound": "Kreditrückzahlung nicht gefunden.",
     "unlinkPaymentInvalidSelection": "Diese Transaktion ist keine Tilgung für diesen Kredit.",
@@ -417,7 +420,7 @@
     "accountNotLinkedToConnection": "Konto nicht gefunden oder nicht mit dieser Verbindung verknüpft",
     "accountAlreadyConnectedToAnotherConnection": "Konto \"{{account}}\" ist bereits über \"{{connection}}\" verbunden. Trenne es zuerst dort.",
     "accountBalanceUnavailable": "Der aktuelle Kontostand von {{account}} konnte nicht von der Bank abgerufen werden. Bitte versuche es in ein paar Minuten erneut.",
-    "cannotLoadBeforeLinkDate": "Transaktionen vor dem Verknüpfungsdatum ({{linkedAt}}) können nicht geladen werden. Dieses Konto wurde mit der Strategie „nur vorwärts“ verknüpft, um Duplikate zu vermeiden.",
+    "loadBeforeLinkAwaitingFirstSync": "Die erste Synchronisierung dieses Kontos ist noch nicht abgeschlossen. Lade Buchungen von vor der Verknüpfung, sobald die Synchronisierung beendet ist.",
     "dateRangeExceedsLimit": "Datumsbereich darf 1 Jahr nicht überschreiten.",
     "fromAfterTo": "\"Von\"-Datum muss vor dem \"Bis\"-Datum liegen",
     "fromMustBeValidDate": "\"Von\" muss eine gültige Datumszeichenkette sein",
@@ -436,7 +439,7 @@
     "providerNotAvailable": "Dieser Bankanbieter ist für neue Verbindungen nicht verfügbar.",
     "monobank": {
       "invalidCredentialsFormat": "Ungültiges Format der Zugangsdaten für Monobank",
-      "fromBeforeHistoryStart": "Monobank has no data before {date}. Pick a later start date.",
+      "fromBeforeHistoryStart": "Monobank hat keine Daten vor {date}. Wähle ein späteres Startdatum.",
       "invalidApiToken": "Ungültiger Monobank API-Schlüssel",
       "rateLimitExceeded": "Monobank API-Ratenbegrenzung überschritten. Bitte versuche es in einer Minute erneut.",
       "accountReconnectRequired": "Dieses Konto ist bei Monobank nicht mehr verfügbar. Bitte verbinde deine Monobank-Verbindung erneut, um die Synchronisierung fortzusetzen.",
@@ -486,6 +489,13 @@
       "accountNoExternalId": "Dieses Konto ist nicht mit einem SimpleFIN-Konto verknüpft.",
       "accountAbsentFromResponse": "SimpleFIN hat bei der letzten Synchronisierung keine Daten für dieses Konto zurückgemeldet. Das Konto wurde möglicherweise bei der Bank deaktiviert – versuche es erneut oder verbinde es neu, falls das Problem bestehen bleibt.",
       "rateLimited": "SimpleFIN erhält derzeit zu viele Anfragen. Bitte warte einen Moment und versuche es erneut."
+    },
+    "synci": {
+      "invalidToken": "Ungültiger oder abgelaufener Synci-API-Token. Erstelle in Synci einen neuen Token und versuche es erneut.",
+      "invalidCredentialsFormat": "Ungültiges Format der Synci-Zugangsdaten: Ein API-Token ist erforderlich.",
+      "rateLimited": "Rate-Limit von Synci erreicht. Bitte versuche es in einer Minute erneut.",
+      "accountNoExternalId": "Dieses Synci-Konto hat keine externe ID und kann nicht synchronisiert werden.",
+      "accountNotFound": "Synci-Konto nicht gefunden. Prüfe, ob es in Synci noch existiert und dein API-Token Zugriff darauf hat."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Ungültiges Format der Walutomat-Zugangsdaten. API-Schlüssel und privater Schlüssel sind erforderlich.",
@@ -566,12 +576,12 @@
     "crossCurrencyLink": "Konto {{account}} kann nicht währungsübergreifend verknüpft werden."
   },
   "importExport": {
-    "batchDeleteFirstSyncPending": "An account in this import is still syncing with your bank for the first time. Wait for the sync to finish, then undo the import.",
+    "batchDeleteFirstSyncPending": "Ein Konto aus diesem Import wird gerade zum ersten Mal mit deiner Bank synchronisiert. Warte, bis die Synchronisierung abgeschlossen ist, und mache den Import dann rückgängig.",
     "batchDeleteLinkedLoanTransfer": "Dieser Import ist mit einer Kreditrückzahlung verknüpft und kann nicht einzeln rückgängig gemacht werden. Aktiviere „verknüpfte Umbuchungen ebenfalls löschen“, um ihn zu entfernen.",
     "batchDeleteInProgress": "Ein Import-Batch wird bereits gelöscht. Warte, bis der Vorgang abgeschlossen ist, bevor du einen weiteren startest.",
     "batchDeleteImportStillRunning": "Dieser Import läuft noch. Warte, bis er abgeschlossen ist, bevor du ihn rückgängig machst.",
     "batchDeleteInterruptedByServerUpdate": "Ein Server-Update hat den Löschvorgang unterbrochen. Ein Teil des Imports wurde möglicherweise bereits entfernt – lösche ihn erneut, um den Vorgang abzuschließen.",
-    "importTargetFirstSyncPending": "\"{{accountName}}\" is still syncing with your bank for the first time. Wait for the sync to finish, then import again.",
+    "importTargetFirstSyncPending": "\"{{accountName}}\" wird gerade zum ersten Mal mit deiner Bank synchronisiert. Warte, bis die Synchronisierung abgeschlossen ist, und importiere dann erneut.",
     "statementImportInProgress": "Ein Kontoauszugs-Import läuft bereits. Warte, bis dieser abgeschlossen ist, bevor du einen neuen startest.",
     "importInterruptedByServerUpdate": "Ein Server-Update hat diesen Import unterbrochen. Bereits gespeicherte Transaktionen wurden behalten. Lösche diesen Import im \"Importverlauf\", bevor du die Datei erneut importierst, da sie sonst dupliziert werden.",
     "categoryNameTooLong": "Kategoriename \"{{name}}\" ist zu lang ({{length}} Zeichen); das Maximum beträgt {{max}}.",
@@ -740,7 +750,7 @@
     "connectionModelRequired": "Gib einen Modellnamen ein.",
     "connectionBaseUrlRequired": "Gib die Basis-URL deines OpenAI-kompatiblen Servers ein.",
     "connectionBaseUrlNotAllowed": "Dieser Anbieter nutzt immer seine offizielle API-Adresse, daher wird keine Basis-URL benötigt.",
-    "connectionReasoningEffortNotAllowed": "Reasoning effort can only be configured for custom OpenAI-compatible connections.",
+    "connectionReasoningEffortNotAllowed": "Der Reasoning-Aufwand kann nur für benutzerdefinierte OpenAI-kompatible Verbindungen konfiguriert werden.",
     "connectionApiKeyRequired": "Gib den API-Schlüssel ein.",
     "connectionProviderMismatch": "Dieses KI-Modell nutzt einen anderen Anbieter.",
     "connectionKeySourceMissing": "Das KI-Modell, von dem du kopierst, hat keinen API-Schlüssel. Gib einen ein.",
@@ -776,7 +786,7 @@
       "communication": "Kommunikation & IT",
       "financial-expenses": "Finanzausgaben",
       "investments": "Investitionen",
-      "business": "Business",
+      "business": "Geschäftliches",
       "income": "Einnahmen",
       "other": "Sonstiges"
     },
@@ -858,9 +868,9 @@
         "collections": "Sammlungen"
       },
       "business": {
-        "software-services": "Software & services",
-        "equipment": "Equipment",
-        "accounting-legal": "Accounting & legal"
+        "software-services": "Software und Dienste",
+        "equipment": "Ausrüstung",
+        "accounting-legal": "Buchhaltung und Rechtliches"
       },
       "income": {
         "wage-invoices": "Gehalt & Rechnungen",
@@ -884,7 +894,8 @@
     "summaryBaseCurrencyNotSet": "Basiswährung ist nicht festgelegt. Stelle in deinen Einstellungen eine Standardwährung ein, um die Abonnement-Übersicht anzuzeigen.",
     "payeeNotFoundOrNotBelongToUser": "Zahlungsempfänger nicht gefunden oder gehört nicht zum Nutzer.",
     "tagsNotFoundOrNotBelongToUser": "Ein oder mehrere Tags wurden nicht gefunden oder gehören nicht zum Nutzer.",
-    "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "occurrencesRangeTooWide": "Der Zeitraum ist zu groß. Wähle einen kürzeren Zeitraum.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatische Erfassung erfordert ein Konto, damit die gebuchte Transaktion zugewiesen werden kann.",
@@ -899,10 +910,15 @@
         "presetConflict": "Eine Intervalleinheit und eine Anzahl können nur beim benutzerdefinierten Zyklus festgelegt werden.",
         "countOutOfRange": "Die Anzahl des Intervalls muss für diese Einheit zwischen {{min}} und {{max}} liegen."
       },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
       "semiMonthly": {
-        "daysRequired": "A twice-a-month schedule needs both payment days.",
-        "daysConflict": "Payment days can only be set on a twice-a-month schedule.",
-        "daysTooClose": "The two payment days must be at least {{days}} days apart, even in February."
+        "daysRequired": "Ein Zeitplan für zweimal im Monat benötigt beide Zahlungstage.",
+        "daysConflict": "Zahlungstage können nur für einen Zeitplan für zweimal im Monat festgelegt werden.",
+        "daysTooClose": "Die beiden Zahlungstage müssen mindestens {{days}} Tage auseinanderliegen, auch im Februar."
       }
     }
   },
@@ -1039,13 +1055,13 @@
     "notFound": "Diese Aufgabe läuft nicht mehr – der Server wurde möglicherweise neu gestartet. Bitte versuche es erneut."
   },
   "webPush": {
-    "notConfigured": "Browser notifications are not configured on this server",
-    "endpointNotAllowed": "This push endpoint is not allowed",
-    "invalidKeys": "The push subscription keys are invalid",
-    "subscriptionNotFound": "Push subscription not found",
-    "endpointInUse": "This push endpoint already belongs to another account",
+    "notConfigured": "Browser-Benachrichtigungen sind auf diesem Server nicht konfiguriert",
+    "endpointNotAllowed": "Dieser Push-Endpunkt ist nicht zulässig",
+    "invalidKeys": "Die Schlüssel des Push-Abonnements sind ungültig",
+    "subscriptionNotFound": "Push-Abonnement nicht gefunden",
+    "endpointInUse": "Dieser Push-Endpunkt gehört bereits zu einem anderen Konto",
     "testTitle": "MoneyMatter",
-    "testBody": "Browser notifications are working on this device.",
+    "testBody": "Browser-Benachrichtigungen funktionieren auf diesem Gerät.",
     "fallbackTitle": "MoneyMatter"
   },
   "gifts": {
@@ -1067,12 +1083,12 @@
     }
   },
   "onboardingSetup": {
-    "alreadyCompleted": "Setup has already been completed."
+    "alreadyCompleted": "Die Einrichtung wurde bereits abgeschlossen."
   },
   "emails": {
     "footer": {
-      "notificationSettings": "Notification settings",
-      "help": "Help"
+      "notificationSettings": "Benachrichtigungseinstellungen",
+      "help": "Hilfe"
     }
   }
 }

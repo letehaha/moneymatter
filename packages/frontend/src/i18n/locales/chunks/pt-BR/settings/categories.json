@@ -18,6 +18,13 @@
         "placeholder": "Escolha uma categoria principal",
         "hiddenHint": "As categorias que não podem ser usadas como categoria principal não aparecem na lista."
       },
+      "defaultCategory": {
+        "label": "Default category",
+        "description": "Used when a transaction, such as a loan payment, is saved without a category.",
+        "placeholder": "Select a category",
+        "saveSuccess": "Default category updated",
+        "saveError": "Couldn't update the default category"
+      },
       "moveDialog": {
         "title": "Mover “{name}”",
         "description": "Escolha uma nova categoria principal.",

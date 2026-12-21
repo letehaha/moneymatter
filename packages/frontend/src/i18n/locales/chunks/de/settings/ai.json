@@ -229,11 +229,11 @@
           "modelListNoMatch": "Kein aufgelistetes Modell passt. Du kannst den eingegebenen Namen trotzdem verwenden.",
           "reasoningEffortLabel": "Reasoning",
           "reasoningOptions": {
-            "default": "Model default",
-            "none": "Off",
-            "low": "Low",
-            "medium": "Medium",
-            "high": "High"
+            "default": "Modellstandard",
+            "none": "Aus",
+            "low": "Niedrig",
+            "medium": "Mittel",
+            "high": "Hoch"
           },
           "testButton": "Verbindung testen",
           "saveButton": "Speichern",

@@ -18,10 +18,10 @@
         "hide": "ausblenden"
       },
       "columns": {
-        "goal": "Goal",
-        "progress": "Progress",
-        "neededMonthly": "Needs / mo",
-        "targetDate": "Target date",
+        "goal": "Ziel",
+        "progress": "Fortschritt",
+        "neededMonthly": "Benötigt / Monat",
+        "targetDate": "Zieldatum",
         "status": "Status"
       },
       "loadError": "Deine Ziele konnten nicht geladen werden.",
@@ -288,17 +288,17 @@
       "fixedCurrencyNote": "Festbeträge sind in der Währung des Kontos."
     },
     "feasibility": {
-      "title": "Goals vs. savings",
-      "pill": "{amount}/mo short",
-      "shortBy": "{amount} a month short",
-      "needVsSave": "Goals need {needed}/mo · you save {saving}/mo",
+      "title": "Ziele vs. Ersparnisse",
+      "pill": "{amount}/Monat zu wenig",
+      "shortBy": "{amount} pro Monat zu wenig",
+      "needVsSave": "Ziele benötigen {needed}/Monat · du sparst {saving}/Monat",
       "perMonth": "{amount}/Mo.",
       "goalFits": "Passt",
       "goalDoesNotFit": "Passt nicht",
       "dueIn": "Fällig in {count} Tag | Fällig in {count} Tagen",
       "dueNote": "Ziele, die innerhalb eines Monats fällig oder überfällig sind, sind nicht in der Monatssumme enthalten.",
-      "dueSection": "Due within a month",
-      "howCalculated": "How is this calculated?"
+      "dueSection": "Innerhalb eines Monats fällig",
+      "howCalculated": "Wie wird das berechnet?"
     },
     "whatIf": {
       "monthly": {

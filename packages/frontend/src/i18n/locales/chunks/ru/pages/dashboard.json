@@ -35,6 +35,7 @@
         "includeRecurringSaveError": "Couldn't save the recurring payments setting. Please try again.",
         "scheduledForcedHint": "Global setting is applied"
       },
+      "estimatedPrices": "Some holdings have no market price for some of these days, so those days count them at what you paid.",
       "balanceTrend": {
         "title": "Динамика баланса",
         "balanceTypes": {
@@ -235,7 +236,7 @@
         }
       },
       "assetsLiabilities": {
-        "netWorth": "Net worth",
+        "netWorth": "Чистый капитал",
         "owesShare": "Вы должны {percent} от суммы активов",
         "noDebt": "Нет задолженности",
         "assets": "Активы",

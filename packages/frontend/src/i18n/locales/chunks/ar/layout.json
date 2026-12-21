@@ -100,6 +100,11 @@
       "allSkipped": "لا يستطيع الذكاء الصناعي تصنيف المعاملة بدقة | لا يستطيع الذكاء الصناعي تصنيف أي من هذه الـ {count} معاملة",
       "queued": "في انتظار البدء...",
       "transactions": "المعاملات"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

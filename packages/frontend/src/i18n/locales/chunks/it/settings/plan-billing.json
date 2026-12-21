@@ -95,7 +95,7 @@
         "switchToCycle": "Passa alla fatturazione {cycle}",
         "subscribeAgain": "Abbonati di nuovo",
         "getTier": "Ottieni {tier}",
-        "ownedForLife": "Yours for life"
+        "ownedForLife": "Tuo a vita"
       },
       "ctaNote": {
         "keepIt": "Aggiornare il metodo di pagamento per mantenerlo.",
@@ -115,13 +115,13 @@
         "redeemFailed": "Impossibile riscattare il codice regalo. Riprovare."
       },
       "lifetime": {
-        "title": "Rather pay once? Essential for life",
-        "note": "One payment. Every future Essential update included.",
-        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
-        "once": "once",
-        "buy": "Buy lifetime",
-        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
-        "success": "Essential is yours for life"
+        "title": "Si preferisce pagare una volta sola? Essential a vita",
+        "note": "Un unico pagamento. Tutti i futuri aggiornamenti di Essential inclusi.",
+        "earlyAdopterNote": "Lo sconto early adopter del 50% viene applicato al checkout.",
+        "once": "una tantum",
+        "buy": "Acquista licenza a vita",
+        "stopsRenewal": "L'acquisto interrompe il rinnovo dell'abbonamento {tier}. L'abbonamento resta attivo fino al {date}, poi Essential rimane tuo a vita.",
+        "success": "Essential è tuo a vita"
       },
       "plans": {
         "essential": "Essential",
@@ -155,7 +155,7 @@
           "tagline": "Tutto ciò che riguarda le connessioni bancarie configurate in autonomia.",
           "features": {
             "everythingInEssential": "Tutto ciò che è incluso in Essential",
-            "bankProviders": "Connessioni bancarie (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
+            "bankProviders": "Connessioni bancarie (Monobank, Enable Banking, SimpleFIN, LunchFlow, Synci, Walutomat)",
             "ourAiKey": "Funzioni IA con la nostra chiave, con limite di utilizzo equo",
             "firePlanner": "Pianificatore FIRE",
             "customCurrencies": "Valute personalizzate",

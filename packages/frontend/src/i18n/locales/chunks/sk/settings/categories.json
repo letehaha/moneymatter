@@ -18,6 +18,13 @@
         "placeholder": "Vyberte nadradenú kategóriu",
         "hiddenHint": "Kategórie, ktoré nemožno použiť ako nadradené, sú v zozname skryté."
       },
+      "defaultCategory": {
+        "label": "Predvolená kategória",
+        "description": "Použije sa, keď sa transakcia, napríklad splátka úveru, uloží bez kategórie.",
+        "placeholder": "Vyberte kategóriu",
+        "saveSuccess": "Predvolená kategória bola aktualizovaná",
+        "saveError": "Predvolenú kategóriu sa nepodarilo aktualizovať"
+      },
       "moveDialog": {
         "title": "Presunúť „{name}\"",
         "description": "Vyberte novú nadradenú kategóriu.",

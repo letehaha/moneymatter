@@ -100,6 +100,11 @@
       "allSkipped": "AI не смог уверенно определить категорию транзакции | AI не смог уверенно определить категории ни для одной из {count} транзакций | AI не смог уверенно определить категории ни для одной из {count} транзакций",
       "queued": "Ожидание запуска...",
       "transactions": "транзакций"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

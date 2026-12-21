@@ -88,6 +88,9 @@
     "notAuthorizedToEdit": "Nemáte oprávnenie upravovať túto transakciu.",
     "cannotDeleteExternal": "Ručné mazanie externých transakcií nie je povolené",
     "bulkDeleteLimitExceeded": "Naraz môžete zmazať najviac 500 transakcií. Zúžte výber a skúste to znova.",
+    "bulkTransferNothingToConvert": "Žiadnu z vybraných transakcií nie je možné označiť ako prevod.",
+    "bulkTransferAccountNotSupported": "Účty úverov a vozidiel nie je možné použiť na hromadné prevody.",
+    "bulkTransferLimitExceeded": "Naraz môžete ako prevody označiť najviac {{max}} transakcií.",
     "unexpectedDeleteIssue": "Pri pokuse o zmazanie transakcie nastal neočakávaný problém",
     "linkSelfNotAllowed": "Pokus o prepojenie transakcie so sebou samou.",
     "linkSameTypeNotAllowed": "Pokus o prepojenie s transakciou rovnakého „transactionType\".",
@@ -417,7 +420,7 @@
     "accountNotLinkedToConnection": "Účet sa nenašiel, alebo nie je prepojený s týmto pripojením",
     "accountAlreadyConnectedToAnotherConnection": "Účet „{{account}}\" je už pripojený cez „{{connection}}\". Najprv ho tam odpojte.",
     "accountBalanceUnavailable": "Nepodarilo sa získať aktuálny zostatok účtu {{account}} z banky. Skúste to znova o niekoľko minút, prosím.",
-    "cannotLoadBeforeLinkDate": "Transakcie spred dátumu prepojenia účtu ({{linkedAt}}) sa nedajú načítať. Tento účet bol prepojený stratégiou „len dopredu\", aby sa predišlo duplicite údajov.",
+    "loadBeforeLinkAwaitingFirstSync": "Prvá synchronizácia tohto účtu ešte neskončila. Transakcie spred jeho prepojenia načítajte po dokončení synchronizácie.",
     "dateRangeExceedsLimit": "Rozsah dátumov nesmie presiahnuť 1 rok.",
     "fromAfterTo": "Dátum „from\" musí byť pred dátumom „to\"",
     "fromMustBeValidDate": "„from\" musí byť platný textový reťazec dátumu",
@@ -486,6 +489,13 @@
       "accountNoExternalId": "Tento účet nie je prepojený s účtom SimpleFIN.",
       "accountAbsentFromResponse": "SimpleFIN pri poslednej synchronizácii nevrátil pre tento účet žiadne údaje. Účet mohol byť v banke deaktivovaný – skúste synchronizovať znova, alebo sa pripojte znova, ak problém pretrváva.",
       "rateLimited": "SimpleFIN práve prijíma príliš veľa požiadaviek. Chvíľu počkajte a skúste to znova, prosím."
+    },
+    "synci": {
+      "invalidToken": "API token Synci je neplatný alebo mu vypršala platnosť. Vytvorte v Synci nový token a skúste to znova.",
+      "invalidCredentialsFormat": "Neplatný formát prístupových údajov Synci: vyžaduje sa API token.",
+      "rateLimited": "Dosiahli ste limit požiadaviek Synci. Skúste to znova o minútu, prosím.",
+      "accountNoExternalId": "Tento účet Synci nemá externé ID a nedá sa synchronizovať.",
+      "accountNotFound": "Účet Synci sa nenašiel. Skontrolujte, či v Synci stále existuje a či k nemu má váš API token prístup."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Neplatný formát prístupových údajov pre Walutomat. API kľúč aj súkromný kľúč sú povinné.",
@@ -885,6 +895,7 @@
     "payeeNotFoundOrNotBelongToUser": "Protistrana sa nenašla, alebo nepatrí používateľovi.",
     "tagsNotFoundOrNotBelongToUser": "Jedna alebo viac značiek sa nenašli, alebo nepatria používateľovi.",
     "occurrencesRangeTooWide": "Rozsah dátumov je príliš široký. Vyberte kratší rozsah.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Automatické zaznamenávanie vyžaduje účet, na ktorý sa zaúčtovaná transakcia zapíše.",
@@ -899,6 +910,11 @@
         "presetConflict": "Jednotku a počet intervalu možno nastaviť len pri vlastnej frekvencii.",
         "countOutOfRange": "Počet intervalov musí byť pre túto jednotku v rozsahu {{min}} až {{max}}."
       },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
       "semiMonthly": {
         "daysRequired": "Pri platbe dvakrát mesačne treba zadať oba dni platby.",
         "daysConflict": "Dni platby možno nastaviť len pri platbe dvakrát mesačne.",

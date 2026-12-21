@@ -605,6 +605,7 @@
       "defaultTagsHint": "Adicionadas à transação quando você escolhe esta categoria.",
       "applyTagsOnAiLabel": "Aplicar também quando a IA categorizar uma transação",
       "applyTagsOnAiHint": "As tags continuam na transação mesmo se você mudar a categoria depois.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Configurações",
       "saveButton": "Salvar",
       "createButton": "Criar",
@@ -612,6 +613,7 @@
         "updated": "Categoria atualizada",
         "created": "Categoria criada",
         "saveFailed": "Não foi possível salvar a categoria",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Erro inesperado"
       }
     },

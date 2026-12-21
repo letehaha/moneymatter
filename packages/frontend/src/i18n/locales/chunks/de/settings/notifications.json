@@ -2,65 +2,65 @@
   "settings": {
     "notifications": {
       "thisDevice": {
-        "title": "Browser notifications",
-        "toggleLabel": "Browser notifications on this device",
-        "toggleDescription": "Notifications arrive on this browser even when the tab or the whole browser is closed.",
-        "unsupported": "This browser cannot receive push notifications. Open MoneyMatter in a current version of Chrome, Edge, Firefox or Safari to turn them on.",
-        "needsHomeScreen": "Add MoneyMatter to your Home Screen first: Share → Add to Home Screen, then open it from there and turn this on.",
-        "denied": "Notifications are blocked for this site, so the browser will not ask again.",
-        "braveBlocked": "Brave blocks browser notifications by default. Open {url}, turn on “Use Google services for push messaging”, restart Brave, then try again.",
-        "pushServiceUnreachable": "This browser's push service couldn't be reached. A VPN, firewall or ad blocker may be blocking it, or this browser may not support push notifications.",
+        "title": "Browser-Benachrichtigungen",
+        "toggleLabel": "Browser-Benachrichtigungen auf diesem Gerät",
+        "toggleDescription": "Benachrichtigungen kommen in diesem Browser an, selbst wenn der Tab oder der gesamte Browser geschlossen ist.",
+        "unsupported": "Dieser Browser kann keine Push-Benachrichtigungen empfangen. Öffne MoneyMatter in einer aktuellen Version von Chrome, Edge, Firefox oder Safari, um sie zu aktivieren.",
+        "needsHomeScreen": "Füge MoneyMatter zuerst zum Home-Bildschirm hinzu: Teilen → Zum Home-Bildschirm, öffne es dann von dort und aktiviere diese Option.",
+        "denied": "Benachrichtigungen sind für diese Website blockiert, daher fragt der Browser nicht erneut.",
+        "braveBlocked": "Brave blockiert Browser-Benachrichtigungen standardmäßig. Öffne {url}, aktiviere \"Google-Dienste für Push-Nachrichten verwenden\", starte Brave neu und versuche es erneut.",
+        "pushServiceUnreachable": "Der Push-Dienst dieses Browsers konnte nicht erreicht werden. Möglicherweise blockiert ein VPN, eine Firewall oder ein Werbeblocker die Verbindung oder der Browser unterstützt keine Push-Benachrichtigungen.",
         "blockedHint": {
-          "chrome": "Click the icon left of the address bar, open Site settings and set Notifications to Allow.",
-          "edge": "Click the icon left of the address bar, open Permissions for this site and set Notifications to Allow.",
-          "firefox": "Click the icon left of the address bar, clear the blocked Notifications permission, then reload the page.",
-          "safari": "Open Safari → Settings → Websites → Notifications and set this site to Allow.",
-          "ios": "Open Settings → Notifications → MoneyMatter and turn on Allow Notifications.",
-          "other": "Allow notifications for this site in your browser's site settings, then reload the page."
+          "chrome": "Klicke links neben der Adressleiste auf das Symbol, öffne Website-Einstellungen und setze Benachrichtigungen auf Zulassen.",
+          "edge": "Klicke links neben der Adressleiste auf das Symbol, öffne Berechtigungen für diese Website und setze Benachrichtigungen auf Zulassen.",
+          "firefox": "Klicke links neben der Adressleiste auf das Symbol, entferne die blockierte Berechtigung für Benachrichtigungen und lade die Seite neu.",
+          "safari": "Öffne Safari → Einstellungen → Websites → Benachrichtigungen und setze diese Website auf Zulassen.",
+          "ios": "Öffne Einstellungen → Benachrichtigungen → MoneyMatter und aktiviere Benachrichtigungen erlauben.",
+          "other": "Erlaube Benachrichtigungen für diese Website in den Website-Einstellungen deines Browsers und lade die Seite neu."
         },
-        "tapAgain": "The browser still held an older subscription. It has been removed, so turn this on again.",
-        "setupFailed": "Couldn't set up notifications on this device. Check your connection and try again.",
+        "tapAgain": "Im Browser war noch ein älteres Abonnement gespeichert. Es wurde entfernt – aktiviere diese Option daher erneut.",
+        "setupFailed": "Benachrichtigungen konnten auf diesem Gerät nicht eingerichtet werden. Prüfe deine Verbindung und versuche es erneut.",
         "toasts": {
-          "enabled": "Notifications are on for this device",
-          "disabled": "Notifications are off for this device",
-          "denied": "Notifications are blocked in your browser settings",
-          "dismissed": "The permission request was dismissed. Turn this on again to allow notifications.",
-          "tapAgain": "Turn this on once more to finish",
-          "failed": "Could not turn on notifications for this device",
-          "disableFailed": "Could not turn off notifications for this device"
+          "enabled": "Benachrichtigungen sind für dieses Gerät aktiviert",
+          "disabled": "Benachrichtigungen sind für dieses Gerät deaktiviert",
+          "denied": "Benachrichtigungen sind in deinen Browser-Einstellungen blockiert",
+          "dismissed": "Die Berechtigungsanfrage wurde abgelehnt. Aktiviere diese Option erneut, um Benachrichtigungen zuzulassen.",
+          "tapAgain": "Zum Abschließen noch einmal aktivieren",
+          "failed": "Benachrichtigungen für dieses Gerät konnten nicht aktiviert werden",
+          "disableFailed": "Benachrichtigungen für dieses Gerät konnten nicht deaktiviert werden"
         }
       },
       "devices": {
-        "title": "Your devices",
-        "description": "Browsers that receive notifications for your account.",
-        "loadFailed": "Couldn't load your devices.",
-        "thisDeviceBadge": "This device",
-        "unnamed": "Unnamed device",
-        "lastSuccess": "Last delivery {time}",
-        "never": "Never delivered",
-        "remove": "Remove device",
+        "title": "Deine Geräte",
+        "description": "Browser, die Benachrichtigungen für dein Konto erhalten.",
+        "loadFailed": "Deine Geräte konnten nicht geladen werden.",
+        "thisDeviceBadge": "Dieses Gerät",
+        "unnamed": "Unbenanntes Gerät",
+        "lastSuccess": "Letzte Zustellung {time}",
+        "never": "Noch nie zugestellt",
+        "remove": "Gerät entfernen",
         "removeDialog": {
-          "title": "Remove this device?",
-          "description": "{device} will stop receiving notifications until you turn them on there again.",
-          "thisDeviceNote": "This is the browser you are using now. Its notification permission stays as it is.",
-          "confirm": "Remove"
+          "title": "Dieses Gerät entfernen?",
+          "description": "{device} erhält keine Benachrichtigungen mehr, bis du sie dort erneut aktivierst.",
+          "thisDeviceNote": "Das ist der Browser, den du gerade verwendest. Seine Benachrichtigungsberechtigung bleibt unverändert.",
+          "confirm": "Entfernen"
         },
         "toasts": {
-          "removed": "Device removed",
-          "removeFailed": "Could not remove the device"
+          "removed": "Gerät entfernt",
+          "removeFailed": "Gerät konnte nicht entfernt werden"
         },
         "empty": {
-          "title": "No devices yet",
-          "description": "Turn on notifications in a browser and it shows up here.",
-          "action": "Turn on for this device"
+          "title": "Noch keine Geräte",
+          "description": "Aktiviere Benachrichtigungen in einem Browser, damit er hier erscheint.",
+          "action": "Für dieses Gerät aktivieren"
         },
         "test": {
-          "button": "Send test notification",
-          "result": "Test notification: {sent} sent, {failed} failed, {removed} removed",
-          "failed": "Couldn't send the test notification."
+          "button": "Testbenachrichtigung senden",
+          "result": "Testbenachrichtigung: {sent} gesendet, {failed} fehlgeschlagen, {removed} entfernt",
+          "failed": "Testbenachrichtigung konnte nicht gesendet werden."
         }
       },
-      "browserNeedsDevice": "The Browser option works once browser notifications are turned on for at least one device. Turn them on for this device below."
+      "browserNeedsDevice": "Die Browser-Option funktioniert, sobald Browser-Benachrichtigungen für mindestens ein Gerät aktiviert sind. Aktiviere sie unten für dieses Gerät."
     }
   }
 }

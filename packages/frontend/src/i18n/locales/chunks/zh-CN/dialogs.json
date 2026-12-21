@@ -605,6 +605,7 @@
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "设置",
       "saveButton": "保存",
       "createButton": "创建",
@@ -612,6 +613,7 @@
         "updated": "分类已更新",
         "created": "分类已创建",
         "saveFailed": "无法保存分类",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "未知错误"
       }
     },

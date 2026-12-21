@@ -100,6 +100,11 @@
       "allSkipped": "A IA não conseguiu categorizar a transação com segurança | A IA não conseguiu categorizar com segurança nenhuma das {count} transações",
       "queued": "Aguardando para começar...",
       "transactions": "transações"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

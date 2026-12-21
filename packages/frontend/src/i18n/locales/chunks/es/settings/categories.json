@@ -18,6 +18,13 @@
         "placeholder": "Seleccione una categoría padre",
         "hiddenHint": "Las categorías que no se pueden usar como categoría padre están ocultas en la lista."
       },
+      "defaultCategory": {
+        "label": "Default category",
+        "description": "Used when a transaction, such as a loan payment, is saved without a category.",
+        "placeholder": "Select a category",
+        "saveSuccess": "Default category updated",
+        "saveError": "Couldn't update the default category"
+      },
       "moveDialog": {
         "title": "Mover «{name}»",
         "description": "Elija una nueva categoría padre.",

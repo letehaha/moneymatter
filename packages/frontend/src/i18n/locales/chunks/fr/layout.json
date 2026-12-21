@@ -100,6 +100,11 @@
       "allSkipped": "L'IA n'a pas pu catégoriser l'opération avec certitude | L'IA n'a pu catégoriser avec certitude aucune des {count} opérations",
       "queued": "En attente...",
       "transactions": "opérations"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {
