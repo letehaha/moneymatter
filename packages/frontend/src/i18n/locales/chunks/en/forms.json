@@ -447,6 +447,7 @@
       "excludingMany": "Excluding {n} categories"
     },
     "accountMultiSelect": {
+      "title": "Accounts",
       "ungrouped": "Ungrouped"
     },
     "tagSelect": {

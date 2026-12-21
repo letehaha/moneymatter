@@ -4,6 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ROUTES_NAMES } from '@/routes';
 import {
   CalendarClockIcon,
+  CalendarDaysIcon,
   ChartColumnIcon,
   ChevronRightIcon,
   CreditCardIcon,
@@ -209,6 +210,18 @@ watch(
       </div>
     </CollapsibleContent>
   </Collapsible>
+
+  <router-link v-if="!bottomNav" v-slot="{ isActive }" :to="{ name: ROUTES_NAMES.calendar }">
+    <ui-button
+      variant="ghost"
+      as="span"
+      :class="[navItemBase, 'justify-start', navItemState({ active: isActive })]"
+      size="default"
+    >
+      <CalendarDaysIcon :class="[navIconBase, isActive && navIconActive]" />
+      <span>{{ $t('navigation.calendar') }}</span>
+    </ui-button>
+  </router-link>
 
   <Collapsible v-if="!bottomNav" v-model:open="isPlannedOpen">
     <CollapsibleTrigger class="w-full">

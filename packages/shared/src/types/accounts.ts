@@ -125,6 +125,8 @@ export interface AccountCategoryMeta {
   managedBalance: boolean;
   /** The balance is set by dated valuations; the adjustment rows between them are derived from those values. */
   valueTracked: boolean;
+  /** The balance should never drop below zero, so a forecast crossing below it warns the user. */
+  lowBalanceWarning: boolean;
   /**
    * Where the account's balance lands in net worth.
    * - `signSplit`: a positive balance is the `positive` asset kind, a negative one
@@ -147,15 +149,21 @@ export interface AccountCategoryMeta {
 const DEPOSIT_ACCOUNT_META = {
   managedBalance: false,
   valueTracked: false,
+  lowBalanceWarning: false,
   netWorth: { mode: 'signSplit', positive: 'cash', negative: ACCOUNT_CATEGORIES.overdraft },
+} as const satisfies AccountCategoryMeta;
+
+const SPENDING_ACCOUNT_META = {
+  ...DEPOSIT_ACCOUNT_META,
+  lowBalanceWarning: true,
 } as const satisfies AccountCategoryMeta;
 
 /** How each account category behaves. Every category-wide rule reads this instead of naming categories. */
 export const ACCOUNT_CATEGORY_META = {
-  [ACCOUNT_CATEGORIES.general]: DEPOSIT_ACCOUNT_META,
-  [ACCOUNT_CATEGORIES.cash]: DEPOSIT_ACCOUNT_META,
-  [ACCOUNT_CATEGORIES.currentAccount]: DEPOSIT_ACCOUNT_META,
-  [ACCOUNT_CATEGORIES.saving]: DEPOSIT_ACCOUNT_META,
+  [ACCOUNT_CATEGORIES.general]: SPENDING_ACCOUNT_META,
+  [ACCOUNT_CATEGORIES.cash]: SPENDING_ACCOUNT_META,
+  [ACCOUNT_CATEGORIES.currentAccount]: SPENDING_ACCOUNT_META,
+  [ACCOUNT_CATEGORIES.saving]: SPENDING_ACCOUNT_META,
   [ACCOUNT_CATEGORIES.bonus]: DEPOSIT_ACCOUNT_META,
   [ACCOUNT_CATEGORIES.insurance]: DEPOSIT_ACCOUNT_META,
   [ACCOUNT_CATEGORIES.investment]: DEPOSIT_ACCOUNT_META,
@@ -164,21 +172,25 @@ export const ACCOUNT_CATEGORY_META = {
   [ACCOUNT_CATEGORIES.creditCard]: {
     managedBalance: false,
     valueTracked: false,
+    lowBalanceWarning: false,
     netWorth: { mode: 'signSplit', positive: 'cash', negative: ACCOUNT_CATEGORIES.creditCard },
   },
   [ACCOUNT_CATEGORIES.loan]: {
     managedBalance: true,
     valueTracked: false,
+    lowBalanceWarning: false,
     netWorth: { mode: 'liability', kind: ACCOUNT_CATEGORIES.loan },
   },
   [ACCOUNT_CATEGORIES.vehicle]: {
     managedBalance: true,
     valueTracked: false,
+    lowBalanceWarning: false,
     netWorth: { mode: 'external' },
   },
   [ACCOUNT_CATEGORIES.asset]: {
     managedBalance: false,
     valueTracked: true,
+    lowBalanceWarning: false,
     netWorth: { mode: 'signSplit', positive: 'realAssets', negative: null },
   },
 } as const satisfies Record<ACCOUNT_CATEGORIES, AccountCategoryMeta>;
@@ -212,6 +224,9 @@ export const isCashCategory = ({ category }: { category?: string | null }): bool
   const { netWorth } = getAccountCategoryMeta({ category });
   return netWorth.mode === 'signSplit' && netWorth.positive === 'cash';
 };
+
+export const isLowBalanceAccountCategory = ({ category }: { category?: string | null }): boolean =>
+  getAccountCategoryMeta({ category }).lowBalanceWarning;
 
 /** An account whose positive balance counts as a real asset (`assets.realAssets`) in net worth. */
 export const isRealAssetCategory = ({ category }: { category?: string | null }): boolean => {

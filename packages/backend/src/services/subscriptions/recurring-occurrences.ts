@@ -153,8 +153,7 @@ const withoutPlanned = <T extends { dueDate: string }>({
 /**
  * Projected payments of the user's active subscriptions with an expected amount, on days in
  * `[from, to]` (inclusive) from today on. Nothing before today: an overdue open period counts
- * once, on today. An occurrence that one of `coveringPlannedIds` is linked to is dropped: pass
- * the pending planned rows the caller counts.
+ * once, on today. An occurrence that one of `coveringPlannedIds` is linked to is dropped.
  */
 export const getRecurringOccurrences = async ({
   userId,
@@ -298,6 +297,19 @@ export const convertOccurrences = async ({
   });
 };
 
+/** Every pending planned row of the user, past-dated ones included. */
+export const findPendingPlannedIds = async ({ userId }: { userId: number }): Promise<RecordId[]> =>
+  (
+    await findTransactions({
+      planned: 'only',
+      access: { creator: userId },
+      balanceAdjustments: 'exclude',
+      transfers: 'exclude',
+      completeness: 'all',
+      attributes: ['id'],
+    })
+  ).map((tx) => tx.id);
+
 export const getSubscriptionOccurrences = async ({
   userId,
   from,
@@ -318,19 +330,7 @@ export const getSubscriptionOccurrences = async ({
     });
   }
 
-  // Balance trend counts every pending plan, past-dated ones included.
-  const coveringPlannedIds = excludePlanned
-    ? []
-    : (
-        await findTransactions({
-          planned: 'only',
-          access: { creator: userId },
-          balanceAdjustments: 'exclude',
-          transfers: 'exclude',
-          completeness: 'all',
-          attributes: ['id'],
-        })
-      ).map((tx) => tx.id);
+  const coveringPlannedIds = excludePlanned ? [] : await findPendingPlannedIds({ userId });
 
   const occurrences = await getRecurringOccurrences({ userId, from, to, timezone, coveringPlannedIds });
   const converted = await convertOccurrences({ userId, occurrences, timezone });
@@ -339,6 +339,7 @@ export const getSubscriptionOccurrences = async ({
     subscriptionId: occurrence.subscriptionId,
     name: occurrence.name,
     date: occurrence.date,
+    dueDate: occurrence.dueDate,
     transactionType: occurrence.transactionType,
     accountId: occurrence.accountId,
     categoryId: occurrence.categoryId,

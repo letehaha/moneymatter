@@ -1,5 +1,5 @@
 import type { SubscriptionListItem } from '@/api/subscriptions';
-import { SUBSCRIPTION_PERIOD_STATUSES } from '@bt/shared/types';
+import { type RecordId, SUBSCRIPTION_PERIOD_STATUSES } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { daysUntilDue, hasUpcomingDue, isSubscriptionOverdue } from './subscription-due-status';
@@ -18,7 +18,7 @@ const scheduled = ({
     nextDueDate,
     currentPeriod:
       periodStatus && nextDueDate
-        ? { id: 'period-1', dueDate: nextDueDate, nominalDueDate: nextDueDate, status: periodStatus }
+        ? { id: 'period-1' as RecordId, dueDate: nextDueDate, nominalDueDate: nextDueDate, status: periodStatus }
         : null,
   });
 
@@ -84,7 +84,7 @@ describe('isSubscriptionOverdue', () => {
     const subscription = buildSubscription({
       nextDueDate: null,
       currentPeriod: {
-        id: 'period-1',
+        id: 'period-1' as RecordId,
         dueDate: '2025-06-12',
         nominalDueDate: '2025-06-12',
         status: SUBSCRIPTION_PERIOD_STATUSES.overdue,

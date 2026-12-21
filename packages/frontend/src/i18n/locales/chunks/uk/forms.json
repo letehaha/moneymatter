@@ -447,6 +447,7 @@
       "excludingMany": "Виключено {n} категорій"
     },
     "accountMultiSelect": {
+      "title": "Рахунки",
       "ungrouped": "Без групи"
     },
     "tagSelect": {

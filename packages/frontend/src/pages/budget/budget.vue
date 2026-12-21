@@ -21,7 +21,7 @@ import BudgetSidePanelSkeleton from './components/budget-side-panel-skeleton.vue
 import BudgetTrialNotice from './components/budget-trial-notice.vue';
 import CreatePlanDialog from './components/create-plan-dialog.vue';
 import DeletedPlansDialog from './components/deleted-plans-dialog.vue';
-import { useFrameLayout } from './composables/use-panel-layout';
+import { useFrameLayout } from '@/composable/use-frame-panel-layout';
 import { trashedPlansOf } from './helpers';
 
 const router = useRouter();
@@ -30,7 +30,7 @@ const { entitlements } = storeToRefs(useUserStore());
 const isCreateOpen = ref(false);
 const isDeletedOpen = ref(false);
 const frameRef = ref<HTMLElement | null>(null);
-const { panelWidth, isNarrow, isPanelAttached, isPanelTab } = useFrameLayout({ frameRef });
+const { panelWidth, isNarrow, isPanelAttached, isPanelTab } = useFrameLayout({ frameRef, storageKey: 'budget-plan' });
 
 const {
   data: plans,

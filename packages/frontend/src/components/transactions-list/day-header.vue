@@ -2,6 +2,7 @@
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { getCurrentLocale } from '@/i18n';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { cn } from '@/lib/utils';
 import { computed } from 'vue';
 
@@ -9,19 +10,23 @@ import { getDayHeaderLabel } from './day-headers';
 
 const props = defineProps<{
   date: Date;
-  /** Net of the day in base currency; hidden when zero. */
+  /** Net of the day, in `currencyCode` or else the base currency; hidden when zero. */
   total?: number;
+  currencyCode?: string;
 }>();
 
 const { locale } = useDateLocale();
-const { formatBaseCurrency, baseCurrencyDecimals } = useFormatCurrency();
+const { formatBaseCurrency, formatAmountByCurrencyCode, baseCurrencyDecimals } = useFormatCurrency();
 
 const label = computed(() =>
   getDayHeaderLabel({ date: props.date, now: new Date(), locale: locale.value, intlLocale: getCurrentLocale() }),
 );
+const totalDecimals = computed(() =>
+  props.currencyCode ? getCurrencyDecimals({ code: props.currencyCode }) : baseCurrencyDecimals.value,
+);
 // Summed decimals leave float residue; a total that rounds to zero is hidden.
 const shownTotal = computed(() =>
-  props.total !== undefined && Math.abs(props.total) >= 0.5 * 10 ** -baseCurrencyDecimals.value ? props.total : null,
+  props.total !== undefined && Math.abs(props.total) >= 0.5 * 10 ** -totalDecimals.value ? props.total : null,
 );
 </script>
 
@@ -41,7 +46,9 @@ const shownTotal = computed(() =>
         cn('shrink-0 font-semibold tabular-nums', shownTotal > 0 ? 'text-app-income-color' : 'text-muted-foreground')
       "
     >
-      {{ formatBaseCurrency(shownTotal) }}
+      {{
+        currencyCode ? formatAmountByCurrencyCode({ amount: shownTotal, currencyCode }) : formatBaseCurrency(shownTotal)
+      }}
     </span>
     <div class="[@container_scroll-state(stuck:top)]:bg-border absolute inset-x-0 bottom-0 h-px" aria-hidden="true" />
   </div>

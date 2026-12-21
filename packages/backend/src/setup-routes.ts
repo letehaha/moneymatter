@@ -19,6 +19,7 @@ import betterAuthExtensionsRoutes from './routes/better-auth-extensions.route';
 import billingRoutes from './routes/billing.route';
 import brandLogosRoutes from './routes/brand-logos.route';
 import budgetPlansRoutes from './routes/budget-plans.route';
+import calendarRoutes from './routes/calendar.route';
 import categoriesRoutes from './routes/categories.route';
 import clientLogsRoutes from './routes/client-logs.route';
 import modelsCurrenciesRoutes from './routes/currencies.route';
@@ -194,6 +195,7 @@ export function setupRoutes(app: Express) {
   app.use(`${API_PREFIX}/budget-plans`, budgetPlansRoutes);
   app.use(`${API_PREFIX}/goals`, goalsRoutes);
   app.use(`${API_PREFIX}/subscriptions`, subscriptionsRoutes);
+  app.use(`${API_PREFIX}/calendar`, calendarRoutes);
   app.use(`${API_PREFIX}/tags`, tagsRoutes);
   app.use(`${API_PREFIX}/tag-reminders`, tagRemindersRoutes);
   app.use(`${API_PREFIX}/transaction-groups`, transactionGroupsRoutes);

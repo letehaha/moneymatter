@@ -278,6 +278,12 @@ const routes: RouteRecordRaw[] = [
         meta: { navSection: 'transactions', i18nChunks: ['pages/transactions'] },
       },
       {
+        path: '/calendar',
+        name: ROUTES_NAMES.calendar,
+        component: () => import('@/pages/calendar/index.vue'),
+        meta: { i18nChunks: ['pages/calendar', 'pages/transactions'] },
+      },
+      {
         path: '/transaction-groups',
         name: ROUTES_NAMES.transactionGroups,
         component: () => import('@/pages/transaction-groups/index.vue'),

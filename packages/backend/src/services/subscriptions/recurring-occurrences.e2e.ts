@@ -83,6 +83,7 @@ describe('GET /subscriptions/occurrences', () => {
       subscriptionId: weekly.id,
       name: 'Box',
       date: day({ days: 2 }),
+      dueDate: day({ days: 2 }),
       transactionType: TRANSACTION_TYPES.expense,
       accountId: null,
       categoryId: null,
@@ -144,6 +145,12 @@ describe('GET /subscriptions/occurrences', () => {
     const longer = await helpers.getSubscriptionOccurrences({ ...twoMonths, raw: true });
 
     expect(datesOf({ occurrences: longer, name: 'Rent' }).slice(0, 2)).toEqual([day({ days: 0 }), day({ days: 4 })]);
+    expect(
+      longer
+        .filter((occurrence) => occurrence.name === 'Rent')
+        .slice(0, 2)
+        .map((occurrence) => occurrence.dueDate),
+    ).toEqual([day({ days: -3 }), day({ days: 4 })]);
     expect(datesOf({ occurrences: longer, name: 'Course' })).toEqual([1, 8, 15].map((days) => day({ days })));
 
     await helpers.payOpenSubscriptionPeriod({ id: capped.id });

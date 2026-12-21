@@ -1085,6 +1085,9 @@
   "onboardingSetup": {
     "alreadyCompleted": "Setup has already been completed."
   },
+  "calendar": {
+    "accountNotSupported": "Archived, loan, vehicle and asset accounts are not supported in the balance forecast"
+  },
   "emails": {
     "footer": {
       "notificationSettings": "Notification settings",

@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 
 /** Minimal open-period shape the list exposes for the "Due in N days" chip + quick pay. */
 export interface SubscriptionListCurrentPeriod {
-  id: string;
+  id: RecordId;
   dueDate: string;
   /** `dueDate` before the weekend move or a move by hand; the schedule steps from it. */
   nominalDueDate: string | null;
