@@ -11,7 +11,6 @@ import { FORM_TYPES } from '@/components/dialogs/manage-transaction/types';
 import AccountMultiSelectField from '@/components/fields/account-multi-select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
-import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import TransactionDetailsModal from '@/components/transactions-list/transaction-details-modal.vue';
 import { useManageTransactionDialog } from '@/components/transactions-list/use-manage-transaction-dialog';
@@ -24,6 +23,8 @@ import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useFrameLayout } from '@/composable/use-frame-panel-layout';
+import { useScrollAreaContainer } from '@/composable/scroll-area-container';
+import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
 import { isHandledByApiClient } from '@/js/errors';
@@ -33,8 +34,12 @@ import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore } from '@/stores';
 import {
   type AccountModel,
+  type CalendarEvent,
+  type CalendarLayer,
   type LowBalanceForecastEntry,
   type RecordId,
+  type SubscriptionOccurrence,
+  TRANSACTION_TYPES,
   type TransactionModel,
   isCashCategory,
   isDedicatedFlowAccountCategory,
@@ -49,20 +54,31 @@ import {
   PanelRightOpenIcon,
   WalletIcon,
 } from '@lucide/vue';
-import { createReusableTemplate, useElementBounding, useLocalStorage, useNow, useWindowSize } from '@vueuse/core';
+import {
+  createReusableTemplate,
+  useElementBounding,
+  useElementSize,
+  useEventListener,
+  useLocalStorage,
+  useNow,
+  useThrottleFn,
+  useWindowSize,
+} from '@vueuse/core';
 import {
   addMonths,
   addWeeks,
   endOfMonth,
+  endOfWeek,
   getHours,
   getMinutes,
   isSameMonth,
   parseISO,
   set,
   startOfMonth,
+  startOfWeek,
 } from 'date-fns';
 import { storeToRefs } from 'pinia';
-import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -71,18 +87,23 @@ import {
   type CalendarItemAction,
   buildCalendarItems,
   buildMonthGridDays,
-  buildMonthSummary,
+  buildPeriodSummary,
   buildOverdueSubscriptionItems,
   groupItemsByDay,
   isNegativeBalanceAlarming,
   toDayKey,
 } from './calendar-items';
+import { EVENT_LAYER, eventsOnDay, feedEventsForDay } from './calendar-events';
 import { isPastForwardLimit } from './calendar-navigation';
 import AttentionSection from './components/attention-section.vue';
+import CalendarSettings from './components/calendar-settings.vue';
 import DayPanel from './components/day-panel.vue';
 import ItemActionsDialog from './components/item-actions-dialog.vue';
 import MonthGrid from './components/month-grid.vue';
+import { buildFeedDayKeys } from './calendar-feed';
 import { useCalendarData } from './use-calendar-data';
+import { useCalendarFeed } from './use-calendar-feed';
+import { useCalendarLayers } from './use-calendar-layers';
 
 const [DefinePanelContent, PanelContent] = createReusableTemplate();
 
@@ -148,7 +169,10 @@ const scopeAccounts = computed(() =>
     : offeredAccounts.value,
 );
 const scopeAccountIds = computed(() => scopeAccounts.value.map((account) => account.id));
-const isBalanceAlarming = computed(() => isNegativeBalanceAlarming({ accounts: scopeAccounts.value }));
+const { layers } = useCalendarLayers();
+const isBalanceAlarming = computed(
+  () => layers.value.lowBalanceWarnings && isNegativeBalanceAlarming({ accounts: scopeAccounts.value }),
+);
 const scopeLabel = computed(() => {
   const ids = selectedAccountIds.value;
   if (ids.length === 0) return t('calendar.scope.allAccounts');
@@ -156,23 +180,15 @@ const scopeLabel = computed(() => {
   return t('calendar.scope.accounts', { count: ids.length }, ids.length);
 });
 
-const itemsFilter = ref('all');
-const filterTabs = computed(() => [
-  { value: 'all', label: t('calendar.filter.all') },
-  {
-    value: 'planned',
-    label: t(isCompactHeader.value ? 'calendar.filter.planned' : 'calendar.filter.plannedAndRecurring'),
-  },
-]);
-
 const clock = useNow({ interval: 60_000 });
 const todayKey = computed(() => toDayKey({ date: clock.value }));
 const visibleMonth = ref(startOfMonth(new Date()));
 const selectedDayKey = ref(todayKey.value);
+/** The narrow layout's feed starts here; only explicit navigation moves it, never the feed's own scroll. */
+const feedAnchorKey = ref(todayKey.value);
 
-const gridDays = computed(() =>
-  buildMonthGridDays({ month: visibleMonth.value, weekStartsOn: locale.value.options?.weekStartsOn ?? 1 }),
-);
+const weekStartsOn = computed(() => locale.value.options?.weekStartsOn ?? 1);
+const gridDays = computed(() => buildMonthGridDays({ month: visibleMonth.value, weekStartsOn: weekStartsOn.value }));
 const fromKey = computed(() => toDayKey({ date: gridDays.value[0]! }));
 const toKey = computed(() => toDayKey({ date: gridDays.value.at(-1)! }));
 const monthLabel = computed(() => format(visibleMonth.value, 'LLLL yyyy'));
@@ -182,9 +198,31 @@ const isWeekView = ref(false);
 const isWeekGrid = computed(() => isNarrow.value && isWeekView.value);
 const isCurrentMonth = computed(() => isSameMonth(visibleMonth.value, parseISO(todayKey.value)));
 
+const scrollContainer = useScrollAreaContainer(SCROLL_AREA_IDS.dashboard);
+const scrollElement = computed<HTMLElement | null>(() => scrollContainer.value?.viewportElement ?? null);
+const stickyRef = ref<HTMLElement | null>(null);
+const feedRef = ref<HTMLElement | null>(null);
+const { height: stickyHeight } = useElementSize(stickyRef, undefined, { box: 'border-box' });
+const stickyBottom = () =>
+  stickyRef.value?.getBoundingClientRect().bottom ?? scrollElement.value?.getBoundingClientRect().top ?? 0;
+
+const restartFeed = () => {
+  feedAnchorKey.value = selectedDayKey.value;
+  if (!isWeekGrid.value) return;
+  nextTick(() => {
+    const offset = (feedRef.value?.getBoundingClientRect().top ?? 0) - stickyBottom();
+    if (offset < 0) scrollElement.value?.scrollBy({ top: offset });
+  });
+};
+
+watch(isWeekView, (isWeek) => {
+  if (!isWeek) restartFeed();
+});
+
 const goToMonth = ({ month }: { month: Date }) => {
   visibleMonth.value = startOfMonth(month);
   selectedDayKey.value = isSameMonth(month, parseISO(todayKey.value)) ? todayKey.value : toDayKey({ date: month });
+  restartFeed();
 };
 const goToDay = ({ dayKey }: { dayKey: string }) => {
   visibleMonth.value = startOfMonth(parseISO(dayKey));
@@ -192,6 +230,7 @@ const goToDay = ({ dayKey }: { dayKey: string }) => {
 };
 const selectDay = ({ dayKey }: { dayKey: string }) => {
   selectedDayKey.value = dayKey;
+  restartFeed();
   if (isPanelTab.value) panelOpen.value = true;
 };
 const isAtFutureLimit = computed(() =>
@@ -215,12 +254,13 @@ const {
   occurrences,
   todayOccurrences,
   subscriptions,
-  balanceByDay,
+  balanceByDay: forecastBalanceByDay,
   balanceCurrencyCode,
   excludedAccountIds,
   lowBalanceEntries: forecastLowBalanceEntries,
+  events,
   isItemsLoading,
-  isBalanceLoading,
+  isBalanceLoading: isForecastLoading,
   isError,
   refetch,
   isSecondaryError,
@@ -235,84 +275,205 @@ const {
 });
 
 const lowBalanceEntries = computed(() =>
-  forecastLowBalanceEntries.value.filter((entry) => accountsRecord.value[entry.accountId]),
+  layers.value.lowBalanceWarnings
+    ? forecastLowBalanceEntries.value.filter((entry) => accountsRecord.value[entry.accountId])
+    : [],
 );
+const balanceByDay = computed(() =>
+  layers.value.expectedBalance ? forecastBalanceByDay.value : new Map<string, number>(),
+);
+const isBalanceLoading = computed(() => layers.value.expectedBalance && isForecastLoading.value);
+const isEventShown = ({ event }: { event: CalendarEvent }) => layers.value[EVENT_LAYER[event.kind]];
+const visibleEvents = computed(() => events.value.filter((event) => isEventShown({ event })));
 const subscriptionsById = computed(() => Object.fromEntries(subscriptions.value.map((item) => [item.id, item])));
-const getTransactionName = ({ transaction }: { transaction: TransactionModel }) =>
-  getPlanTitle({ plan: transaction, categoriesMap: categoriesMap.value, fallback: t('common.ui.other') });
+const getTransactionName = ({ transaction }: { transaction: TransactionModel }) => {
+  const targetName = transaction.transferTarget?.name;
+  if (targetName) {
+    return transaction.transactionType === TRANSACTION_TYPES.income
+      ? t('calendar.item.transferTargetIncome', { name: targetName })
+      : t('calendar.item.transferTargetPayment', { name: targetName });
+  }
+  // A posted row's note is usually the bank's raw text, so it gets the category title the transactions list shows.
+  const categoryName = transaction.isPlanned ? null : categoriesMap.value[transaction.categoryId]?.name;
+  return (
+    categoryName ??
+    getPlanTitle({ plan: transaction, categoriesMap: categoriesMap.value, fallback: t('common.ui.other') })
+  );
+};
 const includeAccountless = computed(() => selectedAccountIds.value.length === 0);
 
-const allItems = computed(() =>
+const buildItems = ({
+  transactions: itemTransactions,
+  occurrences: itemOccurrences,
+}: {
+  transactions: TransactionModel[];
+  occurrences: SubscriptionOccurrence[];
+}) =>
   buildCalendarItems({
-    transactions: transactions.value,
+    transactions: itemTransactions,
     overduePlans: overduePlans.value,
-    occurrences: occurrences.value,
+    occurrences: itemOccurrences,
     subscriptionsById: subscriptionsById.value,
     todayKey: todayKey.value,
     scopeAccountIds: scopeAccountIds.value,
     includeAccountless: includeAccountless.value,
     getTransactionName,
-  }),
-);
-const itemsByDay = computed(() =>
-  groupItemsByDay({
-    items: itemsFilter.value === 'planned' ? allItems.value.filter((item) => item.kind !== 'posted') : allItems.value,
-  }),
-);
+  });
+const allItems = computed(() => buildItems({ transactions: transactions.value, occurrences: occurrences.value }));
+const ITEM_LAYER: Record<CalendarItem['kind'], CalendarLayer> = {
+  posted: 'pastTransactions',
+  planned: 'plannedPayments',
+  recurring: 'recurringPayments',
+};
+const isItemShown = ({ item }: { item: CalendarItem }) => layers.value[ITEM_LAYER[item.kind]];
+const itemsByDay = computed(() => groupItemsByDay({ items: allItems.value.filter((item) => isItemShown({ item })) }));
+const selectedDayEvents = computed(() => eventsOnDay({ events: visibleEvents.value, dayKey: selectedDayKey.value }));
 const selectedDayItems = computed(() => itemsByDay.value.get(selectedDayKey.value) ?? []);
-const FEED_MAX_DAYS = 5;
-const feedDayKeys = computed(() =>
-  [selectedDayKey.value, ...[...itemsByDay.value.keys()].filter((key) => key > selectedDayKey.value).sort()].slice(
-    0,
-    FEED_MAX_DAYS,
-  ),
+
+const feed = useCalendarFeed({
+  anchorKey: feedAnchorKey,
+  todayKey,
+  scopeAccountIds,
+  weekStartsOn,
+  enabled: computed(() => isAccountsFetched.value && isNarrow.value),
+});
+const {
+  loadedToKey: feedLoadedToKey,
+  hasMore: hasMoreFeed,
+  isLoadingMore: isFeedLoadingMore,
+  isError: isFeedError,
+  retry: retryFeed,
+} = feed;
+const feedEvents = computed(() => feed.events.value.filter((event) => isEventShown({ event })));
+const feedItemsByDay = computed(() =>
+  groupItemsByDay({
+    items: buildItems({ transactions: feed.transactions.value, occurrences: feed.occurrences.value }).filter((item) =>
+      isItemShown({ item }),
+    ),
+  }),
 );
+const feedDayKeys = computed(() =>
+  buildFeedDayKeys({
+    anchorKey: feedAnchorKey.value,
+    loadedToKey: feedLoadedToKey.value,
+    busyDayKeys: [...feedItemsByDay.value.keys(), ...feedEvents.value.map((event) => event.startDate)],
+  }),
+);
+// While a new start loads, the feed keeps its height, so nothing below it jumps up and back.
+const feedMinHeight = ref(0);
+watch(feedLoadedToKey, (loadedToKey) => {
+  feedMinHeight.value = loadedToKey ? 0 : (feedRef.value?.offsetHeight ?? 0);
+});
+
+const feedEndRef = ref<HTMLElement | null>(null);
+const FEED_PRELOAD_MARGIN_PX = 600;
+const FEED_SKELETON_ROWS = 3;
+// A month that adds no days stops the auto-loading, so a quiet stretch can't load every month up to the limit.
+const feedDaysAtLastLoad = ref(-1);
+watch(feedAnchorKey, () => {
+  feedDaysAtLastLoad.value = -1;
+});
+const isFeedAutoLoadStalled = computed(() => feedDayKeys.value.length === feedDaysAtLastLoad.value);
+const loadMoreFeed = () => {
+  feedDaysAtLastLoad.value = feedDayKeys.value.length;
+  feed.loadMore();
+};
+// Measured, not observed: an observer's cached "visible" outlives the sentinel while a month loads.
+const loadMoreFeedIfNearEnd = () => {
+  const viewportBottom = scrollElement.value?.getBoundingClientRect().bottom;
+  const endTop = feedEndRef.value?.getBoundingClientRect().top;
+  if (viewportBottom === undefined || endTop === undefined || isFeedAutoLoadStalled.value) return;
+  if (endTop - viewportBottom < FEED_PRELOAD_MARGIN_PX) loadMoreFeed();
+};
+watch([feedEndRef, () => feedDayKeys.value.length], loadMoreFeedIfNearEnd, { flush: 'post' });
+
+const FEED_SCROLL_THROTTLE_MS = 100;
+/** In week view the strip and summary follow the feed's topmost day, without moving the feed itself. */
+const followFeedScroll = useThrottleFn(
+  () => {
+    if (!isWeekGrid.value || !feedRef.value) return;
+    const line = stickyBottom() + 1;
+    let topDayKey = feedAnchorKey.value;
+    for (const element of feedRef.value.querySelectorAll<HTMLElement>('[data-day-key]')) {
+      if (element.getBoundingClientRect().top > line) break;
+      topDayKey = element.dataset.dayKey ?? topDayKey;
+    }
+    if (topDayKey === selectedDayKey.value) return;
+    selectedDayKey.value = topDayKey;
+    visibleMonth.value = startOfMonth(parseISO(topDayKey));
+  },
+  FEED_SCROLL_THROTTLE_MS,
+  true,
+);
+useEventListener(scrollElement, 'scroll', followFeedScroll, { passive: true });
+useEventListener(scrollElement, 'scroll', useThrottleFn(loadMoreFeedIfNearEnd, FEED_SCROLL_THROTTLE_MS, true), {
+  passive: true,
+});
+
 const displayCurrencyCode = computed(() => balanceCurrencyCode.value ?? baseCurrencyCode.value);
 const monthEndKey = computed(() => toDayKey({ date: endOfMonth(visibleMonth.value) }));
 
-const summaryStats = computed(() => {
-  const currencyCode = displayCurrencyCode.value;
-  if (!currencyCode) return [];
-  const summary = buildMonthSummary({
+const toneOf = ({ amount }: { amount: number }) =>
+  amount > 0 ? 'text-app-income-color' : amount < 0 ? 'text-app-expense-color' : undefined;
+const summarize = ({
+  periodFromKey,
+  periodToKey,
+  currencyCode,
+}: {
+  periodFromKey: string;
+  periodToKey: string;
+  currencyCode: string;
+}) => {
+  const summary = buildPeriodSummary({
     items: allItems.value,
-    month: visibleMonth.value,
+    fromKey: periodFromKey,
+    toKey: periodToKey,
     currencyCode,
     baseCurrencyCode: baseCurrencyCode.value,
   });
-  const monthEndBalance = balanceByDay.value.get(monthEndKey.value) ?? null;
-  const toneOf = ({ amount }: { amount: number }) =>
-    amount > 0 ? 'text-app-income-color' : amount < 0 ? 'text-app-expense-color' : undefined;
   const formatMoney = ({ amount }: { amount: number }) => formatAmountByCurrencyCode({ amount, currencyCode });
-
-  return [
-    {
+  return {
+    summary,
+    formatMoney,
+    income: {
       key: 'income',
       label: t('calendar.summary.income'),
       value: formatMoney({ amount: summary.income }),
       tone: 'text-app-income-color',
-      isLoading: isItemsLoading.value,
     },
-    {
+    expense: {
       key: 'expense',
       label: t('calendar.summary.expense'),
       value: formatMoney({ amount: summary.expense }),
-      isLoading: isItemsLoading.value,
+      tone: undefined,
     },
+    planned: { value: formatMoney({ amount: summary.planned }), tone: toneOf({ amount: summary.planned }) },
+  };
+};
+
+const summaryStats = computed(() => {
+  const currencyCode = displayCurrencyCode.value;
+  if (!currencyCode) return [];
+  const { summary, formatMoney, income, expense, planned } = summarize({
+    periodFromKey: toDayKey({ date: visibleMonth.value }),
+    periodToKey: monthEndKey.value,
+    currencyCode,
+  });
+  const monthEndBalance = balanceByDay.value.get(monthEndKey.value) ?? null;
+  const isLoading = isItemsLoading.value;
+
+  return [
+    { ...income, isLoading },
+    { ...expense, isLoading },
     {
       key: 'net',
       label: t('calendar.summary.net'),
       value: formatMoney({ amount: summary.net }),
       tone: toneOf({ amount: summary.net }),
-      isLoading: isItemsLoading.value,
+      isLoading,
     },
-    {
-      key: 'planned',
-      label: t('calendar.summary.planned'),
-      value: formatMoney({ amount: summary.planned }),
-      tone: toneOf({ amount: summary.planned }),
-      isLoading: isItemsLoading.value,
-    },
-    {
+    { ...planned, key: 'planned', label: t('calendar.summary.planned'), isLoading },
+    layers.value.expectedBalance && {
       key: 'month-end',
       label: t('calendar.summary.monthEnd'),
       value:
@@ -325,7 +486,23 @@ const summaryStats = computed(() => {
           : undefined,
       isLoading: isBalanceLoading.value,
     },
-  ];
+  ].filter((stat) => stat !== false);
+});
+/** The narrow layout's three totals, for the week in week view and the month otherwise. */
+const compactSummaryStats = computed(() => {
+  const currencyCode = displayCurrencyCode.value;
+  if (!currencyCode) return [];
+  const selectedDay = parseISO(selectedDayKey.value);
+  const { income, expense, planned } = summarize({
+    periodFromKey: toDayKey({
+      date: isWeekGrid.value ? startOfWeek(selectedDay, { weekStartsOn: weekStartsOn.value }) : visibleMonth.value,
+    }),
+    periodToKey: isWeekGrid.value
+      ? toDayKey({ date: endOfWeek(selectedDay, { weekStartsOn: weekStartsOn.value }) })
+      : monthEndKey.value,
+    currencyCode,
+  });
+  return [income, expense, { ...planned, key: 'to-come', label: t('calendar.summary.toCome') }];
 });
 const selectedDayBalance = computed(() => balanceByDay.value.get(selectedDayKey.value) ?? null);
 
@@ -500,6 +677,8 @@ const addTransactionOnDay = () => {
             :day-key="selectedDayKey"
             :today-key="todayKey"
             :items="selectedDayItems"
+            :events="selectedDayEvents"
+            :show-balance="layers.expectedBalance"
             :balance="selectedDayBalance"
             :currency-code="displayCurrencyCode"
             :base-currency-code="baseCurrencyCode"
@@ -623,24 +802,14 @@ const addTransactionOnDay = () => {
             cn('flex min-w-0 items-center gap-2', !isCompactHeader && 'max-@2xl/calendar:w-full @2xl/calendar:ml-auto')
           "
         >
-          <PillTabs
-            v-model="itemsFilter"
-            :items="filterTabs"
-            size="lg"
-            :full-width="isCompactHeader"
-            :class="isCompactHeader ? 'order-last min-w-0 flex-1' : 'shrink-0'"
-          />
           <AccountMultiSelectField
             :model-value="selectedAccountIds"
-            :class="
-              isCompactHeader
-                ? 'min-w-0 shrink-0 basis-2/5'
-                : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'
-            "
+            :class="isCompactHeader ? 'min-w-0 flex-1' : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'"
             :filter-accounts="isOfferedAccount"
             :placeholder="$t('calendar.scope.allAccounts')"
             @update:model-value="(ids) => (selectedAccountIds = ids as RecordId[])"
           />
+          <CalendarSettings />
         </div>
       </header>
 
@@ -675,29 +844,20 @@ const addTransactionOnDay = () => {
         :style="{ '--panel-width': `${panelWidth}px` }"
       >
         <div class="relative flex min-w-0 flex-col">
-          <div class="border-border flex min-w-0 items-center gap-4 border-b px-4 py-2.5">
-            <dl :class="cn('min-w-0 flex-1', isNarrow ? 'grid gap-1' : 'divide-border flex flex-wrap divide-x')">
-              <div
-                v-for="stat in summaryStats"
-                :key="stat.key"
-                :class="
-                  cn('min-w-0', isNarrow ? 'flex items-baseline justify-between gap-3' : 'px-5 first:pl-0 last:pr-0')
-                "
-              >
+          <div v-if="!isNarrow" class="border-border flex min-w-0 items-center gap-4 border-b px-4 py-2.5">
+            <dl class="divide-border flex min-w-0 flex-1 flex-wrap divide-x">
+              <div v-for="stat in summaryStats" :key="stat.key" class="min-w-0 px-5 first:pl-0 last:pr-0">
                 <dt class="text-muted-foreground truncate text-xs font-medium tracking-wide uppercase">
                   {{ stat.label }}
                 </dt>
                 <dd v-if="stat.isLoading" class="bg-muted my-1 h-5 w-24 animate-pulse rounded" />
-                <dd
-                  v-else
-                  :class="cn('font-bold whitespace-nowrap tabular-nums', isNarrow ? 'text-sm' : 'text-lg', stat.tone)"
-                >
+                <dd v-else :class="cn('text-lg font-bold whitespace-nowrap tabular-nums', stat.tone)">
                   {{ stat.value }}
                 </dd>
               </div>
             </dl>
 
-            <DesktopOnlyTooltip v-if="!isNarrow" :content="$t('calendar.panel.toggle')">
+            <DesktopOnlyTooltip :content="$t('calendar.panel.toggle')">
               <Button
                 variant="outline"
                 size="icon"
@@ -712,11 +872,15 @@ const addTransactionOnDay = () => {
           </div>
 
           <div
-            v-if="isTransactionsTruncated || (excludedAccountIds.length && !isBalanceLoading) || isSecondaryError"
+            v-if="
+              isTransactionsTruncated ||
+              (layers.expectedBalance && excludedAccountIds.length && !isBalanceLoading) ||
+              isSecondaryError
+            "
             class="border-border text-muted-foreground flex flex-col gap-1 border-b px-4 py-2 text-sm"
           >
             <p v-if="isTransactionsTruncated">{{ $t('calendar.truncatedHint') }}</p>
-            <p v-if="excludedAccountIds.length && !isBalanceLoading">
+            <p v-if="layers.expectedBalance && excludedAccountIds.length && !isBalanceLoading">
               {{ $t('calendar.excludedAccountsHint', { count: excludedAccountIds.length }, excludedAccountIds.length) }}
             </p>
             <div v-if="isSecondaryError" class="flex min-w-0 items-center justify-between gap-3">
@@ -760,39 +924,68 @@ const addTransactionOnDay = () => {
             </aside>
           </div>
 
-          <MonthGrid
-            class="flex-1"
-            :days="gridDays"
-            :month="visibleMonth"
-            :items-by-day="itemsByDay"
-            :balance-by-day="balanceByDay"
-            :currency-code="displayCurrencyCode"
-            :base-currency-code="baseCurrencyCode"
-            :is-balance-alarming="isBalanceAlarming"
-            :is-balance-loading="isBalanceLoading"
-            :is-items-loading="isItemsLoading"
-            :selected-day-key="selectedDayKey"
-            :today-key="todayKey"
-            :compact="isNarrow"
-            v-model:week-only="isWeekView"
-            @step="(step) => stepPeriod({ step })"
-            @select="(dayKey) => selectDay({ dayKey })"
-          />
-
-          <div v-if="isNarrow" class="border-border flex flex-col gap-4 border-t p-4">
-            <DayPanel
-              v-for="dayKey in feedDayKeys"
-              :key="dayKey"
-              variant="feed"
-              :day-key="dayKey"
-              :today-key="todayKey"
-              :items="itemsByDay.get(dayKey) ?? []"
-              :balance="balanceByDay.get(dayKey) ?? null"
+          <div
+            ref="stickyRef"
+            :class="
+              cn(
+                'flex flex-1 flex-col',
+                isWeekGrid && 'bg-card border-border sticky top-(--header-height) z-10 border-b',
+              )
+            "
+          >
+            <MonthGrid
+              class="flex-1"
+              :days="gridDays"
+              :month="visibleMonth"
+              :items-by-day="itemsByDay"
+              :events="visibleEvents"
+              :balance-by-day="balanceByDay"
               :currency-code="displayCurrencyCode"
               :base-currency-code="baseCurrencyCode"
               :is-balance-alarming="isBalanceAlarming"
               :is-balance-loading="isBalanceLoading"
               :is-items-loading="isItemsLoading"
+              :selected-day-key="selectedDayKey"
+              :today-key="todayKey"
+              :compact="isNarrow"
+              v-model:week-only="isWeekView"
+              @step="(step) => stepPeriod({ step })"
+              @select="(dayKey) => selectDay({ dayKey })"
+            />
+
+            <dl v-if="isNarrow" class="border-border grid grid-cols-3 gap-3 border-t px-4 py-1.5">
+              <div v-for="stat in compactSummaryStats" :key="stat.key" class="min-w-0">
+                <dt class="text-muted-foreground truncate text-xs font-medium">{{ stat.label }}</dt>
+                <dd v-if="isItemsLoading" class="bg-muted h-5 w-20 max-w-full animate-pulse rounded" />
+                <dd v-else :class="cn('truncate text-sm font-bold tabular-nums', stat.tone)">{{ stat.value }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div
+            v-if="isNarrow"
+            ref="feedRef"
+            class="flex flex-col gap-4 p-4"
+            :style="{
+              '--feed-sticky-offset': `${isWeekGrid ? stickyHeight : 0}px`,
+              minHeight: feedMinHeight ? `${feedMinHeight}px` : undefined,
+            }"
+          >
+            <DayPanel
+              v-for="(dayKey, index) in feedDayKeys"
+              :key="dayKey"
+              :data-day-key="dayKey"
+              variant="feed"
+              :day-key="dayKey"
+              :today-key="todayKey"
+              :items="feedItemsByDay.get(dayKey) ?? []"
+              :events="feedEventsForDay({ events: feedEvents, dayKey, isFirstDay: index === 0 })"
+              :balance="null"
+              :currency-code="displayCurrencyCode"
+              :base-currency-code="baseCurrencyCode"
+              :is-balance-alarming="isBalanceAlarming"
+              :is-balance-loading="false"
+              :is-items-loading="false"
               :scope-label="scopeLabel"
               :show-actions="!isMobile"
               :pending-action="isActionPending ? pendingAction : null"
@@ -801,6 +994,36 @@ const addTransactionOnDay = () => {
               @skip="(item) => skip({ item })"
               @link="(item) => startLink({ item })"
             />
+
+            <div
+              v-if="isFeedError"
+              class="text-muted-foreground flex min-w-0 items-center justify-between gap-3 text-sm"
+            >
+              <span class="flex min-w-0 items-center gap-1.5">
+                <AlertCircleIcon class="size-4 shrink-0" />
+                {{ $t('calendar.secondaryLoadError') }}
+              </span>
+              <Button variant="outline" size="sm" class="shrink-0" @click="retryFeed">
+                {{ $t('common.actions.retry') }}
+              </Button>
+            </div>
+            <div
+              v-else-if="!feedLoadedToKey || isFeedLoadingMore"
+              class="flex h-48 flex-col gap-3 overflow-hidden"
+              aria-hidden="true"
+            >
+              <span class="bg-muted h-5 w-32 animate-pulse rounded" />
+              <div v-for="index in FEED_SKELETON_ROWS" :key="index" class="flex items-center gap-2 py-1.5">
+                <span class="bg-muted size-6 shrink-0 animate-pulse rounded-full" />
+                <span class="bg-muted h-4 flex-1 animate-pulse rounded" />
+                <span class="bg-muted h-4 w-16 animate-pulse rounded" />
+              </div>
+            </div>
+            <div v-else-if="hasMoreFeed" ref="feedEndRef" class="flex justify-center">
+              <Button v-if="isFeedAutoLoadStalled" variant="outline" size="sm" @click="loadMoreFeed">
+                {{ $t('calendar.feed.loadMore') }}
+              </Button>
+            </div>
           </div>
         </div>
 

@@ -10,6 +10,7 @@ import type {
   PAYMENT_TYPES,
   TransactionOptionalField,
   SidebarSectionsConfig,
+  CalendarLayersConfig,
   SavedPivotView,
   SavedTransactionView,
   CurrencyDisplayPreference,
@@ -141,6 +142,7 @@ export interface UserSettingsSchema {
   /** UTC hours of the scheduled bank sync, at most two. 06:00 and 18:00 when unset. */
   bankSyncHoursUtc?: number[];
   sidebarSections?: SidebarSectionsConfig;
+  calendarLayers?: CalendarLayersConfig;
   sidebarNav?: SidebarNavConfig;
   payeeExtractionUsesDescription?: boolean;
   /** Transactions sharing a raw merchant name before a Payee is auto-created. Defaults to 2. */

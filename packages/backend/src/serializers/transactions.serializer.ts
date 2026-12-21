@@ -15,6 +15,7 @@ import type {
   RefundTargetInput,
   TransactionLocation,
   TransactionPaymentPart,
+  TransactionTransferTarget,
 } from '@bt/shared/types';
 import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import { toUtcDateString } from '@common/utils/date';
@@ -143,6 +144,7 @@ export interface TransactionApiResponse {
   paymentParts?: TransactionPaymentPart[];
   /** Lists that hide the legs: the whole payment's sum, on its main row. */
   paymentTotal?: number;
+  transferTarget?: TransactionTransferTarget | null;
 }
 
 // ============================================================================
@@ -303,6 +305,7 @@ export function serializeTransaction(
     refundedAmount?: Money;
     matchedAmount?: Money | null;
     matchedRefAmount?: Money | null;
+    transferTarget?: TransactionTransferTarget | null;
   },
 ): TransactionApiResponse {
   // Aliased literal: a plain property on raw rows, dataValues-only on model instances.
@@ -393,6 +396,7 @@ export function serializeTransaction(
       })),
     }),
     ...(tx.paymentTotal && { paymentTotal: moneyToApiDecimal(tx.paymentTotal) }),
+    ...('transferTarget' in tx && { transferTarget: tx.transferTarget ?? null }),
   };
 }
 

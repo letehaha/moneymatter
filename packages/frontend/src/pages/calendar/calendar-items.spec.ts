@@ -15,7 +15,7 @@ import {
   amountIn,
   buildCalendarItems,
   buildMonthGridDays,
-  buildMonthSummary,
+  buildPeriodSummary,
   buildOverdueSubscriptionItems,
   getItemActions,
   groupItemsByDay,
@@ -358,9 +358,8 @@ describe('amountIn', () => {
   });
 });
 
-describe('buildMonthSummary', () => {
-  it('totals posted income and expenses and still-planned items of the month, without internal transfers', () => {
-    const month = new Date(2026, 11, 1);
+describe('buildPeriodSummary', () => {
+  it('totals posted income and expenses and still-planned items of the period, without internal transfers', () => {
     const items = buildCalendarItems({
       transactions: [
         tx({
@@ -406,10 +405,24 @@ describe('buildMonthSummary', () => {
       getTransactionName,
     });
 
-    expect(buildMonthSummary({ items, month, currencyCode: 'USD', baseCurrencyCode: 'USD' })).toEqual({
+    const summarize = ({ fromKey, toKey }: { fromKey: string; toKey: string }) =>
+      buildPeriodSummary({ items, fromKey, toKey, currencyCode: 'USD', baseCurrencyCode: 'USD' });
+    expect(summarize({ fromKey: '2026-12-01', toKey: '2026-12-31' })).toEqual({
       income: 3000,
       expense: 1255,
       net: 1745,
+      planned: 185,
+    });
+    expect(summarize({ fromKey: '2026-11-30', toKey: '2026-12-02' })).toEqual({
+      income: 3000,
+      expense: 1070,
+      net: 1930,
+      planned: 0,
+    });
+    expect(summarize({ fromKey: '2026-12-22', toKey: '2026-12-28' })).toEqual({
+      income: 0,
+      expense: 0,
+      net: 0,
       planned: 185,
     });
 

@@ -30,6 +30,7 @@ const schema = z.object({
           .optional()
           .default(0),
         includeRefundedAmount: booleanQuery().optional(),
+        includeTransferTarget: booleanQuery().optional(),
         ...transactionFilterFields,
       })
       .refine(isAmountRangeOrdered, amountRangeIssue)

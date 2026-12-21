@@ -1,4 +1,5 @@
 import type { getBalanceForecast as apiGetBalanceForecast } from '@services/calendar/balance-forecast.service';
+import type { getCalendarEvents as apiGetCalendarEvents } from '@services/calendar/calendar-events.service';
 import type { getLowBalanceForecast as apiGetLowBalanceForecast } from '@services/calendar/low-balance-forecast.service';
 
 import { makeRequest } from './common';
@@ -29,6 +30,23 @@ export async function getLowBalanceForecast<R extends boolean | undefined = unde
   return makeRequest<Awaited<ReturnType<typeof apiGetLowBalanceForecast>>, R>({
     method: 'get',
     url: '/accounts/low-balance-forecast',
+    raw,
+  });
+}
+
+export async function getCalendarEvents<R extends boolean | undefined = undefined>({
+  from,
+  to,
+  raw,
+}: {
+  from: string;
+  to: string;
+  raw?: R;
+}) {
+  return makeRequest<Awaited<ReturnType<typeof apiGetCalendarEvents>>, R>({
+    method: 'get',
+    url: '/calendar/events',
+    payload: { from, to },
     raw,
   });
 }

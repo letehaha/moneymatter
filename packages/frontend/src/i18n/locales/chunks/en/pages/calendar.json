@@ -8,11 +8,6 @@
       "nextWeek": "Next week",
       "today": "Today"
     },
-    "filter": {
-      "all": "All",
-      "planned": "Planned",
-      "plannedAndRecurring": "Planned & recurring"
-    },
     "scope": {
       "allAccounts": "All accounts",
       "accounts": "{count} account | {count} accounts"
@@ -27,7 +22,9 @@
     },
     "item": {
       "overdueSince": "Overdue since {date}",
-      "recurring": "Recurring"
+      "recurring": "Recurring",
+      "transferTargetPayment": "{name} payment",
+      "transferTargetIncome": "From {name}"
     },
     "grid": {
       "more": "+{count} more",
@@ -39,9 +36,13 @@
     "summary": {
       "income": "In",
       "expense": "Out",
+      "toCome": "To come",
       "net": "Net so far",
       "planned": "Still planned",
       "monthEnd": "Balance at month end"
+    },
+    "feed": {
+      "loadMore": "Show later days"
     },
     "panel": {
       "today": "Today",
@@ -79,6 +80,57 @@
     "loadError": "Couldn't load the calendar",
     "truncatedHint": "This month has too many transactions to show them all.",
     "excludedAccountsHint": "{count} account left out of the total: no exchange rate | {count} accounts left out of the total: no exchange rate",
-    "secondaryLoadError": "Some upcoming items or warnings couldn't load"
+    "secondaryLoadError": "Some upcoming items or warnings couldn't load",
+    "settings": {
+      "title": "Calendar settings",
+      "money": "Money",
+      "events": "Events",
+      "layers": {
+        "pastTransactions": {
+          "label": "Past transactions"
+        },
+        "recurringPayments": {
+          "label": "Recurring payments"
+        },
+        "plannedPayments": {
+          "label": "Planned payments"
+        },
+        "expectedBalance": {
+          "label": "Expected balance",
+          "hint": "Shown when accounts are picked"
+        },
+        "lowBalanceWarnings": {
+          "label": "Low-balance warnings"
+        },
+        "goalDeadlines": {
+          "label": "Goal deadlines"
+        },
+        "trackers": {
+          "label": "Trackers",
+          "hint": "Drawn across their date range"
+        },
+        "reminders": {
+          "label": "Reminders",
+          "hint": "Weekly, monthly, quarterly and yearly tag reminders"
+        }
+      },
+      "dividends": {
+        "label": "Dividends",
+        "hint": "Coming with dividend tracking",
+        "soon": "Soon"
+      },
+      "savedNote": "Saved to your account, so it applies on every device."
+    },
+    "events": {
+      "goalDeadline": "Goal deadline",
+      "goalDeadlineProgress": "Goal deadline · {percent}% saved",
+      "tracker": "Tracker · {range}",
+      "reminder": {
+        "weekly": "Weekly tag reminder",
+        "monthly": "Monthly tag reminder",
+        "quarterly": "Quarterly tag reminder",
+        "yearly": "Yearly tag reminder"
+      }
+    }
   }
 }

@@ -14,6 +14,7 @@ import { expandCategoryIdsWithDescendants } from '@services/categories/category-
 import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from '@services/sharing/auth/get-accessible-tracker-ids.service';
+import { attachTransferTargets } from '@services/transactions/attach-transfer-targets';
 import { getMatchedShares } from '@services/transactions/matched-legs';
 import { attachPaymentParts } from '@services/transactions/payment-legs';
 import { attachRefundedAmounts } from '@services/tx-refunds/attach-refunded-amounts';
@@ -38,6 +39,7 @@ type GetTransactionsParams = Omit<
   isPlanned?: boolean;
   excludeBalanceAdjustments?: boolean;
   includeRefundedAmount?: boolean;
+  includeTransferTarget?: boolean;
 };
 
 /** Internal snapshot of the user who attached a tx to a shared tracker. `null` for
@@ -84,6 +86,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     isPlanned,
     excludeBalanceAdjustments,
     includeRefundedAmount,
+    includeTransferTarget,
     isRaw = false,
     ...rest
   } = params;
@@ -170,6 +173,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     accessibleAccountIds: accessibleAccounts,
   });
   if (includeRefundedAmount) await attachRefundedAmounts({ transactions });
+  if (includeTransferTarget) await attachTransferTargets({ transactions, userId });
   if (!isRaw) await attachMatchedShares({ transactions, userId, filters: rest });
 
   if (!transactions.length || !trackerGrantsVisibility) return transactions;

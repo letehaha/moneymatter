@@ -4,10 +4,12 @@ import { Button } from '@/components/lib/ui/button';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
+import { CALENDAR_EVENT_KINDS, type CalendarEvent } from '@bt/shared/types';
 import { CircleAlertIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { EVENT_KIND_STYLE, EVENT_LANE_GAP, EVENT_LANE_HEIGHT, eventKey, eventName } from '../calendar-events';
 import { type CalendarItem, sumItems } from '../calendar-items';
 import { useItemLogo } from '../use-item-logo';
 
@@ -16,6 +18,7 @@ const MAX_DOTS = 3;
 
 const props = defineProps<{
   day: Date;
+  dayKey: string;
   items: CalendarItem[];
   balance: number | null;
   currencyCode: string | null;
@@ -28,6 +31,14 @@ const props = defineProps<{
   isFuture: boolean;
   isSelected: boolean;
   compact: boolean;
+  /** Events covering this day. */
+  events?: CalendarEvent[];
+  /** Event bar lanes the grid draws over this cell's week row. */
+  eventLanes?: number;
+  /** The grid has a tracker, so every cell keeps a strip slot and the rows stay aligned. */
+  hasTrackerRow?: boolean;
+  isWeekStart?: boolean;
+  isWeekEnd?: boolean;
 }>();
 
 const emit = defineEmits<{ select: [] }>();
@@ -38,7 +49,11 @@ const { formatWholeOrCompactAmount, formatSignedWholeOrCompactAmount } = useForm
 
 const dayNumber = computed(() => format(props.day, 'd'));
 const { getItemLogo } = useItemLogo();
-const visibleItems = computed(() => props.items.slice(0, props.compact ? MAX_DOTS : MAX_CHIPS));
+const events = computed(() => props.events ?? []);
+const eventLanes = computed(() => props.eventLanes ?? 0);
+const visibleItems = computed(() =>
+  props.items.slice(0, props.compact ? MAX_DOTS : MAX_CHIPS - (eventLanes.value >= MAX_CHIPS ? 1 : 0)),
+);
 const chips = computed(() =>
   props.compact ? [] : visibleItems.value.map((item) => ({ item, logo: getItemLogo({ item }) })),
 );
@@ -49,6 +64,7 @@ const ariaLabel = computed(() =>
     format(props.day, 'PPPP'),
     t('calendar.grid.itemsCount', { count: props.items.length }, props.items.length),
     hasOverdue.value && t('calendar.grid.hasOverdue'),
+    ...events.value.map((event) => eventName({ event })),
   ]
     .filter(Boolean)
     .join(', '),
@@ -74,6 +90,22 @@ const isBalanceNegative = computed(
   () => !props.isBalanceLoading && props.isBalanceAlarming && props.balance !== null && props.balance < 0,
 );
 
+const eventDots = computed(() =>
+  events.value
+    .filter((event) => event.kind !== CALENDAR_EVENT_KINDS.tracker && event.startDate === props.dayKey)
+    .map((event) => ({ key: eventKey({ event }), fill: EVENT_KIND_STYLE[event.kind].fill })),
+);
+const trackers = computed(() => events.value.filter((event) => event.kind === CALENDAR_EVENT_KINDS.tracker));
+const stripClass = computed(() => {
+  if (!trackers.value.length) return 'invisible';
+  const startsHere = props.isWeekStart || trackers.value.some((event) => event.startDate === props.dayKey);
+  const endsHere = props.isWeekEnd || trackers.value.some((event) => event.endDate === props.dayKey);
+  return cn(EVENT_KIND_STYLE.tracker.fill, startsHere && 'ml-1 rounded-l-full', endsHere && 'mr-1 rounded-r-full');
+});
+const laneSpacerHeight = computed(
+  () => `${eventLanes.value * (EVENT_LANE_HEIGHT + EVENT_LANE_GAP) - EVENT_LANE_GAP}px`,
+);
+
 const chipClass = ({ item }: { item: CalendarItem }) => {
   if (item.overdueSince) return 'border-destructive/30 bg-destructive/10 text-destructive-text';
   if (item.kind !== 'posted') return 'border-muted-foreground/40 text-foreground/80 border-dashed';
@@ -97,7 +129,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
     :aria-current="isToday ? 'date' : undefined"
     :class="
       cn(
-        'h-auto w-full flex-col gap-1 rounded-lg px-0 py-1.5 font-normal',
+        'h-auto w-full flex-col gap-0.5 rounded-lg px-0 py-1 font-normal',
         isOutsideMonth && 'opacity-40',
         isSelected && 'hover:bg-transparent',
       )
@@ -118,7 +150,9 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
     </span>
     <span :class="cn('flex h-1.5 items-center gap-0.5', isItemsLoading && 'opacity-40')">
       <span v-for="item in visibleItems" :key="item.key" :class="cn('size-1.5 rounded-full', dotClass({ item }))" />
+      <span v-for="dot in eventDots" :key="dot.key" :class="cn('size-1.5 rounded-full', dot.fill)" />
     </span>
+    <span v-if="hasTrackerRow" aria-hidden="true" :class="cn('h-0.5 self-stretch', stripClass)" />
   </Button>
 
   <Button
@@ -163,6 +197,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
       </span>
     </span>
 
+    <span v-if="eventLanes" aria-hidden="true" class="shrink-0" :style="{ height: laneSpacerHeight }" />
     <template v-if="!isOutsideMonth">
       <span :class="cn('flex min-w-0 flex-col gap-1', isItemsLoading && 'opacity-40')">
         <span

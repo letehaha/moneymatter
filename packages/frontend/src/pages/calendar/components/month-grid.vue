@@ -3,11 +3,22 @@ import { Button } from '@/components/lib/ui/button';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import { useElementSize, usePointerSwipe, useSwipe } from '@vueuse/core';
+import { CALENDAR_EVENT_KINDS, type CalendarEvent } from '@bt/shared/types';
 import { getDay, isSameMonth, parseISO } from 'date-fns';
 import { computed, ref } from 'vue';
 
+import {
+  EVENT_BAR_TOP,
+  EVENT_KIND_STYLE,
+  EVENT_LANE_GAP,
+  EVENT_LANE_HEIGHT,
+  eventName,
+  eventsOnDay,
+  layoutWeekEvents,
+} from '../calendar-events';
 import { type CalendarItem, toDayKey } from '../calendar-items';
 import DayCell from './day-cell.vue';
+import EventGlyph from './event-glyph.vue';
 
 const DAYS_IN_WEEK = 7;
 const SWIPE_THRESHOLD = 10;
@@ -17,6 +28,7 @@ const props = defineProps<{
   days: Date[];
   month: Date;
   itemsByDay: Map<string, CalendarItem[]>;
+  events: CalendarEvent[];
   balanceByDay: Map<string, number>;
   currencyCode: string | null;
   baseCurrencyCode: string | null;
@@ -53,6 +65,31 @@ const cells = computed(() =>
     return { day, dayKey, isOutsideMonth: !isSameMonth(day, props.month) };
   }),
 );
+const weekRows = computed(() =>
+  Array.from({ length: cells.value.length / DAYS_IN_WEEK }, (_, row) =>
+    cells.value.slice(row * DAYS_IN_WEEK, (row + 1) * DAYS_IN_WEEK).map((cell) => cell.dayKey),
+  ),
+);
+const bars = computed(() =>
+  props.compact
+    ? []
+    : weekRows.value.flatMap((weekKeys, row) =>
+        layoutWeekEvents({ events: props.events, weekKeys }).map((bar) => ({ ...bar, row })),
+      ),
+);
+const lanesByRow = computed(() =>
+  weekRows.value.map((_, row) =>
+    bars.value.reduce((lanes, bar) => (bar.row === row ? Math.max(lanes, bar.lane + 1) : lanes), 0),
+  ),
+);
+const hasTrackers = computed(() => props.events.some((event) => event.kind === CALENDAR_EVENT_KINDS.tracker));
+const barStyle = ({ bar }: { bar: (typeof bars.value)[number] }) => ({
+  gridRow: bar.row + 1,
+  gridColumn: `${bar.start + 1} / ${bar.end + 2}`,
+  height: `${EVENT_LANE_HEIGHT}px`,
+  marginTop: `${EVENT_BAR_TOP + bar.lane * (EVENT_LANE_HEIGHT + EVENT_LANE_GAP)}px`,
+});
+
 const selectedRow = computed(() =>
   Math.floor(
     Math.max(
@@ -121,15 +158,15 @@ const motionClass = computed(() => !isSwiping.value && 'duration-300 ease-out mo
 </script>
 
 <template>
-  <div :class="cn('flex flex-col', compact && 'px-2 pb-2')">
+  <div :class="cn('flex flex-col', compact && 'px-2 pb-1')">
     <div :class="cn('grid grid-cols-7', !compact && 'border-border border-b')">
       <div
         v-for="(weekday, index) in weekdayLabels"
         :key="index"
         :class="
           cn(
-            'text-foreground/80 flex items-center gap-1.5 py-2.5 text-sm font-semibold uppercase',
-            compact ? 'justify-center' : 'px-2',
+            'text-foreground/80 flex items-center gap-1.5 text-sm font-semibold uppercase',
+            compact ? 'justify-center py-1.5' : 'px-2 py-2.5',
             weekday.isToday && 'text-primary-text',
           )
         "
@@ -159,10 +196,21 @@ const motionClass = computed(() => !isSwiping.value && 'duration-300 ease-out mo
           v-for="(cell, index) in cells"
           :key="cell.dayKey"
           :class="cn(!compact && 'bg-card')"
+          :style="
+            compact
+              ? undefined
+              : { gridRow: Math.floor(index / DAYS_IN_WEEK) + 1, gridColumn: (index % DAYS_IN_WEEK) + 1 }
+          "
           :inert="isRowHidden({ index })"
         >
           <DayCell
             :day="cell.day"
+            :day-key="cell.dayKey"
+            :events="eventsOnDay({ events, dayKey: cell.dayKey })"
+            :event-lanes="lanesByRow[Math.floor(index / DAYS_IN_WEEK)]"
+            :has-tracker-row="compact && hasTrackers"
+            :is-week-start="index % DAYS_IN_WEEK === 0"
+            :is-week-end="index % DAYS_IN_WEEK === DAYS_IN_WEEK - 1"
             :items="itemsByDay.get(cell.dayKey) ?? []"
             :balance="balanceByDay.get(cell.dayKey) ?? null"
             :currency-code="currencyCode"
@@ -178,14 +226,39 @@ const motionClass = computed(() => !isSwiping.value && 'duration-300 ease-out mo
             @select="emit('select', cell.dayKey)"
           />
         </div>
+        <div
+          v-for="bar in bars"
+          :key="`${bar.row}:${bar.key}`"
+          aria-hidden="true"
+          :class="
+            cn(
+              'bg-card pointer-events-none z-10 min-w-0 self-start overflow-hidden',
+              bar.continuesBefore ? 'rounded-l-none' : 'ml-1 rounded-l-md',
+              bar.continuesAfter ? 'rounded-r-none' : 'mr-1 rounded-r-md',
+            )
+          "
+          :style="barStyle({ bar })"
+        >
+          <span
+            :class="
+              cn(
+                'flex h-full min-w-0 items-center gap-1 px-1.5 text-xs font-medium',
+                EVENT_KIND_STYLE[bar.event.kind].tint,
+              )
+            "
+          >
+            <EventGlyph :event="bar.event" class="size-3.5" />
+            <span class="truncate">{{ eventName({ event: bar.event }) }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
-    <div v-if="compact" ref="handleRef" class="flex touch-none! justify-center pt-1 select-none">
+    <div v-if="compact" ref="handleRef" class="flex touch-none! justify-center select-none">
       <Button
         variant="ghost"
         size="sm"
-        class="h-6 w-16"
+        class="h-5 w-16"
         :aria-label="$t(weekOnly ? 'calendar.grid.showMonth' : 'calendar.grid.showWeek')"
         :aria-expanded="!weekOnly"
         @click="toggleWeekOnly"

@@ -261,22 +261,23 @@ export const sumItems = (params: {
     0,
   );
 
-/** Totals of one month's items; internal transfers are left out because they only move money between accounts. */
-export const buildMonthSummary = ({
+/** Totals of the items shown from `fromKey` to `toKey`, inclusive; internal transfers are left out because they only move money between accounts. */
+export const buildPeriodSummary = ({
   items,
-  month,
+  fromKey,
+  toKey,
   currencyCode,
   baseCurrencyCode,
 }: {
   items: CalendarItem[];
-  month: Date;
+  fromKey: string;
+  toKey: string;
   currencyCode: string;
   baseCurrencyCode: string | null;
 }) => {
-  const monthPrefix = format(month, 'yyyy-MM');
   const summary = { income: 0, expense: 0, net: 0, planned: 0 };
   for (const item of items) {
-    if (!item.dayKey.startsWith(monthPrefix) || isInternalTransferItem({ item })) continue;
+    if (item.dayKey < fromKey || item.dayKey > toKey || isInternalTransferItem({ item })) continue;
     const amount = amountIn({ item, currencyCode, baseCurrencyCode });
     if (amount === null) continue;
     if (item.kind !== 'posted') summary.planned += amount;

@@ -1,5 +1,10 @@
 import { api } from '@/api/_api';
-import type { BalanceForecastResponse, LowBalanceForecastEntry, RecordId } from '@bt/shared/types';
+import type {
+  BalanceForecastResponse,
+  CalendarEventsResponse,
+  LowBalanceForecastEntry,
+  RecordId,
+} from '@bt/shared/types';
 
 export const loadBalanceForecast = ({
   accountIds,
@@ -20,3 +25,7 @@ export const loadBalanceForecast = ({
 
 export const loadLowBalanceForecast = (): Promise<LowBalanceForecastEntry[]> =>
   api.get('/accounts/low-balance-forecast');
+
+/** `from` and `to` are `yyyy-MM-dd`, inclusive. */
+export const loadCalendarEvents = ({ from, to }: { from: string; to: string }): Promise<CalendarEventsResponse> =>
+  api.get('/calendar/events', { from, to });

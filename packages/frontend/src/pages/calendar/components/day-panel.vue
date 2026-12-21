@@ -4,12 +4,15 @@ import DayHeader from '@/components/transactions-list/day-header.vue';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
+import type { CalendarEvent } from '@bt/shared/types';
 import { PlusIcon } from '@lucide/vue';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { eventKey } from '../calendar-events';
 import { type CalendarItem, type CalendarItemAction, sumItems } from '../calendar-items';
+import EventRow from './event-row.vue';
 import ItemRow from './item-row.vue';
 
 const props = withDefaults(
@@ -17,6 +20,8 @@ const props = withDefaults(
     dayKey: string;
     todayKey: string;
     items: CalendarItem[];
+    events?: CalendarEvent[];
+    showBalance?: boolean;
     balance: number | null;
     currencyCode: string | null;
     baseCurrencyCode: string | null;
@@ -31,7 +36,7 @@ const props = withDefaults(
     /** `feed` is one day in a list of days: a transactions-list day header, no balance card or footer. */
     variant?: 'panel' | 'feed';
   }>(),
-  { stickyFooter: false, variant: 'panel' },
+  { events: () => [], showBalance: true, stickyFooter: false, variant: 'panel' },
 );
 
 const emit = defineEmits<{
@@ -61,7 +66,8 @@ const subtitle = computed(() => {
         ? t('calendar.panel.inDays', { count: offset }, offset)
         : t('calendar.panel.daysAgo', { count: -offset }, -offset);
   if (props.isItemsLoading) return relative;
-  return `${relative} · ${t('calendar.grid.itemsCount', { count: props.items.length }, props.items.length)}`;
+  const itemCount = props.items.length + props.events.length;
+  return `${relative} · ${t('calendar.grid.itemsCount', { count: itemCount }, itemCount)}`;
 });
 
 const formatAmount = ({ amount }: { amount: number }) =>
@@ -90,7 +96,7 @@ const dayTotal = computed(() =>
       :date="parseISO(dayKey)"
       :total="isItemsLoading ? undefined : (dayTotal ?? undefined)"
       :currency-code="currencyCode ?? undefined"
-      class="top-(--header-height) -mx-2"
+      class="top-[calc(var(--header-height)+var(--feed-sticky-offset,0px))] -mx-2"
     />
     <div v-else class="min-w-0">
       <h2 class="truncate font-semibold first-letter:uppercase">{{ title }}</h2>
@@ -98,7 +104,7 @@ const dayTotal = computed(() =>
     </div>
 
     <div
-      v-if="!isFeed"
+      v-if="!isFeed && showBalance"
       :class="
         cn(
           'flex min-w-0 flex-col gap-0.5 rounded-xl border px-4 py-3',
@@ -117,6 +123,10 @@ const dayTotal = computed(() =>
       </p>
     </div>
 
+    <div v-if="events.length" class="-mx-2 flex flex-col gap-0.5">
+      <EventRow v-for="event in events" :key="eventKey({ event })" :event="event" />
+    </div>
+
     <div v-if="isItemsLoading" class="flex flex-col gap-2">
       <div v-for="index in SKELETON_ROWS" :key="index" class="flex items-center gap-2 py-1.5">
         <span class="bg-muted size-6 shrink-0 animate-pulse rounded-full" />
@@ -126,7 +136,7 @@ const dayTotal = computed(() =>
     </div>
 
     <p
-      v-else-if="items.length === 0"
+      v-else-if="items.length === 0 && !events.length"
       class="text-muted-foreground rounded-xl border border-dashed px-3 py-6 text-center text-sm"
     >
       {{ $t('calendar.panel.empty') }}

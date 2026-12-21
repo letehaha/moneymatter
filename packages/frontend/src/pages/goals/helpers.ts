@@ -3,6 +3,7 @@ import {
   FULL_SHARE,
   accountGoalValue,
   etaDate,
+  getGoalProgress as getGoalProgressFromInsights,
   goalDisplayStatus,
   roundShare,
   scheduleOffset,
@@ -61,15 +62,8 @@ export const getGoalProgress = ({
   goal,
 }: {
   goal: Pick<GoalModel, 'targetAmount' | 'insights'>;
-}): { saved: number; percent: number } | null => {
-  const { insights } = goal;
-  if (!insights) return null;
-
-  const saved = toGoalCurrency({ amount: insights.currentValue, insights });
-  const percent = goal.targetAmount > 0 ? Math.floor((saved / goal.targetAmount) * 100) : 0;
-  // Keeps the bar off 100% until the server calls it reached, and on it once it has.
-  return { saved, percent: insights.status === 'reached' ? Math.max(100, percent) : Math.min(99, percent) };
-};
+}): { saved: number; percent: number } | null =>
+  getGoalProgressFromInsights({ targetAmount: goal.targetAmount, insights: goal.insights });
 
 export const getGoalDisplayKind = ({ goal }: { goal: SectionFields }): GoalDisplayStatus => goalDisplayStatus(goal);
 

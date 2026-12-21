@@ -1,14 +1,16 @@
-import { loadBalanceForecast, loadLowBalanceForecast } from '@/api/calendar';
+import { loadBalanceForecast, loadCalendarEvents, loadLowBalanceForecast } from '@/api/calendar';
 import { loadSubscriptionOccurrences } from '@/api/subscriptions';
 import { loadTransactions } from '@/api/transactions';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import {
+  type CalendarEventsResponse,
   PLANNED_MATCH_WINDOW_DAYS,
   type RecordId,
   SORT_DIRECTIONS,
+  type SubscriptionOccurrence,
   TRANSACTION_SORT_FIELD,
-  TransactionModel,
+  type TransactionModel,
 } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { endOfDay, parseISO, startOfDay, subDays } from 'date-fns';
@@ -43,6 +45,38 @@ const loadAllTransactions = async (
   return { rows, isTruncated: true };
 };
 
+interface DayRange {
+  /** `yyyy-MM-dd` bounds, inclusive. */
+  fromKey: string;
+  toKey: string;
+}
+
+export const calendarTransactionsQuery = ({ fromKey, toKey, accountIds }: DayRange & { accountIds: RecordId[] }) => ({
+  queryKey: [...VUE_QUERY_CACHE_KEYS.calendarTransactions, { from: fromKey, to: toKey, accountIds }],
+  queryFn: () =>
+    loadAllTransactions({
+      from: startOfDay(parseISO(fromKey)).toISOString(),
+      to: endOfDay(parseISO(toKey)).toISOString(),
+      accountIds,
+      includeTransferTarget: true,
+    }),
+});
+
+/** Occurrences are projected from today on, so a range wholly in the past has none to load. */
+export const calendarOccurrencesQuery = ({ fromKey, toKey, todayKey }: DayRange & { todayKey: string }) => {
+  const from = fromKey > todayKey ? fromKey : todayKey;
+  return {
+    isInRange: from <= toKey,
+    queryKey: [...VUE_QUERY_CACHE_KEYS.calendarOccurrences, { from, to: toKey }],
+    queryFn: () => loadSubscriptionOccurrences({ from: parseISO(from), to: parseISO(toKey), excludePlanned: false }),
+  };
+};
+
+export const calendarEventsQuery = ({ fromKey, toKey }: DayRange) => ({
+  queryKey: [...VUE_QUERY_CACHE_KEYS.calendarEvents, { from: fromKey, to: toKey }],
+  queryFn: () => loadCalendarEvents({ from: fromKey, to: toKey }),
+});
+
 export const useCalendarData = ({
   fromKey,
   toKey,
@@ -63,20 +97,11 @@ export const useCalendarData = ({
 }) => {
   const hasScope = computed(() => enabled.value && scopeAccountIds.value.length > 0);
 
-  const transactionsQuery = useQuery({
-    queryKey: computed(() => [
-      ...VUE_QUERY_CACHE_KEYS.calendarTransactions,
-      { from: fromKey.value, to: toKey.value, accountIds: scopeAccountIds.value },
-    ]),
-    queryFn: () =>
-      loadAllTransactions({
-        from: startOfDay(parseISO(fromKey.value)).toISOString(),
-        to: endOfDay(parseISO(toKey.value)).toISOString(),
-        accountIds: scopeAccountIds.value,
-      }),
-    enabled: hasScope,
-    placeholderData: (previous) => previous,
-  });
+  const transactionsQuery = useQuery(() => ({
+    ...calendarTransactionsQuery({ fromKey: fromKey.value, toKey: toKey.value, accountIds: scopeAccountIds.value }),
+    enabled: hasScope.value,
+    placeholderData: (previous: { rows: TransactionModel[]; isTruncated: boolean } | undefined) => previous,
+  }));
 
   const overduePlansQuery = useQuery({
     queryKey: computed(() => [
@@ -96,35 +121,24 @@ export const useCalendarData = ({
     enabled: hasScope,
   });
 
-  const occurrencesFromKey = computed(() => (fromKey.value > todayKey.value ? fromKey.value : todayKey.value));
-  const isOccurrencesEnabled = computed(() => enabled.value && occurrencesFromKey.value <= toKey.value);
-  const occurrencesQuery = useQuery({
-    queryKey: computed(() => [
-      ...VUE_QUERY_CACHE_KEYS.calendarOccurrences,
-      { from: occurrencesFromKey.value, to: toKey.value },
-    ]),
-    queryFn: () =>
-      loadSubscriptionOccurrences({
-        from: parseISO(occurrencesFromKey.value),
-        to: parseISO(toKey.value),
-        excludePlanned: false,
-      }),
-    enabled: isOccurrencesEnabled,
-    placeholderData: (previous) => previous,
-  });
+  const occurrencesOptions = computed(() =>
+    calendarOccurrencesQuery({ fromKey: fromKey.value, toKey: toKey.value, todayKey: todayKey.value }),
+  );
+  const isOccurrencesEnabled = computed(() => enabled.value && occurrencesOptions.value.isInRange);
+  const occurrencesQuery = useQuery(() => ({
+    queryKey: occurrencesOptions.value.queryKey,
+    queryFn: occurrencesOptions.value.queryFn,
+    enabled: isOccurrencesEnabled.value,
+    placeholderData: (previous: SubscriptionOccurrence[] | undefined) => previous,
+  }));
 
-  const todayOccurrencesQuery = useQuery({
-    queryKey: computed(() => [
-      ...VUE_QUERY_CACHE_KEYS.calendarOccurrences,
-      { from: todayKey.value, to: todayKey.value },
-    ]),
-    queryFn: () =>
-      loadSubscriptionOccurrences({
-        from: parseISO(todayKey.value),
-        to: parseISO(todayKey.value),
-        excludePlanned: false,
-      }),
-    enabled,
+  const todayOccurrencesQuery = useQuery(() => {
+    const { queryKey, queryFn } = calendarOccurrencesQuery({
+      fromKey: todayKey.value,
+      toKey: todayKey.value,
+      todayKey: todayKey.value,
+    });
+    return { queryKey, queryFn, enabled: enabled.value };
   });
 
   const subscriptionsQuery = useActiveSubscriptions();
@@ -145,6 +159,12 @@ export const useCalendarData = ({
     enabled,
   });
 
+  const eventsQuery = useQuery(() => ({
+    ...calendarEventsQuery({ fromKey: fromKey.value, toKey: toKey.value }),
+    enabled: enabled.value,
+    placeholderData: (previous: CalendarEventsResponse | undefined) => previous,
+  }));
+
   const balanceByDay = computed(
     () => new Map((forecastQuery.data.value?.days ?? []).map((day) => [day.date, day.balance])),
   );
@@ -155,6 +175,7 @@ export const useCalendarData = ({
     overduePlansQuery,
     lowBalanceQuery,
     subscriptionsQuery,
+    eventsQuery,
   ];
 
   return {
@@ -168,6 +189,7 @@ export const useCalendarData = ({
     balanceCurrencyCode: computed(() => forecastQuery.data.value?.currencyCode ?? null),
     excludedAccountIds: computed(() => forecastQuery.data.value?.excludedAccountIds ?? []),
     lowBalanceEntries: computed(() => lowBalanceQuery.data.value ?? []),
+    events: computed(() => eventsQuery.data.value?.events ?? []),
     isItemsLoading: computed(
       () =>
         !enabled.value ||

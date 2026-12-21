@@ -2,6 +2,7 @@ import type { ACCOUNT_TYPES } from '../accounts';
 import type { EmbeddedCategoryModel } from '../categories';
 import type { CategorizationMeta } from '../categorization';
 import type { CurrencyMeta } from '../currencies';
+import type { EntityLogoFields } from '../entity-logo';
 import type { ImportSource } from '../import-export/core';
 import { RecordId } from '../record-id';
 import type { TagModel } from '../tags';
@@ -225,11 +226,22 @@ export interface TransactionModel {
   paymentParts?: TransactionPaymentPart[];
   /** Lists that hide the legs: the main row stands for the whole payment, and this is its sum. */
   paymentTotal?: number;
+  /** List reads with `includeTransferTarget`: the caller's portfolio or venture deal the row moves money to or from; null when there is none. */
+  transferTarget?: TransactionTransferTarget | null;
   /** Timestamp when the record was created (defaults to transaction time for existing records) */
   createdAt: Date;
   /** Timestamp when the record was last updated */
   updatedAt: Date;
 }
+
+export const TRANSFER_TARGET_KINDS = { portfolio: 'portfolio', venture: 'venture' } as const;
+
+export type TransactionTransferTarget = EntityLogoFields & {
+  kind: (typeof TRANSFER_TARGET_KINDS)[keyof typeof TRANSFER_TARGET_KINDS];
+  id: RecordId;
+  name: string;
+  isDeleted: boolean;
+};
 
 export type GetTransactionsResponse = TransactionModel[];
 
