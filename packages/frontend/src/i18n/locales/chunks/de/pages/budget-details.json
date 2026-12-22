@@ -20,10 +20,10 @@
         "unlinkError": "Verknüpfung der Transaktionen konnte nicht aufgehoben werden",
         "addError": "Hinzufügen der Transaktionen fehlgeschlagen",
         "columns": {
-          "date": "Date",
-          "transaction": "Transaction",
-          "account": "Account",
-          "amount": "Amount"
+          "date": "Datum",
+          "transaction": "Transaktion",
+          "account": "Konto",
+          "amount": "Betrag"
         }
       }
     },

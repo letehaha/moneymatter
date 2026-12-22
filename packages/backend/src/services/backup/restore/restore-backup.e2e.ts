@@ -122,6 +122,7 @@ async function seedRichData() {
     categoryId: parentCategory.id,
     defaultTagIds: [tag.id],
     applyDefaultTagsOnAiCategorization: true,
+    isArchived: true,
     raw: true,
   });
 
@@ -362,6 +363,7 @@ async function seedBudgetPlans() {
       accountIds: [checking.id, savings.id],
       epochDate: helpers.budgetPeriodStart({ monthsAgo: 2 }),
       poolEnabled: true,
+      includeExpectedRecurringIncome: true,
     },
     raw: true,
   });
@@ -548,6 +550,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const restoredCategory = (await helpers.getCategoriesList()).find((row) => row.name === 'Living');
       expect(restoredCategory!.defaultTagIds).toEqual([restoredTag!.id]);
       expect(restoredCategory!.applyDefaultTagsOnAiCategorization).toBe(true);
+      expect(restoredCategory!.isArchived).toBe(true);
 
       const restoredExpense = await helpers.getTransactionById({ id: expense.id, raw: true });
       expect(restoredExpense!.splits![0]!.tags!.map((row) => row.id)).toEqual([restoredTag!.id]);
@@ -1385,6 +1388,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
           const targetAccountIds = new Set<string>((await helpers.getAccounts()).map((a) => a.id));
 
           const details = await helpers.getBudgetPlan({ planId: main.id, raw: true });
+          expect(details.plan.includeExpectedRecurringIncome).toBe(true);
           expect(details.accountIds).toHaveLength(2);
           for (const id of details.accountIds) expect(targetAccountIds.has(id)).toBe(true);
           expect(details.plan.ignoredCategoryIds).toEqual([categoryIdByName.get('Plan old')]);
@@ -2077,32 +2081,168 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       expect(holdings.some((h) => h.securityId === newId)).toBe(false);
     });
 
-    it('ignores a pricing file smuggled into the archive (never writes global SecurityPricing)', async () => {
-      const portfolio = await helpers.createPortfolio({ payload: { name: 'Pricing PF' }, raw: true });
-      const [security] = await helpers.seedSecurities([{ symbol: 'CCC', name: 'Gamma Fund' }]);
-      await helpers.createHolding({ payload: { portfolioId: portfolio.id, securityId: security!.id }, raw: true });
+    it('restores custom securities with their prices, into the same and into another account', async () => {
+      const portfolio = await helpers.createPortfolio({ payload: { name: 'Private PF' }, raw: true });
+      const custom = await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ logoInitials: 'PF', logoColor: '#112233' }),
+        raw: true,
+      });
+      expect(custom.logoInitials).toBe('PF');
+      // Not held anywhere: it must travel all the same.
+      await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ symbol: 'IDLE', name: 'Unused' }),
+        raw: true,
+      });
+      await helpers.saveCustomSecurityPrices({
+        id: custom.id,
+        prices: [{ date: '2024-06-01', price: 125.5 }],
+        raw: true,
+      });
+      await helpers.createHolding({ payload: { portfolioId: portfolio.id, securityId: custom.id }, raw: true });
+      await helpers.createInvestmentTransaction({
+        payload: { portfolioId: portfolio.id, securityId: custom.id, date: '2024-01-15', quantity: '2', price: '100' },
+        raw: true,
+      });
+      const before = await helpers.listCustomSecurities({ raw: true });
+
+      const { buffer, base64 } = await exportArchive();
+      const { files } = helpers.parseBackupArchive({ buffer });
+      const references = (readArchiveJson({ files, path: 'reference/securities.json' }) ?? []) as Row[];
+      expect(references.map((row) => row.id)).not.toContain(custom.id);
+
+      const status = await helpers.restoreBackupAndWait({ fileContent: base64 });
+      expect(status.status).toBe('completed');
+      expect(foreignReferenceWarnings(status)).toEqual([]);
+      expect(await helpers.listCustomSecurities({ raw: true })).toEqual(before);
+
+      const target = await helpers.provisionSecondUserWithBaseCurrency();
+      await helpers.asUser({
+        cookies: target.cookies,
+        fn: async () => {
+          await helpers.resetBackupRateLimits();
+          // Only self-host accepts a backup exported by another account.
+          const copied = await helpers.withSelfHost(() => helpers.restoreBackupAndWait({ fileContent: base64 }));
+          expect(copied.status).toBe('completed');
+
+          const copies = await helpers.listCustomSecurities({ raw: true });
+          const stripIds = (rows: typeof copies) =>
+            rows.map(({ id: _id, portfolios, ...rest }) => ({ ...rest, portfolios: portfolios.map((p) => p.name) }));
+          expect(stripIds(copies)).toEqual(stripIds(before));
+          expect(copies.map((row) => row.id)).not.toContain(custom.id);
+
+          const copy = copies.find((row) => row.symbol === custom.symbol)!;
+          const [holding] = await helpers.getHoldings({
+            portfolioId: copy.portfolios[0]!.id,
+            payload: {},
+            raw: true,
+          });
+          expect(holding!.securityId).toBe(copy.id);
+          expect(Number(holding!.marketValue)).toBe(251);
+        },
+      });
+
+      expect(await helpers.listCustomSecurities({ raw: true })).toEqual(before);
+    }, 60000);
+
+    it('never lets an archive write catalog rows, catalog prices, broken custom rows or data of another user', async () => {
+      const portfolio = await helpers.createPortfolio({ payload: { name: 'Tampered PF' }, raw: true });
+      const [catalog] = await helpers.seedSecurities([{ symbol: 'DDD', name: 'Delta Fund' }]);
+      await helpers.createHolding({ payload: { portfolioId: portfolio.id, securityId: catalog!.id }, raw: true });
+      const custom = await helpers.createCustomSecurity({ raw: true });
+      const catalogPrices = await helpers.getSecuritiesPricesByDate({
+        params: { securityId: catalog!.id },
+        raw: true,
+      });
+
+      const { cookies } = await helpers.provisionSecondUserWithBaseCurrency();
+      const victim = await helpers.asUser({ cookies, fn: () => helpers.createCustomSecurity({ raw: true }) });
+      const readVictim = () =>
+        helpers.asUser({
+          cookies,
+          fn: async () => ({
+            securities: await helpers.listCustomSecurities({ raw: true }),
+            prices: await helpers.getSecuritiesPricesByDate({ params: { securityId: victim.id }, raw: true }),
+          }),
+        });
+      const victimBefore = await readVictim();
+      expect(victimBefore.prices).toHaveLength(1);
 
       const { buffer } = await exportArchive();
       const { files } = helpers.parseBackupArchive({ buffer });
+      const customRows = readArchiveJson({ files, path: 'data/custom-securities.json' }) as Row[];
+      const priceRows = readArchiveJson({ files, path: 'data/custom-security-prices.json' }) as Row[];
+      const references = readArchiveJson({ files, path: 'reference/securities.json' }) as Row[];
+      const holdings = readArchiveJson({ files, path: 'data/holdings.json' }) as Row[];
+      writeArchiveJson({
+        files,
+        path: 'reference/security-pricing.json',
+        value: [{ securityId: catalog!.id, date: '1990-01-01', priceClose: '888888' }],
+      });
+      writeArchiveJson({
+        files,
+        path: 'data/holdings.json',
+        value: [...holdings, { ...holdings[0], securityId: victim.id }],
+      });
+      writeArchiveJson({
+        files,
+        path: 'data/custom-security-prices.json',
+        value: [
+          ...priceRows,
+          { ...priceRows[0], id: randomUUID(), securityId: catalog!.id, priceClose: '999999' },
+          { ...priceRows[0], id: randomUUID(), date: '2024-02-01T00:00:00.000Z', priceClose: 'NaN' },
+          { ...priceRows[0], id: randomUUID(), date: '2999-01-01T00:00:00.000Z' },
+          { ...priceRows[0], id: randomUUID(), securityId: victim.id, date: '2024-02-01T00:00:00.000Z' },
+        ],
+      });
+      writeArchiveJson({
+        files,
+        path: 'data/custom-securities.json',
+        value: [
+          ...customRows,
+          { ...customRows[0], id: randomUUID(), symbol: 'FORGED', providerSymbol: 'FORGED', providerName: 'yahoo' },
+          { ...customRows[0], id: randomUUID(), symbol: 'NAMELESS', providerSymbol: 'NAMELESS', name: null },
+        ],
+      });
+      writeArchiveJson({
+        files,
+        path: 'reference/securities.json',
+        value: [
+          ...references,
+          { ...customRows[0], id: randomUUID(), symbol: 'SMUGGLED', providerSymbol: 'SMUGGLED' },
+          { ...references[0], id: randomUUID(), symbol: 'BRANDED', providerSymbol: 'BRANDED', logoInitials: 'X' },
+        ],
+      });
 
-      // A tampered backup smuggles a pricing file back in — the vector an attacker
-      // would use to gap-fill poisoned prices for a security other users hold.
-      // repackBackup lists and checksums it, so it passes integrity; the restore
-      // must still ignore it because prices are not a restorable resource.
-      const poisoned: Row[] = [{ securityId: security!.id, date: '1990-01-01', priceClose: '999999' }];
-      writeArchiveJson({ files, path: 'reference/security-pricing.json', value: poisoned });
-
-      const base64 = await helpers.repackBackup({ files });
-      const restore = await helpers.restoreBackup({ fileContent: base64 });
-      expect(restore.statusCode).toBe(200);
-      const status = await helpers.waitForRestore({ jobId: restore.jobId! });
+      const status = await helpers.restoreBackupAndWait({ fileContent: await helpers.repackBackup({ files }) });
       expect(status.status).toBe('completed');
-
-      // The holding round-tripped (summary is populated), but the restore has no
-      // pricing step at all, so the smuggled rows were never inserted.
       expect(status.summary?.insertedByTable.holdings).toBeGreaterThan(0);
       expect(status.summary?.insertedByTable).not.toHaveProperty('security-pricing');
-    });
+      // The other row dropped from `custom-securities` is FORGED.
+      expect(status.summary?.warnings).toContainEqual(
+        expect.objectContaining({ code: 'invalid_row_dropped', table: 'custom-securities', count: 2 }),
+      );
+      expect(foreignReferenceWarnings(status)).toEqual(
+        ['custom-security-prices', 'holdings'].map((table) => ({
+          code: 'foreign_reference_dropped',
+          table,
+          column: 'securityId',
+          count: 1,
+        })),
+      );
+      expect(await readVictim()).toEqual(victimBefore);
+
+      const securities = await helpers.getAllSecurities({ raw: true });
+      expect(securities.find((row) => row.symbol === 'BRANDED')).toMatchObject({ logoInitials: null });
+      const symbols = securities.map((row) => row.symbol);
+      expect(symbols).not.toContain('FORGED');
+      expect(symbols).not.toContain('SMUGGLED');
+      expect(await helpers.listCustomSecurities({ raw: true })).toEqual([custom]);
+      const pricesAfter = await helpers.getSecuritiesPricesByDate({ params: { securityId: catalog!.id }, raw: true });
+      const closes = pricesAfter.map((row) => Number(row.priceClose));
+      expect(closes).not.toContain(999999);
+      expect(closes).not.toContain(888888);
+      expect(pricesAfter.length).toBeGreaterThanOrEqual(catalogPrices.length);
+    }, 60000);
   });
 
   describe('Restored bank connection', () => {

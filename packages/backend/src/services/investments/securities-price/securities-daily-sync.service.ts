@@ -88,7 +88,7 @@ const typeToBackfill = ({ security, bars }: { security: Securities; bars: BulkPr
  * Securities price sync that prioritizes securities with stale pricing data.
  *
  * Features:
- * 1. Queries held or watched securities, scoped by `assetClassWhere`.
+ * 1. Queries held or watched catalog securities, scoped by `assetClassWhere`. Custom ones are priced by their owner.
  * 2. Prioritizes by pricingLastSyncedAt (oldest first).
  * 3. Uses composite data provider for automatic provider routing.
  * 4. Stores one row per bar returned by `prepareBars`.
@@ -112,6 +112,7 @@ const securitiesPricesSyncImpl = async (options: SyncOptions): Promise<Securitie
     where: {
       [Op.and]: [
         assetClassWhere ?? {},
+        { ownerUserId: null },
         {
           [Op.or]: [
             {

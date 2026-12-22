@@ -88,6 +88,7 @@ export const FEATURES = {
   smart_tracking: 'smart_tracking',
   goals: 'goals',
   custom_currencies: 'custom_currencies',
+  custom_investments: 'custom_investments',
   portfolio_analytics: 'portfolio_analytics',
   watchlist: 'watchlist',
 } as const;
@@ -131,6 +132,7 @@ const PLUS_FEATURES: readonly Feature[] = [
   FEATURES.fire_planner,
   FEATURES.smart_tracking,
   FEATURES.custom_currencies,
+  FEATURES.custom_investments,
   FEATURES.portfolio_analytics,
   FEATURES.watchlist,
 ];

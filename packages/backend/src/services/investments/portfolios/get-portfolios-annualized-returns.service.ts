@@ -135,11 +135,11 @@ export const getPortfoliosAnnualizedReturns = async ({
 
   const securityIds = [...new Set(transactions.map((t) => t.securityId))];
 
-  type SecurityRow = Pick<Securities, 'id' | 'currencyCode' | 'assetClass'>;
+  type SecurityRow = Pick<Securities, 'id' | 'currencyCode' | 'assetClass' | 'ownerUserId'>;
   const securities: SecurityRow[] = securityIds.length
     ? ((await Securities.findAll({
         where: { id: { [Op.in]: securityIds } },
-        attributes: ['id', 'currencyCode', 'assetClass'],
+        attributes: ['id', 'currencyCode', 'assetClass', 'ownerUserId'],
         raw: true,
       })) as SecurityRow[])
     : [];
@@ -174,11 +174,16 @@ export const getPortfoliosAnnualizedReturns = async ({
       ? (SecurityPricing.findAll({
           where: {
             securityId: { [Op.in]: securityIds },
-            // Crypto writes intraday rows hourly, so the unbounded variant of
-            // this query pulled the entire price history of every traded
-            // security. Bounding by the data window cuts both row count and
-            // downstream `findPriceForDate` scan length.
-            date: { [Op.between]: [startOfDay(parseISO(dataFetchMinDate)), endOfDay(parseISO(today))] },
+            date: { [Op.lte]: endOfDay(parseISO(today)) },
+            [Op.or]: [
+              // Crypto writes intraday rows hourly, so the unbounded variant of
+              // this query pulled the entire price history of every traded
+              // security. Bounding by the data window cuts both row count and
+              // downstream `findPriceForDate` scan length.
+              { date: { [Op.gte]: startOfDay(parseISO(dataFetchMinDate)) } },
+              // The owner's prices can be months apart, so the last one may lie before the window.
+              { securityId: { [Op.in]: securities.filter((s) => s.ownerUserId !== null).map((s) => s.id) } },
+            ],
           },
           order: [
             ['securityId', 'ASC'],

@@ -1,6 +1,7 @@
 import type { BackupRestoreWarning } from '@bt/shared/types';
 import { DEACTIVATION_REASON } from '@bt/shared/types';
 import { CURRENCY_CODE_COLUMNS } from '@common/lib/currency-code-columns';
+import Securities from '@models/investments/securities.model';
 import { listObjects, storageKey, storagePrefix } from '@services/attachments/storage';
 import { encryptCredentials } from '@services/bank-data-providers/utils/credential-encryption';
 import { LOGO_FIELD_KEYS } from '@services/brand-logos/apply-manual-logo-patch';
@@ -24,7 +25,8 @@ type TableProgressCallback = (params: { tier: number; table: string; insertedRow
 
 interface InsertContext {
   targetUserId: number;
-  securitiesRemap: Map<string, string>;
+  /** Backup id → final id of every catalog security the backup references. */
+  catalogSecurityIds: Map<string, string>;
   /** Currency codes a restored row may name: the ISO seed plus the custom codes this backup defines. */
   currencyCodes: Set<string>;
   /** Definitions of the backup's custom currencies, keyed by code. */
@@ -69,13 +71,6 @@ function buildRowOverrides({
   // userId / ownerUserId → the logged-in target user (constant substitution).
   if (hasColumn({ plan, field: 'userId' })) overrides.userId = ctx.targetUserId;
   if (hasColumn({ plan, field: 'ownerUserId' })) overrides.ownerUserId = ctx.targetUserId;
-
-  // securityId → resolved catalog id (Holdings, InvestmentTransactions and WatchlistItems
-  // carry it; kept-if-free ids aren't in the map and stay verbatim).
-  if (hasColumn({ plan, field: 'securityId' }) && typeof row.securityId === 'string') {
-    const resolved = ctx.securitiesRemap.get(row.securityId);
-    if (resolved) overrides.securityId = resolved;
-  }
 
   // The validated definition replaces the archive's override and rate-source columns; an ISO row
   // carries none and no logo either. Every row gets every key, keeping the batch's column set uniform.
@@ -228,6 +223,11 @@ async function insertTable({
       fkDroppedByColumn.set(column, (fkDroppedByColumn.get(column) ?? 0) + 1);
       continue;
     }
+    // Catalog prices are shared by every user, so an archive may only write prices of custom securities.
+    if (def.fileName === 'custom-security-prices' && ctx.catalogSecurityIds.has(String(row.securityId))) {
+      droppedInvalidCount += 1;
+      continue;
+    }
     // A null-original (external) link must be its refund's only link, and covers the whole refund.
     if (def.fileName === 'refund-transactions' && guard.nulledColumns.includes('originalTxId')) {
       if ((linksPerRefundTx.get(String(row.refundTxId)) ?? 0) > 1) {
@@ -367,7 +367,7 @@ export async function insertRestoreTables({
   archive,
   analysis,
   targetUserId,
-  securitiesRemap,
+  catalogSecurityIds,
   currencyCodes,
   customDefinitions,
   transaction,
@@ -376,7 +376,8 @@ export async function insertRestoreTables({
   archive: ParsedArchive;
   analysis: ArchiveAnalysis;
   targetUserId: number;
-  securitiesRemap: Map<string, string>;
+  /** Backup id → final id of every catalog security the backup references. */
+  catalogSecurityIds: Map<string, string>;
   currencyCodes: Set<string>;
   customDefinitions: Map<string, CustomCurrencyDefinition>;
   transaction: Transaction;
@@ -388,11 +389,11 @@ export async function insertRestoreTables({
 }> {
   const warnings: BackupRestoreWarning[] = [];
   const insertedByTable: Record<string, number> = {};
-  const insertedIds = new Map<string, Map<string, string>>();
+  const insertedIds = new Map([[String(Securities.getTableName()), new Map(catalogSecurityIds)]]);
 
   const ctx: InsertContext = {
     targetUserId,
-    securitiesRemap,
+    catalogSecurityIds,
     currencyCodes,
     customDefinitions,
     guardedFkMap: buildGuardedReferenceMap(),
@@ -430,7 +431,7 @@ export async function insertRestoreTables({
   // Owned ids embedded in JSONB / array columns aren't reachable by the scalar FK
   // remap above and some point across tiers, so rewrite them once every owned map
   // is complete.
-  await remapEmbeddedReferences({ archive, insertedIds, securitiesRemap, transaction });
+  await remapEmbeddedReferences({ archive, insertedIds, transaction });
 
   return { insertedByTable, warnings, insertedIds };
 }

@@ -50,6 +50,7 @@ const {
   carsTotal,
   assetsTotal,
   loansTotal,
+  bankVisible,
   showPortfolios,
   venturesVisible,
   carsVisible,
@@ -73,9 +74,9 @@ const isLoansOpen = useLocalStorage('sidebar:accounts-loans-open', true);
 type SidebarSection = 'bank' | 'portfolios' | 'ventures' | 'cars' | 'assets' | 'loans';
 
 // Ordered, top-to-bottom section list. `orderedVisibleSections` drops the ones hidden by user
-// prefs or emptiness (zero-count ventures/cars/assets/loans auto-hide); `computeStickyOffsets` turns
-// that order into per-section stacked sticky-header offsets. Bank is always first and rendered
-// with a plain `top-0` and no bottom, so its computed entry is only used to count sections above.
+// prefs or emptiness (empty bank/ventures/cars/assets/loans auto-hide); `computeStickyOffsets` turns
+// that order into per-section stacked sticky-header offsets. Bank is first whenever visible and
+// rendered with a plain `top-0` and no bottom, so its entry only counts as a section above.
 const SIDEBAR_SECTIONS = [
   'bank',
   'portfolios',
@@ -88,7 +89,7 @@ const SIDEBAR_SECTIONS = [
 const orderedVisibleSections = computed<SidebarSection[]>(() =>
   (
     [
-      { key: 'bank', visible: true },
+      { key: 'bank', visible: bankVisible.value },
       { key: 'portfolios', visible: showPortfolios.value },
       { key: 'ventures', visible: venturesVisible.value },
       { key: 'cars', visible: carsVisible.value },
@@ -161,7 +162,7 @@ const onSectionExpand = async ({ headerEl, wrapperEl }: { headerEl?: HTMLElement
 
 <template>
   <div class="flex min-h-25 flex-1 flex-col gap-1.5 overflow-y-hidden">
-    <div class="flex items-center justify-between px-1">
+    <div v-if="orderedVisibleSections.length" class="flex items-center justify-between px-1">
       <button
         type="button"
         class="text-muted-foreground -mx-1 flex items-center gap-1 rounded px-1 py-0.5 transition-colors"
@@ -215,7 +216,15 @@ const onSectionExpand = async ({ headerEl, wrapperEl }: { headerEl?: HTMLElement
         <AccountsSkeleton />
       </template>
       <template v-else>
+        <router-link v-if="!bankVisible" :to="{ name: ROUTES_NAMES.accounts }" class="block p-1">
+          <Button as="span" size="sm" variant="secondary" class="w-full">
+            <PlusIcon class="size-4" />
+            {{ $t('sidebar.accountsView.addAccounts') }}
+          </Button>
+        </router-link>
+
         <SidebarCollapsibleSection
+          v-else
           v-model:open="isBankAccountsOpen"
           :icon="LayersIcon"
           :label="$t('sidebar.accountsView.bankAccounts')"

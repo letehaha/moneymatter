@@ -59,7 +59,7 @@
       "frequency": {
         "weekly": "Wöchentlich",
         "biweekly": "Zweiwöchentlich",
-        "semiMonthly": "Twice a month",
+        "semiMonthly": "Zweimal im Monat",
         "monthly": "Monatlich",
         "quarterly": "Vierteljährlich",
         "semiAnnual": "Halbjährlich",
@@ -106,19 +106,26 @@
         "intervalUnitPlaceholder": "Einheit auswählen",
         "validationIntervalCount": "Gib eine ganze Zahl von 1 bis {max} ein",
         "semiMonthly": {
-          "firstDayLabel": "First payment day",
-          "secondDayLabel": "Second payment day",
-          "dayPlaceholder": "Select a day",
-          "lastDay": "Last day",
-          "validationTooClose": "Pick days at least {days} days apart, even in February"
+          "firstDayLabel": "Erster Zahlungstag",
+          "secondDayLabel": "Zweiter Zahlungstag",
+          "dayPlaceholder": "Tag auswählen",
+          "lastDay": "Letzter Tag",
+          "validationTooClose": "Wähle Tage mit mindestens {days} Tagen Abstand, auch im Februar"
         },
         "weekendShift": {
-          "toggleLabel": "Move weekend payments to a weekday",
-          "directionLabel": "Move to",
-          "directionPlaceholder": "Select a weekday",
-          "before": "Friday before",
-          "after": "Monday after",
-          "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
+          "toggleLabel": "Zahlungen am Wochenende auf einen Wochentag verschieben",
+          "directionLabel": "Verschieben auf",
+          "directionPlaceholder": "Wochentag auswählen",
+          "before": "Freitag davor",
+          "after": "Montag danach",
+          "hint": "Ein Fälligkeitsdatum am Samstag oder Sonntag verschiebt sich auf den von dir gewählten Wochentag."
+        },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
         },
         "startDateLabel": "Startdatum",
         "endDateLabel": "Enddatum",
@@ -187,7 +194,7 @@
           "amount": "Betrag",
           "transactionType": "Transaktionstyp",
           "account": "Konto",
-          "payee": "Payee"
+          "payee": "Zahlungsempfänger"
         },
         "transactionTypeOptions": {
           "income": "Einnahmen",
@@ -296,17 +303,20 @@
         "noPaymentPeriods": "Noch keine Zahlungszeiträume.",
         "dueOn": "Fällig am {date}",
         "paidAt": "Bezahlt am {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Transaktion anzeigen",
         "paymentInTrash": "Zahlung im Papierkorb",
         "actions": {
           "markPaid": "Als bezahlt markieren",
-          "skip": "Überspringen"
+          "skip": "Überspringen",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Als bezahlt markieren",
           "skip": "Überspringen",
           "unlinkTransaction": "Transaktion trennen",
-          "revert": "Zurücksetzen"
+          "revert": "Zurücksetzen",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Zeitraum zurücksetzen",
@@ -315,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "Die verknüpfte Transaktion wird getrennt und dieser Zeitraum wird wieder als unbezahlt markiert.",
           "revertDescriptionDeletesTransaction": "Die erstellte Transaktion wird gelöscht und dieser Zeitraum wird wieder als unbezahlt markiert."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Zeitraum übersprungen",
           "skipFailed": "Überspringen des Zeitraums fehlgeschlagen",
@@ -322,7 +341,9 @@
           "unlinkFailed": "Trennen der Transaktion fehlgeschlagen",
           "periodReverted": "Zeitraum zurückgesetzt",
           "revertFailed": "Zurücksetzen des Zeitraums fehlgeschlagen",
-          "transactionLoadFailed": "Laden der Transaktion fehlgeschlagen"
+          "transactionLoadFailed": "Laden der Transaktion fehlgeschlagen",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

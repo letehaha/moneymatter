@@ -73,8 +73,8 @@
   },
   "settings": {
     "sharing": {
-      "title": "Sharing",
-      "description": "Who can see your money, and what others share with you."
+      "title": "Freigabe",
+      "description": "Wer dein Geld sehen kann und was andere mit dir teilen."
     }
   }
 }

@@ -16,6 +16,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -29,6 +30,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -42,6 +44,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -55,6 +58,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -68,6 +72,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -81,6 +86,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -94,6 +100,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -107,6 +114,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -120,6 +128,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -133,6 +142,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -146,6 +156,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -159,6 +170,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -172,6 +184,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -185,6 +198,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -198,6 +212,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -211,6 +226,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -224,6 +240,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -237,6 +254,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -250,6 +268,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -263,6 +282,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -276,6 +296,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -289,6 +310,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -302,6 +324,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -315,6 +338,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -328,6 +352,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -341,6 +366,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -354,6 +380,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -367,6 +394,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -380,6 +408,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -393,6 +422,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -406,6 +436,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -419,6 +450,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -432,6 +464,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -445,6 +478,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -458,6 +492,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -471,6 +506,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -484,6 +520,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -497,6 +534,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -510,6 +548,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -523,6 +562,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -536,6 +576,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -549,6 +590,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -562,6 +604,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -575,6 +618,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -588,6 +632,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -601,6 +646,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -614,6 +660,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -627,6 +674,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -640,6 +688,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -653,6 +702,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -666,6 +716,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -679,6 +730,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -692,6 +744,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -705,6 +758,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -718,6 +772,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -731,6 +786,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -744,6 +800,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -757,6 +814,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -770,6 +828,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -783,6 +842,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -796,6 +856,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -809,6 +870,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -822,6 +884,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -835,6 +898,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -848,6 +912,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -861,6 +926,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -874,6 +940,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -887,6 +954,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -900,6 +968,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -913,6 +982,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -926,6 +996,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -939,6 +1010,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -952,6 +1024,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -965,6 +1038,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -978,6 +1052,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -991,6 +1066,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -1004,6 +1080,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -1017,6 +1094,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -1030,6 +1108,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
   {
@@ -1043,6 +1122,7 @@ export const USER_CATEGORIES: FormattedCategory[] = [
     userId: USER.id,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
     subCategories: [],
   },
 ];

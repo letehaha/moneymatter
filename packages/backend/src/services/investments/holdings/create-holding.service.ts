@@ -5,10 +5,10 @@ import { logger } from '@js/utils';
 import { getCurrency } from '@models/currencies.model';
 import Holdings from '@models/investments/holdings.model';
 import Portfolios from '@models/investments/portfolios.model';
-import Securities from '@models/investments/securities.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { addUserCurrencies } from '@services/currencies/add-user-currency';
 import { syncHistoricalPrices } from '@services/investments/securities-price/historical-sync.service';
+import { findVisibleSecurity } from '@services/investments/securities/visible-security';
 
 interface CreateHoldingParams {
   userId: number;
@@ -23,7 +23,7 @@ const createHoldingImpl = async ({ userId, portfolioId, securityId }: CreateHold
   });
 
   const security = await findOrThrowNotFound({
-    query: Securities.findByPk(securityId),
+    query: findVisibleSecurity({ userId, securityId }),
     message: t({ key: 'investments.securityNotFound' }),
   });
 

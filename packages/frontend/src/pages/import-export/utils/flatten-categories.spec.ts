@@ -1,7 +1,7 @@
 import type { FormattedCategory } from '@/common/types';
 import { describe, expect, it } from 'vitest';
 
-import { buildCategoryMapById, flattenCategories } from './flatten-categories';
+import { buildCategoryMapById, buildCategoryTargets, flattenCategories } from './flatten-categories';
 
 // ---------------------------------------------------------------------------
 // fixtures
@@ -27,6 +27,18 @@ const parent = makeCategory('p-1', 'Living', [child1, child2]);
 
 const siblingParent1 = makeCategory('p-2', 'Entertainment');
 const siblingParent2 = makeCategory('p-3', 'Utilities');
+
+describe('buildCategoryTargets', () => {
+  it('puts archived categories and their subcategories after active ones', () => {
+    const archived = { ...makeCategory('old', 'Living', [makeCategory('old-child', 'Groceries')]), isArchived: true };
+
+    expect(buildCategoryTargets({ categories: [archived, child2] })).toEqual([
+      { id: 'c-2', name: 'Transport' },
+      { id: 'old', name: 'Living' },
+      { id: 'old-child', name: 'Groceries' },
+    ]);
+  });
+});
 
 // ---------------------------------------------------------------------------
 // flattenCategories

@@ -326,6 +326,10 @@
       "applyToPaymentsDescription": "Tento úver má 1 platbu v svojej mene. Použiť nové nastavenie aj na ňu? | Tento úver má {count} platby v svojej mene. Použiť nové nastavenie aj na ne? | Tento úver má {count} platieb v svojej mene. Použiť nové nastavenie aj na ne?",
       "applyToPaymentsConfirm": "Použiť na 1 platbu | Použiť na {count} platby | Použiť na {count} platieb",
       "applyToPaymentsOnlyNew": "Len nové platby",
+      "recategorizePaymentsTitle": "Presunúť minulé splátky do novej kategórie?",
+      "recategorizePaymentsDescription": "{count} minulá splátka tohto úveru je v kategórii {from}. Presunúť ju do kategórie {to}? Splátky, ktorým ste kategóriu priradili sami, sa nezmenia. | {count} minulé splátky tohto úveru sú v kategórii {from}. Presunúť ich do kategórie {to}? Splátky, ktorým ste kategóriu priradili sami, sa nezmenia. | {count} minulých splátok tohto úveru je v kategórii {from}. Presunúť ich do kategórie {to}? Splátky, ktorým ste kategóriu priradili sami, sa nezmenia.",
+      "recategorizePaymentsConfirm": "Presunúť {count} splátku | Presunúť {count} splátky | Presunúť {count} splátok",
+      "recategorizePaymentsOnlyNew": "Len nové platby",
       "saveButton": "Uložiť zmeny",
       "submitButton": "Vytvoriť pôžičku",
       "submitButtonLoading": "Vytváranie…",
@@ -380,6 +384,9 @@
           "toLoanAmount": "{amount} na úver",
           "paymentTagsLabel": "Značky pre platby",
           "paymentTagsHint": "Pridajú sa ku každej novej platbe tohto úveru.",
+          "defaultCategoryLabel": "Kategória splátok",
+          "defaultCategoryPlaceholder": "Predvolená v aplikácii ({name})",
+          "defaultCategoryHint": "Splátky tohto úveru sa zaradia do tejto kategórie. Ak pole necháte prázdne, použije sa predvolená kategória aplikácie.",
           "howItWorks": "Ako to funguje",
           "howItWorksDetails": "<p>Splátka úveru má takmer vždy dve časti:</p><ul><li><strong>Úrok</strong> je to, čo platíte za používanie úveru. Tieto peniaze sú nenávratne preč.</li><li><strong>Istina</strong> je samotný úver. Jej splácanie je v podstate presun peňazí z jedného vrecka do druhého: z vášho dlhu do hodnoty vášho majetku, takže váš čistý majetok zostáva rovnaký.</li></ul><p>Čo si vybrať:</p><ul><li><strong>Započítať celú platbu</strong>, ak chcete, aby sa celá splátka počítala ako mesačný výdavok a ovplyvňovala vaše štatistiky.</li><li><strong>Započítať len úrok</strong>, ak chcete, aby sa do výdavkov počítal len úrok a ostatné poplatky. Istina sa v mesačných výdavkoch nezobrazí, pretože ide do vlastného podielu na majetku.</li></ul>"
         }

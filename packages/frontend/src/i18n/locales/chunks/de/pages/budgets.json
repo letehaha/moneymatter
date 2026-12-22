@@ -48,7 +48,7 @@
       "loadError": "Tracker konnten nicht geladen werden.",
       "columns": {
         "tracker": "Tracker",
-        "progress": "Progress",
+        "progress": "Fortschritt",
         "status": "Status"
       },
       "edit": "Bearbeiten",

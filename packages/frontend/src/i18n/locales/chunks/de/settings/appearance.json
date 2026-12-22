@@ -4,64 +4,64 @@
       "title": "Erscheinungsbild",
       "description": "Passe das Aussehen der App an und wähle, welche Abschnitte in der Seitenleiste angezeigt werden.",
       "theme": {
-        "title": "Design",
-        "description": "Wähle, wie die App aussieht. System passt sich deinen Geräteeinstellungen an."
+        "title": "Farbmodus",
+        "description": "Hell, dunkel oder geräteabhängig. Gilt nur für dieses Gerät."
       },
       "colorTheme": {
-        "title": "Color theme",
-        "lightTitle": "Light mode theme",
-        "description": "Recolors the whole app. Pick a preset or create your own. Follows your account to every device.",
-        "separateDark": "Separate dark mode theme",
-        "separateDarkDescription": "Use different themes for light and dark mode.",
-        "darkTitle": "Dark mode theme",
-        "darkDescription": "Used when color mode is dark, or system on a dark device.",
-        "yourTheme": "Your theme",
-        "featured": "Featured",
-        "createCustom": "Create your own",
-        "editCustom": "Edit your theme",
+        "title": "Farbschema",
+        "lightTitle": "Theme für Hellmodus",
+        "description": "Färbt die gesamte App neu ein. Wähle eine Vorlage oder erstelle dein eigenes Schema. Wird über dein Konto auf alle Geräte übernommen.",
+        "separateDark": "Separates Theme für Dunkelmodus",
+        "separateDarkDescription": "Verwende unterschiedliche Themes für Hell- und Dunkelmodus.",
+        "darkTitle": "Theme für Dunkelmodus",
+        "darkDescription": "Wird verwendet, wenn der Farbmodus Dunkel ist oder auf einem dunklen Gerät auf System steht.",
+        "yourTheme": "Dein Theme",
+        "featured": "Empfohlen",
+        "createCustom": "Eigenes erstellen",
+        "editCustom": "Dein Theme bearbeiten",
         "names": {
-          "violet": "Violet",
-          "midnight": "Midnight",
+          "violet": "Violett",
+          "midnight": "Mitternacht",
           "iris": "Iris",
-          "ink": "Ink",
-          "slate": "Slate",
-          "teal": "Teal",
-          "sunset": "Sunset",
-          "ruby": "Ruby",
-          "amber": "Amber",
-          "custom": "Custom"
+          "ink": "Tinte",
+          "slate": "Schiefer",
+          "teal": "Petrol",
+          "sunset": "Sonnenuntergang",
+          "ruby": "Rubin",
+          "amber": "Bernstein",
+          "custom": "Benutzerdefiniert"
         },
         "dialog": {
-          "title": "Create your theme",
-          "description": "Choose an accent and a background. Dark mode gets a matching version automatically.",
-          "accent": "Accent",
-          "background": "Background",
+          "title": "Dein Theme erstellen",
+          "description": "Wähle einen Akzent und einen Hintergrund. Der Dunkelmodus erhält automatisch eine passende Variante.",
+          "accent": "Akzent",
+          "background": "Hintergrund",
           "backgrounds": {
-            "plain": "Plain",
+            "plain": "Schlicht",
             "warm": "Warm",
-            "cool": "Cool",
-            "accent": "Accent"
+            "cool": "Kühl",
+            "accent": "Akzent"
           },
-          "strength": "Strength",
+          "strength": "Stärke",
           "strengths": {
-            "subtle": "Subtle",
-            "medium": "Medium",
-            "strong": "Strong"
+            "subtle": "Dezent",
+            "medium": "Mittel",
+            "strong": "Kräftig"
           },
-          "separateDarkAccent": "Separate dark mode accent",
-          "separateDarkAccentHint": "When off, dark mode uses a lighter shade of your accent.",
-          "darkAccent": "Dark mode accent",
-          "pickAnyColor": "Pick any color",
-          "save": "Save theme"
+          "separateDarkAccent": "Separater Akzent für Dunkelmodus",
+          "separateDarkAccentHint": "Wenn deaktiviert, verwendet der Dunkelmodus eine hellere Abstufung deines Akzents.",
+          "darkAccent": "Akzent für Dunkelmodus",
+          "pickAnyColor": "Beliebige Farbe wählen",
+          "save": "Theme speichern"
         },
         "preview": {
-          "title": "Balance trend",
-          "description": "How your balance changed this month.",
-          "link": "See details",
-          "primaryButton": "Add transaction",
-          "secondaryButton": "Export",
-          "switchLabel": "Include investments",
-          "checkboxLabel": "Show hidden"
+          "title": "Kontostandsverlauf",
+          "description": "Wie sich dein Kontostand in diesem Monat verändert hat.",
+          "link": "Details anzeigen",
+          "primaryButton": "Transaktion hinzufügen",
+          "secondaryButton": "Exportieren",
+          "switchLabel": "Investments einbeziehen",
+          "checkboxLabel": "Ausgeblendete anzeigen"
         }
       },
       "sidebar": {

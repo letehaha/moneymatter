@@ -37,6 +37,16 @@ describe('buildParentOptions', () => {
     expect(optionIds(options)).toContain(child.id);
   });
 
+  test('hides archived parents with their subtree, except the current parent', () => {
+    const archivedRoot = category({ id: 7, isArchived: true, subCategories: [category({ id: 8, parentId: 7 })] });
+    const withArchived = [...tree, archivedRoot];
+    const idsFor = (categoryId: typeof archivedRoot.id | null) =>
+      optionIds(buildParentOptions({ categoryId, tree: withArchived, maxNesting: 3 }));
+
+    expect(idsFor(null)).toEqual(optionIds(buildParentOptions({ categoryId: null, tree, maxNesting: 3 })));
+    expect(idsFor(archivedRoot.subCategories[0]!.id)).toContain(archivedRoot.id);
+  });
+
   test('hides a parent whose depth cannot take any child', () => {
     const options = buildParentOptions({ categoryId: otherChild.id, tree, maxNesting: 3 });
 

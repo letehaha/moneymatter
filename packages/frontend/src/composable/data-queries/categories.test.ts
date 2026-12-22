@@ -44,6 +44,7 @@ const MOCK_CATEGORIES: CategoryModel[] = [
     userId: 42,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
   },
   {
     id: '00000000-0000-0000-0000-000000000002' as RecordId,
@@ -56,6 +57,7 @@ const MOCK_CATEGORIES: CategoryModel[] = [
     userId: 42,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
   },
 ];
 

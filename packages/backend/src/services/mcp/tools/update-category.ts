@@ -9,7 +9,7 @@ export const updateCategoryTool = defineTool({
   toolset: 'core',
   access: 'write',
   description:
-    'Update an existing category by ID. Use when the user wants to rename, recolor, re-icon, move or set the default tags of a category. Returns the updated category records.',
+    'Update an existing category by ID. Use when the user wants to rename, recolor, re-icon, move, archive, unarchive or set the default tags of a category. Returns the updated category records.',
   input: {
     categoryId: recordId().describe('ID of the category to update.'),
     name: updateCategoryBodyShape.name.describe('New category name.'),
@@ -23,6 +23,9 @@ export const updateCategoryTool = defineTool({
     ),
     applyDefaultTagsOnAiCategorization: updateCategoryBodyShape.applyDefaultTagsOnAiCategorization.describe(
       'true also applies defaultTagIds when AI categorization picks this category',
+    ),
+    isArchived: updateCategoryBodyShape.isArchived.describe(
+      'true hides the category and its subcategories from category pickers and AI categorization; existing data keeps it. false brings it back, unless a parent is archived: then unarchive the parent',
     ),
   },
   run: ({ userId, args }) => {

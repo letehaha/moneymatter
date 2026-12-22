@@ -15,18 +15,8 @@ const schema = z.object({
 export default createController(schema, async ({ user, params, body }) => {
   const { id: userId } = user;
   const { id: categoryId } = params;
-  const { name, icon, color, parentId, defaultTagIds, applyDefaultTagsOnAiCategorization } = body;
 
-  const data = await categoriesService.editCategory({
-    categoryId,
-    userId,
-    name,
-    icon,
-    color,
-    parentId,
-    defaultTagIds,
-    applyDefaultTagsOnAiCategorization,
-  });
+  const data = await categoriesService.editCategory({ userId, categoryId, ...body });
 
   return { data };
 });

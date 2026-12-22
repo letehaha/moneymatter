@@ -60,6 +60,8 @@ export const getSecurityPricesTool = defineTool({
       ),
     providerName: z
       .enum(SECURITY_PROVIDER)
+      // The symbol lookup covers the shared catalog only.
+      .exclude(['custom'])
       .optional()
       .describe('Provider of the stored security, as search_securities returns it. Needs symbol'),
     from: shape.from.describe(
@@ -78,7 +80,7 @@ export const getSecurityPricesTool = defineTool({
       .optional()
       .describe(`Most rows to return, the newest of the range (default ${DEFAULT_LIMIT}, max ${MAX_LIMIT})`),
   },
-  run: async ({ args }) => {
+  run: async ({ userId, args }) => {
     // The REST query rule, `from` on or before `to`, which a plain input shape cannot carry.
     const { securityId: givenId, from, to, daily } = securityPricesQuerySchema.parse(args);
     const { symbol, providerName } = args;
@@ -89,7 +91,7 @@ export const getSecurityPricesTool = defineTool({
     // Prices are shared by all users and can be hourly, so an open range is cut to a year.
     const fromDate = from ? new Date(from) : subDays(toDate ?? new Date(), DEFAULT_WINDOW_DAYS);
 
-    const prices = await getPrices({ securityId, from: fromDate, to: toDate, daily });
+    const prices = await getPrices({ userId, securityId, from: fromDate, to: toDate, daily });
 
     const ordered = prices.toSorted((a, b) => a.date.getTime() - b.date.getTime());
 

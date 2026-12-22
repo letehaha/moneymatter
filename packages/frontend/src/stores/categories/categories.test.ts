@@ -53,6 +53,7 @@ const category = ({ id, name }: { id: string; name: string }): CategoryModel => 
   userId: 42,
   defaultTagIds: [],
   applyDefaultTagsOnAiCategorization: false,
+  isArchived: false,
 });
 
 const FOOD = category({ id: '00000000-0000-0000-0000-000000000001', name: 'Food' });

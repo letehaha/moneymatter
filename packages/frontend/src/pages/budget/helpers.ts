@@ -22,6 +22,7 @@ import {
   type BudgetPlanPeriodView,
   type BudgetPlanPeriodViewLine,
   type BudgetPlanPeriodViewLineGoal,
+  type BudgetPlanPeriodCashSummary,
   type BudgetPlanScheduled,
   type BudgetPlanScheduledItem,
   type BudgetPlanTrendPeriod,
@@ -90,6 +91,23 @@ export const formatPeriodLabel = ({
   if (isSameYear(start, last)) return `${fmt({ date: start, pattern: 'd MMM' })} – ${end}`;
   return `${fmt({ date: start, pattern: 'd MMM yyyy' })} – ${end}`;
 };
+
+/** Records-page filters for a period's transactions. They only approximate the fold: they miss its transfer and refund rules. */
+export const periodTransactionsQuery = ({
+  period,
+  categoryIds,
+  accountIds,
+}: {
+  period: Pick<BudgetPlanPeriod, 'startDate' | 'endDate'>;
+  categoryIds: string[];
+  accountIds: string[];
+}) => ({
+  categoryIds,
+  accountIds,
+  start: period.startDate,
+  // `endDate` is exclusive; the records filter reads `end` as an inclusive day.
+  end: format(subDays(parseISO(period.endDate), 1), 'yyyy-MM-dd'),
+});
 
 /** Compact label for narrow headers: a whole calendar month drops its day range, every period drops the year when it has days. */
 export const formatPeriodShortLabel = ({
@@ -912,6 +930,8 @@ export interface PanelContext {
   trends?: BudgetPlanTrends;
   /** Already narrowed to `lineIds`. */
   scheduled?: BudgetPlanScheduled;
+  /** Overview of a current or future period only; undefined while loading or on error. */
+  cashSummary?: BudgetPlanPeriodCashSummary;
   pace: ReturnType<typeof aggregatePace>;
 }
 

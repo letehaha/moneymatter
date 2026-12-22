@@ -2,6 +2,7 @@ import type { ACCOUNT_TYPES } from '../accounts';
 import type { EmbeddedCategoryModel } from '../categories';
 import type { CategorizationMeta } from '../categorization';
 import type { CurrencyMeta } from '../currencies';
+import type { EntityLogoFields } from '../entity-logo';
 import type { ImportSource } from '../import-export/core';
 import { RecordId } from '../record-id';
 import type { TagModel } from '../tags';
@@ -162,6 +163,8 @@ export interface TransactionModel {
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: set while a bank transaction is merged into this row the user typed by hand. Null after an unlink. */
   manualMatch?: { matchedAt: string } | null;
+  /** Serializer-derived, sent only when true: the row corrects the account's balance, so it is neither income nor spending. */
+  isBalanceAdjustment?: boolean;
   /** List and detail reads: a balance adjustment the server refuses to edit or delete (bank account, from the seam on). */
   isLockedBalanceAdjustment?: boolean;
   /** Serializer-derived: the bank has not booked this row yet. */
@@ -225,11 +228,22 @@ export interface TransactionModel {
   paymentParts?: TransactionPaymentPart[];
   /** Lists that hide the legs: the main row stands for the whole payment, and this is its sum. */
   paymentTotal?: number;
+  /** List reads with `includeTransferTarget`: the caller's portfolio or venture deal the row moves money to or from; null when there is none. */
+  transferTarget?: TransactionTransferTarget | null;
   /** Timestamp when the record was created (defaults to transaction time for existing records) */
   createdAt: Date;
   /** Timestamp when the record was last updated */
   updatedAt: Date;
 }
+
+export const TRANSFER_TARGET_KINDS = { portfolio: 'portfolio', venture: 'venture' } as const;
+
+export type TransactionTransferTarget = EntityLogoFields & {
+  kind: (typeof TRANSFER_TARGET_KINDS)[keyof typeof TRANSFER_TARGET_KINDS];
+  id: RecordId;
+  name: string;
+  isDeleted: boolean;
+};
 
 export type GetTransactionsResponse = TransactionModel[];
 

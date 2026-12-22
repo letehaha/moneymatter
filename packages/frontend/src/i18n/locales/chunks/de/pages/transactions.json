@@ -24,11 +24,11 @@
         "allTypes": "Alle Arten"
       },
       "amountRange": {
-        "label": "Amount",
+        "label": "Betrag",
         "compactFrom": "Min. Betrag",
         "compactTo": "Max. Betrag",
-        "baseCurrencyTitle": "Base currency",
-        "baseCurrencyHint": "When enabled, amounts are filtered by their base currency equivalent."
+        "baseCurrencyTitle": "Basiswährung",
+        "baseCurrencyHint": "Wenn aktiviert, werden Beträge nach ihrem Gegenwert in der Basiswährung gefiltert."
       },
       "refundsFilter": {
         "label": "Rückerstattungen"
@@ -55,7 +55,7 @@
         "tagSingular": "Tag",
         "tagPlural": "Tags",
         "selected": "ausgewählt",
-        "excluded": "excluded",
+        "excluded": "ausgeschlossen",
         "searchPlaceholder": "Tags suchen...",
         "blankOption": "Keine Tags"
       },
@@ -115,6 +115,7 @@
       "cancelButton": "Abbrechen",
       "confirmApplyButton": "Anwenden",
       "successMessage": "{count} Transaktionen erfolgreich aktualisiert",
+      "transferredMessage": "- {count} als Umbuchung markiert | - {count} als Umbuchungen markiert",
       "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
       "tagModeLabel": "Tag-Aktion",
       "tagModeAdd": "Zu bestehenden Tags hinzufügen",
@@ -130,6 +131,14 @@
       "excludeFromStatsDontChange": "Statistiken nicht ändern",
       "confirmExcludeFromStats": "Aus Statistiken ausschließen",
       "confirmIncludeInStats": "In Statistiken einbeziehen",
+      "transferLabel": "Umbuchung",
+      "transferHint": "Ausgaben verschieben Geld an die gewählte Stelle, Einnahmen kommen von dort. Die Gegenseite jeder Umbuchung wird für dich erstellt. Falls sie bereits auf dem anderen Konto erfasst ist, nutze stattdessen den Umbuchungsabgleich, damit sie nicht doppelt hinzugefügt wird.",
+      "transferAccountLabel": "Anderes Konto",
+      "transferPortfolioLabel": "Portfolio",
+      "transferRemove": "Nicht als Umbuchung markieren",
+      "confirmTransferLabel": "Als Umbuchung markieren",
+      "transferSkipped": "{count} Transaktion wird nicht als Umbuchung markiert | {count} Transaktionen werden nicht als Umbuchungen markiert",
+      "transferSkippedHint": "Manche Transaktionen können keine Umbuchungen werden: solche, die bereits Umbuchungen sind, geplant sind, aufgeteilt sind, als Erstattung verknüpft sind, von mehreren Konten bezahlt wurden, den Betrag 0 haben oder von jemandem hinzugefügt wurden, mit dem du das Konto teilst. Transaktionen auf dem gewählten Konto oder in einer anderen Währung werden ebenfalls übersprungen – ebenso wie solche mit eigener Währung, wenn du ein Portfolio wählst.",
       "totals": {
         "income": "Einnahmen",
         "expense": "Ausgaben",
@@ -217,7 +226,7 @@
       "tooltip": "Die Bank hat diese Transaktion noch nicht gebucht. Sie hat keinen Einfluss auf den Kontostand."
     },
     "manualMatch": {
-      "tooltip": "Merged with a bank transaction"
+      "tooltip": "Mit einer Banktransaktion zusammengeführt"
     },
     "table": {
       "columns": {
@@ -236,8 +245,8 @@
         "split": "Aufteilung"
       },
       "splitBreakdown": {
-        "label": "Show split breakdown",
-        "total": "Total"
+        "label": "Aufteilung anzeigen",
+        "total": "Gesamt"
       },
       "outOfWallet": "Extern",
       "hint": "Klicke auf eine Zelle, um sie zu bearbeiten, oder auf ↗, um die vollständige Transaktion zu öffnen. Wähle Zeilen aus, um sie gesammelt zu bearbeiten.",
@@ -272,7 +281,7 @@
     },
     "bulkDelete": {
       "button": "Löschen",
-      "externalTooltip": "Die Auswahl enthält mit deiner Bank synchronisierte Transaktionen oder Transaktionen, die auf oder nach dem Tag der Kontoverknüpfung datiert sind, und kann nicht gelöscht werden.",
+      "externalTooltip": "Die Auswahl enthält mit deiner Bank synchronisierte Transaktionen oder Saldokorrekturen, die nach der Verknüpfung des Kontos vorgenommen wurden. Diese können nicht gelöscht werden.",
       "confirmButton": "Löschen",
       "confirmTitle": "{count} Transaktionen löschen?",
       "confirmDescription": "Sie bleiben 30 Tage im Papierkorb und du kannst sie bis dahin wiederherstellen. Umbuchungen verschieben beide Seiten.",
@@ -285,7 +294,7 @@
       "saveFailed": "{field} konnte nicht gespeichert werden. Versuche es erneut.",
       "bankTitle": "Von deiner Bank festgelegt",
       "bankDescription": "Datum, Konto und Betrag werden von deiner Bankverbindung synchronisiert. Alles andere an dieser Transaktion kannst du ändern.",
-      "lockedAdjustmentDescription": "Your bank sets this account's balance, so the date, account and amount of this adjustment can't change. Everything else is yours to change.",
+      "lockedAdjustmentDescription": "Deine Bank legt den Kontostand dieses Kontos fest, daher lassen sich Datum, Konto und Betrag dieser Korrektur nicht ändern. Alles andere kannst du ändern.",
       "managedTitle": "An anderer Stelle verwaltet",
       "managedDescription": "Diese Transaktion gehört zu einem Portfolio, einer Investition, einem Fahrzeug oder einem Kredit. Ändere sie auf der jeweiligen Seite, damit die Salden korrekt bleiben.",
       "gotIt": "Verstanden",

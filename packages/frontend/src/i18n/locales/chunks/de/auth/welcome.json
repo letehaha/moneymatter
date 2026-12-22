@@ -6,7 +6,7 @@
       "progress": "{current} von {total} · {name}",
       "steps": {
         "currency": "Währung",
-        "timezone": "Timezone",
+        "timezone": "Zeitzone",
         "theme": "Theme",
         "goals": "Ziele",
         "holdings": "Was du besitzt",
@@ -37,20 +37,20 @@
         }
       },
       "timezone": {
-        "kicker": "Your timezone",
-        "title": "Where are you based?",
-        "subtitle": "We use your timezone to put bank-synced and manual transactions on the right day and to show your analytics correctly.",
-        "fieldLabel": "Timezone",
-        "placeholder": "Search timezones",
-        "localTime": "It's {time} there now.",
-        "tip": "You can change it later in Settings → General."
+        "kicker": "Deine Zeitzone",
+        "title": "Wo befindest du dich?",
+        "subtitle": "Wir verwenden deine Zeitzone, um synchronisierte Bankbuchungen und manuelle Buchungen dem richtigen Tag zuzuordnen und deine Auswertungen korrekt anzuzeigen.",
+        "fieldLabel": "Zeitzone",
+        "placeholder": "Zeitzonen suchen",
+        "localTime": "Dort ist es jetzt {time}.",
+        "tip": "Du kannst sie später unter Einstellungen → Allgemein ändern."
       },
       "theme": {
-        "kicker": "Make it yours",
-        "title": "Pick a look",
-        "subtitle": "Choose a color theme. You can change it any time in settings.",
-        "modeLabel": "Color mode",
-        "tip": "Your theme follows your account to every device. Light or dark mode stays per device."
+        "kicker": "Mach es zu deinem",
+        "title": "Wähle ein Design",
+        "subtitle": "Wähle ein Farbschema. Du kannst es jederzeit in den Einstellungen ändern.",
+        "modeLabel": "Farbmodus",
+        "tip": "Dein Theme folgt deinem Konto auf jedes Gerät. Hell- oder Dunkelmodus bleibt pro Gerät gespeichert."
       },
       "questions": {
         "goals": {
@@ -172,8 +172,8 @@
         "label": "Vorschau deiner App, erstellt aus deinen Antworten",
         "titles": {
           "currency": "Vorschau: deine App",
-          "timezone": "Preview: your transactions",
-          "theme": "Preview: your colors",
+          "timezone": "Vorschau: deine Transaktionen",
+          "theme": "Vorschau: deine Farben",
           "goals": "Vorschau: dein Dashboard",
           "holdings": "Vorschau: deine Seitenleiste",
           "tagSets": "Vorschau: Transaktionen und Tags",

@@ -8,15 +8,17 @@ export const resolvePayAction = ({
   isOnBankAccount,
   hasPreview,
   hasFixedSameCurrencyAmount,
+  alwaysConfirm,
 }: {
   hasLinkedPayment: boolean;
   hasAccount: boolean;
   isOnBankAccount: boolean;
   hasPreview: boolean;
   hasFixedSameCurrencyAmount: boolean;
+  alwaysConfirm: boolean;
 }): RecordMode | 'book' => {
   if (hasLinkedPayment) return 'existing';
   if (!hasAccount || isOnBankAccount) return 'mark';
-  if (hasPreview && hasFixedSameCurrencyAmount) return 'book';
+  if (hasPreview && hasFixedSameCurrencyAmount && !alwaysConfirm) return 'book';
   return 'transaction';
 };

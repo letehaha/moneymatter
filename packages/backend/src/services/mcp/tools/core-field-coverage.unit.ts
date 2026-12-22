@@ -1,6 +1,7 @@
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { adjustAccountBalance } from '@services/accounts/balance-adjustment';
+import { getCategories } from '@services/categories.service';
 import { createCategory } from '@services/categories/create-category';
 import { editCategory } from '@services/categories/edit-category';
 import { createTag } from '@services/tags/create-tag';
@@ -15,6 +16,7 @@ jest.mock('@services/transactions/create-transaction', () => ({ createTransactio
 jest.mock('@services/transactions/update-transaction', () => ({ updateTransaction: jest.fn() }));
 jest.mock('@services/categories/create-category', () => ({ createCategory: jest.fn() }));
 jest.mock('@services/categories/edit-category', () => ({ editCategory: jest.fn() }));
+jest.mock('@services/categories.service', () => ({ getCategories: jest.fn() }));
 jest.mock('@services/accounts/balance-adjustment', () => ({ adjustAccountBalance: jest.fn() }));
 jest.mock('@services/tags/create-tag', () => ({ createTag: jest.fn() }));
 jest.mock('@services/tags/update-tag', () => ({ updateTag: jest.fn() }));
@@ -30,6 +32,7 @@ import { adjustAccountBalanceTool } from './adjust-account-balance';
 import { createCategoryTool } from './create-category';
 import { createTagTool } from './create-tag';
 import { createTransactionTool } from './create-transaction';
+import { getCategoriesTool } from './get-categories';
 import { updateCategoryTool } from './update-category';
 import { updateTagTool } from './update-tag';
 import { updateTransactionTool } from './update-transaction';
@@ -294,12 +297,14 @@ describe('update_category', () => {
         parentId: ID,
         defaultTagIds: [TAG_ID],
         applyDefaultTagsOnAiCategorization: false,
+        isArchived: true,
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ categoryId: CATEGORY_ID, parentId: null, defaultTagIds: [] }).success).toBe(true);
     expect(schema.safeParse({ categoryId: CATEGORY_ID, parentId: 'nope' }).success).toBe(false);
     expect(schema.safeParse({ categoryId: CATEGORY_ID, defaultTagIds: ['nope'] }).success).toBe(false);
     expect(schema.safeParse({ categoryId: CATEGORY_ID, applyDefaultTagsOnAiCategorization: 1 }).success).toBe(false);
+    expect(schema.safeParse({ categoryId: CATEGORY_ID, isArchived: 1 }).success).toBe(false);
   });
 
   it('rejects the name and color values the REST body rejects', () => {
@@ -315,7 +320,13 @@ describe('update_category', () => {
   it('passes the new fields to the service', async () => {
     editCat.mockResolvedValue([] as never);
     await tool.handler(
-      { categoryId: CATEGORY_ID, parentId: null, defaultTagIds: [TAG_ID], applyDefaultTagsOnAiCategorization: true },
+      {
+        categoryId: CATEGORY_ID,
+        parentId: null,
+        defaultTagIds: [TAG_ID],
+        applyDefaultTagsOnAiCategorization: true,
+        isArchived: true,
+      },
       WRITE,
     );
     expect(editCat).toHaveBeenCalledWith(
@@ -324,8 +335,28 @@ describe('update_category', () => {
         parentId: null,
         defaultTagIds: [TAG_ID],
         applyDefaultTagsOnAiCategorization: true,
+        isArchived: true,
       }),
     );
+  });
+});
+
+describe('get_categories', () => {
+  it('marks a category archived through its parent', async () => {
+    jest.mocked(getCategories).mockResolvedValue([
+      { id: ID, parentId: null, isArchived: true },
+      { id: CATEGORY_ID, parentId: ID, isArchived: false },
+      { id: TAG_ID, parentId: null, isArchived: false },
+    ] as never);
+    const tool = captureTools({ register: getCategoriesTool })[0]!;
+
+    const text = JSON.stringify(await tool.handler({}, WRITE));
+
+    expect([...text.matchAll(/isArchived[\\"]*:\s*(true|false)/g)].map((match) => match[1])).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
   });
 });
 

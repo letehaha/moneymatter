@@ -3,6 +3,9 @@
   "alwaysThinkingEnabled": true,
   "includeCoAuthoredBy": false,
   "env": {},
+  "enabledPlugins": {
+    "frontend-design@claude-code-plugins": false
+  },
   "hooks": {
     "PostToolUse": [
       {

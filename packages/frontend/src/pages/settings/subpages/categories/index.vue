@@ -128,6 +128,7 @@
               @edit="openEditDialog"
               @move="openMoveDialog"
               @add-subcategory="openAddSubcategoryDialog"
+              @toggle-archive="toggleArchive"
               @delete="openDeleteConfirmation"
               @view-transactions="viewCategoryTransactions"
               @view-analytics="viewCategoryAnalytics"
@@ -208,6 +209,7 @@ import { Button } from '@/components/lib/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { notifyMutationError } from '@/composable/data-queries/use-invalidating-mutation';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
@@ -364,6 +366,20 @@ const openMoveDialog = (category: FormattedCategory) => {
 
 const handleCategoryMoved = (category: FormattedCategory) => {
   unqueueMove(category.id);
+};
+
+const toggleArchive = async ({ id, name, isArchived }: FormattedCategory) => {
+  try {
+    await editCategory({ categoryId: id, isArchived: !isArchived });
+    await categoriesStore.loadCategories({ force: true });
+    addSuccessNotification(
+      isArchived
+        ? t('settings.categories.notifications.unarchiveSuccess', { name })
+        : t('settings.categories.notifications.archiveSuccess', { name }),
+    );
+  } catch (err) {
+    notifyMutationError({ error: err, fallbackKey: 'settings.categories.notifications.archiveFailed' });
+  }
 };
 
 const openDeleteConfirmation = async (category: FormattedCategory) => {

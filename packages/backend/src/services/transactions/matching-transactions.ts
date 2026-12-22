@@ -16,7 +16,7 @@ import { getMatchedShares } from './matched-legs';
 
 type ListFilters = Omit<
   Parameters<typeof getTransactions>[0],
-  'from' | 'limit' | 'order' | 'sortBy' | 'attributes' | 'isRaw'
+  'from' | 'limit' | 'order' | 'sortBy' | 'attributes' | 'isRaw' | 'statsOnly'
 >;
 
 /** `amount` and `refAmount` are the exact DECIMAL strings the raw read returns. */

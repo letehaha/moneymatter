@@ -120,6 +120,13 @@
           "after": "Monday after",
           "hint": "A due date on Saturday or Sunday moves to the weekday you pick."
         },
+        "lastDay": {
+          "toggleLabel": "Pay on the last day of every month",
+          "hint": "Follows each month's length. Turn it off to always pay on day {day}."
+        },
+        "schedulePreview": {
+          "label": "Upcoming payment dates"
+        },
         "startDateLabel": "Date de début",
         "endDateLabel": "Date de fin",
         "accountLabel": "Compte",
@@ -296,17 +303,20 @@
         "noPaymentPeriods": "Aucune période de paiement pour l'instant.",
         "dueOn": "Échéance le {date}",
         "paidAt": "Payé le {date}",
+        "movedFrom": "Moved from {date}",
         "viewTransaction": "Voir l'opération",
         "paymentInTrash": "Payment in Trash",
         "actions": {
           "markPaid": "Marquer payé",
-          "skip": "Passer"
+          "skip": "Passer",
+          "move": "Move date"
         },
         "tooltips": {
           "markAsPaid": "Marquer comme payé",
           "skip": "Passer",
           "unlinkTransaction": "Délier l'opération",
-          "revert": "Rétablir"
+          "revert": "Rétablir",
+          "move": "Pay this one on another day"
         },
         "dialogs": {
           "revertTitle": "Rétablir la période",
@@ -315,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "L'opération associée sera dissociée et cette période sera marquée comme impayée.",
           "revertDescriptionDeletesTransaction": "L'opération générée sera supprimée et cette période sera marquée comme impayée."
         },
+        "moveDialog": {
+          "title": "Move this payment",
+          "description": "Only this payment moves. Later ones keep their schedule.",
+          "thisPayment": "This payment",
+          "nextPayment": "Next payment, unchanged",
+          "hint": "Pick any day from today until the next payment.",
+          "usePlanned": "Use planned date",
+          "submit": "Move payment"
+        },
         "notifications": {
           "periodSkipped": "Période ignorée",
           "skipFailed": "Échec de l'omission de la période",
@@ -322,7 +341,9 @@
           "unlinkFailed": "Échec de la dissociation de l'opération",
           "periodReverted": "Période rétablie",
           "revertFailed": "Échec du rétablissement de la période",
-          "transactionLoadFailed": "Impossible de charger l'opération"
+          "transactionLoadFailed": "Impossible de charger l'opération",
+          "periodMoved": "Payment moved to {date}",
+          "moveFailed": "Couldn't move the payment. Try again."
         }
       },
       "actions": {

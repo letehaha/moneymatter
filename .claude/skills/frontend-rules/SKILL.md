@@ -321,7 +321,7 @@ Not needed for plain `Button @click` with `v-model:open` — only slot-triggered
 
 ### Empty states
 
-When a page or section has no data, display an empty state with the following layout: **icon + title + description + action** (if applicable). Look at existing empty states in the codebase for reference before creating new ones.
+Hide a section that doesn't apply to the user. When a page or section that does apply has no data, display an empty state with the following layout: **icon + title + description + action** (the action only when the user can add the missing data). Look at existing empty states in the codebase for reference before creating new ones.
 
 - **Icon is greyscale**: `bg-muted` circle with a `text-muted-foreground` icon. Don't tint it with the brand color (`bg-primary/10` + `text-primary-text`) — that's reserved for success/confirmation screens (auth, invitations), not "nothing here yet".
 - **No extra surface**: render the empty state directly on the parent card/page. Don't wrap it in its own `bg-card` / bordered box when it already sits inside a card — nested surfaces look like a different design.

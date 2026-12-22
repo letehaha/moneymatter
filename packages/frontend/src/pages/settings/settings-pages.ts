@@ -2,6 +2,7 @@ import { ROUTES_NAMES } from '@/routes/constants';
 import {
   ArrowLeftRightIcon,
   BellIcon,
+  ChartLineIcon,
   CircleDollarSignIcon,
   CreditCardIcon,
   DatabaseBackupIcon,
@@ -123,6 +124,13 @@ export const SETTINGS_PAGES: SettingsPageDefinition[] = [
     routeName: ROUTES_NAMES.settingsCurrencies,
     labelKey: 'settings.navigation.currencies',
     icon: CircleDollarSignIcon,
+    group: 'money',
+  },
+  {
+    name: 'custom-investments',
+    routeName: ROUTES_NAMES.settingsCustomInvestments,
+    labelKey: 'settings.navigation.customInvestments',
+    icon: ChartLineIcon,
     group: 'money',
   },
   {

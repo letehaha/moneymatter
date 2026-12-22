@@ -46,16 +46,20 @@ export const useSubscriptionsList = ({
   return { ...query, list };
 };
 
-export const isSubscriptionChangeQuery = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+const isSubscriptionChangeQuery = ({ queryKey }: { queryKey: readonly unknown[] }) =>
   queryKey.includes(VUE_QUERY_GLOBAL_PREFIXES.subscriptionChange);
 
-/** Invalidates every query that renders subscription data (details, list, summary, dashboard widgets). */
+/** Refresh subscription views and the budget figures that depend on recurring payments. */
 export const useInvalidateSubscriptionQueries = () => {
   const queryClient = useQueryClient();
   return () => {
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionDetails });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsList });
     queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanPeriodView });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanPeriodTransactions });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanPeriodCashSummary });
+    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.budgetPlanScheduled });
     queryClient.invalidateQueries({ predicate: isSubscriptionChangeQuery });
   };
 };

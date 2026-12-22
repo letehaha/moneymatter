@@ -88,6 +88,9 @@
     "notAuthorizedToEdit": "У вас нет прав на редактирование этой транзакции.",
     "cannotDeleteExternal": "Внешние транзакции нельзя удалять вручную",
     "bulkDeleteLimitExceeded": "Вы можете удалить не более 500 транзакций за раз. Сократите количество и повторите попытку.",
+    "bulkTransferNothingToConvert": "None of the selected transactions can be marked as a transfer.",
+    "bulkTransferAccountNotSupported": "Loan and vehicle accounts can't be used for bulk transfers.",
+    "bulkTransferLimitExceeded": "You can mark at most {{max}} transactions as transfers at once.",
     "unexpectedDeleteIssue": "Возникла непредвиденная ошибка при удалении транзакции",
     "linkSelfNotAllowed": "Нельзя связать транзакцию саму с собой.",
     "linkSameTypeNotAllowed": "Нельзя связать транзакцию с другой транзакцией с тем же \"transactionType\".",
@@ -417,7 +420,7 @@
     "accountNotLinkedToConnection": "Счёт не найден или не привязан к этому подключению",
     "accountAlreadyConnectedToAnotherConnection": "Account \"{{account}}\" is already connected through \"{{connection}}\". Disconnect it there first.",
     "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
-    "cannotLoadBeforeLinkDate": "Нельзя загружать транзакции до даты привязки счёта ({{linkedAt}}). Счёт был привязан со стратегией \"forward-only\", чтобы предотвратить дублирование данных.",
+    "loadBeforeLinkAwaitingFirstSync": "This account's first sync hasn't finished yet. Load transactions from before you linked it once the sync is done.",
     "dateRangeExceedsLimit": "Диапазон дат не может превышать 1 год.",
     "fromAfterTo": "Дата \"from\" должна быть раньше даты \"to\"",
     "fromMustBeValidDate": "\"from\" должно быть корректной строкой даты",
@@ -486,6 +489,13 @@
       "accountNoExternalId": "Этот счёт не связан со счётом SimpleFIN.",
       "accountAbsentFromResponse": "SimpleFIN не вернул данные для этого счёта при последней синхронизации. Возможно, счёт отключён в банке — попробуйте синхронизировать снова или переподключитесь, если проблема сохраняется.",
       "rateLimited": "SimpleFIN сейчас получает слишком много запросов. Подождите немного и попробуйте снова."
+    },
+    "synci": {
+      "invalidToken": "Invalid or expired Synci API token. Create a new token in Synci and try again.",
+      "invalidCredentialsFormat": "Invalid Synci credentials format: an API token is required.",
+      "rateLimited": "Synci rate limit reached. Please try again in a minute.",
+      "accountNoExternalId": "This Synci account has no external ID and cannot be synced.",
+      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Некорректный формат учётных данных Walutomat. Требуются API-ключ и закрытый ключ.",
@@ -885,6 +895,7 @@
     "payeeNotFoundOrNotBelongToUser": "Получатель не найден или не принадлежит пользователю.",
     "tagsNotFoundOrNotBelongToUser": "Один или несколько тегов не найдены или не принадлежат пользователю.",
     "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "Для автоматической записи требуется счёт, на который будет добавлена проведённая транзакция.",
@@ -899,6 +910,11 @@
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
       },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
       "semiMonthly": {
         "daysRequired": "A twice-a-month schedule needs both payment days.",
         "daysConflict": "Payment days can only be set on a twice-a-month schedule.",

@@ -101,6 +101,14 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   plannedSummary: [transactionChange, 'planned-summary'] as const,
   pendingPlannedTransactions: [transactionChange, 'pending-planned-transactions'] as const,
 
+  // calendar
+  calendarTransactions: [transactionChange, 'calendar-transactions'] as const,
+  calendarOverduePlans: [transactionChange, 'calendar-overdue-plans'] as const,
+  calendarOccurrences: [transactionChange, subscriptionChange, 'calendar-occurrences'] as const,
+  calendarBalanceForecast: [transactionChange, subscriptionChange, 'calendar-balance-forecast'] as const,
+  lowBalanceForecast: [transactionChange, subscriptionChange, 'low-balance-forecast'] as const,
+  calendarEvents: [transactionChange, 'calendar-events'] as const,
+
   // widget category spending tracker
   widgetCategorySpendingTracker: [transactionChange, subscriptionChange, 'widget-category-spending-tracker'] as const,
   widgetCategorySpendingTrend: [transactionChange, subscriptionChange, 'widget-category-spending-trend'] as const,
@@ -195,6 +203,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   budgetPlanTrends: [...budgetPlans, 'trends'] as const,
   budgetPlanScheduled: [...budgetPlans, 'scheduled'] as const,
   budgetPlanLineTransactions: [...budgetPlans, 'line-transactions'] as const,
+  budgetPlanPeriodTransactions: [...budgetPlans, 'period-transactions'] as const,
+  budgetPlanPeriodCashSummary: [...budgetPlans, 'period-cash-summary'] as const,
   budgetSuggestionContext: [...budgetPlans, 'suggestion-context'] as const,
 
   goals,
@@ -231,6 +241,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   holdingsList: [securityPriceChange, 'holdings'] as const,
   holdingTransactions: [securityPriceChange, 'holding-transactions'] as const,
   securityPrices: [securityPriceChange, 'security-prices'] as const,
+  customSecurities: [securityPriceChange, 'custom-securities'] as const,
   securitySearch: ['security-search'] as const,
 
   // transactions import (AI-parsed)

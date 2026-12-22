@@ -30,6 +30,9 @@
               >
                 {{ securityMeta }}
               </span>
+              <span v-if="isCustom" class="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-semibold">
+                {{ $t('portfolioHolding.manualPrice.badge') }}
+              </span>
             </div>
             <p v-if="holding.security?.name" class="text-muted-foreground truncate text-sm">
               {{ holding.security.name }}
@@ -59,6 +62,12 @@
                 </span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="min-w-48">
+                <DropdownMenuItem v-if="isCustom" as-child>
+                  <RouterLink :to="{ name: ROUTES_NAMES.settingsCustomInvestmentDetail, params: { id: securityId } }">
+                    <PencilIcon class="size-4" />
+                    {{ $t('portfolioHolding.manualPrice.manage') }}
+                  </RouterLink>
+                </DropdownMenuItem>
                 <DropdownMenuItem class="text-destructive-text" @click="isDeleteOpen = true">
                   <Trash2Icon class="size-4" />
                   {{ $t('portfolioDetail.holdingsTable.deleteHolding.ariaLabel') }}
@@ -189,6 +198,7 @@ import {
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import ResourceNotFound from '@/components/common/resource-not-found.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
+import { isCustomSecurity } from '@/common/utils/security-logo-url';
 import SecurityLogo from '@/components/common/security-logo.vue';
 import AddHoldingTransactionDialog from '@/components/holdings/add-holding-transaction-dialog.vue';
 import HoldingTransactionsSection from '@/components/holdings/holding-transactions-section.vue';
@@ -207,10 +217,10 @@ import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { API_ERROR_CODES } from '@bt/shared/types';
 import { INVESTMENT_TRANSACTION_CATEGORY } from '@bt/shared/types/investments';
-import { ChevronLeftIcon, EllipsisIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from '@lucide/vue';
+import { ChevronLeftIcon, EllipsisIcon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import HoldingChartCard from './components/holding-detail/holding-chart-card.vue';
 import { buildOpenLots, getBuyTiming, getTrades, toPricePoints } from './components/holding-detail/holding-derivations';
@@ -270,6 +280,7 @@ const {
 } = useSecurityPrices({ securityId });
 
 const holding = computed(() => holdings.value?.find((item) => item.securityId === securityId.value) ?? null);
+const isCustom = computed(() => !!holding.value?.security && isCustomSecurity(holding.value.security));
 const isNotFound = computed(
   () =>
     (isPortfolioError.value && isResourceMissingError(portfolioError.value)) ||
@@ -296,12 +307,9 @@ const weight = computed(() =>
   holdings.value ? (getHoldingWeights({ holdings: holdings.value }).get(securityId.value) ?? null) : null,
 );
 
-const pricePoints = computed(() => toPricePoints({ prices: prices.value ?? [] }));
+const pricePoints = computed(() => toPricePoints({ prices: prices.value ?? [], keepZeros: isCustom.value }));
 const trades = computed(() => getTrades({ transactions: transactions.value ?? [] }));
-const currentPrice = computed(() => {
-  const price = holding.value ? getPrice(holding.value) : 0;
-  return price > 0 ? price : null;
-});
+const currentPrice = computed(() => holding.value && getPrice(holding.value));
 const averageCost = computed(() => {
   const quantity = Number(holding.value?.quantity);
   const costBasis = Number(holding.value?.costBasis);

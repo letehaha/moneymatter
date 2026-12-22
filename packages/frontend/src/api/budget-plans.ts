@@ -9,11 +9,14 @@ import type {
   BudgetPlanLineTransactions,
   BudgetPlanModel,
   BudgetPlanPeriod,
+  BudgetPlanPeriodCashSummary,
+  BudgetPlanPeriodTransactions,
   BudgetPlanPeriodView,
   BudgetPlanScheduled,
   BudgetSuggestionAnswers,
   BudgetSuggestionContext,
   BudgetPlanTrends,
+  BudgetPlanTransactionScope,
   CreateBudgetPlanPayload,
   CreateBudgetPlanResponse,
   SetBudgetLineGoalPayload,
@@ -86,6 +89,28 @@ export const loadBudgetLineTransactions = async ({
   offset?: number;
 }): Promise<BudgetPlanLineTransactions> =>
   api.get(`/budget-plans/${planId}/periods/${periodId}/lines/${lineId}/transactions`, page);
+
+export const loadBudgetPeriodTransactions = async ({
+  planId,
+  periodId,
+  ...query
+}: {
+  planId: string;
+  periodId: string;
+  limit: number;
+  offset: number;
+} & (
+  | { scope: Exclude<BudgetPlanTransactionScope, 'unbudgeted'>; categoryId?: never }
+  | { scope: 'unbudgeted'; categoryId: string }
+)): Promise<BudgetPlanPeriodTransactions> => api.get(`/budget-plans/${planId}/periods/${periodId}/transactions`, query);
+
+export const loadBudgetPeriodCashSummary = async ({
+  planId,
+  periodId,
+}: {
+  planId: string;
+  periodId: string;
+}): Promise<BudgetPlanPeriodCashSummary> => api.get(`/budget-plans/${planId}/periods/${periodId}/cash-summary`);
 
 export const createBudgetPlanLine = async ({
   planId,
@@ -200,6 +225,7 @@ export const updateBudgetPlan = async ({
     autoAttachAccounts?: boolean;
     carryPolicy?: BudgetPlanCarryPolicy;
     poolEnabled?: boolean;
+    includeExpectedRecurringIncome?: boolean;
     zeroSum?: boolean;
     expectedIncome?: number | null;
     ignoredCategoryIds?: string[];

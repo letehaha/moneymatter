@@ -51,7 +51,9 @@
         "loadError": "Impossibile caricare il grafico",
         "return": "Rendimento",
         "gain": "Guadagno",
-        "returnCaption": "Il rendimento esclude versamenti e prelievi, quindi un versamento non appare mai come un salto."
+        "returnCaption": "Il rendimento esclude versamenti e prelievi, quindi un versamento non appare mai come un salto.",
+        "estimatedPrices": "Prezzo di mercato assente in alcuni giorni per {securities}. In quei giorni vengono valutati al prezzo pagato.",
+        "estimatedPricesTruncated": "Prezzo di mercato assente in alcuni giorni per {securities} e altri {count}. In quei giorni vengono valutati al prezzo pagato."
       },
       "stats": {
         "totalValue": "Valore totale",

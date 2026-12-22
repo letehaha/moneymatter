@@ -1,5 +1,6 @@
 import {
   MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS,
+  PLANNED_MATCH_WINDOW_DAYS,
   SUBSCRIPTION_LINK_STATUS,
   SUBSCRIPTION_PERIOD_STATUSES,
   TRANSACTION_TYPES,
@@ -17,6 +18,7 @@ import Tags from '@models/tags.model';
 import { findTransactions } from '@models/transactions-query';
 import { addUtcDays, utcInstant } from '@services/budget-plans/date-ranges';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
@@ -153,8 +155,7 @@ const withoutPlanned = <T extends { dueDate: string }>({
 /**
  * Projected payments of the user's active subscriptions with an expected amount, on days in
  * `[from, to]` (inclusive) from today on. Nothing before today: an overdue open period counts
- * once, on today. An occurrence that one of `coveringPlannedIds` is linked to is dropped: pass
- * the pending planned rows the caller counts.
+ * once, on today. An occurrence that one of `coveringPlannedIds` is linked to is dropped.
  */
 export const getRecurringOccurrences = async ({
   userId,
@@ -298,18 +299,41 @@ export const convertOccurrences = async ({
   });
 };
 
+/** Every pending planned row of the user, past-dated ones included unless `ignoreExpired` drops those past their match window. */
+export const findPendingPlannedIds = async ({
+  userId,
+  ignoreExpired = false,
+}: {
+  userId: number;
+  ignoreExpired?: boolean;
+}): Promise<RecordId[]> =>
+  (
+    await findTransactions({
+      planned: 'only',
+      access: { creator: userId },
+      balanceAdjustments: 'exclude',
+      transfers: 'exclude',
+      completeness: 'all',
+      ...(ignoreExpired && { where: { time: { [Op.gte]: subDays(new Date(), PLANNED_MATCH_WINDOW_DAYS) } } }),
+      attributes: ['id'],
+    })
+  ).map((tx) => tx.id);
+
 export const getSubscriptionOccurrences = async ({
   userId,
   from,
   to,
   timezone,
   excludePlanned = false,
+  ignoreExpiredPlans = false,
 }: {
   userId: number;
   from: string;
   to: string;
   timezone: string;
   excludePlanned?: boolean;
+  /** A plan past its match window no longer stands in for the payment it is linked to. */
+  ignoreExpiredPlans?: boolean;
 }): Promise<SubscriptionOccurrence[]> => {
   if (to > addUtcDays({ date: from, days: MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS - 1 })) {
     throw new ValidationError({
@@ -318,19 +342,9 @@ export const getSubscriptionOccurrences = async ({
     });
   }
 
-  // Balance trend counts every pending plan, past-dated ones included.
   const coveringPlannedIds = excludePlanned
     ? []
-    : (
-        await findTransactions({
-          planned: 'only',
-          access: { creator: userId },
-          balanceAdjustments: 'exclude',
-          transfers: 'exclude',
-          completeness: 'all',
-          attributes: ['id'],
-        })
-      ).map((tx) => tx.id);
+    : await findPendingPlannedIds({ userId, ignoreExpired: ignoreExpiredPlans });
 
   const occurrences = await getRecurringOccurrences({ userId, from, to, timezone, coveringPlannedIds });
   const converted = await convertOccurrences({ userId, occurrences, timezone });
@@ -339,6 +353,7 @@ export const getSubscriptionOccurrences = async ({
     subscriptionId: occurrence.subscriptionId,
     name: occurrence.name,
     date: occurrence.date,
+    dueDate: occurrence.dueDate,
     transactionType: occurrence.transactionType,
     accountId: occurrence.accountId,
     categoryId: occurrence.categoryId,

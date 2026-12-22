@@ -18,6 +18,13 @@
         "placeholder": "选择上级分类",
         "hiddenHint": "不能用作父类的分类已在列表中隐藏。"
       },
+      "defaultCategory": {
+        "label": "Default category",
+        "description": "Used when a transaction, such as a loan payment, is saved without a category.",
+        "placeholder": "Select a category",
+        "saveSuccess": "Default category updated",
+        "saveError": "Couldn't update the default category"
+      },
       "moveDialog": {
         "title": "移动 “{name}”",
         "description": "选择一个新的父类。",

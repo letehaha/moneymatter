@@ -202,13 +202,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     return progress.completed === progress.total;
   };
 
-  // Auto-open panel on first visit if not dismissed and not all complete.
-  // Demo users land on a data-rich dashboard — starting collapsed avoids
-  // shrinking the page content on first impression.
-  const autoOpenPanel = () => {
-    if (isDismissed.value || completedCount.value >= totalTasks.value || isDemo.value) return;
-    isPanelOpen.value = true;
-
+  const expandFirstIncompleteCategory = () => {
     const firstIncompleteCategory = categories.value.find((category) =>
       category.tasks.some((task) => !completedTasks.value.includes(task.id)),
     );
@@ -229,8 +223,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
       featureTourClosedAt.value = data.featureTourClosedAt ?? null;
       isInitialized.value = true;
 
-      // The tour opens the panel once it closes, so two overlays never stack on mobile.
-      if (!shouldShowFeatureTour.value) autoOpenPanel();
+      expandFirstIncompleteCategory();
     } catch (error) {
       console.error('Failed to fetch onboarding state:', error);
     } finally {
@@ -277,7 +270,6 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const closeFeatureTour = async () => {
     const now = new Date().toISOString();
     featureTourClosedAt.value = now;
-    autoOpenPanel();
 
     try {
       await updateOnboardingStateApi({ state: { featureTourClosedAt: now } });

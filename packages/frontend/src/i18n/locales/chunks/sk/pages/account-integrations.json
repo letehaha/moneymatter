@@ -24,6 +24,10 @@
           "name": "SimpleFIN",
           "description": "Synchronizácia transakcií z bánk v USA a Kanade cez SimpleFIN Bridge"
         },
+        "synci": {
+          "name": "Synci",
+          "description": "Synchronizujte transakcie z bánk v EÚ a Spojenom kráľovstve cez Synci"
+        },
         "walutomat": {
           "name": "Walutomat",
           "description": "Poľská zmenárenská platforma s 23 menami"
@@ -257,6 +261,23 @@
           "importFailed": "Účty sa nepodarilo importovať. Skúste to znova, prosím."
         }
       },
+      "synci": {
+        "apiKeyLabel": "API token",
+        "apiKeyPlaceholder": "Vložte svoj API token Synci",
+        "help": {
+          "trigger": "Kde nájdem svoj API token?",
+          "title": "Ako získať API token Synci",
+          "step1": "Vytvorte si konto Synci na {link} a prepojte v ňom svoje banky.",
+          "step2": "Otvorte Developers → API tokens.",
+          "step3": "Vytvorte token a skopírujte ho. Zobrazí sa iba raz a platí 1 rok.",
+          "step4": "Token vložte sem."
+        },
+        "errors": {
+          "connectFailed": "Nepodarilo sa pripojiť k Synci"
+        },
+        "renewConsentButton": "Obnoviť v Synci",
+        "consentExpired": "Platnosť súhlasu pre banku vypršala. Ak chcete pokračovať v synchronizácii, obnovte ho v Synci."
+      },
       "walutomat": {
         "help": {
           "trigger": "Ako nastavím prístup k API pre Walutomat?"
@@ -471,10 +492,11 @@
       },
       "labels": {
         "free": "Zadarmo",
-        "paid": "Platené",
         "easySetup": "Jednoduché nastavenie",
         "mediumSetup": "Stredne náročné nastavenie",
-        "veryDifficultSetup": "Veľmi náročné nastavenie"
+        "veryDifficultSetup": "Veľmi náročné nastavenie",
+        "priceFrom": "od {price}/mes.",
+        "priceCheckedAt": "kontrolované {date}"
       },
       "regions": {
         "ukraine": "Ukrajina",
@@ -496,6 +518,7 @@
         "enableBanking": "Keďže plynulá integrácia by si vyžadovala platbu niekoľko tisíc dolárov mesačne, jediný spôsob pripojenia je vytvoriť si vlastný vývojársky účet Enable Banking, nastaviť „testovaciu\" aplikáciu s reálnym pripojením na vlastné banky, uložiť certifikáty a kľúče a nahrať ich sem. Vyžaduje sa stredne pokročilá technická znalosť",
         "lunchflow": "Stačí pripojiť svoje banky na strane LunchFlow, potom vytvoriť a vložiť svoj API kľúč pre LunchFlow",
         "simplefin": "SimpleFIN Bridge je platená služba. Vytvoríte si bridge účet, pripojíte banku a vložíte setup token — bez potreby vývojárskeho nastavenia.",
+        "synci": "Vytvorte v Synci osobný prístupový token a vložte ho sem.",
         "walutomat": "Vyžaduje vygenerovanie páru kľúčov RSA a nahratie verejného kľúča na panel Walutomatu",
         "akahu": "Bezplatné pre vaše vlastné účty: vytvorte si osobnú aplikáciu Akahu na my.akahu.nz, pripojte tam svoje novozélandské banky a potom vložte oba tokeny",
         "plaid": "Nie je potrebný kľúč API ani token na nastavenie."

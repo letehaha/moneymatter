@@ -56,13 +56,18 @@ describe('POST /import/ai-map-categories', () => {
       }
     });
 
-    it('maps sources to the categories the AI picked and returns null for "none"', async () => {
+    it('maps sources to the categories the AI picked, returns null for "none", and never offers archived categories', async () => {
+      const archived = await helpers.addCustomCategory({ name: 'ArchivedParent', color: '#112233', raw: true });
+      await helpers.addCustomCategory({ name: 'ArchivedChild', parentId: archived.id, raw: true });
+      await helpers.editCustomCategory({ categoryId: archived.id, isArchived: true, raw: true });
       const categories = await helpers.getCategoriesList();
       const target = categories.find((category) => category.name === 'Food & Drinks') ?? categories[0]!;
 
+      let sentPrompt = '';
       global.mswMockServer.use(
         createMappingGeminiMock({
           respond: (prompt) => {
+            sentPrompt = prompt;
             // The prompt aliases category ids; recover the alias of our target by name.
             const aliasMatch = new RegExp(`^(c\\d+)\\|[^|]*\\|${target.name}$`, 'm').exec(prompt);
             return `s1:${aliasMatch?.[1] ?? 'none'}\ns2:none`;
@@ -77,6 +82,8 @@ describe('POST /import/ai-map-categories', () => {
 
       expect(mappings['Продукти']).toBe(target.id);
       expect(mappings['Totally Unmatchable Source']).toBeNull();
+      expect(sentPrompt).toContain(target.name);
+      expect(sentPrompt).not.toMatch(/ArchivedParent|ArchivedChild/);
     });
 
     it('serves cached verdicts for a repeated identical request without a second AI call', async () => {

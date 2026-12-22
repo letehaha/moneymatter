@@ -37,6 +37,7 @@ export const updateCategoryBodyShape = {
   parentId: recordId().nullable().optional(),
   defaultTagIds: defaultTagIdsSchema(),
   applyDefaultTagsOnAiCategorization: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
 };
 
 export const updateCategoryBodySchema = z

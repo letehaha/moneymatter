@@ -186,6 +186,7 @@ describe('buildProjectionPlans', () => {
     subscriptionId: `sub-${name}` as RecordId,
     name,
     date,
+    dueDate: date,
     transactionType: TRANSACTION_TYPES.expense,
     accountId,
     categoryId: null,

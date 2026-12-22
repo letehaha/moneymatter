@@ -295,15 +295,18 @@ export async function getSubscriptionOccurrences<R extends boolean | undefined =
   from,
   to,
   excludePlanned,
+  ignoreExpiredPlans,
   raw,
 }: {
   from: string;
   to: string;
   excludePlanned?: boolean;
+  ignoreExpiredPlans?: boolean;
   raw?: R;
 }) {
   const query: Record<string, string> = { from, to };
   if (excludePlanned !== undefined) query.excludePlanned = String(excludePlanned);
+  if (ignoreExpiredPlans !== undefined) query.ignoreExpiredPlans = String(ignoreExpiredPlans);
 
   return makeRequest<Awaited<ReturnType<typeof apiGetSubscriptionOccurrences>>, R>({
     method: 'get',

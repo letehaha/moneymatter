@@ -83,7 +83,12 @@ describe('User data wipe (POST /user/wipe-data)', () => {
       raw: true,
     });
     await helpers.deleteBudgetPlan({ planId });
-    await helpers.createPortfolio({ payload: { name: 'Wipe portfolio' }, raw: true });
+    const wipePortfolio = await helpers.createPortfolio({ payload: { name: 'Wipe portfolio' }, raw: true });
+    const customSecurity = await helpers.createCustomSecurity({ raw: true });
+    await helpers.createHolding({
+      payload: { portfolioId: wipePortfolio.id, securityId: customSecurity.id },
+      raw: true,
+    });
     const tag = await helpers.createTag({ payload: { name: 'wipe-tag', color: '#123456' }, raw: true });
     const template = await helpers.createTransactionTemplate({
       payload: {

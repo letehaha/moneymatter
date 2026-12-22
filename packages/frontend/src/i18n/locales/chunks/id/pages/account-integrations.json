@@ -24,6 +24,10 @@
           "name": "SimpleFIN",
           "description": "Sinkronkan transaksi dari bank AS & Kanada via SimpleFIN Bridge"
         },
+        "synci": {
+          "name": "Synci",
+          "description": "Sync transactions from EU and UK banks via Synci"
+        },
         "walutomat": {
           "name": "Walutomat",
           "description": "Platform penukaran mata uang Polandia dengan 23 mata uang"
@@ -257,6 +261,23 @@
           "importFailed": "Gagal mengimpor akun. Silakan coba lagi."
         }
       },
+      "synci": {
+        "apiKeyLabel": "API token",
+        "apiKeyPlaceholder": "Paste your Synci API token",
+        "help": {
+          "trigger": "Where do I find my API token?",
+          "title": "How to get a Synci API token",
+          "step1": "Create a Synci account at {link} and connect your banks there.",
+          "step2": "Open Developers → API tokens.",
+          "step3": "Create a token and copy it. It's shown only once and is valid for 1 year.",
+          "step4": "Paste the token here."
+        },
+        "errors": {
+          "connectFailed": "Failed to connect to Synci"
+        },
+        "renewConsentButton": "Renew in Synci",
+        "consentExpired": "A bank's consent has expired. Renew it in Synci to resume syncing."
+      },
       "walutomat": {
         "help": {
           "trigger": "Bagaimana cara mengatur akses API Walutomat?"
@@ -471,10 +492,11 @@
       },
       "labels": {
         "free": "Gratis",
-        "paid": "Berbayar",
         "easySetup": "Mudah diatur",
         "mediumSetup": "Pengaturan sedang",
-        "veryDifficultSetup": "Sangat sulit diatur"
+        "veryDifficultSetup": "Sangat sulit diatur",
+        "priceFrom": "from {price}/mo",
+        "priceCheckedAt": "checked {date}"
       },
       "regions": {
         "ukraine": "Ukraina",
@@ -496,6 +518,7 @@
         "enableBanking": "<<ccr:08d9ab98e4ce,string,310B>>",
         "lunchflow": "Hubungkan bank Anda di sisi LunchFlow, lalu buat dan tempel kunci API LunchFlow Anda",
         "simplefin": "SimpleFIN Bridge adalah layanan berbayar. Buat akun bridge, hubungkan bank, dan tempel token pengaturan — tidak diperlukan pengaturan pengembang.",
+        "synci": "Create a personal access token in Synci and paste it here.",
         "walutomat": "Memerlukan pembuatan pasangan kunci RSA dan upload kunci publik ke dashboard Walutomat",
         "akahu": "Free for your own accounts: create an Akahu personal app at my.akahu.nz, connect your NZ banks there, then paste the two tokens",
         "plaid": "No API key or setup token required."

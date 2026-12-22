@@ -51,7 +51,9 @@
         "loadError": "Graf sa nepodarilo načítať",
         "return": "Výnos",
         "gain": "Zisk",
-        "returnCaption": "Výnos nezahŕňa vklady a výbery, takže vklad sa nikdy nezobrazí ako skok."
+        "returnCaption": "Výnos nezahŕňa vklady a výbery, takže vklad sa nikdy nezobrazí ako skok.",
+        "estimatedPrices": "No market price on some days for {securities}. Those days count them at what you paid.",
+        "estimatedPricesTruncated": "No market price on some days for {securities} and {count} more. Those days count them at what you paid."
       },
       "stats": {
         "totalValue": "Celková hodnota",

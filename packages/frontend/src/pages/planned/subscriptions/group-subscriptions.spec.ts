@@ -37,7 +37,7 @@ const makeItem = ({
     nextDueDate,
     currentPeriod:
       periodStatus && nextDueDate
-        ? { id: `${id}-period`, dueDate: nextDueDate, nominalDueDate: nextDueDate, status: periodStatus }
+        ? { id: `${id}-period` as RecordId, dueDate: nextDueDate, nominalDueDate: nextDueDate, status: periodStatus }
         : null,
   });
 };

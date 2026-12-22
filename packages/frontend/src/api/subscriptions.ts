@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 
 /** Minimal open-period shape the list exposes for the "Due in N days" chip + quick pay. */
 export interface SubscriptionListCurrentPeriod {
-  id: string;
+  id: RecordId;
   dueDate: string;
   /** `dueDate` before the weekend move or a move by hand; the schedule steps from it. */
   nominalDueDate: string | null;
@@ -240,15 +240,19 @@ export const loadSubscriptionOccurrences = async ({
   from,
   to,
   excludePlanned,
+  ignoreExpiredPlans,
 }: {
   from: Date;
   to: Date;
   excludePlanned: boolean;
+  /** A plan past its match window no longer hides the payment it is linked to. */
+  ignoreExpiredPlans?: boolean;
 }): Promise<SubscriptionOccurrence[]> =>
   api.get('/subscriptions/occurrences', {
     from: format(from, 'yyyy-MM-dd'),
     to: format(to, 'yyyy-MM-dd'),
     excludePlanned,
+    ignoreExpiredPlans,
   });
 
 export const skipSubscriptionPeriod = async ({

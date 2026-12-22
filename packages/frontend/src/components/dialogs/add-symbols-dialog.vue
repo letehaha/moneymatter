@@ -1,23 +1,33 @@
 <script setup lang="ts">
 import { searchSecurities } from '@/api/securities';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import BrandLogo from '@/components/common/brand-logo.vue';
+import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import SecurityLogo from '@/components/common/security-logo.vue';
+import CustomInvestmentFormDialog from '@/components/dialogs/custom-investment-form-dialog.vue';
 import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { useCreateHolding } from '@/composable/data-queries/holdings';
+import { useCustomSecurities } from '@/composable/data-queries/custom-securities';
+import { useCreateHolding, useHoldings } from '@/composable/data-queries/holdings';
+import { notifyMutationError } from '@/composable/data-queries/use-invalidating-mutation';
 import { isApiErrorWithCode } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import { EXTERNAL_URLS } from '@bt/shared/const/external-urls';
 import { API_ERROR_CODES } from '@bt/shared/types';
-import { ASSET_CLASS, type SecuritySearchResult } from '@bt/shared/types/investments';
+import {
+  ASSET_CLASS,
+  type CustomSecurityModel,
+  type SecuritySearchResult,
+  getCustomSecurityAssetClass,
+} from '@bt/shared/types/investments';
 import { useQuery } from '@tanstack/vue-query';
-import { AlertTriangleIcon, CheckCheckIcon, SearchIcon, SearchXIcon } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { AlertTriangleIcon, CheckCheckIcon, PlusIcon, SearchIcon, SearchXIcon } from '@lucide/vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -83,6 +93,21 @@ const results = computed(() => query.data.value ?? []);
 const hasResults = computed(() => results.value.length > 0);
 const showEndIndicator = computed(() => hasResults.value && results.value.length <= 3);
 
+const customSecuritiesQuery = useCustomSecurities({ enabled: isOpen });
+const { data: holdings } = useHoldings(toRef(props, 'portfolioId'));
+const heldSecurityIds = computed(() => new Set(holdings.value?.map(({ securityId }) => securityId)));
+
+const customMatches = computed(() => {
+  const term = trimmedTerm.value.toLowerCase();
+  if (!term) return [];
+  return (customSecuritiesQuery.data.value ?? []).filter(
+    ({ symbol, name, securityType }) =>
+      (assetClassFilter.value === 'all' || assetClassFilter.value === getCustomSecurityAssetClass({ securityType })) &&
+      (symbol.toLowerCase().includes(term) || name.toLowerCase().includes(term)),
+  );
+});
+const isCreateCustomOpen = ref(false);
+
 // self-hosting operator might miss setting the crypto-api key, so we handle it
 const isCryptoProviderNotConfiguredError = computed(() =>
   isApiErrorWithCode(query.error.value, API_ERROR_CODES.cryptoProviderNotConfigured),
@@ -96,11 +121,12 @@ function clearSearch() {
 const createHolding = useCreateHolding();
 const { addNotification } = useNotificationCenter();
 
-async function addSymbol(sec: SecuritySearchResult) {
+async function addSymbol(source: { searchResult: SecuritySearchResult } | { securityId: string }) {
+  if (createHolding.isPending.value) return;
   try {
     const newHolding = await createHolding.mutateAsync({
       portfolioId: props.portfolioId,
-      searchResult: sec,
+      ...source,
       quantity: 0,
       costBasis: 0,
     });
@@ -108,9 +134,16 @@ async function addSymbol(sec: SecuritySearchResult) {
     isOpen.value = false;
     searchTerm.value = '';
     emit('updated', { securityId: newHolding.securityId });
-  } catch {
-    addNotification({ text: t('dialogs.addSymbols.notifications.error'), type: NotificationType.error });
+  } catch (error) {
+    notifyMutationError({ error, fallbackKey: 'dialogs.addSymbols.notifications.error' });
   }
+}
+
+function addCreated({ id, symbol }: CustomSecurityModel) {
+  // Keeps the new investment in the list to retry from if adding it fails.
+  searchTerm.value = symbol;
+  assetClassFilter.value = 'all';
+  return addSymbol({ securityId: id });
 }
 </script>
 
@@ -167,124 +200,186 @@ async function addSymbol(sec: SecuritySearchResult) {
 
         <!-- Fixed-height container so the dialog body never grows or shrinks
              between loading, empty, results, and no-results states. -->
-        <div class="h-70 overflow-hidden">
-          <!-- ERROR -->
-          <div
-            v-if="query.error.value && !isSearchPending"
-            class="flex h-full flex-col items-center justify-center gap-3 text-center"
-          >
-            <SearchXIcon class="text-destructive-text size-8" />
-            <p class="text-destructive-text text-sm">
-              {{
-                isCryptoProviderNotConfiguredError
-                  ? $t('dialogs.addSymbols.cryptoProviderNotConfigured')
-                  : $t('dialogs.addSymbols.searchError')
-              }}
+        <div class="flex h-70 flex-col overflow-hidden">
+          <div v-if="customMatches.length" class="border-border/30 mb-2 shrink-0 border-b pb-2">
+            <p class="text-muted-foreground px-2 pb-1 text-xs font-medium">
+              {{ $t('dialogs.addSymbols.custom.heading') }}
             </p>
-            <Button v-if="hasQuery" size="sm" variant="outline" @click="clearSearch">
-              {{ $t('dialogs.addSymbols.clearSearch') }}
-            </Button>
+            <ScrollArea class="max-h-27" viewport-class="max-h-27">
+              <ul>
+                <li v-for="security in customMatches" :key="security.id">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    class="w-full justify-start px-2 font-normal"
+                    :disabled="heldSecurityIds.has(security.id) || createHolding.isPending.value"
+                    @click="addSymbol({ securityId: security.id })"
+                  >
+                    <CheckCheckIcon v-if="heldSecurityIds.has(security.id)" class="text-success-text size-3" />
+                    <BrandLogo
+                      v-bind="toEntityLogoDisplayProps(security)"
+                      :name="security.name"
+                      class="size-5 rounded-full"
+                    />
+                    <span class="text-base font-medium">{{ security.symbol }}</span>
+                    <span class="text-muted-foreground min-w-0 flex-1 truncate text-left text-xs">
+                      {{ security.name }}
+                      <template v-if="heldSecurityIds.has(security.id)">
+                        {{ $t('dialogs.addSymbols.addedIndicator') }}
+                      </template>
+                    </span>
+                    <span class="text-muted-foreground text-xs">{{ security.currencyCode }}</span>
+                  </Button>
+                </li>
+              </ul>
+            </ScrollArea>
           </div>
 
-          <!-- LOADING (debounce gap or in-flight fetch) -->
-          <ScrollArea v-else-if="isSearchPending" class="h-full">
+          <div class="min-h-0 flex-1">
+            <!-- ERROR -->
             <div
-              v-for="i in 6"
-              :key="`skeleton-${i}`"
-              class="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 px-2 py-2"
+              v-if="query.error.value && !isSearchPending"
+              class="flex h-full flex-col items-center justify-center gap-3 text-center"
             >
-              <div class="bg-muted h-4 w-14 animate-pulse rounded" />
-              <div class="bg-muted h-4 w-40 animate-pulse rounded opacity-60" />
-              <div class="bg-muted h-3.5 w-16 animate-pulse rounded opacity-60" />
-              <div class="bg-muted h-3.5 w-10 animate-pulse rounded opacity-60" />
+              <SearchXIcon class="text-destructive-text size-8" />
+              <p class="text-destructive-text text-sm">
+                {{
+                  isCryptoProviderNotConfiguredError
+                    ? $t('dialogs.addSymbols.cryptoProviderNotConfigured')
+                    : $t('dialogs.addSymbols.searchError')
+                }}
+              </p>
+              <Button v-if="hasQuery" size="sm" variant="outline" @click="clearSearch">
+                {{ $t('dialogs.addSymbols.clearSearch') }}
+              </Button>
             </div>
-          </ScrollArea>
 
-          <!-- EMPTY (no query yet) -->
-          <div v-else-if="!hasQuery" class="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <SearchIcon class="text-muted-foreground size-8" />
-            <p class="text-sm font-medium">{{ $t('dialogs.addSymbols.emptyState.title') }}</p>
-            <p class="text-muted-foreground max-w-70 text-xs">
-              {{ $t('dialogs.addSymbols.emptyState.description') }}
-            </p>
-          </div>
-
-          <!-- NO RESULTS -->
-          <div v-else-if="!hasResults" class="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <SearchXIcon class="text-muted-foreground size-8" />
-            <p class="text-sm font-medium">{{ $t('dialogs.addSymbols.noResults') }}</p>
-            <p class="text-muted-foreground max-w-70 text-xs">
-              {{ $t('dialogs.addSymbols.noResultsHint') }}
-            </p>
-            <Button size="sm" variant="outline" @click="clearSearch">
-              {{ $t('dialogs.addSymbols.clearSearch') }}
-            </Button>
-          </div>
-
-          <!-- RESULTS -->
-          <ScrollArea v-else class="h-full">
-            <ul>
-              <li
-                v-for="sec in results"
-                :key="`${sec.providerName}:${sec.providerSymbol}`"
-                :class="
-                  cn(
-                    'grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-2 px-2 py-1',
-                    sec.isInPortfolio ? 'cursor-not-allowed opacity-80' : 'hover:bg-hover cursor-pointer',
-                  )
-                "
-                @click="!sec.isInPortfolio && addSymbol(sec)"
+            <!-- LOADING (debounce gap or in-flight fetch) -->
+            <ScrollArea v-else-if="isSearchPending" class="h-full">
+              <div
+                v-for="i in 6"
+                :key="`skeleton-${i}`"
+                class="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 px-2 py-2"
               >
-                <span class="flex items-center gap-2 font-medium">
-                  <span v-if="sec.isInPortfolio" class="text-muted-foreground text-xs">
-                    <CheckCheckIcon class="text-success-text size-3" />
-                  </span>
+                <div class="bg-muted h-4 w-14 animate-pulse rounded" />
+                <div class="bg-muted h-4 w-40 animate-pulse rounded opacity-60" />
+                <div class="bg-muted h-3.5 w-16 animate-pulse rounded opacity-60" />
+                <div class="bg-muted h-3.5 w-10 animate-pulse rounded opacity-60" />
+              </div>
+            </ScrollArea>
 
-                  <SecurityLogo :security="sec" class="size-5" />
+            <!-- EMPTY (no query yet) -->
+            <div v-else-if="!hasQuery" class="flex h-full flex-col items-center justify-center gap-2 text-center">
+              <SearchIcon class="text-muted-foreground size-8" />
+              <p class="text-sm font-medium">{{ $t('dialogs.addSymbols.emptyState.title') }}</p>
+              <p class="text-muted-foreground max-w-70 text-xs">
+                {{ $t('dialogs.addSymbols.emptyState.description') }}
+              </p>
+            </div>
 
-                  {{ sec.symbol }}
+            <!-- NO RESULTS -->
+            <div
+              v-else-if="!hasResults && !customMatches.length"
+              class="flex h-full flex-col items-center justify-center gap-3 text-center"
+            >
+              <SearchXIcon class="text-muted-foreground size-8" />
+              <p class="text-sm font-medium">{{ $t('dialogs.addSymbols.noResults') }}</p>
+              <p class="text-muted-foreground max-w-70 text-xs">
+                {{ $t('dialogs.addSymbols.noResultsHint') }}
+              </p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <Button size="sm" variant="outline" @click="clearSearch">
+                  {{ $t('dialogs.addSymbols.clearSearch') }}
+                </Button>
+                <Button size="sm" @click="isCreateCustomOpen = true">
+                  <PlusIcon class="size-4" />
+                  {{ $t('dialogs.addSymbols.custom.add') }}
+                </Button>
+              </div>
+            </div>
 
-                  <!-- Only show the crypto badge in mixed-class listings (the
+            <!-- RESULTS -->
+            <ScrollArea v-else-if="hasResults" class="h-full">
+              <ul>
+                <li
+                  v-for="sec in results"
+                  :key="`${sec.providerName}:${sec.providerSymbol}`"
+                  :class="
+                    cn(
+                      'grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-2 px-2 py-1',
+                      sec.isInPortfolio ? 'cursor-not-allowed opacity-80' : 'hover:bg-hover cursor-pointer',
+                    )
+                  "
+                  @click="!sec.isInPortfolio && addSymbol({ searchResult: sec })"
+                >
+                  <span class="flex items-center gap-2 font-medium">
+                    <span v-if="sec.isInPortfolio" class="text-muted-foreground text-xs">
+                      <CheckCheckIcon class="text-success-text size-3" />
+                    </span>
+
+                    <SecurityLogo :security="sec" class="size-5" />
+
+                    {{ sec.symbol }}
+
+                    <!-- Only show the crypto badge in mixed-class listings (the
                        "All" tab). When the user has already filtered to
                        Crypto, repeating it on every row is just noise. -->
-                  <span
-                    v-if="sec.assetClass === ASSET_CLASS.crypto && assetClassFilter === 'all'"
-                    class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium uppercase"
-                  >
-                    {{ $t('dialogs.addSymbols.assetClass.crypto') }}
+                    <span
+                      v-if="sec.assetClass === ASSET_CLASS.crypto && assetClassFilter === 'all'"
+                      class="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium uppercase"
+                    >
+                      {{ $t('dialogs.addSymbols.assetClass.crypto') }}
+                    </span>
                   </span>
-                </span>
 
-                <span class="text-muted-foreground truncate text-xs">
-                  {{ sec.name }}
+                  <span class="text-muted-foreground truncate text-xs">
+                    {{ sec.name }}
 
-                  <span v-if="sec.isInPortfolio"> {{ $t('dialogs.addSymbols.addedIndicator') }} </span>
-                </span>
+                    <span v-if="sec.isInPortfolio"> {{ $t('dialogs.addSymbols.addedIndicator') }} </span>
+                  </span>
 
-                <span class="text-muted-foreground text-right text-xs">
-                  <template v-if="sec.assetClass === ASSET_CLASS.crypto && sec.marketCapRank">
-                    {{ $t('dialogs.addSymbols.marketCapRank', { rank: sec.marketCapRank }) }}
-                  </template>
-                  <template v-else>
-                    {{ sec.exchangeName }}
-                  </template>
-                </span>
+                  <span class="text-muted-foreground text-right text-xs">
+                    <template v-if="sec.assetClass === ASSET_CLASS.crypto && sec.marketCapRank">
+                      {{ $t('dialogs.addSymbols.marketCapRank', { rank: sec.marketCapRank }) }}
+                    </template>
+                    <template v-else>
+                      {{ sec.exchangeName }}
+                    </template>
+                  </span>
 
-                <span class="text-muted-foreground text-right text-xs">{{ sec.currencyCode.toUpperCase() }}</span>
-              </li>
-            </ul>
+                  <span class="text-muted-foreground text-right text-xs">{{ sec.currencyCode.toUpperCase() }}</span>
+                </li>
+              </ul>
 
-            <!-- End-of-list indicator. Only meaningful when the list is short
+              <!-- End-of-list indicator. Only meaningful when the list is short
                  enough that the user might wonder if more is hidden. For long
                  lists the scroll already implies "more below". -->
-            <p
-              v-if="showEndIndicator"
-              class="text-muted-foreground border-border/30 mt-2 border-t px-2 pt-2 text-center text-xs"
-            >
-              {{ $t('dialogs.addSymbols.endOfList') }}
-            </p>
-          </ScrollArea>
+              <p
+                v-if="showEndIndicator"
+                class="text-muted-foreground border-border/30 mt-2 border-t px-2 pt-2 text-center text-xs"
+              >
+                {{ $t('dialogs.addSymbols.endOfList') }}
+              </p>
+            </ScrollArea>
+          </div>
         </div>
+
+        <div class="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
+          <span v-if="customSecuritiesQuery.isError.value" class="text-destructive-text">
+            {{ $t('dialogs.addSymbols.custom.loadError') }}
+          </span>
+          <span v-else class="text-muted-foreground">{{ $t('dialogs.addSymbols.custom.hint') }}</span>
+          <Button size="sm" variant="outline" @click="isCreateCustomOpen = true">
+            <PlusIcon class="size-4" />
+            {{ $t('dialogs.addSymbols.custom.add') }}
+          </Button>
+        </div>
+
+        <CustomInvestmentFormDialog
+          v-model:open="isCreateCustomOpen"
+          :default-name="searchTerm.trim()"
+          @created="addCreated"
+        />
       </div>
     </template>
   </ResponsiveDialog>

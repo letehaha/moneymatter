@@ -1,4 +1,4 @@
-import { ASSET_CLASS } from '@bt/shared/types/investments';
+import { ASSET_CLASS, SECURITY_PROVIDER } from '@bt/shared/types/investments';
 import { NotFoundError } from '@js/errors';
 import { logger } from '@js/utils';
 import Securities from '@models/investments/securities.model';
@@ -24,6 +24,9 @@ const syncHistoricalPricesImpl = async (securityId: string): Promise<{ count: nu
   if (!security) {
     throw new NotFoundError({ message: `Security with ID ${securityId} not found` });
   }
+
+  // The owner enters the prices; a provider would answer with another security of the same ticker.
+  if (security.providerName === SECURITY_PROVIDER.custom) return { count: 0 };
 
   const endDate = new Date();
   const yearsBack = security.assetClass === ASSET_CLASS.crypto ? CRYPTO_BACKFILL_YEARS : STOCK_BACKFILL_YEARS;

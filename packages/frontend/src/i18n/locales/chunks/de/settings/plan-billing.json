@@ -95,7 +95,7 @@
         "switchToCycle": "Auf {cycle} Abrechnung umstellen",
         "subscribeAgain": "Erneut abonnieren",
         "getTier": "{tier} holen",
-        "ownedForLife": "Yours for life"
+        "ownedForLife": "Für immer dein"
       },
       "ctaNote": {
         "keepIt": "Aktualisiere deine Zahlungsmethode, um den Tarif zu behalten.",
@@ -115,13 +115,13 @@
         "redeemFailed": "Geschenkcode konnte nicht eingelöst werden. Versuche es erneut."
       },
       "lifetime": {
-        "title": "Rather pay once? Essential for life",
-        "note": "One payment. Every future Essential update included.",
-        "earlyAdopterNote": "Your 50% early adopter discount is applied at checkout.",
-        "once": "once",
-        "buy": "Buy lifetime",
-        "stopsRenewal": "Buying this stops your {tier} subscription from renewing. You keep it until {date}, then Essential stays yours for life.",
-        "success": "Essential is yours for life"
+        "title": "Lieber einmal zahlen? Essential auf Lebenszeit",
+        "note": "Eine Zahlung. Jedes zukünftige Essential-Update ist enthalten.",
+        "earlyAdopterNote": "Dein 50%-Early-Adopter-Rabatt wird an der Kasse abgezogen.",
+        "once": "einmalig",
+        "buy": "Lifetime kaufen",
+        "stopsRenewal": "Mit dem Kauf wird die automatische Verlängerung deines {tier}-Abos beendet. Du behältst es bis zum {date}, danach gehört dir Essential für immer.",
+        "success": "Essential gehört dir für immer"
       },
       "plans": {
         "essential": "Essential",
@@ -155,7 +155,7 @@
           "tagline": "Alles rund um das Einbinden eigener Bankverbindungen.",
           "features": {
             "everythingInEssential": "Alles aus Essential",
-            "bankProviders": "Bankverbindungen (Monobank, Enable Banking, SimpleFIN, LunchFlow, Walutomat)",
+            "bankProviders": "Bankverbindungen (Monobank, Enable Banking, SimpleFIN, LunchFlow, Synci, Walutomat)",
             "ourAiKey": "KI-Funktionen mit unserem Schlüssel, begrenzt durch Fair-Use",
             "firePlanner": "FIRE-Planer",
             "customCurrencies": "Benutzerdefinierte Währungen",

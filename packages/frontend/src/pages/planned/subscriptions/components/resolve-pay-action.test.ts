@@ -8,11 +8,13 @@ const base = {
   isOnBankAccount: false,
   hasPreview: true,
   hasFixedSameCurrencyAmount: true,
+  alwaysConfirm: false,
 };
 
 describe('resolvePayAction', () => {
   it.each([
     ['manual account, fixed amount', {}, 'book'],
+    ['manual account, fixed amount, always confirm', { alwaysConfirm: true }, 'transaction'],
     ['bank account, fixed amount', { isOnBankAccount: true }, 'mark'],
     ['no account', { hasAccount: false }, 'mark'],
     ['linked payment on a bank account', { hasLinkedPayment: true, isOnBankAccount: true }, 'existing'],

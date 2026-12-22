@@ -24,6 +24,10 @@
           "name": "SimpleFIN",
           "description": "Sincronizza transazioni di banche americane e canadesi tramite SimpleFIN"
         },
+        "synci": {
+          "name": "Synci",
+          "description": "Sincronizza le transazioni dalle banche dell'UE e del Regno Unito tramite Synci"
+        },
         "walutomat": {
           "name": "Walutomat",
           "description": "Piattaforma di cambio valute polacca con 23 valute"
@@ -257,6 +261,23 @@
           "importFailed": "Importazione dei conti non riuscita. Riprovare."
         }
       },
+      "synci": {
+        "apiKeyLabel": "Token API",
+        "apiKeyPlaceholder": "Incollare il token API di Synci",
+        "help": {
+          "trigger": "Dove si trova il token API?",
+          "title": "Come ottenere un token API di Synci",
+          "step1": "Creare un profilo Synci su {link} e collegarvi le banche.",
+          "step2": "Aprire Developers → API tokens.",
+          "step3": "Creare un token e copiarlo. Viene mostrato una sola volta ed è valido per 1 anno.",
+          "step4": "Incollare qui il token."
+        },
+        "errors": {
+          "connectFailed": "Connessione a Synci non riuscita"
+        },
+        "renewConsentButton": "Rinnova in Synci",
+        "consentExpired": "Il consenso di una banca è scaduto. Rinnovarlo in Synci per riprendere la sincronizzazione."
+      },
       "walutomat": {
         "help": {
           "trigger": "Come si configura l'accesso API di Walutomat?"
@@ -471,10 +492,11 @@
       },
       "labels": {
         "free": "Gratuito",
-        "paid": "A pagamento",
         "easySetup": "Configurazione semplice",
         "mediumSetup": "Configurazione media",
-        "veryDifficultSetup": "Configurazione molto difficile"
+        "veryDifficultSetup": "Configurazione molto difficile",
+        "priceFrom": "da {price}/mese",
+        "priceCheckedAt": "verificato il {date}"
       },
       "regions": {
         "ukraine": "Ucraina",
@@ -496,6 +518,7 @@
         "enableBanking": "Poiché un'integrazione diretta costerebbe diverse migliaia di dollari al mese, l'unico modo per collegarsi è creare un proprio account sviluppatore EnableBanking e configurare un'applicazione \"test\" con una connessione reale alle proprie banche, salvando certificati e chiavi e caricandoli qui. Richiede discrete competenze tecniche.",
         "lunchflow": "Basta collegare le banche su LunchFlow, poi creare e incollare la chiave API di LunchFlow",
         "simplefin": "SimpleFIN Bridge è un servizio a pagamento. Si crea un profilo bridge, si collega la banca e si incolla un token di configurazione: non serve alcuna configurazione da sviluppatore.",
+        "synci": "Creare un token di accesso personale in Synci e incollarlo qui.",
         "walutomat": "Richiede di generare una coppia di chiavi RSA e caricare la chiave pubblica nella dashboard di Walutomat",
         "akahu": "Gratuito per i propri conti: creare un'app personale Akahu su my.akahu.nz, collegare lì le banche neozelandesi, poi incollare i due token",
         "plaid": "Non serve alcuna chiave API né token di configurazione."

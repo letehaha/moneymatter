@@ -32,6 +32,7 @@ const findSecuritiesMissingHistory = async ({ securityIds }: { securityIds: stri
          WHERE "securityId" = s."id"
       ) start
      WHERE s."id" IN (:securityIds)
+       AND s."ownerUserId" IS NULL
        AND (
          NOT EXISTS (SELECT 1 FROM "SecurityDailyCloses" WHERE "securityId" = s."id")
          OR EXISTS (

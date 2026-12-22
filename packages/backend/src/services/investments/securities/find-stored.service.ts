@@ -20,7 +20,7 @@ export const findStoredSecurityBySymbol = async ({
   providerName: SECURITY_PROVIDER;
 }): Promise<Securities | null> => {
   const candidates = await Securities.findAll({
-    where: { providerName, [Op.or]: [{ providerSymbol: symbol }, { symbol }] },
+    where: { ownerUserId: null, providerName, [Op.or]: [{ providerSymbol: symbol }, { symbol }] },
     order: [['createdAt', 'ASC']],
   });
 

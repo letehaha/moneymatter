@@ -6,55 +6,60 @@
     }"
     class="relative w-full flex-1"
   >
-    <Popover.Popover v-model:open="isPopoverOpen">
-      <FieldLabel :label="label">
-        <template v-if="$slots['label-after']" #label-after>
-          <slot name="label-after" />
-        </template>
-        <div class="relative">
-          <!-- Without a 4-digit-year max, Chrome accepts 6-digit years and never auto-advances past the year segment. -->
-          <input
-            :value="inputValue"
-            :type="isDateOnlyInput ? 'date' : 'datetime-local'"
-            :max="nativeMax"
-            :min="nativeMin"
-            :disabled="disabled"
-            :class="
-              cn(
-                'datetime-local-raw-input peer',
-                // Keep px-3: extra right padding pushes Firefox's native picker
-                // icon out from under the addon overlay that covers it.
-                'border-input bg-input-background flex w-full rounded-md border px-3 py-2 text-sm',
-                'file:border-0 file:bg-transparent file:text-sm file:font-medium',
-                'placeholder:text-muted-foreground',
-                'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
-                'disabled:cursor-not-allowed disabled:opacity-50',
-                'appearance-none', // fixes Safari width issues
-                controlHeight[size],
-                $attrs.class ?? '',
-              )
-            "
-            @input="handleLocalInputUpdate"
-            @blur="handleBlur"
-          />
+    <FieldLabel :label="label">
+      <template v-if="$slots['label-after']" #label-after>
+        <slot name="label-after" />
+      </template>
+      <div class="relative">
+        <!-- Without a 4-digit-year max, Chrome accepts 6-digit years and never auto-advances past the year segment. -->
+        <input
+          :value="inputValue"
+          :type="isDateOnlyInput ? 'date' : 'datetime-local'"
+          :max="nativeMax"
+          :min="nativeMin"
+          :disabled="disabled"
+          :class="
+            cn(
+              'datetime-local-raw-input peer',
+              // Keep px-3: extra right padding pushes Firefox's native picker
+              // icon out from under the addon overlay that covers it.
+              'border-input bg-input-background flex w-full rounded-md border px-3 py-2 text-sm',
+              'file:border-0 file:bg-transparent file:text-sm file:font-medium',
+              'placeholder:text-muted-foreground',
+              'focus-visible:ring-ring/25 focus-visible:ring-[3px] focus-visible:outline-hidden',
+              'disabled:cursor-not-allowed disabled:opacity-50',
+              'appearance-none', // fixes Safari width issues
+              controlHeight[size],
+              $attrs.class ?? '',
+            )
+          "
+          @input="handleLocalInputUpdate"
+          @blur="handleBlur"
+        />
 
-          <!-- Opaque instead of padding the input, so Firefox's native icon stays under the trigger. -->
-          <Button
-            v-if="clearable && modelValue && !disabled"
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            class="text-muted-foreground hover:text-foreground absolute top-1/2 right-12 -translate-y-1/2 bg-(--color-input-background) peer-focus:bg-(--input-background) hover:bg-(--color-input-background) hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))] peer-focus:hover:bg-(--input-background)"
-            :aria-label="$t('common.actions.clear')"
-            @click="emit('clear')"
-          >
-            <XIcon class="size-4" />
-          </Button>
+        <!-- Opaque instead of padding the input, so Firefox's native icon stays under the trigger. -->
+        <Button
+          v-if="clearable && modelValue && !disabled"
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          class="text-muted-foreground hover:text-foreground absolute top-1/2 right-12 -translate-y-1/2 bg-(--color-input-background) peer-focus:bg-(--input-background) hover:bg-(--color-input-background) hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))] peer-focus:hover:bg-(--input-background)"
+          :aria-label="$t('common.actions.clear')"
+          @click="emit('clear')"
+        >
+          <XIcon class="size-4" />
+        </Button>
 
-          <!-- Keep this overlay opaque: it covers the native picker icon Firefox
-               draws inside datetime-local inputs, which no CSS pseudo-element hides.
-               Disabled where Safari mobile's native picker covers it, so taps fall through. -->
-          <Popover.PopoverTrigger as-child>
+        <!-- Keep this overlay opaque: it covers the native picker icon Firefox
+             draws inside datetime-local inputs, which no CSS pseudo-element hides.
+             Disabled where Safari mobile's native picker covers it, so taps fall through. -->
+        <ResponsivePopover
+          v-model:open="isPopoverOpen"
+          :title="label || $t('common.dateSelector.pickDate')"
+          sr-only-title
+          content-class="w-87.5"
+        >
+          <template #trigger>
             <Button
               :class="
                 cn(
@@ -68,27 +73,26 @@
             >
               <CalendarClockIcon class="size-5" />
             </Button>
-          </Popover.PopoverTrigger>
-        </div>
-        <FieldError
-          :error-message="errorMessage"
-          :class="errorPlacement === 'absolute' && 'absolute top-full left-0'"
-        />
-        <Popover.PopoverContent class="w-87.5">
-          <Calendar v-model="localValue" v-bind="calendarOptions" :mode="mode" is24hr type="single" />
-        </Popover.PopoverContent>
-      </FieldLabel>
-    </Popover.Popover>
+          </template>
+
+          <ScrollArea class="mx-auto w-full max-w-87.5" viewport-class="max-h-[80dvh]">
+            <Calendar v-model="localValue" v-bind="calendarOptions" :mode="mode" is24hr type="single" />
+          </ScrollArea>
+        </ResponsivePopover>
+      </div>
+      <FieldError :error-message="errorMessage" :class="errorPlacement === 'absolute' && 'absolute top-full left-0'" />
+    </FieldLabel>
   </div>
 </template>
 
 <script setup lang="ts">
+import ResponsivePopover from '@/components/common/responsive-popover.vue';
 import FieldError from '@/components/fields/components/field-error.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Calendar } from '@/components/lib/ui/calendar';
 import { type ControlSize, controlHeight } from '@/components/lib/ui/control-size';
-import * as Popover from '@/components/lib/ui/popover';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { cn } from '@/lib/utils';
 import { format, getDate, getMonth, getYear, isSameDay, parse, set } from 'date-fns';

@@ -1,3 +1,4 @@
+import { isCustomSecurity } from '@/common/utils/security-logo-url';
 import type { HoldingModel } from '@bt/shared/types/investments';
 import { differenceInCalendarDays } from 'date-fns';
 
@@ -5,23 +6,24 @@ export type HoldingSortKey = 'symbol' | 'quantity' | 'value' | 'unrealizedGain';
 
 type SortDirection = 'asc' | 'desc';
 
-export const getPrice = (holding: HoldingModel) => {
-  if (holding.latestPrice) {
-    return Number(holding.latestPrice);
-  }
-  const quantity = Number(holding.quantity);
-  const marketValue = Number(holding.marketValue || 0);
-  return quantity > 0 && marketValue > 0 ? marketValue / quantity : 0;
-};
+/** Null without a price: the market value is then the cost basis and says nothing about the price. */
+export const getPrice = (holding: HoldingModel) => (holding.latestPrice ? Number(holding.latestPrice) : null);
+
+/** Its market value is its cost basis, so an unrealized gain of 0 would mean nothing. */
+export const isValuedAtCost = ({ holding }: { holding: HoldingModel }) =>
+  getPrice(holding) === null && Number(holding.quantity) > 0;
 
 // Fixed calendar-day window – wide enough for a weekend plus a market
 // holiday and the provider's one-day EOD lag. Per-exchange calendars if it misfires.
 const STALE_PRICE_DAYS = 5;
+/** Hand-entered prices older than this are due for an update. */
+export const CUSTOM_PRICE_STALE_DAYS = 30;
 
 export const isPriceStale = ({ holding, now = new Date() }: { holding: HoldingModel; now?: Date }) =>
   !!holding.priceDate &&
   Number(holding.quantity) !== 0 &&
-  differenceInCalendarDays(now, holding.priceDate) > STALE_PRICE_DAYS;
+  differenceInCalendarDays(now, holding.priceDate) >
+    (holding.security && isCustomSecurity(holding.security) ? CUSTOM_PRICE_STALE_DAYS : STALE_PRICE_DAYS);
 
 /**
  * A position is "closed" once its quantity reaches zero AND the holding has
@@ -133,7 +135,7 @@ export const groupHoldings = ({
   };
 };
 
-// A priced holding with a zero base value means the FX conversion failed, not that it's worthless.
+// A holding with a value but a zero base value means the FX conversion failed, not that it's worthless.
 const getBaseMarketValue = ({ holding }: { holding: HoldingModel }) => {
   if (!holding.refMarketValue) return null;
   const value = Number(holding.refMarketValue);

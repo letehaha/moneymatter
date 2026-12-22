@@ -1,5 +1,5 @@
 import { type FormattedCategory } from '@/common/types';
-import { findFormattedCategoryById } from '@/stores/categories/helpers';
+import { findFormattedCategoryById, getArchivedCategoryIds } from '@/stores/categories/helpers';
 import { type RecordId } from '@bt/shared/types';
 
 import { type DraggedCategory, categoryDropError } from './can-drop-category';
@@ -18,7 +18,8 @@ const NEW_CATEGORY_STUB: DraggedCategory = { id: '' as RecordId, parentId: null,
  * the same graph and cannot disagree. Invalid parents are hidden rather than disabled; the
  * picker shows a standing hint about the omissions instead. A node that fails is skipped
  * together with its subtree: descendants of the moved category are invalid themselves, and
- * depth conflicts only get worse further down.
+ * depth conflicts only get worse further down. Archived parents are left out too, since
+ * anything placed under them is archived, but the current parent always stays listed.
  */
 export const buildParentOptions = ({
   categoryId,
@@ -30,6 +31,7 @@ export const buildParentOptions = ({
   maxNesting: number;
 }): ParentOption[] => {
   const dragged = (categoryId && findFormattedCategoryById(tree, categoryId)) || NEW_CATEGORY_STUB;
+  const archivedIds = getArchivedCategoryIds({ categories: tree });
   const options: ParentOption[] = [{ kind: 'top-level' }];
 
   const visit = (nodes: FormattedCategory[], depth: number) => {
@@ -38,7 +40,9 @@ export const buildParentOptions = ({
 
       if (error !== null && error !== 'current-parent') continue;
 
-      options.push({ kind: 'category', category: node, depth });
+      if (error === 'current-parent' || !archivedIds.has(node.id)) {
+        options.push({ kind: 'category', category: node, depth });
+      }
 
       visit(node.subCategories, depth + 1);
     }

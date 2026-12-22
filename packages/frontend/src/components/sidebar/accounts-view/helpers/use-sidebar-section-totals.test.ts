@@ -5,6 +5,8 @@ import { ref } from 'vue';
 import { useSidebarSectionTotals } from './use-sidebar-section-totals';
 
 const mockActiveAccounts = ref<AccountModel[]>([]);
+const mockIsAccountsError = ref(false);
+const mockAccountGroups = ref<{ id: string; accounts: AccountModel[]; childGroups: [] }[]>([]);
 const mockUserSettings = ref<{
   includeSharedAccountsInSidebarTotal?: boolean;
   sidebarSections?: Partial<SidebarSectionsConfig>;
@@ -16,7 +18,11 @@ vi.mock('pinia', async (importOriginal) => ({
 }));
 
 vi.mock('@/stores', () => ({
-  useAccountsStore: () => ({ activeAccounts: mockActiveAccounts, isAccountsFetched: ref(true) }),
+  useAccountsStore: () => ({
+    activeAccounts: mockActiveAccounts,
+    isAccountsFetched: ref(true),
+    isAccountsError: mockIsAccountsError,
+  }),
   useCurrenciesStore: () => ({ baseCurrency: ref({ currency: { code: 'USD' } }) }),
 }));
 
@@ -25,7 +31,7 @@ vi.mock('@/composable/data-queries/user-settings', () => ({
 }));
 
 vi.mock('@/composable/data-queries/account-groups', () => ({
-  useAccountGroupsQuery: () => ({ data: ref([]), isLoading: ref(false) }),
+  useAccountGroupsQuery: () => ({ data: mockAccountGroups, isLoading: ref(false) }),
 }));
 
 vi.mock('@/composable/data-queries/loans', () => ({ useLoans: () => ({ data: ref([]) }) }));
@@ -63,6 +69,8 @@ const makeAccount = ({
 describe('useSidebarSectionTotals', () => {
   beforeEach(() => {
     mockActiveAccounts.value = [];
+    mockIsAccountsError.value = false;
+    mockAccountGroups.value = [];
     mockUserSettings.value = {};
   });
 
@@ -78,6 +86,25 @@ describe('useSidebarSectionTotals', () => {
     const { accountsWithoutGroups } = useSidebarSectionTotals();
 
     expect(accountsWithoutGroups.value.map((account) => account.id)).toEqual(['checking', 'card']);
+  });
+
+  it('shows the bank section only when it has accounts or groups, or accounts failed to load', () => {
+    const { bankVisible } = useSidebarSectionTotals();
+    expect(bankVisible.value).toBe(false);
+
+    mockActiveAccounts.value = [makeAccount({ id: 'car', accountCategory: ACCOUNT_CATEGORIES.vehicle })];
+    expect(bankVisible.value).toBe(false);
+
+    mockActiveAccounts.value = [makeAccount({ id: 'checking', accountCategory: ACCOUNT_CATEGORIES.general })];
+    expect(bankVisible.value).toBe(true);
+
+    mockActiveAccounts.value = [];
+    mockAccountGroups.value = [{ id: 'group', accounts: [], childGroups: [] }];
+    expect(bankVisible.value).toBe(true);
+
+    mockAccountGroups.value = [];
+    mockIsAccountsError.value = true;
+    expect(bankVisible.value).toBe(true);
   });
 
   it('leaves opted-out shared assets and vehicles out of their totals', () => {

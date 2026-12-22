@@ -216,13 +216,17 @@ describe('Suggested budget lines', () => {
       }
     });
 
-    it('skips a deleted template category', async () => {
-      const rent = findCategory({ categories: await helpers.getCategoriesList(), parentKey: 'housing', key: 'rent' });
+    it('skips deleted and archived template categories', async () => {
+      const categories = await helpers.getCategoriesList();
+      const rent = findCategory({ categories, parentKey: 'housing', key: 'rent' });
+      const food = findCategory({ categories, parentKey: null, key: 'food' });
       await helpers.deleteCustomCategory({ categoryId: rent.id });
+      await helpers.editCustomCategory({ categoryId: food.id, isArchived: true, raw: true });
 
       const { lines } = await helpers.createBudgetPlan({ payload: { withSuggestedLines: true }, raw: true });
 
-      expect(lines).toHaveLength(7);
+      // The template has two subcategories of food.
+      expect(lines).toHaveLength(5);
       expect(lines.flatMap((line) => line.categoryIds)).not.toContain(rent.id);
     });
 
@@ -408,7 +412,7 @@ describe('Suggested budget lines', () => {
   });
 
   describe('GET /budget-plans/suggestion-context', () => {
-    it('ranks the top-level categories with spending by monthly average', async () => {
+    it('ranks the top-level categories with spending by monthly average, leaving archived ones out', async () => {
       const { attached, rent, groceries, hobby } = await seedHistory();
 
       const context = await helpers.getBudgetSuggestionContext({ accountIds: attached.id, raw: true });
@@ -421,6 +425,17 @@ describe('Suggested budget lines', () => {
           { id: hobby.id, monthlyAvg: 8.33 },
         ],
       });
+
+      await helpers.editCustomCategory({ categoryId: hobby.id, isArchived: true, raw: true });
+      const withoutArchived = await helpers.getBudgetSuggestionContext({ accountIds: attached.id, raw: true });
+      expect(withoutArchived.categories.map(({ id }) => id)).toEqual([groceries.parentId, rent.parentId]);
+
+      const { lines } = await helpers.createBudgetPlan({
+        payload: { accountIds: [attached.id], withSuggestedLines: true },
+        raw: true,
+      });
+      expect(lines).toHaveLength(3);
+      expect(lines.flatMap((line) => line.categoryIds)).not.toContain(hobby.id);
     });
 
     it('offers the starter choices when the accounts have no spending', async () => {

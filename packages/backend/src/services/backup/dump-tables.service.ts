@@ -128,7 +128,7 @@ async function dumpTable({
 }
 
 /**
- * Securities referenced by the user's holdings, investment transactions and
+ * Catalog securities referenced by the user's holdings, investment transactions and
  * watchlist items (the owner-scoped tables carrying a `securityId`). Identity only — restore
  * resolves-or-creates by natural key. Prices are not dumped: derived market data
  * the instance refetches, never trusted from an uploaded backup.
@@ -164,7 +164,7 @@ async function dumpReferenceFiles({ resolver }: { resolver: ScopeResolver }): Pr
   }
 
   const securities = securityIds.length
-    ? await Securities.findAll({ where: { id: { [Op.in]: securityIds } }, raw: true })
+    ? await Securities.findAll({ where: { id: { [Op.in]: securityIds }, ownerUserId: null }, raw: true })
     : [];
 
   return [{ path: 'reference/securities.json', rows: securities.length, buffer: toBuffer({ value: securities }) }];

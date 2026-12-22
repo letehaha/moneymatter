@@ -21,6 +21,8 @@ export interface EmbeddedCategoryModel {
   userId: number;
   /** Opt-in: AI categorization also adds the category's default tags to the rows it assigns this category. */
   applyDefaultTagsOnAiCategorization: boolean;
+  /** The category's own flag. Subcategories of an archived category count as archived too, whatever theirs says. */
+  isArchived: boolean;
 }
 
 /** A category as the categories endpoints return it; the embedded form carries no tag rule. */
@@ -40,7 +42,7 @@ export type CreateCategoryBody = {
 export type CreateCategoryResponse = CategoryModel;
 
 export type EditCategoryBody = Partial<
-  Pick<CategoryModel, 'name' | 'color' | 'icon' | 'parentId' | 'applyDefaultTagsOnAiCategorization'>
+  Pick<CategoryModel, 'name' | 'color' | 'icon' | 'parentId' | 'applyDefaultTagsOnAiCategorization' | 'isArchived'>
 > & {
   defaultTagIds?: string[];
 };

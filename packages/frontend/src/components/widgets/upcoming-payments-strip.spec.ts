@@ -1,5 +1,6 @@
 import type { SubscriptionListItem } from '@/api/subscriptions';
 import {
+  type RecordId,
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_PERIOD_STATUSES,
@@ -114,7 +115,7 @@ describe('components/widgets/upcoming-payments-strip', () => {
       sub({
         nextDueDate: '2026-10-10',
         currentPeriod: {
-          id: 'p1',
+          id: 'p1' as RecordId,
           dueDate: '2026-10-10',
           nominalDueDate: '2026-10-10',
           status: SUBSCRIPTION_PERIOD_STATUSES.overdue,
@@ -140,7 +141,7 @@ describe('components/widgets/upcoming-payments-strip', () => {
         secondAnchorDay: 17,
         weekendShift: SUBSCRIPTION_WEEKEND_SHIFTS.after,
         currentPeriod: {
-          id: 'p1',
+          id: 'p1' as RecordId,
           dueDate: '2026-10-05',
           nominalDueDate: '2026-10-03',
           status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
@@ -157,7 +158,7 @@ describe('components/widgets/upcoming-payments-strip', () => {
         nextDueDate: '2026-10-05',
         frequency: SUBSCRIPTION_FREQUENCIES.monthly,
         currentPeriod: {
-          id: 'p1',
+          id: 'p1' as RecordId,
           dueDate: '2026-10-05',
           nominalDueDate: '2026-10-10',
           status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,
@@ -175,7 +176,7 @@ describe('components/widgets/upcoming-payments-strip', () => {
           nextDueDate: '2027-02-15',
           frequency: SUBSCRIPTION_FREQUENCIES.weekly,
           currentPeriod: {
-            id: 'p1',
+            id: 'p1' as RecordId,
             dueDate: '2027-02-15',
             nominalDueDate: '2027-02-15',
             status: SUBSCRIPTION_PERIOD_STATUSES.upcoming,

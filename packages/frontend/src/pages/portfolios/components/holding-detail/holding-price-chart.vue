@@ -31,6 +31,10 @@ const props = defineProps<{
   currencyCode: string;
   series: { buys: boolean; sells: boolean; averageCost: boolean };
   height: number;
+  /** yyyy-MM-dd. Marks the last price, and extends it to this day with a dashed line to show it is still in use. */
+  heldUntil?: string;
+  /** For prices with more decimals than their currency. */
+  formatClose?: (params: { amount: number }) => string;
 }>();
 
 const { t } = useI18n();
@@ -56,8 +60,9 @@ const { updateTooltipPosition } = useChartTooltipPosition({ containerRef, toolti
 
 const visibleTrades = computed(() => {
   const first = props.points[0]?.date;
-  const last = props.points.at(-1)?.date;
-  if (!first || !last) return [];
+  const lastPoint = props.points.at(-1)?.date;
+  if (!first || !lastPoint) return [];
+  const last = props.heldUntil && props.heldUntil > lastPoint ? props.heldUntil : lastPoint;
   return props.trades.filter(
     (trade) =>
       trade.date >= first &&
@@ -98,10 +103,9 @@ const renderChart = () => {
   const showAverageCost = props.series.averageCost && props.averageCost !== null && props.averageCost > 0;
 
   const dates = points.map((point) => parseISO(point.date));
-  const xScale = d3
-    .scaleTime()
-    .domain(d3.extent(dates) as [Date, Date])
-    .range([0, innerWidth]);
+  const heldUntil = props.heldUntil && props.heldUntil > points.at(-1)!.date ? parseISO(props.heldUntil) : null;
+  const endDate = heldUntil ?? dates.at(-1)!;
+  const xScale = d3.scaleTime().domain([dates[0]!, endDate]).range([0, innerWidth]);
 
   const yScale = buildLinearScale({
     values: [
@@ -149,7 +153,7 @@ const renderChart = () => {
       axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', FONT_SIZE);
     });
 
-  const spanDays = Math.max(1, differenceInCalendarDays(dates.at(-1)!, dates[0]!));
+  const spanDays = Math.max(1, differenceInCalendarDays(endDate, dates[0]!));
   g.append('g')
     .attr('transform', `translate(0,${innerHeight})`)
     .call(
@@ -226,6 +230,22 @@ const renderChart = () => {
         .y((point) => yScale(point.close))
         .curve(d3.curveMonotoneX),
     );
+
+  if (props.heldUntil) {
+    const lastX = xScale(dates.at(-1)!);
+    const lastY = yScale(points.at(-1)!.close);
+    if (heldUntil) {
+      g.append('line')
+        .attr('x1', lastX)
+        .attr('x2', innerWidth)
+        .attr('y1', lastY)
+        .attr('y2', lastY)
+        .attr('stroke', colors.text)
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', '4,5');
+    }
+    g.append('circle').attr('cx', lastX).attr('cy', lastY).attr('r', 4).attr('fill', colors.primary);
+  }
 
   const hoverLine = g
     .append('line')
@@ -332,6 +352,7 @@ watch(
     () => ({ ...props.series }),
     () => props.currencyCode,
     () => props.height,
+    () => props.heldUntil,
     locale,
     themeSignature,
     areAmountsHidden,
@@ -358,13 +379,13 @@ watch(
           :key="trade.id"
           :color="isBuy({ trade }) ? 'var(--app-income-color)' : 'var(--app-expense-color)'"
           :label="isBuy({ trade }) ? $t('portfolioHolding.chart.buy') : $t('portfolioHolding.chart.sell')"
-          :value="`${formatQuantity({ quantity: trade.quantity })} × ${formatMoney({ amount: trade.price })}`"
+          :value="`${formatQuantity({ quantity: trade.quantity })} × ${(formatClose ?? formatMoney)({ amount: trade.price })}`"
         />
         <ChartTooltipRow
           v-if="closeByDate.has(tooltip.day.date)"
           color="var(--primary)"
           :label="$t('portfolioHolding.chart.close')"
-          :value="formatMoney({ amount: closeByDate.get(tooltip.day.date)! })"
+          :value="(formatClose ?? formatMoney)({ amount: closeByDate.get(tooltip.day.date)! })"
         />
         <ChartTooltipDivider />
         <template v-if="tooltip.day.kind === 'both'">
@@ -391,7 +412,7 @@ watch(
         <ChartTooltipRow
           color="var(--primary)"
           :label="$t('portfolioHolding.chart.close')"
-          :value="formatMoney({ amount: tooltip.point.close })"
+          :value="(formatClose ?? formatMoney)({ amount: tooltip.point.close })"
         />
       </ChartTooltip>
     </div>

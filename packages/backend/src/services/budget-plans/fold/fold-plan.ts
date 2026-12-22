@@ -132,9 +132,9 @@ export const lineOwnerResolver = ({
   membership,
   byId,
 }: {
-  membership: FoldLineCategory[];
+  membership: Pick<FoldLineCategory, 'lineId' | 'categoryId'>[];
   byId: Map<string, FoldCategory>;
-}): ((categoryId: string) => string | null) => {
+}): ((categoryId: string | null) => string | null) => {
   // Ties on one membership category go to the smallest line id; nearest
   // ancestor wins across categories, which is what a re-parent needs.
   const holders = new Map<string, string>();
@@ -144,12 +144,34 @@ export const lineOwnerResolver = ({
   }
 
   return (categoryId) => {
+    if (categoryId === null) return null;
     for (const id of [categoryId, ...getAncestorIds({ categoryId, byId })]) {
       const owner = holders.get(id);
       if (owner !== undefined) return owner;
     }
     return null;
   };
+};
+
+/**
+ * Maps a category no line holds to the root it shows under in `unbudgeted`, or `null` when it stays out.
+ * `activity` must be the category's whole period total: its income offsets its own spending only,
+ * never another category's under the same root.
+ */
+export const unbudgetedRootResolver = ({
+  ignoredCategoryIds,
+  categories,
+  byId,
+}: {
+  ignoredCategoryIds: readonly string[];
+  categories: FoldCategory[];
+  byId: Map<string, FoldCategory>;
+}): ((total: Pick<FoldActivityRow, 'categoryId' | 'activity'>) => string | null) => {
+  const rootOf = createRootCategoryResolver({ byId });
+  const ignored = new Set(expandCategoryIdsWithDescendants({ categoryIds: [...ignoredCategoryIds], categories, byId }));
+
+  return ({ categoryId, activity }) =>
+    categoryId === null || activity >= 0 || ignored.has(categoryId) ? null : rootOf(categoryId);
 };
 
 interface LineState {
@@ -188,10 +210,7 @@ export const foldPlan = ({
   explicitFutureOnly?: boolean;
 }): FoldedPeriodView[] => {
   const byId = new Map(categories.map((category) => [category.id, category]));
-  const rootOf = createRootCategoryResolver({ byId });
-  const ignored = new Set(
-    expandCategoryIdsWithDescendants({ categoryIds: [...plan.ignoredCategoryIds], categories, byId }),
-  );
+  const unbudgetedRootOf = unbudgetedRootResolver({ ignoredCategoryIds: plan.ignoredCategoryIds, categories, byId });
 
   const rowByKey = new Map(assignments.map((row) => [`${row.periodId}:${row.lineId}`, row]));
   const activityByPeriod = new Map<string, FoldActivityRow[]>();
@@ -213,7 +232,7 @@ export const foldPlan = ({
     const unbudgetedByRoot = new Map<string, number>();
     const uncovered = { income: 0, spending: 0 };
     for (const row of activityByPeriod.get(period.id) ?? []) {
-      const owner = row.categoryId === null ? null : ownerOf(row.categoryId);
+      const owner = ownerOf(row.categoryId);
 
       if (owner !== null) {
         lineActivity.set(owner, (lineActivity.get(owner) ?? 0) + row.activity);
@@ -222,11 +241,9 @@ export const foldPlan = ({
       if (row.activity >= 0) uncovered.income += row.activity;
       else uncovered.spending += row.activity;
 
-      // Negative leaves are filtered before the roll-up, so uncovered income
-      // cannot hide uncovered spending under the same root. Ignored categories still count in `uncovered`.
-      if (row.categoryId === null || row.activity >= 0 || ignored.has(row.categoryId)) continue;
-
-      const rootId = rootOf(row.categoryId);
+      // Ignored categories still count in `uncovered`.
+      const rootId = unbudgetedRootOf(row);
+      if (rootId === null) continue;
       unbudgetedByRoot.set(rootId, (unbudgetedByRoot.get(rootId) ?? 0) + row.activity);
     }
 

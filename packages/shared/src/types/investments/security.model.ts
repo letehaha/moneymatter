@@ -1,9 +1,11 @@
+import type { EntityLogoFields } from '../entity-logo';
 import { ASSET_CLASS, SECURITY_PROVIDER, SECURITY_TYPE } from './enums';
 import { HoldingModel } from './holding.model';
 import { InvestmentTransactionModel } from './investment-transaction.model';
 import { SecurityPricingModel } from './security-pricing.model';
 
-export interface SecurityModel {
+/** The `EntityLogoFields` hold the logo a user picked for their custom security; null on catalog rows. */
+export interface SecurityModel extends EntityLogoFields {
   id: string;
   /**
    * The name of the security, typically the official name of the stock, bond,

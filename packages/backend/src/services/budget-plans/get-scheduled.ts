@@ -8,9 +8,7 @@ import Accounts from '@models/accounts.model';
 import BudgetPlanAccounts from '@models/budget-plan-accounts.model';
 import BudgetPlans from '@models/budget-plans.model';
 import Payees from '@models/payees.model';
-import Subscriptions from '@models/subscriptions.model';
 import { findTransactions } from '@models/transactions-query';
-import { scheduleInclude } from '@services/subscriptions/get-upcoming-payments';
 import { convertOccurrences, getRecurringOccurrences } from '@services/subscriptions/recurring-occurrences';
 import { Op } from 'sequelize';
 
@@ -44,16 +42,12 @@ export const planAccountIds = async ({ plan }: { plan: BudgetPlans }): Promise<s
     })
   ).map((row) => row.accountId);
 
-export const findPlanSubscriptions = ({ plan, accountIds }: { plan: BudgetPlans; accountIds: string[] }) =>
-  Subscriptions.findAll({
-    where: {
-      userId: plan.userId,
-      isActive: true,
-      expectedAmount: { [Op.ne]: null },
-      accountId: { [Op.or]: [{ [Op.in]: accountIds }, { [Op.is]: null }] },
-    },
-    include: scheduleInclude,
-  });
+export const planSubscriptionsWhere = ({ plan, accountIds }: { plan: BudgetPlans; accountIds: string[] }) => ({
+  userId: plan.userId,
+  isActive: true,
+  expectedAmount: { [Op.ne]: null },
+  [Op.or]: [{ accountId: { [Op.in]: accountIds } }, { accountId: null, categoryId: { [Op.ne]: null } }],
+});
 
 /**
  * Subscription occurrences and planned transactions dated in the period, from
@@ -86,8 +80,6 @@ export const getScheduled = async ({
     planAccountIds({ plan }),
     loadLineOwnerResolver({ plan, start }),
   ]);
-  const lineOfCategory = ({ categoryId }: { categoryId: string | null }) =>
-    categoryId === null ? null : lineOf(categoryId);
 
   const plannedNearby = await findTransactions({
     planned: 'only',
@@ -123,7 +115,7 @@ export const getScheduled = async ({
     await convertOccurrences({
       userId: plan.userId,
       occurrences: occurrences.filter(({ accountId, categoryId }) =>
-        accountId === null ? lineOfCategory({ categoryId }) !== null : attachedAccountIds.has(accountId),
+        accountId === null ? lineOf(categoryId) !== null : attachedAccountIds.has(accountId),
       ),
       timezone,
       quoteCode: plan.currencyCode,
@@ -138,7 +130,7 @@ export const getScheduled = async ({
       currencyCode: occurrence.currencyCode,
       nativeAmount: signed({ amount: occurrence.amount, type: occurrence.transactionType }).toNumber(),
       categoryId: occurrence.categoryId,
-      lineId: lineOfCategory({ categoryId: occurrence.categoryId }),
+      lineId: lineOf(occurrence.categoryId),
       accountId: occurrence.accountId,
     }),
   );
@@ -153,7 +145,7 @@ export const getScheduled = async ({
       currencyCode: tx.currencyCode,
       nativeAmount: signed({ amount: tx.amount, type: tx.transactionType }).toNumber(),
       categoryId: tx.categoryId,
-      lineId: lineOfCategory({ categoryId: tx.categoryId }),
+      lineId: lineOf(tx.categoryId),
       accountId: tx.accountId,
     }),
   );

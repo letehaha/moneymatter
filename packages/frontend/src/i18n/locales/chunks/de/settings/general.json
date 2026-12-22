@@ -2,11 +2,11 @@
   "settings": {
     "general": {
       "sections": {
-        "budget": "Budget and balances",
-        "categories": "Categories",
-        "transactions": "Transactions",
-        "accounts": "Account lists",
-        "other": "Other"
+        "budget": "Budget und Kontostände",
+        "categories": "Kategorien",
+        "transactions": "Transaktionen",
+        "accounts": "Kontolisten",
+        "other": "Sonstiges"
       },
       "creditLimit": {
         "label": "Kreditlimits im Kontostand berücksichtigen",
@@ -21,11 +21,11 @@
         "successNotification": "Beginn des Abrechnungszyklus aktualisiert"
       },
       "timezone": {
-        "label": "Timezone",
-        "description": "Decides which day bank-synced and manual transactions, reminders and analytics fall on.",
-        "placeholder": "Select a timezone",
-        "successNotification": "Timezone updated",
-        "errorNotification": "Couldn't update the timezone"
+        "label": "Zeitzone",
+        "description": "Legt fest, auf welchen Tag synchronisierte Banktransaktionen, manuelle Transaktionen, Erinnerungen und Auswertungen fallen.",
+        "placeholder": "Zeitzone auswählen",
+        "successNotification": "Zeitzone aktualisiert",
+        "errorNotification": "Zeitzone konnte nicht aktualisiert werden"
       },
       "unrealizedLossAlert": {
         "label": "Warnungen vor nicht realisierten Verlusten",
@@ -119,9 +119,9 @@
         "errorNotification": "Einstellung für anstehende Transaktionen konnte nicht aktualisiert werden"
       },
       "forceIncludeScheduled": {
-        "label": "Include scheduled transactions in all widgets",
-        "description": "Dashboard widgets count planned transactions and recurring payments. Spending pace keeps its own setting.",
-        "successNotification": "Setting saved"
+        "label": "Geplante Transaktionen in allen Widgets einbeziehen",
+        "description": "Dashboard-Widgets zählen geplante Transaktionen und wiederkehrende Zahlungen. Das Ausgabentempo behält seine eigene Einstellung.",
+        "successNotification": "Einstellung gespeichert"
       },
       "transactionFields": {
         "label": "Optionale Transaktionsfelder",
@@ -160,12 +160,12 @@
       }
     },
     "transactions": {
-      "title": "Transactions & budgets",
-      "description": "Defaults for new transactions, categories and budget periods."
+      "title": "Transaktionen & Budgets",
+      "description": "Standardwerte für neue Transaktionen, Kategorien und Budgetzeiträume."
     },
     "bankSync": {
-      "title": "Bank sync",
-      "description": "How transactions from connected banks are imported and matched."
+      "title": "Banksynchronisierung",
+      "description": "Wie Transaktionen von verbundenen Banken importiert und abgeglichen werden."
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -191,8 +191,8 @@
           "description": "Wenn jemand ein Konto, einen Tracker oder einen Haushalt mit dir teilt."
         },
         "appUpdates": {
-          "label": "App updates",
-          "description": "What's new after each release."
+          "label": "App-Updates",
+          "description": "Was nach jeder Version neu ist."
         }
       }
     }

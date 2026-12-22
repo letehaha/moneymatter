@@ -1,7 +1,12 @@
 import type { RecordId } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 
-import { expandCategoryIdsWithDescendants, getAncestorIds, getRootCategoryId } from './category-hierarchy';
+import {
+  excludeArchivedCategories,
+  expandCategoryIdsWithDescendants,
+  getAncestorIds,
+  getRootCategoryId,
+} from './category-hierarchy';
 import { AccessibleCategoryInfo } from './get-accessible-category-map.service';
 
 const makeCat = (id: string, parentId: string | null): AccessibleCategoryInfo => ({
@@ -23,6 +28,19 @@ const categories: AccessibleCategoryInfo[] = [
 ];
 
 const byId = new Map<string, AccessibleCategoryInfo>(categories.map((cat) => [cat.id, cat]));
+
+describe('excludeArchivedCategories', () => {
+  const activeIds = (archivedIds: string[]) =>
+    excludeArchivedCategories({
+      categories: categories.map((cat) => ({ ...cat, isArchived: archivedIds.includes(cat.id) })),
+    }).map((cat) => cat.id as string);
+
+  it('drops an archived category with its whole subtree and keeps the rest', () => {
+    expect(activeIds([])).toHaveLength(categories.length);
+    expect(activeIds(['root'])).toEqual(['other', 'leaf', 'mid']);
+    expect(activeIds(['grandchild', 'mid'])).toEqual(['root', 'child', 'other']);
+  });
+});
 
 describe('getRootCategoryId', () => {
   it('walks a leaf up to its root', () => {

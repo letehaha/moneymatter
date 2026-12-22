@@ -15,6 +15,7 @@ import type {
   RefundTargetInput,
   TransactionLocation,
   TransactionPaymentPart,
+  TransactionTransferTarget,
 } from '@bt/shared/types';
 import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import { toUtcDateString } from '@common/utils/date';
@@ -96,6 +97,8 @@ export interface TransactionApiResponse {
   plannedMerge: { mergedAt: string } | null;
   /** Set while a bank transaction is merged into this row the user typed by hand; Unmatch splits them. */
   manualMatch: { matchedAt: string } | null;
+  /** Sent only when true: the row corrects the account's balance. */
+  isBalanceAdjustment?: boolean;
   /** List and detail reads: a balance adjustment the server refuses to edit or delete. */
   isLockedBalanceAdjustment?: boolean;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -143,6 +146,7 @@ export interface TransactionApiResponse {
   paymentParts?: TransactionPaymentPart[];
   /** Lists that hide the legs: the whole payment's sum, on its main row. */
   paymentTotal?: number;
+  transferTarget?: TransactionTransferTarget | null;
 }
 
 // ============================================================================
@@ -303,6 +307,7 @@ export function serializeTransaction(
     refundedAmount?: Money;
     matchedAmount?: Money | null;
     matchedRefAmount?: Money | null;
+    transferTarget?: TransactionTransferTarget | null;
   },
 ): TransactionApiResponse {
   // Aliased literal: a plain property on raw rows, dataValues-only on model instances.
@@ -378,6 +383,7 @@ export function serializeTransaction(
     // `canEdit` is omitted on paths that don't compute it (write returns, internal
     // fetches). Property-existence check so an explicit `false` survives serialization.
     ...('canEdit' in tx ? { canEdit: tx.canEdit ?? false } : {}),
+    ...(tx.externalData?.balanceAdjustment === true && { isBalanceAdjustment: true }),
     ...('isLockedBalanceAdjustment' in tx && { isLockedBalanceAdjustment: Boolean(tx.isLockedBalanceAdjustment) }),
     ...(hasAttachments !== undefined && { hasAttachments }),
     ...('matchedAmount' in tx && {
@@ -393,6 +399,7 @@ export function serializeTransaction(
       })),
     }),
     ...(tx.paymentTotal && { paymentTotal: moneyToApiDecimal(tx.paymentTotal) }),
+    ...('transferTarget' in tx && { transferTarget: tx.transferTarget ?? null }),
   };
 }
 

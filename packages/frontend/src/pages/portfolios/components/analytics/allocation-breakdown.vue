@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { SECURITY_TYPE_LABEL_KEYS } from '@/common/const/security-type-labels';
 import { formatShare } from '@/common/utils/percentage';
-import { getSecurityLogoUrl, type SecurityLogoSource } from '@/common/utils/security-logo-url';
+import { hasSecurityLogo, type SecurityLogoSource } from '@/common/utils/security-logo-url';
 import { ChartTooltip, ChartTooltipRow } from '@/components/common/charts/chart-tooltip';
 import CurrencyIcon from '@/components/common/currency-icon.vue';
 import SecurityLogo from '@/components/common/security-logo.vue';
@@ -13,7 +14,6 @@ import {
   type PortfolioAllocationEntryModel,
   type PortfolioAllocationModel,
   type PortfolioAnalyticsHoldingModel,
-  SECURITY_TYPE,
 } from '@bt/shared/types/investments';
 import { useResizeObserver } from '@vueuse/core';
 import * as d3 from 'd3';
@@ -52,16 +52,10 @@ const groupingItems = computed(() => [
   { value: 'byCurrency', label: t('portfolioDetail.analytics.allocation.byCurrency') },
 ]);
 
-const securityTypeLabels = computed<Record<SECURITY_TYPE | typeof ALLOCATION_CASH_KEY, string>>(() => ({
-  [SECURITY_TYPE.stock]: t('portfolioDetail.analytics.securityTypes.stock'),
-  [SECURITY_TYPE.etf]: t('portfolioDetail.analytics.securityTypes.etf'),
-  [SECURITY_TYPE.mutual_fund]: t('portfolioDetail.analytics.securityTypes.mutualFund'),
-  [SECURITY_TYPE.bond]: t('portfolioDetail.analytics.securityTypes.bond'),
-  [SECURITY_TYPE.crypto]: t('portfolioDetail.analytics.securityTypes.crypto'),
-  [SECURITY_TYPE.option]: t('portfolioDetail.analytics.securityTypes.option'),
-  [SECURITY_TYPE.other]: t('portfolioDetail.analytics.securityTypes.other'),
-  [ALLOCATION_CASH_KEY]: t('portfolioDetail.analytics.securityTypes.cash'),
-}));
+const securityTypeLabelKeys = {
+  ...SECURITY_TYPE_LABEL_KEYS,
+  [ALLOCATION_CASH_KEY]: 'portfolioDetail.analytics.securityTypes.cash',
+};
 
 const holdingNames = computed(() => new Map(props.holdings.map(({ securityId, name }) => [securityId, name])));
 
@@ -77,7 +71,7 @@ type TileIcon = { currencyCode: string } | { security: SecurityLogoSource };
 const iconFor = ({ key }: { key: string }): TileIcon | undefined => {
   if (grouping.value === 'byCurrency') return { currencyCode: key };
   const security = grouping.value === 'byHolding' ? props.logoSources.get(key) : undefined;
-  return security && getSecurityLogoUrl(security) ? { security } : undefined;
+  return security && hasSecurityLogo(security) ? { security } : undefined;
 };
 
 interface Tile {
@@ -92,7 +86,7 @@ interface Tile {
 const tiles = computed<Tile[]>(() => {
   const entries: { key: string; label: string; value: string; weight: string }[] =
     grouping.value === 'bySecurityType'
-      ? props.allocation.bySecurityType.map((entry) => ({ ...entry, label: securityTypeLabels.value[entry.key] }))
+      ? props.allocation.bySecurityType.map((entry) => ({ ...entry, label: t(securityTypeLabelKeys[entry.key]) }))
       : props.allocation[grouping.value].map((entry) => ({ ...entry, label: labelFor({ entry }) }));
   const colors = buildColorMap({ keys: entries.map(({ key }) => key) });
 

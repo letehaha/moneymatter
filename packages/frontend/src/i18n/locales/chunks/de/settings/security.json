@@ -3,7 +3,7 @@
     "security": {
       "title": "Sicherheitseinstellungen",
       "description": "Verwalte deine Anmeldemethoden, aktiven Sitzungen und dein Passwort",
-      "loadError": "Couldn't load your sign-in details.",
+      "loadError": "Deine Anmeldedaten konnten nicht geladen werden.",
       "tabs": {
         "loginMethods": "Anmeldemethoden",
         "activeSessions": "Aktive Sitzungen",
@@ -62,7 +62,7 @@
         "noSessions": "Keine aktiven Sitzungen gefunden",
         "loadError": "Deine aktiven Sitzungen konnten nicht geladen werden.",
         "revokeAllButton": "Aus allen anderen Sitzungen abmelden",
-        "revokeButton": "Sign out this session",
+        "revokeButton": "Diese Sitzung beenden",
         "deviceTypes": {
           "unknownDevice": "Unbekanntes Gerät",
           "unknownBrowser": "Unbekannter Browser"
@@ -332,7 +332,7 @@
     },
     "backup": {
       "title": "Backup",
-      "description": "Download, restore and schedule backups of all your data."
+      "description": "Lade Backups aller deiner Daten herunter, stelle sie wieder her und plane sie."
     }
   }
 }

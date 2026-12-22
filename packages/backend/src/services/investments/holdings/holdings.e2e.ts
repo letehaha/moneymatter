@@ -160,8 +160,14 @@ describe('Investment holdings', () => {
         'exchangeAcronym',
         'exchangeName',
         'id',
+        'logoColor',
+        'logoDomain',
+        'logoIcon',
+        'logoImageId',
+        'logoInitials',
         'logoUrl',
         'name',
+        'providerName',
         'symbol',
       ]);
       expect(holding!.security).toMatchObject({ id: vooSecurity.id, symbol: 'VOO', name: 'Vanguard S&P 500 ETF' });

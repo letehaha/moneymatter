@@ -1,94 +1,94 @@
 {
   "featureTour": {
-    "title": "What you can do with MoneyMatter",
-    "description": "A quick tour of the main features",
-    "position": "{current} of {total}",
-    "back": "Back",
-    "next": "Next",
-    "finish": "Get started",
-    "sidebarToggle": "Show in sidebar",
-    "sidebarHint": "You hid this section during setup. Turn it on to add it back to the sidebar. You can change it any time in Settings → Appearance.",
+    "title": "Was du mit MoneyMatter machen kannst",
+    "description": "Ein kurzer Rundgang durch die wichtigsten Funktionen",
+    "position": "{current} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "finish": "Loslegen",
+    "sidebarToggle": "In der Seitenleiste anzeigen",
+    "sidebarHint": "Du hast diesen Bereich bei der Einrichtung ausgeblendet. Aktiviere ihn, um ihn wieder in der Seitenleiste anzuzeigen. Du kannst das jederzeit unter Einstellungen → Darstellung ändern.",
     "samples": {
       "tags": {
-        "need": "Need",
-        "want": "Want",
-        "must": "Must"
+        "need": "Benötigt",
+        "want": "Wunsch",
+        "must": "Pflicht"
       },
       "goals": {
-        "trip": "Trip to Japan",
-        "emergencyFund": "Emergency fund",
-        "laptop": "New laptop"
+        "trip": "Japanreise",
+        "emergencyFund": "Notgroschen",
+        "laptop": "Neuer Laptop"
       },
       "loans": {
-        "mortgage": "Mortgage",
-        "carLoan": "Car loan"
+        "mortgage": "Hypothek",
+        "carLoan": "Autokredit"
       },
       "assets": {
-        "apartment": "Apartment",
-        "startup": "Startup shares"
+        "apartment": "Wohnung",
+        "startup": "Startup-Anteile"
       }
     },
     "slides": {
       "dashboard": {
         "label": "Dashboard",
-        "title": "Build a dashboard that fits you",
-        "description": "Pick widgets for cash flow, spending, budgets and net worth, arrange them your way and explore trends over time."
+        "title": "Gestalte ein Dashboard, das zu dir passt",
+        "description": "Wähle Widgets für Cashflow, Ausgaben, Budgets und Nettovermögen, ordne sie nach deinen Wünschen an und entdecke Trends im Zeitverlauf."
       },
       "transactions": {
-        "label": "Bank sync and import",
-        "title": "Bring in your transactions",
-        "description": "Link your banks for automatic sync, or import CSV, OFX, bank statements and data from YNAB, Wallet or MS Money.",
-        "descriptionWithoutBanks": "Import CSV, OFX, bank statements and data from YNAB, Wallet or MS Money."
+        "label": "Bank-Sync und Import",
+        "title": "Hole deine Transaktionen herein",
+        "description": "Verknüpfe deine Banken für die automatische Synchronisierung oder importiere CSV, OFX, Kontoauszüge sowie Daten aus YNAB, Wallet oder MS Money.",
+        "descriptionWithoutBanks": "Importiere CSV, OFX, Kontoauszüge sowie Daten aus YNAB, Wallet oder MS Money."
       },
       "organize": {
-        "label": "Categories and tags",
-        "title": "Keep every record in order",
-        "description": "Sort spending with categories and tags, and set up rules that categorize new records for you."
+        "label": "Kategorien und Tags",
+        "title": "Halte jeden Eintrag in Ordnung",
+        "description": "Sortiere Ausgaben mit Kategorien und Tags und richte Regeln ein, die neue Einträge automatisch für dich kategorisieren."
       },
       "budgets": {
         "label": "Budgets",
-        "title": "Stay within your budgets",
-        "description": "Set spending limits and follow your spending pace, so you see trouble coming before you overspend."
+        "title": "Bleib in deinen Budgets",
+        "description": "Lege Ausgabenlimits fest und verfolge dein Ausgabentempo, damit du Engpässe erkennst, bevor du dein Budget überschreitest."
       },
       "goals": {
-        "label": "Savings goals",
-        "title": "Save toward what matters",
-        "description": "Set a target for a trip, a car or a safety cushion and watch your progress grow."
+        "label": "Sparziele",
+        "title": "Spare für das, was zählt",
+        "description": "Setze dir ein Ziel für eine Reise, ein Auto oder ein Sicherheitspolster und beobachte, wie dein Fortschritt wächst."
       },
       "subscriptions": {
-        "label": "Subscriptions",
-        "title": "Never miss a recurring payment",
-        "description": "Track subscriptions and planned payments, see what they cost each month and get reminded before they're due."
+        "label": "Abos",
+        "title": "Verpasse keine wiederkehrende Zahlung",
+        "description": "Behalte Abos und geplante Zahlungen im Blick, sieh ihre monatlichen Kosten und lass dich vor der Fälligkeit erinnern."
       },
       "investments": {
         "label": "Investments",
-        "title": "Follow your investments",
-        "description": "Track portfolios and holdings with up-to-date prices, returns and value history."
+        "title": "Verfolge deine Investments",
+        "description": "Verfolge Portfolios und Bestände mit aktuellen Kursen, Renditen und Wertverlauf."
       },
       "loans": {
-        "label": "Loans",
-        "title": "Pay off your debts with a plan",
-        "description": "Track loans and debts, see what they cost you in interest and when you'll pay them off."
+        "label": "Kredite",
+        "title": "Tilge deine Schulden mit einem Plan",
+        "description": "Behalte Kredite und Schulden im Blick, sieh ihre Zinskosten und wann du sie abbezahlt hast."
       },
       "net-worth": {
-        "label": "Net worth",
-        "title": "See everything you own",
-        "description": "Add property, vehicles and startup stakes to see your full net worth, with assets set against liabilities."
+        "label": "Nettovermögen",
+        "title": "Sieh alles, was du besitzt",
+        "description": "Füge Immobilien, Fahrzeuge und Startup-Beteiligungen hinzu, um dein gesamtes Nettovermögen zu sehen – Vermögenswerte gegen Verbindlichkeiten gestellt."
       },
       "fire": {
         "label": "FIRE",
-        "title": "Find out when you can retire early",
-        "description": "Project when your savings and investments let you reach financial independence."
+        "title": "Finde heraus, wann du in den Ruhestand gehen kannst",
+        "description": "Prognostiziere, wann deine Ersparnisse und Investments dir finanzielle Unabhängigkeit ermöglichen."
       },
       "ai": {
-        "label": "AI",
-        "title": "Let AI do the busywork",
-        "description": "AI categorizes your records and reads bank statements. Use your own model, or connect AI assistants through MCP."
+        "label": "KI",
+        "title": "Lass die KI die Fleißarbeit erledigen",
+        "description": "KI kategorisiert deine Einträge und liest Kontoauszüge. Nutze dein eigenes Modell oder verbinde KI-Assistenten über MCP."
       },
       "optimizations": {
-        "label": "Optimizations",
-        "title": "Keep your data clean",
-        "description": "Find transfers between your accounts, categorize leftover records with AI and reconcile balances with your bank."
+        "label": "Optimierungen",
+        "title": "Halte deine Daten sauber",
+        "description": "Finde Umbuchungen zwischen deinen Konten, kategorisiere übrige Einträge mit KI und gleiche Kontostände mit deiner Bank ab."
       }
     }
   }

@@ -20,7 +20,7 @@ import { useIncludeSharedInTotal } from './use-include-shared-in-total';
  * per-row calls instead of firing a second request each.
  */
 export const useSidebarSectionTotals = () => {
-  const { activeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
+  const { activeAccounts, isAccountsFetched, isAccountsError } = storeToRefs(useAccountsStore());
   const { data: accountGroupsData, isLoading: isGroupsLoading } = useAccountGroupsQuery({ placeholderData: [] });
   const accountGroups = computed(() => accountGroupsData.value ?? []);
 
@@ -99,6 +99,14 @@ export const useSidebarSectionTotals = () => {
 
   const { sidebarSections } = useSidebarSections();
 
+  // A failed load also leaves the lists empty, and must not read as "no accounts yet".
+  const bankVisible = computed(
+    () =>
+      isLoading.value ||
+      isAccountsError.value ||
+      accountGroups.value.length > 0 ||
+      accountsWithoutGroups.value.length > 0,
+  );
   const showPortfolios = computed(() => sidebarSections.value.portfolios);
   const venturesVisible = computed(() => sidebarSections.value.ventures && venturesCount.value > 0);
   const carsVisible = computed(() => sidebarSections.value.vehicles && carsCount.value > 0);
@@ -119,6 +127,7 @@ export const useSidebarSectionTotals = () => {
     carsTotal,
     assetsTotal,
     loansTotal,
+    bankVisible,
     showPortfolios,
     venturesVisible,
     carsVisible,

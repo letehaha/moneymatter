@@ -217,12 +217,20 @@ const confirmLabel = computed(() => {
  * reusing it and the regular flow. Without one:
  *  - No account: dialog to choose between a plain mark-paid and booking a transaction.
  *  - Bank-connected account: the same dialog, on a plain mark-paid, since the bank sync usually brings the row.
- *  - Fixed same-currency amount: book in one click, no dialog.
+ *  - Fixed same-currency amount: book in one click, no dialog, unless `alwaysConfirm` asks for the booking fields.
  *  - Variable / cross-currency amount: dialog to capture the amount.
  * A failed preview cannot rule out a linked payment, so it never books in one click:
  * the dialog opens on the booking fields instead.
  */
-async function triggerPay({ subscription, periodId }: { subscription: PayableSubscription; periodId: string }) {
+async function triggerPay({
+  subscription,
+  periodId,
+  alwaysConfirm = false,
+}: {
+  subscription: PayableSubscription;
+  periodId: string;
+  alwaysConfirm?: boolean;
+}) {
   // A second call during the preview request would overwrite the active subscription mid-flight.
   if (isPreviewLoading.value) return;
 
@@ -261,6 +269,7 @@ async function triggerPay({ subscription, periodId }: { subscription: PayableSub
     isOnBankAccount: isAccountBankLinked.value,
     hasPreview: !!preview,
     hasFixedSameCurrencyAmount: subscription.expectedAmount != null && !crossCurrency,
+    alwaysConfirm,
   });
   if (action === 'book') {
     markPaid({ id: subscription.id, periodId, createTransaction: true, time: new Date() });
@@ -311,7 +320,7 @@ defineExpose({ triggerPay, isPending });
       <template v-if="linkedPayments.length > 0">
         {{ $t('dialogs.subscriptionMarkPaid.linkedPaymentDescription', { name: activeSubscription?.name }) }}
       </template>
-      <template v-else-if="!hasAccount">
+      <template v-else-if="modeOptions.length > 1">
         {{ $t('dialogs.subscriptionMarkPaid.chooseDescription', { name: activeSubscription?.name }) }}
       </template>
       <template v-else>

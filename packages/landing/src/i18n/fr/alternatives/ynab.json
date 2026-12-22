@@ -51,7 +51,7 @@
   "Select US, Canadian, UK and EU banks. In Europe, at least one bank in each of 18 countries": "Certaines banques américaines, canadiennes, britanniques et européennes. En Europe, au moins une banque dans chacun de 18 pays",
   "On the Plus plan, through LunchFlow, SimpleFIN, Monobank, Walutomat or Akahu. LunchFlow and SimpleFIN are separate paid services": "Avec l'offre Plus, via LunchFlow, SimpleFIN, Monobank, Walutomat ou Akahu. LunchFlow et SimpleFIN sont des services payants distincts",
   "A REST API. The MCP servers listed on its API page are third-party": "Une API REST. Les serveurs MCP listés sur sa page API sont développés par des tiers",
-  "A built-in MCP server with three access levels. No public REST API": "Un serveur MCP intégré avec trois niveaux d'accès. Pas d'API REST publique",
+  "A built-in MCP server with three access levels, a Zapier integration and a small REST API for accounts, categories and transactions": "Un serveur MCP intégré avec trois niveaux d'accès, une intégration Zapier et une petite API REST pour les comptes, les catégories et les transactions",
   "Up to six people on one subscription, with edit access to the plans shared with them": "Jusqu'à six personnes sur un abonnement, avec accès en modification aux plans partagés avec elles",
   "2 seats on Essential, 5 on Plus. Read-only or write access, set per account or tracker": "2 places avec Essential, 5 avec Plus. Accès en lecture seule ou en écriture, défini par compte ou par suivi",
   "Web, iOS and Android, with offline access": "Web, iOS et Android, avec accès hors ligne",

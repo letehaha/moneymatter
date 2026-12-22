@@ -15,7 +15,7 @@ export interface SecurityPricingModel {
    * financial analysis and reporting as they represent the final price at which the security was traded
    * during the trading session.
    */
-  priceClose: string;
+  priceClose: number;
   /**
    * (Optional) The timestamp indicating the specific time the priceClose was recorded. This is particularly
    * useful when multiple price updates occur within a single day or for real-time price tracking.

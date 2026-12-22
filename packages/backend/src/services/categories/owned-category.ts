@@ -1,8 +1,10 @@
 import type { RecordId } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
-import Categories from '@models/categories.model';
+import Categories, { getCategories } from '@models/categories.model';
 import { getUserDefaultCategory } from '@models/users.model';
+
+import { isInArchive } from './category-hierarchy';
 
 export const assertCategoryOwnedByUser = async ({ userId, categoryId }: { userId: number; categoryId: string }) => {
   const category = await Categories.findOne({ where: { id: categoryId, userId }, attributes: ['id'] });
@@ -16,6 +18,19 @@ export const getOwnedUserDefaultCategoryId = async ({ userId }: { userId: number
   const id = await getUserDefaultCategory({ id: userId });
   if (!id) return null;
   return (await Categories.findOne({ where: { id, userId }, attributes: ['id'] }))?.id ?? null;
+};
+
+/** Run after a write that could archive the default category, inside its transaction so the throw rolls it back. */
+export const assertDefaultCategoryNotArchived = async ({ userId }: { userId: number }) => {
+  const [defaultCategoryId, categories] = await Promise.all([
+    getUserDefaultCategory({ id: userId }),
+    getCategories({ userId }),
+  ]);
+  const byId = new Map<string, Categories>(categories.map((category) => [category.id, category]));
+
+  if (defaultCategoryId && isInArchive({ categoryId: defaultCategoryId, byId })) {
+    throw new ValidationError({ message: t({ key: 'categories.defaultCannotBeArchived' }) });
+  }
 };
 
 /** Category to write onto a row: undefined keeps a set `categoryId`, else the owner's default when there is one. */

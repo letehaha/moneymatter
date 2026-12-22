@@ -39,6 +39,27 @@ export const expandCategoryIds = ({
   return [...new Set(categoryIds.flatMap((id) => [id, ...(descendantsById.get(id) ?? [])]))];
 };
 
+/** A root's own subtree, minus what budget lines hold and what the plan ignores. */
+export const unbudgetedCategoryIds = ({
+  rootId,
+  lines,
+  ignoredCategoryIds,
+  categories,
+}: {
+  rootId: string;
+  lines: Pick<BudgetPlanLineEntry, 'categoryIds'>[];
+  ignoredCategoryIds: string[];
+  categories: FormattedCategory[];
+}): string[] => {
+  const excluded = new Set(
+    expandCategoryIds({
+      categoryIds: [...lines.flatMap((line) => line.categoryIds), ...ignoredCategoryIds],
+      categories,
+    }),
+  );
+  return expandCategoryIds({ categoryIds: [rootId], categories }).filter((id) => !excluded.has(id));
+};
+
 /** Ancestors are taken too: selecting one would cover the other line's subtree. */
 export const buildTakenCategories = ({
   lines,

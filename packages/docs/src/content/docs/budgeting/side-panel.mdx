@@ -1,6 +1,6 @@
 ---
 title: The side panel
-description: See the breakdown, transactions, goals, scheduled payments, trends, averages and spending pace for your whole budget or for one line.
+description: See the breakdown, transactions, goals, cash forecast, scheduled payments, trends, averages and spending pace for your whole budget or for one line.
 sidebar:
   order: 6
 ---
@@ -33,6 +33,7 @@ Every section folds away with a click on its title. The panel remembers which se
 | [Breakdown](#breakdown) | Yes | Yes |
 | [Transactions](#transactions) | No | Yes |
 | [Goals](#goals) | When any line has a goal | No |
+| [Cash forecast](#cash-forecast) | Current and later periods | No |
 | [Scheduled](#scheduled) | Current and later periods | Current and later periods, when the line has something scheduled |
 | [Assigned vs spent](#assigned-vs-spent) | Yes | Yes |
 | [Averages](#averages) | No | When the line has earlier periods |
@@ -81,6 +82,12 @@ A summary of every goal in the period, shown when at least one line has a goal.
 - A badge says how many goals still need money ("X to fund"), or **All funded**.
 - Below, every goal that still needs money is listed with its amount. Click one to open that line's details.
 
+## Cash forecast
+
+The **Projected closing balance** of your budget accounts at the end of the current period, also shown on the section's title. It starts from the **Opening balance**, adds **Forecast income** and takes away **Forecast spending**. **Other balance changes** shows only when there are any. **Net cash flow** is the closing balance minus the opening balance.
+
+Income includes money received and recurring payments still due. Spending includes money already spent, unpaid recurring expenses, overdue bills from earlier periods, and the assigned money your lines haven't spent yet. A later period shows "Current period only".
+
 ## Scheduled
 
 What's still coming in the period, from today until the period ends:
@@ -88,7 +95,9 @@ What's still coming in the period, from today until the period ends:
 - [Recurring payments](/planned/recurring-payments/), such as subscriptions and bills, that are paid from one of the budget's accounts, or that have no account but whose category is in one of your lines.
 - [Planned transactions](/planned/planned-transactions/) on the budget's accounts. See [how they count in stats](/stats/how-stats-are-calculated/#planned-transactions).
 
-The section shows the date of the next one and how many there are, totals for **Outflows** and **Inflows**, and the list with each item's date. A repeat icon marks a recurring payment. In line details, it only lists what falls into that line's categories.
+In the period overview, the section starts with four totals for the period's recurring payments. **Received** and **Paid** are the ones already recorded, through today. **Incoming** and **Outgoing** are still due from today to the end of the period. Select a total to review its transactions and scheduled estimates. An estimate opens the recurring payment it came from.
+
+The section then shows the date of the next item and how many there are, and the list with each item's date. A repeat icon marks a recurring payment. In line details, it shows totals for **Outflows** and **Inflows** instead, and only lists what falls into that line's categories.
 
 Past periods don't show this section, and neither does a line with nothing scheduled.
 

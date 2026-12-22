@@ -5,6 +5,7 @@ import {
   INVESTMENT_TRANSACTION_CATEGORY,
   type InvestmentColumnMapping,
   SECURITY_PROVIDER,
+  SECURITY_TYPE,
 } from '@bt/shared/types/investments';
 import Coingecko from '@coingecko/coingecko-typescript';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
@@ -240,13 +241,13 @@ describe('Investment transactions AI import — E2E', () => {
   });
 
   describe('extract', () => {
-    it('resolves AI rows and groups them into one hierarchical holding per symbol', async () => {
+    it("groups AI rows into one holding per symbol and prefers the user's own custom securities", async () => {
       const portfolio = await helpers.createPortfolio({
         payload: helpers.buildPortfolioPayload({ name: 'Crypto' }),
         raw: true,
       });
 
-      installCoingeckoMock({
+      const { searchGet } = installCoingeckoMock({
         coins: [
           { id: 'bitcoin', symbol: 'btc', name: 'Bitcoin', market_cap_rank: 1 },
           { id: 'ethereum', symbol: 'eth', name: 'Ethereum', market_cap_rank: 2 },
@@ -285,6 +286,112 @@ describe('Investment transactions AI import — E2E', () => {
       expect(holding.transactions).toHaveLength(2);
       expect(holding.transactions[0]!.side).toBe('buy');
       expect(holding.transactions[1]!.side).toBe('sell');
+
+      const listedPortfolio = await helpers.createPortfolio({
+        payload: helpers.buildPortfolioPayload({ name: 'Listed' }),
+        raw: true,
+      });
+      const [listedAapl] = await helpers.seedSecurities([{ symbol: 'AAPL', name: 'Apple Inc.' }]);
+      await helpers.createHolding({ payload: { portfolioId: listedPortfolio.id, securityId: listedAapl!.id } });
+
+      const customBtc = await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ symbol: 'BTC', securityType: SECURITY_TYPE.crypto }),
+        raw: true,
+      });
+      const customAapl = await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ symbol: 'AAPL', securityType: SECURITY_TYPE.stock }),
+        raw: true,
+      });
+      const customFund = await helpers.createCustomSecurity({
+        payload: helpers.buildCustomSecurityPayload({ symbol: 'FUND', securityType: SECURITY_TYPE.mutual_fund }),
+        raw: true,
+      });
+
+      const customCsv = [
+        csvRow({ symbol: 'BTC', date: '2024-01-15', side: 'B', quantity: '2', price: '100' }),
+        csvRow({
+          symbol: 'AAPL',
+          date: '2024-01-15',
+          side: 'B',
+          quantity: '3',
+          price: '100',
+          assetClassHint: 'stocks',
+        }),
+        // The hint is wrong: the custom fund is not crypto.
+        csvRow({
+          symbol: 'FUND',
+          date: '2024-01-15',
+          side: 'B',
+          quantity: '4',
+          price: '100',
+          assetClassHint: 'crypto',
+        }),
+      ].join('\n');
+      global.mswMockServer.use(geminiCsvHandler({ csv: customCsv }));
+
+      const extractCustom = async ({ portfolioId }: { portfolioId: RecordId }) => {
+        const { holdings } = await helpers.investmentImportExtract({
+          payload: { fileBase64: encodeFile({ text: 'custom securities' }), defaultPortfolioId: portfolioId },
+          raw: true,
+        });
+        return {
+          holdings,
+          securityIds: Object.fromEntries(holdings.map((h) => [h.parsedSymbol, h.resolvedSecurity?.securityId])),
+        };
+      };
+
+      searchGet.mockClear();
+      const extracted = await extractCustom({ portfolioId: portfolio.id });
+      expect(extracted.securityIds).toEqual({ BTC: customBtc.id, AAPL: customAapl.id, FUND: customFund.id });
+
+      // The default portfolio already holds the listed AAPL.
+      const intoListed = await extractCustom({ portfolioId: listedPortfolio.id });
+      expect(intoListed.securityIds).toEqual({ BTC: customBtc.id, AAPL: listedAapl!.id, FUND: customFund.id });
+      expect(searchGet).not.toHaveBeenCalled();
+
+      const btcHolding = extracted.holdings.find((h) => h.parsedSymbol === 'BTC')!;
+      const aaplHolding = extracted.holdings.find((h) => h.parsedSymbol === 'AAPL')!;
+
+      const skipped = await helpers.investmentImportExecute({
+        payload: {
+          holdings: [
+            // Deleted between preview and import: its trades must not land on the listed AAPL.
+            {
+              ...aaplHolding,
+              resolvedSecurity: { ...aaplHolding.resolvedSecurity!, securityId: generateRandomRecordId() },
+            },
+            { ...btcHolding, currencyCode: 'EUR' },
+          ],
+          skipTempIds: [],
+        },
+        raw: true,
+      });
+      expect(skipped).toMatchObject({ createdTransactions: 0, createdHoldings: 0, skippedHoldings: 2 });
+      expect(skipped.warnings).toEqual([
+        {
+          code: 'HOLDING_SETUP_FAILED',
+          params: { symbol: 'AAPL', reason: t({ key: 'investments.securityNotFound', locale: 'en' }) },
+        },
+        {
+          code: 'HOLDING_SETUP_FAILED',
+          params: {
+            symbol: 'BTC',
+            reason: t({
+              key: 'investments.customSecurity.importCurrencyMismatch',
+              variables: { securityCurrency: 'USD', holdingCurrency: 'EUR' },
+              locale: 'en',
+            }),
+          },
+        },
+      ]);
+      expect(await InvestmentTransaction.count({ where: { securityId: listedAapl!.id } })).toBe(0);
+      expect(await helpers.getHoldings({ portfolioId: portfolio.id, payload: {}, raw: true })).toEqual([]);
+
+      await helpers.investmentImportExecute({ payload: { holdings: [btcHolding], skipTempIds: [] }, raw: true });
+      const imported = await helpers.getHoldings({ portfolioId: portfolio.id, payload: {}, raw: true });
+      expect(imported).toHaveLength(1);
+      expect(imported[0]).toMatchObject({ securityId: customBtc.id });
+      expect(Number(imported[0]!.quantity)).toBe(2);
     });
 
     it('leaves the security unresolved when CoinGecko returns ambiguous matches', async () => {

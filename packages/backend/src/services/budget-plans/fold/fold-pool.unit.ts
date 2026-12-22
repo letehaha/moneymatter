@@ -150,6 +150,26 @@ describe('foldPool', () => {
     });
   });
 
+  it('counts expected recurring income and commits a later assignment beyond its own income', () => {
+    const withExpected = ({ assigned }: { assigned: number }) =>
+      foldPool({
+        periods: [
+          { ...period({ income: 100 }), expectedRecurringIncome: 200 },
+          { ...period({ income: 50, assigned }), expectedRecurringIncome: 100 },
+        ],
+        openingCash: 1000,
+      });
+
+    expect(withExpected({ assigned: 150 }).map((entry) => [entry.readyToAssign, entry.committedLater])).toEqual([
+      [1300, 0],
+      [1300, 0],
+    ]);
+    expect(withExpected({ assigned: 400 }).map((entry) => [entry.readyToAssign, entry.committedLater])).toEqual([
+      [1050, 250],
+      [1050, 0],
+    ]);
+  });
+
   it('returns nothing for no periods', () => {
     expect(foldPool({ periods: [], openingCash: 1000 })).toEqual([]);
   });

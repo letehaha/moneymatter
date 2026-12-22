@@ -1,6 +1,7 @@
 import { getCategories } from '@models/categories.model';
 import PayeeAliases from '@models/payee-aliases.model';
 import Payees from '@models/payees.model';
+import { excludeArchivedCategories } from '@services/categories/category-hierarchy';
 import { buildHaystack } from '@services/payees/fuzzy-matcher';
 import type { TextPart } from 'ai';
 
@@ -23,10 +24,11 @@ function findByName<T extends { text: string }>({
 
 /** The user's payee and category names to offer the AI, and a resolver from its picks back to the user's ids. */
 export async function loadPayeeAndCategoryMatcher({ userId }: { userId: number }) {
-  const [payees, categories] = await Promise.all([
+  const [payees, allCategories] = await Promise.all([
     Payees.findAll({ where: { userId }, include: [{ model: PayeeAliases, as: 'aliases' }] }),
     getCategories({ userId }),
   ]);
+  const categories = excludeArchivedCategories({ categories: allCategories });
   const knownPayees = buildHaystack({ payees });
   const nameById = new Map(categories.map((category) => [category.id, category.name]));
   const knownCategories = categories.map((category) => ({

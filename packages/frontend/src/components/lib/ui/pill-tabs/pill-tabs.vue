@@ -53,7 +53,7 @@ onMounted(() => {
 useResizeObserver(containerRef, updateIndicator);
 
 watch(
-  () => props.modelValue,
+  () => [props.modelValue, props.items],
   () => nextTick(updateIndicator),
 );
 </script>

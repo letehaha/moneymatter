@@ -242,3 +242,39 @@ describe('Accordion drag handles', () => {
     expect(dataTransfer.setDragImage).toHaveBeenCalledWith(nestedHandle.element.parentElement, 0, expect.any(Number));
   });
 });
+
+describe('Accordion archived rows', () => {
+  it('badges an archived subtree, offers Unarchive only on its root, and re-emits toggles from nested rows', async () => {
+    const archivedRoot = category({ id: 11, isArchived: true, subCategories: [category({ id: 12, parentId: 11 })] });
+    const activeChild = category({ id: 14, parentId: 13 });
+    const active = category({ id: 13, subCategories: [activeChild] });
+    const wrapper = mount(Accordion, {
+      props: {
+        categories: [archivedRoot, active],
+        expandedCategories: [archivedRoot.id, active.id],
+        maxLevel: 3,
+        currentLevel: 1,
+        activeCategoryId: null,
+        showActions: true,
+      },
+      global: {
+        plugins: [i18n, createPinia()],
+        stubs: { ResponsiveMenu: { template: '<div class="menu"><slot :close="() => {}" /></div>' } },
+      },
+    });
+    const [archivedMenu, nestedMenu, activeMenu, activeChildMenu] = wrapper.findAll('.menu');
+    const toggleIn = (menu: typeof archivedMenu) =>
+      menu!.findAll('button').find((button) => /archive$/i.test(button.text()));
+
+    expect(wrapper.text().match(/Archived/g)).toHaveLength(2);
+    expect(toggleIn(archivedMenu)!.text()).toBe('Unarchive');
+    expect(archivedMenu!.text()).not.toContain('Add subcategory');
+    expect(toggleIn(nestedMenu)).toBeUndefined();
+    expect(toggleIn(activeMenu)!.text()).toBe('Archive');
+    expect(activeMenu!.text()).toContain('Add subcategory');
+
+    await toggleIn(archivedMenu)!.trigger('click');
+    await toggleIn(activeChildMenu)!.trigger('click');
+    expect(wrapper.emitted('toggle-archive')).toEqual([[archivedRoot], [activeChild]]);
+  });
+});

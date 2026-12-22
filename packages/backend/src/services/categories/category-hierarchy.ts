@@ -51,6 +51,27 @@ export const getAncestorIds = <T extends { id: string; parentId: string | null }
   return ancestors;
 };
 
+interface ArchivableCategory {
+  id: string;
+  parentId: string | null;
+  isArchived: boolean;
+}
+
+/** True when the category or any of its ancestors is archived. */
+export const isInArchive = <T extends ArchivableCategory>({
+  categoryId,
+  byId,
+}: {
+  categoryId: string;
+  byId: Map<string, T>;
+}): boolean => [categoryId, ...getAncestorIds({ categoryId, byId })].some((id) => byId.get(id)?.isArchived);
+
+/** Drops archived categories together with everything nested under them. */
+export const excludeArchivedCategories = <T extends ArchivableCategory>({ categories }: { categories: T[] }): T[] => {
+  const byId = new Map(categories.map((category) => [category.id as string, category]));
+  return categories.filter(({ id }) => !isInArchive({ categoryId: id, byId }));
+};
+
 /** Category names from the root down to the category itself. */
 export const getCategoryPathNames = <T extends { id: string; parentId: string | null; name: string }>({
   categoryId,

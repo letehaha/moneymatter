@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { loadBudgetLineTransactions, loadBudgetPlanScheduled, loadBudgetPlanTrends } from '@/api/budget-plans';
+import {
+  loadBudgetLineTransactions,
+  loadBudgetPeriodCashSummary,
+  loadBudgetPlanScheduled,
+  loadBudgetPlanTrends,
+} from '@/api/budget-plans';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
@@ -16,6 +21,7 @@ import { cn } from '@/lib/utils';
 import type { BudgetPlanCadence, BudgetPlanPeriodView, BudgetPlanPeriodViewLine } from '@bt/shared/types';
 import {
   ArrowUpDownIcon,
+  BanknoteIcon,
   CalculatorIcon,
   CalendarCheckIcon,
   CalendarClockIcon,
@@ -48,6 +54,7 @@ import {
 } from '../helpers';
 import PanelAveragesSection from './panel-averages-section.vue';
 import PanelBreakdownSection from './panel-breakdown-section.vue';
+import PanelCashForecastSection from './panel-cash-forecast-section.vue';
 import PanelCoverageSection from './panel-coverage-section.vue';
 import PanelGoalSection from './panel-goal-section.vue';
 import PanelGoalsSection from './panel-goals-section.vue';
@@ -107,6 +114,7 @@ const figures = computed(() => {
 const periodLabel = computed(() => formatPeriodLabel({ ...props.view.period, locale: locale.value }));
 const periodId = computed(() => props.view.period.id);
 const isPast = computed(() => isPastPeriod({ period: props.view.period }));
+const isOverview = computed(() => props.lines.length === 0);
 
 const trendsQuery = useQuery({
   queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.budgetPlanTrends, props.planId, periodId.value]),
@@ -117,6 +125,12 @@ const scheduledQuery = useQuery({
   queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.budgetPlanScheduled, props.planId, periodId.value]),
   queryFn: () => loadBudgetPlanScheduled({ planId: props.planId, periodId: periodId.value }),
   enabled: computed(() => !isPast.value),
+});
+
+const cashSummaryQuery = useQuery({
+  queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.budgetPlanPeriodCashSummary, props.planId, periodId.value]),
+  queryFn: () => loadBudgetPeriodCashSummary({ planId: props.planId, periodId: periodId.value }),
+  enabled: computed(() => isOverview.value && !isPast.value),
 });
 
 const lineTransactionsQuery = useQuery({
@@ -148,8 +162,11 @@ const averages = computed(() =>
 );
 const { data: scheduledData } = scheduledQuery;
 
+// The cash summary keeps its key when a line is selected, so its error only counts in the overview.
 const failedQueries = computed(() =>
-  [trendsQuery, scheduledQuery, lineTransactionsQuery].filter((query) => query.isError.value),
+  [trendsQuery, scheduledQuery, lineTransactionsQuery, ...(isOverview.value ? [cashSummaryQuery] : [])].filter(
+    (query) => query.isError.value,
+  ),
 );
 const isRetrying = computed(() => failedQueries.value.some((query) => query.isFetching.value));
 const retryFailed = () => failedQueries.value.forEach((query) => query.refetch());
@@ -194,11 +211,13 @@ const context = computed<PanelContext>(() => ({
   figures: figures.value,
   trends: trends.value,
   scheduled: scheduled.value,
+  cashSummary: isOverview.value ? cashSummaryQuery.data.value : undefined,
   pace: aggregatePace({ lines: props.lines.length ? props.lines : props.view.lines }),
 }));
 
 const sections = computed(() => {
   const hasTrends = Boolean(trends.value?.periods.length);
+  const cashForecast = context.value.cashSummary?.cashForecast;
   const all: SectionEntry[] = [
     {
       key: 'breakdown',
@@ -233,7 +252,16 @@ const sections = computed(() => {
       iconClass: 'bg-automation-when/15 text-automation-when',
       component: PanelCoverageSection,
       props: { coverage: props.view.coverage },
-      hidden: props.lines.length > 0 || !props.view.coverage,
+      hidden: !isOverview.value || !props.view.coverage,
+    },
+    {
+      key: 'cashForecast',
+      icon: BanknoteIcon,
+      iconClass: 'bg-app-income-color/15 text-app-income-color',
+      component: PanelCashForecastSection,
+      props: { isLoading: cashSummaryQuery.isLoading.value },
+      summary: cashForecast ? formatBaseCurrency(cashForecast.closingBalance) : undefined,
+      hidden: !isOverview.value || isPast.value || cashSummaryQuery.isLoadingError.value,
     },
     {
       key: 'scheduled',
@@ -243,9 +271,12 @@ const sections = computed(() => {
       props: {
         detail: line.value && lineCoverage.value ? { line: line.value, coverage: lineCoverage.value } : undefined,
         shortLines: shortLines.value,
+        paymentsLoading: isOverview.value && cashSummaryQuery.isLoading.value,
       },
       summary: shortLines.value.length ? t('budgetPlans.panel.notCovered.count', shortLines.value.length) : undefined,
-      hidden: isPast.value || !scheduled.value || (props.lines.length > 0 && !scheduled.value.items.length),
+      hidden:
+        isPast.value ||
+        (isOverview.value ? !scheduled.value && !context.value.cashSummary : !scheduled.value?.items.length),
     },
     {
       key: 'trend',
@@ -275,7 +306,7 @@ const sections = computed(() => {
       iconClass: 'bg-success-text/15 text-success-text',
       component: PanelGoalsSection,
       props: { goals: props.view.goals, lines: props.view.lines },
-      hidden: props.lines.length > 0 || !props.view.goals,
+      hidden: !isOverview.value || !props.view.goals,
     },
     {
       key: 'goal',

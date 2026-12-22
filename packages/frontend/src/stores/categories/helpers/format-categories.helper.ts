@@ -28,6 +28,28 @@ export const findFormattedCategoryById = (categories: FormattedCategory[], id: s
   return null;
 };
 
+/** Ids of archived categories and of everything nested under them. */
+export const getArchivedCategoryIds = ({
+  categories,
+  parentArchived = false,
+}: {
+  categories: FormattedCategory[];
+  parentArchived?: boolean;
+}): Set<string> =>
+  new Set(
+    categories.flatMap((category) => {
+      const isInArchive = parentArchived || category.isArchived;
+      return [
+        ...(isInArchive ? [category.id] : []),
+        ...getArchivedCategoryIds({ categories: category.subCategories, parentArchived: isInArchive }),
+      ];
+    }),
+  );
+
+/** The category a form starts from when nothing else picks one. */
+export const getInitialCategory = ({ categories }: { categories: FormattedCategory[] }): FormattedCategory | null =>
+  categories.find((category) => !category.isArchived) ?? null;
+
 /** First of `ids` found in the tree, e.g. a loan payment's own category, then the loan's default, then the user's. */
 export const findFirstFormattedCategory = ({
   categories,
