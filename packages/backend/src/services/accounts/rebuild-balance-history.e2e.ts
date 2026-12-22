@@ -574,6 +574,65 @@ describe('Balance history of an account created by a bank connection', () => {
       });
     });
 
+    it('counts a date-only row of the connect day in the connect balance, also when connected before the hour it is stored at', async () => {
+      const bankRow = ({ id, amount, date }: { id: string; amount: number; date: string }) => ({
+        id,
+        accountId: 1001,
+        amount: asDecimal(amount),
+        currency: 'USD',
+        date,
+        merchant: 'Shop',
+        description: id,
+        isPending: false,
+      });
+
+      for (const { timezone, connectedAt, seamDaysAgo } of [
+        { timezone: 'UTC', connectedAt: addHours(dayStart({ daysAgo: 5 }), 6), seamDaysAgo: 5 },
+        // Already day 5 in Auckland, still day 6 in UTC.
+        { timezone: 'Pacific/Auckland', connectedAt: addHours(dayStart({ daysAgo: 6 }), 22), seamDaysAgo: 6 },
+      ]) {
+        await asBaseCurrencyUser({
+          currencyCode: 'USD',
+          fn: async () => {
+            await helpers.patchUserSettings({ patch: { timezone }, raw: true });
+            const { connectionId } = await helpers.lunchflow.pair();
+            global.mswMockServer.use(getLunchFlowTransactionsMock({ response: { transactions: [], total: 0 } }));
+            const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
+              connectionId,
+              accountExternalIds: ['1001'],
+              raw: true,
+            });
+            const accountId = syncedAccounts[0]!.id as string;
+            await helpers.stripBalanceHistory({ accountId });
+            await helpers.backdateAccountCreation({ accountId, createdAt: connectedAt });
+
+            global.mswMockServer.use(
+              getLunchFlowTransactionsMock({
+                response: {
+                  transactions: [
+                    bankRow({ id: 'date-only', amount: -10, date: dayKey({ daysAgo: 5 }) }),
+                    bankRow({
+                      id: 'timed-after-connect',
+                      amount: -7,
+                      date: addHours(dayStart({ daysAgo: 5 }), 20).toISOString(),
+                    }),
+                  ],
+                  total: 2,
+                },
+              }),
+            );
+            await syncAccount({ connectionId, accountId });
+
+            // The mocked bank reports 1523.45 at connect, with only the date-only −10 in it.
+            expect(await helpers.rebuildBalanceHistory({ id: accountId, raw: true })).toMatchObject({
+              bankSeamAt: seamAt({ daysAgo: seamDaysAgo }),
+              initialBalance: 1533.45,
+            });
+          },
+        });
+      }
+    });
+
     it('refuses a linked account, also while its absorb is pending, and never offers it to a share recipient', async () => {
       const linked = await helpers.createSeamAccount();
       expect((await helpers.readAccount({ accountId: linked.id })).canRebuildBalanceHistory).toBe(false);

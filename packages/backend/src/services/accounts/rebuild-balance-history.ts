@@ -1,7 +1,7 @@
 import { ACCOUNT_TYPES, type AccountExternalData, type RecordId, TRANSACTION_TYPES, asCents } from '@bt/shared/types';
 import { getCurrencyDecimals, roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
-import { toUtcDateString } from '@common/utils/date';
+import { dateOnlyToInstant, toUtcDateString, toZonedDateString } from '@common/utils/date';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
@@ -24,6 +24,7 @@ import {
 import { getAccountSyncStatus, isActiveSync } from '@services/bank-data-providers/sync/sync-status-tracker';
 import { mergeAccountExternalData } from '@services/bank-data-providers/utils/merge-account-external-data';
 import { withTransaction } from '@services/common/with-transaction';
+import { getUserTimezone } from '@services/user-settings/get-user-timezone';
 import { format } from 'date-fns';
 import { Op, QueryTypes, Sequelize } from 'sequelize';
 
@@ -42,15 +43,24 @@ const bookingDayKey = ({ bookingDate }: { bookingDate: string | null }) => {
 const signed = ({ amount, transactionType }: { amount: Money; transactionType: TRANSACTION_TYPES }) =>
   transactionType === TRANSACTION_TYPES.income ? amount : amount.negate();
 
-/** Σ signed live bank rows with `time` in [from, until]. */
-const sumBankRows = async ({ accountId, from, until }: { accountId: string; from: Date; until?: Date }) => {
+/** Σ signed live bank rows with `time` from `from` on; `upTo` keeps those until its `moment` or exactly at `dateOnlyTime`. */
+const sumBankRows = async ({
+  accountId,
+  from,
+  upTo,
+}: {
+  accountId: string;
+  from: Date;
+  upTo?: { moment: Date; dateOnlyTime: Date };
+}) => {
   const [row] = (await connection.sequelize.query(
     `SELECT COALESCE(SUM(CASE WHEN "transactionType" = :income THEN "amount" ELSE -"amount" END), 0) AS "signedSum"
        FROM real_transactions
-      WHERE "accountId" = :accountId AND "accountType" <> :system AND "time" >= :from${until ? ` AND "time" <= :until` : ''}`,
+      WHERE "accountId" = :accountId AND "accountType" <> :system AND "time" >= :from
+      ${upTo ? `AND ("time" <= :moment OR "time" = :dateOnlyTime)` : ''}`,
     {
       type: QueryTypes.SELECT,
-      replacements: { accountId, from, until, income: TRANSACTION_TYPES.income, system: ACCOUNT_TYPES.system },
+      replacements: { accountId, from, ...upTo, income: TRANSACTION_TYPES.income, system: ACCOUNT_TYPES.system },
     },
   )) as { signedSum: string }[];
   return Money.fromDecimal(row?.signedSum ?? 0);
@@ -129,8 +139,14 @@ const connectDaySeam = async ({
   const connectedAt = new Date(history.connectedAt);
   const startsOn = toUtcDateString(connectedAt);
   const from = dayStart({ startsOn });
+  const timezone = await getUserTimezone({ userId: account.userId });
+  // The connect balance holds the day's date-only rows, yet their stored time can be later than the connect.
+  // ponytail: a row synced under another timezone setting has another time and is missed; store a date-only flag if it matters.
+  const dateOnlyTime = dateOnlyToInstant({ day: toZonedDateString({ date: connectedAt, timezone }), timezone });
   const seamBalance = history.connectBalanceReported
-    ? account.initialBalance.subtract(await sumBankRows({ accountId: account.id, from, until: connectedAt }))
+    ? account.initialBalance.subtract(
+        await sumBankRows({ accountId: account.id, from, upTo: { moment: connectedAt, dateOnlyTime } }),
+      )
     : account.currentBalance.subtract(await sumBankRows({ accountId: account.id, from }));
   return { startsOn, seamBalance };
 };
