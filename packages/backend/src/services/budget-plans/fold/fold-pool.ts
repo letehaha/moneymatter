@@ -3,9 +3,10 @@ import { BudgetPlanPool } from '@bt/shared/types';
 export interface PoolPeriodInput {
   header: { totalAssigned: number; totalAvailable: number; totalCarriedIn: number };
   uncovered: { income: number; spending: number };
+  expectedRecurringIncome?: number;
 }
 
-type PoolLedgerEntry = Omit<BudgetPlanPool, 'balance'>;
+type PoolLedgerEntry = Omit<BudgetPlanPool, 'balance' | 'expectedRecurringIncome'>;
 
 /**
  * Pure: the pool periods oldest first, integer minor units. What lines carry into the
@@ -24,6 +25,7 @@ export const foldPool = ({
 
   const steps = periods.map((period, index) => {
     const previous = periods[index - 1];
+    const expectedIncome = period.expectedRecurringIncome ?? 0;
     const flow = {
       leftOver: level,
       income: period.uncovered.income,
@@ -31,16 +33,17 @@ export const foldPool = ({
       fromLines: previous ? previous.header.totalAvailable - period.header.totalCarriedIn : 0,
       assigned: period.header.totalAssigned,
     };
-    level = flow.leftOver + flow.income + flow.outsideSpending + flow.fromLines - flow.assigned;
-    return { flow, level };
+    const net = flow.income + expectedIncome + flow.outsideSpending - flow.assigned;
+    level += net + flow.fromLines;
+    return { flow, level, net };
   });
 
   let dip = 0;
   return steps
     .toReversed()
-    .map(({ flow, level: stepLevel }) => {
+    .map(({ flow, level: stepLevel, net }) => {
       const entry = { readyToAssign: stepLevel + dip, committedLater: 0 - dip, flow };
-      dip = Math.min(0, flow.income + flow.outsideSpending - flow.assigned + dip);
+      dip = Math.min(0, net + dip);
       return entry;
     })
     .toReversed();

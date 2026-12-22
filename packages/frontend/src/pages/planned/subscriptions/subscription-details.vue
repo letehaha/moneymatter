@@ -23,7 +23,7 @@ import TransactionDetailsModal from '@/components/transactions-list/transaction-
 import { useManageTransactionDialog } from '@/components/transactions-list/use-manage-transaction-dialog';
 import TransactionRecord from '@/components/transactions-list/transaction-record.vue';
 import { usePayeeLookup } from '@/composable/data-queries/payees';
-import { isSubscriptionChangeQuery, useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
+import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { useFormatCurrency } from '@/composable/formatters';
 import { ApiErrorResponseError, isNotFoundError } from '@/js/errors';
@@ -151,11 +151,9 @@ const handleToggleActive = async () => {
 const handleDelete = async () => {
   try {
     await deleteSubscription({ id: subscriptionId.value });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsList });
-    queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.subscriptionsSummary });
-    queryClient.invalidateQueries({ predicate: isSubscriptionChangeQuery });
     addSuccessNotification(t('planned.subscriptions.deleteSuccess'));
-    router.push({ name: ROUTES_NAMES.plannedSubscriptions });
+    await router.push({ name: ROUTES_NAMES.plannedSubscriptions });
+    invalidateSubscriptionQueries();
   } catch {
     addErrorNotification(t('planned.subscriptions.deleteError'));
   } finally {
