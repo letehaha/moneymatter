@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: November 17, 2026
+Last updated: December 22, 2026
 
 ## 1. Acceptance of Terms
 
@@ -24,10 +24,13 @@ You agree not to:
 
 If you choose to connect your bank accounts, you acknowledge that:
 
-- You are providing your own API credentials or authorizing access through OAuth
-- We act as an intermediary and are not responsible for bank API availability
+- You connect either with your own bank data provider, using your API credentials or authorizing access through OAuth, or with managed bank sync, where we arrange the connection through Synci
+- We receive data from every account you connect, including accounts you connect later
+- When you use your own provider, we act as an intermediary. In both cases, we are not responsible for the availability of bank or provider APIs
 - Bank connections may require periodic re-authorization
 - Transaction data accuracy depends on the information provided by your bank
+
+Our [Privacy Policy](https://moneymatter.app/privacy-policy) explains who handles your data when you use managed bank sync, and what happens when it ends.
 
 ## 5. Data and Content
 
@@ -84,5 +87,7 @@ We may terminate or suspend your account at any time for violation of these term
 We may update these Terms of Service from time to time. Continued use of the Service after changes constitutes acceptance of the new terms. We will notify users of significant changes.
 
 ## 13. Contact
+
+MoneyMatter is operated by Dmytro Svyrydenko, a sole proprietorship registered in Poland (NIP 8993005023), at Tadeusza Kościuszki 130B, 50-439 Wrocław, Poland.
 
 For questions about these Terms, please open an issue on our [GitHub repository](https://github.com/letehaha/moneymatter/issues).

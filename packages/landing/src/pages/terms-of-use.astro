@@ -2,7 +2,7 @@
 import LegalLayout from '@/layouts/legal-layout.astro';
 import { GITHUB_URL, SUPPORT_EMAIL } from '@/lib/github-api';
 
-const lastUpdated = 'December 20, 2026';
+const lastUpdated = 'December 22, 2026';
 ---
 
 <LegalLayout
@@ -48,11 +48,23 @@ const lastUpdated = 'December 20, 2026';
       <div class="text-muted-foreground mt-2 space-y-3">
         <p>If you choose to connect your bank accounts, you acknowledge that:</p>
         <ul class="mt-2 list-disc pl-5 space-y-1">
-          <li>You are providing your own API credentials or authorizing access through OAuth</li>
-          <li>We act as an intermediary and are not responsible for bank API availability</li>
+          <li>
+            You connect either with your own bank data provider, using your API credentials or authorizing access
+            through OAuth, or with managed bank sync, where we arrange the connection through Synci
+          </li>
+          <li>We receive data from every account you connect, including accounts you connect later</li>
+          <li>
+            When you use your own provider, we act as an intermediary. In both cases, we are not responsible for the
+            availability of bank or provider APIs
+          </li>
           <li>Bank connections may require periodic re-authorization</li>
           <li>Transaction data accuracy depends on the information provided by your bank</li>
         </ul>
+        <p>
+          Our{' '}
+          <a href="/privacy-policy" class="text-primary hover:underline">Privacy Policy</a>{' '}
+          explains who handles your data when you use managed bank sync, and what happens when it ends.
+        </p>
       </div>
     </section>
 
@@ -238,6 +250,10 @@ const lastUpdated = 'December 20, 2026';
 
     <section>
       <h2 class="text-xl font-semibold">13. Contact</h2>
+      <p class="text-muted-foreground mt-2">
+        MoneyMatter is operated by Dmytro Svyrydenko, a sole proprietorship registered in Poland (NIP 8993005023), at
+        Tadeusza Kościuszki 130B, 50-439 Wrocław, Poland.
+      </p>
       <p class="text-muted-foreground mt-2">
         For questions about these Terms, please open an issue on our{' '}
         <a

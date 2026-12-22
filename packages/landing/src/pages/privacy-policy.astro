@@ -2,7 +2,7 @@
 import LegalLayout from '@/layouts/legal-layout.astro';
 import { GITHUB_URL, SUPPORT_EMAIL } from '@/lib/github-api';
 
-const lastUpdated = 'November 3, 2026';
+const lastUpdated = 'December 22, 2026';
 ---
 
 <LegalLayout
@@ -12,236 +12,517 @@ const lastUpdated = 'November 3, 2026';
   <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
   <p class="text-muted-foreground mb-8">Last updated: {lastUpdated}</p>
 
+  <nav aria-label="On this page" class="mb-10">
+    <ul class="grid gap-1 sm:grid-cols-2">
+      <li><a href="#introduction" class="text-primary hover:underline">1. Introduction</a></li>
+      <li><a href="#information-we-collect" class="text-primary hover:underline">2. Information We Collect</a></li>
+      <li><a href="#how-we-use-your-information" class="text-primary hover:underline">3. How We Use Your Information</a></li>
+      <li><a href="#legal-basis-for-processing" class="text-primary hover:underline">4. Legal Basis for Processing</a></li>
+      <li><a href="#data-storage-and-security" class="text-primary hover:underline">5. Data Storage and Security</a></li>
+      <li><a href="#third-party-services" class="text-primary hover:underline">6. Third-Party Services</a></li>
+      <li><a href="#managed-bank-sync" class="text-primary hover:underline">7. Managed Bank Sync</a></li>
+      <li><a href="#international-transfers" class="text-primary hover:underline">8. International Transfers</a></li>
+      <li><a href="#cookies-and-local-storage" class="text-primary hover:underline">9. Cookies and Local Storage</a></li>
+      <li><a href="#data-retention" class="text-primary hover:underline">10. Data Retention</a></li>
+      <li><a href="#your-rights" class="text-primary hover:underline">11. Your Rights</a></li>
+      <li><a href="#ai-and-automated-decisions" class="text-primary hover:underline">12. AI and Automated Decisions</a></li>
+      <li><a href="#children" class="text-primary hover:underline">13. Children</a></li>
+      <li><a href="#open-source" class="text-primary hover:underline">14. Open Source</a></li>
+      <li><a href="#changes-to-this-policy" class="text-primary hover:underline">15. Changes to This Policy</a></li>
+      <li><a href="#contact-us" class="text-primary hover:underline">16. Contact Us</a></li>
+    </ul>
+  </nav>
+
   <div class="space-y-8">
-    <section>
+    <section id="introduction" class="scroll-mt-24">
       <h2 class="text-xl font-semibold">1. Introduction</h2>
-      <p class="text-muted-foreground mt-2">
-        MoneyMatter ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how
-        we collect, use, and safeguard your information when you use our personal finance application.
-      </p>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          MoneyMatter ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy
+          explains how we collect, use, and safeguard your information when you use our personal finance
+          application.
+        </p>
+        <p>
+          MoneyMatter is operated by Dmytro Svyrydenko, a sole proprietorship registered in Poland (NIP
+          8993005023), at Tadeusza Kościuszki 130B, 50-439 Wrocław, Poland. The operator is the controller of
+          your personal data.
+        </p>
+      </div>
     </section>
 
-    <section>
+    <section id="information-we-collect" class="scroll-mt-24">
       <h2 class="text-xl font-semibold">2. Information We Collect</h2>
       <div class="text-muted-foreground mt-2 space-y-3">
-        <p>
-          <strong class="text-foreground">Account Information:</strong> Email address and password if you sign up
-          with email. If you add a passkey, we store its public key.
-        </p>
-        <div>
-          <p>
-            <strong class="text-foreground">Sign-In Providers:</strong> If you sign in with Apple, Google or GitHub,
-            the provider never shares your password with us. We store the tokens it issues for the sign-in, and we
-            receive:
-          </p>
-          <ul class="mt-2 list-disc pl-5 space-y-1">
-            <li>
-              Apple: a unique account identifier, your email address (or a private relay address if you choose Hide
-              My Email), whether it is verified, and your name if you share it.
-            </li>
-            <li>
-              Google: a unique account identifier, your name, email address, profile picture and whether the email
-              address is verified.
-            </li>
-            <li>
-              GitHub: a unique account identifier, your name or username, profile picture, and your email addresses
-              and whether they are verified. We keep one of them as your account email.
-            </li>
-          </ul>
-        </div>
-        <p>
-          <strong class="text-foreground">Financial Data:</strong> Transaction records, account balances,
-          categories, and budgets that you enter or sync from connected banks.
-        </p>
-        <p>
-          <strong class="text-foreground">Precise Location (optional):</strong> If you choose to tag a transaction
-          with your current location, we receive your device's precise coordinates. The iOS app asks for this
-          permission only while the app is in use, and you can decline it and still use the app. We store the
-          coordinates with the transaction, or on a payee if you save them as its default location, to record where a
-          transaction happened. You can remove them at any time.
-        </p>
-        <p>
-          <strong class="text-foreground">Photos and Files (optional):</strong> Receipt or document photos and PDF
-          files you attach to a transaction, taken with your camera or chosen from your photos or files, along with
-          their file names. We receive only the files you choose to attach.
-        </p>
-        <p>
-          <strong class="text-foreground">Bank Connection Credentials:</strong> If you use bank integrations, we
-          store encrypted API credentials to maintain your connections.
-        </p>
-        <p>
-          <strong class="text-foreground">Session Data:</strong> IP address and browser or device details for each
-          active session, so you can review your sessions and sign them out.
-        </p>
-        <p>
-          <strong class="text-foreground">Usage Data:</strong> Basic analytics to improve the application
-          experience, linked to your app user ID, email address and username.
-        </p>
-        <p>
-          <strong class="text-foreground">Billing Data:</strong> If you subscribe on the web, Stripe collects your
-          email address, payment details and billing address directly; we never receive your card number. We store the Stripe
-          customer and subscription identifiers and the status, plan and renewal date of your subscription. If you
-          subscribe in the iOS app, Apple collects your payment details directly. We receive the signed transaction
-          and Apple's subscription updates, and we store the App Store transaction identifier, the status, plan and
-          renewal date of your subscription, and a random token that links the purchase to your account.
-        </p>
-      </div>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold">3. How We Use Your Information</h2>
-      <ul class="text-muted-foreground mt-2 list-disc pl-5 space-y-2">
-        <li>To provide and maintain the MoneyMatter service</li>
-        <li>To sign you in and activate your subscription plan</li>
-        <li>To sync your financial data from connected bank accounts</li>
-        <li>To categorize and analyze your transactions</li>
-        <li>To send important service-related notifications</li>
-        <li>To improve and optimize the application</li>
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold">4. Data Storage and Security</h2>
-      <div class="text-muted-foreground mt-2 space-y-3">
-        <p>
-          Your data is stored securely in our database. Sensitive information such as bank API credentials is
-          encrypted at rest.
-        </p>
-        <p>
-          If you self-host MoneyMatter, your data remains entirely on your own infrastructure and never touches our
-          servers.
-        </p>
-      </div>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-semibold">5. Third-Party Services</h2>
-      <div class="text-muted-foreground mt-2 space-y-3">
-        <p>We may use third-party services for:</p>
-        <ul class="mt-2 list-disc pl-5 space-y-1">
+        <ul class="list-disc pl-5 space-y-2">
           <li>
-            Payments and subscriptions on the web: Stripe, acting as merchant of record under Stripe Managed Payments.
-            Stripe processes your payment, collects applicable taxes and issues receipts under its own{' '}
-            <a
-              href="https://stripe.com/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary hover:underline"
-            >
-              privacy policy</a
-            >
+            <strong class="text-foreground">Account Information:</strong> Email address and password if you
+            sign up with email. If you add a passkey, we store its public key.
           </li>
           <li>
-            Payments and subscriptions in the iOS app: Apple In-App Purchase (StoreKit). Apple processes your payment
-            under its own{' '}
-            <a
-              href="https://www.apple.com/legal/privacy/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary hover:underline"
-            >
-              privacy policy</a
-            >, and our backend receives the signed transaction to activate your plan
-          </li>
-          <li>Sign-in (Apple, Google, GitHub), if you choose one of them</li>
-          <li>Bank data aggregation (Monobank API, Enable Banking, Lunch Flow, SimpleFIN, Walutomat, Akahu), if you connect them</li>
-          <li>
-            AI features, such as transaction categorization, invoice matching, statement import and spending tracker
-            scans. We send the transaction details these features need (such as amount, note, payee and account name)
-            and any files you run through them to OpenAI, Anthropic or Google, or to your own AI provider or custom
-            endpoint if you configure one
-          </li>
-          <li>Transactional email (Resend), for sign-in, verification and account notices</li>
-          <li>File storage (Cloudflare R2), for transaction attachments</li>
-          <li>
-            Maps and address search (OpenStreetMap), only if you turn on the map picker. Your device then sends
-            coordinates and search text directly to OpenStreetMap
+            <strong class="text-foreground">Sign-In Providers:</strong> If you sign in with Apple, Google or
+            GitHub, the provider never shares your password with us. We store the tokens it issues for the
+            sign-in, and we receive:
+            <ul class="mt-2 list-disc pl-5 space-y-1">
+              <li>
+                Apple: a unique account identifier, your email address (or a private relay address if you
+                choose Hide My Email), whether it is verified, and your name if you share it.
+              </li>
+              <li>
+                Google: a unique account identifier, your name, email address, profile picture and whether the
+                email address is verified.
+              </li>
+              <li>
+                GitHub: a unique account identifier, your name or username, profile picture, and your email
+                addresses and whether they are verified. We keep one of them as your account email.
+              </li>
+            </ul>
           </li>
           <li>
-            Error monitoring (Sentry) and product analytics (PostHog), used only to run and improve the Service. Both
-            receive your app user ID, and PostHog also receives your email address.
-            PostHog also receives product usage events and account properties such as your plan. Sentry also receives
-            error reports, which can include a session replay with text and media masked
+            <strong class="text-foreground">Financial Data:</strong> Transaction records, account balances,
+            categories, and budgets that you enter or sync from connected banks.
+          </li>
+          <li>
+            <strong class="text-foreground">Precise Location (optional):</strong> If you choose to tag a
+            transaction with your current location, we receive your device's precise coordinates. The iOS app
+            asks for this permission only while the app is in use, and you can decline it and still use the
+            app. We store the coordinates with the transaction, or on a payee if you save them as its default
+            location, to record where a transaction happened. You can remove them at any time.
+          </li>
+          <li>
+            <strong class="text-foreground">Photos and Files (optional):</strong> Receipt or document photos
+            and PDF files you attach to a transaction, taken with your camera or chosen from your photos or
+            files, along with their file names. We receive only the files you choose to attach.
+          </li>
+          <li>
+            <strong class="text-foreground">Bank Connection Credentials:</strong> If you connect your own bank
+            data provider, we store encrypted API credentials to maintain your connections. With managed bank
+            sync, you sign in at your bank through Synci. We never see your bank login, and we store only the
+            identifier Synci gives us for you.
+          </li>
+          <li>
+            <strong class="text-foreground">Session Data:</strong> IP address and browser or device details
+            for each active session, so you can review your sessions and sign them out.
+          </li>
+          <li>
+            <strong class="text-foreground">Usage Data:</strong> Events about how you use the website and the
+            app, linked to your app user ID and email address once you sign in. If you came from another site
+            or a campaign link, we also record that source when you sign up. Messages you send through the
+            in-app feedback form are stored with this data.
+          </li>
+          <li>
+            <strong class="text-foreground">Server Logs:</strong> Our servers log requests, including IP
+            address, browser details and the page or endpoint requested. Some log entries include your user ID
+            or email address.
+          </li>
+          <li>
+            <strong class="text-foreground">Billing Data:</strong> If you subscribe on the web, Stripe
+            collects your email address, payment details and billing address directly; we never receive your
+            card number. We store the Stripe customer and subscription identifiers and the status, plan and
+            renewal date of your subscription. If you subscribe in the iOS app, Apple collects your payment
+            details directly. We receive the signed transaction and Apple's subscription updates, and we store
+            the App Store transaction identifier, the status, plan and renewal date of your subscription, and
+            a random token that links the purchase to your account.
+          </li>
+          <li>
+            <strong class="text-foreground">Gifts:</strong> If you buy MoneyMatter as a gift, we store your
+            name and email address, the recipient's name and email address, and your message. We use the
+            recipient's details only to deliver the gift.
           </li>
         </ul>
-        <p class="mt-3">
-          These services have their own privacy policies. Bank connections are made using your own credentials, and
-          we act only as an intermediary.
+        <p>
+          We need an email address to create your account. Everything else is up to you, but a feature may not
+          work without the data it needs.
         </p>
       </div>
     </section>
 
-    <section>
-      <h2 class="text-xl font-semibold">6. Data Retention</h2>
+    <section id="how-we-use-your-information" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">3. How We Use Your Information</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            To provide and maintain the MoneyMatter service
+          </li>
+          <li>
+            To sign you in and activate your subscription plan
+          </li>
+          <li>
+            To sync your financial data from connected bank accounts
+          </li>
+          <li>
+            To categorize and analyze your transactions
+          </li>
+          <li>
+            To send important service-related notifications
+          </li>
+          <li>
+            To improve and optimize the application
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="legal-basis-for-processing" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">4. Legal Basis for Processing</h2>
       <div class="text-muted-foreground mt-2 space-y-3">
         <p>
-          We retain your data for as long as your account is active. You can request deletion of your account and all
-          associated data at any time through the application settings.
+          Under the GDPR we need a legal basis for each use of your data:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            <strong class="text-foreground">Contract:</strong> to run your account, store and sync your
+            financial data, provide the features you use, handle your subscription and send service emails.
+          </li>
+          <li>
+            <strong class="text-foreground">Legitimate interests:</strong> to keep the Service secure, fix
+            errors, prevent repeated free trials, understand how the Service is used, and ask for your
+            feedback. You can object to this at any time.
+          </li>
+          <li>
+            <strong class="text-foreground">Consent:</strong> for optional data such as your precise location
+            and push notifications. You can withdraw it at any time in your device or app settings.
+          </li>
+          <li>
+            <strong class="text-foreground">Legal obligation:</strong> to keep records the law requires, such
+            as tax records, and to answer valid legal requests.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="data-storage-and-security" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">5. Data Storage and Security</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          The hosted version of MoneyMatter runs on servers in Germany, provided by Hetzner. Traffic between
+          you and our servers is encrypted with HTTPS. Bank API credentials and your own AI keys are also
+          stored encrypted. Transactions and balances are not end-to-end encrypted, because our servers read
+          them to build your reports.
         </p>
         <p>
-          After deletion we keep a one-way hash of your email address and the date it was first seen, so that a new
-          account cannot restart the free trial. Transactions you added to an account shared with you stay on that
-          account, with your username and profile picture. Attachment files are removed from storage by a periodic cleanup.
-          Records already sent to Sentry and PostHog are not removed automatically; email us to request their removal.
+          No system is completely secure. If a data breach is likely to put you at high risk, we will tell you
+          without undue delay.
         </p>
         <p>
-          Deleting your account cancels a Stripe subscription, but it cannot cancel an App Store subscription. Cancel
-          that one in your Apple account.
+          If you self-host MoneyMatter, your data remains entirely on your own infrastructure and never
+          touches our servers.
         </p>
       </div>
     </section>
 
-    <section>
-      <h2 class="text-xl font-semibold">7. Your Rights</h2>
-      <ul class="text-muted-foreground mt-2 list-disc pl-5 space-y-2">
-        <li>Access your personal data</li>
-        <li>Export your financial data</li>
-        <li>Request correction of inaccurate data</li>
-        <li>Request deletion of your data</li>
-        <li>Disconnect bank integrations at any time</li>
-        <li>Delete all your data permanently at any time</li>
-      </ul>
+    <section id="third-party-services" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">6. Third-Party Services</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          We don't sell your personal data, and we don't share it for advertising. We share it only with the
+          services that help run MoneyMatter, or that you choose to connect:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            Hosting (Hetzner), for our servers and database
+          </li>
+          <li>
+            Payments and subscriptions on the web: Stripe, acting as merchant of record under Stripe Managed
+            Payments. Stripe processes your payment, collects applicable taxes and issues receipts under its
+            own{' '}
+            <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">privacy
+            policy</a>
+          </li>
+          <li>
+            Payments and subscriptions in the iOS app: Apple In-App Purchase (StoreKit). Apple processes your
+            payment under its own{' '}
+            <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">privacy
+            policy</a>, and our backend receives the signed transaction to activate your plan
+          </li>
+          <li>
+            Sign-in (Apple, Google, GitHub), if you choose one of them
+          </li>
+          <li>
+            Bank data aggregation (Monobank API, Enable Banking, Lunch Flow, SimpleFIN, Walutomat, Akahu,
+            Synci), if you connect them. When you start a sync yourself, Enable Banking also receives your IP
+            address and browser details, because banks ask for them
+          </li>
+          <li>
+            Managed bank sync (Synci and GoCardless), if you use it. See "Managed Bank Sync" below
+          </li>
+          <li>
+            AI features, such as transaction categorization, invoice matching, statement import and spending
+            tracker scans. We send the transaction details these features need (such as amount, note, payee
+            and account name) and any files you run through them to OpenAI, Anthropic or Google, or to your
+            own AI provider or custom endpoint if you configure one
+          </li>
+          <li>
+            The question box on our website. We send your question to Anthropic or Google to answer it
+          </li>
+          <li>
+            Email (Resend), for sign-in, verification, account notices and feedback requests
+          </li>
+          <li>
+            File storage (Cloudflare R2), for transaction attachments, uploaded logos, your stored backups and
+            our database backups
+          </li>
+          <li>
+            Brand logos (logo.dev). It receives payee and subscription names when we look up a logo, and your
+            IP address and the brand's domain when a logo loads
+          </li>
+          <li>
+            Push notifications, if you turn them on. They go through your browser's push service, run by
+            Apple, Google, Mozilla or Microsoft
+          </li>
+          <li>
+            Server logs (Grafana Cloud), to find and fix problems
+          </li>
+          <li>
+            Maps and address search (OpenStreetMap), only if you turn on the map picker. Your device then
+            sends coordinates, search text and your IP address directly to OpenStreetMap
+          </li>
+          <li>
+            Error monitoring (Sentry). It receives your app user ID and error reports. A report can include
+            details of the request that failed, and a replay of the session with text and media masked
+          </li>
+          <li>
+            Product analytics (PostHog). It receives your app user ID, email address, product usage events,
+            account properties such as your plan, and messages from the feedback form. Sessions are recorded
+            only in demo accounts, which hold generated data
+          </li>
+          <li>
+            AI assistants and other apps you connect to your account. They receive the data you allow them to
+            access, until you revoke them in settings
+          </li>
+        </ul>
+        <p>
+          If you share an account or other data with another MoneyMatter user, they see what you share. We may
+          also disclose data when the law requires it.
+        </p>
+        <p>
+          These services have their own privacy policies. When you connect a bank data provider with your own
+          account or API credentials, that provider handles your data under its agreement with you, and we act
+          only as an intermediary.
+        </p>
+      </div>
     </section>
 
-    <section>
-      <h2 class="text-xl font-semibold">8. Open Source</h2>
-      <p class="text-muted-foreground mt-2">
-        MoneyMatter is open source software. You can review exactly how we handle your data by examining our source
-        code on{' '}
-        <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-primary hover:underline"
-        >
-          GitHub</a
-        >.
-      </p>
+    <section id="managed-bank-sync" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">7. Managed Bank Sync</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          Managed bank sync lets you connect a bank without your own provider account or API keys. We are the
+          data controller for the financial data we receive this way.
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            <strong class="text-foreground">Where the data comes from:</strong> We get it through Synci, which
+            reaches your bank through its connectivity provider, GoCardless. You choose your bank and approve
+            access on pages run by Synci, GoCardless and your bank. Both Synci and GoCardless receive and
+            process your financial data to provide the connection.
+          </li>
+          <li>
+            <strong class="text-foreground">What we receive:</strong> Account details, balances and
+            transactions from every account you connect, including accounts you connect later.
+          </li>
+          <li>
+            <strong class="text-foreground">What we send to Synci:</strong> Your email address, your app user
+            ID and your language. Synci may email you when a bank connection needs your attention, for example
+            when your bank's consent is about to expire.
+          </li>
+          <li>
+            <strong class="text-foreground">What happens when access ends:</strong> If you disconnect managed
+            bank sync or delete your MoneyMatter account, we delete your connections and the data Synci holds
+            for you through MoneyMatter. If your plan or trial stops including managed bank sync, syncing
+            stops and we do the same, usually within 7 days. Accounts and transactions already imported stay
+            in MoneyMatter until you delete them or delete your account.
+          </li>
+        </ul>
+        <p>
+          Read the{' '}
+          <a href="https://synci.io/portal/privacy" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Synci
+          portal privacy notice</a> and the{' '}
+          <a href="https://gocardless.com/legal/payers" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">GoCardless
+          end-user terms</a> and{' '}
+          <a href="https://gocardless.com/privacy/" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">privacy
+          policy</a>.
+        </p>
+      </div>
     </section>
 
-    <section>
-      <h2 class="text-xl font-semibold">9. Changes to This Policy</h2>
-      <p class="text-muted-foreground mt-2">
-        We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new
-        Privacy Policy on this page and updating the "Last updated" date.
-      </p>
+    <section id="international-transfers" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">8. International Transfers</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          Our servers are in Germany, but some of the services above are based outside the European Economic
+          Area, mainly in the United States. They include Stripe, Apple, Google, GitHub, OpenAI, Anthropic,
+          Resend, Cloudflare, Grafana Labs, Sentry, PostHog and logo.dev.
+        </p>
+        <p>
+          When your data goes to a country outside the EEA, we rely on a European Commission adequacy
+          decision, such as the EU-US Data Privacy Framework, or on the Commission's standard contractual
+          clauses. Email us to ask which one covers a service, or for a copy.
+        </p>
+      </div>
     </section>
 
-    <section>
-      <h2 class="text-xl font-semibold">10. Contact Us</h2>
-      <p class="text-muted-foreground mt-2">
-        If you have questions about this Privacy Policy, email us at{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} class="text-primary hover:underline">{SUPPORT_EMAIL}</a>{' '}
-        or open an issue on our{' '}
-        <a
-          href={`${GITHUB_URL}/issues`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-primary hover:underline"
-        >
-          GitHub repository</a
-        >.
-      </p>
+    <section id="cookies-and-local-storage" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">9. Cookies and Local Storage</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            <strong class="text-foreground">Sign-in:</strong> cookies that keep you signed in and protect your
+            session. The app doesn't work without them.
+          </li>
+          <li>
+            <strong class="text-foreground">App data:</strong> your browser stores preferences, such as
+            language and theme, and a copy of some of your data so the app loads faster.
+          </li>
+          <li>
+            <strong class="text-foreground">Analytics:</strong> PostHog stores an identifier in a cookie and
+            in local storage, on our website and in the app.
+          </li>
+          <li>
+            <strong class="text-foreground">Sign-up source:</strong> if you arrive from another site or a
+            campaign link, a cookie remembers that source for up to 90 days.
+          </li>
+        </ul>
+        <p>
+          We don't use advertising cookies. If your browser sends a Do Not Track signal, we don't send
+          analytics from your browser or set the sign-up source cookie. Our servers still record some events,
+          such as sign-ups and sign-ins.
+        </p>
+      </div>
+    </section>
+
+    <section id="data-retention" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">10. Data Retention</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          We keep your data for as long as you have an account. You can delete your account and its data at
+          any time in the app settings. Some data has its own limits:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            <strong class="text-foreground">Database backups:</strong> 60 days. Deleted data can stay in them
+            until then.
+          </li>
+          <li>
+            <strong class="text-foreground">Your stored backups:</strong> the 7 latest daily ones, and the 3
+            latest made before a restore. If your plan no longer includes backups, we delete them after 30
+            days.
+          </li>
+          <li>
+            <strong class="text-foreground">Server logs:</strong> 14 days.
+          </li>
+        </ul>
+        <p>
+          After you delete your account, we keep a one-way hash of your email address and the date it was
+          first seen, so that a new account cannot restart the free trial. Transactions you added to an
+          account shared with you stay on that account, with your username and profile picture. Attachment
+          files and stored backups are removed from storage by a periodic cleanup. Records already sent to
+          Sentry and PostHog are not removed automatically; email us to request their removal.
+        </p>
+        <p>
+          Deleting your account cancels a Stripe subscription, but it cannot cancel an App Store subscription.
+          Cancel that one in your Apple account.
+        </p>
+      </div>
+    </section>
+
+    <section id="your-rights" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">11. Your Rights</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          You have the right to:
+        </p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>
+            <strong class="text-foreground">Access</strong> your personal data and get a copy of it
+          </li>
+          <li>
+            <strong class="text-foreground">Correct</strong> data that is wrong or incomplete
+          </li>
+          <li>
+            <strong class="text-foreground">Delete</strong> your data
+          </li>
+          <li>
+            <strong class="text-foreground">Export</strong> your data in a format other services can read
+          </li>
+          <li>
+            <strong class="text-foreground">Restrict</strong> how we use your data
+          </li>
+          <li>
+            <strong class="text-foreground">Object</strong> to uses based on our legitimate interests
+          </li>
+          <li>
+            <strong class="text-foreground">Withdraw consent</strong> at any time. This doesn't affect what we
+            did before you withdrew it
+          </li>
+        </ul>
+        <p>
+          You can edit, export and delete your data and disconnect your banks in the app. For anything else,
+          email <a href={`mailto:${SUPPORT_EMAIL}`} class="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
+          We reply within one month. If a request is complex, we may need up to two more months, and we will
+          tell you why. We may ask you to confirm who you are.
+        </p>
+        <p>
+          You can also complain to a data protection authority, in the country where you live or in Poland,
+          where we are based. The Polish authority is the{' '}
+          <a href="https://uodo.gov.pl/en" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Personal
+          Data Protection Office (UODO)</a>.
+        </p>
+      </div>
+    </section>
+
+    <section id="ai-and-automated-decisions" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">12. AI and Automated Decisions</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          AI features suggest or fill in things like categories and matches, and you can change the results.
+          We don't make automated decisions that have legal or similarly significant effects on you.
+        </p>
+      </div>
+    </section>
+
+    <section id="children" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">13. Children</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          MoneyMatter is not meant for children under 16. If you think a child has given us personal data,
+          email us and we will delete it.
+        </p>
+      </div>
+    </section>
+
+    <section id="open-source" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">14. Open Source</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          MoneyMatter is open source software. You can review exactly how we handle your data by examining our
+          source code on{' '}
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">GitHub</a>.
+        </p>
+      </div>
+    </section>
+
+    <section id="changes-to-this-policy" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">15. Changes to This Policy</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          We may update this Privacy Policy from time to time. We will post the new version on this page and
+          update the "Last updated" date. If a change significantly affects how we use your data, we will also
+          tell you by email or in the app before it takes effect.
+        </p>
+      </div>
+    </section>
+
+    <section id="contact-us" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold">16. Contact Us</h2>
+      <div class="text-muted-foreground mt-2 space-y-3">
+        <p>
+          If you have questions about this Privacy Policy, email us at{' '}
+          <a href={`mailto:${SUPPORT_EMAIL}`} class="text-primary hover:underline">{SUPPORT_EMAIL}</a> or open
+          an issue on our{' '}
+          <a href={`${GITHUB_URL}/issues`} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">GitHub
+          repository</a>.
+        </p>
+      </div>
     </section>
   </div>
 </LegalLayout>
