@@ -64,6 +64,7 @@ const {
   carsTotal,
   assetsTotal,
   loansTotal,
+  bankVisible,
   showPortfolios,
   venturesVisible,
   carsVisible,
@@ -151,7 +152,7 @@ const sectionItems = computed<RailSectionItem[]>(() => {
       routeName: ROUTES_NAMES.accounts,
       icon: LayersIcon,
       label: t('sidebar.accountsView.bankAccounts'),
-      visible: true,
+      visible: bankVisible.value,
       loading: isLoading.value,
       total: bankAccountsTotal.value,
     },
@@ -282,7 +283,7 @@ const sectionItems = computed<RailSectionItem[]>(() => {
         </template>
       </nav>
 
-      <div class="bg-border/50 h-px" />
+      <div v-if="sectionItems.length" class="bg-border/50 h-px" />
 
       <div class="grid gap-0.5">
         <ResponsiveHoverCard
