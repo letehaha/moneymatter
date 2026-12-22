@@ -21,6 +21,7 @@ import NotificationToaster from '@/components/notification-center/notification-t
 import { useExchangeRates } from '@/composable/data-queries/currencies';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { useAiCategorizationEvents } from '@/composable/use-ai-categorization-events';
+import { useIosRotationOffsetReset } from '@/composable/use-ios-rotation-offset-reset';
 import { useSSE } from '@/composable/use-sse';
 import { currencyDisplayPreference, getDeviceTimezone } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes';
@@ -30,6 +31,8 @@ import { storeToRefs } from 'pinia';
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+
+useIosRotationOffsetReset();
 
 const router = useRouter();
 const authStore = useAuthStore();
