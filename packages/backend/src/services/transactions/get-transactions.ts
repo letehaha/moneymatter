@@ -14,6 +14,7 @@ import { expandCategoryIdsWithDescendants } from '@services/categories/category-
 import { getAccessibleCategoryMap } from '@services/categories/get-accessible-category-map.service';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 import { getAccessibleTrackerIdsForUser } from '@services/sharing/auth/get-accessible-tracker-ids.service';
+import { spendingTotalFilters } from '@services/stats/stats-transactions';
 import { attachTransferTargets } from '@services/transactions/attach-transfer-targets';
 import { getMatchedShares } from '@services/transactions/matched-legs';
 import { attachPaymentParts } from '@services/transactions/payment-legs';
@@ -30,7 +31,7 @@ const DEFAULT_PAGE_SIZE = 20;
  * translates the endpoint's `isPlanned` / `excludeBalanceAdjustments` query params. */
 type GetTransactionsParams = Omit<
   FindWithFiltersParams,
-  'access' | 'planned' | 'completeness' | 'balanceAdjustments' | 'fullShape'
+  'access' | 'planned' | 'completeness' | 'balanceAdjustments' | 'excludedAccounts' | 'fullShape' | 'where'
 > & {
   userId: number;
   from?: number;
@@ -40,6 +41,8 @@ type GetTransactionsParams = Omit<
   excludeBalanceAdjustments?: boolean;
   includeRefundedAmount?: boolean;
   includeTransferTarget?: boolean;
+  /** Only rows the per-category spending and income totals count, each with its own amount. */
+  statsOnly?: boolean;
 };
 
 /** Internal snapshot of the user who attached a tx to a shared tracker. `null` for
@@ -87,6 +90,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     excludeBalanceAdjustments,
     includeRefundedAmount,
     includeTransferTarget,
+    statsOnly,
     isRaw = false,
     ...rest
   } = params;
@@ -131,8 +135,8 @@ export const getTransactions = async (params: GetTransactionsParams) => {
   }
 
   // Without an account filter the list shows one row per payment; an account view needs
-  // each account's own row of a multi-account payment.
-  const collapsePayments = !accountIds?.length;
+  // each account's own row of a multi-account payment. Stats count every such row on its own.
+  const collapsePayments = !accountIds?.length && !statsOnly;
 
   // Expanding excluded categories to descendants keeps newly added subcategories hidden
   // under an excluded parent even when the caller only stored the parent id.
@@ -163,6 +167,7 @@ export const getTransactions = async (params: GetTransactionsParams) => {
     // The raw ledger view: this list shows balance-adjustment rows unless the client asks
     // to hide them, so it opts out of the boundary's exclude-by-default.
     balanceAdjustments: excludeBalanceAdjustments ? 'exclude' : 'include',
+    ...(statsOnly && spendingTotalFilters({ decimals: await getReportBaseCurrencyDecimals({ userId }) })),
     excludePaymentLegsWithMainIn: collapsePayments ? accessibleAccounts : undefined,
     fullShape: !isRaw,
     isRaw,

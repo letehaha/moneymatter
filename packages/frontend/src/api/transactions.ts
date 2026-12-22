@@ -125,6 +125,8 @@ export const loadTransactions = async ({
   includeRefundedAmount?: boolean;
   /** Adds `transferTarget`: the portfolio or venture deal a transfer row moves money to or from. */
   includeTransferTarget?: boolean;
+  /** Only rows the per-category totals count. Don't add `excludeTransfer`: it drops loan payments, which count. */
+  statsOnly?: boolean;
   /** true = only planned rows, false = exclude them, absent = both. */
   isPlanned?: boolean;
   /** true = only rows with attachments, false = only rows without, absent = both. */
@@ -141,7 +143,7 @@ export const loadTransactions = async ({
 
 export type TransactionFilterParams = Omit<
   Parameters<typeof loadTransactions>[0],
-  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount' | 'includeTransferTarget'
+  'offset' | 'limit' | 'order' | 'sortBy' | 'includeRefundedAmount' | 'includeTransferTarget' | 'statsOnly'
 >;
 
 export const loadTransactionsSummary = async (

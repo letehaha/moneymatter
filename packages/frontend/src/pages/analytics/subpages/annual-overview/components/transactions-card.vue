@@ -80,7 +80,7 @@ const queryParams = computed(() => {
     from: props.period.from.toISOString(),
     to: props.period.to.toISOString(),
     ...toTransactionFilterParams({ filters: props.filters, categories: categories.value, metric: props.metric }),
-    excludeTransfer: true,
+    statsOnly: true,
     sortBy: sortMode.value === 'recent' ? TRANSACTION_SORT_FIELD.time : TRANSACTION_SORT_FIELD.refAmount,
     order: SORT_DIRECTIONS.desc,
     limit: LIMIT,

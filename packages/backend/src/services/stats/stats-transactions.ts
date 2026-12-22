@@ -3,7 +3,11 @@ import { zonedDayEnd, zonedDayStart } from '@common/utils/date';
 import Accounts from '@models/accounts.model';
 import { AccessPolicy, PlannedPolicy, findTransactions } from '@models/transactions-query';
 import Transactions from '@models/transactions.model';
-import { LOAN_PRINCIPAL_FILTER_ATTRIBUTES, applyLoanPrincipalSpending } from '@services/loans/principal-spending';
+import {
+  LOAN_PRINCIPAL_FILTER_ATTRIBUTES,
+  applyLoanPrincipalSpending,
+  spendingRefAmountSql,
+} from '@services/loans/principal-spending';
 import { FindAttributeOptions, Includeable, Op, Order, WhereOptions, literal } from 'sequelize';
 
 import { CategoryRefundPair, resolveRefundPairs } from './category-allocation';
@@ -113,6 +117,32 @@ export const excludeFromStatsSql = ({ alias = '"Transactions"' }: { alias?: stri
 )`;
 
 export const excludeFromStatsWhere: WhereOptions = literal(excludeFromStatsSql());
+
+/**
+ * `findWithFilters` options that keep the rows the per-category totals count. Those totals skip
+ * money without a category, so a row needs one of its own or on a split.
+ */
+export const spendingTotalFilters = ({
+  decimals,
+}: {
+  /** Decimals of the base currency. */
+  decimals: number;
+}) => ({
+  balanceAdjustments: 'exclude' as const,
+  excludedAccounts: 'exclude' as const,
+  where: {
+    [Op.and]: [
+      moneyMovementWhere,
+      excludeFromStatsWhere,
+      literal(
+        `("Transactions"."countPrincipalAsSpending" OR ${spendingRefAmountSql({ alias: '"Transactions"', decimals })} <> 0)`,
+      ),
+      literal(
+        `("Transactions"."categoryId" IS NOT NULL OR EXISTS (SELECT 1 FROM "TransactionSplits" cs WHERE cs."transactionId" = "Transactions"."id"))`,
+      ),
+    ],
+  },
+});
 
 /**
  * A `to` day string is stretched to end-of-day only when `from` bounds the other side; an

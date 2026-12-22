@@ -17,6 +17,7 @@ import {
 import { Money } from '@common/types/money';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
+import Transactions from '@models/transactions.model';
 import type { TransactionApiResponse } from '@root/serializers/transactions.serializer';
 import * as helpers from '@tests/helpers';
 import { expectCsvImportCompleted, waitForCsvImportCompletion } from '@tests/helpers/import-export';
@@ -1069,52 +1070,113 @@ describe('Retrieve transactions with filters', () => {
     expect(withTransferFilterIds).not.toContain(plain.id);
   });
 
-  it('excludeBalanceAdjustments hides only balance-adjustment rows', async () => {
-    // One plain expense + one manual out-of-wallet transfer + one balance-adjustment
-    // row (spawned by the balance-adjustment endpoint).
+  it('statsOnly lists exactly the rows the per-category totals count; excludeBalanceAdjustments hides only adjustments', async () => {
     const account = await helpers.createAccount({
-      payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
+      payload: helpers.buildAccountPayload({ initialBalance: 10_000 }),
       raw: true,
     });
-    const [plain] = await helpers.createTransaction({
-      payload: helpers.buildTransactionPayload({ accountId: account.id, amount: 100 }),
+    const secondAccount = await helpers.createAccount({ raw: true });
+    const hiddenAccount = await helpers.createAccount({ raw: true });
+    const loan = await helpers.createLoan({
+      payload: helpers.buildCreateLoanPayload({
+        initialBalance: 10_000,
+        originalPrincipal: 10_000,
+        currencyCode: global.BASE_CURRENCY_CODE,
+      }),
       raw: true,
     });
-    const [manualOutOfWallet] = await helpers.createTransaction({
-      payload: {
-        ...helpers.buildTransactionPayload({ accountId: account.id, amount: 200 }),
-        transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
-      },
-      raw: true,
-    });
-    const adjustmentResult = await helpers.balanceAdjustment({
-      id: account.id,
-      payload: { targetBalance: asDecimal(500) },
-      raw: true,
-    });
-    const adjustment = adjustmentResult.transaction!;
+    const create = async (payload: Parameters<typeof helpers.buildTransactionPayload>[0]) =>
+      (await helpers.createTransaction({ payload: helpers.buildTransactionPayload(payload), raw: true }))[0];
 
-    const excluded = await helpers.getTransactions({ excludeBalanceAdjustments: true, raw: true });
-    const excludedIds = excluded.map((tx) => tx.id);
-    expect(excludedIds).toContain(plain.id);
-    expect(excludedIds).toContain(manualOutOfWallet.id);
-    expect(excludedIds).not.toContain(adjustment.id);
+    const plain = await create({ accountId: account.id, amount: 10 });
+    const income = await create({
+      accountId: account.id,
+      amount: 25,
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    const flagged = await create({ accountId: account.id, amount: 20, excludeFromStats: true });
+    const manualOutOfWallet = await create({
+      accountId: account.id,
+      amount: 200,
+      transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+    });
+    const uncategorized = await create({ accountId: account.id, amount: 15 });
+    // Only an import can leave a row without a category.
+    await Transactions.update({ categoryId: null }, { where: { id: uncategorized.id } });
 
-    const flagOff = await helpers.getTransactions({ raw: true });
-    const flagOffIds = flagOff.map((tx) => tx.id);
-    expect(flagOffIds).toContain(plain.id);
-    expect(flagOffIds).toContain(manualOutOfWallet.id);
-    expect(flagOffIds).toContain(adjustment.id);
+    const onHiddenAccount = await create({ accountId: hiddenAccount.id, amount: 40 });
+    const hiddenMain = await create({
+      accountId: hiddenAccount.id,
+      amount: 80,
+      paymentLegs: [{ accountId: account.id, amount: 30 }],
+    });
+    const visibleMain = await create({
+      accountId: account.id,
+      amount: 60,
+      paymentLegs: [
+        { accountId: secondAccount.id, amount: 5 },
+        { accountId: hiddenAccount.id, amount: 7 },
+      ],
+    });
+
+    const payment = { accountId: account.id, loanId: loan.id };
+    const { cashLeg: fullPayment, loanLeg } = await helpers.payLoan({ ...payment, amount: 300, principal: 200 });
+    const { cashLeg: interestOnly } = await helpers.payLoan({
+      ...payment,
+      amount: 150,
+      principal: 100,
+      countPrincipalAsSpending: false,
+    });
+    const { cashLeg: principalOnly } = await helpers.payLoan({
+      ...payment,
+      amount: 100,
+      countPrincipalAsSpending: false,
+    });
+    const adjustment = (
+      await helpers.balanceAdjustment({ id: account.id, payload: { targetBalance: asDecimal(500) }, raw: true })
+    ).transaction!;
+    await helpers.updateAccount({ id: hiddenAccount.id, payload: { excludeFromStats: true }, raw: true });
+
+    const counted = await helpers.getTransactions({
+      transactionType: TRANSACTION_TYPES.expense,
+      statsOnly: true,
+      raw: true,
+    });
+    const legs = counted.filter((tx) => tx.paymentParentId);
+    expect(legs.map((leg) => [leg.paymentParentId, leg.accountId, leg.amount])).toEqual(
+      expect.arrayContaining([
+        [hiddenMain.id, account.id, 30],
+        [visibleMain.id, secondAccount.id, 5],
+      ]),
+    );
+    expect(legs).toHaveLength(2);
+    expect(sortedIds(counted)).toEqual(sortedIds([plain, visibleMain, ...legs, fullPayment, interestOnly]));
+    expect(counted.find((tx) => tx.id === visibleMain.id)!.paymentTotal).toBeUndefined();
+
+    // 10 + 60 + 5 + 30 + 300 + the 50 of interest
+    const spendings: Record<string, { amount: number }> = await helpers.getSpendingsByCategories({ raw: true });
+    expect(Object.values(spendings).reduce((sum, { amount }) => sum + amount, 0)).toBe(455);
+
+    const countedIncome = await helpers.getTransactions({
+      transactionType: TRANSACTION_TYPES.income,
+      statsOnly: true,
+      raw: true,
+    });
+    expect(sortedIds(countedIncome)).toEqual([income.id]);
+
+    const unfilteredIds = (await helpers.getTransactions({ raw: true })).map((tx) => tx.id);
+    const uncounted = [flagged, manualOutOfWallet, uncategorized, onHiddenAccount, hiddenMain, principalOnly, loanLeg];
+    expect(unfilteredIds).toEqual(expect.arrayContaining([plain, adjustment, ...uncounted].map((tx) => tx.id)));
+
+    const withoutAdjustments = await helpers.getTransactions({ excludeBalanceAdjustments: true, raw: true });
+    expect(sortedIds(withoutAdjustments)).toEqual(unfilteredIds.filter((id) => id !== adjustment.id).toSorted());
 
     const withNatures = await helpers.getTransactions({
       transferNatures: [TRANSACTION_TRANSFER_NATURE.transfer_out_wallet],
       excludeBalanceAdjustments: true,
       raw: true,
     });
-    const withNaturesIds = withNatures.map((tx) => tx.id);
-    expect(withNaturesIds).toContain(manualOutOfWallet.id);
-    expect(withNaturesIds).not.toContain(plain.id);
-    expect(withNaturesIds).not.toContain(adjustment.id);
+    expect(sortedIds(withNatures)).toEqual([manualOutOfWallet.id]);
   });
 
   it('rejects malformed query params', async () => {

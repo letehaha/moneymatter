@@ -1304,6 +1304,7 @@ export const findWithFilters = async ({
   categorizedAt,
   batchId,
   linkedAssetId,
+  where,
 }: {
   /** How planned rows are treated. `{ visibleTo }` keeps other users' plans out while leaving the caller's own visible. */
   planned: PlannedPolicy;
@@ -1387,6 +1388,8 @@ export const findWithFilters = async ({
   /** Filter to only transactions from one import batch (`externalData.importDetails.batchId`). */
   batchId?: string;
   linkedAssetId?: string;
+  /** Extra condition, AND-ed with every filter above. */
+  where?: WhereOptions<Transactions>;
 }) => {
   const cap = capPolicy({ completeness });
   // Created before the first await so the stack still holds the frames of the site that
@@ -1459,6 +1462,8 @@ export const findWithFilters = async ({
   if (excludePaymentLegsWithMainIn?.length) {
     pushAndCondition(buildExcludePaymentLegsCondition({ mainAccountIds: excludePaymentLegsWithMainIn }));
   }
+
+  if (where) pushAndCondition(where);
 
   if (hasAttachment !== undefined) {
     pushAndCondition(literal(`${hasAttachment ? '' : 'NOT '}${HAS_ATTACHMENTS_SQL}`));
