@@ -7,6 +7,7 @@ import { withTransaction } from '@services/common/with-transaction';
 import { assertTagsOwnedByUser } from '@services/tags/assert-tags-owned-by-user';
 
 import { attachDefaultTagIds } from './default-tags';
+import { assertDefaultCategoryNotArchived } from './owned-category';
 import { validateParentAssignment } from './validate-parent-assignment';
 
 const validateMove = async ({
@@ -38,6 +39,9 @@ export const editCategory = withTransaction(
       query: Categories.default.findOne({ where: { id: categoryId, userId } }),
       message: t({ key: 'categories.notFound' }),
     });
+    if (columns.isArchived && category.type === CATEGORY_TYPES.internal) {
+      throw new ValidationError({ message: t({ key: 'categories.systemCannotBeArchived' }) });
+    }
     if (columns.parentId !== undefined) {
       await validateMove({ userId, category, parentId: columns.parentId });
     }
@@ -50,6 +54,7 @@ export const editCategory = withTransaction(
       if (!row) throw new NotFoundError({ message: t({ key: 'categories.notFound' }) });
       updated = row;
     }
+    if (columns.isArchived || columns.parentId) await assertDefaultCategoryNotArchived({ userId });
 
     if (defaultTagIds === undefined) {
       return attachDefaultTagIds({ userId, categories: [updated.toJSON<EmbeddedCategoryModel>()] });

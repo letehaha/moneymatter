@@ -66,7 +66,8 @@ export async function createCategoriesIfNeeded({
           : { action: 'create-new' as const },
       ]),
     ),
-    findOne: (args) => Categories.findOne(args),
+    // A same-named active category wins over an archived one.
+    findOne: (args) => Categories.findOne({ ...args, order: [['isArchived', 'ASC']] }),
     create: ({ userId: ownerId, name, color }) =>
       Categories.create({ userId: ownerId, name, color, type: CATEGORY_TYPES.custom }),
     notFoundMessage: (id) => t({ key: 'importExport.categoryIdNotFound', variables: { id } }),

@@ -53,6 +53,9 @@ export default class Categories extends Model {
   @Column({ allowNull: false, defaultValue: false, type: DataType.BOOLEAN })
   applyDefaultTagsOnAiCategorization!: boolean;
 
+  @Column({ allowNull: false, defaultValue: false, type: DataType.BOOLEAN })
+  isArchived!: boolean;
+
   @BelongsToMany(() => Tags, {
     through: () => CategoryTags,
     foreignKey: 'categoryId',
@@ -134,6 +137,7 @@ export interface EditCategoryPayload {
   color?: string;
   parentId?: RecordId | null;
   applyDefaultTagsOnAiCategorization?: boolean;
+  isArchived?: boolean;
 }
 
 export const editCategory = async ({ userId, categoryId, ...params }: EditCategoryPayload) => {

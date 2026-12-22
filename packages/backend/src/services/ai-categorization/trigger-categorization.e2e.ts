@@ -113,10 +113,18 @@ describe('POST /user/ai/categorization/trigger', () => {
   });
 
   it(
-    'categorizes the transactions still sitting in the default category',
+    'categorizes the transactions still sitting in the default category, without offering archived categories',
     async () => {
       process.env.GEMINI_API_KEY = VALID_GEMINI_API_KEY;
       global.mswMockServer.use(createGeminiMock({ categorizations: { 1: 1, 2: 1 } }));
+
+      const archived = await helpers.addCustomCategory({ name: 'ArchivedParent', color: '#123456', raw: true });
+      await helpers.addCustomCategory({ name: 'ArchivedChild', parentId: archived.id, raw: true });
+      await helpers.editCustomCategory({ categoryId: archived.id, isArchived: true, raw: true });
+      const prompts: string[] = [];
+      global.mswMockServer.events.on('request:start', async ({ request }) => {
+        if (request.url.includes('generativelanguage')) prompts.push(await request.clone().text());
+      });
 
       const seededIds = await seedUncategorizedTransactions({ count: 2 });
 
@@ -131,6 +139,9 @@ describe('POST /user/ai/categorization/trigger', () => {
       for (const transaction of transactions) {
         expect(transaction.categorizationMeta?.source).toBe(CATEGORIZATION_SOURCE.ai);
       }
+      global.mswMockServer.events.removeAllListeners('request:start');
+      expect(prompts.length).toBeGreaterThan(0);
+      expect(prompts.join('\n')).not.toMatch(/ArchivedParent|ArchivedChild/);
     },
     TEST_TIMEOUT_MS,
   );

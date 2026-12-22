@@ -25,7 +25,8 @@ import { type FormattedCategory } from '@/common/types';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
 import { useNotificationCenter } from '@/components/notification-center';
-import { ApiErrorResponseError, getApiErrorMessage } from '@/js/errors';
+import { notifyMutationError } from '@/composable/data-queries/use-invalidating-mutation';
+import { ApiErrorResponseError } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import SettingRow from '@/pages/settings/components/setting-row.vue';
 import SettingsSection from '@/pages/settings/components/settings-section.vue';
@@ -39,7 +40,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 const queryClient = useQueryClient();
-const { addSuccessNotification, addErrorNotification } = useNotificationCenter();
+const { addSuccessNotification } = useNotificationCenter();
 const userStore = useUserStore();
 const { user } = storeToRefs(userStore);
 const { formattedCategories } = storeToRefs(useCategoriesStore());
@@ -64,8 +65,7 @@ const save = async (category: FormattedCategory | null) => {
     addSuccessNotification(t('settings.categories.defaultCategory.saveSuccess'));
   } catch (error) {
     fieldKey.value += 1;
-    const fallbackKey = 'settings.categories.defaultCategory.saveError';
-    addErrorNotification(getApiErrorMessage({ e: error, t, conflictKey: fallbackKey, fallbackKey }));
+    notifyMutationError({ error, fallbackKey: 'settings.categories.defaultCategory.saveError' });
     if (!(error instanceof ApiErrorResponseError)) {
       captureException({ error, context: { source: 'defaultCategorySection' } });
     }

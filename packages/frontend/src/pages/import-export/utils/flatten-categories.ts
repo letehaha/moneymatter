@@ -8,6 +8,8 @@
  * Kept Vue/Pinia-free so it can be unit-tested in isolation.
  */
 import { type FormattedCategory } from '@/common/types';
+import { getArchivedCategoryIds } from '@/stores/categories/helpers';
+import { sortBy } from 'lodash-es';
 
 /** Depth-first flattening of the category tree; parents precede their children. */
 export function flattenCategories({ categories }: { categories: FormattedCategory[] }): FormattedCategory[] {
@@ -22,6 +24,15 @@ export function flattenCategories({ categories }: { categories: FormattedCategor
 
   walk(categories);
   return flat;
+}
+
+/** Name-match targets. Archived ones come last, so a same-named active category wins the match. */
+export function buildCategoryTargets({ categories }: { categories: FormattedCategory[] }) {
+  const archivedIds = getArchivedCategoryIds({ categories });
+  return sortBy(flattenCategories({ categories }), ({ id }) => archivedIds.has(id)).map(({ id, name }) => ({
+    id,
+    name,
+  }));
 }
 
 /** id → category lookup across the whole (flattened) tree. */

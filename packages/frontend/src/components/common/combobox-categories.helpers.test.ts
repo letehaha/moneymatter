@@ -24,6 +24,7 @@ const makeCategory = (overrides: Partial<FormattedCategory> & { id: RecordId; na
   userId: 1,
   defaultTagIds: [],
   applyDefaultTagsOnAiCategorization: false,
+  isArchived: false,
   subCategories: overrides.subCategories ?? [],
 });
 

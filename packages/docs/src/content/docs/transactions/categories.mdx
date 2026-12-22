@@ -1,6 +1,6 @@
 ---
 title: Categories
-description: Use the default categories or build your own, nest subcategories up to three levels, and learn what happens to transactions when you move or delete a category.
+description: Use the default categories or build your own, nest subcategories up to three levels, archive the ones you no longer use, and learn what happens to transactions when you move or delete a category.
 sidebar:
   order: 4
 ---
@@ -24,7 +24,7 @@ Click a category to show its subcategories.
 <Screenshot
   src="/screenshots/transactions/categories-page.png"
   alt="The Categories settings page with Food & Drinks expanded to show its subcategories, the menu of one category open, and the Other category marked as system."
-  hint="Open /settings/categories on an account with the default categories. Expand 'Food & Drinks' so Groceries, 'Restaurant, fast-food' and 'Bar, cafe' are visible. Open the three-dot menu on Food & Drinks (Edit, Move to…, View transactions, View analytics, Add subcategory, Delete). Make sure 'Other' with its 'system' label is visible at the bottom. Crop to the content area."
+  hint="Open /settings/categories on an account with the default categories. Expand 'Food & Drinks' so Groceries, 'Restaurant, fast-food' and 'Bar, cafe' are visible. Open the three-dot menu on Food & Drinks (Edit, Move to…, View transactions, View analytics, Add subcategory, Archive, Delete). Make sure 'Other' with its 'system' label is visible at the bottom. Crop to the content area."
 />
 
 ## The categories you start with
@@ -43,11 +43,11 @@ A new MoneyMatter account comes with a ready-made set of categories, named in th
 - Income
 - Other
 
-Most have subcategories, for example **Groceries**, **Restaurant, fast-food** and **Bar, cafe** under **Food & Drinks**. You can rename, recolour, move or delete any of them, except **Other**.
+Most have subcategories, for example **Groceries**, **Restaurant, fast-food** and **Bar, cafe** under **Food & Drinks**. You can rename, recolour, move, archive or delete any of them, except **Other**.
 
 ### The "Other" category
 
-**Other** is a system category, marked **system** in the list. It's the fallback for transactions nothing else has categorized, such as a bank-synced transaction with no matching rule. Because MoneyMatter relies on it always being there, you can't edit, move or delete it, and it can't have subcategories.
+**Other** is a system category, marked **system** in the list. It's the fallback for transactions nothing else has categorized, such as a bank-synced transaction with no matching rule. Because MoneyMatter relies on it always being there, you can't edit, move, archive or delete it, and it can't have subcategories.
 
 ## Add a category
 
@@ -108,7 +108,33 @@ Moving a category takes its subcategories and all its transactions along. You ha
 
 A move is refused if it would put a category inside its own subcategory, or push anything deeper than three levels.
 
+## Archive a category
+
+Archive a category you no longer use to keep it out of your way without touching past transactions. Open the **⋮** menu next to it and choose **Archive**. Its subcategories are archived with it.
+
+An archived category:
+
+- stays in the list on this page, marked **Archived**,
+- is left out when you pick a category for a transaction, a payee or an automation. Search still finds it, under **Archived** at the end of the results,
+- can still be picked in filters and [budget lines](/budgeting/lines-and-groups/),
+- stays on the transactions that already have it, and in your stats and budgets,
+- is no longer suggested by [AI features](/ai/ai-features/), such as AI categorization or budget suggestions.
+
+[Automations](/transactions/automations/), payees and bank syncs that already use the category keep using it.
+
+<Screenshot
+  src="/screenshots/transactions/archived-category.png"
+  alt="The Categories settings page with Vehicle and its subcategories greyed out and marked Archived, and the menu of Vehicle open with Unarchive in it."
+  hint="Open /settings/categories, archive 'Vehicle' from its three-dot menu, close the toast, expand Vehicle and open its three-dot menu again (Unarchive replaces Archive, no Add subcategory). Crop to the content area. Unarchive Vehicle afterwards."
+/>
+
+To bring it back, choose **Unarchive** in the same menu. A subcategory of an archived category comes back with its parent.
+
+You can't archive your default category, or a category that contains it. Choose another **Default category** at the top of the page first.
+
 ## Delete a category
+
+To hide a category but keep its transactions as they are, [archive it](#archive-a-category) instead.
 
 Open the **⋮** menu next to the category and choose **Delete**.
 

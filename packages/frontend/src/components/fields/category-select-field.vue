@@ -11,7 +11,7 @@
           class="text-muted-foreground flex items-center gap-2 px-2 pt-3 pb-1 text-xs font-medium"
           :class="{ 'pt-1': index === 0 }"
         >
-          <span class="shrink-0">{{ item.rootParentName }}</span>
+          <span class="shrink-0">{{ groupOf({ item }).name }}</span>
           <div class="bg-border h-px flex-1" />
         </div>
 
@@ -24,8 +24,20 @@
         >
           <CategoryCircle :category="item" :categories-map="categoriesMap" class="shrink-0" />
           <DesktopOnlyTooltip :content="item.name" only-when-truncated>
-            <span class="min-w-0 grow truncate">{{ item.name }}</span>
+            <span class="min-w-0 grow truncate" :class="{ 'text-muted-foreground': item.isInArchive }">{{
+              item.name
+            }}</span>
           </DesktopOnlyTooltip>
+          <span
+            v-if="item.isInArchive"
+            :class="
+              isSearching
+                ? 'sr-only'
+                : 'text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs font-normal'
+            "
+          >
+            {{ $t('common.labels.archived') }}
+          </span>
           <ListboxItemIndicator class="shrink-0">
             <CheckIcon class="text-primary-text size-4" />
           </ListboxItemIndicator>
@@ -264,6 +276,11 @@
 import { type FormattedCategory } from '@/common/types';
 import { truncateOwnerUsername } from '@/common/utils/account-display';
 import CategoryCircle from '@/components/common/category-circle.vue';
+import {
+  type FlatCategory as BaseFlatCategory,
+  flattenCategories,
+  sortInternalLast,
+} from '@/components/common/combobox-categories.helpers';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import FieldError from '@/components/fields/components/field-error.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
@@ -273,20 +290,24 @@ import * as Popover from '@/components/lib/ui/popover';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { cn } from '@/lib/utils';
-import { CATEGORY_TYPES, type CategoryModel } from '@bt/shared/types';
+import { getArchivedCategoryIds } from '@/stores/categories/helpers';
+import { type CategoryModel } from '@bt/shared/types';
 import { createReusableTemplate } from '@vueuse/core';
+import { sortBy } from 'lodash-es';
 import { CheckIcon, ChevronDownIcon, InfoIcon, XIcon } from '@lucide/vue';
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxItemIndicator, ListboxRoot } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 defineOptions({ inheritAttrs: false });
 
+const { t } = useI18n();
+
 const [CategoryListTemplate, CategoryListContent] = createReusableTemplate();
 
-interface FlatCategory extends FormattedCategory {
-  depth: number;
-  rootParentId: string;
-  rootParentName: string;
+interface FlatCategory extends BaseFlatCategory {
+  /** Archived itself or nested under an archived category. */
+  isInArchive: boolean;
 }
 
 const props = withDefaults(
@@ -354,70 +375,43 @@ watch(
   { deep: true },
 );
 
-const flattenCategories = ({
-  categories,
-  depth = 0,
-  rootParent,
-}: {
-  categories: FormattedCategory[];
-  depth?: number;
-  rootParent?: { id: string; name: string };
-}): FlatCategory[] => {
-  const result: FlatCategory[] = [];
+const archivedIds = computed(() => getArchivedCategoryIds({ categories: props.values }));
 
-  for (const category of categories) {
-    const currentRoot = rootParent ?? { id: category.id, name: category.name };
-
-    result.push({
-      ...category,
-      depth,
-      rootParentId: currentRoot.id,
-      rootParentName: currentRoot.name,
-    });
-
-    if (category.subCategories?.length > 0) {
-      result.push(
-        ...flattenCategories({
-          categories: category.subCategories,
-          depth: depth + 1,
-          rootParent: currentRoot,
-        }),
-      );
-    }
-  }
-
-  return result;
-};
-
-const allFlatCategories = computed(() => {
-  // Sort root categories so internal ones are at the bottom
-  const sortedValues = [...props.values].sort((a, b) => {
-    if (a.type === CATEGORY_TYPES.internal && b.type !== CATEGORY_TYPES.internal) return 1;
-    if (a.type !== CATEGORY_TYPES.internal && b.type === CATEGORY_TYPES.internal) return -1;
-    return 0;
-  });
-
-  return flattenCategories({ categories: sortedValues });
-});
+const allFlatCategories = computed<FlatCategory[]>(() =>
+  flattenCategories({ categories: sortInternalLast({ roots: props.values }) }).map((category) => ({
+    ...category,
+    isInArchive: archivedIds.value.has(category.id),
+  })),
+);
 
 const isSearching = computed(() => searchQuery.value.length > 0);
 
 const filteredItems = computed(() => {
   if (!searchQuery.value) {
-    return allFlatCategories.value.filter((category) => !props.unlistedIds?.has(category.id));
+    return allFlatCategories.value.filter(
+      (category) =>
+        category.id === selectedValue.value?.id || (!props.unlistedIds?.has(category.id) && !category.isInArchive),
+    );
   }
 
   const query = searchQuery.value.toLowerCase();
-  return allFlatCategories.value.filter(
+  const matches = allFlatCategories.value.filter(
     (category) => category.name.toLowerCase().includes(query) || category.rootParentName.toLowerCase().includes(query),
   );
+  return sortBy(matches, 'isInArchive');
 });
+
+/** Search results end with one group holding every archived match. */
+const groupOf = ({ item }: { item: FlatCategory }) =>
+  isSearching.value && item.isInArchive
+    ? { id: 'archived', name: t('fields.categorySelect.archivedGroup') }
+    : { id: item.rootParentId, name: item.rootParentName };
 
 const shouldShowSeparator = ({ item, index }: { item: FlatCategory; index: number }): boolean => {
   if (index === 0) return true;
 
   const prevItem = filteredItems.value[index - 1];
-  return prevItem!.rootParentId !== item.rootParentId;
+  return groupOf({ item: prevItem! }).id !== groupOf({ item }).id;
 };
 
 const openDropdown = () => {

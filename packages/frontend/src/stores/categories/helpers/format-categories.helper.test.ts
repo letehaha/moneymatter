@@ -4,6 +4,8 @@ import {
   buildCategoriesObjectGraph,
   findFirstFormattedCategory,
   findFormattedCategoryById,
+  getArchivedCategoryIds,
+  getInitialCategory,
 } from './format-categories.helper';
 
 const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
@@ -19,6 +21,7 @@ const category = (id: number) => ({
   type: CATEGORY_TYPES.custom,
   defaultTagIds: [] as RecordId[],
   applyDefaultTagsOnAiCategorization: false,
+  isArchived: false,
 });
 
 describe('Categories formatting helper', () => {
@@ -142,5 +145,26 @@ describe('findFirstFormattedCategory', () => {
   test('returns null when none is found', () => {
     expect(find([null, uuid(999), undefined])).toBeNull();
     expect(find([])).toBeNull();
+  });
+});
+
+describe('archived categories', () => {
+  const tree = buildCategoriesObjectGraph({
+    items: [
+      { ...category(1), isArchived: true },
+      { ...category(2), parentId: uuid(1) as RecordId },
+      { ...category(3), parentId: uuid(2) as RecordId },
+      category(4),
+      { ...category(5), parentId: uuid(4) as RecordId, isArchived: true },
+    ],
+  });
+
+  test('getArchivedCategoryIds includes everything nested under an archived category', () => {
+    expect([...getArchivedCategoryIds({ categories: tree })].sort()).toEqual([1, 2, 3, 5].map(uuid));
+  });
+
+  test('getInitialCategory skips archived roots', () => {
+    expect(getInitialCategory({ categories: tree })?.id).toBe(uuid(4));
+    expect(getInitialCategory({ categories: [] })).toBeNull();
   });
 });

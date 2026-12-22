@@ -19,6 +19,7 @@ import BudgetPlans from '@models/budget-plans.model';
 import Categories from '@models/categories.model';
 import {
   createCategoryClaims,
+  excludeArchivedCategories,
   expandCategoryIdsWithDescendants,
   getCategoryPathNames,
   getRootCategoryId,
@@ -81,8 +82,15 @@ const STARTER_FOCUS: { parentKey: string; key: string }[] = [
 ];
 
 const loadCategories = async ({ userId }: { userId: number }) => {
-  const categories = await Categories.findAll({ where: { userId }, attributes: ['id', 'parentId', 'key', 'name'] });
-  return { categories, byId: new Map<string, Categories>(categories.map((category) => [category.id, category])) };
+  const categories = await Categories.findAll({
+    where: { userId },
+    attributes: ['id', 'parentId', 'key', 'name', 'isArchived'],
+  });
+  return {
+    categories,
+    activeCategories: excludeArchivedCategories({ categories }),
+    byId: new Map<string, Categories>(categories.map((category) => [category.id, category])),
+  };
 };
 
 const findByKey = ({
@@ -225,9 +233,10 @@ const rulesPicks = ({
 }): Suggestion[] => {
   const history: Suggestion[] = Object.entries(spend)
     .flatMap(([categoryId, { amount }]) => {
+      const category = categories.find(({ id }) => id === categoryId);
       const rootKey = rootKeyOf({ categoryId });
-      if (amount <= 0 || EXCLUDED_ROOT_KEYS.has(rootKey)) return [];
-      return [{ category: byId.get(categoryId)!, totalMinor: amount, group: GROUP_BY_ROOT_KEY[rootKey] ?? null }];
+      if (!category || amount <= 0 || EXCLUDED_ROOT_KEYS.has(rootKey)) return [];
+      return [{ category, totalMinor: amount, group: GROUP_BY_ROOT_KEY[rootKey] ?? null }];
     })
     .toSorted((a, b) => b.totalMinor - a.totalMinor);
 
@@ -286,7 +295,7 @@ export const addSuggestedLines = async ({
   const plan = await findPlan({ planId, userId });
   const currentStart = currentPeriodStart({ plan });
 
-  const { categories, byId } = await loadCategories({ userId });
+  const { categories, activeCategories, byId } = await loadCategories({ userId });
   const rootKeyOf = ({ categoryId }: { categoryId: string }) =>
     byId.get(getRootCategoryId({ categoryId, byId }))!.key ?? '';
 
@@ -303,7 +312,7 @@ export const addSuggestedLines = async ({
   const subtreeMinor = ({ categoryIds }: { categoryIds: string[] }) =>
     subtreeSpendMinor({ categoryIds, categories, byId, spend });
 
-  const candidates = categories.flatMap((category): LineCandidate[] =>
+  const candidates = activeCategories.flatMap((category): LineCandidate[] =>
     EXCLUDED_ROOT_KEYS.has(rootKeyOf({ categoryId: category.id })) || overlaps({ categoryId: category.id })
       ? []
       : [
@@ -336,7 +345,7 @@ export const addSuggestedLines = async ({
   const drafts = ai
     ? ai.layout.groups.flatMap((group) => group.lines.map((line) => toDraft({ groupName: group.name, ...line })))
     : rulesPicks({
-        categories,
+        categories: activeCategories,
         byId,
         spend,
         rootKeyOf,
@@ -378,12 +387,12 @@ export const getSuggestionContext = async ({
   userId: number;
   accountIds: RecordId[];
 }): Promise<BudgetSuggestionContext> => {
-  const { categories, byId } = await loadCategories({ userId });
+  const { categories, activeCategories, byId } = await loadCategories({ userId });
   // No plan exists yet, and the plan will take the base currency.
   const decimals = await getBaseCurrencyDecimals({ userId });
   const spend = await historySpend({ userId, accountIds, categories, decimals });
 
-  const topRoots = categories
+  const topRoots = activeCategories
     .filter((category) => category.parentId === null && !EXCLUDED_ROOT_KEYS.has(category.key ?? ''))
     .map(({ id }) => ({ id, totalMinor: subtreeSpendMinor({ categoryIds: [id], categories, byId, spend }) }))
     .filter(({ totalMinor }) => totalMinor > 0)
@@ -403,7 +412,7 @@ export const getSuggestionContext = async ({
   return {
     hasHistory: false,
     categories: STARTER_FOCUS.flatMap(({ parentKey, key }) => {
-      const category = findByKey({ categories, byId, parentKey, key });
+      const category = findByKey({ categories: activeCategories, byId, parentKey, key });
       return category ? [{ id: category.id, monthlyAvg: null }] : [];
     }),
   };

@@ -38,6 +38,7 @@ interface BaseUpdationPayload {
   parentId?: string | null;
   defaultTagIds?: string[];
   applyDefaultTagsOnAiCategorization?: boolean;
+  isArchived?: boolean;
 }
 export async function editCustomCategory({ raw, ...params }: BaseUpdationPayload & { raw?: false }): Promise<Response>;
 export async function editCustomCategory({

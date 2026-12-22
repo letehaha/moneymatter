@@ -42,6 +42,9 @@
       "notifications": {
         "deleteSuccess": "Категорію видалено",
         "deleteFailed": "Не вдалося видалити категорію",
+        "archiveSuccess": "Категорію «{name}» архівовано",
+        "unarchiveSuccess": "Категорію «{name}» розархівовано",
+        "archiveFailed": "Не вдалося оновити категорію. Спробуйте ще раз.",
         "checkFailed": "Не вдалося перевірити категорію",
         "moveFailed": "Не вдалося перемістити категорію.",
         "saveSuccess": "Зміни збережено.",

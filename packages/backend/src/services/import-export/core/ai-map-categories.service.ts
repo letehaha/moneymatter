@@ -15,6 +15,7 @@ import {
 import { assignShortIds } from '@services/ai-categorization/utils/assign-short-ids';
 import { normalizeToken } from '@services/ai-categorization/utils/parse-response';
 import { trackAiUsage } from '@services/ai/track-ai-usage';
+import { excludeArchivedCategories } from '@services/categories/category-hierarchy';
 import { resolveAiExtractionFailure } from '@services/import-export/core/ai-extraction-failure';
 import { generateText } from 'ai';
 import { createHash } from 'crypto';
@@ -89,7 +90,7 @@ export async function aiMapImportCategories({
     throw new ValidationError({ message: await describeMissingAiConfiguration({ userId }) });
   }
 
-  const categories = await getCategories({ userId });
+  const categories = excludeArchivedCategories({ categories: await getCategories({ userId }) });
   const sources = [...new Set(sourceCategories)];
 
   // Every source answers, defaulting to "no match".

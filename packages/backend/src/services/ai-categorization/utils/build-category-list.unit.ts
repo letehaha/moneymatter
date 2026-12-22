@@ -17,6 +17,7 @@ describe('buildCategoryList', () => {
     userId: 1,
     defaultTagIds: [],
     applyDefaultTagsOnAiCategorization: false,
+    isArchived: false,
   };
 
   it('transforms CategoryModel to CategoryForCategorization', () => {

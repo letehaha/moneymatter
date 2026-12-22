@@ -2,7 +2,12 @@ import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES } from '@/common/cons
 import type { FormattedCategory } from '@/common/types';
 import { getBankRowPermissions } from '@/common/utils/bank-row-permissions';
 import { buildDescendantMap } from '@/components/common/category-exclusions/helpers';
-import { findFirstFormattedCategory } from '@/stores/categories/helpers';
+import {
+  findFirstFormattedCategory,
+  findFormattedCategoryById,
+  getArchivedCategoryIds,
+  getInitialCategory,
+} from '@/stores/categories/helpers';
 import {
   isTwoLegTransfer,
   ACCOUNT_CATEGORIES,
@@ -266,8 +271,7 @@ export const prepopulateForm = (params: {
     const resolvedCategory =
       formattedCategoriesMap[transaction.categoryId] ??
       categories[transaction.categoryId] ??
-      formattedCategories[0] ??
-      null;
+      getInitialCategory({ categories: formattedCategories });
 
     const initialFormValues = {
       type: getFormTypeFromTransaction(transaction),
@@ -369,6 +373,21 @@ export const prepopulateForm = (params: {
     return initialFormValues;
   }
   return undefined;
+};
+
+/** The payee's own default applies even when archived; the most-used category is a guess, so an archived one is skipped. */
+export const getPayeeCategory = ({
+  categories,
+  defaultCategoryId,
+  topCategoryId,
+}: {
+  categories: FormattedCategory[];
+  defaultCategoryId: string | null;
+  topCategoryId: string | null;
+}): FormattedCategory | null => {
+  if (defaultCategoryId) return findFormattedCategoryById(categories, defaultCategoryId);
+  if (!topCategoryId || getArchivedCategoryIds({ categories }).has(topCategoryId)) return null;
+  return findFormattedCategoryById(categories, topCategoryId);
 };
 
 /**

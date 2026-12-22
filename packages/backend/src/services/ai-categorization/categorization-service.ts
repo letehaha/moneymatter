@@ -26,6 +26,7 @@ import {
   markModelNotServed,
 } from '@services/ai';
 import { trackAiUsage } from '@services/ai/track-ai-usage';
+import { excludeArchivedCategories } from '@services/categories/category-hierarchy';
 import { applyCategoryDefaultTagsOnAiCategorization } from '@services/categories/default-tags';
 import { sseManager } from '@services/common/sse';
 import { withTransaction } from '@services/common/with-transaction';
@@ -435,7 +436,7 @@ export async function categorizeTransactions({
     usingUserKey: aiClient.usingUserKey,
   });
 
-  const categories = await getCategories({ userId });
+  const categories = excludeArchivedCategories({ categories: await getCategories({ userId }) });
   if (categories.length === 0) {
     logger.info(`User ${userId} has no categories, skipping categorization`);
     return {

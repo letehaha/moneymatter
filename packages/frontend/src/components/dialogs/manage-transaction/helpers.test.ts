@@ -29,6 +29,7 @@ import {
   getDestinationAmount,
   getFormLoanPayment,
   getFormTypeFromTransaction,
+  getPayeeCategory,
   getTransferLoanPayment,
   getTxTypeFromFormType,
   getUnlistedCategoryIds,
@@ -247,7 +248,7 @@ describe('components/modals/modify-record/helpers', () => {
       });
     });
 
-    it('falls back to first formatted category when transaction.categoryId is null', () => {
+    it('falls back to the first active category when transaction.categoryId is null', () => {
       // Transfers are created with `categoryId: null` (see `prepare-tx-creation-params.ts`),
       // so prepopulating a transfer-mode edit without a fallback would leave form.category
       // null and crash `prepareTxUpdationParams` on the way back out. Verify the picker
@@ -263,11 +264,11 @@ describe('components/modals/modify-record/helpers', () => {
         oppositeTransaction: undefined,
         accounts: accountsRecord,
         categories: categoriesRecord,
-        formattedCategories: USER_CATEGORIES,
+        formattedCategories: [{ ...USER_CATEGORIES[0]!, isArchived: true }, ...USER_CATEGORIES.slice(1)],
         systemCurrencies: SYSTEM_CURRENCIES,
       });
 
-      expect(result?.category).toEqual(USER_CATEGORIES[0]);
+      expect(result?.category).toEqual(USER_CATEGORIES[1]);
     });
 
     it('falls back to the income tx itself as source when no opposite is provided', () => {
@@ -972,5 +973,18 @@ describe('loan link accessors', () => {
     ])('is $expected for $label', ({ loan, expected }) => {
       expect(isLoanLinkRemoved({ form: buildForm({ loan }) })).toBe(expected);
     });
+  });
+});
+
+describe('getPayeeCategory', () => {
+  const [archived, active] = [{ ...USER_CATEGORIES[0]!, isArchived: true }, USER_CATEGORIES[1]!];
+  const pick = ({ defaultId = null, topId = null }: { defaultId?: string | null; topId?: string | null }) =>
+    getPayeeCategory({ categories: [archived, active], defaultCategoryId: defaultId, topCategoryId: topId })?.id;
+
+  it('uses the explicit default even when archived, but skips an archived most-used category', () => {
+    expect(pick({ defaultId: archived.id, topId: active.id })).toBe(archived.id);
+    expect(pick({ topId: archived.id })).toBeUndefined();
+    expect(pick({ topId: active.id })).toBe(active.id);
+    expect(pick({})).toBeUndefined();
   });
 });

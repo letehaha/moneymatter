@@ -117,11 +117,14 @@ describe('POST /transactions/extract-message', () => {
       });
     });
 
-    it('sends the message and the known payees, categories and accounts to the AI', async () => {
+    it('sends the message and the known payees, active categories and accounts to the AI', async () => {
       await createFirstConnection();
       await createAccount({ name: 'Wallet' });
       await helpers.createPayee({ payload: { name: 'Silpo' }, raw: true });
       await helpers.addCustomCategory({ name: 'Groceries', color: '#111111', raw: true });
+      const archived = await helpers.addCustomCategory({ name: 'ArchivedParent', color: '#111111', raw: true });
+      await helpers.addCustomCategory({ name: 'ArchivedChild', parentId: archived.id, raw: true });
+      await helpers.editCustomCategory({ categoryId: archived.id, isArchived: true, raw: true });
       let prompt = '';
       global.mswMockServer.use(
         getCustomEndpointDynamicMock({
@@ -136,6 +139,7 @@ describe('POST /transactions/extract-message', () => {
 
       expect(prompt).toContain('Known payees:\\nSilpo');
       expect(prompt).toContain('Groceries');
+      expect(prompt).not.toMatch(/ArchivedParent|ArchivedChild/);
       expect(prompt).toContain(`Known accounts:\\n${accountLabel({ name: 'Wallet' })}`);
       expect(prompt).toContain(`Message:\\n${SMS}"`);
     });

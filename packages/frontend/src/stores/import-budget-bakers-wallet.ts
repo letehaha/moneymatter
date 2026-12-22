@@ -11,7 +11,7 @@ import { useResolveMapping } from '@/composable/use-resolve-mapping';
 import { useWizardSteps } from '@/composable/use-wizard-steps';
 import { i18n } from '@/i18n';
 import { captureException } from '@/lib/sentry';
-import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
+import { buildCategoryTargets } from '@/pages/import-export/utils/flatten-categories';
 import { useAccountsStore } from '@/stores/accounts';
 import { useCategoriesStore } from '@/stores/categories/categories';
 import { useCurrenciesStore } from '@/stores/currencies';
@@ -309,11 +309,7 @@ export const useImportBudgetBakersWalletStore = defineStore('import-budget-baker
     categories: {
       isActive: () => true,
       getSources: () => resolvableCategoryNames.value.map((name) => ({ name })),
-      getTargets: () =>
-        flattenCategories({ categories: useCategoriesStore().formattedCategories }).map((category) => ({
-          id: category.id,
-          name: category.name,
-        })),
+      getTargets: () => buildCategoryTargets({ categories: useCategoriesStore().formattedCategories }),
       mapping: categoryMapping,
       toLink: (id) => ({ action: 'link-existing', categoryId: id }),
       toCreate: () => ({ action: 'create-new' }),

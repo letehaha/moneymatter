@@ -113,7 +113,7 @@ Only the AI model reads your answers. Without it (self-hosted without an AI key,
 
 ### If you have spending history
 
-MoneyMatter looks at the last 3 full calendar months of spending on the budget's accounts. Refunds are subtracted, and income and the **Other** category are left out.
+MoneyMatter looks at the last 3 full calendar months of spending on the budget's accounts. Refunds are subtracted, and income, the **Other** category and [archived categories](/transactions/categories/#archive-a-category) are left out.
 
 On MoneyMatter Cloud, an AI model then arranges those categories into named groups and lines: it merges categories that mean the same thing into one line, folds small ones into a related line, and names the groups and lines in your language. You get up to 15 lines, or as many as the detail level you picked in the setup questions allows. This takes a few seconds. The amounts never come from the model; they are calculated as described below.
 
@@ -144,7 +144,7 @@ Otherwise you get a starter set of 8 lines, also at 0:
 | **Everyday** | Groceries · Restaurant, fast-food · Transportation |
 | **Life** | Health care, doctor · Free time |
 
-Each line uses your own category, with the name it has in your account. If you renamed a category, the line uses the new name. If you deleted one, its line is skipped. The **Transportation** line covers the whole category, with all its subcategories.
+Each line uses your own category, with the name it has in your account. If you renamed a category, the line uses the new name. If you deleted or archived one, its line is skipped. The **Transportation** line covers the whole category, with all its subcategories.
 
 <Screenshot
   src="/screenshots/budgeting/suggested-lines.png"

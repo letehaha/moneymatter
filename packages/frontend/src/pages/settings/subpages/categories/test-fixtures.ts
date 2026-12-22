@@ -5,24 +5,29 @@ export const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart
 
 export const category = ({
   id,
+  name = `category-${id}`,
   parentId = null,
   type = CATEGORY_TYPES.custom,
+  isArchived = false,
   subCategories = [],
 }: {
   id: number;
+  name?: string;
   parentId?: number | null;
   type?: CATEGORY_TYPES;
+  isArchived?: boolean;
   subCategories?: FormattedCategory[];
 }): FormattedCategory => ({
   id: uuid(id),
   key: null,
   color: '#ffffff',
-  name: `category-${id}`,
+  name,
   icon: null,
   userId: 1,
   parentId: parentId === null ? null : uuid(parentId),
   type,
   defaultTagIds: [],
   applyDefaultTagsOnAiCategorization: false,
+  isArchived,
   subCategories,
 });

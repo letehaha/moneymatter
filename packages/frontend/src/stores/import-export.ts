@@ -46,7 +46,7 @@ import {
   isCurrencyDecided,
   isTransactionTypeDecided,
 } from '@/pages/import-export/utils/field-decision';
-import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
+import { buildCategoryTargets } from '@/pages/import-export/utils/flatten-categories';
 import { distinctColumnValues, findUncoveredValues } from '@/pages/import-export/utils/transaction-type-coverage';
 import { useQueryClient } from '@tanstack/vue-query';
 import { defineStore } from 'pinia';
@@ -497,11 +497,7 @@ export const useImportExportStore = defineStore('importExport', () => {
     categories: {
       isActive: () => needsCategoryResolution.value,
       getSources: () => visibleCategoriesToResolve.value.map((name) => ({ name })),
-      getTargets: () =>
-        flattenCategories({ categories: useCategoriesStore().formattedCategories }).map((category) => ({
-          id: category.id,
-          name: category.name,
-        })),
+      getTargets: () => buildCategoryTargets({ categories: useCategoriesStore().formattedCategories }),
       mapping: categoryMapping,
       toLink: (id) => ({ action: 'link-existing', categoryId: id }),
       toCreate: () => ({ action: 'create-new' }),

@@ -122,6 +122,7 @@ async function seedRichData() {
     categoryId: parentCategory.id,
     defaultTagIds: [tag.id],
     applyDefaultTagsOnAiCategorization: true,
+    isArchived: true,
     raw: true,
   });
 
@@ -549,6 +550,7 @@ describe('Data backup restore (POST /user/backup/restore)', () => {
       const restoredCategory = (await helpers.getCategoriesList()).find((row) => row.name === 'Living');
       expect(restoredCategory!.defaultTagIds).toEqual([restoredTag!.id]);
       expect(restoredCategory!.applyDefaultTagsOnAiCategorization).toBe(true);
+      expect(restoredCategory!.isArchived).toBe(true);
 
       const restoredExpense = await helpers.getTransactionById({ id: expense.id, raw: true });
       expect(restoredExpense!.splits![0]!.tags!.map((row) => row.id)).toEqual([restoredTag!.id]);

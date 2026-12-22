@@ -59,9 +59,12 @@
             />
 
             <CategoryCircle :category="cat" />
-            <span class="truncate">{{ cat.name }}</span>
+            <span :class="cn('truncate', isInArchive(cat) && 'text-muted-foreground')">{{ cat.name }}</span>
             <span v-if="isInternalCategory(cat)" class="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs">
               {{ t('common.labels.system') }}
+            </span>
+            <span v-if="isInArchive(cat)" class="text-muted-foreground bg-muted shrink-0 rounded px-1.5 py-0.5 text-xs">
+              {{ t('common.labels.archived') }}
             </span>
           </div>
 
@@ -104,7 +107,7 @@
               </Button>
 
               <Button
-                v-if="canAddSubcategory"
+                v-if="canAddSubcategory && !isInArchive(cat)"
                 variant="ghost"
                 class="w-full justify-start gap-2"
                 size="sm"
@@ -112,6 +115,17 @@
               >
                 <PlusIcon class="size-4 shrink-0" />
                 {{ t('common.actions.addSubcategory') }}
+              </Button>
+
+              <Button
+                v-if="!parentArchived"
+                variant="ghost"
+                class="w-full justify-start gap-2"
+                size="sm"
+                @click="handleToggleArchive(cat, close)"
+              >
+                <component :is="cat.isArchived ? ArchiveRestoreIcon : ArchiveIcon" class="size-4" />
+                {{ cat.isArchived ? t('common.actions.unarchive') : t('common.actions.archive') }}
               </Button>
 
               <div class="bg-border my-1 h-px" />
@@ -144,11 +158,13 @@
             :draggable="draggable"
             :dragged-category-id="draggedCategoryId"
             :drop-error="dropError"
+            :parent-archived="isInArchive(cat)"
             @toggle="(c) => emits('toggle', c)"
             @select="selectCategory"
             @edit="(c) => emits('edit', c)"
             @move="(c) => emits('move', c)"
             @add-subcategory="(c) => emits('add-subcategory', c)"
+            @toggle-archive="(c) => emits('toggle-archive', c)"
             @delete="(c) => emits('delete', c)"
             @view-transactions="(c) => emits('view-transactions', c)"
             @view-analytics="(c) => emits('view-analytics', c)"
@@ -171,6 +187,8 @@ import { Button } from '@/components/lib/ui/button';
 import { cn } from '@/lib/utils';
 import { CATEGORY_TYPES } from '@bt/shared/types';
 import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
   ChevronRightIcon,
   FolderInputIcon,
   GripVerticalIcon,
@@ -208,11 +226,14 @@ const props = withDefaults(
      * allowed and emitted.
      */
     dropError?: (params: { target: FormattedCategory; depth: number; position: CategoryDropPosition }) => string | null;
+    /** These rows sit under an archived category, so they are archived with it. */
+    parentArchived?: boolean;
   }>(),
   {
     showActions: false,
     draggable: false,
     draggedCategoryId: null,
+    parentArchived: false,
   },
 );
 
@@ -222,6 +243,7 @@ const emits = defineEmits<{
   edit: [category: FormattedCategory];
   move: [category: FormattedCategory];
   'add-subcategory': [category: FormattedCategory];
+  'toggle-archive': [category: FormattedCategory];
   delete: [category: FormattedCategory];
   'view-transactions': [category: FormattedCategory];
   'view-analytics': [category: FormattedCategory];
@@ -235,6 +257,8 @@ const menuOpenState = reactive<Record<string, boolean>>({});
 const dragOverId = ref<string | null>(null);
 const dropPosition = ref<CategoryDropPosition>('inside');
 const reportedErrorId = ref<string | null>(null);
+
+const isInArchive = (category: FormattedCategory) => props.parentArchived || category.isArchived;
 
 const canAddSubcategory = computed(() => props.currentLevel < props.maxLevel);
 
@@ -265,6 +289,11 @@ const handleMove = (category: FormattedCategory, close: () => void) => {
 const handleAddSubcategory = (category: FormattedCategory, close: () => void) => {
   close();
   emits('add-subcategory', category);
+};
+
+const handleToggleArchive = (category: FormattedCategory, close: () => void) => {
+  close();
+  emits('toggle-archive', category);
 };
 
 const handleDelete = (category: FormattedCategory, close: () => void) => {

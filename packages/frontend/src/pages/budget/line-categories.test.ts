@@ -21,6 +21,7 @@ const makeCategory = ({
   userId: 1,
   defaultTagIds: [],
   applyDefaultTagsOnAiCategorization: false,
+  isArchived: false,
   subCategories,
 });
 
