@@ -955,6 +955,14 @@
     "ukNote": "Badge 'Custom' = «Власний»; 'Live' = «Автоматичний». The vehicle depreciation preset 'Custom rate' = «Власна ставка»."
   },
   {
+    "term": "custom investment",
+    "partOfSpeech": "noun",
+    "definition": "A security the user defines and prices by hand because no market data provider lists it, e.g. a private fund or employer stock. Private to that user.",
+    "translatable": true,
+    "uk": "кастомна інвестиція",
+    "ukAvoid": ["власна інвестиція"]
+  },
+  {
     "term": "custom instructions",
     "partOfSpeech": "noun",
     "definition": "Free-text notes the user writes to guide how AI categorizes their transactions (e.g. which merchant goes to which category). Needs one of the user's own AI models; they don't apply when MoneyMatter AI runs categorization.",
@@ -2047,6 +2055,14 @@
     "uk": "позначити як сплачено",
     "ukAvoid": ["позначити як оплачено", "позначити сплаченим"],
     "variants": ["mark paid"]
+  },
+  {
+    "term": "market data provider",
+    "partOfSpeech": "noun",
+    "definition": "An outside service that supplies security prices and symbol search. Not a bank-data or AI provider.",
+    "translatable": true,
+    "uk": "провайдер ринкових даних",
+    "ukAvoid": ["постачальник ринкових даних"]
   },
   {
     "term": "market gain",

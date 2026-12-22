@@ -16,14 +16,14 @@
  * imports are a legitimate outcome anyway (one bad row shouldn't bin the rest).
  * Instead we collect per-row errors and return them.
  */
-import { INVESTMENT_TRANSACTION_CATEGORY, isTradeSide } from '@bt/shared/types/investments';
+import { INVESTMENT_TRANSACTION_CATEGORY, SECURITY_PROVIDER, isTradeSide } from '@bt/shared/types/investments';
 import type {
   InvestmentImportExecuteResponse,
   InvestmentImportHolding,
   InvestmentImportWarning,
 } from '@bt/shared/types/investments';
 import { t } from '@i18n/index';
-import { CustomError } from '@js/errors';
+import { CustomError, NotFoundError, ValidationError } from '@js/errors';
 import { logger } from '@js/utils';
 import Holdings from '@models/investments/holdings.model';
 import Portfolios from '@models/investments/portfolios.model';
@@ -32,6 +32,7 @@ import { addUserCurrencies } from '@services/currencies/add-user-currency';
 import { findCustomCurrencyCodes } from '@services/currencies/custom-currency-codes';
 import { upsertSecuritiesFromSearch } from '@services/investments/securities-manage';
 import { backfillMissingPriceHistory } from '@services/investments/securities-price/backfill-missing-history.service';
+import { findVisibleSecurity } from '@services/investments/securities/visible-security';
 import { createInvestmentTransaction } from '@services/investments/transactions/create.service';
 
 interface ExecuteImportParams {
@@ -130,7 +131,11 @@ export async function executeInvestmentImport({
     try {
       // 1. Resolve or create Security.
       if (resolvedSecurity.securityId) {
-        security = await Securities.findByPk(resolvedSecurity.securityId);
+        security = await findVisibleSecurity({ userId, securityId: resolvedSecurity.securityId });
+      }
+      // Deleted since the preview: the ticker alone could resolve to an unrelated listed security.
+      if (!security && providerName === SECURITY_PROVIDER.custom) {
+        throw new NotFoundError({ message: t({ key: 'investments.securityNotFound' }) });
       }
       if (!security) {
         const { securities } = await upsertSecuritiesFromSearch({
@@ -146,6 +151,14 @@ export async function executeInvestmentImport({
         });
         security = securities[0]!;
         createdSecurities += 1;
+      }
+      if (security.ownerUserId !== null && holding.currencyCode !== security.currencyCode) {
+        throw new ValidationError({
+          message: t({
+            key: 'investments.customSecurity.importCurrencyMismatch',
+            variables: { securityCurrency: security.currencyCode, holdingCurrency: holding.currencyCode },
+          }),
+        });
       }
       importedSecurityIds.add(security.id);
 

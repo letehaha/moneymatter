@@ -1,4 +1,6 @@
+import { SECURITY_PROVIDER } from '@bt/shared/types';
 import Securities from '@models/investments/securities.model';
+import { EMPTY_LOGO_FIELDS } from '@root/serializers/logo-fields.serializer';
 import { Op } from 'sequelize';
 import { v7 as uuidv7 } from 'uuid';
 
@@ -9,11 +11,9 @@ import type { ParsedArchive } from './load-archive';
 type Row = Record<string, unknown>;
 
 interface SecuritiesRestoreResult {
-  /** Backup securityId → resolved/created securityId, only where they differ. */
-  remap: Map<string, string>;
+  /** Backup securityId → matched or created catalog securityId, for every catalog security of the backup. */
+  catalogIds: Map<string, string>;
   insertedByTable: Record<string, number>;
-  /** Final target id for every backup security (matched, kept, or remapped), deduped. */
-  resolvedSecurityIds: string[];
 }
 
 function symbolKey({ symbol, currencyCode, providerName }: Row): string {
@@ -34,8 +34,8 @@ function providerKey({ providerName, providerSymbol }: Row): string {
  * an existing one only on that pair slips past the natural-key checks and
  * collides on insert. Runs OUTSIDE the main restore transaction: the Securities
  * catalog is global, idempotent identity data, so created rows survive a later
- * rollback of the user's own tables and never need re-creating. Prices are not
- * restored — see SecurityPricing in BACKUP_EXCLUDED.
+ * rollback of the user's own tables and never need re-creating. Their prices are not
+ * restored — see `custom-security-prices` in the registry.
  */
 export async function resolveSecurities({
   archive,
@@ -44,11 +44,11 @@ export async function resolveSecurities({
   archive: ParsedArchive;
   analysis: ArchiveAnalysis;
 }): Promise<SecuritiesRestoreResult> {
-  const remap = new Map<string, string>();
+  const catalogIds = new Map<string, string>();
   const insertedByTable: Record<string, number> = {};
-  const resolvedSecurityIds = new Set<string>();
-  const backupSecurities = archive.reference.securities;
-  if (backupSecurities.length === 0) return { remap, insertedByTable, resolvedSecurityIds: [] };
+  // A hand-edited archive could list a custom security here; it must not become a catalog row or match one.
+  const backupSecurities = archive.reference.securities.filter((s) => s.providerName !== SECURITY_PROVIDER.custom);
+  if (backupSecurities.length === 0) return { catalogIds, insertedByTable };
 
   const isins = [...new Set(backupSecurities.map((s) => s.isin).filter((v): v is string => typeof v === 'string'))];
   const cusips = [...new Set(backupSecurities.map((s) => s.cusip).filter((v): v is string => typeof v === 'string'))];
@@ -75,7 +75,9 @@ export async function resolveSecurities({
 
   const [existingByNaturalKey, existingById] = await Promise.all([
     orClauses.length
-      ? (Securities.findAll({ where: { [Op.or]: orClauses }, raw: true }) as unknown as Promise<Row[]>)
+      ? (Securities.findAll({ where: { ownerUserId: null, [Op.or]: orClauses }, raw: true }) as unknown as Promise<
+          Row[]
+        >)
       : Promise.resolve<Row[]>([]),
     backupIds.length
       ? (Securities.findAll({
@@ -115,25 +117,24 @@ export async function resolveSecurities({
 
     const backupId = String(sec.id);
     if (match) {
-      const resolvedId = String((match as Row).id);
-      if (resolvedId !== backupId) remap.set(backupId, resolvedId);
-      resolvedSecurityIds.add(resolvedId);
+      catalogIds.set(backupId, String((match as Row).id));
       continue;
     }
 
-    // Keep the backup UUID when nothing already claims it — lets pricing insert
-    // without a remap. Fall back to a fresh id (recorded in the remap) only on a
-    // genuine id collision with an unrelated existing row.
-    let targetId = backupId;
-    if (takenIds.has(backupId)) {
-      targetId = uuidv7();
-      remap.set(backupId, targetId);
-    }
+    // Keep the backup UUID when nothing already claims it. Fall back to a fresh id
+    // only on a genuine id collision with an unrelated existing row.
+    const targetId = takenIds.has(backupId) ? uuidv7() : backupId;
     takenIds.add(targetId);
-    resolvedSecurityIds.add(targetId);
+    catalogIds.set(backupId, targetId);
 
     if (securitiesPlan) {
-      toInsert.push(buildInsertRecord({ row: sec, plan: securitiesPlan, overrides: { id: targetId } }));
+      toInsert.push(
+        buildInsertRecord({
+          row: sec,
+          plan: securitiesPlan,
+          overrides: { id: targetId, ownerUserId: null, ...EMPTY_LOGO_FIELDS },
+        }),
+      );
     }
   }
 
@@ -141,5 +142,5 @@ export async function resolveSecurities({
     insertedByTable.securities = await runBulkInsert({ model: Securities, records: toInsert });
   }
 
-  return { remap, insertedByTable, resolvedSecurityIds: [...resolvedSecurityIds] };
+  return { catalogIds, insertedByTable };
 }

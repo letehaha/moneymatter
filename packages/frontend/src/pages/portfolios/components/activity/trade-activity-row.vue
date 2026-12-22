@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { getSecurityLogoUrl } from '@/common/utils/security-logo-url';
+import { hasSecurityLogo } from '@/common/utils/security-logo-url';
 import SecurityLogo from '@/components/common/security-logo.vue';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -72,7 +72,7 @@ const { formatAmountByCurrencyCode } = useFormatCurrency();
 const { format } = useDateLocale();
 
 const logoSource = computed(() =>
-  props.trade.security && getSecurityLogoUrl(props.trade.security) ? props.trade.security : null,
+  props.trade.security && hasSecurityLogo(props.trade.security) ? props.trade.security : null,
 );
 
 const categoryColor = computed(() => {

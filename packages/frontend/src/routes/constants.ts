@@ -56,6 +56,8 @@ export const ROUTES_NAMES = Object.freeze({
   automationDetails: `${ROUTER_LAYOUTS.dashboard}.automations.details`,
   settings: `${ROUTER_LAYOUTS.dashboard}.settings`,
   settingsCurrencies: `${ROUTER_LAYOUTS.dashboard}.settings.currencies`,
+  settingsCustomInvestments: `${ROUTER_LAYOUTS.dashboard}.settings.custom-investments`,
+  settingsCustomInvestmentDetail: `${ROUTER_LAYOUTS.dashboard}.settings.custom-investment-detail`,
   settingsCategories: `${ROUTER_LAYOUTS.dashboard}.settings.categories`,
   settingsTags: `${ROUTER_LAYOUTS.dashboard}.settings.tags`,
   settingsPayees: `${ROUTER_LAYOUTS.dashboard}.settings.payees`,

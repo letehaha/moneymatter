@@ -74,15 +74,8 @@ if (!(await signIn())) {
 }
 log(`signed in as ${EMAIL}`);
 
-if (page.url().includes('/welcome')) {
-  // Confirm is a silent no-op until the currency list loads and preselects USD.
-  await page.getByRole('combobox').filter({ hasText: 'USD' }).waitFor();
-  await page.getByRole('button', { name: 'Confirm Currency' }).click();
-  const deadline = Date.now() + 15_000;
-  while (!(await call({ path: '/user/currencies/base' }))) {
-    if (Date.now() > deadline) throw new Error('Confirm Currency did not set a base currency within 15s');
-    await page.waitForTimeout(500);
-  }
+if (!(await call({ path: '/user/currencies/base' }))) {
+  await call({ method: 'POST', path: '/user/currencies/base', body: { currencyCode: 'USD' } });
   log('base currency set to USD');
 }
 

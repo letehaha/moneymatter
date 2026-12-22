@@ -14,6 +14,9 @@ import { Op, WhereOptions } from 'sequelize';
  * Crypto stays keyed by `providerName:providerSymbol` because the ticker alone
  * is ambiguous (CoinGecko uses slugs like `bitcoin`; other providers may use
  * `BTC` directly).
+ *
+ * Only catalog rows have an identity: a custom security belongs to one user, so a lookup from a
+ * search result must never resolve to it.
  */
 export type SecurityIdentity = {
   assetClass: ASSET_CLASS;
@@ -36,9 +39,10 @@ export const securityIdentityKey = (s: SecurityIdentity): string => {
 /** Sequelize WHERE resolving to the single existing Security matching `s`. */
 const securityIdentityWhere = (s: SecurityIdentity): WhereOptions => {
   if (s.assetClass === ASSET_CLASS.crypto) {
-    return { providerName: s.providerName, providerSymbol: s.providerSymbol };
+    return { ownerUserId: null, providerName: s.providerName, providerSymbol: s.providerSymbol };
   }
   return {
+    ownerUserId: null,
     symbol: s.symbol ?? s.providerSymbol,
     currencyCode: s.currencyCode.toUpperCase(),
     assetClass: { [Op.ne]: ASSET_CLASS.crypto },
@@ -72,7 +76,7 @@ export const securityIdentityBatchWhere = (shapes: SecurityIdentity[]): WhereOpt
     });
   }
 
-  return conditions.length === 1 ? conditions[0]! : { [Op.or]: conditions };
+  return { ownerUserId: null, [Op.or]: conditions };
 };
 
 /** Returns the existing Security row matching `s`, or null. */

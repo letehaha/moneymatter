@@ -7,6 +7,7 @@
  *
  * @see https://github.com/date-fns/date-fns/blob/main/docs/i18n.md
  */
+import { localDayStart } from '@/common/utils/date';
 import { getCurrentLocale } from '@/i18n';
 import { type SupportedLocale, getValidLocale } from '@bt/shared/i18n/locales';
 import {
@@ -60,6 +61,9 @@ export function useDateLocale() {
     });
   };
 
+  /** "2 Jan 2025" for a YYYY-MM-DD day. */
+  const formatDay = ({ day }: { day: string }) => format(localDayStart({ day }), 'd MMM yyyy');
+
   /**
    * Format distance between two dates with automatic locale.
    * @see https://date-fns.org/docs/formatDistance
@@ -104,6 +108,7 @@ export function useDateLocale() {
   return {
     locale,
     format,
+    formatDay,
     formatDistance,
     formatDistanceToNow,
     formatRelative,

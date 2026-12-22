@@ -3,10 +3,11 @@ import { securityPricesQuerySchema } from '@controllers/investments/prices/schem
 import { getPrices } from '@root/services/investments/securities-price/get-prices.service';
 import { z } from 'zod';
 
-export default createController(z.object({ query: securityPricesQuerySchema }), async (req) => {
-  const { securityId, from, to, daily } = req.query;
+export default createController(z.object({ query: securityPricesQuerySchema }), async ({ user, query }) => {
+  const { securityId, from, to, daily } = query;
 
   const prices = await getPrices({
+    userId: user.id,
     securityId,
     daily,
     from: from ? new Date(from) : undefined,

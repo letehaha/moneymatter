@@ -1,7 +1,18 @@
 import { RecordId } from '@bt/shared/types';
 import { SECURITY_PROVIDER, ASSET_CLASS, SECURITY_TYPE } from '@bt/shared/types/investments';
 import { IdColumn } from '@common/types/id-column';
-import { Table, Column, Model, DataType, HasMany, Index, BeforeCreate, BeforeUpdate } from 'sequelize-typescript';
+import Users from '@models/users.model';
+import {
+  Table,
+  Column,
+  Model,
+  DataType,
+  ForeignKey,
+  HasMany,
+  Index,
+  BeforeCreate,
+  BeforeUpdate,
+} from 'sequelize-typescript';
 
 import Holdings from './holdings.model';
 import InvestmentTransactions from './investment-transaction.model';
@@ -79,6 +90,28 @@ export default class Securities extends Model {
 
   @Column({ type: DataType.STRING, allowNull: false })
   providerName!: SECURITY_PROVIDER;
+
+  // Set only on custom securities. Any lookup by user input must exclude rows of other owners,
+  // or one user's ticker and prices leak into another user's portfolio.
+  @ForeignKey(() => Users)
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  ownerUserId!: number | null;
+
+  // The logo columns are set only on custom securities: a catalog row is shared by every user.
+  @Column({ type: DataType.STRING(253), allowNull: true })
+  logoDomain!: string | null;
+
+  @Column({ type: DataType.STRING(16), allowNull: true })
+  logoInitials!: string | null;
+
+  @Column({ type: DataType.STRING(7), allowNull: true })
+  logoColor!: string | null;
+
+  @Column({ type: DataType.STRING(64), allowNull: true })
+  logoIcon!: string | null;
+
+  @Column({ type: DataType.UUID, allowNull: true })
+  logoImageId!: string | null;
 
   @Column({ type: DataType.STRING, allowNull: false })
   assetClass!: ASSET_CLASS;

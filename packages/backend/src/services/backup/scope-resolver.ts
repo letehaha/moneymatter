@@ -6,6 +6,7 @@ import Categories from '@models/categories.model';
 import Goals from '@models/goals.model';
 import ImportBatches from '@models/import-batches.model';
 import Portfolios from '@models/investments/portfolios.model';
+import Securities from '@models/investments/securities.model';
 import WatchlistItems from '@models/investments/watchlist-items.model';
 import LoanDetails from '@models/loan-details.model';
 import Payees from '@models/payees.model';
@@ -76,6 +77,7 @@ export function createScopeResolver({ userId }: { userId: number }) {
       return idsWhere({ model: TrackerLines, where: { trackerId: { [Op.in]: trackerIds } } });
     },
     goals: () => idsWhere({ model: Goals, where: { userId } }),
+    customSecurities: () => idsWhere({ model: Securities, where: { ownerUserId: userId } }),
     watchlistItems: async () => {
       const portfolioIds = await getScope({ scope: 'portfolios' });
       if (portfolioIds.length === 0) return [];

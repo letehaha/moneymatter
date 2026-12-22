@@ -20,8 +20,9 @@
  *   fields inside JSON columns are decimals. A version 1, 2 or 3 archive is
  *   converted to this shape on restore.
  * - 5: budget assignments carry `autoCover`, and a row may hold nothing else.
+ * - 6: custom securities travel in `custom-securities` and `custom-security-prices`.
  */
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 
 /**
  * Global-catalog subset embedded under `reference/`. Only the security
@@ -30,7 +31,8 @@ export const BACKUP_FORMAT_VERSION = 5;
  * transactions can re-link. Prices are deliberately NOT included: they are
  * derived market data the instance refetches from its provider, and letting an
  * uploaded archive write the global SecurityPricing table would let a crafted
- * backup poison prices for securities other users hold.
+ * backup poison prices for securities other users hold. Custom securities are user
+ * data, so they and their prices travel in `data/` instead.
  */
 export const BACKUP_REFERENCE_FILE_NAMES = ['securities'] as const;
 export type BackupReferenceFileName = (typeof BACKUP_REFERENCE_FILE_NAMES)[number];

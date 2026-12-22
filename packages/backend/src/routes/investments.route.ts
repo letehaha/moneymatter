@@ -6,6 +6,15 @@ import {
   extractController as importExtractController,
 } from '@controllers/investment-transactions-parser';
 import {
+  createCustomSecurityController,
+  deleteCustomSecurityController,
+  deleteCustomSecurityPriceController,
+  getCustomSecurityController,
+  listCustomSecuritiesController,
+  saveCustomSecurityPricesController,
+  updateCustomSecurityController,
+} from '@controllers/investments/custom-securities.controller';
+import {
   createHoldingController,
   deleteHoldingController,
   getHoldingsController,
@@ -157,6 +166,19 @@ router.post(
   securitiesPricesBulkUploadRateLimit,
   bulkUploadPricesController,
 );
+
+router.get('/custom-securities', listCustomSecuritiesController);
+router.post(
+  '/custom-securities',
+  requireFeature(FEATURES.custom_investments),
+  checkBaseCurrencyLock,
+  createCustomSecurityController,
+);
+router.get('/custom-securities/:id', getCustomSecurityController);
+router.patch('/custom-securities/:id', checkBaseCurrencyLock, updateCustomSecurityController);
+router.delete('/custom-securities/:id', checkBaseCurrencyLock, deleteCustomSecurityController);
+router.put('/custom-securities/:id/prices', checkBaseCurrencyLock, saveCustomSecurityPricesController);
+router.delete('/custom-securities/:id/prices/:date', checkBaseCurrencyLock, deleteCustomSecurityPriceController);
 
 router.get('/portfolios/:portfolioId/holdings', getHoldingsController);
 router.post('/holding', checkBaseCurrencyLock, createHoldingController);

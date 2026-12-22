@@ -1,13 +1,6 @@
 import Securities from '@models/investments/securities.model';
-import { withTransaction } from '@services/common/with-transaction';
-import { FindOptions } from 'sequelize';
 
-/**
- * Fetches a list of securities from the database.
- * @param options - Sequelize find options.
- */
-const getSecuritiesImpl = async (options: FindOptions = {}) => {
-  return Securities.findAll(options);
-};
+import { visibleSecurityWhere } from './visible-security';
 
-export const getSecurities = withTransaction(getSecuritiesImpl);
+export const getSecurities = ({ userId }: { userId: number }) =>
+  Securities.findAll({ where: visibleSecurityWhere({ userId }) });

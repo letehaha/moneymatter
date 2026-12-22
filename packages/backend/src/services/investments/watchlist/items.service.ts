@@ -36,7 +36,8 @@ const createItemImpl = async ({
   targetPrice = null,
 }: { portfolioId: RecordId; securityId: RecordId } & WatchlistItemFields) => {
   await findOrThrowNotFound({
-    query: Securities.findByPk(securityId),
+    // Custom securities can't be watched: closes and alerts rely on daily provider prices.
+    query: Securities.findOne({ where: { id: securityId, ownerUserId: null } }),
     message: t({ key: 'investments.securityNotFound' }),
   });
   if (sectionId) await findSection({ portfolioId, sectionId });

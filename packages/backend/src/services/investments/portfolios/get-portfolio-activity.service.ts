@@ -11,6 +11,7 @@ import InvestmentTransaction from '@models/investments/investment-transaction.mo
 import PortfolioTransfers from '@models/investments/portfolio-transfers.model';
 import Portfolios from '@models/investments/portfolios.model';
 import Securities from '@models/investments/securities.model';
+import { LOGO_FIELD_KEYS } from '@services/brand-logos/apply-manual-logo-patch';
 import { PORTFOLIO_TRANSFER_INCLUDES } from '@services/investments/portfolios/transfers/list-portfolio-transfers.service';
 import { QueryTypes } from 'sequelize';
 
@@ -81,7 +82,16 @@ export async function getPortfolioActivity({ userId, portfolioId, type, limit, o
             {
               model: Securities,
               as: 'security',
-              attributes: ['id', 'symbol', 'name', 'currencyCode', 'assetClass', 'logoUrl'],
+              attributes: [
+                'id',
+                'symbol',
+                'name',
+                'currencyCode',
+                'assetClass',
+                'logoUrl',
+                'providerName',
+                ...LOGO_FIELD_KEYS,
+              ],
             },
           ],
         })

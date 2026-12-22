@@ -8,7 +8,7 @@ export const getPortfolioHoldingsTool = defineTool({
   toolset: 'investments',
   access: 'read',
   description:
-    'Positions held in a portfolio with dynamically calculated market value, cost basis, realized/unrealized gain (value and percent), and dividend income (net of fees, holding currency). Each holding includes the embedded security (symbol, name, asset class, currency). Filter by securityId to look at a single position. Shows current positions only; for past values use get_portfolio_value_history, and for past positions get_investment_transactions.',
+    'Positions held in a portfolio with dynamically calculated market value, cost basis, realized/unrealized gain (value and percent), and dividend income (net of fees, holding currency). Each holding includes the embedded security (symbol, name, asset class, currency). Filter by securityId to look at a single position. A holding without a latestPrice has no price yet: its market value is its cost basis, so its unrealized gain is 0. Shows current positions only; for past values use get_portfolio_value_history, and for past positions get_investment_transactions.',
   input: {
     portfolioId: recordId().describe('Portfolio ID (from get_portfolios)'),
     securityId: recordId().optional().describe('Filter to a specific security'),

@@ -139,7 +139,7 @@ const checkUser = async ({ userId, config }: { userId: number; config: AlertConf
       const quantity = Number(value.quantity);
       // A fully sold holding re-arms, so a rebuy that drops alerts again.
       if (quantity === 0 && holding.lossAlertedAt) recovered.push(holding);
-      // Without a price the market value reads 0, which would look like a 100% loss.
+      // Without a price the holding is valued at cost, so its loss is unknown.
       if (value.latestPrice === undefined || quantity <= 0 || value.excluded) continue;
 
       const gain = Money.fromDecimal(value.unrealizedGainValue ?? 0);

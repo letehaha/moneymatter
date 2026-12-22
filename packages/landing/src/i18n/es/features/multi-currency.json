@@ -1,6 +1,6 @@
 {
   "How many currencies does MoneyMatter support?": "¿Cuántas monedas admite MoneyMatter?",
-  "More than 150 traditional currencies, and you can use as many of them as you like at once. Crypto is tracked separately, as an investment holding.": "Más de 150 monedas tradicionales, y puede usar tantas como quiera a la vez. Las criptomonedas se siguen por separado, como posiciones de inversión.",
+  "More than 150 traditional currencies, and you can use as many of them as you like at once. Track crypto as an investment holding or, on the Plus plan, add it as a custom currency.": "Más de 150 monedas tradicionales, y puede usar tantas como quiera a la vez. Siga las criptomonedas como posiciones de inversión o, en el plan Plus, añádalas como moneda personalizada.",
   "Which exchange rate is used for my transactions?": "¿Qué tipo de cambio se usa para mis transacciones?",
   "The market rate for the date of the transaction, unless you set a custom rate for that currency. If there is no market rate for that exact day, such as a date in the future, the most recent available rate is used.": "El tipo de mercado de la fecha de la transacción, salvo que haya fijado un tipo personalizado para esa moneda. Si no hay tipo de mercado para ese día exacto, por ejemplo en una fecha futura, se usa el tipo disponible más reciente.",
   "Do my old reports change when exchange rates move?": "¿Cambian mis informes antiguos cuando se mueven los tipos de cambio?",

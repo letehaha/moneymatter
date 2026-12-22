@@ -1,7 +1,7 @@
-import { ASSET_CLASS } from '@bt/shared/types/investments';
+import { ASSET_CLASS, SECURITY_PROVIDER } from '@bt/shared/types/investments';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getSecurityLogoUrl } from './security-logo-url';
+import { getSecurityLogoUrl, hasSecurityLogo } from './security-logo-url';
 
 vi.stubEnv('VITE_LOGO_DEV_TOKEN', 'test-token');
 
@@ -97,6 +97,20 @@ describe('getSecurityLogoUrl', () => {
     expect(url).toBeNull();
   });
 
+  it.each([ASSET_CLASS.stocks, ASSET_CLASS.crypto])(
+    'never looks up a ticker logo for a custom %s security',
+    (assetClass) => {
+      const url = getSecurityLogoUrl({
+        symbol: 'AAPL',
+        assetClass,
+        logoUrl: null,
+        providerName: SECURITY_PROVIDER.custom,
+      });
+
+      expect(url).toBeNull();
+    },
+  );
+
   it('accepts inputs that omit logoUrl entirely (treated as no logo)', () => {
     // SecuritySearchResult marks logoUrl optional; call sites pass the raw
     // object without coalescing. Verify the resolver tolerates undefined.
@@ -122,5 +136,15 @@ describe('getSecurityLogoUrl', () => {
     expect(url).toBeNull();
 
     vi.stubEnv('VITE_LOGO_DEV_TOKEN', 'test-token');
+  });
+});
+
+describe('hasSecurityLogo', () => {
+  it('is true for any custom security, and for a listed one only when a logo URL exists', () => {
+    const security = { symbol: 'FUND', assetClass: ASSET_CLASS.other, logoUrl: null };
+
+    expect(hasSecurityLogo({ ...security, providerName: SECURITY_PROVIDER.custom })).toBe(true);
+    expect(hasSecurityLogo({ ...security, providerName: SECURITY_PROVIDER.yahoo })).toBe(false);
+    expect(hasSecurityLogo({ ...security, assetClass: ASSET_CLASS.stocks })).toBe(true);
   });
 });

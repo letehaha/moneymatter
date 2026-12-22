@@ -51,7 +51,7 @@
   "Select US, Canadian, UK and EU banks. In Europe, at least one bank in each of 18 countries": "Окремі банки США, Канади, Великої Британії та ЄС. У Європі — щонайменше один банк у кожній із 18 країн",
   "On the Plus plan, through LunchFlow, SimpleFIN, Monobank, Walutomat or Akahu. LunchFlow and SimpleFIN are separate paid services": "У плані Plus, через Lunch Flow, SimpleFIN, Monobank, Walutomat або Akahu. Lunch Flow і SimpleFIN — окремі платні сервіси",
   "A REST API. The MCP servers listed on its API page are third-party": "REST API. MCP-сервери, перелічені на його сторінці API, — сторонні",
-  "A built-in MCP server with three access levels. No public REST API": "Вбудований MCP-сервер із трьома рівнями доступу. Публічного REST API немає",
+  "A built-in MCP server with three access levels, a Zapier integration and a small REST API for accounts, categories and transactions": "Вбудований MCP-сервер із трьома рівнями доступу, інтеграція із Zapier та невеликий REST API для рахунків, категорій і транзакцій",
   "Up to six people on one subscription, with edit access to the plans shared with them": "До шести людей в одній підписці, з правом редагувати плани, до яких їм надано доступ",
   "2 seats on Essential, 5 on Plus. Read-only or write access, set per account or tracker": "2 місця в Essential, 5 у Plus. Лише перегляд або редагування, налаштовується для кожного рахунку чи трекера",
   "Web, iOS and Android, with offline access": "Веб, iOS і Android, з роботою офлайн",

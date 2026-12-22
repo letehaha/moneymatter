@@ -1,6 +1,7 @@
+import { toDayKey } from '@/common/utils/date';
 import { type Day, addMonths, endOfMonth, parseISO, startOfMonth } from 'date-fns';
 
-import { buildMonthGridDays, toDayKey } from './calendar-items';
+import { buildMonthGridDays } from './calendar-items';
 
 /** The grid range of each month from `monthsBefore` months before the anchor's month on, so the feed reuses the grid's queries. */
 export const buildFeedRanges = ({

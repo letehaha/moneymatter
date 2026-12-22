@@ -1,6 +1,14 @@
-import type { HoldingModel } from '@bt/shared/types/investments';
+import { type HoldingModel, SECURITY_PROVIDER } from '@bt/shared/types/investments';
 
-import { getHoldingWeights, groupHoldings, isClosedPosition, isPriceStale, sortHoldings } from './holding-display';
+import {
+  getHoldingWeights,
+  getPrice,
+  groupHoldings,
+  isClosedPosition,
+  isPriceStale,
+  isValuedAtCost,
+  sortHoldings,
+} from './holding-display';
 
 const makeHolding = (overrides: Partial<HoldingModel> & { symbol?: string }): HoldingModel => {
   const { symbol, ...rest } = overrides;
@@ -42,6 +50,21 @@ describe('isClosedPosition', () => {
   });
 });
 
+describe('getPrice', () => {
+  it('tells a missing price from a price of 0, whatever the market value', () => {
+    expect(getPrice(makeHolding({ quantity: '10', marketValue: '1000' }))).toBeNull();
+    expect(getPrice(makeHolding({ quantity: '10', latestPrice: '0.0000000000' }))).toBe(0);
+  });
+});
+
+describe('isValuedAtCost', () => {
+  it('needs an open position without a price; a price of 0 is still a price', () => {
+    expect(isValuedAtCost({ holding: makeHolding({ quantity: '10' }) })).toBe(true);
+    expect(isValuedAtCost({ holding: makeHolding({ quantity: '10', latestPrice: '0.0000000000' }) })).toBe(false);
+    expect(isValuedAtCost({ holding: makeHolding({ quantity: '0' }) })).toBe(false);
+  });
+});
+
 describe('isPriceStale', () => {
   const now = new Date('2026-09-21T12:00:00Z');
   const stale = (overrides: Partial<HoldingModel>) => isPriceStale({ holding: makeHolding(overrides), now });
@@ -52,6 +75,12 @@ describe('isPriceStale', () => {
 
   it('tolerates a long weekend plus the EOD lag', () => {
     expect(stale({ quantity: '10', priceDate: new Date('2026-09-17T00:00:00Z') })).toBe(false);
+  });
+
+  it('gives a hand-entered price 30 days', () => {
+    const security = { providerName: SECURITY_PROVIDER.custom } as HoldingModel['security'];
+    expect(stale({ quantity: '10', security, priceDate: new Date('2026-08-23T00:00:00Z') })).toBe(false);
+    expect(stale({ quantity: '10', security, priceDate: new Date('2026-08-20T00:00:00Z') })).toBe(true);
   });
 
   it('accepts the ISO string the API actually sends', () => {

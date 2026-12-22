@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatShare } from '@/common/utils/percentage';
+import { isValuedAtCost } from '@/components/holdings/utils/holding-display';
 import { Card } from '@/components/lib/ui/card';
 import { getGainColorClass } from '@/composable/gain-color';
 import { useDateLocale } from '@/composable/use-date-locale';
@@ -33,8 +34,9 @@ const cells = computed(() => {
   const { holding } = props;
   const quantity = Number(holding.quantity);
   const costBasis = Number(holding.costBasis);
-  const unrealized = toOptionalNumber({ value: holding.unrealizedGainValue });
-  const unrealizedPct = toOptionalNumber({ value: holding.unrealizedGainPercent });
+  const hasGain = !isValuedAtCost({ holding });
+  const unrealized = hasGain ? toOptionalNumber({ value: holding.unrealizedGainValue }) : null;
+  const unrealizedPct = hasGain ? toOptionalNumber({ value: holding.unrealizedGainPercent }) : null;
   const realized = toOptionalNumber({ value: holding.realizedGainValue });
 
   return [

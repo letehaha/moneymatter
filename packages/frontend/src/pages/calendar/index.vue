@@ -2,6 +2,7 @@
 import { markSubscriptionPeriodPaid, skipSubscriptionPeriod } from '@/api/subscriptions';
 import { loadTransactionsByTransferId } from '@/api/transactions';
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import { toDayKey } from '@/common/utils/date';
 import { getPlanTitle } from '@/common/utils/planned-transactions';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
@@ -91,7 +92,6 @@ import {
   buildOverdueSubscriptionItems,
   groupItemsByDay,
   isNegativeBalanceAlarming,
-  toDayKey,
 } from './calendar-items';
 import { EVENT_LAYER, eventsOnDay, feedEventsForDay } from './calendar-events';
 import { isPastForwardLimit } from './calendar-navigation';

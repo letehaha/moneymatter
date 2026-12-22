@@ -42,7 +42,10 @@ type SeedSecurityPayload = {
  * Runs `security` through the search endpoint with FMP mocked to return it, so the server
  * remembers the result as provider-verified. Returns the search result as the client gets it.
  */
-export async function searchSecurityViaFmp(security: SeedSecurityPayload) {
+export async function searchSecurityViaFmp({
+  portfolioId,
+  ...security
+}: SeedSecurityPayload & { portfolioId?: string }) {
   const { dataProviderFactory } = await import('@root/services/investments/data-providers/provider-factory');
   dataProviderFactory.clearCache();
   const mockedFmpClient = jest.mocked(FmpClient);
@@ -60,7 +63,7 @@ export async function searchSecurityViaFmp(security: SeedSecurityPayload) {
   mockedFmpClient.mockImplementation(() => ({ search: mockFmpSearch }) as any);
 
   const [searchResult] = await searchSecurities({
-    payload: { query: security.symbol },
+    payload: { query: security.symbol, ...(portfolioId && { portfolioId }) },
     raw: true,
   });
   mockFmpSearch.mockReset();

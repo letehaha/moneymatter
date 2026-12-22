@@ -466,6 +466,7 @@ describe('get_security_prices', () => {
 
     expect(findBySymbol).toHaveBeenCalledWith({ symbol: 'VOO', providerName: SECURITY_PROVIDER.fmp });
     expect(prices).toHaveBeenCalledWith({
+      userId: 42,
       securityId: SECURITY_ID,
       from: new Date('2025-10-05T00:00:00.000Z'),
       to: new Date('2026-10-05T00:00:00.000Z'),
@@ -506,6 +507,7 @@ describe('get_security_prices', () => {
     });
 
     expect(prices).toHaveBeenCalledWith({
+      userId: 42,
       securityId: SECURITY_ID,
       from: new Date('2026-10-01T00:00:00.000Z'),
       to: new Date('2026-10-05T00:00:00.000Z'),
@@ -527,6 +529,7 @@ describe('get_security_prices', () => {
       total: 0,
     });
     expect(prices).toHaveBeenCalledWith({
+      userId: 42,
       securityId: SECURITY_ID,
       from: new Date('2025-10-05T00:00:00.000Z'),
       to: new Date('2026-10-05T00:00:00.000Z'),
@@ -552,6 +555,7 @@ describe('get_security_prices', () => {
     await call({ tool, args: { securityId: SECURITY_ID, from: '2001-01-01T00:00:00.000Z' } });
 
     expect(prices).toHaveBeenCalledWith({
+      userId: 42,
       securityId: SECURITY_ID,
       from: new Date('2001-01-01T00:00:00.000Z'),
       to: undefined,

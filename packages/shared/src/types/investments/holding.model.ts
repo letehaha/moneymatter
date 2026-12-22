@@ -1,3 +1,5 @@
+import type { EntityLogoFields } from '../entity-logo';
+import type { Expect } from '../type-testing';
 import { PortfolioModel } from './portfolio-models';
 import { SecurityModel } from './security.model';
 
@@ -11,7 +13,16 @@ export const HOLDING_SECURITY_FIELDS = [
   'logoUrl',
   'exchangeName',
   'exchangeAcronym',
+  'providerName',
+  'logoDomain',
+  'logoInitials',
+  'logoColor',
+  'logoIcon',
+  'logoImageId',
 ] as const satisfies readonly (keyof SecurityModel)[];
+export type HoldingSendsEveryLogoField = Expect<
+  keyof EntityLogoFields extends (typeof HOLDING_SECURITY_FIELDS)[number] ? true : false
+>;
 export type HoldingSecurityModel = Pick<SecurityModel, (typeof HOLDING_SECURITY_FIELDS)[number]>;
 
 export interface HoldingModel {
@@ -25,6 +36,7 @@ export interface HoldingModel {
   security?: HoldingSecurityModel;
   portfolio?: PortfolioModel;
   // Dynamic calculated fields (only present when fetched with price data)
+  /** Absent when the security has no price; `marketValue` is then the cost basis. */
   latestPrice?: string;
   priceDate?: Date;
   marketValue?: string;

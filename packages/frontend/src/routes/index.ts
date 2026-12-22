@@ -353,6 +353,7 @@ const routes: RouteRecordRaw[] = [
             'settings/categories',
             'settings/tags',
             'settings/currencies',
+            'settings/custom-investments',
             'settings/accounts-groups',
             'settings/data-management',
             'settings/appearance',
@@ -418,6 +419,18 @@ const routes: RouteRecordRaw[] = [
             name: ROUTES_NAMES.settingsCurrencies,
             component: () => import('@/pages/settings/subpages/currencies/index.vue'),
             meta: { i18nChunks: ['settings/currencies'] },
+          },
+          {
+            path: 'custom-investments',
+            name: ROUTES_NAMES.settingsCustomInvestments,
+            component: () => import('@/pages/settings/subpages/custom-investments/index.vue'),
+            meta: { i18nChunks: ['settings/custom-investments', 'pages/portfolio-detail'] },
+          },
+          {
+            path: 'custom-investments/:id',
+            name: ROUTES_NAMES.settingsCustomInvestmentDetail,
+            component: () => import('@/pages/settings/subpages/custom-investments/detail.vue'),
+            meta: { i18nChunks: ['settings/custom-investments', 'pages/portfolio-detail'] },
           },
           {
             path: 'accounts',

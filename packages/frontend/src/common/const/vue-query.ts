@@ -241,6 +241,7 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   holdingsList: [securityPriceChange, 'holdings'] as const,
   holdingTransactions: [securityPriceChange, 'holding-transactions'] as const,
   securityPrices: [securityPriceChange, 'security-prices'] as const,
+  customSecurities: [securityPriceChange, 'custom-securities'] as const,
   securitySearch: ['security-search'] as const,
 
   // transactions import (AI-parsed)
