@@ -30,7 +30,7 @@ const props = defineProps<{
 const [DefineLists, Lists] = createReusableTemplate();
 
 const emit = defineEmits<{
-  'select-overdue': [];
+  'select-overdue': [item: CalendarItem];
   'select-low-balance': [entry: LowBalanceForecastEntry];
 }>();
 
@@ -74,7 +74,7 @@ const formatItemAmount = ({ item }: { item: CalendarItem }) =>
             :key="item.key"
             variant="ghost"
             class="h-auto justify-start gap-2 px-1.5 py-1.5 text-left font-normal whitespace-normal"
-            @click="emit('select-overdue')"
+            @click="emit('select-overdue', item)"
           >
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="flex items-baseline justify-between gap-2">

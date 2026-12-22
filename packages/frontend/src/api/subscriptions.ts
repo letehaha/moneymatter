@@ -240,15 +240,19 @@ export const loadSubscriptionOccurrences = async ({
   from,
   to,
   excludePlanned,
+  ignoreExpiredPlans,
 }: {
   from: Date;
   to: Date;
   excludePlanned: boolean;
+  /** A plan past its match window no longer hides the payment it is linked to. */
+  ignoreExpiredPlans?: boolean;
 }): Promise<SubscriptionOccurrence[]> =>
   api.get('/subscriptions/occurrences', {
     from: format(from, 'yyyy-MM-dd'),
     to: format(to, 'yyyy-MM-dd'),
     excludePlanned,
+    ignoreExpiredPlans,
   });
 
 export const skipSubscriptionPeriod = async ({

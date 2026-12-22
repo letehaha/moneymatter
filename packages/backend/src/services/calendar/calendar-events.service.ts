@@ -16,16 +16,19 @@ import TagReminders from '@models/tag-reminders.model';
 import Tags from '@models/tags.model';
 import Trackers from '@models/trackers.model';
 import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
-import { addUtcDays, utcInstant } from '@services/budget-plans/date-ranges';
+import { utcInstant } from '@services/budget-plans/date-ranges';
 import { loadGoalsWithInsights } from '@services/goals/get-goals';
 import { getSharedTrackersForUser } from '@services/sharing/get-shared-trackers.service';
 import { shouldCheckReminderToday } from '@services/tag-reminders/check-reminders';
 import { Op } from 'sequelize';
 
+import { eachDay } from './forecast-engine';
+
 interface RangeParams {
   userId: number;
   from: string;
   to: string;
+  timezone: string;
 }
 
 const goalDeadlineEvents = async ({ userId, from, to }: RangeParams): Promise<CalendarGoalDeadlineEvent[]> => {
@@ -52,12 +55,7 @@ const goalDeadlineEvents = async ({ userId, from, to }: RangeParams): Promise<Ca
   });
 };
 
-const trackerEvents = async ({
-  userId,
-  from,
-  to,
-  timezone,
-}: RangeParams & { timezone: string }): Promise<CalendarTrackerEvent[]> => {
+const trackerEvents = async ({ userId, from, to, timezone }: RangeParams): Promise<CalendarTrackerEvent[]> => {
   const where = {
     status: { [Op.ne]: TRACKER_STATUSES.archived },
     startDate: { [Op.ne]: null },
@@ -87,12 +85,7 @@ const trackerEvents = async ({
   });
 };
 
-const reminderEvents = async ({
-  userId,
-  from,
-  to,
-  timezone,
-}: RangeParams & { timezone: string }): Promise<CalendarReminderEvent[]> => {
+const reminderEvents = async ({ userId, from, to, timezone }: RangeParams): Promise<CalendarReminderEvent[]> => {
   const reminders = await TagReminders.findAll({
     where: { userId, isEnabled: true, frequency: [...CALENDAR_REMINDER_FREQUENCIES] },
     include: [{ model: Tags, as: 'tag', attributes: ['id', 'name', 'color'] }],
@@ -104,7 +97,7 @@ const reminderEvents = async ({
   });
 
   const events: CalendarReminderEvent[] = [];
-  for (let date = from; date <= to; date = addUtcDays({ date, days: 1 })) {
+  for (const date of eachDay({ from, to })) {
     const localNow = utcInstant({ date });
     for (const { reminder, frequency, createdKey } of scheduled) {
       if (date < createdKey || !shouldCheckReminderToday({ reminder, localNow })) continue;
@@ -130,17 +123,8 @@ const eventId = ({ event }: { event: CalendarEvent }) => {
   return event.reminderId;
 };
 
-export const getCalendarEvents = async ({
-  userId,
-  from,
-  to,
-  timezone,
-}: RangeParams & { timezone: string }): Promise<CalendarEventsResponse> => {
-  const groups = await Promise.all([
-    goalDeadlineEvents({ userId, from, to }),
-    trackerEvents({ userId, from, to, timezone }),
-    reminderEvents({ userId, from, to, timezone }),
-  ]);
+export const getCalendarEvents = async (range: RangeParams): Promise<CalendarEventsResponse> => {
+  const groups = await Promise.all([goalDeadlineEvents(range), trackerEvents(range), reminderEvents(range)]);
   const events: CalendarEvent[] = groups.flat();
   return {
     events: events.toSorted(

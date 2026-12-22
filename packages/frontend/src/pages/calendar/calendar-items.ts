@@ -1,5 +1,6 @@
 import type { SubscriptionListCurrentPeriod, SubscriptionListItem } from '@/api/subscriptions';
 import { isPlanMatchWindowExpired } from '@/common/utils/planned-transactions';
+import { getCurrencyDecimals, trimAmountNoise } from '@/js/helpers/currency-decimals';
 import {
   type AccountModel,
   type RecordId,
@@ -53,9 +54,8 @@ export const buildMonthGridDays = ({ month, weekStartsOn }: { month: Date; weekS
     end: endOfWeek(endOfMonth(month), { weekStartsOn }),
   });
 
-const isOpenPeriod = ({ period }: { period: SubscriptionListCurrentPeriod | null | undefined }) =>
-  !!period &&
-  (period.status === SUBSCRIPTION_PERIOD_STATUSES.upcoming || period.status === SUBSCRIPTION_PERIOD_STATUSES.overdue);
+const isOpenPeriod = ({ period }: { period: SubscriptionListCurrentPeriod }) =>
+  period.status === SUBSCRIPTION_PERIOD_STATUSES.upcoming || period.status === SUBSCRIPTION_PERIOD_STATUSES.overdue;
 
 export const isOccurrenceActionable = ({
   occurrence,
@@ -157,7 +157,7 @@ export const buildOverdueSubscriptionItems = ({
   includeAccountless,
 }: {
   subscriptions: SubscriptionListItem[];
-  /** Occurrences of today, which hold every overdue one a pending plan doesn't cover; null while unknown. */
+  /** Occurrences of today, which hold every overdue one a plan still in its match window doesn't cover; null while unknown. */
   todayOccurrences: SubscriptionOccurrence[] | null;
   todayKey: string;
   scopeAccountIds: RecordId[];
@@ -169,7 +169,7 @@ export const buildOverdueSubscriptionItems = ({
     const period = subscription.currentPeriod;
     if (!period || !isOpenPeriod({ period }) || period.dueDate >= todayKey) return [];
     if (!isInScope({ accountId: subscription.accountId, scopeIds, includeAccountless })) return [];
-    // A period a pending plan covers has no occurrence, and the plan is listed instead.
+    // A period such a plan covers has no occurrence, and the plan is listed instead.
     // A subscription without an expected amount never has occurrences, so it stays.
     // Unknown occurrences leave it out rather than risk listing it next to its plan.
     const hasOccurrences = subscription.expectedAmount !== null && subscription.expectedCurrencyCode !== null;
@@ -221,9 +221,15 @@ export const groupItemsByDay = ({ items }: { items: CalendarItem[] }): Map<strin
   return byDay;
 };
 
-export const isNegativeBalanceAlarming = ({ accounts }: { accounts: Pick<AccountModel, 'accountCategory'>[] }) =>
+export const isNegativeBalanceAlarming = ({
+  accounts,
+}: {
+  accounts: Pick<AccountModel, 'accountCategory' | 'creditLimit'>[];
+}) =>
   accounts.length > 0 &&
-  accounts.every((account) => isLowBalanceAccountCategory({ category: account.accountCategory }));
+  accounts.every(
+    (account) => isLowBalanceAccountCategory({ category: account.accountCategory }) && account.creditLimit <= 0,
+  );
 
 export const getItemActions = ({ item }: { item: CalendarItem }) => {
   const isOpenRecurring = item.kind === 'recurring' && item.periodId !== null;
@@ -248,42 +254,63 @@ export const amountIn = ({
   return currencyCode === baseCurrencyCode ? item.refAmount : null;
 };
 
-const isInternalTransferItem = ({ item }: { item: CalendarItem }) =>
-  item.kind !== 'recurring' && isInternalTransfer(item.transaction.transferNature);
+/** Money moved between accounts and balance corrections are neither income nor spending. */
+const isLeftOutOfTotals = ({ item }: { item: CalendarItem }) =>
+  item.kind !== 'recurring' &&
+  (isInternalTransfer(item.transaction.transferNature) || item.transaction.isBalanceAdjustment === true);
+
+// `|| 0` turns a negative zero into 0, which would otherwise format as "-0".
+const trimSum = ({ value, currencyCode }: { value: number; currencyCode: string }) =>
+  trimAmountNoise({ value, decimals: getCurrencyDecimals({ code: currencyCode }) }) || 0;
 
 export const sumItems = (params: {
   items: CalendarItem[];
   currencyCode: string;
   baseCurrencyCode: string | null;
 }): number =>
-  params.items.reduce(
-    (sum, item) => (isInternalTransferItem({ item }) ? sum : sum + (amountIn({ ...params, item }) ?? 0)),
-    0,
-  );
+  trimSum({
+    value: params.items.reduce(
+      (sum, item) => (isLeftOutOfTotals({ item }) ? sum : sum + (amountIn({ ...params, item }) ?? 0)),
+      0,
+    ),
+    currencyCode: params.currencyCode,
+  });
 
-/** Totals of the items shown from `fromKey` to `toKey`, inclusive; internal transfers are left out because they only move money between accounts. */
+/**
+ * Totals of the items from `fromKey` to `toKey`, inclusive. Pending items before today are left out because the
+ * forecast doesn't expect them either.
+ */
 export const buildPeriodSummary = ({
   items,
   fromKey,
   toKey,
+  todayKey,
   currencyCode,
   baseCurrencyCode,
 }: {
   items: CalendarItem[];
   fromKey: string;
   toKey: string;
+  todayKey: string;
   currencyCode: string;
   baseCurrencyCode: string | null;
 }) => {
-  const summary = { income: 0, expense: 0, net: 0, planned: 0 };
+  let income = 0;
+  let expense = 0;
+  let planned = 0;
   for (const item of items) {
-    if (item.dayKey < fromKey || item.dayKey > toKey || isInternalTransferItem({ item })) continue;
+    if (item.dayKey < fromKey || item.dayKey > toKey || isLeftOutOfTotals({ item })) continue;
+    if (item.kind !== 'posted' && item.dayKey < todayKey) continue;
     const amount = amountIn({ item, currencyCode, baseCurrencyCode });
     if (amount === null) continue;
-    if (item.kind !== 'posted') summary.planned += amount;
-    else if (amount >= 0) summary.income += amount;
-    else summary.expense -= amount;
+    if (item.kind !== 'posted') planned += amount;
+    else if (amount >= 0) income += amount;
+    else expense -= amount;
   }
-  summary.net = summary.income - summary.expense;
-  return summary;
+  return {
+    income: trimSum({ value: income, currencyCode }),
+    expense: trimSum({ value: expense, currencyCode }),
+    net: trimSum({ value: income - expense, currencyCode }),
+    planned: trimSum({ value: planned, currencyCode }),
+  };
 };

@@ -12,7 +12,7 @@ import { addUtcDays } from '@services/budget-plans/date-ranges';
 import { findFirstNegativeDay } from './forecast-engine';
 import { loadForecastInputs } from './forecast-inputs';
 
-/** For each active low-balance account that is not negative today, the first day its balance is forecast below zero. */
+/** For each active low-balance account without a credit limit that is not negative today, the first day its balance is forecast below zero. */
 export const getLowBalanceForecast = async ({
   userId,
   timezone,
@@ -20,12 +20,13 @@ export const getLowBalanceForecast = async ({
   userId: number;
   timezone: string;
 }): Promise<LowBalanceForecastEntry[]> => {
-  const accounts = (await Accounts.findAll({ where: { userId, status: ACCOUNT_STATUSES.active } })).filter((account) =>
-    isLowBalanceAccountCategory({ category: account.accountCategory }),
+  const accounts = (await Accounts.findAll({ where: { userId, status: ACCOUNT_STATUSES.active } })).filter(
+    (account) =>
+      isLowBalanceAccountCategory({ category: account.accountCategory }) && !account.creditLimit.isPositive(),
   );
   const today = toZonedDateString({ date: new Date(), timezone });
   const until = addUtcDays({ date: today, days: LOW_BALANCE_FORECAST_HORIZON_DAYS });
-  const inputs = await loadForecastInputs({ userId, accounts, from: today, to: until, timezone });
+  const inputs = await loadForecastInputs({ userId, accounts, from: today, to: until, today, timezone });
 
   return inputs
     .flatMap(({ account, decimals, anchor, posted, pending }): LowBalanceForecastEntry[] => {

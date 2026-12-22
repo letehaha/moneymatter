@@ -30,13 +30,11 @@ const props = withDefaults(
     isItemsLoading: boolean;
     scopeLabel: string;
     showActions: boolean;
-    /** Pins the day total and add button to the bottom of the scrolling panel. */
-    stickyFooter?: boolean;
     pendingAction: { key: string; action: CalendarItemAction } | null;
     /** `feed` is one day in a list of days: a transactions-list day header, no balance card or footer. */
     variant?: 'panel' | 'feed';
   }>(),
-  { events: () => [], showBalance: true, stickyFooter: false, variant: 'panel' },
+  { events: () => [], showBalance: true, variant: 'panel' },
 );
 
 const emit = defineEmits<{
@@ -101,7 +99,7 @@ const dayTotal = computed(() =>
     />
     <div v-else class="min-w-0">
       <h2 class="truncate font-semibold first-letter:uppercase">{{ title }}</h2>
-      <p class="text-muted-foreground text-xs">{{ subtitle }}</p>
+      <p class="text-muted-foreground text-sm">{{ subtitle }}</p>
     </div>
 
     <div
@@ -136,10 +134,7 @@ const dayTotal = computed(() =>
       </div>
     </div>
 
-    <p
-      v-else-if="items.length === 0 && !events.length"
-      class="text-muted-foreground rounded-xl border border-dashed px-3 py-6 text-center text-sm"
-    >
+    <p v-else-if="items.length === 0 && !events.length" class="text-muted-foreground px-3 py-6 text-center text-sm">
       {{ $t('calendar.panel.empty') }}
     </p>
 
@@ -157,10 +152,7 @@ const dayTotal = computed(() =>
       />
     </div>
 
-    <div
-      v-if="!isFeed"
-      :class="cn('flex flex-col gap-3', stickyFooter && 'bg-card sticky -bottom-4 z-10 -mx-4 -mb-4 px-4 pt-1 pb-4')"
-    >
+    <div v-if="!isFeed" class="bg-card sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 px-4 pt-1 pb-4">
       <div
         v-if="!isItemsLoading && items.length && dayTotal !== null"
         class="border-border flex items-baseline justify-between gap-3 border-t pt-3 text-sm"

@@ -12,7 +12,7 @@ import Accounts from '@models/accounts.model';
 import Categories from '@models/categories.model';
 import { connection } from '@models/connection';
 import { findTransactions } from '@models/transactions-query';
-import { getSeamStart } from '@services/accounts/seam';
+import { getSeam, getSeamStart } from '@services/accounts/seam';
 import {
   convertOccurrences,
   findPendingPlannedIds,
@@ -47,6 +47,15 @@ const signedMinor = ({
   return transactionType === TRANSACTION_TYPES.income ? minor : -minor;
 };
 
+const SIGNED_AMOUNT = `CASE WHEN "transactionType" = :income THEN "amount" ELSE -"amount" END`;
+
+interface PostedDayRow {
+  day: string;
+  signedSum: string;
+  /** The part of `signedSum` dated from the seam on; zero without a seam. */
+  signedSumFromSeam: string;
+}
+
 /**
  * Signed sum of the account's real rows per local day, from the start of `from` on. A manual row on a
  * bank account never moves its balance from the seam on, or at all without a seam, so it is left out.
@@ -55,7 +64,8 @@ const signedMinor = ({
 const loadPostedSums = async ({ account, from, timezone }: { account: Accounts; from: string; timezone: string }) =>
   (await connection.sequelize.query(
     `SELECT to_char("time" AT TIME ZONE :timezone, 'YYYY-MM-DD') AS "day",
-            SUM(CASE WHEN "transactionType" = :income THEN "amount" ELSE -"amount" END) AS "signedSum"
+            SUM(${SIGNED_AMOUNT}) AS "signedSum",
+            COALESCE(SUM(${SIGNED_AMOUNT}) FILTER (WHERE "time" >= :seamStart), 0) AS "signedSumFromSeam"
        FROM real_transactions
       WHERE "accountId" = :accountId AND "time" >= :start
         ${account.type === ACCOUNT_TYPES.system ? '' : 'AND ("accountType" <> :system OR "time" < :seamStart)'}
@@ -71,7 +81,36 @@ const loadPostedSums = async ({ account, from, timezone }: { account: Accounts; 
         seamStart: getSeamStart({ account }),
       },
     },
-  )) as { day: string; signedSum: string }[];
+  )) as PostedDayRow[];
+
+/**
+ * The jump between the seam balance and the balance the bank's rows leave at the seam, as one item on
+ * the seam's local day, so earlier days derive from the seam balance. None when `from` is after that day.
+ */
+const seamJump = ({
+  account,
+  rows,
+  from,
+  timezone,
+  decimals,
+}: {
+  account: Accounts;
+  rows: PostedDayRow[];
+  from: string;
+  timezone: string;
+  decimals: number;
+}): ForecastItem[] => {
+  const seam = getSeam({ account });
+  if (!seam) return [];
+  const day = toZonedDateString({ date: seam.seamStart, timezone });
+  if (day < from) return [];
+
+  const bankBalanceAtSeam = rows.reduce(
+    (balance, row) => balance.subtract(Money.fromDecimal(row.signedSumFromSeam)),
+    account.currentBalance,
+  );
+  return [{ day, minor: bankBalanceAtSeam.subtract(seam.seamBalance).toMinorUnits({ decimals }) }];
+};
 
 /** Pending plans whose match window is still open, up to the end of `to`. */
 const loadPendingPlans = ({
@@ -103,29 +142,70 @@ const loadPendingPlans = ({
     ],
   });
 
+const recurringItem = ({
+  occurrence,
+  decimals,
+}: {
+  occurrence: Awaited<ReturnType<typeof convertOccurrences>>[number];
+  decimals: number;
+}): PendingForecastItem => ({
+  day: occurrence.date,
+  minor: signedMinor({ amount: occurrence.refAmount, transactionType: occurrence.transactionType, decimals }),
+  cause: { kind: 'recurring', subscriptionId: occurrence.subscriptionId, name: occurrence.name || null },
+});
+
+/** Recurring payments tied to no account, from today through `to`, in `quoteCode` at `decimals`. */
+export const loadAccountlessItems = async ({
+  userId,
+  to,
+  today,
+  timezone,
+  quoteCode,
+  decimals,
+}: {
+  userId: number;
+  to: string;
+  today: string;
+  timezone: string;
+  quoteCode: string;
+  decimals: number;
+}): Promise<ForecastItem[]> => {
+  if (to <= today) return [];
+  const coveringPlannedIds = await findPendingPlannedIds({ userId });
+  const occurrences = await getRecurringOccurrences({ userId, to, timezone, coveringPlannedIds });
+  const converted = await convertOccurrences({
+    userId,
+    timezone,
+    quoteCode,
+    occurrences: occurrences.filter((occurrence) => occurrence.accountId === null),
+  });
+  return converted.map((occurrence) => recurringItem({ occurrence, decimals }));
+};
+
 /**
- * Per account: the anchor, real rows from `from` on, pending plans, and recurring payments from
- * today through `to`, each in the account's currency at its decimals.
+ * Per account: the anchor, real rows and the seam jump from `from` on, pending plans, and recurring
+ * payments from today through `to`, each in the account's currency at its decimals.
  */
 export const loadForecastInputs = async ({
   userId,
   accounts,
   from,
   to,
+  today,
   timezone,
 }: {
   userId: number;
   accounts: Accounts[];
   from: string;
   to: string;
+  /** The current local day in `timezone`. */
+  today: string;
   timezone: string;
 }): Promise<AccountForecastInputs[]> => {
   if (!accounts.length) return [];
 
-  const today = toZonedDateString({ date: new Date(), timezone });
   const endsAfterToday = to > today;
   const accountIds = accounts.map((account) => account.id);
-  const accountById = new Map(accounts.map((account) => [account.id, account]));
 
   const [decimalsList, postedByAccount, plans, coveringPlannedIds] = await Promise.all([
     Promise.all(accounts.map((account) => getCurrencyDecimals({ userId: account.userId, code: account.currencyCode }))),
@@ -134,28 +214,22 @@ export const loadForecastInputs = async ({
     endsAfterToday ? findPendingPlannedIds({ userId }) : [],
   ]);
 
-  const occurrences = (
-    endsAfterToday ? await getRecurringOccurrences({ userId, to, timezone, coveringPlannedIds }) : []
-  ).flatMap((occurrence) => {
-    const account = occurrence.accountId === null ? undefined : accountById.get(occurrence.accountId);
-    return account ? [{ occurrence, quoteCode: account.currencyCode }] : [];
-  });
-  const convertedOccurrences = (
-    await Promise.all(
-      [...new Set(occurrences.map(({ quoteCode }) => quoteCode))].map((quoteCode) =>
-        convertOccurrences({
-          userId,
-          timezone,
-          quoteCode,
-          occurrences: occurrences.filter((item) => item.quoteCode === quoteCode).map(({ occurrence }) => occurrence),
-        }),
-      ),
-    )
-  ).flat();
+  const occurrences = endsAfterToday ? await getRecurringOccurrences({ userId, to, timezone, coveringPlannedIds }) : [];
+  const occurrencesByAccount = await Promise.all(
+    accounts.map((account) =>
+      convertOccurrences({
+        userId,
+        timezone,
+        quoteCode: account.currencyCode,
+        occurrences: occurrences.filter((occurrence) => occurrence.accountId === account.id),
+      }),
+    ),
+  );
 
   return accounts.map((account, index) => {
     const decimals = decimalsList[index]!;
-    const posted = postedByAccount[index]!.map((row) => ({
+    const rows = postedByAccount[index]!;
+    const posted = rows.map((row) => ({
       day: row.day,
       minor: Money.fromDecimal(row.signedSum).toMinorUnits({ decimals }),
     }));
@@ -169,21 +243,15 @@ export const loadForecastInputs = async ({
           cause: { kind: 'planned', transactionId: plan.id, name: plan.note?.trim() || plan.category?.name || null },
         }),
       );
-    const pendingOccurrences = convertedOccurrences
-      .filter((occurrence) => occurrence.accountId === account.id)
-      .map(
-        (occurrence): PendingForecastItem => ({
-          day: occurrence.date,
-          minor: signedMinor({ amount: occurrence.refAmount, transactionType: occurrence.transactionType, decimals }),
-          cause: { kind: 'recurring', subscriptionId: occurrence.subscriptionId, name: occurrence.name || null },
-        }),
-      );
+    const pendingOccurrences = occurrencesByAccount[index]!.map((occurrence) =>
+      recurringItem({ occurrence, decimals }),
+    );
 
     return {
       account,
       decimals,
       anchor: account.currentBalance.toMinorUnits({ decimals }),
-      posted,
+      posted: [...posted, ...seamJump({ account, rows, from, timezone, decimals })],
       pending: [...pendingPlans, ...pendingOccurrences],
     };
   });

@@ -204,6 +204,22 @@ describe('GET /subscriptions/occurrences', () => {
     );
     expect(datesOf({ occurrences: withoutPlans, name: 'At tolerance' })).toEqual([day({ days: 2 })]);
 
+    // This plan's match window closed, so only `ignoreExpiredPlans` brings the overdue payment back.
+    const stale = await subscription({
+      name: 'Stale plan',
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      startDate: day({ days: -8 }),
+      dueDate: day({ days: -8 }),
+    });
+    await linkPlanned({ subscriptionId: stale.id, days: -9 });
+    const covered = await helpers.getSubscriptionOccurrences({ ...range, raw: true });
+    expect(covered.filter((occurrence) => occurrence.dueDate === day({ days: -8 }))).toEqual([]);
+    const ignoringExpired = await helpers.getSubscriptionOccurrences({ ...range, ignoreExpiredPlans: true, raw: true });
+    expect(ignoringExpired.filter((occurrence) => occurrence.dueDate === day({ days: -8 }))).toEqual([
+      expect.objectContaining({ name: 'Stale plan', date: day({ days: 0 }) }),
+    ]);
+    expect(datesOf({ occurrences: ignoringExpired, name: 'At tolerance' })).toEqual([]);
+
     // No dueDate, so no open period: the first date is estimated from UTC today.
     await subscription({ name: 'Estimated', frequency: SUBSCRIPTION_FREQUENCIES.weekly, startDate: day({ days: 0 }) });
     // A zone whose calendar day differs from UTC's right now.

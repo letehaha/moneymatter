@@ -97,6 +97,8 @@ export interface TransactionApiResponse {
   plannedMerge: { mergedAt: string } | null;
   /** Set while a bank transaction is merged into this row the user typed by hand; Unmatch splits them. */
   manualMatch: { matchedAt: string } | null;
+  /** Sent only when true: the row corrects the account's balance. */
+  isBalanceAdjustment?: boolean;
   /** List and detail reads: a balance adjustment the server refuses to edit or delete. */
   isLockedBalanceAdjustment?: boolean;
   /** Bank reported the row as PDNG/HOLD and has not booked it yet. */
@@ -381,6 +383,7 @@ export function serializeTransaction(
     // `canEdit` is omitted on paths that don't compute it (write returns, internal
     // fetches). Property-existence check so an explicit `false` survives serialization.
     ...('canEdit' in tx ? { canEdit: tx.canEdit ?? false } : {}),
+    ...(tx.externalData?.balanceAdjustment === true && { isBalanceAdjustment: true }),
     ...('isLockedBalanceAdjustment' in tx && { isLockedBalanceAdjustment: Boolean(tx.isLockedBalanceAdjustment) }),
     ...(hasAttachments !== undefined && { hasAttachments }),
     ...('matchedAmount' in tx && {

@@ -32,13 +32,15 @@ const props = defineProps<{
   isSelected: boolean;
   compact: boolean;
   /** Events covering this day. */
-  events?: CalendarEvent[];
+  events: CalendarEvent[];
   /** Event bar lanes the grid draws over this cell's week row. */
-  eventLanes?: number;
+  eventLanes: number;
+  /** Events covering this day that got no bar. */
+  hiddenEventCount: number;
   /** The grid has a tracker, so every cell keeps a strip slot and the rows stay aligned. */
-  hasTrackerRow?: boolean;
-  isWeekStart?: boolean;
-  isWeekEnd?: boolean;
+  hasTrackerRow: boolean;
+  isWeekStart: boolean;
+  isWeekEnd: boolean;
 }>();
 
 const emit = defineEmits<{ select: [] }>();
@@ -49,26 +51,14 @@ const { formatWholeOrCompactAmount, formatSignedWholeOrCompactAmount } = useForm
 
 const dayNumber = computed(() => format(props.day, 'd'));
 const { getItemLogo } = useItemLogo();
-const events = computed(() => props.events ?? []);
-const eventLanes = computed(() => props.eventLanes ?? 0);
 const visibleItems = computed(() =>
-  props.items.slice(0, props.compact ? MAX_DOTS : MAX_CHIPS - (eventLanes.value >= MAX_CHIPS ? 1 : 0)),
+  props.items.slice(0, props.compact ? MAX_DOTS : MAX_CHIPS - (props.eventLanes >= MAX_CHIPS ? 1 : 0)),
 );
 const chips = computed(() =>
   props.compact ? [] : visibleItems.value.map((item) => ({ item, logo: getItemLogo({ item }) })),
 );
-const hiddenCount = computed(() => props.items.length - visibleItems.value.length);
+const hiddenCount = computed(() => props.items.length - visibleItems.value.length + props.hiddenEventCount);
 const hasOverdue = computed(() => props.items.some((item) => item.overdueSince));
-const ariaLabel = computed(() =>
-  [
-    format(props.day, 'PPPP'),
-    t('calendar.grid.itemsCount', { count: props.items.length }, props.items.length),
-    hasOverdue.value && t('calendar.grid.hasOverdue'),
-    ...events.value.map((event) => eventName({ event })),
-  ]
-    .filter(Boolean)
-    .join(', '),
-);
 
 const net = computed(() =>
   props.items.length && props.currencyCode
@@ -77,25 +67,42 @@ const net = computed(() =>
     : null,
 );
 const formattedNet = computed(() =>
-  net.value === null || !props.currencyCode
+  net.value === null || !props.currencyCode || props.compact || props.isOutsideMonth || props.isItemsLoading
     ? null
     : formatSignedWholeOrCompactAmount({ amount: net.value, currencyCode: props.currencyCode }),
 );
 const formattedBalance = computed(() => {
-  if (props.balance === null || !props.currencyCode) return null;
+  if (props.balance === null || !props.currencyCode || props.isBalanceLoading) return null;
   const amount = formatWholeOrCompactAmount({ amount: props.balance, currencyCode: props.currencyCode });
   return props.isFuture ? `≈ ${amount}` : amount;
 });
 const isBalanceNegative = computed(
   () => !props.isBalanceLoading && props.isBalanceAlarming && props.balance !== null && props.balance < 0,
 );
+// Compact cells show a balance only as the red day number of a negative one.
+const isBalanceShown = computed(
+  () => formattedBalance.value !== null && (props.compact ? isBalanceNegative.value : !props.isOutsideMonth),
+);
+const ariaLabel = computed(() =>
+  [
+    format(props.day, 'PPPP'),
+    t('calendar.grid.itemsCount', { count: props.items.length }, props.items.length),
+    hasOverdue.value && t('calendar.grid.hasOverdue'),
+    ...props.events.map((event) => eventName({ event })),
+    formattedNet.value && `${t('calendar.panel.dayTotal')}: ${formattedNet.value}`,
+    isBalanceShown.value &&
+      `${t(props.isFuture ? 'calendar.grid.expectedBalance' : 'calendar.grid.balance')}: ${formattedBalance.value}`,
+  ]
+    .filter(Boolean)
+    .join(', '),
+);
 
 const eventDots = computed(() =>
-  events.value
+  props.events
     .filter((event) => event.kind !== CALENDAR_EVENT_KINDS.tracker && event.startDate === props.dayKey)
     .map((event) => ({ key: eventKey({ event }), fill: EVENT_KIND_STYLE[event.kind].fill })),
 );
-const trackers = computed(() => events.value.filter((event) => event.kind === CALENDAR_EVENT_KINDS.tracker));
+const trackers = computed(() => props.events.filter((event) => event.kind === CALENDAR_EVENT_KINDS.tracker));
 const stripClass = computed(() => {
   if (!trackers.value.length) return 'invisible';
   const startsHere = props.isWeekStart || trackers.value.some((event) => event.startDate === props.dayKey);
@@ -103,7 +110,7 @@ const stripClass = computed(() => {
   return cn(EVENT_KIND_STYLE.tracker.fill, startsHere && 'ml-1 rounded-l-full', endsHere && 'mr-1 rounded-r-full');
 });
 const laneSpacerHeight = computed(
-  () => `${eventLanes.value * (EVENT_LANE_HEIGHT + EVENT_LANE_GAP) - EVENT_LANE_GAP}px`,
+  () => `${props.eventLanes * (EVENT_LANE_HEIGHT + EVENT_LANE_GAP) - EVENT_LANE_GAP}px`,
 );
 
 const chipClass = ({ item }: { item: CalendarItem }) => {
@@ -166,7 +173,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
       cn(
         'h-full min-h-28 w-full flex-col items-stretch justify-start gap-1 rounded-none p-2 text-left font-normal whitespace-normal disabled:opacity-100',
         isOutsideMonth && 'bg-muted/40',
-        isBalanceNegative && isFuture && 'bg-destructive/5',
+        isBalanceNegative && isFuture && 'bg-destructive/5 hover:bg-destructive/10',
         isSelected && 'bg-primary/5 hover:bg-primary/5 inset-ring-primary inset-ring-2',
       )
     "
@@ -185,7 +192,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
         {{ dayNumber }}
       </span>
       <span
-        v-if="!isOutsideMonth && formattedNet && !isItemsLoading"
+        v-if="formattedNet"
         :class="
           cn(
             'truncate text-xs font-semibold tabular-nums',
@@ -222,7 +229,7 @@ const dotClass = ({ item }: { item: CalendarItem }) => {
 
       <span v-if="isBalanceLoading" class="bg-muted mt-auto ml-auto h-3 w-14 animate-pulse rounded" />
       <span
-        v-else-if="formattedBalance"
+        v-else-if="isBalanceShown"
         :class="
           cn(
             'mt-auto truncate text-right text-xs font-semibold tabular-nums',

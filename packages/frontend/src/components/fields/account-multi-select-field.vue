@@ -13,7 +13,7 @@
     :size="size"
     :selected="modelValue"
     content-class="w-80"
-    :mobile-drawer-title="$t('fields.accountMultiSelect.title')"
+    :mobile-drawer-title="label || $t('fields.accountMultiSelect.title')"
     @clear="clearSelection"
   >
     <template v-if="$slots.trigger" #trigger>

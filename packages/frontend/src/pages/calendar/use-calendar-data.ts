@@ -18,8 +18,10 @@ import { type Ref, computed } from 'vue';
 
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 10;
+const STALE_TIME_MS = 60_000;
 
-export const useActiveSubscriptions = () => useSubscriptionsList({ filter: { isActive: true }, staleTime: 60_000 });
+export const useActiveSubscriptions = () =>
+  useSubscriptionsList({ filter: { isActive: true }, staleTime: STALE_TIME_MS });
 
 const isPendingOrPlaceholder = ({
   query,
@@ -60,6 +62,7 @@ export const calendarTransactionsQuery = ({ fromKey, toKey, accountIds }: DayRan
       accountIds,
       includeTransferTarget: true,
     }),
+  staleTime: STALE_TIME_MS,
 });
 
 /** Occurrences are projected from today on, so a range wholly in the past has none to load. */
@@ -69,6 +72,7 @@ export const calendarOccurrencesQuery = ({ fromKey, toKey, todayKey }: DayRange 
     isInRange: from <= toKey,
     queryKey: [...VUE_QUERY_CACHE_KEYS.calendarOccurrences, { from, to: toKey }],
     queryFn: () => loadSubscriptionOccurrences({ from: parseISO(from), to: parseISO(toKey), excludePlanned: false }),
+    staleTime: STALE_TIME_MS,
   };
 };
 
@@ -126,20 +130,20 @@ export const useCalendarData = ({
   );
   const isOccurrencesEnabled = computed(() => enabled.value && occurrencesOptions.value.isInRange);
   const occurrencesQuery = useQuery(() => ({
-    queryKey: occurrencesOptions.value.queryKey,
-    queryFn: occurrencesOptions.value.queryFn,
+    ...occurrencesOptions.value,
     enabled: isOccurrencesEnabled.value,
     placeholderData: (previous: SubscriptionOccurrence[] | undefined) => previous,
   }));
 
-  const todayOccurrencesQuery = useQuery(() => {
-    const { queryKey, queryFn } = calendarOccurrencesQuery({
-      fromKey: todayKey.value,
-      toKey: todayKey.value,
-      todayKey: todayKey.value,
-    });
-    return { queryKey, queryFn, enabled: enabled.value };
-  });
+  const todayOccurrencesQuery = useQuery(() => ({
+    queryKey: [...VUE_QUERY_CACHE_KEYS.calendarOccurrences, { today: todayKey.value, ignoreExpiredPlans: true }],
+    queryFn: () => {
+      const today = parseISO(todayKey.value);
+      return loadSubscriptionOccurrences({ from: today, to: today, excludePlanned: false, ignoreExpiredPlans: true });
+    },
+    staleTime: STALE_TIME_MS,
+    enabled: enabled.value,
+  }));
 
   const subscriptionsQuery = useActiveSubscriptions();
 
@@ -176,6 +180,11 @@ export const useCalendarData = ({
     lowBalanceQuery,
     subscriptionsQuery,
     eventsQuery,
+    forecastQuery,
+  ];
+  const failedSecondaryQueries = () => [
+    ...secondaryQueries.filter((query) => query.isError.value),
+    ...(transactionsQuery.isRefetchError.value ? [transactionsQuery] : []),
   ];
 
   return {
@@ -186,14 +195,14 @@ export const useCalendarData = ({
     todayOccurrences: computed(() => todayOccurrencesQuery.data.value ?? null),
     subscriptions: subscriptionsQuery.list,
     balanceByDay,
-    balanceCurrencyCode: computed(() => forecastQuery.data.value?.currencyCode ?? null),
     excludedAccountIds: computed(() => forecastQuery.data.value?.excludedAccountIds ?? []),
     lowBalanceEntries: computed(() => lowBalanceQuery.data.value ?? []),
     events: computed(() => eventsQuery.data.value?.events ?? []),
     isItemsLoading: computed(
       () =>
         !enabled.value ||
-        (hasScope.value && isPendingOrPlaceholder({ query: transactionsQuery })) ||
+        (hasScope.value &&
+          (isPendingOrPlaceholder({ query: transactionsQuery }) || overduePlansQuery.isPending.value)) ||
         isPendingOrPlaceholder({ query: subscriptionsQuery }) ||
         (isOccurrencesEnabled.value && isPendingOrPlaceholder({ query: occurrencesQuery })) ||
         todayOccurrencesQuery.isPending.value,
@@ -201,10 +210,12 @@ export const useCalendarData = ({
     isBalanceLoading: computed(
       () => !enabled.value || (hasScope.value && isPendingOrPlaceholder({ query: forecastQuery })),
     ),
-    isError: computed(() => transactionsQuery.isError.value || forecastQuery.isError.value),
-    refetch: () => Promise.all([transactionsQuery.refetch(), forecastQuery.refetch()]),
-    isSecondaryError: computed(() => secondaryQueries.some((query) => query.isError.value)),
-    refetchSecondary: () =>
-      Promise.all(secondaryQueries.filter((query) => query.isError.value).map((query) => query.refetch())),
+    isEventsLoading: computed(() => isPendingOrPlaceholder({ query: eventsQuery })),
+    /** The transactions failed and there are none to show. */
+    isError: transactionsQuery.isLoadingError,
+    refetch: () => transactionsQuery.refetch(),
+    /** Something else failed, or the transactions on screen couldn't refresh. */
+    isSecondaryError: computed(() => failedSecondaryQueries().length > 0),
+    refetchSecondary: () => Promise.all(failedSecondaryQueries().map((query) => query.refetch())),
   };
 };

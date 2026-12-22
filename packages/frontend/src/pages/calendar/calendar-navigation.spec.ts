@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { isPastForwardLimit } from './calendar-navigation';
+import { isPastForwardLimit, lastNavigableDayKey } from './calendar-navigation';
+
+describe('lastNavigableDayKey', () => {
+  it('is the end of the month 12 months ahead', () => {
+    expect(lastNavigableDayKey({ todayKey: '2026-12-21' })).toBe('2027-12-31');
+    expect(lastNavigableDayKey({ todayKey: '2027-02-28' })).toBe('2028-02-29');
+  });
+});
 
 describe('isPastForwardLimit', () => {
   it('allows stepping up to the month 12 months ahead and blocks anything after it', () => {

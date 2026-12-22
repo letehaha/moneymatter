@@ -27,7 +27,7 @@ import { useScrollAreaContainer } from '@/composable/scroll-area-container';
 import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import SubscriptionMarkPaidDialog from '@/pages/planned/subscriptions/components/subscription-mark-paid-dialog.vue';
-import { isHandledByApiClient } from '@/js/errors';
+import { isHandledByApiClient, isNotFoundError } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
@@ -42,11 +42,9 @@ import {
   TRANSACTION_TYPES,
   type TransactionModel,
   isCashCategory,
-  isDedicatedFlowAccountCategory,
   isTwoLegTransfer,
 } from '@bt/shared/types';
 import {
-  AlertCircleIcon,
   ChevronLeftIcon,
   CircleAlertIcon,
   ChevronRightIcon,
@@ -56,6 +54,7 @@ import {
 } from '@lucide/vue';
 import {
   createReusableTemplate,
+  until,
   useElementBounding,
   useElementSize,
   useEventListener,
@@ -72,6 +71,7 @@ import {
   getHours,
   getMinutes,
   isSameMonth,
+  isSameYear,
   parseISO,
   set,
   startOfMonth,
@@ -119,10 +119,18 @@ const { format, locale } = useDateLocale();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
 const isMobile = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
 const frameRef = ref<HTMLElement | null>(null);
-const { panelWidth, panelOpen, startResize, resetPanelWidth, isNarrow, isPanelAttached, isPanelFloating, isPanelTab } =
-  useFrameLayout({ frameRef, storageKey: 'calendar' });
+const {
+  panelWidth,
+  panelOpen,
+  startResize,
+  resetPanelWidth,
+  isNarrow: isFrameNarrow,
+  isPanelAttached,
+  isPanelFloating,
+  isPanelTab,
+} = useFrameLayout({ frameRef, storageKey: 'calendar' });
 // The frame measures 0 while it is not rendered (error or empty state), which would read as narrow.
-const isCompactHeader = computed(() => isNarrow.value && frameRef.value !== null);
+const isNarrow = computed(() => isFrameNarrow.value && frameRef.value !== null);
 
 const PANEL_BOTTOM_GAP = 16;
 const attachedPanelRef = ref<HTMLElement | null>(null);
@@ -138,6 +146,7 @@ const { baseCurrency } = storeToRefs(useCurrenciesStore());
 const baseCurrencyCode = computed(() => baseCurrency.value?.currency?.code ?? null);
 const accountsStore = useAccountsStore();
 const {
+  accounts,
   activeAccounts,
   accountsRecord,
   isAccountsFetched,
@@ -150,9 +159,7 @@ const { resolveDefaultAccount } = useAccountDropdownPrefs();
 
 // Plans are owner-only and the forecast rejects accounts the user does not own.
 const isOfferedAccount = (account: AccountModel) =>
-  (!account.share || account.share.isOwner === true) &&
-  isCashCategory({ category: account.accountCategory }) &&
-  !isDedicatedFlowAccountCategory(account.accountCategory);
+  (!account.share || account.share.isOwner === true) && isCashCategory({ category: account.accountCategory });
 
 const offeredAccounts = computed(() => activeAccounts.value.filter(isOfferedAccount));
 const offeredIds = computed(() => new Set(offeredAccounts.value.map((account) => account.id)));
@@ -170,8 +177,13 @@ const scopeAccounts = computed(() =>
     ? offeredAccounts.value.filter((account) => selectedAccountIds.value.includes(account.id))
     : offeredAccounts.value,
 );
-const scopeAccountIds = computed(() => scopeAccounts.value.map((account) => account.id));
-const { layers } = useCalendarLayers();
+// Sorted: the accounts API has no order, and a reorder would restart the feed.
+const scopeAccountIds = computed(() => scopeAccounts.value.map((account) => account.id).sort());
+/** Must match the currency the forecast balances come in: the account's own for one account, the base one for several. */
+const displayCurrencyCode = computed(() =>
+  scopeAccounts.value.length === 1 ? scopeAccounts.value[0]!.currencyCode : baseCurrencyCode.value,
+);
+const { layers, isError: isLayersError, refetch: refetchLayers } = useCalendarLayers();
 const isBalanceAlarming = computed(
   () => layers.value.lowBalanceWarnings && isNegativeBalanceAlarming({ accounts: scopeAccounts.value }),
 );
@@ -198,8 +210,14 @@ const monthName = computed(() => format(visibleMonth.value, 'LLLL'));
 const yearLabel = computed(() => format(visibleMonth.value, 'yyyy'));
 // Narrow frames pin a week strip over an endless feed; the month opens as a panel over the feed.
 const isMonthOpen = ref(false);
+// An open popover or dialog takes Escape first.
+useEventListener('keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && !document.querySelector('[data-dismissable-layer][data-state="open"]')) {
+    isMonthOpen.value = false;
+  }
+});
 const isWeekPeriod = computed(() => isNarrow.value && !isMonthOpen.value);
-const isCurrentYear = computed(() => visibleMonth.value.getFullYear() === parseISO(todayKey.value).getFullYear());
+const isCurrentYear = computed(() => isSameYear(visibleMonth.value, parseISO(todayKey.value)));
 const isCurrentMonth = computed(() => isSameMonth(visibleMonth.value, parseISO(todayKey.value)));
 
 const scrollContainer = useScrollAreaContainer(SCROLL_AREA_IDS.dashboard);
@@ -210,7 +228,7 @@ const { height: stickyHeight } = useElementSize(stickyRef, undefined, { box: 'bo
 const pageHeaderRef = ref<HTMLElement | null>(null);
 const { height: pageHeaderHeight } = useElementSize(pageHeaderRef, undefined, { box: 'border-box' });
 // Narrow frames pin the page header above the strip: the feed above it never ends, so the page top is out of reach.
-const pinnedHeaderHeight = computed(() => (isCompactHeader.value ? pageHeaderHeight.value : 0));
+const pinnedHeaderHeight = computed(() => (isNarrow.value ? pageHeaderHeight.value : 0));
 const stickyBottom = () =>
   stickyRef.value?.getBoundingClientRect().bottom ?? scrollElement.value?.getBoundingClientRect().top ?? 0;
 
@@ -236,7 +254,17 @@ const settleAnchorScroll = () => {
   scrollElement.value?.scrollBy({ top: anchor.getBoundingClientRect().top - gap - stuckStickyBottom() });
 };
 
+// A load that adds no days stops the auto-loading, so a quiet stretch can't load every month up to the limit.
+const feedDaysAtLastLoad = ref(-1);
+const feedEarlierDaysAtLastLoad = ref(-1);
+const resetFeedStall = () => {
+  feedDaysAtLastLoad.value = -1;
+  feedEarlierDaysAtLastLoad.value = -1;
+};
+watch(layers, resetFeedStall);
+
 const restartFeed = () => {
+  resetFeedStall();
   feedAnchorKey.value = selectedDayKey.value;
   isAnchorScrollPending = isNarrow.value;
   nextTick(settleAnchorScroll);
@@ -254,9 +282,6 @@ const goToMonth = ({ month }: { month: Date }) => {
 };
 const goToDay = ({ dayKey }: { dayKey: string }) => {
   visibleMonth.value = startOfMonth(parseISO(dayKey));
-  selectDay({ dayKey });
-};
-const selectDay = ({ dayKey }: { dayKey: string }) => {
   selectedDayKey.value = dayKey;
   isMonthOpen.value = false;
   restartFeed();
@@ -284,12 +309,12 @@ const {
   todayOccurrences,
   subscriptions,
   balanceByDay: forecastBalanceByDay,
-  balanceCurrencyCode,
   excludedAccountIds,
   lowBalanceEntries: forecastLowBalanceEntries,
   events,
   isItemsLoading,
   isBalanceLoading: isForecastLoading,
+  isEventsLoading,
   isError,
   refetch,
   isSecondaryError,
@@ -312,9 +337,7 @@ const balanceByDay = computed(() =>
   layers.value.expectedBalance ? forecastBalanceByDay.value : new Map<string, number>(),
 );
 const isBalanceLoading = computed(() => layers.value.expectedBalance && isForecastLoading.value);
-const isExcludedAccountsHintShown = computed(
-  () => layers.value.expectedBalance && excludedAccountIds.value.length > 0 && !isBalanceLoading.value,
-);
+const isExcludedAccountsHintShown = computed(() => layers.value.expectedBalance && excludedAccountIds.value.length > 0);
 const isEventShown = ({ event }: { event: CalendarEvent }) => layers.value[EVENT_LAYER[event.kind]];
 const visibleEvents = computed(() => events.value.filter((event) => isEventShown({ event })));
 const subscriptionsById = computed(() => Object.fromEntries(subscriptions.value.map((item) => [item.id, item])));
@@ -376,8 +399,17 @@ const {
   isError: isFeedError,
   isLoadingEarlier: isFeedLoadingEarlier,
   isEarlierError: isFeedEarlierError,
+  isTruncated: isFeedTruncated,
+  isSecondaryError: isFeedSecondaryError,
   retry: retryFeed,
 } = feed;
+const isTruncatedHintShown = computed(() => isTransactionsTruncated.value || isFeedTruncated.value);
+const isLoadHintShown = computed(() => isSecondaryError.value || isFeedSecondaryError.value || isLayersError.value);
+const retryFailedLoads = () => {
+  refetchSecondary();
+  retryFeed();
+  if (isLayersError.value) refetchLayers();
+};
 const feedEvents = computed(() => feed.events.value.filter((event) => isEventShown({ event })));
 const feedItemsByDay = computed(() =>
   groupItemsByDay({
@@ -403,7 +435,7 @@ const feedEventsByDay = computed(() => {
     const dayEvents = feedEventsForDay({
       events: feedEvents.value,
       dayKey,
-      isFirstDay: dayKey === feedAnchorKey.value,
+      isOpeningDay: dayKey === feedAnchorKey.value,
     });
     if (dayEvents.length) byDay.set(dayKey, dayEvents);
   });
@@ -420,13 +452,6 @@ const FEED_PRELOAD_MARGIN_PX = 600;
 const FEED_EARLIER_PRELOAD_MARGIN_PX = 1500;
 const FEED_SKELETON_ROWS = 3;
 const FEED_EARLIER_SKELETON_BLOCKS = 3;
-// A month that adds no days stops the auto-loading, so a quiet stretch can't load every month up to the limit.
-const feedDaysAtLastLoad = ref(-1);
-const feedEarlierDaysAtLastLoad = ref(-1);
-watch(feedAnchorKey, () => {
-  feedDaysAtLastLoad.value = -1;
-  feedEarlierDaysAtLastLoad.value = -1;
-});
 const feedEarlierDayCount = computed(() => feedDayKeys.value.indexOf(feedAnchorKey.value));
 const feedLaterDayCount = computed(() => feedDayKeys.value.length - feedEarlierDayCount.value);
 const isFeedAutoLoadStalled = computed(() => feedLaterDayCount.value === feedDaysAtLastLoad.value);
@@ -441,7 +466,7 @@ const loadMoreFeedIfNearEnd = () => {
   if (viewportBottom === undefined || endTop === undefined || isFeedAutoLoadStalled.value) return;
   if (endTop - viewportBottom < FEED_PRELOAD_MARGIN_PX) loadMoreFeed();
 };
-watch([feedEndRef, feedLaterDayCount], loadMoreFeedIfNearEnd, { flush: 'post' });
+watch([feedEndRef, feedLaterDayCount, isFeedAutoLoadStalled], loadMoreFeedIfNearEnd, { flush: 'post' });
 
 const feedStartRef = ref<HTMLElement | null>(null);
 const isFeedEarlierStalled = computed(() => feedEarlierDayCount.value === feedEarlierDaysAtLastLoad.value);
@@ -457,42 +482,34 @@ const loadEarlierFeedIfNearStart = () => {
 
 /** The first day at least partly below the strip; the 1px slack keeps a day that ends exactly at the strip out. */
 const topVisibleFeedDay = () => {
-  const line = stickyBottom() + 1;
+  const stripBottom = stickyBottom();
   for (const element of feedRef.value?.querySelectorAll<HTMLElement>('[data-day-key]') ?? []) {
     const { top, bottom } = element.getBoundingClientRect();
-    if (bottom > line) return { dayKey: element.dataset.dayKey!, top };
+    if (bottom > stripBottom + 1) return { dayKey: element.dataset.dayKey!, offset: top - stripBottom };
   }
   return null;
 };
-// Days added or resized above, or the start block or hints changing height, push the visible days down, so scroll by the same amount. This also stops the
-// start marker from staying near the top and loading month after month on its own.
+// Days added or resized above, or the start block changing height, push the visible days down, so scroll by the same amount.
+// Offsets are taken from the strip, whose hints can change its height in the same update.
+// This also stops the start marker from staying near the top and loading month after month on its own.
 const feedStartState = computed(() => {
   if (isFeedEarlierError.value) return 'error';
   if (isFeedEarlierStalled.value && !isFeedLoadingEarlier.value) return 'stalled';
   return 'loading';
 });
-watch(
-  [
-    feedDayKeys,
-    feedItemsByDay,
-    feedEventsByDay,
-    feedStartState,
-    isTransactionsTruncated,
-    isExcludedAccountsHintShown,
-    isSecondaryError,
-  ],
-  async () => {
-    const before = isAnchorScrollPending ? null : topVisibleFeedDay();
-    await nextTick();
-    if (isAnchorScrollPending) {
-      settleAnchorScroll();
-    } else if (before) {
-      const element = feedDayElement({ dayKey: before.dayKey });
-      if (element) scrollElement.value?.scrollBy({ top: element.getBoundingClientRect().top - before.top });
+watch([feedDayKeys, feedItemsByDay, feedEventsByDay, feedStartState], async () => {
+  const before = isAnchorScrollPending ? null : topVisibleFeedDay();
+  await nextTick();
+  if (isAnchorScrollPending) {
+    settleAnchorScroll();
+  } else if (before) {
+    const element = feedDayElement({ dayKey: before.dayKey });
+    if (element) {
+      scrollElement.value?.scrollBy({ top: element.getBoundingClientRect().top - stickyBottom() - before.offset });
     }
-    loadEarlierFeedIfNearStart();
-  },
-);
+  }
+  loadEarlierFeedIfNearStart();
+});
 
 const FEED_SCROLL_THROTTLE_MS = 100;
 /** In week view the strip and summary follow the feed's topmost day, without moving the feed itself. */
@@ -516,7 +533,6 @@ useEventListener(scrollElement, 'scroll', useThrottleFn(loadFeedIfNearEdges, FEE
   passive: true,
 });
 
-const displayCurrencyCode = computed(() => balanceCurrencyCode.value ?? baseCurrencyCode.value);
 const monthEndKey = computed(() => toDayKey({ date: endOfMonth(visibleMonth.value) }));
 
 const toneOf = ({ amount }: { amount: number }) =>
@@ -534,6 +550,7 @@ const summarize = ({
     items: allItems.value,
     fromKey: periodFromKey,
     toKey: periodToKey,
+    todayKey: todayKey.value,
     currencyCode,
     baseCurrencyCode: baseCurrencyCode.value,
   });
@@ -627,9 +644,16 @@ const isAttentionOpen = ref(true);
 const selectedDayShortLabel = computed(() => format(parseISO(selectedDayKey.value), 'EEE, d MMM'));
 
 const isAttentionSheetOpen = ref(false);
-const selectOverdue = () => {
+const selectOverdue = async ({ item }: { item: CalendarItem }) => {
   isAttentionSheetOpen.value = false;
   goToDay({ dayKey: todayKey.value });
+  latestOpenId += 1;
+  const openId = latestOpenId;
+  await nextTick();
+  await until(isItemsLoading).toBe(false);
+  if (openId !== latestOpenId || selectedDayKey.value !== todayKey.value) return;
+  const isListedToday = selectedDayItems.value.some(({ key }) => key === item.key);
+  if (!isListedToday) openActions({ item });
 };
 const selectLowBalance = ({ entry }: { entry: LowBalanceForecastEntry }) => {
   isAttentionSheetOpen.value = false;
@@ -669,7 +693,12 @@ const isActionPending = computed(
 );
 const pendingAction = ref<{ key: string; action: CalendarItemAction } | null>(null);
 
+// Bumped on every click, so a slow transfer load never replaces a dialog opened by a later one.
+let latestOpenId = 0;
+
 const openDetails = async ({ item }: { item: CalendarItem }) => {
+  latestOpenId += 1;
+  const openId = latestOpenId;
   if (item.kind === 'recurring') {
     router.push({ name: ROUTES_NAMES.plannedSubscriptionDetails, params: { id: item.subscriptionId } });
     return;
@@ -683,22 +712,29 @@ const openDetails = async ({ item }: { item: CalendarItem }) => {
   try {
     legs = await loadTransactionsByTransferId(transaction.transferId);
   } catch (error) {
+    if (openId !== latestOpenId) return;
     notifyMutationError({ error, fallbackKey: 'calendar.notifications.transferLoadFailed' });
-    if (!isHandledByApiClient({ error })) {
+    if (!isHandledByApiClient({ error }) && !isNotFoundError(error)) {
       captureException({ error, context: { source: 'calendarOpenTransfer', transactionId: transaction.id } });
     }
     return;
   }
+  if (openId !== latestOpenId) return;
   handleRecordClick([transaction, legs.find((leg) => leg.id !== transaction.id)]);
 };
 
 const actionsItem = ref<CalendarItem | null>(null);
 const isActionsDialogOpen = ref(false);
 
+const openActions = ({ item }: { item: CalendarItem }) => {
+  latestOpenId += 1;
+  actionsItem.value = item;
+  isActionsDialogOpen.value = true;
+};
+
 const selectItem = ({ item }: { item: CalendarItem }) => {
   if (isMobile.value && item.kind !== 'posted') {
-    actionsItem.value = item;
-    isActionsDialogOpen.value = true;
+    openActions({ item });
     return;
   }
   openDetails({ item });
@@ -776,7 +812,7 @@ const addTransactionOnDay = () => {
       <DefineLoadError v-slot="{ message, retry }">
         <div class="text-muted-foreground flex min-w-0 items-center justify-between gap-3 text-sm">
           <span class="flex min-w-0 items-center gap-1.5">
-            <AlertCircleIcon class="size-4 shrink-0" />
+            <CircleAlertIcon class="size-4 shrink-0" />
             {{ message }}
           </span>
           <Button variant="outline" size="sm" class="shrink-0" @click="retry">
@@ -797,11 +833,11 @@ const addTransactionOnDay = () => {
       <DefinePanelContent>
         <div class="flex flex-col gap-4">
           <AttentionSection
-            v-if="attentionCount > 0 && !isNarrow"
+            v-if="attentionCount > 0"
             v-model:open="isAttentionOpen"
             :overdue-items="overdueAttentionItems"
             :low-balance-entries="lowBalanceEntries"
-            @select-overdue="selectOverdue"
+            @select-overdue="(item) => selectOverdue({ item })"
             @select-low-balance="(entry) => selectLowBalance({ entry })"
           />
           <DayPanel
@@ -815,10 +851,9 @@ const addTransactionOnDay = () => {
             :base-currency-code="baseCurrencyCode"
             :is-balance-alarming="isBalanceAlarming"
             :is-balance-loading="isBalanceLoading"
-            :is-items-loading="isItemsLoading"
+            :is-items-loading="isItemsLoading || isEventsLoading"
             :scope-label="scopeLabel"
             :show-actions="!isMobile"
-            :sticky-footer="!isNarrow"
             :pending-action="isActionPending ? pendingAction : null"
             @select-item="(item) => selectItem({ item })"
             @mark-paid="(item) => markPaid({ item })"
@@ -834,13 +869,13 @@ const addTransactionOnDay = () => {
         :class="
           cn(
             'flex min-w-0 items-center',
-            isCompactHeader ? 'gap-0.5' : 'flex-wrap gap-x-3 gap-y-2',
-            isCompactHeader && 'bg-background -my-2 py-2 max-md:-mx-4 max-md:px-4',
-            isCompactHeader && 'sticky top-(--header-height) z-20',
+            isNarrow ? 'gap-0.5' : 'flex-wrap gap-x-3 gap-y-2',
+            isNarrow && 'bg-background -my-2 py-2 max-md:-mx-4 max-md:px-4',
+            isNarrow && 'sticky top-(--header-height) z-20',
           )
         "
       >
-        <div v-if="isCompactHeader" class="flex min-w-0 flex-1 items-center gap-0.5">
+        <div v-if="isNarrow" class="flex min-w-0 flex-1 items-center gap-0.5">
           <h1 class="min-w-0 flex-1 truncate text-lg font-bold tracking-tight first-letter:uppercase">
             {{ monthName }}
             <span v-if="!isCurrentYear" class="text-muted-foreground font-semibold">{{ yearLabel }}</span>
@@ -850,13 +885,13 @@ const addTransactionOnDay = () => {
             :content="$t('calendar.attention.trigger', { count: attentionCount }, attentionCount)"
           >
             <Button
-              variant="ghost-destructive"
+              variant="ghost"
               size="icon-sm"
               class="relative shrink-0"
               :aria-label="$t('calendar.attention.trigger', { count: attentionCount }, attentionCount)"
               @click="isAttentionSheetOpen = true"
             >
-              <CircleAlertIcon class="size-5" />
+              <CircleAlertIcon class="text-destructive-text size-5" />
               <span
                 class="bg-destructive text-destructive-foreground absolute top-0.5 right-0 min-w-4 rounded-full px-1 text-xs leading-4 font-bold tabular-nums"
               >
@@ -866,7 +901,7 @@ const addTransactionOnDay = () => {
           </DesktopOnlyTooltip>
           <Button
             variant="soft-primary"
-            size="sm"
+            size="xs"
             class="shrink-0 rounded-full font-semibold"
             :disabled="isCurrentMonth && selectedDayKey === todayKey"
             @click="goToDay({ dayKey: todayKey })"
@@ -941,35 +976,45 @@ const addTransactionOnDay = () => {
           :class="
             cn(
               'flex min-w-0 items-center',
-              isCompactHeader ? 'shrink-0 gap-0.5' : 'max-@2xl/calendar:w-full gap-2 @2xl/calendar:ml-auto',
+              isNarrow ? 'shrink-0 gap-0.5' : 'max-@2xl/calendar:w-full gap-2 @2xl/calendar:ml-auto',
             )
           "
         >
-          <AccountMultiSelectField
-            :model-value="selectedAccountIds"
-            :class="isCompactHeader ? 'w-auto! shrink-0' : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'"
-            :size="isCompactHeader ? 'xs' : undefined"
-            :trigger-class="isCompactHeader ? 'relative w-8 justify-center overflow-visible px-0' : undefined"
-            :filter-accounts="isOfferedAccount"
-            :placeholder="$t('calendar.scope.allAccounts')"
-            @update:model-value="(ids) => (selectedAccountIds = ids as RecordId[])"
-          >
-            <template v-if="isCompactHeader" #trigger>
-              <WalletIcon class="size-4" />
-              <span class="sr-only">{{ $t('fields.accountMultiSelect.title') }}</span>
-              <span
-                v-if="selectedAccountIds.length"
-                class="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 min-w-4 rounded-full px-1 text-xs leading-4 font-bold tabular-nums"
+          <DesktopOnlyTooltip :content="$t('fields.accountMultiSelect.title')" :disabled="!isNarrow">
+            <span
+              :class="isNarrow ? 'inline-flex shrink-0' : 'min-w-0 flex-1 @2xl/calendar:w-56 @2xl/calendar:flex-none'"
+            >
+              <AccountMultiSelectField
+                :model-value="selectedAccountIds"
+                :class="isNarrow && 'w-auto!'"
+                :size="isNarrow ? 'xs' : undefined"
+                :trigger-class="isNarrow ? 'relative w-8 justify-center overflow-visible px-0' : undefined"
+                :filter-accounts="isOfferedAccount"
+                :placeholder="$t('calendar.scope.allAccounts')"
+                @update:model-value="(ids) => (selectedAccountIds = ids as RecordId[])"
               >
-                {{ selectedAccountIds.length }}
-              </span>
-            </template>
-          </AccountMultiSelectField>
-          <CalendarSettings :compact="isCompactHeader" />
+                <template v-if="isNarrow" #trigger>
+                  <WalletIcon class="size-4" />
+                  <span class="sr-only">{{ $t('fields.accountMultiSelect.title') }}</span>
+                  <span
+                    v-if="selectedAccountIds.length"
+                    class="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 min-w-4 rounded-full px-1 text-xs leading-4 font-bold tabular-nums"
+                  >
+                    {{ selectedAccountIds.length }}
+                  </span>
+                </template>
+              </AccountMultiSelectField>
+            </span>
+          </DesktopOnlyTooltip>
+          <CalendarSettings :compact="isNarrow" />
         </div>
       </header>
 
-      <ErrorState v-if="isAccountsError" :message="$t('calendar.loadError')" @retry="accountsStore.refetchAccounts()" />
+      <ErrorState
+        v-if="isAccountsError && !accounts?.length"
+        :message="$t('calendar.loadError')"
+        @retry="accountsStore.refetchAccounts()"
+      />
 
       <ErrorState v-else-if="isError" :message="$t('calendar.loadError')" @retry="refetch" />
 
@@ -1001,8 +1046,8 @@ const addTransactionOnDay = () => {
       >
         <div class="relative flex min-w-0 flex-col">
           <div v-if="!isNarrow" class="border-border flex min-w-0 items-center gap-4 border-b px-4 py-2.5">
-            <dl class="divide-border flex min-w-0 flex-1 flex-wrap divide-x">
-              <div v-for="stat in summaryStats" :key="stat.key" class="min-w-0 px-5 first:pl-0 last:pr-0">
+            <dl class="flex min-w-0 flex-1 flex-wrap gap-x-8 gap-y-2">
+              <div v-for="stat in summaryStats" :key="stat.key" class="min-w-0">
                 <dt class="text-muted-foreground truncate text-xs font-medium tracking-wide uppercase">
                   {{ stat.label }}
                 </dt>
@@ -1025,17 +1070,6 @@ const addTransactionOnDay = () => {
                 <PanelRightIcon class="size-4" />
               </Button>
             </DesktopOnlyTooltip>
-          </div>
-
-          <div
-            v-if="isTransactionsTruncated || isExcludedAccountsHintShown || isSecondaryError"
-            class="border-border text-muted-foreground flex flex-col gap-1 border-b px-4 py-2 text-sm"
-          >
-            <p v-if="isTransactionsTruncated">{{ $t('calendar.truncatedHint') }}</p>
-            <p v-if="isExcludedAccountsHintShown">
-              {{ $t('calendar.excludedAccountsHint', { count: excludedAccountIds.length }, excludedAccountIds.length) }}
-            </p>
-            <LoadError v-if="isSecondaryError" :message="$t('calendar.secondaryLoadError')" :retry="refetchSecondary" />
           </div>
 
           <div v-if="isPanelFloating" class="absolute top-2.5 right-2.5 z-20 h-0">
@@ -1078,6 +1112,23 @@ const addTransactionOnDay = () => {
               )
             "
           >
+            <div
+              v-if="isTruncatedHintShown || isExcludedAccountsHintShown || isLoadHintShown"
+              class="border-border text-muted-foreground flex flex-col gap-1 border-b px-4 py-2 text-sm"
+            >
+              <p v-if="isTruncatedHintShown">{{ $t('calendar.truncatedHint') }}</p>
+              <p v-if="isExcludedAccountsHintShown">
+                {{
+                  $t('calendar.excludedAccountsHint', { count: excludedAccountIds.length }, excludedAccountIds.length)
+                }}
+              </p>
+              <LoadError
+                v-if="isLoadHintShown"
+                :message="$t('calendar.secondaryLoadError')"
+                :retry="retryFailedLoads"
+              />
+            </div>
+
             <MonthGrid
               class="flex-1"
               :days="gridDays"
@@ -1096,7 +1147,7 @@ const addTransactionOnDay = () => {
               :week-only="!isMonthOpen"
               @update:week-only="(weekOnly) => (isMonthOpen = !weekOnly)"
               @step="(step) => stepPeriod({ step })"
-              @select="(dayKey) => selectDay({ dayKey })"
+              @select="(dayKey) => goToDay({ dayKey })"
             />
 
             <dl v-if="isNarrow" class="border-border grid grid-cols-3 gap-3 border-t px-4 py-1">
@@ -1122,7 +1173,7 @@ const addTransactionOnDay = () => {
           >
             <div
               v-if="isNarrow && isMonthOpen"
-              class="fixed inset-0 z-9 touch-none bg-black/40"
+              class="fixed inset-0 z-9 touch-none bg-black/10 backdrop-blur-sm"
               aria-hidden="true"
               @click="isMonthOpen = false"
             />
@@ -1131,6 +1182,7 @@ const addTransactionOnDay = () => {
           <div
             v-if="isNarrow"
             ref="feedRef"
+            :inert="isMonthOpen"
             class="flex flex-col gap-4 p-4"
             :style="{
               '--feed-sticky-offset': `${stickyHeight + pinnedHeaderHeight}px`,
@@ -1236,7 +1288,7 @@ const addTransactionOnDay = () => {
           plain
           :overdue-items="overdueAttentionItems"
           :low-balance-entries="lowBalanceEntries"
-          @select-overdue="selectOverdue"
+          @select-overdue="(item) => selectOverdue({ item })"
           @select-low-balance="(entry) => selectLowBalance({ entry })"
         />
       </ResponsiveDialog>

@@ -31,7 +31,9 @@
       "itemsCount": "No items | {count} item | {count} items",
       "hasOverdue": "Overdue",
       "showWeek": "Show week",
-      "showMonth": "Show month"
+      "showMonth": "Show month",
+      "balance": "Balance",
+      "expectedBalance": "Expected balance"
     },
     "summary": {
       "income": "In",
@@ -80,7 +82,7 @@
       "action": "Go to accounts"
     },
     "loadError": "Couldn't load the calendar",
-    "truncatedHint": "This month has too many transactions to show them all.",
+    "truncatedHint": "Some months have too many transactions to load, so totals and the list may be incomplete.",
     "excludedAccountsHint": "{count} account left out of the total: no exchange rate | {count} accounts left out of the total: no exchange rate",
     "secondaryLoadError": "Some upcoming items or warnings couldn't load",
     "settings": {

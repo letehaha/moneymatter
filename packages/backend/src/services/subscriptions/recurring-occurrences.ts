@@ -1,5 +1,6 @@
 import {
   MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS,
+  PLANNED_MATCH_WINDOW_DAYS,
   SUBSCRIPTION_LINK_STATUS,
   SUBSCRIPTION_PERIOD_STATUSES,
   TRANSACTION_TYPES,
@@ -17,6 +18,7 @@ import Tags from '@models/tags.model';
 import { findTransactions } from '@models/transactions-query';
 import { addUtcDays, utcInstant } from '@services/budget-plans/date-ranges';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
+import { subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 import { paymentDatesInRange, scheduleInclude } from './get-upcoming-payments';
@@ -297,8 +299,14 @@ export const convertOccurrences = async ({
   });
 };
 
-/** Every pending planned row of the user, past-dated ones included. */
-export const findPendingPlannedIds = async ({ userId }: { userId: number }): Promise<RecordId[]> =>
+/** Every pending planned row of the user, past-dated ones included unless `ignoreExpired` drops those past their match window. */
+export const findPendingPlannedIds = async ({
+  userId,
+  ignoreExpired = false,
+}: {
+  userId: number;
+  ignoreExpired?: boolean;
+}): Promise<RecordId[]> =>
   (
     await findTransactions({
       planned: 'only',
@@ -306,6 +314,7 @@ export const findPendingPlannedIds = async ({ userId }: { userId: number }): Pro
       balanceAdjustments: 'exclude',
       transfers: 'exclude',
       completeness: 'all',
+      ...(ignoreExpired && { where: { time: { [Op.gte]: subDays(new Date(), PLANNED_MATCH_WINDOW_DAYS) } } }),
       attributes: ['id'],
     })
   ).map((tx) => tx.id);
@@ -316,12 +325,15 @@ export const getSubscriptionOccurrences = async ({
   to,
   timezone,
   excludePlanned = false,
+  ignoreExpiredPlans = false,
 }: {
   userId: number;
   from: string;
   to: string;
   timezone: string;
   excludePlanned?: boolean;
+  /** A plan past its match window no longer stands in for the payment it is linked to. */
+  ignoreExpiredPlans?: boolean;
 }): Promise<SubscriptionOccurrence[]> => {
   if (to > addUtcDays({ date: from, days: MAX_SUBSCRIPTION_OCCURRENCES_RANGE_DAYS - 1 })) {
     throw new ValidationError({
@@ -330,7 +342,9 @@ export const getSubscriptionOccurrences = async ({
     });
   }
 
-  const coveringPlannedIds = excludePlanned ? [] : await findPendingPlannedIds({ userId });
+  const coveringPlannedIds = excludePlanned
+    ? []
+    : await findPendingPlannedIds({ userId, ignoreExpired: ignoreExpiredPlans });
 
   const occurrences = await getRecurringOccurrences({ userId, from, to, timezone, coveringPlannedIds });
   const converted = await convertOccurrences({ userId, occurrences, timezone });

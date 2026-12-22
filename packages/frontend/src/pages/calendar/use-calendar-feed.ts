@@ -1,12 +1,11 @@
 import type { CalendarEvent, RecordId, SubscriptionOccurrence, TransactionModel } from '@bt/shared/types';
 import { useQueries } from '@tanstack/vue-query';
-import { type Day, addMonths, endOfMonth, parseISO } from 'date-fns';
+import type { Day } from 'date-fns';
 import { type Ref, computed, ref } from 'vue';
 
 import { eventKey } from './calendar-events';
 import { buildFeedRanges, getLoadedWindow } from './calendar-feed';
-import { toDayKey } from './calendar-items';
-import { MONTHS_AHEAD_LIMIT } from './calendar-navigation';
+import { lastNavigableDayKey } from './calendar-navigation';
 import { calendarEventsQuery, calendarOccurrencesQuery, calendarTransactionsQuery } from './use-calendar-data';
 
 /** Months fetched before the anchor up front and on each `loadEarlier`, so a fast scroll up rarely outruns them. */
@@ -38,9 +37,6 @@ export const useCalendarFeed = ({
   const monthsBefore = computed(() => (isSameAnchor.value ? grown.value.monthsBefore : EARLIER_MONTHS_STEP));
   const monthCount = computed(() => (isSameAnchor.value ? grown.value.monthCount : 1));
 
-  const lastNavigableKey = computed(() =>
-    toDayKey({ date: endOfMonth(addMonths(parseISO(todayKey.value), MONTHS_AHEAD_LIMIT)) }),
-  );
   const ranges = computed(() =>
     buildFeedRanges({
       anchorKey: anchorKey.value,
@@ -64,9 +60,8 @@ export const useCalendarFeed = ({
   );
   const occurrenceQueries = useQueries({
     queries: computed(() =>
-      occurrenceOptions.value.map(({ queryKey, queryFn, isInRange }) => ({
-        queryKey,
-        queryFn,
+      occurrenceOptions.value.map(({ isInRange, ...options }) => ({
+        ...options,
         enabled: enabled.value && isInRange,
       })),
     ),
@@ -87,9 +82,20 @@ export const useCalendarFeed = ({
       eventQueries.value[index],
     ].filter((query) => !!query);
 
-  const isRangeLoaded = ({ index }: { index: number }) =>
-    rangeQueries({ index }).every((query) => query.data !== undefined);
-  const isRangeError = ({ index }: { index: number }) => rangeQueries({ index }).some((query) => query.isError);
+  // `isFetched` stays true while a failed query is retried, so a retry never unloads a month already on screen.
+  // A range just added has no results until `useQueries` picks it up.
+  const isRangeLoaded = ({ index }: { index: number }) => {
+    const transactions = transactionQueries.value[index];
+    const occurrences = occurrenceQueries.value[index];
+    const events = eventQueries.value[index];
+    if (!enabled.value || !transactions || !occurrences || !events) return false;
+    return (
+      (!hasScope.value || transactions.data !== undefined) &&
+      (!occurrenceOptions.value[index]?.isInRange || occurrences.isFetched) &&
+      events.isFetched
+    );
+  };
+  const isRangeError = ({ index }: { index: number }) => !!transactionQueries.value[index]?.isLoadingError;
 
   const loadedWindow = computed(() =>
     getLoadedWindow({
@@ -107,7 +113,7 @@ export const useCalendarFeed = ({
   const isEarlierError = computed(
     () => isAnchorLoaded.value && loadedStart.value > 0 && isRangeError({ index: loadedStart.value - 1 }),
   );
-  const hasMore = computed(() => ranges.value.at(-1)!.monthEndKey < lastNavigableKey.value);
+  const hasMore = computed(() => ranges.value.at(-1)!.monthEndKey < lastNavigableDayKey({ todayKey: todayKey.value }));
 
   return {
     /** `yyyy-MM-dd` up to which every day's data is in; null until the first month loads. */
@@ -132,11 +138,19 @@ export const useCalendarFeed = ({
         keyOf: (event) => eventKey({ event }),
       }),
     ),
+    /** A loaded month has more transactions than one load fetches. */
+    isTruncated: computed(() => pick({ results: transactionQueries.value }).some((data) => data?.isTruncated)),
     hasMore,
     isLoadingMore: computed(() => loadedEnd.value < ranges.value.length && !isError.value),
     isError,
     isLoadingEarlier: computed(() => isAnchorLoaded.value && loadedStart.value > 0 && !isEarlierError.value),
     isEarlierError,
+    /** Something in the loaded months failed to load or refresh. */
+    isSecondaryError: computed(() =>
+      ranges.value
+        .slice(loadedStart.value, loadedEnd.value)
+        .some((_, offset) => rangeQueries({ index: loadedStart.value + offset }).some((query) => query.isError)),
+    ),
     retry: () =>
       Promise.all(
         ranges.value

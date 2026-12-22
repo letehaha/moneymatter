@@ -236,10 +236,14 @@ describe('buildOverdueSubscriptionItems', () => {
   const params = { todayKey, scopeAccountIds: [A1], includeAccountless: false };
 
   it('lists open periods due before today within scope', () => {
-    const upcoming = { ...subscription({ dueDate: todayKey }), id: 's2' } as SubscriptionListItem;
+    const dueToday = { ...subscription({ dueDate: todayKey }), id: 's2' } as SubscriptionListItem;
 
     expect(
-      buildOverdueSubscriptionItems({ ...params, subscriptions: [overdue, upcoming], todayOccurrences: uncovered }),
+      buildOverdueSubscriptionItems({
+        ...params,
+        subscriptions: [overdue, dueToday],
+        todayOccurrences: [...uncovered, occurrence({ subscriptionId: 's2' })],
+      }),
     ).toEqual([
       expect.objectContaining({
         key: `recurring-s1-${overdueDue}`,
@@ -265,7 +269,10 @@ describe('buildOverdueSubscriptionItems', () => {
       [expect.objectContaining({ periodId: 'p1' })],
     );
 
-    const coveredOnly = [occurrence({ date: todayKey, dueDate: todayKey })];
+    const coveredOnly = [
+      occurrence({ date: todayKey, dueDate: todayKey }),
+      occurrence({ subscriptionId: 's2', date: todayKey, dueDate: overdueDue }),
+    ];
     expect(
       buildOverdueSubscriptionItems({ ...params, subscriptions: [overdue], todayOccurrences: coveredOnly }),
     ).toEqual([]);
@@ -306,14 +313,22 @@ describe('isNegativeBalanceAlarming', () => {
     expect(isNegativeBalanceAlarming({ accounts: [] })).toBe(false);
     expect(
       isNegativeBalanceAlarming({
-        accounts: [{ accountCategory: ACCOUNT_CATEGORIES.general }, { accountCategory: ACCOUNT_CATEGORIES.saving }],
+        accounts: [
+          { accountCategory: ACCOUNT_CATEGORIES.general, creditLimit: 0 },
+          { accountCategory: ACCOUNT_CATEGORIES.saving, creditLimit: 0 },
+        ],
       }),
     ).toBe(true);
-    expect(
-      isNegativeBalanceAlarming({
-        accounts: [{ accountCategory: ACCOUNT_CATEGORIES.general }, { accountCategory: ACCOUNT_CATEGORIES.creditCard }],
-      }),
-    ).toBe(false);
+    for (const exempt of [
+      { accountCategory: ACCOUNT_CATEGORIES.creditCard, creditLimit: 0 },
+      { accountCategory: ACCOUNT_CATEGORIES.general, creditLimit: 500 },
+    ]) {
+      expect(
+        isNegativeBalanceAlarming({
+          accounts: [{ accountCategory: ACCOUNT_CATEGORIES.general, creditLimit: 0 }, exempt],
+        }),
+      ).toBe(false);
+    }
   });
 });
 
@@ -359,7 +374,7 @@ describe('amountIn', () => {
 });
 
 describe('buildPeriodSummary', () => {
-  it('totals posted income and expenses and still-planned items of the period, without internal transfers', () => {
+  it('totals posted income and expenses and still-planned items of the period, without internal transfers or balance corrections', () => {
     const items = buildCalendarItems({
       transactions: [
         tx({
@@ -385,6 +400,15 @@ describe('buildPeriodSummary', () => {
           refAmount: 200,
           transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
         }),
+        tx({
+          id: 'correction',
+          time: new Date(2026, 11, 6),
+          amount: 900,
+          refAmount: 900,
+          transactionType: TRANSACTION_TYPES.income,
+          transferNature: TRANSACTION_TRANSFER_NATURE.transfer_out_wallet,
+          isBalanceAdjustment: true,
+        }),
         tx({ id: 'november', time: new Date(2026, 10, 30), amount: 70, refAmount: 70 }),
         tx({ id: 'plan', time: addDays(today, 400), isPlanned: true, amount: 40, refAmount: 40 }),
         tx({
@@ -406,7 +430,14 @@ describe('buildPeriodSummary', () => {
     });
 
     const summarize = ({ fromKey, toKey }: { fromKey: string; toKey: string }) =>
-      buildPeriodSummary({ items, fromKey, toKey, currencyCode: 'USD', baseCurrencyCode: 'USD' });
+      buildPeriodSummary({
+        items,
+        fromKey,
+        toKey,
+        todayKey: '2026-12-21',
+        currencyCode: 'USD',
+        baseCurrencyCode: 'USD',
+      });
     expect(summarize({ fromKey: '2026-12-01', toKey: '2026-12-31' })).toEqual({
       income: 3000,
       expense: 1255,
@@ -426,7 +457,42 @@ describe('buildPeriodSummary', () => {
       planned: 185,
     });
 
-    const transferAndRent = items.filter((item) => item.key === 'tx-transfer' || item.key === 'tx-rent');
-    expect(sumItems({ items: transferAndRent, currencyCode: 'USD', baseCurrencyCode: 'USD' })).toBe(-1000);
+    const dayItems = items.filter((item) => ['tx-transfer', 'tx-correction', 'tx-rent'].includes(item.key));
+    expect(sumItems({ items: dayItems, currencyCode: 'USD', baseCurrencyCode: 'USD' })).toBe(-1000);
+  });
+
+  it('leaves out plans past their match window but keeps overdue ones, and trims float residue', () => {
+    const income = { transactionType: TRANSACTION_TYPES.income };
+    const plan = ({ id, time, amount }: { id: string; time: Date; amount: number }) =>
+      tx({ id, time, amount, refAmount: amount, isPlanned: true });
+    const items = buildCalendarItems({
+      transactions: [
+        tx({ id: 'in-1', ...income, amount: 0.1, refAmount: 0.1 }),
+        tx({ id: 'in-2', ...income, amount: 0.2, refAmount: 0.2 }),
+        tx({ id: 'out', amount: 0.3, refAmount: 0.3 }),
+        plan({ id: 'expired', time: subDays(today, 30), amount: 40 }),
+        plan({ id: 'overdue', time: subDays(today, 2), amount: 5 }),
+        plan({ id: 'due', time: today, amount: 7 }),
+      ],
+      overduePlans: [],
+      occurrences: [],
+      subscriptionsById: {},
+      todayKey,
+      scopeAccountIds: [A1],
+      includeAccountless: true,
+      getTransactionName,
+    });
+    const currencies = { currencyCode: 'USD', baseCurrencyCode: 'USD' };
+
+    expect(
+      buildPeriodSummary({
+        items,
+        fromKey: key({ date: subDays(today, 40) }),
+        toKey: todayKey,
+        todayKey,
+        ...currencies,
+      }),
+    ).toEqual({ income: 0.3, expense: 0.3, net: 0, planned: -12 });
+    expect(sumItems({ items: items.filter((item) => item.kind === 'posted'), ...currencies })).toBe(0);
   });
 });

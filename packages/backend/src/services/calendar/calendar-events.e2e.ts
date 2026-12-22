@@ -10,8 +10,6 @@ import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
 
 const range = { from: '2030-01-01', to: '2030-04-30' };
-const dayKey = ({ daysAgo }: { daysAgo: number }) =>
-  new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 
 const remind = async ({
   name,
@@ -59,6 +57,7 @@ describe('GET /calendar/events', () => {
     expect((await helpers.getCalendarEvents({ from: '2030-01-01', to: '2031-01-02' })).statusCode).toBe(
       ERROR_CODES.ValidationError,
     );
+    expect((await helpers.getCalendarEvents({ from: '2030-01-01', to: '2031-01-01' })).statusCode).toBe(200);
     expect(await helpers.getCalendarEvents({ ...range, raw: true })).toEqual({ events: [] });
 
     const savings = await helpers.createAccount({
@@ -83,6 +82,9 @@ describe('GET /calendar/events', () => {
       raw: true,
     });
     await helpers.updateGoal({ goalId: archivedGoal.id, payload: { status: 'archived' }, raw: true });
+
+    const pausedGoal = await helpers.createGoal({ payload: { name: 'Paused', targetDate: '2030-03-20' }, raw: true });
+    await helpers.updateGoal({ goalId: pausedGoal.id, payload: { status: 'paused' }, raw: true });
 
     const tracker = await helpers.createTracker({
       name: 'Holidays',
@@ -151,6 +153,12 @@ describe('GET /calendar/events', () => {
       },
       reminderEvent({ created: monthly, date: '2030-02-15' }),
       reminderEvent({ created: monthly, date: '2030-03-15' }),
+      expect.objectContaining({
+        kind: CALENDAR_EVENT_KINDS.goalDeadline,
+        goalId: pausedGoal.id,
+        startDate: '2030-03-20',
+        endDate: '2030-03-20',
+      }),
       reminderEvent({ created: monthly, date: '2030-04-15' }),
       reminderEvent({ created: quarterly, date: '2030-04-30' }),
     ]);
@@ -163,7 +171,9 @@ describe('GET /calendar/events', () => {
           : [],
       );
     expect(await weeklyDates({ from: '2030-01-01', to: '2030-01-14' })).toEqual(['2030-01-07', '2030-01-14']);
-    expect(await weeklyDates({ from: dayKey({ daysAgo: 60 }), to: dayKey({ daysAgo: 2 }) })).toEqual([]);
+    expect(await weeklyDates({ from: helpers.dayKey({ daysAgo: 60 }), to: helpers.dayKey({ daysAgo: 2 }) })).toEqual(
+      [],
+    );
 
     const stranger = await helpers.provisionSecondUserWithBaseCurrency();
     await helpers.shareTrackerWith({ trackerId: tracker.id, recipient: stranger, permission: SHARE_PERMISSIONS.read });

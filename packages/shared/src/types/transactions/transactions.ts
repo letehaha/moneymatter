@@ -163,6 +163,8 @@ export interface TransactionModel {
   plannedMerge?: { mergedAt: string } | null;
   /** Serializer-derived: set while a bank transaction is merged into this row the user typed by hand. Null after an unlink. */
   manualMatch?: { matchedAt: string } | null;
+  /** Serializer-derived, sent only when true: the row corrects the account's balance, so it is neither income nor spending. */
+  isBalanceAdjustment?: boolean;
   /** List and detail reads: a balance adjustment the server refuses to edit or delete (bank account, from the seam on). */
   isLockedBalanceAdjustment?: boolean;
   /** Serializer-derived: the bank has not booked this row yet. */

@@ -7,7 +7,7 @@ import { computed } from 'vue';
 
 export const useCalendarLayers = () => {
   const queryClient = useQueryClient();
-  const { data: userSettings, patch } = useUserSettings();
+  const { data: userSettings, patch, isError, refetch } = useUserSettings();
 
   const layers = computed(
     () =>
@@ -25,5 +25,5 @@ export const useCalendarLayers = () => {
     patch({ calendarLayers: { [layer]: isShown } });
   };
 
-  return { layers, setLayer };
+  return { layers, setLayer, isError, refetch };
 };

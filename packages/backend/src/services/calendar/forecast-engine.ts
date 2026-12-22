@@ -30,7 +30,7 @@ export const forecastDailyBalances = ({
   anchor: number;
   today: string;
   days: string[];
-  /** Real rows, at least every one dated on or after `days[0]`. */
+  /** Changes `anchor` already includes, at least every one dated on or after `days[0]`. */
   posted: ForecastItem[];
   pending: ForecastItem[];
 }): number[] => {

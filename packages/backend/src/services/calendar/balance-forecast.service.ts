@@ -10,8 +10,8 @@ import { calculateRefAmountFromParams } from '@services/calculate-ref-amount.ser
 import { getExchangeRate } from '@services/user-exchange-rate';
 import { Op } from 'sequelize';
 
-import { eachDay, forecastDailyBalances } from './forecast-engine';
-import { type AccountForecastInputs, loadForecastInputs } from './forecast-inputs';
+import { type ForecastItem, eachDay, forecastDailyBalances } from './forecast-engine';
+import { type AccountForecastInputs, loadAccountlessItems, loadForecastInputs } from './forecast-inputs';
 
 const isForecastableAccount = ({ account }: { account: Accounts }) =>
   account.status === ACCOUNT_STATUSES.active && isCashCategory({ category: account.accountCategory });
@@ -71,7 +71,8 @@ const toBaseConverter = async ({
 /**
  * End-of-day balance for every local day of `[from, to]`: the account's own currency for one
  * account, otherwise the sum of each account's balance in the base currency at today's rate. Accounts
- * without a rate are left out of the sum and listed in `excludedAccountIds`.
+ * without a rate are left out of the sum and listed in `excludedAccountIds`; `days` is empty when none is left.
+ * Without `accountIds`, recurring payments tied to no account count too.
  */
 export const getBalanceForecast = async ({
   userId,
@@ -87,54 +88,63 @@ export const getBalanceForecast = async ({
   timezone: string;
 }): Promise<BalanceForecastResponse> => {
   const accounts = await resolveAccounts({ userId, accountIds });
-  const inputs = await loadForecastInputs({ userId, accounts, from, to, timezone });
   const today = toZonedDateString({ date: new Date(), timezone });
+  const inputs = await loadForecastInputs({ userId, accounts, from, to, today, timezone });
   const days = eachDay({ from, to });
-  const balancesOf = ({ input }: { input: AccountForecastInputs }) =>
-    forecastDailyBalances({ anchor: input.anchor, today, days, posted: input.posted, pending: input.pending });
+  const balancesOf = ({
+    input,
+  }: {
+    input: Pick<AccountForecastInputs, 'anchor' | 'posted'> & { pending: ForecastItem[] };
+  }) => forecastDailyBalances({ anchor: input.anchor, today, days, posted: input.posted, pending: input.pending });
+  const toForecastDays = ({ balances, decimals }: { balances: number[]; decimals: number }) =>
+    days.map((date, index) => ({ date, balance: minorUnitsToApiDecimal({ value: balances[index]!, decimals }) }));
+
+  const accountlessItems = async (currency: { quoteCode: string; decimals: number }) =>
+    accountIds?.length ? [] : loadAccountlessItems({ userId, to, today, timezone, ...currency });
 
   const [single] = inputs;
   if (single && inputs.length === 1) {
-    const balances = balancesOf({ input: single });
+    const accountless = await accountlessItems({
+      quoteCode: single.account.currencyCode,
+      decimals: single.decimals,
+    });
+    const input = { ...single, pending: [...single.pending, ...accountless] };
     return {
       currencyCode: single.account.currencyCode,
-      days: days.map((date, index) => ({
-        date,
-        balance: minorUnitsToApiDecimal({ value: balances[index]!, decimals: single.decimals }),
-      })),
+      days: toForecastDays({ balances: balancesOf({ input }), decimals: single.decimals }),
       excludedAccountIds: [],
     };
   }
 
   const base = await getBaseCurrencyPrecision({ userId });
-  if (!inputs.length) return { currencyCode: base.code, days: [], excludedAccountIds: [] };
+  const converters = await Promise.all(
+    inputs.map(({ account }) => toBaseConverter({ userId, account, baseCode: base.code, date: new Date(today) })),
+  );
 
   const totals = days.map(() => 0);
-  const excludedAccountIds = (
-    await Promise.all(
-      inputs.map(async (input) => {
-        const toBase = await toBaseConverter({
-          userId,
-          account: input.account,
-          baseCode: base.code,
-          date: new Date(today),
-        });
-        if (!toBase) return input.account.id;
-        balancesOf({ input }).forEach((minor, index) => {
-          const amount = toBase({ amount: Money.fromMinorUnits({ value: minor, decimals: input.decimals }) });
-          totals[index] = totals[index]! + amount.toMinorUnits({ decimals: base.decimals });
-        });
-        return null;
-      }),
-    )
-  ).filter((id): id is RecordId => id !== null);
+  const excludedAccountIds: RecordId[] = [];
+  for (const [index, input] of inputs.entries()) {
+    const toBase = converters[index];
+    if (!toBase) {
+      excludedAccountIds.push(input.account.id);
+      continue;
+    }
+    for (const [dayIndex, minor] of balancesOf({ input }).entries()) {
+      const amount = toBase({ amount: Money.fromMinorUnits({ value: minor, decimals: input.decimals }) });
+      totals[dayIndex] = totals[dayIndex]! + amount.toMinorUnits({ decimals: base.decimals });
+    }
+  }
 
+  const hasTotal = excludedAccountIds.length < inputs.length;
+  if (hasTotal) {
+    const pending = await accountlessItems({ quoteCode: base.code, decimals: base.decimals });
+    for (const [dayIndex, minor] of balancesOf({ input: { anchor: 0, posted: [], pending } }).entries()) {
+      totals[dayIndex] = totals[dayIndex]! + minor;
+    }
+  }
   return {
     currencyCode: base.code,
-    days: days.map((date, index) => ({
-      date,
-      balance: minorUnitsToApiDecimal({ value: totals[index]!, decimals: base.decimals }),
-    })),
+    days: hasTotal ? toForecastDays({ balances: totals, decimals: base.decimals }) : [],
     excludedAccountIds,
   };
 };

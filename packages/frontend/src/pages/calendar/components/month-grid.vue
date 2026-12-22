@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useElementSize, usePointerSwipe, useSwipe } from '@vueuse/core';
 import { CALENDAR_EVENT_KINDS, type CalendarEvent } from '@bt/shared/types';
 import { getDay, isSameMonth, parseISO } from 'date-fns';
+import { chunk } from 'lodash-es';
 import { computed, ref } from 'vue';
 
 import {
@@ -66,17 +67,15 @@ const cells = computed(() =>
   }),
 );
 const weekRows = computed(() =>
-  Array.from({ length: cells.value.length / DAYS_IN_WEEK }, (_, row) =>
-    cells.value.slice(row * DAYS_IN_WEEK, (row + 1) * DAYS_IN_WEEK).map((cell) => cell.dayKey),
+  chunk(
+    cells.value.map((cell) => cell.dayKey),
+    DAYS_IN_WEEK,
   ),
 );
-const bars = computed(() =>
-  props.compact
-    ? []
-    : weekRows.value.flatMap((weekKeys, row) =>
-        layoutWeekEvents({ events: props.events, weekKeys }).map((bar) => ({ ...bar, row })),
-      ),
+const weekLayouts = computed(() =>
+  props.compact ? [] : weekRows.value.map((weekKeys) => layoutWeekEvents({ events: props.events, weekKeys })),
 );
+const bars = computed(() => weekLayouts.value.flatMap((week, row) => week.bars.map((bar) => ({ ...bar, row }))));
 const NO_ITEMS: CalendarItem[] = [];
 const NO_EVENTS: CalendarEvent[] = [];
 // Built once per data change: a drag re-renders the grid every frame and must not hand each cell new arrays.
@@ -143,6 +142,7 @@ const {
     isSwiped = false;
   },
   onSwipeEnd: (_event, direction) => {
+    if (!props.compact) return;
     setTimeout(() => {
       isSwiped = false;
     });
@@ -251,7 +251,10 @@ const isPanelRaised = computed(() => !weekOnly.value || isDragging.value);
               :day="cell.day"
               :day-key="cell.dayKey"
               :events="eventsByDay.get(cell.dayKey) ?? NO_EVENTS"
-              :event-lanes="lanesByRow[Math.floor(index / DAYS_IN_WEEK)]"
+              :event-lanes="lanesByRow[Math.floor(index / DAYS_IN_WEEK)] ?? 0"
+              :hidden-event-count="
+                weekLayouts[Math.floor(index / DAYS_IN_WEEK)]?.hiddenCounts[index % DAYS_IN_WEEK] ?? 0
+              "
               :has-tracker-row="compact && hasTrackers"
               :is-week-start="index % DAYS_IN_WEEK === 0"
               :is-week-end="index % DAYS_IN_WEEK === DAYS_IN_WEEK - 1"

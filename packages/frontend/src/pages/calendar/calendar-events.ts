@@ -54,18 +54,18 @@ export const eventName = ({ event }: { event: CalendarEvent }) =>
 export const eventsOnDay = ({ events, dayKey }: { events: CalendarEvent[]; dayKey: string }) =>
   events.filter((event) => event.startDate <= dayKey && event.endDate >= dayKey);
 
-/** A feed lists an event on its first day; one already running shows once, on the feed's first day. */
+/** A feed lists an event on its first day, and one running by then also on the day the feed opens on. */
 export const feedEventsForDay = ({
   events,
   dayKey,
-  isFirstDay,
+  isOpeningDay,
 }: {
   events: CalendarEvent[];
   dayKey: string;
-  isFirstDay: boolean;
+  isOpeningDay: boolean;
 }) =>
   events.filter(
-    (event) => event.startDate === dayKey || (isFirstDay && event.startDate < dayKey && event.endDate >= dayKey),
+    (event) => event.startDate === dayKey || (isOpeningDay && event.startDate < dayKey && event.endDate >= dayKey),
   );
 
 export interface WeekEventBar {
@@ -79,7 +79,7 @@ export interface WeekEventBar {
   continuesAfter: boolean;
 }
 
-/** One week row's bars: each event clipped to the week and stacked into the first free lane. */
+/** One week row's bars, each clipped to the week and stacked into the first free lane; events past `MAX_EVENT_LANES` are only counted. */
 export const layoutWeekEvents = ({
   events,
   weekKeys,
@@ -87,12 +87,17 @@ export const layoutWeekEvents = ({
   events: CalendarEvent[];
   /** Consecutive `yyyy-MM-dd` days of the row. */
   weekKeys: string[];
-}): WeekEventBar[] => {
+}): {
+  bars: WeekEventBar[];
+  /** Events without a bar on each day, by column index. */
+  hiddenCounts: number[];
+} => {
   const first = weekKeys[0];
   const last = weekKeys.at(-1);
-  if (!first || !last) return [];
+  if (!first || !last) return { bars: [], hiddenCounts: [] };
 
   const bars: WeekEventBar[] = [];
+  const hiddenCounts = weekKeys.map(() => 0);
   const inWeek = events
     .filter((event) => event.startDate <= last && event.endDate >= first)
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || b.endDate.localeCompare(a.endDate));
@@ -103,8 +108,11 @@ export const layoutWeekEvents = ({
     const end = continuesAfter ? weekKeys.length - 1 : weekKeys.indexOf(event.endDate);
     let lane = 0;
     while (bars.some((bar) => bar.lane === lane && bar.start <= end && bar.end >= start)) lane += 1;
-    if (lane >= MAX_EVENT_LANES) continue;
+    if (lane >= MAX_EVENT_LANES) {
+      for (let column = start; column <= end; column += 1) hiddenCounts[column]! += 1;
+      continue;
+    }
     bars.push({ event, key: eventKey({ event }), start, end, lane, continuesBefore, continuesAfter });
   }
-  return bars;
+  return { bars, hiddenCounts };
 };

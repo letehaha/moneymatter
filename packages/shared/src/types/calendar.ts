@@ -21,7 +21,10 @@ export interface BalanceForecastDay {
   balance: number;
 }
 
-/** `GET /calendar/balance-forecast`: the account's own currency for one account, the base currency for several. */
+/**
+ * `GET /calendar/balance-forecast`: the account's own currency for one account, the base currency for several.
+ * `days` is empty when there is no account to sum: the user has none, or all of them are in `excludedAccountIds`.
+ */
 export interface BalanceForecastResponse {
   currencyCode: string;
   days: BalanceForecastDay[];

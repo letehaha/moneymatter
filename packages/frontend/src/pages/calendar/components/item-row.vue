@@ -42,7 +42,9 @@ const rowPendingAction = computed(() =>
   props.pendingAction?.key === props.item.key ? props.pendingAction.action : null,
 );
 const hasActions = computed(() => props.showActions && Object.values(actions.value).some(Boolean));
-const hasFooter = computed(() => !!props.item.overdueSince || props.item.kind === 'recurring' || hasActions.value);
+const hasFooter = computed(
+  () => !!props.item.overdueSince || props.item.kind === 'recurring' || hasActions.value || !!rowPendingAction.value,
+);
 const logo = computed(() => (props.item.kind === 'recurring' ? getItemLogo({ item: props.item }) : null));
 
 const caption = computed(() =>
@@ -126,6 +128,7 @@ const formattedAmount = computed(() =>
           {{ $t('calendar.actions.markPaid') }}
         </Button>
       </template>
+      <Loader2Icon v-else-if="rowPendingAction" class="text-muted-foreground ml-auto size-3.5 animate-spin" />
     </div>
   </div>
 </template>
