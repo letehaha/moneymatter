@@ -221,7 +221,7 @@ describe('App Store purchase sync (POST /billing/apple/transactions)', () => {
 
     expect(entitlements.subscriptions.map((s) => s.provider).toSorted()).toEqual(['apple', 'stripe']);
     expect(entitlements.subscriptions.find((s) => s.provider === 'stripe')!.tier).toBe(PLANS.plus);
-    expect(entitlements.features.toSorted()).toEqual(PLAN_FEATURES.plus.toSorted());
+    expect(entitlements.features.toSorted()).toEqual(PLAN_FEATURES.premium.toSorted());
     expect(captureSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         context: expect.objectContaining({ liveStripeIds: ['sub_01test'] }),

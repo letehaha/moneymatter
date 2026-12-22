@@ -55,6 +55,7 @@ const GUARD_EXEMPT_ROUTES = new Set<string>([
   // Billing and admin plan grants: Stripe sessions and plan flags, no monetary data.
   'PATCH /api/v1/admin/users/:id/plan',
   'POST /api/v1/billing/checkout',
+  'POST /api/v1/billing/bank-trial/checkout',
   'POST /api/v1/billing/lifetime/checkout',
   'POST /api/v1/billing/portal',
   'POST /api/v1/billing/apple/transactions',

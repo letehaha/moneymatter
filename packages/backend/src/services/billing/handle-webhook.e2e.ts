@@ -98,7 +98,7 @@ describe('Stripe billing webhook (POST /webhooks/billing)', () => {
     expect(web.premiumOnSale).toBe(false);
     expect(web.entitlements!.subscriptions[0]).toMatchObject({ tier: 'premium', billingCycle: 'year' });
     expect(web.entitlements!.seats).toBe(SEATS_BY_PLAN.premium);
-    expect(web.entitlements!.features.toSorted()).toEqual(PLAN_FEATURES.plus.toSorted());
+    expect(web.entitlements!.features.toSorted()).toEqual(PLAN_FEATURES.premium.toSorted());
 
     const iosHeaders: Record<string, string>[] = [
       { 'x-app-platform': 'ios', 'x-app-build': 'dev' },

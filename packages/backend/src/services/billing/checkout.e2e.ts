@@ -29,18 +29,6 @@ const atInstant = async <T>({ now, fn }: { now: Date; fn: () => Promise<T> }): P
   }
 };
 
-/** Captures the form body Stripe receives for the checkout session. */
-const captureCheckoutParams = () => {
-  const captured = { params: new URLSearchParams() };
-  global.mswMockServer.use(
-    http.post('https://api.stripe.com/v1/checkout/sessions', async ({ request }) => {
-      captured.params = new URLSearchParams(await request.text());
-      return HttpResponse.json({ id: 'cs_test_promo', object: 'checkout.session', url: CHECKOUT_URL });
-    }),
-  );
-  return captured;
-};
-
 /** Counts the Stripe calls so a guard can be proven to have short-circuited before them. */
 const mockCheckoutSession = () => {
   const calls = { count: 0 };
@@ -76,7 +64,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
   it('sells Premium only while the kill switch is on, never discounted and never owned through a granted plan', async () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_key';
     const premium = { tier: 'premium', cycle: 'year' };
-    const captured = captureCheckoutParams();
+    const captured = helpers.captureCheckoutParams({ url: CHECKOUT_URL });
 
     const off = await helpers.createBillingCheckout({ payload: premium });
     expect(off.statusCode).toBe(422);
@@ -241,7 +229,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
   describe('during a promotion', () => {
     it('applies the promotion coupon instead of the promotion-code field', async () => {
       process.env.STRIPE_SECRET_KEY = 'sk_test_key';
-      const captured = captureCheckoutParams();
+      const captured = helpers.captureCheckoutParams({ url: CHECKOUT_URL });
 
       await atInstant({ now: DURING_SALE, fn: () => helpers.createBillingCheckout({ payload, raw: true }) });
       expect(captured.params.get('discounts[0][coupon]')).toBe(BLACK_FRIDAY.stripeCouponId);
@@ -251,7 +239,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
 
     it('opens the promotion-code field outside the sale window', async () => {
       process.env.STRIPE_SECRET_KEY = 'sk_test_key';
-      const captured = captureCheckoutParams();
+      const captured = helpers.captureCheckoutParams({ url: CHECKOUT_URL });
 
       await atInstant({ now: BEFORE_SALE, fn: () => helpers.createBillingCheckout({ payload, raw: true }) });
       expect(captured.params.get('discounts[0][coupon]')).toBeNull();
@@ -261,7 +249,7 @@ describe('Billing checkout (POST /billing/checkout)', () => {
     it('keeps the early-adopter coupon without stacking the sale', async () => {
       process.env.STRIPE_SECRET_KEY = 'sk_test_key';
       await helpers.setUserBilling({ plan: PLANS.early_adopter });
-      const captured = captureCheckoutParams();
+      const captured = helpers.captureCheckoutParams({ url: CHECKOUT_URL });
 
       await atInstant({ now: DURING_SALE, fn: () => helpers.createBillingCheckout({ payload, raw: true }) });
       expect(captured.params.get('discounts[0][coupon]')).toBe('early_adopter_50_plans');
@@ -322,7 +310,7 @@ describe('Lifetime checkout (POST /billing/lifetime/checkout)', () => {
 
   it('opens a one-time checkout the webhook can grant, and rejects tiers not sold for life, tiers already owned and App Store subscribers', async () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_key';
-    const captured = captureCheckoutParams();
+    const captured = helpers.captureCheckoutParams({ url: CHECKOUT_URL });
     const { id, email } = await helpers.getUserInfo({ raw: true });
 
     const res = await helpers.createLifetimeCheckout({ payload: { tier: 'essential' }, raw: true });

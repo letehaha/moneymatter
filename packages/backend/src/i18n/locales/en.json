@@ -1094,7 +1094,8 @@
   },
   "billing": {
     "premiumUnavailable": "Premium isn't available to buy right now.",
-    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again."
+    "higherPlanActive": "You're on {{plan}}, which still renews. Cancel {{plan}} first, then try again.",
+    "bankTrialUnavailable": "The bank sync trial isn't available on your account."
   },
   "sharing": {
     "permissions": {

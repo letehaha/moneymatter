@@ -53,6 +53,8 @@ export interface SynciApiConnection {
   id: number | string;
   status: string | null;
   consent_expires_at: string | null;
+  /** Null while consent is pending or the user abandoned it. */
+  activated_at?: string | null;
   institution?: { name?: string | null; logo?: string | null } | null;
 }
 

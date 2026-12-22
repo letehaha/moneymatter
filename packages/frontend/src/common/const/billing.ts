@@ -67,6 +67,15 @@ export const LIFETIME_DISPLAY_PRICES: Partial<Record<BillingTier, number>> = { e
 /** The `early_adopter_50_plans` coupon checkout applies for early adopters. */
 export const EARLY_ADOPTER_PERCENT_OFF = 50;
 
+const USD = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  trailingZeroDisplay: 'stripIfInteger',
+});
+
+export const formatUsd = (amount: number): string => USD.format(amount);
+
 export const yearlySavings = ({ tier }: { tier: BillingTier }): number =>
   DISPLAY_PRICES[tier].month * 12 - DISPLAY_PRICES[tier].year;
 

@@ -340,6 +340,7 @@ import {
   DISPLAY_PRICES,
   FEATURE_KEYS,
   MAX_YEARLY_SAVINGS_PERCENT,
+  formatUsd,
   liveSubscription,
   yearlySavings,
 } from '@/common/const/billing';
@@ -368,7 +369,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import { type PendingCheckout, type Translate, buildPlanBillingView, formatUsd } from './view-model';
+import { type PendingCheckout, type Translate, buildPlanBillingView } from './view-model';
 
 const CHECKOUT_POLL_INTERVAL_MS = 2000;
 const CHECKOUT_POLL_ATTEMPTS = 15;

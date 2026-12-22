@@ -1,8 +1,14 @@
-import type { ConnectionManagedSync, DeactivationReason } from '@bt/shared/types';
+import {
+  type ConnectionManagedSync,
+  type DeactivationReason,
+  type EntityLogoFields,
+  hasManagedAccess,
+} from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
+import { serializeLogoFields } from '@root/serializers/logo-fields.serializer';
 
 import { bankProviderRegistry } from '../registry';
 import { getManagedRemovalDate, resolveManagedSync } from '../synci/managed-access';
@@ -14,7 +20,7 @@ interface GetConnectionDetailsParams {
   userId: number;
 }
 
-export interface ConnectionDetailsResponse {
+export interface ConnectionDetailsResponse extends EntityLogoFields {
   id: string;
   providerType: string;
   providerName: string;
@@ -84,7 +90,7 @@ export async function getConnectionDetails(params: GetConnectionDetailsParams): 
 
   const managedSync = isManagedConnection({ connection }) ? await resolveManagedSync({ userId }) : null;
   // A user who just paid opens this page before the hourly job resumes the connection.
-  if (managedSync && managedSync.access !== 'denied' && getManagedRemovalDate({ connection })) {
+  if (managedSync && hasManagedAccess(managedSync.access) && getManagedRemovalDate({ connection })) {
     await markRegained({ connectionId, access: managedSync.access });
     await connection.reload();
   }
@@ -104,6 +110,7 @@ export async function getConnectionDetails(params: GetConnectionDetailsParams): 
     providerType: connection.providerType,
     providerName: connection.providerName,
     externalUrl: connection.externalUrl,
+    ...serializeLogoFields({ entity: connection }),
     isActive: connection.isActive,
     lastSyncAt: connection.lastSyncAt?.toISOString() || null,
     createdAt: connection.createdAt.toISOString(),

@@ -8,7 +8,11 @@ import {
 import { entitlementsForClient } from '@common/lib/ios-client';
 import { createController } from '@controllers/helpers/controller-factory';
 import { syncAppleTransaction as syncAppleTransactionService } from '@services/billing/apple/sync-transaction.service';
-import { createCheckoutSession, createLifetimeCheckoutSession } from '@services/billing/checkout.service';
+import {
+  createBankTrialCheckoutSession,
+  createCheckoutSession,
+  createLifetimeCheckoutSession,
+} from '@services/billing/checkout.service';
 import { createGiftCheckout as createGiftCheckoutService } from '@services/billing/gifts/create-gift-checkout.service';
 import { redeemGift as redeemGiftService } from '@services/billing/gifts/redeem-gift.service';
 import { getPortalUrl } from '@services/billing/portal.service';
@@ -23,6 +27,19 @@ export const createCheckout = createController(
       plan: user.plan ?? null,
       lifetimePlan: user.lifetimePlan ?? null,
       tier: body.tier,
+      cycle: body.cycle,
+    });
+    return { data };
+  },
+);
+
+export const createBankTrialCheckout = createController(
+  z.object({ body: z.object({ cycle: z.enum(BILLING_CYCLES) }) }),
+  async ({ user, body }) => {
+    const data = await createBankTrialCheckoutSession({
+      userId: user.id,
+      plan: user.plan ?? null,
+      lifetimePlan: user.lifetimePlan ?? null,
       cycle: body.cycle,
     });
     return { data };

@@ -1,6 +1,7 @@
 import { FEATURES } from '@bt/shared/types';
 import connectProvider from '@controllers/bank-data-providers/connections/connect-provider';
 import connectSelectedAccounts from '@controllers/bank-data-providers/connections/connect-selected-accounts';
+import discardEmptyConnection from '@controllers/bank-data-providers/connections/discard-empty-connection';
 import disconnectProvider from '@controllers/bank-data-providers/connections/disconnect-provider';
 import getConnectionDetails from '@controllers/bank-data-providers/connections/get-connection-details';
 import getSyncJobProgress from '@controllers/bank-data-providers/connections/get-sync-job-progress';
@@ -61,6 +62,13 @@ router.post(
   checkBaseCurrencyLock,
   attachPsuContext,
   reauthorizeConnection,
+);
+router.post(
+  '/connections/:connectionId/discard-empty',
+  requireFeature(FEATURES.bank_providers),
+  blockDemoUsers,
+  checkBaseCurrencyLock,
+  discardEmptyConnection,
 );
 router.patch(
   '/connections/:connectionId',

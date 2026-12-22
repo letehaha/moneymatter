@@ -8,6 +8,7 @@ import Users from '@models/users.model';
 import { withTransaction } from '@root/services/common/with-transaction';
 import { deleteAccountByIdInTx } from '@services/accounts.service';
 import { unlinkAccountFromBankConnection } from '@services/accounts/unlink-from-bank-connection';
+import { deleteLogoImage } from '@services/logo-images/logo-images.service';
 import {
   AccountShareCleanupResult,
   notifyAccountDeleteRecipients,
@@ -92,6 +93,7 @@ const disconnectProviderInTx = withTransaction(
 
     const provider = bankProviderRegistry.get(connection.providerType as BANK_PROVIDER_TYPE);
     await provider.disconnect(connectionId);
+    await deleteLogoImage({ id: connection.logoImageId });
 
     return { cleanups };
   },

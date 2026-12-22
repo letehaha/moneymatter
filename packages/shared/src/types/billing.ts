@@ -118,8 +118,8 @@ export type DayTrialableFeature = keyof typeof FEATURE_TRIAL_DAYS;
 export const DAY_TRIALABLE_FEATURES = Object.keys(FEATURE_TRIAL_DAYS) as DayTrialableFeature[];
 
 /**
- * Trial of `managed_bank_sync`, counted from the first connect. Kept out of `FEATURE_TRIAL_DAYS`:
- * every bank costs money, so only users on the MoneyMatter trial get it, and only by connecting.
+ * Free days of the Premium subscription that a user on the MoneyMatter trial starts to try managed bank
+ * sync. Kept out of `FEATURE_TRIAL_DAYS`: every bank costs money, so this one takes a card first.
  */
 export const MANAGED_SYNC_TRIAL_DAYS = 14;
 /** Banks a user may keep connected through managed bank sync. */
@@ -127,9 +127,13 @@ export const MANAGED_SYNC_BANK_LIMIT = { plan: 2, trial: 1 } as const;
 
 export type ManagedSyncAccess = 'plan' | 'trial' | 'trial_available' | 'denied';
 
+export const hasManagedAccess = (
+  access: ManagedSyncAccess | null | undefined,
+): access is keyof typeof MANAGED_SYNC_BANK_LIMIT => access === 'plan' || access === 'trial';
+
 export interface ManagedSync {
   access: ManagedSyncAccess;
-  /** End of the managed sync trial, past or future; null until it starts. */
+  /** End of the one-time managed sync trial, past or future; null until it starts. */
   trialEndsAt: string | null;
 }
 

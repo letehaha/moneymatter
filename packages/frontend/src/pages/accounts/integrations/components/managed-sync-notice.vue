@@ -27,11 +27,12 @@
 
 <script setup lang="ts">
 import UiButton from '@/components/lib/ui/button/Button.vue';
+import { DISPLAY_PRICES, formatUsd } from '@/common/const/billing';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
-import type { ConnectionManagedSync } from '@bt/shared/types';
+import { type ConnectionManagedSync, PLANS, hasManagedAccess, isEntitledSubscription } from '@bt/shared/types';
 import { InfoIcon, TriangleAlertIcon } from '@lucide/vue';
 import { isFuture, parseISO } from 'date-fns';
 import { computed } from 'vue';
@@ -48,22 +49,36 @@ const { t } = useI18n();
 const userStore = useUserStore();
 const { format } = useDateLocale();
 
+const trialSubscription = computed(() =>
+  userStore.entitlements?.subscriptions.find(
+    (subscription) => subscription.tier === PLANS.premium && isEntitledSubscription(subscription),
+  ),
+);
+
 const notice = computed((): { text: string; isWarning: boolean; action: 'reconnect' | 'plans' } | null => {
   const { access, trialEndsAt, removesAt } = props.managedSync;
   if (props.needsReconnect) {
-    const action = access === 'denied' ? 'plans' : 'reconnect';
+    const action = hasManagedAccess(access) ? 'reconnect' : 'plans';
     return { text: t('pages.integrations.managed.restored'), isWarning: true, action };
   }
-  if (access === 'denied') {
+  if (!hasManagedAccess(access)) {
     const text =
       removesAt && isFuture(parseISO(removesAt))
         ? t('pages.integrations.managed.planEnded', { date: format(parseISO(removesAt), 'PP') })
         : t('pages.integrations.managed.planEndedSoon');
     return { text, isWarning: true, action: 'plans' };
   }
-  if (access === 'trial' && trialEndsAt) {
+  if (access === 'trial' && trialEndsAt && trialSubscription.value) {
     const date = format(parseISO(trialEndsAt), 'PP');
-    return { text: t('pages.integrations.managed.trialEnds', { date }), isWarning: false, action: 'plans' };
+    const { billingCycle: cycle, scheduledChange } = trialSubscription.value;
+    const text =
+      scheduledChange?.action === 'cancel'
+        ? t('pages.integrations.managed.trialCanceled', { date })
+        : t(`pages.integrations.managed.trialEnds.${cycle}`, {
+            date,
+            price: formatUsd(DISPLAY_PRICES.premium[cycle]),
+          });
+    return { text, isWarning: false, action: 'plans' };
   }
   return null;
 });

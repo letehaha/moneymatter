@@ -3,18 +3,20 @@ import type { BillingCycle, BillingProvider, BillingTier } from '@bt/shared/type
 import { trackEvent } from '../index';
 
 /**
- * Track the first paid period of a subscription.
+ * Track a new subscription: its first paid period, or its free trial.
  */
 export function trackSubscriptionStarted({
   userId,
   provider,
   tier,
   billingCycle,
+  isTrial,
 }: {
   userId: string | number;
   provider: BillingProvider;
   tier: BillingTier;
   billingCycle: BillingCycle;
+  isTrial: boolean;
 }): void {
   trackEvent({
     userId,
@@ -23,6 +25,7 @@ export function trackSubscriptionStarted({
       provider,
       tier,
       billing_cycle: billingCycle,
+      is_trial: isTrial,
     },
   });
 }

@@ -1,4 +1,4 @@
-import type { ManagedSync, RecordId } from '@bt/shared/types';
+import type { EntityLogoFields, EntityLogoWritePayload, ManagedSync, RecordId } from '@bt/shared/types';
 import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
 import { ListExternalAccountsResponseData } from '@controllers/bank-data-providers/connections/list-external-accounts';
 import * as connectProviderService from '@services/bank-data-providers/connection/connect-provider';
@@ -325,13 +325,14 @@ export function updateConnectionDetails<R extends boolean | undefined = false>({
   credentials,
   externalUrl,
   raw,
+  ...logo
 }: {
   connectionId: string;
   providerName?: string;
   credentials?: Record<string, unknown>;
   externalUrl?: string | null;
   raw?: R;
-}) {
+} & EntityLogoWritePayload) {
   return makeRequest<
     {
       connection: {
@@ -343,7 +344,7 @@ export function updateConnectionDetails<R extends boolean | undefined = false>({
         lastSyncAt: string | null;
         createdAt: string;
         updatedAt: string;
-      };
+      } & EntityLogoFields;
     },
     R
   >({
@@ -353,7 +354,22 @@ export function updateConnectionDetails<R extends boolean | undefined = false>({
       ...(providerName !== undefined && { providerName }),
       ...(credentials !== undefined && { credentials }),
       ...(externalUrl !== undefined && { externalUrl }),
+      ...logo,
     },
+    raw,
+  });
+}
+
+export function discardEmptyConnection<R extends boolean | undefined = false>({
+  connectionId,
+  raw,
+}: {
+  connectionId: string;
+  raw?: R;
+}) {
+  return makeRequest<{ removed: boolean }, R>({
+    method: 'post',
+    url: `/bank-data-providers/connections/${connectionId}/discard-empty`,
     raw,
   });
 }
@@ -389,6 +405,7 @@ export function disconnectProvider<R extends boolean | undefined = false>({
 }
 
 export default {
+  discardEmptyConnection,
   reauthorizeConnection,
   getSupportedBankProviders,
   connectProvider,

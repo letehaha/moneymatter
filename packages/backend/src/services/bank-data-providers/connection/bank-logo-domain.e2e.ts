@@ -1,9 +1,13 @@
-import { BANK_PROVIDER_TYPE } from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, type EntityLogoWritePayload } from '@bt/shared/types';
 import { beforeEach, describe, expect, it } from '@jest/globals';
+import { ERROR_CODES } from '@js/errors';
+import { EMPTY_LOGO_FIELDS } from '@root/serializers/logo-fields.serializer';
+import { LOGO_FIELD_KEYS } from '@services/brand-logos/apply-manual-logo-patch';
 import * as helpers from '@tests/helpers';
 import { useSelfHost } from '@tests/helpers/self-host';
 import { MOCK_IDENTIFICATION_HASH_1 } from '@tests/mocks/enablebanking/data';
 import { VALID_MONOBANK_TOKEN } from '@tests/mocks/monobank/mock-api';
+import pick from 'lodash/pick';
 
 const connectEnableBanking = async ({ bankName, withAccount }: { bankName: string; withAccount: boolean }) => {
   const { connectionId } = await helpers.bankDataProviders.connectProvider({
@@ -75,6 +79,35 @@ describe('bankLogoDomain on bank connection endpoints', () => {
       });
       expect(connections.find((c) => c.id === unmatched.connectionId)).toMatchObject({ bankLogoDomain: null });
       expect(connections.find((c) => c.id === noBankNameId)).toMatchObject({ bankName: null, bankLogoDomain: null });
+    });
+  });
+
+  describe('PATCH /bank-data-providers/connections/:connectionId', () => {
+    it('stores, switches and clears a custom logo without touching the name', async () => {
+      const { connectionId } = await connectMonobankWithAccount();
+      const patch = (logo: EntityLogoWritePayload) =>
+        helpers.bankDataProviders.updateConnectionDetails({ connectionId, ...logo });
+      const readLogo = async () => {
+        const { connections } = await helpers.bankDataProviders.listUserConnections({ raw: true });
+        const { connection } = await helpers.bankDataProviders.getConnectionDetails({ connectionId, raw: true });
+        const listed = pick(connections[0]!, ['providerName', ...LOGO_FIELD_KEYS]);
+        expect(pick(connection, ['providerName', ...LOGO_FIELD_KEYS])).toEqual(listed);
+        return listed;
+      };
+      const initial = await readLogo();
+      expect(initial).toMatchObject({ ...EMPTY_LOGO_FIELDS });
+
+      expect((await patch({ logoInitials: 'MB', logoColor: '#7355be' })).statusCode).toBe(200);
+      expect(await readLogo()).toEqual({ ...initial, logoInitials: 'MB', logoColor: '#7355be' });
+
+      expect((await patch({ logoDomain: 'mbank.pl' })).statusCode).toBe(200);
+      expect(await readLogo()).toEqual({ ...initial, logoDomain: 'mbank.pl' });
+
+      expect((await patch({ logoDomain: 'mbank.pl', logoInitials: 'MB' })).statusCode).toBe(
+        ERROR_CODES.ValidationError,
+      );
+      expect((await patch({ logoDomain: null, logoInitials: null, logoIcon: null })).statusCode).toBe(200);
+      expect(await readLogo()).toEqual(initial);
     });
   });
 

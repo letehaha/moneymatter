@@ -2,6 +2,7 @@ import {
   BILLING_PROVIDERS,
   BillingCycle,
   BillingTier,
+  MANAGED_SYNC_TRIAL_DAYS,
   PLANS,
   Plan,
   STRIPE_PRICE_IDS,
@@ -17,7 +18,8 @@ import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import { captureException } from '@js/utils/sentry';
 import BillingSubscriptions from '@models/billing-subscriptions.model';
-import { PLAN_BILLING_URL } from '@root/config';
+import { FRONTEND_BASE_URL, PLAN_BILLING_URL } from '@root/config';
+import { getManagedSyncOffer } from '@services/bank-data-providers/synci/managed-access';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 
 import { LIFETIME_PLAN_KEY, assertNoHigherStripeRenewal } from './lifetime-purchase.service';
@@ -79,12 +81,14 @@ export async function createCheckoutSession({
   lifetimePlan,
   tier,
   cycle,
+  freeTrial,
 }: {
   userId: number;
   plan: Plan | null;
   lifetimePlan: BillingTier | null;
   tier: BillingTier;
   cycle: BillingCycle;
+  freeTrial?: { days: number; successUrl: string; cancelUrl: string };
 }): Promise<{ url: string }> {
   assertTierOnSale({ tier });
   // Early adopters own Plus frozen at launch; what ships after is paid, at half price for life except Premium.
@@ -139,16 +143,59 @@ export async function createCheckoutSession({
     line_items: [{ price: priceId, quantity: 1 }],
     managed_payments: { enabled: true },
     client_reference_id: String(userId),
-    subscription_data: { metadata: { userId: String(userId) } },
+    subscription_data: {
+      metadata: { userId: String(userId) },
+      ...(freeTrial && { trial_period_days: freeTrial.days }),
+    },
+    ...(freeTrial && {
+      payment_method_collection: 'always' as const,
+      // The shortest Stripe allows, with a minute to spare: a page left open must not start a second trial later.
+      expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+    }),
     ...customerParams,
     // Stripe rejects a session that carries both `discounts` and `allow_promotion_codes`.
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: isDiscountableTier({ tier }) }),
-    success_url: `${PLAN_BILLING_URL}?checkout=success`,
-    cancel_url: PLAN_BILLING_URL,
+    success_url: freeTrial?.successUrl ?? `${PLAN_BILLING_URL}?checkout=success`,
+    cancel_url: freeTrial?.cancelUrl ?? PLAN_BILLING_URL,
   });
 
   if (!session.url) throw new Error(`Stripe checkout session ${session.id} has no url`);
   return { url: session.url };
+}
+
+/**
+ * The one-time trial of managed bank sync: Premium, free for its first days, with a card up front.
+ * Every connected bank costs us money, so the card is what keeps fake signups out.
+ */
+export async function createBankTrialCheckoutSession({
+  userId,
+  plan,
+  lifetimePlan,
+  cycle,
+}: {
+  userId: number;
+  plan: Plan | null;
+  lifetimePlan: BillingTier | null;
+  cycle: BillingCycle;
+}): Promise<{ url: string }> {
+  const offer = await getManagedSyncOffer({ userId });
+  if (offer?.access !== 'trial_available') {
+    throw new ValidationError({ message: t({ key: 'billing.bankTrialUnavailable' }) });
+  }
+
+  const returnUrl = `${FRONTEND_BASE_URL}/accounts?connect=bank`;
+  return createCheckoutSession({
+    userId,
+    plan,
+    lifetimePlan,
+    tier: PLANS.premium,
+    cycle,
+    freeTrial: {
+      days: MANAGED_SYNC_TRIAL_DAYS,
+      successUrl: `${returnUrl}&checkout=success`,
+      cancelUrl: returnUrl,
+    },
+  });
 }
 
 /** One payment for a tier kept for life; the webhook grants it from the session's metadata. */

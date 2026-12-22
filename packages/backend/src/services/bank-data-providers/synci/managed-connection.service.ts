@@ -1,11 +1,6 @@
-import {
-  BANK_PROVIDER_TYPE,
-  DEACTIVATION_REASON,
-  FEATURES,
-  MANAGED_SYNC_BANK_LIMIT,
-  type ManagedSyncAccess,
-} from '@bt/shared/types';
+import { BANK_PROVIDER_TYPE, DEACTIVATION_REASON, MANAGED_SYNC_BANK_LIMIT, hasManagedAccess } from '@bt/shared/types';
 import { requestContext } from '@common/request-context';
+import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import {
   ConflictError,
@@ -23,7 +18,6 @@ import { FRONTEND_BASE_URL } from '@root/config';
 import { unlinkAccountFromBankConnection } from '@services/accounts/unlink-from-bank-connection';
 import { withLock } from '@services/common/lock';
 import { withTransaction } from '@services/common/with-transaction';
-import { markTrialStarted } from '@services/entitlements/feature-trial.service';
 import { getEmailForUser } from '@services/sharing/find-user-by-email.service';
 import { Op } from 'sequelize';
 import { z } from 'zod';
@@ -36,7 +30,7 @@ import {
   isManagedUserMissing,
   requireSynciManagedClient,
 } from './managed-api-client';
-import type { SynciMetadata } from './types';
+import type { SynciApiConnection, SynciMetadata } from './types';
 
 const managedConnectSchema = z.strictObject({ managed: z.literal(true) });
 const managedCredentialsSchema = z.object({ managedUserId: z.string().min(1) });
@@ -62,6 +56,16 @@ export const MANAGED_CONNECTIONS_WHERE = {
   providerType: BANK_PROVIDER_TYPE.SYNCI,
   metadata: { [Op.contains]: { managed: true } },
 };
+
+/** Two parallel runs would create or delete the user's one Synci user under each other. */
+export const managedConnectLockKey = ({ userId }: { userId: number }) => `synci-managed-connect:${userId}`;
+
+/**
+ * Synci also lists banks whose authorization the user never finished. Only an explicit null means that:
+ * the answer decides if the Synci user is deleted, so a missing field counts as a connected bank.
+ */
+export const hasConnectedBank = ({ banks }: { banks: SynciApiConnection[] }): boolean =>
+  banks.some((bank) => bank.activated_at !== null || bank.status === 'CONNECTED');
 
 /** One user has at most one: their single Synci user holds every bank. */
 const findManagedConnection = ({ userId }: { userId: number }) =>
@@ -113,14 +117,14 @@ const registerManagedUser = async ({
   }
 };
 
-const requireManagedAccess = async ({ userId }: { userId: number }): Promise<Exclude<ManagedSyncAccess, 'denied'>> => {
+const requireManagedAccess = async ({ userId }: { userId: number }): Promise<'plan' | 'trial'> => {
   const { access } = await resolveManagedSync({ userId });
-  if (access === 'denied') throw planRequired();
+  if (!hasManagedAccess(access)) throw planRequired();
   return access;
 };
 
 /** Atomic jsonb edit: a whole-metadata save() would race the consent date a running sync writes. */
-export const markRegained = ({ connectionId, access }: { connectionId: string; access: ManagedSyncAccess }) =>
+export const markRegained = ({ connectionId, access }: { connectionId: string; access: 'plan' | 'trial' }) =>
   dbConnection.sequelize.query(
     `UPDATE "BankDataProviderConnections"
         SET "isActive" = true,
@@ -160,7 +164,7 @@ const openPortal = async ({ connection }: { connection: BankDataProviderConnecti
   const access = await requireManagedAccess({ userId });
   const client = requireSynciManagedClient();
   const createUrl = async ({ managedUserId }: { managedUserId: string }) => {
-    await client.setBankLimit({ managedUserId, limit: MANAGED_SYNC_BANK_LIMIT[access === 'plan' ? 'plan' : 'trial'] });
+    await client.setBankLimit({ managedUserId, limit: MANAGED_SYNC_BANK_LIMIT[access] });
     return client.createPortalUrl({
       managedUserId,
       returnUrl: `${FRONTEND_BASE_URL}/accounts/integrations/${connection.id}?connect=accounts`,
@@ -185,7 +189,10 @@ const openPortal = async ({ connection }: { connection: BankDataProviderConnecti
   }
 
   if (!connection.isActive) await markRegained({ connectionId: connection.id, access });
-  if (access === 'trial_available') await markTrialStarted({ userId, feature: FEATURES.managed_bank_sync });
+  // The hourly job counts the age of an unfinished connection from its last portal visit.
+  // `Model.update` can't do this: it sends no SQL when `updatedAt` is the only value.
+  connection.changed('updatedAt', true);
+  await connection.save({ fields: ['updatedAt'] });
   return url;
 };
 
@@ -201,7 +208,8 @@ export const connectManagedSynci = async ({
   }
   const offer = await getManagedSyncOffer({ userId });
   if (!offer) throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
-  if (offer.access === 'denied') throw planRequired();
+  // An available trial starts in Stripe's checkout, which takes a card, never here.
+  if (!hasManagedAccess(offer.access)) throw planRequired();
 
   const connect = async () => {
     const connection =
@@ -226,8 +234,7 @@ export const connectManagedSynci = async ({
       message: 'Connection created. Please authorize access via the provided URL.',
     };
   };
-  // Two parallel connects would each create a row for the same Synci user.
-  return withLock(`synci-managed-connect:${userId}`, connect, { ttl: 120 })();
+  return withLock(managedConnectLockKey({ userId }), connect, { ttl: 120 })();
 };
 
 export const reauthorizeManagedSynci = async ({
@@ -238,7 +245,17 @@ export const reauthorizeManagedSynci = async ({
   if (!isManagedConnection({ connection })) {
     throw new NotAllowedError({ message: t({ key: 'bankDataProviders.providerNotAvailable' }) });
   }
-  return openPortal({ connection });
+  const { userId } = connection;
+  // Read again under the lock: a discard may have just deleted the row, and with it the only pointer
+  // to the Synci user that the portal would register.
+  const reopen = async () =>
+    openPortal({
+      connection: await findOrThrowNotFound({
+        query: findManagedConnection({ userId }),
+        message: t({ key: 'errors.connectionNotFound' }),
+      }),
+    });
+  return withLock(managedConnectLockKey({ userId }), reopen, { ttl: 120 })();
 };
 
 /** Synci no longer knows this user, so every sync would fail until they reconnect. Kept even if the caller rolls back. */

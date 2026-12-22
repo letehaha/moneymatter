@@ -3,6 +3,7 @@ import {
   EARLY_ADOPTER_PERCENT_OFF,
   LIFETIME_DISPLAY_PRICES,
   RECOMMENDED_TIER,
+  formatUsd,
   liveSubscription,
   yearlySavings,
 } from '@/common/const/billing';
@@ -29,15 +30,6 @@ import {
 import { parseISO } from 'date-fns';
 
 const TRIAL_URGENT_DAYS = 7;
-
-const USD = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-  trailingZeroDisplay: 'stripIfInteger',
-});
-
-export const formatUsd = (amount: number): string => USD.format(amount);
 
 /** `useI18n().t`, narrowed to the two shapes this page needs: named params and a plural count. */
 export type Translate = (key: string, params?: Record<string, unknown> | number) => string;

@@ -11,8 +11,22 @@
     <PlanRestricted :feature="FEATURES.bank_providers" overlay>
       <!-- Step 1: Select Provider -->
       <template v-if="currentStep === 'select-provider'">
+        <div
+          v-if="noticeKey"
+          role="status"
+          class="bg-muted/50 mb-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm"
+        >
+          <InfoIcon class="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p class="font-semibold">{{ t(`pages.integrations.addDialog.${noticeKey}Title`) }}</p>
+            <p class="text-muted-foreground">{{ t(`pages.integrations.addDialog.${noticeKey}Description`) }}</p>
+          </div>
+        </div>
+
+        <div v-if="isLoading" class="bg-muted h-136 animate-pulse rounded-xl" aria-hidden="true" />
+
         <PillTabs
-          v-if="offeredManagedSync"
+          v-else-if="offeredManagedSync"
           class="mt-2 mb-4"
           full-width
           :items="connectTabs"
@@ -20,19 +34,21 @@
           @update:model-value="selectedTab = $event as ConnectTab"
         />
 
-        <template v-if="offeredManagedSync && activeTab === 'managed'">
-          <ManagedSyncOption :access="offeredManagedSync.access" />
+        <ManagedSyncOption
+          v-if="offeredManagedSync && activeTab === 'managed'"
+          :access="offeredManagedSync.access"
+          :trial-activation="trialActivation"
+          @show-other="selectedTab = 'own'"
+        />
 
-          <p class="text-muted-foreground mt-4 text-sm">
-            {{ t('pages.integrations.managed.otherBanksHint') }}
-            <UiButton variant="link" class="h-auto p-0" @click="selectedTab = 'own'">
-              {{ t('pages.integrations.managed.tabOwn') }}
-            </UiButton>
-          </p>
-        </template>
+        <div v-else-if="isError" role="alert" class="flex flex-col items-center gap-3 py-8 text-center text-sm">
+          <p class="text-muted-foreground">{{ t('pages.integrations.addDialog.loadFailed') }}</p>
+          <UiButton variant="outline" size="sm" @click="emit('retry')">{{ t('common.actions.retry') }}</UiButton>
+        </div>
 
-        <template v-else>
-          <p class="text-muted-foreground mt-2 mb-3 text-sm">
+        <!-- One height for both tabs, so switching between them doesn't resize the dialog. -->
+        <div v-else-if="!isLoading" :class="cn('flex flex-col', offeredManagedSync && 'sm:h-136')">
+          <p class="text-muted-foreground mb-3 text-sm">
             {{ t('pages.integrations.addDialog.selectProviderHint') }}
           </p>
 
@@ -60,80 +76,82 @@
             </UiButton>
           </div>
 
-          <div class="grid gap-0.5">
-            <UiButton
-              v-for="row in providerRows"
-              :key="row.type"
-              variant="ghost"
-              :class="
-                cn('h-auto w-full min-w-0 justify-start gap-3 px-3 py-2.5', row.isDimmed && 'disabled:opacity-25')
-              "
-              :disabled="row.isDimmed"
-              @click="handleSelectProvider(row.type)"
-            >
-              <BankProviderLogo class="size-9 shrink-0" :provider="row.type" />
+          <ScrollArea class="min-h-0 flex-1" :viewport-class="offeredManagedSync ? 'pr-3' : ''">
+            <div class="grid gap-0.5">
+              <UiButton
+                v-for="row in providerRows"
+                :key="row.type"
+                variant="ghost"
+                :class="
+                  cn('h-auto w-full min-w-0 justify-start gap-3 px-3 py-2.5', row.isDimmed && 'disabled:opacity-25')
+                "
+                :disabled="row.isDimmed"
+                @click="handleSelectProvider(row.type)"
+              >
+                <BankProviderLogo class="size-9 shrink-0" :provider="row.type" />
 
-              <span class="min-w-0 flex-1 text-left">
-                <span class="flex items-center gap-2">
-                  <span class="truncate text-sm font-medium">{{ row.name }}</span>
-                  <span
-                    v-if="row.type === BANK_PROVIDER_TYPE.ENABLE_BANKING"
-                    class="bg-warning/20 text-warning-text shrink-0 rounded px-1.5 text-[10px] font-semibold uppercase"
-                  >
-                    {{ t('pages.integrations.addDialog.betaBadge') }}
+                <span class="min-w-0 flex-1 text-left">
+                  <span class="flex items-center gap-2">
+                    <span class="truncate text-sm font-medium">{{ row.name }}</span>
+                    <span
+                      v-if="row.type === BANK_PROVIDER_TYPE.ENABLE_BANKING"
+                      class="bg-warning/20 text-warning-text shrink-0 rounded px-1.5 text-[10px] font-semibold uppercase"
+                    >
+                      {{ t('pages.integrations.addDialog.betaBadge') }}
+                    </span>
+                  </span>
+
+                  <span class="text-muted-foreground block truncate text-xs font-normal">
+                    {{ t(row.meta.descriptionKey) }}
+                  </span>
+
+                  <span class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-normal">
+                    <template v-if="row.price">
+                      <span :class="pricingClass('paid')">{{ row.price.label }}</span>
+                      <span class="text-muted-foreground">·</span>
+                      <span class="text-muted-foreground">{{ row.price.checkedAt }}</span>
+                      <span class="text-muted-foreground">·</span>
+                    </template>
+                    <template v-else-if="row.meta.pricing && row.meta.pricingLabelKey">
+                      <span :class="pricingClass(row.meta.pricing)">{{ t(row.meta.pricingLabelKey) }}</span>
+                      <span class="text-muted-foreground">·</span>
+                    </template>
+
+                    <ResponsiveTooltip
+                      :content="t(row.meta.difficultyTooltipKey)"
+                      content-class-name="max-w-xs text-wrap"
+                    >
+                      <span class="text-muted-foreground inline-flex items-center gap-1">
+                        <span :class="difficultyDotClass(row.meta.difficulty)" />
+                        {{ t(row.meta.difficultyLabelKey) }}
+                        <InfoIcon class="size-3" />
+                      </span>
+                    </ResponsiveTooltip>
+
+                    <span class="text-muted-foreground">·</span>
+
+                    <ResponsiveTooltip :content="row.regionsTooltip" content-class-name="max-w-xs text-wrap">
+                      <span class="inline-flex items-center gap-1">
+                        <img
+                          v-for="region in row.visibleRegions"
+                          :key="region.code"
+                          :src="`/img/flags/${region.code}.svg`"
+                          :alt="t(region.labelKey)"
+                          class="h-3 w-[18px] rounded-[2px] object-cover"
+                        />
+                        <span v-if="row.hiddenRegionsCount" class="text-muted-foreground text-[11px] font-semibold">
+                          +{{ row.hiddenRegionsCount }}
+                        </span>
+                      </span>
+                    </ResponsiveTooltip>
                   </span>
                 </span>
 
-                <span class="text-muted-foreground block truncate text-xs font-normal">
-                  {{ t(row.meta.descriptionKey) }}
-                </span>
-
-                <span class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-normal">
-                  <template v-if="row.price">
-                    <span :class="pricingClass('paid')">{{ row.price.label }}</span>
-                    <span class="text-muted-foreground">·</span>
-                    <span class="text-muted-foreground">{{ row.price.checkedAt }}</span>
-                    <span class="text-muted-foreground">·</span>
-                  </template>
-                  <template v-else-if="row.meta.pricing && row.meta.pricingLabelKey">
-                    <span :class="pricingClass(row.meta.pricing)">{{ t(row.meta.pricingLabelKey) }}</span>
-                    <span class="text-muted-foreground">·</span>
-                  </template>
-
-                  <ResponsiveTooltip
-                    :content="t(row.meta.difficultyTooltipKey)"
-                    content-class-name="max-w-xs text-wrap"
-                  >
-                    <span class="text-muted-foreground inline-flex items-center gap-1">
-                      <span :class="difficultyDotClass(row.meta.difficulty)" />
-                      {{ t(row.meta.difficultyLabelKey) }}
-                      <InfoIcon class="size-3" />
-                    </span>
-                  </ResponsiveTooltip>
-
-                  <span class="text-muted-foreground">·</span>
-
-                  <ResponsiveTooltip :content="row.regionsTooltip" content-class-name="max-w-xs text-wrap">
-                    <span class="inline-flex items-center gap-1">
-                      <img
-                        v-for="region in row.visibleRegions"
-                        :key="region.code"
-                        :src="`/img/flags/${region.code}.svg`"
-                        :alt="t(region.labelKey)"
-                        class="h-3 w-[18px] rounded-[2px] object-cover"
-                      />
-                      <span v-if="row.hiddenRegionsCount" class="text-muted-foreground text-[11px] font-semibold">
-                        +{{ row.hiddenRegionsCount }}
-                      </span>
-                    </span>
-                  </ResponsiveTooltip>
-                </span>
-              </span>
-
-              <ChevronRightIcon class="text-muted-foreground size-4 shrink-0" />
-            </UiButton>
-          </div>
-        </template>
+                <ChevronRightIcon class="text-muted-foreground size-4 shrink-0" />
+              </UiButton>
+            </div>
+          </ScrollArea>
+        </div>
       </template>
 
       <!-- Step 2: Provider-specific connection flow -->
@@ -201,6 +219,7 @@ import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import ResponsiveTooltip from '@/components/common/responsive-tooltip.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { formatUIAmount } from '@/js/helpers';
 import { trackAnalyticsEvent } from '@/lib/posthog';
@@ -208,7 +227,7 @@ import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useUserStore } from '@/stores';
 import { BANK_PROVIDER_TYPE, FEATURES, type ManagedSync } from '@bt/shared/types';
-import { ChevronRightIcon, InfoIcon, LockIcon } from '@lucide/vue';
+import { ChevronRightIcon, GlobeIcon, InfoIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -218,7 +237,8 @@ import { usePlaidLink } from '../use-plaid-link';
 import AkahuConnector from './akahu-connector.vue';
 import ApiKeyConnector from './api-key-connector.vue';
 import EnableBankingConnector from './enable-banking-connector.vue';
-import ManagedSyncOption from './managed-sync-option.vue';
+import EuUkFlags from './eu-uk-flags.vue';
+import ManagedSyncOption, { type TrialActivation } from './managed-sync-option.vue';
 import MonobankConnector from './monobank-connector.vue';
 import PlaidConnector from './plaid-connector.vue';
 import SimplefinConnector from './simplefin-connector.vue';
@@ -231,10 +251,18 @@ const userStore = useUserStore();
 const { phase: plaidPhase, run: runPlaidLink, cancel: cancelPlaidLink } = usePlaidLink();
 const plaidError = ref<string | null>(null);
 
+export type ConnectNotice = 'notConnected' | 'trialStarted';
+
 interface Props {
   open: boolean;
   providers: BankProvider[];
   managedSync: ManagedSync | null;
+  isLoading?: boolean;
+  isError?: boolean;
+  /** What happened on the partner page the user just came back from. */
+  noticeKey?: ConnectNotice | null;
+  /** Set after Stripe's checkout, until its webhook starts the bank trial. */
+  trialActivation?: TrialActivation | null;
 }
 
 const props = defineProps<Props>();
@@ -242,6 +270,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
   'update:open': [value: boolean];
   'integration-added': [];
+  retry: [];
 }>();
 
 type Step = 'select-provider' | 'connect-provider';
@@ -265,9 +294,15 @@ const connectTabs = computed<PillTabItem[]>(() => [
   {
     value: 'managed',
     label: t('pages.integrations.managed.tabManaged'),
-    icon: offeredManagedSync.value?.access === 'denied' ? LockIcon : undefined,
+    icon: EuUkFlags,
+    iconClass: 'inline-flex h-3 w-auto align-[-1px] max-sm:hidden',
   },
-  { value: 'own', label: t('pages.integrations.managed.tabOwn') },
+  {
+    value: 'own',
+    label: t('pages.integrations.managed.tabOwn'),
+    icon: GlobeIcon,
+    iconClass: 'max-sm:hidden',
+  },
 ]);
 
 const dialogTitle = computed(() => {

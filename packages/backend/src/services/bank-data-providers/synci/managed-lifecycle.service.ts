@@ -1,16 +1,30 @@
-import { DEACTIVATION_REASON, NOTIFICATION_TYPES } from '@bt/shared/types';
+import { DEACTIVATION_REASON, NOTIFICATION_TYPES, hasManagedAccess } from '@bt/shared/types';
 import { t } from '@i18n/index';
+import { LockedError } from '@js/errors';
 import { logger } from '@js/utils/logger';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { connection as dbConnection } from '@models/connection';
 import { createNotification } from '@services/notifications';
 import { getUserSettings } from '@services/user-settings/get-user-settings';
+import { subDays } from 'date-fns';
 
 import { disconnectProvider } from '../connection/disconnect-provider';
+import { discardEmptyManagedConnection } from './discard-empty-managed-connection.service';
 import { getManagedRemovalDate, resolveManagedSync } from './managed-access';
 import { getSynciManagedConfig } from './managed-api-client';
 import { MANAGED_CONNECTIONS_WHERE, markRegained } from './managed-connection.service';
 import type { SynciMetadata } from './types';
+
+const UNFINISHED_MAX_AGE_DAYS = 1;
+
+/** `lastSyncAt` is first set when the user imports accounts. */
+const isAbandoned = ({
+  connection: { isActive, lastSyncAt, updatedAt },
+  untouchedSince,
+}: {
+  connection: BankDataProviderConnections;
+  untouchedSince: Date;
+}): boolean => isActive && lastSyncAt === null && updatedAt <= untouchedSince;
 
 /** The connection is already gone, so a failure here is only logged. */
 const notifyTrialRemoved = async ({ userId }: { userId: number }): Promise<void> => {
@@ -45,11 +59,11 @@ const markLapsed = ({ connectionId }: { connectionId: string }) =>
 
 /**
  * Stops managed connections whose plan or trial ended, deletes them at Synci once their grace is over,
- * and resumes the ones that got access back. Marking and deleting never happen in the same run, so a
- * payment landing as a trial ends still saves the banks.
+ * resumes the ones that got access back, and removes the ones left without a bank. Marking and
+ * deleting never happen in the same run, so a payment landing as a trial ends still saves the banks.
  */
 export const runManagedSyncLifecycle = async () => {
-  const result = { checked: 0, stopped: 0, resumed: 0, removed: 0, failed: 0 };
+  const result = { checked: 0, stopped: 0, resumed: 0, removed: 0, discarded: 0, failed: 0 };
   if (!getSynciManagedConfig()) {
     const stranded = await BankDataProviderConnections.count({ where: MANAGED_CONNECTIONS_WHERE });
     if (stranded > 0) {
@@ -77,10 +91,19 @@ export const runManagedSyncLifecycle = async () => {
       const { access } = await resolveManagedSync({ userId: connection.userId });
       const removalDate = getManagedRemovalDate({ connection });
 
-      if (access !== 'denied') {
+      if (hasManagedAccess(access)) {
         const boughtPlan = access === 'plan' && metadata.managedTrial;
         if (removalDate || boughtPlan) await markRegained({ connectionId: connection.id, access });
         if (removalDate) result.resumed++;
+        const untouchedSince = subDays(new Date(), UNFINISHED_MAX_AGE_DAYS);
+        if (isAbandoned({ connection, untouchedSince })) {
+          const { removed } = await discardEmptyManagedConnection({
+            connectionId: connection.id,
+            userId: connection.userId,
+            untouchedSince,
+          });
+          if (removed) result.discarded++;
+        }
       } else if (!removalDate) {
         await markLapsed({ connectionId: connection.id });
         result.stopped++;
@@ -90,6 +113,8 @@ export const runManagedSyncLifecycle = async () => {
         if (metadata.managedTrial) await notifyTrialRemoved({ userId: connection.userId });
       }
     } catch (error) {
+      // The user is opening the portal right now; the next run looks again.
+      if (error instanceof LockedError) continue;
       result.failed++;
       logger.error(
         { message: '[Synci Managed] Lifecycle failed for a connection', error: error as Error },

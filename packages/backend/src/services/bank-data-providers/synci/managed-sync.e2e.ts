@@ -5,11 +5,13 @@ import {
   MANAGED_SYNC_TRIAL_DAYS,
   NOTIFICATION_TYPES,
   PLANS,
+  STRIPE_PRICE_IDS,
 } from '@bt/shared/types';
+import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
-import FeatureUsages from '@models/feature-usages.model';
+import { connection as dbConnection } from '@models/connection';
 import * as helpers from '@tests/helpers';
 import {
   SYNCI_MANAGED_BASE_URL,
@@ -21,15 +23,18 @@ import {
   SYNCI_CHECKING_ID,
   VALID_SYNCI_TOKEN,
   getMockedSynciAccounts,
+  getMockedSynciConnections,
   getMockedSynciTransactions,
   getSynciAccountsMock,
+  getSynciConnectionsMock,
   getSynciTransactionsMock,
 } from '@tests/mocks/synci/mock-api';
-import { addDays, subDays } from 'date-fns';
+import { addDays, addMonths, addYears, subDays } from 'date-fns';
 import { HttpResponse, http } from 'msw';
 
 import { encryptCredentials } from '../utils/credential-encryption';
 import { runManagedSyncLifecycle } from './managed-lifecycle.service';
+import type { SynciApiConnection } from './types';
 
 const { bankDataProviders } = helpers;
 const CHECKING = String(SYNCI_CHECKING_ID);
@@ -37,6 +42,20 @@ const ENV_KEYS = ['SYNCI_MANAGED_CLIENT_ID', 'SYNCI_MANAGED_CLIENT_SECRET', 'PRE
 
 const connect = ({ credentials = { managed: true } }: { credentials?: Record<string, unknown> } = {}) =>
   bankDataProviders.connectProvider({ providerType: BANK_PROVIDER_TYPE.SYNCI, credentials });
+
+const setBanks = (banks: Partial<SynciApiConnection>[]) =>
+  global.mswMockServer.use(
+    getSynciConnectionsMock({ connections: banks.map((bank) => ({ ...getMockedSynciConnections()[0]!, ...bank })) }),
+  );
+
+/** No endpoint moves time, so an old portal visit is arranged in the DB. */
+const agePortalVisit = ({ connectionId }: { connectionId: string }) =>
+  dbConnection.sequelize.query(
+    'UPDATE "BankDataProviderConnections" SET "updatedAt" = :at WHERE "id" = :connectionId',
+    {
+      replacements: { at: subDays(new Date(), 2), connectionId },
+    },
+  );
 
 const getSystemNotifications = () => helpers.getNotifications({ type: NOTIFICATION_TYPES.system, raw: true });
 
@@ -76,11 +95,31 @@ const failNextUserDelete = () => failOnce({ method: 'delete', path: '/users/:use
 
 const daysUntil = (iso: string | null | undefined) => (new Date(iso!).getTime() - Date.now()) / 86_400_000;
 
-const endBankTrial = () =>
-  FeatureUsages.update(
-    { trialStartedAt: subDays(new Date(), MANAGED_SYNC_TRIAL_DAYS + 1) },
-    { where: { feature: FEATURES.managed_bank_sync } },
-  );
+/** Stripe's report on the Premium subscription behind the bank trial. */
+const reportPremium = async ({
+  status,
+  cycle = 'month',
+  currentPeriodEndsAt = addDays(new Date(), MANAGED_SYNC_TRIAL_DAYS),
+}: {
+  status: 'trialing' | 'active' | 'past_due' | 'canceled';
+  cycle?: 'month' | 'year';
+  currentPeriodEndsAt?: Date;
+}) => {
+  const { id } = await helpers.getUserInfo({ raw: true });
+  const payload = helpers.buildStripeSubscriptionEvent({
+    eventType: status === 'canceled' ? 'customer.subscription.deleted' : 'customer.subscription.updated',
+    userId: id,
+    status,
+    priceId: STRIPE_PRICE_IDS.test.premium[cycle],
+    currentPeriodEndsAt,
+  });
+  expect((await helpers.sendBillingWebhook({ payload })).status).toBe(200);
+};
+
+const startBankTrial = async () => {
+  await startAppTrial();
+  await reportPremium({ status: 'trialing' });
+};
 
 /** No endpoint moves time, so an elapsed grace period is arranged in the DB. */
 const backdateLapse = async ({ connectionId, days }: { connectionId: string; days: number }) => {
@@ -97,9 +136,10 @@ describe('Managed bank sync E2E', () => {
   afterEach(() => {
     for (const key of ENV_KEYS) delete process.env[key];
     delete process.env.DISABLE_BANK_LINKING;
+    delete process.env.STRIPE_SECRET_KEY;
   });
 
-  it('is offered by plan, only while it is configured and on sale', async () => {
+  it('is offered by plan while configured and on sale, and drops a connection left without a bank', async () => {
     const synci = useSynciManagedMock();
 
     await helpers.setUserBilling({ plan: PLANS.plus });
@@ -108,6 +148,9 @@ describe('Managed bank sync E2E', () => {
 
     await startAppTrial();
     expect(await getOffer()).toEqual({ access: 'trial_available', trialEndsAt: null });
+    // The trial starts with a card in Stripe's checkout, never by connecting.
+    expect((await connect()).status).toBe(ERROR_CODES.PaymentRequired);
+    expect(synci.users).toHaveLength(0);
     // The generic endpoint would hand the trial to any plan.
     expect((await helpers.startFeatureTrial({ feature: FEATURES.managed_bank_sync })).statusCode).toBe(422);
 
@@ -154,7 +197,62 @@ describe('Managed bank sync E2E', () => {
     synci.users.push({ ...registered, email: email!.toUpperCase() });
     expect((await connect()).status).toBe(200);
     expect(synci.users).toHaveLength(1);
-  });
+
+    // Leaving the portal without a bank drops the connection.
+    const discard = ({ connectionId }: { connectionId: string }) =>
+      bankDataProviders.discardEmptyConnection({ connectionId });
+    const open = async () => (await connect()).body.response as unknown as { connectionId: string };
+
+    expect((await discard({ connectionId: generateRandomRecordId() })).status).toBe(ERROR_CODES.NotFoundError);
+    const own = await connectOwnToken();
+    expect((await discard(own)).status).toBe(ERROR_CODES.NotAllowed);
+
+    // Synci lists the bank the user backed out of as pending.
+    const pending = { status: 'PENDING_AUTHORIZATION', activated_at: null };
+    for (const banks of [[], [pending]]) {
+      setBanks(banks);
+      expect((await discard(await open())).body.response).toEqual({ removed: true });
+      expect((await listConnections()).map((row) => row.id)).toEqual([own.connectionId]);
+      expect(synci.users).toHaveLength(0);
+    }
+
+    // The hourly job leaves a fresh visit alone and removes an old one, unless the user opened the portal again.
+    const abandoned = await open();
+    expect(await runManagedSyncLifecycle()).toMatchObject({ checked: 1, discarded: 0, failed: 0 });
+    await agePortalVisit(abandoned);
+    expect((await open()).connectionId).toBe(abandoned.connectionId);
+    expect(await runManagedSyncLifecycle()).toMatchObject({ discarded: 0, failed: 0 });
+    await agePortalVisit(abandoned);
+    expect(await runManagedSyncLifecycle()).toMatchObject({ discarded: 1, failed: 0 });
+    expect(synci.users).toHaveLength(0);
+
+    // Someone who connected a bank but never came back keeps it.
+    const { connectionId } = await open();
+    setBanks([{ status: 'EXPIRED', activated_at: new Date().toISOString() }]);
+    await agePortalVisit({ connectionId });
+    expect(await runManagedSyncLifecycle()).toMatchObject({ discarded: 0, failed: 0 });
+    expect((await discard({ connectionId })).body.response).toEqual({ removed: false });
+
+    // A status we don't know, with no word on the authorization, is no reason to delete a bank.
+    setBanks([{ status: 'EXPIRED', institution: { name: 'Swedbank' } }]);
+    expect((await discard({ connectionId })).body.response).toEqual({ removed: false });
+    const { accounts } = await bankDataProviders.listExternalAccounts({ connectionId, raw: true });
+    expect(accounts.find(({ externalId }) => externalId === CHECKING)!.bankLogoDomain).toBe('swedbank.se');
+
+    // Accounts are linked: Synci isn't even asked.
+    setBanks([{}]);
+    await connectBank();
+    setBanks([]);
+    const minted = synci.tokensMinted.length;
+    expect((await discard({ connectionId })).body.response).toEqual({ removed: false });
+    expect(synci.tokensMinted).toHaveLength(minted);
+    expect(await listConnections()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: connectionId, isManaged: true }),
+        expect.objectContaining({ id: own.connectionId, isManaged: false }),
+      ]),
+    );
+  }, 60_000);
 
   it('connects a Premium user, syncs, reuses the one connection and deletes the Synci user on disconnect', async () => {
     const synci = useSynciManagedMock();
@@ -272,11 +370,11 @@ describe('Managed bank sync E2E', () => {
   it('stops at once when Premium ends, resumes when it returns, deletes the banks after 7 days, and before a wipe', async () => {
     const synci = useSynciManagedMock();
     // The bank trial came first, then Premium: its grace days must win over the trial's none.
-    await startAppTrial();
+    await startBankTrial();
     const { connectionId, accountId } = await connectBank();
     await helpers.setUserBilling({ plan: PLANS.premium });
     expect(await runManagedSyncLifecycle()).toMatchObject({ checked: 1, stopped: 0, resumed: 0 });
-    await endBankTrial();
+    await reportPremium({ status: 'canceled' });
 
     // Never touched below: a connection with the user's own token, with metadata only an edited backup could hold.
     const own = await connectOwnToken();
@@ -392,31 +490,72 @@ describe('Managed bank sync E2E', () => {
     expect(synci.users).toEqual([expect.objectContaining({ email: second.email })]);
   }, 120_000);
 
-  it('gives an app trial one bank for 14 days, once, and removes it on the run after it ends', async () => {
+  it('gives one bank for a 14-day trial that takes a card, once, and takes it back when the card never pays', async () => {
     const synci = useSynciManagedMock();
+    process.env.STRIPE_SECRET_KEY = 'sk_test_key';
+    const captured = helpers.captureCheckoutParams({ url: 'https://checkout.stripe.com/c/1' });
+
+    await helpers.setUserBilling({ plan: PLANS.plus });
+    expect((await helpers.createBankTrialCheckout()).statusCode).toBe(ERROR_CODES.ValidationError);
+    expect(captured.params.size).toBe(0);
+
     await startAppTrial();
-    // Without a portal link the one-time trial is not used up.
-    failOnce({ method: 'post', path: '/users/:userId/portal-sessions' });
-    expect((await connect()).status).toBe(ERROR_CODES.ServiceUnavailable);
+    expect((await helpers.createBankTrialCheckout({ raw: true })).url).toBe('https://checkout.stripe.com/c/1');
+    expect(Object.fromEntries(captured.params)).toMatchObject({
+      mode: 'subscription',
+      'line_items[0][price]': STRIPE_PRICE_IDS.test.premium.month,
+      'subscription_data[trial_period_days]': String(MANAGED_SYNC_TRIAL_DAYS),
+      payment_method_collection: 'always',
+      success_url: `${process.env.AUTH_ORIGIN}/accounts?connect=bank&checkout=success`,
+      cancel_url: `${process.env.AUTH_ORIGIN}/accounts?connect=bank`,
+    });
+    const openMinutes = (Number(captured.params.get('expires_at')) - Date.now() / 1000) / 60;
+    expect(openMinutes).toBeGreaterThan(30);
+    expect(openMinutes).toBeLessThan(32);
+    await helpers.createBankTrialCheckout({ cycle: 'year', raw: true });
+    expect(Object.fromEntries(captured.params)).toMatchObject({
+      'line_items[0][price]': STRIPE_PRICE_IDS.test.premium.year,
+      'subscription_data[trial_period_days]': String(MANAGED_SYNC_TRIAL_DAYS),
+    });
+    expect((await helpers.createBankTrialCheckout({ cycle: 'week' })).statusCode).toBe(ERROR_CODES.ValidationError);
+    // Leaving Stripe without a card starts nothing.
     expect(await getOffer()).toEqual({ access: 'trial_available', trialEndsAt: null });
+
+    await reportPremium({ status: 'trialing' });
+    const offer = await getOffer();
+    expect(offer!.access).toBe('trial');
+    expect(Math.abs(daysUntil(offer!.trialEndsAt) - MANAGED_SYNC_TRIAL_DAYS)).toBeLessThan(0.01);
+    expect((await helpers.createBankTrialCheckout()).statusCode).toBe(ERROR_CODES.ValidationError);
 
     const { connectionId } = await connectBank();
     expect(synci.portalSessions[0]).toMatchObject({ connection_limit: 1 });
-    const { managedSync } = await getDetails({ connectionId });
-    expect(managedSync!.access).toBe('trial');
-    expect(Math.abs(daysUntil(managedSync!.trialEndsAt) - MANAGED_SYNC_TRIAL_DAYS)).toBeLessThan(0.01);
+    expect((await getDetails({ connectionId })).managedSync).toMatchObject({ access: 'trial', removesAt: null });
+    // The app trial ending first doesn't cut this one short.
+    await helpers.setUserBilling({ trialEndsAt: subDays(new Date(), 1) });
     expect(await runManagedSyncLifecycle()).toMatchObject({ checked: 1, stopped: 0 });
 
-    // The app trial ends first, and bank sync with it.
-    await helpers.setUserBilling({ trialEndsAt: addDays(new Date(), 5) });
-    expect(Math.abs(daysUntil((await getOffer())!.trialEndsAt) - 5)).toBeLessThan(0.01);
-    await helpers.setUserBilling({ trialEndsAt: subDays(new Date(), 1) });
-    expect(await runManagedSyncLifecycle()).toMatchObject({ stopped: 1, removed: 0 });
-    await startAppTrial();
-    expect(await runManagedSyncLifecycle()).toMatchObject({ resumed: 1 });
+    // The trial is over and Stripe has opened the paid month, but has not charged the card yet.
+    const trialEnd = new Date();
+    await reportPremium({ status: 'trialing', currentPeriodEndsAt: trialEnd });
+    // A month that began earlier was charged when the user ended the trial early.
+    await reportPremium({ status: 'active', currentPeriodEndsAt: addMonths(subDays(trialEnd, 9), 1) });
+    expect((await getOffer())!.access).toBe('plan');
+    await reportPremium({ status: 'active', currentPeriodEndsAt: addMonths(trialEnd, 1) });
+    expect((await getOffer())!.access).toBe('trial');
+    expect(await runManagedSyncLifecycle()).toMatchObject({ checked: 1, stopped: 0 });
 
-    await endBankTrial();
-    // Two runs, so a purchase that lands as the trial ends still saves the bank.
+    // The charge fails, on either billing cycle.
+    await reportPremium({ status: 'past_due', cycle: 'year', currentPeriodEndsAt: addYears(trialEnd, 1) });
+    expect((await getOffer())!.access).toBe('denied');
+    await reportPremium({ status: 'past_due', currentPeriodEndsAt: addMonths(trialEnd, 1) });
+    expect((await getOffer())!.access).toBe('denied');
+    expect((await connect()).status).toBe(ERROR_CODES.PaymentRequired);
+    // Two runs, so a payment that lands as the trial ends still saves the bank.
+    expect(await runManagedSyncLifecycle()).toMatchObject({ stopped: 1, removed: 0 });
+    await reportPremium({ status: 'active', currentPeriodEndsAt: addMonths(trialEnd, 1) });
+    expect(await runManagedSyncLifecycle()).toMatchObject({ resumed: 1 });
+    // Still on trial terms, so the next failure brings no grace days either.
+    await reportPremium({ status: 'past_due', currentPeriodEndsAt: addMonths(trialEnd, 1) });
     expect(await runManagedSyncLifecycle()).toMatchObject({ stopped: 1, removed: 0 });
     expect(synci.users).toHaveLength(1);
     expect(await getSystemNotifications()).toHaveLength(0);
@@ -429,9 +568,19 @@ describe('Managed bank sync E2E', () => {
       }),
     ]);
 
-    // Wiping the data doesn't hand out another trial.
+    // Once the card has paid it is a plan like any other, and a later renewal that fails keeps the banks.
+    await reportPremium({ status: 'trialing', currentPeriodEndsAt: subDays(trialEnd, 2) });
+    await reportPremium({ status: 'active', currentPeriodEndsAt: addMonths(trialEnd, 1) });
+    expect((await connect()).status).toBe(200);
+    expect(synci.portalSessions.at(-1)).toMatchObject({ connection_limit: 2 });
+    await reportPremium({ status: 'past_due', currentPeriodEndsAt: addMonths(trialEnd, 2) });
+    expect((await getOffer())!.access).toBe('plan');
+
+    // Neither canceling nor wiping the data hands out another trial.
+    await reportPremium({ status: 'canceled' });
+    await startAppTrial();
     expect((await helpers.wipeUserData()).statusCode).toBe(200);
     expect(await getOffer()).toMatchObject({ access: 'denied' });
-    expect((await connect()).status).toBe(ERROR_CODES.PaymentRequired);
+    expect((await helpers.createBankTrialCheckout()).statusCode).toBe(ERROR_CODES.ValidationError);
   }, 60_000);
 });

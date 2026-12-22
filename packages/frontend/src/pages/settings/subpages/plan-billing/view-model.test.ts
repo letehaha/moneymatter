@@ -1,3 +1,4 @@
+import { formatUsd } from '@/common/const/billing';
 import planBillingEn from '@/i18n/locales/chunks/en/settings/plan-billing.json';
 import planBillingUk from '@/i18n/locales/chunks/uk/settings/plan-billing.json';
 import {
@@ -10,7 +11,7 @@ import {
 import { addDays, format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { buildPlanBillingView, formatUsd, type PlanBillingViewInput } from './view-model';
+import { buildPlanBillingView, type PlanBillingViewInput } from './view-model';
 
 const buildEntitlements = (overrides: Partial<Entitlements> = {}): Entitlements => ({
   features: [],
