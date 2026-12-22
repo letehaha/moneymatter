@@ -51,7 +51,9 @@
         "loadError": "Couldn't load the chart",
         "return": "Return",
         "gain": "Gain",
-        "returnCaption": "Return excludes deposits and withdrawals, so a deposit never shows as a jump."
+        "returnCaption": "Return excludes deposits and withdrawals, so a deposit never shows as a jump.",
+        "estimatedPrices": "No market price on some days for {securities}. Those days count them at what you paid.",
+        "estimatedPricesTruncated": "No market price on some days for {securities} and {count} more. Those days count them at what you paid."
       },
       "stats": {
         "totalValue": "Total value",

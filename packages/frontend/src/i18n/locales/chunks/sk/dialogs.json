@@ -605,6 +605,7 @@
       "defaultTagsHint": "Pridá sa k transakcii, keď vyberiete túto kategóriu.",
       "applyTagsOnAiLabel": "Použiť aj vtedy, keď AI zaraďuje transakciu",
       "applyTagsOnAiHint": "Značky zostanú pri transakcii aj po neskoršej zmene kategórie.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Nastavenia",
       "saveButton": "Uložiť",
       "createButton": "Vytvoriť",
@@ -612,6 +613,7 @@
         "updated": "Kategória aktualizovaná",
         "created": "Kategória vytvorená",
         "saveFailed": "Kategóriu sa nepodarilo uložiť",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Neočakávaná chyba"
       }
     },

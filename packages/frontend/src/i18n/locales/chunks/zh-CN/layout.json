@@ -100,6 +100,11 @@
       "allSkipped": "AI couldn't confidently categorize the transaction | AI couldn't confidently categorize any of the {count} transactions",
       "queued": "正在等待开始……",
       "transactions": "交易记录"
+    },
+    "holidayMode": {
+      "toggle": "Holiday mode",
+      "playMusic": "Play music",
+      "pauseMusic": "Pause music"
     }
   },
   "themeSelector": {

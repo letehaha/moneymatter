@@ -51,7 +51,9 @@
         "loadError": "Diagramm konnte nicht geladen werden",
         "return": "Rendite",
         "gain": "Gewinn",
-        "returnCaption": "Die Rendite schließt Einzahlungen und Auszahlungen aus, sodass eine Einzahlung nie als Sprung angezeigt wird."
+        "returnCaption": "Die Rendite schließt Einzahlungen und Auszahlungen aus, sodass eine Einzahlung nie als Sprung angezeigt wird.",
+        "estimatedPrices": "No market price on some days for {securities}. Those days count them at what you paid.",
+        "estimatedPricesTruncated": "No market price on some days for {securities} and {count} more. Those days count them at what you paid."
       },
       "stats": {
         "totalValue": "Gesamtwert",

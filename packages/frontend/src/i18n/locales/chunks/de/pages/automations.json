@@ -215,7 +215,7 @@
       }
     },
     "applyToHistory": {
-      "trigger": "Auf vergangene Transaktionen anwenden",
+      "trigger": "Auf Bestehende anwenden",
       "saveFirst": "Speichere zuerst deine Änderungen",
       "pickTitle": "Eine Regel auf vergangene Transaktionen anwenden",
       "pickHint": "Wähle eine Regel. Du wirst die passenden Transaktionen überprüfen können, bevor etwas geändert wird.",

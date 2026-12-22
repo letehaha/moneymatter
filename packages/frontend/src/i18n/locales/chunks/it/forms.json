@@ -326,6 +326,10 @@
       "applyToPaymentsDescription": "Questo prestito ha 1 pagamento nella sua valuta. Applicare la nuova impostazione anche a questo? | Questo prestito ha {count} pagamenti nella sua valuta. Applicare la nuova impostazione anche a questi?",
       "applyToPaymentsConfirm": "Applica a 1 pagamento | Applica a {count} pagamenti",
       "applyToPaymentsOnlyNew": "Solo i nuovi pagamenti",
+      "recategorizePaymentsTitle": "Spostare i pagamenti passati nella nuova categoria?",
+      "recategorizePaymentsDescription": "{count} pagamento passato di questo prestito è in {from}. Spostarlo in {to}? I pagamenti classificati manualmente restano invariati. | {count} pagamenti passati di questo prestito sono in {from}. Spostarli in {to}? I pagamenti classificati manualmente restano invariati.",
+      "recategorizePaymentsConfirm": "Sposta {count} pagamento | Sposta {count} pagamenti",
+      "recategorizePaymentsOnlyNew": "Solo i nuovi pagamenti",
       "saveButton": "Salva modifiche",
       "submitButton": "Crea prestito",
       "submitButtonLoading": "Creazione…",
@@ -380,6 +384,9 @@
           "toLoanAmount": "{amount} al prestito",
           "paymentTagsLabel": "Etichette per i pagamenti",
           "paymentTagsHint": "Aggiunte a ogni nuovo pagamento di questo prestito.",
+          "defaultCategoryLabel": "Categoria dei pagamenti",
+          "defaultCategoryPlaceholder": "Predefinita dell'app ({name})",
+          "defaultCategoryHint": "I pagamenti di questo prestito vengono assegnati a questa categoria. Lasciare vuoto per usare la categoria predefinita dell'app.",
           "howItWorks": "Come funziona",
           "howItWorksDetails": "<p>La rata di un prestito ha quasi sempre due parti:</p><ul><li><strong>Interessi</strong>: il costo per l'utilizzo del prestito. Questo denaro è speso in modo definitivo.</li><li><strong>Capitale</strong>: il corpo del prestito. Pagarlo equivale a spostare denaro da una tasca all'altra: esce dal debito ed entra nel valore dell'asset, quindi il patrimonio netto resta invariato.</li></ul><p>Quale scegliere:</p><ul><li><strong>Conteggiare l'intero pagamento</strong> se si vuole che tutto valga come spesa mensile e incida sulle statistiche.</li><li><strong>Conteggiare solo gli interessi</strong> se si vuole che solo gli interessi e gli altri oneri contino come spesa. Il capitale non comparirà nelle spese mensili, perché confluisce nell'equity dell'asset.</li></ul>"
         }

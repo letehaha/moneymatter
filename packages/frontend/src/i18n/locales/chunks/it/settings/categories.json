@@ -18,6 +18,13 @@
         "placeholder": "Selezionare una categoria principale",
         "hiddenHint": "Le categorie che non possono essere usate come principali sono nascoste dalla lista."
       },
+      "defaultCategory": {
+        "label": "Categoria predefinita",
+        "description": "Usata quando una transazione, ad esempio il pagamento di un prestito, viene salvata senza categoria.",
+        "placeholder": "Selezionare una categoria",
+        "saveSuccess": "Categoria predefinita aggiornata",
+        "saveError": "Impossibile aggiornare la categoria predefinita"
+      },
       "moveDialog": {
         "title": "Sposta «{name}»",
         "description": "Scegli una nuova categoria principale.",

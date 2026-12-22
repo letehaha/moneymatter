@@ -605,6 +605,7 @@
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Pengaturan",
       "saveButton": "Simpan",
       "createButton": "Buat",
@@ -612,6 +613,7 @@
         "updated": "Kategori diperbarui",
         "created": "Kategori dibuat",
         "saveFailed": "Gagal menyimpan kategori",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Kesalahan tak terduga"
       }
     },

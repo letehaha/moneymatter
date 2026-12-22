@@ -605,6 +605,7 @@
       "defaultTagsHint": "Added to a transaction when you pick this category.",
       "applyTagsOnAiLabel": "Also apply when AI categorizes a transaction",
       "applyTagsOnAiHint": "Tags stay on the transaction if you change its category later.",
+      "applyTagsToExisting": "Apply to existing transactions",
       "settingsDivider": "Настройки",
       "saveButton": "Сохранить",
       "createButton": "Создать",
@@ -612,6 +613,7 @@
         "updated": "Категория обновлена",
         "created": "Категория создана",
         "saveFailed": "Не удалось сохранить категорию",
+        "tagsAppliedToExisting": "Tags applied to {count} transaction | Tags applied to {count} transactions",
         "unexpectedError": "Непредвиденная ошибка"
       }
     },

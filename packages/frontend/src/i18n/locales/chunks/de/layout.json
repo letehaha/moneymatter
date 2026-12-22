@@ -100,6 +100,11 @@
       "allSkipped": "Die KI konnte die Transaktion nicht sicher kategorisieren | Die KI konnte keine der {count} Transaktionen sicher kategorisieren",
       "queued": "Wartet auf Start...",
       "transactions": "Transaktionen"
+    },
+    "holidayMode": {
+      "toggle": "Feiertagsmodus",
+      "playMusic": "Musik abspielen",
+      "pauseMusic": "Musik pausieren"
     }
   },
   "themeSelector": {

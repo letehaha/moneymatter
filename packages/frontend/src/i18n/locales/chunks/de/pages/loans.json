@@ -22,20 +22,20 @@
       "linkSelected": "{count} verknüpfen",
       "success": "{count} Zahlung mit dem Kredit verknüpft. | {count} Zahlungen mit dem Kredit verknüpft.",
       "preAnchorWarning": "{count} ausgewählte Zahlung liegt vor dem Saldo-Stichtag des Kredits ({date}) – sie wird nur als Verlauf verknüpft und verringert nicht den offenen Saldo. | {count} ausgewählte Zahlungen liegen vor dem Saldo-Stichtag des Kredits ({date}) – sie werden nur als Verlauf verknüpft und verringern nicht den offenen Saldo.",
-      "changeBalanceDate": "Change the balance date",
-      "splitNotLinkable": "Transactions split between categories can't be linked. Remove their splits first.",
+      "changeBalanceDate": "Datum des Kontostands ändern",
+      "splitNotLinkable": "Zwischen Kategorien aufgeteilte Transaktionen können nicht verknüpft werden. Entferne zuerst ihre Aufteilungen.",
       "error": "Die ausgewählten Zahlungen konnten nicht verknüpft werden. Bitte versuche es erneut.",
       "overpayTitle": "Zahlungen übersteigen den Saldo",
       "overpayDescription": "Die ausgewählten Zahlungen ergeben {amount} mehr als den verbleibenden Kreditsaldo. Trotzdem verknüpfen?",
       "overpayConfirmButton": "Trotzdem verknüpfen",
-      "principalLabel": "Principal",
-      "principalPlaceholder": "Enter principal",
-      "principalEstimate": "Estimate: {amount}",
-      "interestEstimateLine": "Interest {interest} (estimate) · Other {other}",
-      "principalRangeError": "Must be 0 or more and at most {amount}",
-      "applyAllEstimates": "Apply estimate to all",
-      "fillPrincipals": "Fill {count} principal or apply estimates | Fill {count} principals or apply estimates",
-      "estimatesUnavailable": "Couldn't load the loan's balance history, so principal estimates aren't available."
+      "principalLabel": "Tilgung",
+      "principalPlaceholder": "Tilgung eingeben",
+      "principalEstimate": "Schätzung: {amount}",
+      "interestEstimateLine": "Zinsen {interest} (Schätzung) · Sonstiges {other}",
+      "principalRangeError": "Muss mindestens 0 und höchstens {amount} betragen",
+      "applyAllEstimates": "Schätzung auf alle anwenden",
+      "fillPrincipals": "{count} Tilgung eintragen oder Schätzungen anwenden | {count} Tilgungen eintragen oder Schätzungen anwenden",
+      "estimatesUnavailable": "Der Kontostandsverlauf des Kredits konnte nicht geladen werden, daher sind keine Tilgungsschätzungen verfügbar."
     },
     "dialog": {
       "createTitle": "Kredit hinzufügen",
@@ -130,7 +130,7 @@
       "backToList": "Zurück zu Kredite",
       "loadError": "Dieser Kredit konnte nicht geladen werden.",
       "paidOffBadge": "Abbezahlt",
-      "plannedPaymentHint": "Only the part that goes to the loan: principal and interest. Leave out property tax, insurance and fees your lender collects with the payment.",
+      "plannedPaymentHint": "Nur der Teil, der in den Kredit fließt: Tilgung und Zinsen. Lasse Grundsteuer, Versicherung und Gebühren weg, die dein Kreditgeber mit der Zahlung einzieht.",
       "summary": {
         "apr": "Sollzinssatz",
         "originalPrincipal": "Ursprünglicher Kreditbetrag",
@@ -156,157 +156,157 @@
         "totalInterestRemaining": "Verbleibende Gesamtzinsen"
       },
       "overview": {
-        "principalLeft": "Principal left to pay",
-        "repaid": "{percent} repaid",
-        "ofBorrowed": "of {amount} borrowed",
-        "paidSoFar": "Paid so far",
-        "principal": "Principal",
-        "interest": "Interest",
-        "otherCharges": "Other charges",
-        "notSplitYet": "Not split yet",
-        "paidOff": "Paid off",
-        "took": "took {duration}"
+        "principalLeft": "Verbleibende Tilgung",
+        "repaid": "{percent} zurückgezahlt",
+        "ofBorrowed": "von {amount} geliehen",
+        "paidSoFar": "Bisher gezahlt",
+        "principal": "Tilgung",
+        "interest": "Zinsen",
+        "otherCharges": "Sonstige Gebühren",
+        "notSplitYet": "Noch nicht aufgeteilt",
+        "paidOff": "Abbezahlt",
+        "took": "dauerte {duration}"
       },
       "tabs": {
-        "activity": "Activity",
-        "payoffPlan": "Payoff plan",
-        "history": "History"
+        "activity": "Aktivität",
+        "payoffPlan": "Tilgungsplan",
+        "history": "Verlauf"
       },
       "activity": {
-        "filterLabel": "Show",
+        "filterLabel": "Anzeigen",
         "filters": {
-          "all": "All",
-          "payments": "Payments",
-          "changes": "Changes",
-          "notSplit": "Not split"
+          "all": "Alle",
+          "payments": "Zahlungen",
+          "changes": "Änderungen",
+          "notSplit": "Nicht aufgeteilt"
         },
-        "upcoming": "Upcoming",
-        "scheduledPayment": "Scheduled payment",
-        "addSplit": "Add split",
-        "addInterest": "Add interest",
-        "linkPayments": "Link payments",
-        "loadingOlder": "Loading older activity",
+        "upcoming": "Anstehend",
+        "scheduledPayment": "Geplante Zahlung",
+        "addSplit": "Aufteilung hinzufügen",
+        "addInterest": "Zinsen hinzufügen",
+        "linkPayments": "Zahlungen verknüpfen",
+        "loadingOlder": "Ältere Aktivitäten werden geladen",
         "empty": {
-          "title": "No activity yet",
-          "description": "Payments and changes to this loan will show up here.",
-          "allSplit": "All payments are split"
+          "title": "Noch keine Aktivitäten",
+          "description": "Zahlungen und Änderungen an diesem Kredit erscheinen hier.",
+          "allSplit": "Alle Zahlungen sind aufgeteilt"
         }
       },
       "history": {
-        "loading": "Loading payment history",
-        "loadError": "Couldn't load the payment history.",
-        "chartLabel": "How each payment splits into principal, interest and fees, {caption}",
+        "loading": "Zahlungsverlauf wird geladen",
+        "loadError": "Der Zahlungsverlauf konnte nicht geladen werden.",
+        "chartLabel": "Wie sich jede Zahlung in Tilgung, Zinsen und Gebühren aufteilt, {caption}",
         "caption": {
-          "month": "{range} · by month",
-          "quarter": "{range} · average per month, by quarter",
-          "year": "{range} · average per month, by year"
+          "month": "{range} · nach Monat",
+          "quarter": "{range} · Monatsdurchschnitt nach Quartal",
+          "year": "{range} · Monatsdurchschnitt nach Jahr"
         },
         "view": {
-          "label": "Chart type",
-          "bars": "Bars",
+          "label": "Diagrammtyp",
+          "bars": "Balken",
           "trends": "Trends"
         },
         "periods": {
-          "label": "Period",
-          "last12Months": "Last 12 months",
-          "thisYear": "This year",
-          "allTime": "All time",
-          "lastYears": "Last {count} year | Last {count} years",
+          "label": "Zeitraum",
+          "last12Months": "Letzte 12 Monate",
+          "thisYear": "Dieses Jahr",
+          "allTime": "Gesamter Zeitraum",
+          "lastYears": "Letztes {count} Jahr | Letzte {count} Jahre",
           "short": {
-            "oneYear": "1Y",
+            "oneYear": "1J",
             "yearToDate": "YTD",
-            "allTime": "All",
-            "custom": "Custom",
-            "years": "{count}Y"
+            "allTime": "Gesamt",
+            "custom": "Benutzerdefiniert",
+            "years": "{count}J"
           }
         },
         "bars": {
-          "rateUp": "Rate ↑",
-          "rateDown": "Rate ↓"
+          "rateUp": "Zinssatz ↑",
+          "rateDown": "Zinssatz ↓"
         },
         "tooltip": {
-          "title": "{period} · {count} payment | {period} · {count} payments",
-          "perMonth": "{amount} avg per month"
+          "title": "{period} · {count} Zahlung | {period} · {count} Zahlungen",
+          "perMonth": "{amount} Ø pro Monat"
         },
         "drift": {
           "single": "{part}: {value}",
-          "everyMonth": "{part}: {value} every month",
-          "sameAs": "{part}: {value}, same as {period}",
-          "since": "{part}: {change} since {period}"
+          "everyMonth": "{part}: {value} jeden Monat",
+          "sameAs": "{part}: {value}, wie {period}",
+          "since": "{part}: {change} seit {period}"
         },
         "trends": {
-          "lastPayment": "Last payment · {period}",
-          "avgPerMonth": "{period} · avg per month",
-          "ownScale": "Each line has its own scale",
-          "lineLabel": "{part} trend",
-          "onlyOne": "Only one payment so far",
-          "sameEveryMonth": "Same every month",
-          "sameAs": "Same as {period}",
-          "since": "{change} since {period}"
+          "lastPayment": "Letzte Zahlung · {period}",
+          "avgPerMonth": "{period} · Ø pro Monat",
+          "ownScale": "Jede Linie hat ihre eigene Skala",
+          "lineLabel": "{part}-Trend",
+          "onlyOne": "Bisher nur eine Zahlung",
+          "sameEveryMonth": "Jeden Monat gleich",
+          "sameAs": "Wie {period}",
+          "since": "{change} seit {period}"
         },
         "notes": {
-          "rateChange": "{period}: rate {from}% → {to}%",
-          "singlePayment": "Changes show from the second payment.",
-          "noInterest": "No interest on this loan."
+          "rateChange": "{period}: Zinssatz {from}% → {to}%",
+          "singlePayment": "Änderungen werden ab der zweiten Zahlung angezeigt.",
+          "noInterest": "Keine Zinsen auf diesen Kredit."
         },
         "unsplit": {
-          "one": "1 payment isn't fully split yet ({period}). The changes above leave it out.",
-          "splitIt": "Split it",
-          "many": "{count} of {total} payment isn't fully split yet. The changes above use the other {rest}. | {count} of {total} payments aren't fully split yet. The changes above use the other {rest}.",
-          "showNotSplit": "Show not split payments"
+          "one": "1 Zahlung ist noch nicht vollständig aufgeteilt ({period}). Die Änderungen oben lassen sie aus.",
+          "splitIt": "Aufteilen",
+          "many": "{count} von {total} Zahlung ist noch nicht vollständig aufgeteilt. Die Änderungen oben verwenden die übrigen {rest}. | {count} von {total} Zahlungen sind noch nicht vollständig aufgeteilt. Die Änderungen oben verwenden die übrigen {rest}.",
+          "showNotSplit": "Nicht aufgeteilte Zahlungen anzeigen"
         },
         "empty": {
           "noPayments": {
-            "title": "No payments yet",
-            "description": "Record a payment or link past ones, and their split shows up here."
+            "title": "Noch keine Zahlungen",
+            "description": "Erfasse eine Zahlung oder verknüpfe vergangene Zahlungen, dann erscheint hier ihre Aufteilung."
           },
           "nothingSplit": {
-            "title": "Split your payments to see this history",
-            "description": "The payment doesn't say how much went to principal, interest and fees yet. | None of the {count} payments say how much went to principal, interest and fees yet."
+            "title": "Teile deine Zahlungen auf, um diesen Verlauf zu sehen",
+            "description": "Bei der Zahlung steht noch nicht, wie viel auf Tilgung, Zinsen und Gebühren entfiel. | Bei keiner der {count} Zahlungen steht bisher, wie viel auf Tilgung, Zinsen und Gebühren entfiel."
           },
           "noneInPeriod": {
-            "title": "No payments from {from} to {to}",
-            "firstPayment": "This loan's first payment is in {period}.",
-            "lastPayment": "This loan's last payment is in {period}.",
-            "showAllTime": "Show all time"
+            "title": "Keine Zahlungen von {from} bis {to}",
+            "firstPayment": "Die erste Zahlung dieses Kredits liegt in {period}.",
+            "lastPayment": "Die letzte Zahlung dieses Kredits liegt in {period}.",
+            "showAllTime": "Gesamten Zeitraum anzeigen"
           }
         }
       },
       "missingPayments": {
-        "title": "Paid this loan before you added it?",
-        "description": "The loan started in {start}, but the first payment here is from {first}. Link the payments you already have in your accounts.",
-        "link": "Link previous payments",
-        "notNow": "Not now"
+        "title": "Hast du diesen Kredit schon vor dem Hinzufügen bezahlt?",
+        "description": "Der Kredit begann in {start}, aber die erste Zahlung hier stammt aus {first}. Verknüpfe die Zahlungen, die bereits in deinen Konten vorhanden sind.",
+        "link": "Frühere Zahlungen verknüpfen",
+        "notNow": "Jetzt nicht"
       },
       "rail": {
         "nextPayment": {
-          "title": "Next payment",
-          "noPlan": "Set a planned payment to see your next one.",
-          "principal": "Principal ~{amount}",
-          "interest": "Interest ~{amount}",
-          "today": "today",
-          "inDays": "in {count} day | in {count} days"
+          "title": "Nächste Zahlung",
+          "noPlan": "Lege eine geplante Zahlung fest, um deine nächste zu sehen.",
+          "principal": "Tilgung ~{amount}",
+          "interest": "Zinsen ~{amount}",
+          "today": "heute",
+          "inDays": "in {count} Tag | in {count} Tagen"
         },
         "payoff": {
-          "title": "Payoff",
-          "debtFree": "Debt-free",
-          "interestToCome": "Interest to come",
-          "balance": "Balance",
-          "schedule": "Original schedule",
-          "ahead": "{amount} ahead",
-          "behind": "{amount} behind",
-          "chartAria": "Balance so far and projected payoff"
+          "title": "Tilgung",
+          "debtFree": "Schuldenfrei",
+          "interestToCome": "Künftige Zinsen",
+          "balance": "Kontostand",
+          "schedule": "Ursprünglicher Plan",
+          "ahead": "{amount} im Voraus",
+          "behind": "{amount} im Rückstand",
+          "chartAria": "Bisheriger Kontostand und prognostizierte Tilgung"
         },
         "terms": {
-          "title": "Loan terms",
-          "seeAll": "See all",
-          "seeLess": "See less"
+          "title": "Kreditkonditionen",
+          "seeAll": "Alle anzeigen",
+          "seeLess": "Weniger anzeigen"
         },
         "securedBy": {
-          "title": "Secured by",
-          "value": "Value {amount}",
-          "equity": "Equity {amount}",
-          "ltv": "LTV {percent}"
+          "title": "Besichert durch",
+          "value": "Wert {amount}",
+          "equity": "Eigenkapital {amount}",
+          "ltv": "Beleihungsauslauf {percent}"
         }
       },
       "events": {
@@ -328,12 +328,12 @@
         "applyConfirmTitle": "Als geplante Zahlung übernehmen?",
         "applyConfirmDescription": "Dies setzt die geplante monatliche Zahlung des Kredits auf {amount}.",
         "applySuccess": "Geplante Zahlung aktualisiert.",
-        "monthlyPrincipalLabel": "Monthly principal",
-        "fixedPrincipalHint": "The same principal is paid off every month; interest on the remaining balance comes on top.",
-        "applyAsFixedPrincipal": "Apply as fixed principal",
-        "applyFixedConfirmTitle": "Update fixed principal?",
-        "applyFixedConfirmDescription": "Set the fixed monthly principal to {amount}?",
-        "applyFixedSuccess": "Fixed principal updated.",
+        "monthlyPrincipalLabel": "Monatliche Tilgung",
+        "fixedPrincipalHint": "Jeden Monat wird derselbe Tilgungsbetrag gezahlt; die Zinsen auf den Restbetrag kommen obendrauf.",
+        "applyAsFixedPrincipal": "Als feste Tilgung übernehmen",
+        "applyFixedConfirmTitle": "Feste Tilgung aktualisieren?",
+        "applyFixedConfirmDescription": "Feste monatliche Tilgung auf {amount} festlegen?",
+        "applyFixedSuccess": "Feste Tilgung aktualisiert.",
         "applyError": "Die geplante Zahlung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
         "belowInterest": "Diese Zahlung deckt die monatlichen Zinsen nicht ab, sodass der Saldo nie sinkt.",
         "paidOff": "Dieser Kredit ist abbezahlt – es gibt nichts mehr zu projizieren.",

@@ -35,6 +35,7 @@
         "includeRecurringSaveError": "Impossibile salvare l'impostazione dei pagamenti ricorrenti. Riprovare.",
         "scheduledForcedHint": "È applicata l'impostazione globale"
       },
+      "estimatedPrices": "Per alcune posizioni manca il prezzo di mercato in alcuni di questi giorni, quindi in quei giorni vengono valutate al prezzo pagato.",
       "balanceTrend": {
         "title": "Andamento del saldo",
         "balanceTypes": {

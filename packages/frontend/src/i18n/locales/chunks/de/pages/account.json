@@ -14,12 +14,12 @@
         "error": "Konto-Logo konnte nicht aktualisiert werden"
       },
       "rebuildBalanceHistory": {
-        "title": "Rebuild balance history",
-        "description": "Recalculate past balances from this account's transactions, so your balance and net worth charts include the history you add yourself.",
-        "confirmTitle": "Rebuild balance history?",
-        "confirmText": "Balances before your bank's first reported balance will be recalculated from this account's transactions. Balances reported by your bank, including today's, won't change. You can't undo this.",
-        "success": "Balance history rebuilt",
-        "error": "Couldn't rebuild the balance history. Please try again."
+        "title": "Kontostandsverlauf neu aufbauen",
+        "description": "Frühere Kontostände aus den Buchungen dieses Kontos neu berechnen, damit deine Diagramme für Kontostand und Nettovermögen den Verlauf enthalten, den du selbst hinzufügst.",
+        "confirmTitle": "Kontostandsverlauf neu aufbauen?",
+        "confirmText": "Kontostände vor dem ersten von deiner Bank gemeldeten Kontostand werden aus den Buchungen dieses Kontos neu berechnet. Von deiner Bank gemeldete Kontostände, einschließlich des heutigen, ändern sich nicht. Du kannst das nicht rückgängig machen.",
+        "success": "Kontostandsverlauf neu aufgebaut",
+        "error": "Der Kontostandsverlauf konnte nicht neu aufgebaut werden. Bitte versuche es erneut."
       },
       "valueChart": {
         "title": "Wertverlauf",
@@ -127,17 +127,17 @@
         "collapsedDescription": "Wandelt in ein Systemkonto um — Auto-Sync stoppt, alle Daten bleiben erhalten.",
         "collapsedNote": "Du kannst die Verbindung später über diesen Tab wiederherstellen.",
         "residual": {
-          "loadFailed": "Couldn't check the balance.",
-          "differenceLine": "Your transactions don't add up to the bank's balance. Difference: {amount}.",
-          "manualRowsTitle": "Transactions you added while the bank was connected",
-          "manualRowsSummary": "You added or imported {count} transaction while the bank was connected. | You added or imported {count} transactions while the bank was connected.",
-          "viewManualRows": "View all",
-          "andMore": "and {count} more",
-          "question": "How should we fix it?",
-          "adjustmentLabel": "Add a balance adjustment",
-          "adjustmentHint": "We'll add one balance adjustment transaction, so today's balance matches the real one. Transactions you added while the bank was connected didn't change the balance, because the bank was in charge of it.",
-          "openingLabel": "Change the initial balance",
-          "openingHint": "We'll change the initial balance. All past balances will shift, so today's balance matches the real one."
+          "loadFailed": "Der Kontostand konnte nicht geprüft werden.",
+          "differenceLine": "Deine Buchungen ergeben nicht den Kontostand der Bank. Differenz: {amount}.",
+          "manualRowsTitle": "Buchungen, die du hinzugefügt hast, während die Bank verbunden war",
+          "manualRowsSummary": "Du hast {count} Buchung hinzugefügt oder importiert, während die Bank verbunden war. | Du hast {count} Buchungen hinzugefügt oder importiert, während die Bank verbunden war.",
+          "viewManualRows": "Alle anzeigen",
+          "andMore": "und {count} weitere",
+          "question": "Wie sollen wir das beheben?",
+          "adjustmentLabel": "Saldokorrektur hinzufügen",
+          "adjustmentHint": "Wir fügen eine Saldokorrektur-Buchung hinzu, damit der heutige Kontostand mit dem tatsächlichen übereinstimmt. Buchungen, die du hinzugefügt hast, während die Bank verbunden war, haben den Kontostand nicht verändert, weil die Bank dafür zuständig war.",
+          "openingLabel": "Anfangskontostand ändern",
+          "openingHint": "Wir ändern den Anfangskontostand. Alle früheren Kontostände verschieben sich, damit der heutige Kontostand mit dem tatsächlichen übereinstimmt."
         }
       },
       "deletion": {
@@ -183,7 +183,7 @@
           "totalCost": "Gesamtkosten",
           "bought": "Gekauft",
           "boughtValue": "{date}, {relative}",
-          "empty": "Füge hinzu, was du bezahlt hast, um den Gewinn zu sehen. Das ändert weder den Wert noch deine Kontostände.",
+          "empty": "Trage ein, was du bezahlt hast, um den Gewinn zu sehen. Bei einem früheren Kaufdatum beginnt der Wertverlauf beim Kaufpreis.",
           "addDetails": "Kaufdetails hinzufügen",
           "dialogTitle": "Kauf bearbeiten",
           "saveSuccess": "Kaufdetails gespeichert",
@@ -308,8 +308,8 @@
         "residualTitle": "Wie sollen wir mit der Differenz umgehen?",
         "residualAdjustmentLabel": "Saldokorrektur hinzufügen",
         "residualAdjustmentDescription": "Fügt eine Saldokorrektur-Transaktion mit heutigem Datum hinzu. Deine vergangenen Salden bleiben unverändert.",
-        "residualOpeningLabel": "Startsaldo ändern",
-        "residualOpeningDescription": "Verschiebt den Startsaldo des Kontos um die Differenz, sodass sich auch jeder vergangene Saldo verschiebt. Wähle dies, wenn am Anfang des Verlaufs Transaktionen fehlen.",
+        "residualOpeningLabel": "Anfangskontostand ändern",
+        "residualOpeningDescription": "Verschiebt den Anfangskontostand des Kontos um die Differenz, sodass sich auch jeder frühere Kontostand verschiebt. Wähle diese Option, wenn Buchungen am Anfang des Verlaufs fehlen.",
         "residualHint": "Der endgültige Betrag wird nach der ersten Synchronisierung festgelegt, daher kann er leicht von dieser Vorschau abweichen.",
         "linkFailed": "Beim Verknüpfen des Kontos ist ein Fehler aufgetreten",
         "refreshFailed": "Konto verknüpft, aber das Aktualisieren deiner Konten ist fehlgeschlagen. Lade die Seite neu, falls etwas veraltet aussieht."
@@ -373,19 +373,19 @@
         "title": "Transaktionen für ausgewählten Zeitraum laden",
         "notLinked": "Dieses Konto ist nicht mit einer Bankverbindung verknüpft",
         "dateRangeExceeds": "Der Datumsbereich darf 1 Jahr nicht überschreiten",
-        "allAvailable": "All available",
+        "allAvailable": "Alle verfügbaren",
         "longPeriodConfirm": {
-          "title": "Load more than 1 year of data?",
-          "allHistoryTitle": "Load your full Monobank history?",
-          "estimateUpTo": "Takes up to {minutes} min, often much less",
-          "estimateAbout": "Takes about {minutes} min",
+          "title": "Mehr als 1 Jahr an Daten laden?",
+          "allHistoryTitle": "Gesamten Monobank-Verlauf laden?",
+          "estimateUpTo": "Dauert bis zu {minutes} Min., oft deutlich kürzer",
+          "estimateAbout": "Dauert etwa {minutes} Min.",
           "points": {
-            "rateLimit": "Monobank allows 1 request per minute, each covering up to 1 month.",
-            "backwards": "Goes back month by month from your oldest transaction.",
-            "stops": "Stops after {emptyMonths} months in a row with no transactions, since there's no way to know when your first one happened.",
-            "background": "Runs in the background, so you can keep using the app."
+            "rateLimit": "Monobank erlaubt 1 Anfrage pro Minute, die jeweils bis zu 1 Monat abdeckt.",
+            "backwards": "Geht ab deiner ältesten Buchung Monat für Monat zurück.",
+            "stops": "Stoppt nach {emptyMonths} Monaten in Folge ohne Buchungen, da sich nicht feststellen lässt, wann die erste stattgefunden hat.",
+            "background": "Läuft im Hintergrund, sodass du die App weiter nutzen kannst."
           },
-          "confirm": "Start loading"
+          "confirm": "Laden starten"
         },
         "loading": "Laden...",
         "selectPeriod": "Zeitraum auswählen",

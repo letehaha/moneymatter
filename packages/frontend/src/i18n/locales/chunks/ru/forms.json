@@ -326,6 +326,10 @@
       "applyToPaymentsDescription": "This loan has 1 payment in its currency. Apply the new setting to it too? | This loan has {count} payments in its currency. Apply the new setting to them too?",
       "applyToPaymentsConfirm": "Apply to 1 payment | Apply to {count} payments",
       "applyToPaymentsOnlyNew": "Only new payments",
+      "recategorizePaymentsTitle": "Move past payments to the new category?",
+      "recategorizePaymentsDescription": "{count} past payment of this loan is in {from}. Move it to {to}? Payments you categorized yourself stay as they are. | {count} past payments of this loan are in {from}. Move them to {to}? Payments you categorized yourself stay as they are.",
+      "recategorizePaymentsConfirm": "Move {count} payment | Move {count} payments",
+      "recategorizePaymentsOnlyNew": "Only new payments",
       "saveButton": "Сохранить изменения",
       "submitButton": "Создать кредит",
       "submitButtonLoading": "Создание…",
@@ -380,6 +384,9 @@
           "toLoanAmount": "{amount} to loan",
           "paymentTagsLabel": "Tags for payments",
           "paymentTagsHint": "Added to each new payment on this loan.",
+          "defaultCategoryLabel": "Payment category",
+          "defaultCategoryPlaceholder": "App default ({name})",
+          "defaultCategoryHint": "Payments to this loan are filed under this category. Leave empty to use the app's default category.",
           "howItWorks": "How it works",
           "howItWorksDetails": "<p>A loan payment almost always has two parts:</p><ul><li><strong>Interest</strong> is what you pay for using the loan. This money is gone for good.</li><li><strong>Principal</strong> is the loan's body. Paying it is basically moving money between pockets: out of your debt and into your asset's value, so your net worth stays the same.</li></ul><p>Which one to pick:</p><ul><li><strong>Count the whole payment</strong> if you want all of it to count as your monthly bill and affect your statistics.</li><li><strong>Count only the interest</strong> if you want only the interest and other charges to count as spending. The principal won't appear in your monthly expenses, because it goes into your asset's equity.</li></ul>"
         }

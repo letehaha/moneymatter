@@ -88,6 +88,9 @@
     "notAuthorizedToEdit": "Autorizzazione insufficiente per modificare questa transazione.",
     "cannotDeleteExternal": "Non è consentito eliminare manualmente le transazioni esterne",
     "bulkDeleteLimitExceeded": "È possibile eliminare fino a 500 transazioni alla volta. Restringere la selezione e riprovare.",
+    "bulkTransferNothingToConvert": "Nessuna delle transazioni selezionate può essere contrassegnata come trasferimento.",
+    "bulkTransferAccountNotSupported": "I conti di prestito e dei veicoli non possono essere usati per i trasferimenti in blocco.",
+    "bulkTransferLimitExceeded": "È possibile contrassegnare come trasferimenti al massimo {{max}} transazioni alla volta.",
     "unexpectedDeleteIssue": "Problema inatteso durante l'eliminazione della transazione",
     "linkSelfNotAllowed": "Si sta tentando di collegare la transazione a se stessa.",
     "linkSameTypeNotAllowed": "Si sta tentando di collegare la transazione con un'altra con lo stesso \"transactionType\".",
@@ -417,7 +420,7 @@
     "accountNotLinkedToConnection": "Conto non trovato o non collegato a questa connessione",
     "accountAlreadyConnectedToAnotherConnection": "Il conto \"{{account}}\" è già collegato tramite \"{{connection}}\". Scollegarlo prima da lì.",
     "accountBalanceUnavailable": "Impossibile ottenere dalla banca il saldo attuale di {{account}}. Riprovare tra qualche minuto.",
-    "cannotLoadBeforeLinkDate": "Impossibile caricare transazioni precedenti alla data di collegamento del conto ({{linkedAt}}). Il conto è stato collegato con la strategia \"forward-only\" per evitare la duplicazione dei dati.",
+    "loadBeforeLinkAwaitingFirstSync": "La prima sincronizzazione di questo conto non è ancora terminata. Al termine della sincronizzazione sarà possibile caricare le transazioni precedenti al collegamento.",
     "dateRangeExceedsLimit": "L'intervallo di date non può superare 1 anno.",
     "fromAfterTo": "La data \"from\" deve essere precedente alla data \"to\"",
     "fromMustBeValidDate": "\"from\" deve essere una data valida",
@@ -486,6 +489,13 @@
       "accountNoExternalId": "Questo conto non è collegato a un conto SimpleFIN.",
       "accountAbsentFromResponse": "Nell'ultima sincronizzazione SimpleFIN non ha restituito dati per questo conto. Il conto potrebbe essere stato disattivato presso la banca: riprovare la sincronizzazione o, se il problema persiste, ricollegarlo.",
       "rateLimited": "SimpleFIN sta ricevendo troppe richieste in questo momento. Attendere qualche istante e riprovare."
+    },
+    "synci": {
+      "invalidToken": "Token API di Synci non valido o scaduto. Creare un nuovo token in Synci e riprovare.",
+      "invalidCredentialsFormat": "Formato delle credenziali Synci non valido: è richiesto un token API.",
+      "rateLimited": "Limite di richieste di Synci raggiunto. Riprovare tra un minuto.",
+      "accountNoExternalId": "Questo conto Synci non ha un ID esterno e non può essere sincronizzato.",
+      "accountNotFound": "Conto Synci non trovato. Verificare che esista ancora in Synci e che il token API vi abbia accesso."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Formato delle credenziali Walutomat non valido. Sono obbligatorie la chiave API e la chiave privata.",
@@ -885,6 +895,7 @@
     "payeeNotFoundOrNotBelongToUser": "Beneficiario non trovato o non appartenente all'utente.",
     "tagsNotFoundOrNotBelongToUser": "Una o più etichette non sono state trovate o non appartengono all'utente.",
     "occurrencesRangeTooWide": "L'intervallo di date è troppo ampio. Scegliere un intervallo più breve.",
+    "periodNotFound": "Periodo dell'abbonamento non trovato.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "La registrazione automatica richiede un conto su cui registrare la transazione.",
@@ -899,6 +910,11 @@
         "presetConflict": "L'unità e il numero di intervalli possono essere impostati solo con la frequenza personalizzata.",
         "countOutOfRange": "Il numero di intervalli deve essere compreso tra {{min}} e {{max}} per questa unità."
       },
+      "movePeriod": {
+        "notOpen": "È possibile spostare solo un pagamento aperto. Annullarlo prima.",
+        "outOfRange": "Scegliere un giorno a partire da oggi, successivo al pagamento precedente e anteriore a quello successivo."
+      },
+      "anchorDayMismatch": "Il giorno di pagamento deve corrispondere alla data di pagamento, oppure essere un giorno successivo se quella data è l'ultimo giorno del mese.",
       "semiMonthly": {
         "daysRequired": "Una pianificazione due volte al mese richiede entrambi i giorni di pagamento.",
         "daysConflict": "I giorni di pagamento si possono impostare solo con una pianificazione due volte al mese.",

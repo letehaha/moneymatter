@@ -88,6 +88,9 @@
     "notAuthorizedToEdit": "Você não tem permissão para editar esta transação.",
     "cannotDeleteExternal": "Não é permitido excluir manualmente transações externas",
     "bulkDeleteLimitExceeded": "Você pode excluir até 500 transações de uma vez. Reduza a seleção e tente de novo.",
+    "bulkTransferNothingToConvert": "None of the selected transactions can be marked as a transfer.",
+    "bulkTransferAccountNotSupported": "Loan and vehicle accounts can't be used for bulk transfers.",
+    "bulkTransferLimitExceeded": "You can mark at most {{max}} transactions as transfers at once.",
     "unexpectedDeleteIssue": "Ocorreu um problema inesperado ao excluir a transação",
     "linkSelfNotAllowed": "Não é possível vincular a transação a ela mesma.",
     "linkSameTypeNotAllowed": "Não é possível vincular a uma transação com o mesmo \"transactionType\".",
@@ -417,7 +420,7 @@
     "accountNotLinkedToConnection": "Conta não encontrada ou não vinculada a esta conexão",
     "accountAlreadyConnectedToAnotherConnection": "A conta “{{account}}” já está conectada por meio de “{{connection}}”. Desconecte-a lá primeiro.",
     "accountBalanceUnavailable": "Couldn't get the current balance of {{account}} from the bank. Please try again in a few minutes.",
-    "cannotLoadBeforeLinkDate": "Não é possível carregar transações anteriores à data de vínculo da conta ({{linkedAt}}). Esta conta foi vinculada com a estratégia “somente daqui em diante” para evitar dados duplicados.",
+    "loadBeforeLinkAwaitingFirstSync": "This account's first sync hasn't finished yet. Load transactions from before you linked it once the sync is done.",
     "dateRangeExceedsLimit": "O período não pode passar de 1 ano.",
     "fromAfterTo": "A data \"from\" precisa ser anterior à data \"to\"",
     "fromMustBeValidDate": "\"from\" precisa ser uma data válida",
@@ -486,6 +489,13 @@
       "accountNoExternalId": "Esta conta não está vinculada a uma conta do SimpleFIN.",
       "accountAbsentFromResponse": "O SimpleFIN não retornou dados desta conta na última sincronização. A conta pode ter sido desativada no banco — tente sincronizar de novo ou reconecte se o problema continuar.",
       "rateLimited": "O SimpleFIN está recebendo solicitações demais agora. Espere um pouco e tente de novo."
+    },
+    "synci": {
+      "invalidToken": "Invalid or expired Synci API token. Create a new token in Synci and try again.",
+      "invalidCredentialsFormat": "Invalid Synci credentials format: an API token is required.",
+      "rateLimited": "Synci rate limit reached. Please try again in a minute.",
+      "accountNoExternalId": "This Synci account has no external ID and cannot be synced.",
+      "accountNotFound": "Synci account not found. Check that it still exists in Synci and your API token has access to it."
     },
     "walutomat": {
       "invalidCredentialsFormat": "Formato de credenciais do Walutomat inválido. A chave de API e a chave privada são obrigatórias.",
@@ -885,6 +895,7 @@
     "payeeNotFoundOrNotBelongToUser": "Favorecido não encontrado ou não pertence ao usuário.",
     "tagsNotFoundOrNotBelongToUser": "Uma ou mais tags não foram encontradas ou não pertencem ao usuário.",
     "occurrencesRangeTooWide": "The date range is too wide. Choose a shorter range.",
+    "periodNotFound": "Subscription period not found.",
     "validation": {
       "autoRecord": {
         "requiresAccount": "O registro automático precisa de uma conta para ter onde lançar a transação.",
@@ -899,6 +910,11 @@
         "presetConflict": "An interval unit and count can only be set with the custom frequency.",
         "countOutOfRange": "The interval count must be between {{min}} and {{max}} for this unit."
       },
+      "movePeriod": {
+        "notOpen": "Only an open payment can be moved. Revert it first.",
+        "outOfRange": "Pick a day from today on, after the previous payment and before the next one."
+      },
+      "anchorDayMismatch": "The payment day must match the payment date, or be a later day when that date is the last day of its month.",
       "semiMonthly": {
         "daysRequired": "A twice-a-month schedule needs both payment days.",
         "daysConflict": "Payment days can only be set on a twice-a-month schedule.",

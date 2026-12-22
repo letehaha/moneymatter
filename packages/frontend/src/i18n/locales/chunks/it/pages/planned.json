@@ -120,6 +120,13 @@
           "after": "Lunedì successivo",
           "hint": "Una scadenza di sabato o domenica viene spostata al giorno feriale scelto."
         },
+        "lastDay": {
+          "toggleLabel": "Pagare l'ultimo giorno di ogni mese",
+          "hint": "Segue la durata di ogni mese. Disattivare per pagare sempre il giorno {day}."
+        },
+        "schedulePreview": {
+          "label": "Date di pagamento in scadenza"
+        },
         "startDateLabel": "Data di inizio",
         "endDateLabel": "Data di fine",
         "accountLabel": "Conto",
@@ -296,17 +303,20 @@
         "noPaymentPeriods": "Ancora nessun periodo di pagamento.",
         "dueOn": "Scadenza {date}",
         "paidAt": "Pagato il {date}",
+        "movedFrom": "Data originale: {date}",
         "viewTransaction": "Visualizza transazione",
         "paymentInTrash": "Pagamento nel Cestino",
         "actions": {
           "markPaid": "Segna pagato",
-          "skip": "Salta"
+          "skip": "Salta",
+          "move": "Sposta data"
         },
         "tooltips": {
           "markAsPaid": "Segna come pagato",
           "skip": "Salta",
           "unlinkTransaction": "Scollega transazione",
-          "revert": "Annulla"
+          "revert": "Annulla",
+          "move": "Spostare questo pagamento a un altro giorno"
         },
         "dialogs": {
           "revertTitle": "Annulla periodo",
@@ -315,6 +325,15 @@
           "revertDescriptionUnlinksTransaction": "La transazione collegata verrà scollegata e questo periodo verrà segnato come non pagato.",
           "revertDescriptionDeletesTransaction": "La transazione generata verrà eliminata e questo periodo verrà segnato come non pagato."
         },
+        "moveDialog": {
+          "title": "Spostare questo pagamento",
+          "description": "Viene spostato solo questo pagamento. I successivi mantengono la loro pianificazione.",
+          "thisPayment": "Questo pagamento",
+          "nextPayment": "Pagamento successivo, invariato",
+          "hint": "Scegliere un giorno qualsiasi da oggi fino al pagamento successivo.",
+          "usePlanned": "Usa la data pianificata",
+          "submit": "Sposta pagamento"
+        },
         "notifications": {
           "periodSkipped": "Periodo saltato",
           "skipFailed": "Impossibile saltare il periodo",
@@ -322,7 +341,9 @@
           "unlinkFailed": "Scollegamento della transazione non riuscito",
           "periodReverted": "Periodo annullato",
           "revertFailed": "Impossibile annullare il periodo",
-          "transactionLoadFailed": "Caricamento della transazione non riuscito"
+          "transactionLoadFailed": "Caricamento della transazione non riuscito",
+          "periodMoved": "Nuova data del pagamento: {date}",
+          "moveFailed": "Impossibile spostare il pagamento. Riprovare."
         }
       },
       "actions": {
