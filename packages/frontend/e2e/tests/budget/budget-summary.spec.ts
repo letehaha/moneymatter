@@ -139,8 +139,10 @@ test('shows the budget summary and lets pooled budgets opt into expected recurri
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(controls.nth(3)).toHaveAccessibleName('Period overview');
-  await controls.nth(3).click();
+  await page.getByRole('button', { name: 'Options', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'How budgeting works' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Period overview', exact: true }).click();
   await expect(cashForecast).toContainText('Projected closing balance');
   await expect(scheduled).toContainText(/Received.*Incoming.*Paid.*Outgoing/);
   await page.keyboard.press('Escape');
